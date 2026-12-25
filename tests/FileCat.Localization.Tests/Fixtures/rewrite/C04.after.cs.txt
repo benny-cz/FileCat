@@ -1,0 +1,20 @@
+using Avalonia.Controls;
+using FileCat.App.Messages;
+
+namespace FileCat.App.Rules;
+
+static class C04
+{
+    enum Side { Left, Right }
+
+    static void Show(TextBlock block, Side side, bool isLink, string name)
+    {
+        block.Text = isLink ? C04Msg.CopyLinkToOtherPanel : C04Msg.CopyFileToOtherPanel;
+        block.Text = isLink ? C04Msg.LinkCopied : C04Msg.FileCopied;
+        block.Text = side switch
+        {
+            Side.Left => C04Msg.LeftPanelShowsName(name),
+            _ => C04Msg.RightPanelShowsName(name),
+        };
+    }
+}

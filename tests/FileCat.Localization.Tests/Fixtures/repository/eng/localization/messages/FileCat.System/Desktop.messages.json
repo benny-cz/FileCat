@@ -1,0 +1,7 @@
+{
+  "component": "FileCat.System",
+  "area": "Desktop",
+  "messages": {
+    "GenericName": { "text": "File manager", "role": "system", "note": "What FileCat is, under its name in the application menu." }
+  }
+}

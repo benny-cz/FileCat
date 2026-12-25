@@ -1,0 +1,16 @@
+{
+  "ok": true,
+  "suites": {
+    "FileCat.Core.Tests": {
+      "total": 20,
+      "passed": 20,
+      "skipped": 0,
+      "failed": 0,
+      "counters_total": 20
+    }
+  },
+  "failed": [],
+  "exit_codes": {
+    "FileCat.Core.Tests": 0
+  }
+}

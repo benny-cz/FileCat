@@ -25,7 +25,7 @@ internal sealed class SevenZipEncryptionSession : IDisposable
     {
         if (password.IsEmpty || countPower is < DefaultCountPower or > 24 || headerCountPower is < DefaultCountPower or > 24 ||
             headerSaltLength is < 0 or > 16 || !hideNames && (headerCountPower is not null || headerSaltLength != 16))
-            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "New 7z encryption needs a nonempty password and a supported work factor.");
+            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, WritingMsg.New7zEncryptionNeedsNonemptyPasswordText);
         ct.ThrowIfCancellationRequested();
         byte[] encoded = ArchivePasswordEncoding.Encode(password, sevenZip: true);
         SevenZipDerivedKey? data = null, header = null;
@@ -44,7 +44,7 @@ internal sealed class SevenZipEncryptionSession : IDisposable
     internal void ClaimArchive()
     {
         Live();
-        if (_claimed) throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "An archive encryption session cannot be reused for another output.");
+        if (_claimed) throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, WritingMsg.ArchiveEncryptionSessionCannotReusedAnotherText);
         _claimed = true;
     }
 
@@ -53,7 +53,7 @@ internal sealed class SevenZipEncryptionSession : IDisposable
     {
         Live();
         if (!_claimed || header && !HideNames)
-            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "The 7z cipher does not belong to this output/header mode.");
+            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, WritingMsg.N7zCipherDoesNotBelongToText);
         ct.ThrowIfCancellationRequested();
         var salt = header ? _headerSalt : _dataSalt;
         byte[] properties = new byte[2 + salt.Length + 16];

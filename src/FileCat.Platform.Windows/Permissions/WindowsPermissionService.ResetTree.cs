@@ -1,6 +1,9 @@
 using System.Collections.Immutable;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
 using FileCat.Core.Resources;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows.Permissions;
 
@@ -18,10 +21,10 @@ internal sealed unsafe partial class WindowsPermissionService
         ct.ThrowIfCancellationRequested();
         var selected = inspection.Snapshot;
         if (!CanReviewAclReset(selected) || source.Kind != EntryKind.Directory || source.FileSystemPath != selected.Subject.RawLocator)
-            throw new NotSupportedException("Select an original fixed NTFS folder with a readable access ACL as the reset source.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.SelectOriginalFixedNtfsFolderWithText);
         var boundary = CapturePropagationBoundary(selected, ct);
         if (boundary.Members.Length > ReviewedTreeMemberLimit)
-            throw new NotSupportedException($"Choose a smaller folder with at most {ReviewedTreeMemberLimit} total entries.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.ChooseSmallerFolderWithAtMostText(ReviewedTreeMemberLimit));
 
         const PermissionScope scope = PermissionScope.ResetTree;
         var before = RequireRevision(selected);
@@ -53,12 +56,12 @@ internal sealed unsafe partial class WindowsPermissionService
                 var snapshot = child.Snapshot;
                 var binding = snapshot.Binding;
                 if (binding?.Identity != member.Identity || !directory && binding.LinkCount != 1)
-                    throw new PermissionBindingConflictException(snapshot.BindingProblem ?? "A captured object or its original name changed.");
+                    throw new PermissionBindingConflictException(snapshot.BindingProblem ?? PermissionsMsg.CapturedObjectItsOriginalNameChangedText);
                 if (snapshot.Inheritance.Value?.IsProtected == true) { protectedEntries++; continue; }
                 if (prepared.Count == ReviewedPermissionOperation.TargetLimit)
-                    throw new NotSupportedException($"Review a smaller tree with at most {ReviewedPermissionOperation.TargetLimit} reset targets.");
+                    throw Fault.New<NotSupportedException>(PermissionsMsg.ReviewSmallerTreeWithAtMostText(ReviewedPermissionOperation.TargetLimit));
                 if (!TryGetUnprotectedDacl(snapshot, out var baseline, out _))
-                    throw new NotSupportedException($"Could not verify an unprotected discretionary ACL for {path}.");
+                    throw Fault.New<NotSupportedException>(PermissionsMsg.CouldNotVerifyUnprotectedDiscretionaryAclText(PathValue.Local(path)));
 
                 var change = new ResetWindowsDacl(MergeParentInheritance(snapshot, [], parent.Projected, directory));
                 var chain = parent.Ancestry.Add(member.Identity);
@@ -73,7 +76,7 @@ internal sealed unsafe partial class WindowsPermissionService
                         parent.Sources.Add(new(subject, binding, component.Before, target.Mutation))));
                 entries.Add(new(parent.Index, depth, subject, binding, component.Before, new(scope, [change])));
             }
-            if (prepared.Count == 0) throw new NotSupportedException("This folder contains no eligible descendants to reset.");
+            if (prepared.Count == 0) throw Fault.New<NotSupportedException>(PermissionsMsg.ThisFolderContainsNoEligibleDescendantsText);
             var manifest = PermissionTreeManifest.Capture(entries, 0, ct, protectedEntries: protectedEntries);
             var ordered = prepared.OrderByDescending(entry => entry.Depth).ToArray();
             var operation = new ReviewedPermissionOperation(scope, ordered.Select(entry => entry.Target).ToImmutableArray(), manifest, template);
@@ -94,12 +97,12 @@ internal sealed unsafe partial class WindowsPermissionService
         ResetWindowsDacl change)
     {
         if (!TryGetUnprotectedDacl(original, out _, out var control))
-            throw new NotSupportedException("Windows reset requires an unprotected DACL with verified automatic inheritance.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.WindowsResetRequiresUnprotectedDaclWithText);
         string authority = original.Subject.Authority.Id;
         var projected = WindowsPermissionDescriptor.ProjectDacl(control, change.InheritedAcl, authority);
         if (projected.Form != WindowsDaclForm.Entries || projected.Revision != 2 || !HasSimpleFolderDacl(projected) ||
             projected.Entries.Any(rule => (rule.Flags & InheritedAce) == 0))
-            throw new NotSupportedException("Windows did not derive a complete inherited access ACL for this object.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.WindowsDidNotDeriveCompleteInheritedText);
         var expected = original with { Access = original.Access with { Value = new PermissionAclValue(projected) } };
         return (expected, DaclInformation, ObjectDaclDescriptor(control, change.InheritedAcl, authority));
     }
@@ -121,10 +124,10 @@ internal sealed unsafe partial class WindowsPermissionService
         {
             try { RequireCurrentSources(cancellation); }
             catch (PermissionBindingConflictException error)
-            { return new(RejectedBeforeChange: true, BindingConflict: true, Detail: error.Message); }
+            { return new(RejectedBeforeChange: true, BindingConflict: true, Detail: ErrorText.ForPeople(error)); }
             catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { return new(CanceledBeforeChange: true); }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-            { return new(RejectedBeforeChange: true, FailedWithoutDispatch: true, Detail: error.Message); }
+            { return new(RejectedBeforeChange: true, FailedWithoutDispatch: true, Detail: ErrorText.ForPeople(error)); }
             return target.Apply(change, cancellation);
         }
 
@@ -137,7 +140,7 @@ internal sealed unsafe partial class WindowsPermissionService
             {
                 var observed = source.Mutation.CheckCurrent(source.Revision.Sections, cancellation);
                 if (observed.Binding != source.Binding || PermissionRevision.Read(observed, source.Revision.Sections) != source.Revision)
-                    throw new PermissionBindingConflictException("An inheritance source changed after the Windows reset was reviewed.");
+                    throw new PermissionBindingConflictException(PermissionsMsg.InheritanceSourceChangedAfterWindowsResetText);
             }
         }
     }

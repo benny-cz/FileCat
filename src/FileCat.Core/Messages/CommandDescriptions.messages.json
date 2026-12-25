@@ -1,0 +1,460 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "CommandDescriptions",
+  "messages": {
+    "Enter": {
+      "text": "Enters the folder or archive under the cursor. A file that is not an archive by its name is opened by its content: an archive under another name, or the cabinets inside a Windows program or installer package.",
+      "role": "commandDescription",
+      "note": "What the command “Enter folder or archive” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true,
+      "ref": "CAB-C-03"
+    },
+    "CreateFileList": {
+      "text": "List all or selected items, optionally including subfolders; format fields and send the result to a viewer, clipboard, or text file.",
+      "role": "commandDescription",
+      "note": "What the command “Create file list…” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "CompareFiles": {
+      "text": "Two marked files, one marked in each panel, or the file under the cursor and the file of the same name in the other panel.",
+      "role": "commandDescription",
+      "note": "What the command “Compare files…” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "ChangeJournal": {
+      "text": "Lists what the drive's change journal records, newest first: each item made, changed, renamed, or deleted, when, and in which folder. {enter} goes to an item, {view} shows the whole entry. Needs administrator rights (NTFS and ReFS).",
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "view": { "type": "command", "id": "file.view" }
+      },
+      "role": "commandDescription",
+      "note": "What the command “Change journal of this drive” does: shown in the command search, the keyboard reference and tooltips. {view}: the key of the command “View”.",
+      "deferred": true
+    },
+    "OpenAdministratorWindow": {
+      "text": "Opens a separate FileCat window with Windows administrator rights after you approve the Windows prompt.",
+      "role": "commandDescription",
+      "note": "What the command “Open FileCat as administrator…” does: shown in the command search, the keyboard reference and tooltips.",
+      "safety": true,
+      "deferred": true
+    },
+    "DiskSpace": {
+      "text": "Choose locations and inspect their disk usage by folder and file.",
+      "role": "commandDescription",
+      "note": "What the command “Disk usage…” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "FindDeleted": {
+      "text": "Choose a drive or a disk image: its deleted files open in a new tab, to copy ({copy}) to another drive.",
+      "args": {
+        "copy": { "type": "command", "id": "file.copy" }
+      },
+      "role": "commandDescription",
+      "note": "What the command “Recover deleted files…” does: shown in the command search, the keyboard reference and tooltips. {copy}: the key of the command “Copy…”.",
+      "deferred": true
+    },
+    "ChooseTarget": {
+      "text": "Where {copy} and {move} copy and move to, with three or more panels; “Set as target” on a panel's header does the same.",
+      "args": {
+        "copy": { "type": "command", "id": "file.copy" },
+        "move": { "type": "command", "id": "file.move" }
+      },
+      "role": "commandDescription",
+      "note": "What the command “Choose target panel…” does: shown in the command search, the keyboard reference and tooltips. {copy}: the key of the command “Copy…”. {move}: the key of the command “Move / rename…”.",
+      "quotes": ["App.Workspace.SetAsTarget"],
+      "deferred": true
+    },
+    "AnalyzeFolder": {
+      "text": "Reads one column (versions, picture sizes, link targets, owners, where files came from) for items in the folder, then sorts by it.",
+      "role": "commandDescription",
+      "note": "What the command “Analyze folder…” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "PictureView": {
+      "text": "Toggle a thumbnail grid in this tab. Folders and every file remain available for selection and file operations.",
+      "role": "commandDescription",
+      "note": "What the command “Show or hide pictures” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "CompareDirectories": {
+      "text": "Marks what differs between the two panels' folders; Include subfolders lists every difference below and can synchronize.",
+      "role": "commandDescription",
+      "note": "What the command “Compare directories…” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "Back": {
+      "text": "Goes back to the folder this tab showed before.",
+      "role": "commandDescription",
+      "note": "What the command “Back” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "Forward": {
+      "text": "Goes forward again after going back.",
+      "role": "commandDescription",
+      "note": "What the command “Forward” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "Parent": {
+      "text": "Goes up to the folder that holds this one ({backspace} too).",
+      "args": {
+        "backspace": { "type": "key", "chord": "Back" }
+      },
+      "role": "commandDescription",
+      "note": "What the command “Go to parent” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "Root": {
+      "text": "Goes to the top of this drive or location.",
+      "role": "commandDescription",
+      "note": "What the command “Go to root” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "Refresh": {
+      "text": "Reads the folder again, with whatever changed in it.",
+      "role": "commandDescription",
+      "note": "What the command “Reread” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "LocationMenuSource": {
+      "text": "Drives, places, bookmarks, and servers for the source panel (the one you work in); a drive letter opens that drive at once.",
+      "role": "commandDescription",
+      "note": "What the command “Change source location…” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "LocationMenuTarget": {
+      "text": "Drives, places, bookmarks, and servers for the target panel (where {copy} and {move} go), while you stay in the source; a drive letter opens that drive at once.",
+      "args": {
+        "copy": { "type": "command", "id": "file.copy" },
+        "move": { "type": "command", "id": "file.move" }
+      },
+      "role": "commandDescription",
+      "note": "What the command “Change target location…” does: shown in the command search, the keyboard reference and tooltips. {copy}: the key of the command “Copy…”. {move}: the key of the command “Move / rename…”.",
+      "deferred": true
+    },
+    "SwapPanels": {
+      "text": "The source and target panels trade their folders.",
+      "role": "commandDescription",
+      "note": "What the command “Swap source and target locations” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "NewTab": {
+      "text": "Opens another tab in this panel, at the same folder.",
+      "role": "commandDescription",
+      "note": "What the command “New tab” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "CutToClipboard": {
+      "text": "Puts the marked items (or the one under the cursor) on the clipboard, to be moved where you paste them.",
+      "role": "commandDescription",
+      "note": "What the command “Cut items to clipboard” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "CopyToClipboard": {
+      "text": "Puts the marked items (or the one under the cursor) on the clipboard, to be copied where you paste them.",
+      "role": "commandDescription",
+      "note": "What the command “Copy items to clipboard” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "PasteFromClipboard": {
+      "text": "Copies or moves the items on the clipboard into this folder; a path on the clipboard is opened instead.",
+      "role": "commandDescription",
+      "note": "What the command “Paste items or go to pasted path” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "Copy": {
+      "text": "Copies the marked items (or the one under the cursor) to the target panel's folder, or to a place you choose.",
+      "role": "commandDescription",
+      "note": "What the command “Copy…” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "Move": {
+      "text": "Moves the marked items (or the one under the cursor) to the target panel's folder, or renames them.",
+      "role": "commandDescription",
+      "note": "What the command “Move / rename…” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "Rename": {
+      "text": "Renames the item under the cursor right in the list.",
+      "role": "commandDescription",
+      "note": "What the command “Rename in place” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "MakeDirectory": {
+      "text": "Creates a new folder in this panel's folder.",
+      "role": "commandDescription",
+      "note": "What the command “Create folder…” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "Delete": {
+      "text": {
+        "recycleBin": "Moves the marked items (or the one under the cursor) to the Recycle Bin; {shiftDel} deletes permanently.",
+        "macTrash": "Moves the marked items (or the one under the cursor) to the Trash; {shiftDel} deletes permanently.",
+        "trash": "Moves the marked items (or the one under the cursor) to the Trash; {shiftDel} deletes permanently."
+      },
+      "args": {
+        "bin": { "type": "enum", "of": "FileCat.Core.Jobs.BinKind", "members": ["recycleBin", "macTrash", "trash"] },
+        "shiftDel": { "type": "key", "chord": "Shift+Delete" }
+      },
+      "select": "bin",
+      "role": "commandDescription",
+      "note": "What the command “Delete…” does: shown in the command search, the keyboard reference and tooltips.",
+      "safety": true,
+      "deferred": true
+    },
+    "Properties": {
+      "text": "Shows the properties of the marked item (or the one under the cursor); with several marked, it asks you to select one.",
+      "role": "commandDescription",
+      "note": "What the command “Properties” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "PermissionsOwnership": {
+      "text": "Inspect ownership and configured access on the selected filesystem objects.",
+      "role": "commandDescription",
+      "note": "What the command “Permissions and ownership…” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "FileRecord": {
+      "text": "Shows metadata for the focused file or folder. Read full record adds qualified filesystem details. Read file-system record shows what the file system itself records: IDs, every time with timestamp checks, journal entries, links, reparse and cloud data, clusters, streams and attributes, and security. In an administrator window, or as root, it adds the raw records: the MFT record and its runs, $LogFile, $Secure, index entries and journal history on NTFS; ext4 inodes, FAT entries and HFS+'s journal. Use the supplementary-data tab to read stream, attribute and fork values.",
+      "role": "commandDescription",
+      "note": "What the command “File-system details…” does: shown in the command search, the keyboard reference and tooltips.",
+      "quotes": ["App.Reports.ReadFullRecord", "App.Reports.ReadRecord"],
+      "deferred": true
+    },
+    "HiddenData": {
+      "text": "Lists supplementary-data names, categories and available lengths. {view} reads a selected value, {copy} exports an allowed selection, and {delete} requests deletion. Windows extended attribute inventory requires explicit approval.",
+      "args": {
+        "view": { "type": "command", "id": "file.view" },
+        "copy": { "type": "command", "id": "file.copy" },
+        "delete": { "type": "command", "id": "file.delete" }
+      },
+      "role": "commandDescription",
+      "note": "What the command “Streams and attributes” does: shown in the command search, the keyboard reference and tooltips. {view}: the key of the command “View”. {copy}: the key of the command “Copy…”. {delete}: the key of the command “Delete…”.",
+      "deferred": true
+    },
+    "Pack": {
+      "text": "Packs the marked items (or the one under the cursor) into a new archive, or adds them to an existing one.",
+      "role": "commandDescription",
+      "note": "What the command “Pack into archive…” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true,
+      "ref": "CAB-C-07"
+    },
+    "Unpack": {
+      "text": "Unpacks the archive under the cursor, or the marked archives.",
+      "role": "commandDescription",
+      "note": "What the command “Unpack…” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "TestArchive": {
+      "text": "Checks the selected ZIP or CAB archives, or the archive that is open: every file is decoded and checked against the checksums the archive stores; where a cabinet stores none, Test says so.",
+      "role": "commandDescription",
+      "note": "What the command “Test archive integrity” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true,
+      "ref": "CAB-C-01"
+    },
+    "MarkSelectMask": {
+      "text": "Marks the items whose names match a mask, such as *.txt.",
+      "role": "commandDescription",
+      "note": "What the command “Select by mask…” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "ReviewMarks": {
+      "text": "Reviews every marked item in accessible pages, including marks hidden by filtering or outside the visible rows. This does not change the selection.",
+      "role": "commandDescription",
+      "note": "What the command “Review marked items…” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "MarkUnselectMask": {
+      "text": "Unmarks the items whose names match a mask, such as *.txt.",
+      "role": "commandDescription",
+      "note": "What the command “Unselect by mask…” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "MarkInvert": {
+      "text": "Marks the files that are not marked, and unmarks those that are.",
+      "role": "commandDescription",
+      "note": "What the command “Invert selection (files)” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "MarkAll": {
+      "text": "Marks every item in the list.",
+      "role": "commandDescription",
+      "note": "What the command “Select all” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "FindFiles": {
+      "text": "Searches local folders by name, content, size, and date, or searches within a result set. From another provider, choose local folders explicitly before searching.",
+      "role": "commandDescription",
+      "note": "What the command “Find files…” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "FindRun": {
+      "text": "In Find criteria: search using the visible fields. Does not affect the current panel.",
+      "role": "commandDescription",
+      "note": "What the command “Search with current criteria” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "FindIntersect": {
+      "text": "In Find criteria or results: keep only results matching a new search. Original files are not deleted.",
+      "role": "commandDescription",
+      "note": "What the command “Keep only items found again” does: shown in the command search, the keyboard reference and tooltips.",
+      "safety": true,
+      "deferred": true
+    },
+    "FindSubtract": {
+      "text": "In Find criteria or results: remove new matches from this result list. Original files are not deleted.",
+      "role": "commandDescription",
+      "note": "What the command “Remove items found again” does: shown in the command search, the keyboard reference and tooltips.",
+      "safety": true,
+      "deferred": true
+    },
+    "FindAppend": {
+      "text": "In Find criteria or results: add new matches to this result list.",
+      "role": "commandDescription",
+      "note": "What the command “Add new finds” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "FindAdvanced": {
+      "text": "In Find: edit size, date, attribute and other advanced criteria.",
+      "role": "commandDescription",
+      "note": "What the command “Advanced criteria” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "FindHideSelected": {
+      "text": "In Find results: hide selected entries from this list without deleting their files.",
+      "role": "commandDescription",
+      "note": "What the command “Hide selected result items” does: shown in the command search, the keyboard reference and tooltips.",
+      "safety": true,
+      "deferred": true
+    },
+    "FindOpen": {
+      "text": "In Find results: open the focused item.",
+      "role": "commandDescription",
+      "note": "What the command “Open focused result” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "FindShowInPanel": {
+      "text": "In Find results: show the focused item in the active file panel.",
+      "role": "commandDescription",
+      "note": "What the command “Show focused result in panel” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "FindStopOrClose": {
+      "text": "In Find: stop a running search, or close an idle Find window. An open dialog handles {esc} first.",
+      "args": {
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "commandDescription",
+      "note": "What the command “Stop search or close Find” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "FindSkipCurrent": {
+      "text": "In Find: skip the folder being searched now.",
+      "role": "commandDescription",
+      "note": "What the command “Skip current search folder” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "QuickView": {
+      "text": "The target panel shows the file under the cursor as you move through the list.",
+      "role": "commandDescription",
+      "note": "What the command “Quick view in target panel” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "OpenTerminal": {
+      "text": "Opens a terminal in this panel's folder.",
+      "role": "commandDescription",
+      "note": "What the command “Open terminal here” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "ToggleHidden": {
+      "text": "Shows or hides Windows Hidden and System items or Unix names beginning with a dot in every panel. Settings → Behavior has the same option.",
+      "role": "commandDescription",
+      "note": "What the command “Show hidden files and folders” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "ToggleToolbar": {
+      "text": "Shows or hides this toolbar; Settings → Appearance has it too.",
+      "role": "commandDescription",
+      "note": "What the command “Show the toolbar” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "ToggleDriveButtons": {
+      "text": "Shows or hides the buttons above each panel that open a drive, This PC, a special folder, a bookmark, or a saved server with one click: everything {source} and {target} offer.",
+      "args": {
+        "source": { "type": "command", "id": "nav.locationLeft" },
+        "target": { "type": "command", "id": "nav.locationRight" }
+      },
+      "role": "commandDescription",
+      "note": "What the command “Show the place buttons” does: shown in the command search, the keyboard reference and tooltips. {source}: the key of the command “Change source location…”. {target}: the key of the command “Change target location…”.",
+      "deferred": true
+    },
+    "Settings": {
+      "text": "Appearance, behavior, keys, columns, programs, and more.",
+      "role": "commandDescription",
+      "note": "What the command “Settings…” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "Language": {
+      "text": "Choose the language of FileCat's interface.",
+      "role": "commandDescription",
+      "note": "What the command “Language…” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "Help": {
+      "text": "Browse commands and their current keys; press {f2} on a selected row to assign a key.",
+      "args": {
+        "f2": { "type": "key", "chord": "F2" }
+      },
+      "role": "commandDescription",
+      "note": "What the command “Keyboard reference” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "ChangeShortcut": {
+      "text": "Choose a command, then assign or reset its keyboard shortcut.",
+      "role": "commandDescription",
+      "note": "What the command “Change shortcut…” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "StorageAttributes": {
+      "text": "Changes NTFS compression in place for the captured selected items: main file data or folder defaults. Optional folder scope includes existing contents. Alternate data streams keep their own compression settings.",
+      "role": "commandDescription",
+      "note": "What the command “NTFS compression…” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "EfsProtection": {
+      "text": "Reviews the selected files and folders before changing Windows EFS protection.",
+      "role": "commandDescription",
+      "note": "What the command “EFS protection…” does: shown in the command search, the keyboard reference and tooltips.",
+      "safety": true,
+      "deferred": true
+    },
+    "EfsFileBackup": {
+      "text": "Reviews the certificates associated with selected encrypted files and opens the Windows key export wizard.",
+      "role": "commandDescription",
+      "note": "What the command “Back up EFS key…” does: shown in the command search, the keyboard reference and tooltips.",
+      "safety": true,
+      "deferred": true
+    },
+    "MoveTabLeft": {
+      "text": "Moves the active tab one place left. Dragging a tab along the strip moves it too, or onto another panel's tabs.",
+      "role": "commandDescription",
+      "note": "What the command “Move tab left” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "MoveTabRight": {
+      "text": "Moves the active tab one place right. Dragging a tab along the strip moves it too, or onto another panel's tabs.",
+      "role": "commandDescription",
+      "note": "What the command “Move tab right” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    },
+    "CountFolderSizes": {
+      "text": "Counts the sizes of the marked folders (or of the folder under the cursor) in the background; the status line adds them up. {esc} stops it.",
+      "args": {
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "commandDescription",
+      "note": "What the command “Count folder sizes” does: shown in the command search, the keyboard reference and tooltips.",
+      "deferred": true
+    }
+  }
+}

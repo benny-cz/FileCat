@@ -1,0 +1,16 @@
+using Avalonia.Controls;
+using FileCat.Core.Commands;
+using FileCat.Core.Localization;
+
+namespace FileCat.App.Rules;
+
+static class C08
+{
+    static void Show(TextBlock block, KeyChord chord)
+    {
+        block.Text = "Press Enter to open the folder, or Esc to go back.";
+        block.Text = "Enter a name for the new folder.";
+        block.Text = "F5 copies the marked files, and Ctrl+F5 their names only.";
+        block.Text = $"{KeyNames.Display(chord)} is used by another command.";
+    }
+}

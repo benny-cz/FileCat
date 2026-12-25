@@ -6,9 +6,11 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using FileCat.App.Controls;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Search;
 
 namespace FileCat.App.Views;
@@ -51,15 +53,15 @@ internal sealed class MarkedItemsReview : Grid, IDisposable
                 TextWrapping = TextWrapping.Wrap,
             }),
         };
-        AutomationProperties.SetName(_items, "Marked items on this page");
-        AutomationProperties.SetHelpText(_items, "Every item in this review is marked. Next page includes further marks, including those hidden in the file list.");
+        AutomationProperties.SetName(_items, OperationDialogsMsg.MarkedOnPageName);
+        AutomationProperties.SetHelpText(_items, OperationDialogsMsg.MarkedOnPageHelp);
         _details = new TextBox { IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MaxHeight = 64 };
-        AutomationProperties.SetName(_details, "Full details of the reviewed item");
+        AutomationProperties.SetName(_details, OperationDialogsMsg.ReviewedItemDetails);
         _items.SelectionChanged += (_, _) => _details.Text = (_items.SelectedItem as ReviewItem)?.Details ?? string.Empty;
-        _previous = new Button { Content = "Previous page" };
-        _next = new Button { Content = "Next page" };
-        AutomationProperties.SetName(_previous, "Previous page of marked items");
-        AutomationProperties.SetName(_next, "Next page of marked items");
+        _previous = new Button { Content = OperationDialogsMsg.PreviousPage };
+        _next = new Button { Content = OperationDialogsMsg.NextPage };
+        AutomationProperties.SetName(_previous, OperationDialogsMsg.PreviousPageName);
+        AutomationProperties.SetName(_next, OperationDialogsMsg.NextPageName);
         _previous.Click += (_, _) => { if (_page > 0) { _page--; LoadPage(); } };
         _next.Click += (_, _) =>
         {
@@ -85,14 +87,15 @@ internal sealed class MarkedItemsReview : Grid, IDisposable
 
     internal Control InitialFocus => _items;
     internal IReadOnlyList<ReviewItem> CurrentItems { get; private set; } = [];
+    [DisplayText]
     internal string Summary => _summary.Text ?? string.Empty;
 
     internal static async Task ShowAsync(TabViewModel tab, IDialogService dialogs)
     {
         if (tab.Listing.IsDisposed) return;
         using var review = new MarkedItemsReview(tab);
-        var completion = dialogs.ShowCustomAsync("Review marked items", review,
-            [new DialogButton("Close", true, IsCancel: true)], review.InitialFocus);
+        var completion = dialogs.ShowCustomAsync(OperationDialogsMsg.ReviewMarkedTitle, review,
+            [new DialogButton(DialogContractsMsg.Close, true, IsCancel: true)], review.InitialFocus);
         Dispatcher.UIThread.Post(() =>
         {
             if (TopLevel.GetTopLevel(review) is not null) LiveRegions.Repeat(review._summary);
@@ -110,7 +113,7 @@ internal sealed class MarkedItemsReview : Grid, IDisposable
             _items.ItemsSource = null;
             _details.Text = string.Empty;
             _previous.IsEnabled = _next.IsEnabled = false;
-            _summary.Text = "The listing changed. Close and reopen Review marked items to review its current selection.";
+            _summary.Text = OperationDialogsMsg.ListingChanged;
             return;
         }
         if ((change & ListingChange.Marks) != 0)
@@ -118,12 +121,12 @@ internal sealed class MarkedItemsReview : Grid, IDisposable
             _page = 0;
             _cursors.Clear();
             _cursors.Add(-1);
-            LoadPage("Selection changed; review restarted at the first page. ");
+            LoadPage(OperationDialogsMsg.MarksChangedRestartedText);
         }
         else if ((change & ListingChange.Rows) != 0) LoadPage();
     }
 
-    private void LoadPage(string prefix = "")
+    private void LoadPage(LocalizedText? news = null)
     {
         if (_retired || _listing.IsDisposed) return;
         int count = _listing.CopyMarkedStoreIndices(_cursors[_page], _indices);
@@ -136,15 +139,20 @@ internal sealed class MarkedItemsReview : Grid, IDisposable
             var entry = _store[index];
             bool hidden = _listing.GetVisibleIndex(index) < 0;
             string name = FileListControl.ItemName(entry);
-            string kind = FileListControl.ItemKind(entry);
-            string label = $"{name}, {kind}" + (hidden ? ", hidden in file list" : string.Empty);
-            string location = FileListControl.ItemLocation(_tab, entry);
+            var location = FileListControl.ItemLocation(_tab, entry);
             // Find and working sets can contain identical names from distinct originals. Their
             // standard list-item labels must identify the original without provider resolution.
-            if (entry.Tag is ResultTag) label += ", location: " + location;
-            string details = label + FileListControl.ItemWarnings(entry, _tab.Location, inCloudRoot) + Environment.NewLine + "Location: " + location;
-            if (entry.Size >= 0 && !entry.IsContainer) details += Environment.NewLine + "Size: " + Formatters.SizeWithUnit(entry.Size);
-            if (entry.Modified > 0) details += Environment.NewLine + "Modified: " + Formatters.Date(entry);
+            var facts = new[]
+            {
+                LocalizedText.Rendered(name), LocalizedText.Rendered(FileListControl.ItemKind(entry)), hidden ? OperationDialogsMsg.HiddenInListText : null,
+                entry.Tag is ResultTag ? OperationDialogsMsg.AtLocationText(location) : null,
+            }.OfType<LocalizedText>().ToList();
+            var label = Fmt.List(facts, ListKind.Plain);
+            var warnings = FileListControl.ItemWarnings(entry, _tab.Location, inCloudRoot);
+            var details = Fmt.Lines(warnings.IsEmpty ? label : Fmt.List([.. facts, warnings], ListKind.Plain),
+                OperationDialogsMsg.LocationFactText(location),
+                entry.Size >= 0 && !entry.IsContainer ? OperationDialogsMsg.SizeFactText(entry.Size) : null,
+                entry.Modified > 0 ? OperationDialogsMsg.ModifiedFactText(LocalizedText.Rendered(Formatters.Date(entry))) : null);
             items[i] = new ReviewItem(index, name, label, details, hidden);
         }
         int selected = Math.Clamp(_items.SelectedIndex, 0, Math.Max(0, shown - 1));
@@ -155,12 +163,12 @@ internal sealed class MarkedItemsReview : Grid, IDisposable
         _previous.IsEnabled = _page > 0;
         _next.IsEnabled = count > PageSize;
         var stats = _listing.GetMarkStats();
-        _summary.Text = prefix + (shown == 0
-            ? "No marked items. Commands use the focused item; it is not marked."
-            : $"Marked items {_page * PageSize + 1:N0}–{_page * PageSize + shown:N0} of {stats.Count:N0}. {stats.HiddenByFilter:N0} marks are hidden in the file list.");
+        _summary.Text = shown == 0 ? Fmt.Sentences(news, OperationDialogsMsg.NoMarkedItemsText)
+            : Fmt.Sentences(news, OperationDialogsMsg.MarkedItemsPageText(_page * PageSize + 1, _page * PageSize + shown, stats.Count),
+                OperationDialogsMsg.MarksHiddenInListText(stats.HiddenByFilter));
     }
 
     public void Dispose() => _listing.Changed -= OnListingChanged;
 
-    internal sealed record ReviewItem(int StoreIndex, string Name, string Label, string Details, bool Hidden);
+    internal sealed record ReviewItem(int StoreIndex, [DisplayText] string Name, [DisplayText] string Label, [DisplayText] string Details, bool Hidden);
 }

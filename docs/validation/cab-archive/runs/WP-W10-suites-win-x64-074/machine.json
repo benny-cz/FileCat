@@ -1,0 +1,12 @@
+{
+  "Sha256": "468d3c94ae1bb8711b6f2c01f5d404acd09a6530245a31fc0c96e93cb174a0d2",
+  "Filter": "*",
+  "Projects": [
+    "tests/FileCat.Core.Tests/FileCat.Core.Tests.csproj",
+    "tests/FileCat.App.Tests/FileCat.App.Tests.csproj",
+    "tests/FileCat.Platform.Windows.Tests/FileCat.Platform.Windows.Tests.csproj",
+    "tests/FileCat.Remote.Tests/FileCat.Remote.Tests.csproj",
+    "tests/FileCat.Rendering.Tests/FileCat.Rendering.Tests.csproj"
+  ],
+  "Env": ""
+}

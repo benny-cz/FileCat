@@ -2,8 +2,11 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 using FileCat.Core.Archives;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Archives;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 using FileCat.Platform.Windows.Shell;
 using Microsoft.Win32.SafeHandles;
 using static FileCat.Platform.Windows.Elevation.NtFile;
@@ -31,7 +34,7 @@ public partial class WindowsFileOperations : ILegacyZipInPlacePublisher
     {
         string folder = Path.GetDirectoryName(archive)!;
         if (folder != Path.GetDirectoryName(stage) || folder != Path.GetDirectoryName(backup))
-            throw new IOException("The ZIP update requires its original, staged output and snapshot in the same folder.");
+            throw Fault.New<IOException>(WindowsMsg.ZipUpdateRequiresItsOriginalStagedText);
         using var parent = LocalIconFileLease.TryOpenPlainDirectory(folder);
         if (parent is null) return null;
         var directory = parent.LastHandle;
@@ -56,7 +59,7 @@ public partial class WindowsFileOperations : ILegacyZipInPlacePublisher
             {
                 if (ProtectedHexFile.Identity(target) != ProtectedHexFile.Identity(originalPin) ||
                     ProtectedHexFile.Identity(input) != ProtectedHexFile.Identity(stagePin))
-                    throw new IOException("The archive or rebuilt ZIP no longer identifies the reviewed file.");
+                    throw Fault.New<IOException>(WindowsMsg.ArchiveRebuiltZipNoLongerIdentifiesText);
                 // Recheck under the transaction. In-place publication must never change an additional link.
                 if (WindowsArchiveNative.Regular(target, original.Version.Length, artifact: false, mayRename: true) != 1)
                     return null;
@@ -86,31 +89,31 @@ public partial class WindowsFileOperations : ILegacyZipInPlacePublisher
             using (var commitPin = transaction.OpenHeldChild(directory, archiveName, GenericRead | Synchronize))
             {
                 var actual = VerifyTransactedPublicationInput(commitPin, transaction, published, checkpoint);
-                if (actual.Digest != publishedOrigin.Digest) throw new IOException("The verified ZIP download mark changed before commit.");
+                if (actual.Digest != publishedOrigin.Digest) throw Fault.New<IOException>(WindowsMsg.VerifiedZipDownloadMarkChangedBeforeText);
                 RequirePreservedLegacyZipMetadata(commitPin, published.Version.Length, originalInfo, originalSecurity);
                 beforeCommit?.Invoke();
                 checkpoint();
                 commitAttempted = true;
-                transaction.Commit("Windows could not confirm publication of the ZIP update.");
+                transaction.Commit(WindowsMsg.WindowsCouldNotConfirmPublicationZipText);
                 afterCommit?.Invoke();
                 using var adopted = OpenOrThrow(directory, archiveName, GenericRead | Synchronize, ShareRead, Open,
-                    NonDirectoryFile | OpenReparsePoint, "Verify the published ZIP");
+                    NonDirectoryFile | OpenReparsePoint, WindowsMsg.VerifyPublishedZipText);
                 var committedMark = VerifyLegacyZipRollbackFile(adopted, published, allowMissingOrigin: false);
                 if (committedMark.Digest != publishedOrigin.Digest)
-                    throw new IOException("The published ZIP download mark changed during verification.");
+                    throw Fault.New<IOException>(WindowsMsg.PublishedZipDownloadMarkChangedDuringText);
                 RequirePreservedLegacyZipMetadata(adopted, published.Version.Length, originalInfo, originalSecurity);
             }
 
-            string? cleanupReview = CleanupLegacyZipBackupCore(archive, stage, published, rebuilt, beforeCommit: beforeCleanupCommit)
+            var cleanupReview = CleanupLegacyZipBackupCore(archive, stage, published, rebuilt, beforeCommit: beforeCleanupCommit)
                 ?? CleanupLegacyZipBackupCore(archive, backup, published, snapshot, beforeCommit: null);
             return new(true, cleanupReview);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or Win32Exception or OperationCanceledException or NotSupportedException)
         {
-            string? review = commitAttempted
-                ? "FileCat could not verify the ZIP publication. The original may have been updated."
-                : snapshotPossible ? "The ZIP transaction stopped before commit. The original snapshot and rebuild require review." : null;
-            return new(false, review, error is Win32Exception ? new IOException(error.Message, error) : error);
+            LocalizedText? review = commitAttempted
+                ? WindowsMsg.FileCatCouldNotVerifyZipPublicationText
+                : snapshotPossible ? WindowsMsg.ZipTransactionStoppedBeforeCommitOriginalText : null;
+            return new(false, review, error is Win32Exception ? Fault.New<IOException>(ErrorText.ForPeople(error), error) : error);
         }
         finally { snapshotPin?.Dispose(); }
     }
@@ -124,23 +127,23 @@ public partial class WindowsFileOperations : ILegacyZipInPlacePublisher
         LegacyZipRollbackFile original, ArchiveOriginSnapshot origin, Action checkpoint, out SafeFileHandle snapshotPin)
     {
         using var identity = WindowsIdentity.GetCurrent();
-        string owner = identity.User?.Value ?? throw new UnauthorizedAccessException("The archive snapshot owner is unavailable.");
+        string owner = identity.User?.Value ?? throw Fault.New<UnauthorizedAccessException>(WindowsMsg.ArchiveSnapshotOwnerUnavailableText);
         using var snapshot = OpenOrThrow(directory, leaf, GenericRead | GenericWrite | Synchronize, ShareRead, Create,
-            NonDirectoryFile | OpenReparsePoint, "Create the private ZIP snapshot", (uint)FileAttributes.Normal,
+            NonDirectoryFile | OpenReparsePoint, WindowsMsg.CreatePrivateZipSnapshotText, (uint)FileAttributes.Normal,
             WindowsArchiveNative.PrivateSecurityDescriptor(owner));
         WindowsArchiveNative.RequirePrivateSecurity(snapshot, owner);
         CopyLegacyZipPublicationBytes(source, snapshot, original.Version.Length, checkpoint);
         if (origin.State == ArchiveOriginState.Present)
         {
             using var zone = OpenOrThrow(snapshot, ZoneStream, GenericWrite | ReadAttributes | Synchronize, ShareRead | ShareDelete, Create,
-                NonDirectoryFile | OpenReparsePoint, "Keep the ZIP snapshot download mark");
+                NonDirectoryFile | OpenReparsePoint, WindowsMsg.KeepZipSnapshotDownloadMarkText);
             WriteZipPublicationOrigin(snapshot, zone, origin);
         }
         WindowsArchiveNative.Flush(snapshot);
         var expected = new LegacyZipRollbackFile(new(ProtectedHexFile.Identity(snapshot).ToString(), original.Version.Length,
             original.Version.Sha256), original.Origin, Encrypted: false);
         var observed = VerifyLegacyZipRollbackFile(snapshot, expected, allowMissingOrigin: false, checkpoint: checkpoint);
-        if (observed.Digest != origin.Digest) throw new IOException("The private ZIP snapshot download mark changed.");
+        if (observed.Digest != origin.Digest) throw Fault.New<IOException>(WindowsMsg.PrivateZipSnapshotDownloadMarkChangedText);
         WindowsArchiveNative.RequireSnapshotStreams(snapshot, expected.Version.Length, observed);
         WindowsArchiveNative.RequirePrivateSecurity(snapshot, owner);
         snapshotPin = ReopenLegacyZipPin(snapshot, ReadAttributes | Synchronize, ShareAll, OpenReparsePoint);
@@ -151,19 +154,19 @@ public partial class WindowsFileOperations : ILegacyZipInPlacePublisher
     private static void WriteTransactedLegacyZipOrigin(SafeFileHandle target, WindowsFileTransaction transaction,
         ArchiveOriginSnapshot oldOrigin, ArchiveOriginSnapshot newOrigin)
     {
-        if (newOrigin.State != ArchiveOriginState.Present) throw new IOException("The rebuilt ZIP would remove its download mark.");
+        if (newOrigin.State != ArchiveOriginState.Present) throw Fault.New<IOException>(WindowsMsg.RebuiltZipWouldRemoveItsDownloadText);
         string path = WindowsFileTransaction.HeldPath(target) + ZoneStream;
         const uint access = GenericWrite | ReadAttributes | Synchronize, share = ShareRead | ShareDelete;
         using var zone = oldOrigin.State == ArchiveOriginState.Absent
-            ? transaction.CreateFile(path, access, share, "Create the published ZIP download mark")
-            : transaction.OpenExisting(path, access, share, "Update the published ZIP download mark");
+            ? transaction.CreateFile(path, access, share, WindowsMsg.CreatePublishedZipDownloadMarkText)
+            : transaction.OpenExisting(path, access, share, WindowsMsg.UpdatePublishedZipDownloadMarkText);
         WriteZipPublicationOrigin(target, zone, newOrigin);
     }
 
     private static void WriteZipPublicationOrigin(SafeFileHandle file, SafeFileHandle zone, ArchiveOriginSnapshot origin)
     {
         if (ProtectedHexFile.Identity(file) != ProtectedHexFile.Identity(zone))
-            throw new IOException("The download mark does not belong to the reviewed ZIP.");
+            throw Fault.New<IOException>(WindowsMsg.DownloadMarkDoesNotBelongToText);
         CheckLegacyZipRollbackProtection(file, encrypted: false);
         CheckLegacyZipRollbackProtection(zone, encrypted: false);
         RandomAccess.Write(zone, origin.Bytes, 0);
@@ -182,7 +185,7 @@ public partial class WindowsFileOperations : ILegacyZipInPlacePublisher
             CheckLegacyZipRollbackProtection(source, encrypted: false);
             int count = RandomAccess.Read(source, buffer.AsSpan(0, (int)Math.Min(buffer.Length, length - offset)), offset);
             CheckLegacyZipRollbackProtection(source, encrypted: false);
-            if (count == 0) throw new IOException("The reviewed ZIP length changed during publication.");
+            if (count == 0) throw Fault.New<IOException>(WindowsMsg.ReviewedZipLengthChangedDuringPublicationText);
             CheckLegacyZipRollbackProtection(destination, encrypted: false);
             RandomAccess.Write(destination, buffer.AsSpan(0, count), offset);
             offset += count;
@@ -196,7 +199,7 @@ public partial class WindowsFileOperations : ILegacyZipInPlacePublisher
             current.CreationTime != original.CreationTime ||
             (current.FileAttributes & ~(uint)FileAttributes.Archive) != (original.FileAttributes & ~(uint)FileAttributes.Archive) ||
             !WindowsArchiveNative.ReadOuterSecurity(file).AsSpan().SequenceEqual(security))
-            throw new IOException("The ZIP update could not verify that the original file metadata was preserved.");
+            throw Fault.New<IOException>(WindowsMsg.ZipUpdateCouldNotVerifyThatText);
     }
 
     [LibraryImport("kernel32.dll", EntryPoint = "ReOpenFile", SetLastError = true)]

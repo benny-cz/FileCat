@@ -1,0 +1,37 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:12.000
+Start filecat-tui with two panels and the terminal's ANSI palette.
+
+2
+00:00:12.000 --> 00:00:24.000
+Classic theme. Open Reference in a second tab, switch tabs, and mark a file.
+
+3
+00:00:24.000 --> 00:00:37.000
+Classic Dark theme. Find and mark report.csv as a second item.
+
+4
+00:00:37.000 --> 00:00:46.000
+High Contrast theme. View brief.md as text and hex, then return to the panels.
+
+5
+00:00:46.000 --> 00:01:01.000
+Cyberpunk theme. Review the marked copy into Backup and start the operation.
+
+6
+00:01:01.000 --> 00:01:13.000
+Psychedelic theme. Inspect the completed operation and its item results.
+
+7
+00:01:13.000 --> 00:01:41.000
+Steampunk theme. Create Sorted, move report.csv into it, and rename a note.
+
+8
+00:01:41.000 --> 00:01:53.000
+DOS Commander theme. Enter a ZIP archive and view its README inside the panel.
+
+9
+00:01:53.000 --> 00:02:16.000
+Terminal theme. Trash and undo a temporary file, then open a shell in the current folder.

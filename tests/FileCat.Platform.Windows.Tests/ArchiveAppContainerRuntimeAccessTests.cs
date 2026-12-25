@@ -83,7 +83,8 @@ public sealed class ArchiveAppContainerRuntimeAccessTests
                 acl.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(package), FileSystemRights.ReadAndExecute,
                     InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Deny));
                 new DirectoryInfo(denied).SetAccessControl(acl);
-                Assert.Throws<ArchiveWriteException>(() => ArchiveAppContainer.EnsureRuntimeReadAccess(Path.Combine(denied, "FileCat.exe")));
+                var unavailable = Assert.Throws<ArchiveWriteException>(() => ArchiveAppContainer.EnsureRuntimeReadAccess(Path.Combine(denied, "FileCat.exe")));
+                Assert.StartsWith("The archive worker cannot read FileCat's own files in ", unavailable.Message);
                 Assert.Contains(PackageRules(denied), rule => rule.AccessControlType == AccessControlType.Deny && !rule.IsInherited &&
                     rule.InheritanceFlags == (InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit));
                 Assert.False(ArchiveAppContainer.RuntimeReadableNow(Path.Combine(denied, "FileCat.exe")));
@@ -103,6 +104,32 @@ public sealed class ArchiveAppContainerRuntimeAccessTests
         {
             File.WriteAllText(Path.Combine(root, "FileCat.Core.dll"), "owned fixture"); File.WriteAllText(Path.Combine(root, "FileCat.portable"), "");
             Assert.Contains("framework-dependent", ArchiveAppContainer.RuntimeAccessProblem(Path.Combine(root, "FileCat.exe")));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public void Terminal_worker_marker_uses_the_bound_FileCat_manifests_without_moving_account_state()
+    {
+        if (!OperatingSystem.IsWindows()) Assert.Skip("Windows AppContainer lane.");
+        string root = Bundle();
+        try
+        {
+            File.Move(Path.Combine(root, "FileCat.exe"), Path.Combine(root, "filecat-tui.exe"));
+            string executable = Path.Combine(root, "filecat-tui.exe");
+            Assert.Equal(Runtime.Select(name => name == "FileCat.exe" ? "filecat-tui.exe" : name)
+                    .Order(StringComparer.OrdinalIgnoreCase),
+                ArchiveAppContainer.RuntimeInventory(root, "filecat-tui.exe").Order(StringComparer.OrdinalIgnoreCase));
+            Assert.Contains("cannot read FileCat's own files", ArchiveAppContainer.RuntimeAccessProblem(executable));
+            File.WriteAllText(Path.Combine(root, ArchiveAppContainer.TerminalWorkerMarker), "");
+            Assert.False(File.Exists(Path.Combine(root, FileCat.Core.State.AppPaths.PortableMarker)));
+            Assert.Null(ArchiveAppContainer.RuntimeAccessProblem(executable));
+
+            File.Move(executable, Path.Combine(root, "filecat-archive-worker.exe"));
+            Assert.Equal(Runtime.Select(name => name == "FileCat.exe" ? "filecat-archive-worker.exe" : name)
+                    .Order(StringComparer.OrdinalIgnoreCase),
+                ArchiveAppContainer.RuntimeInventory(root, "filecat-archive-worker.exe").Order(StringComparer.OrdinalIgnoreCase));
+            Assert.Null(ArchiveAppContainer.RuntimeAccessProblem(Path.Combine(root, "filecat-archive-worker.exe")));
         }
         finally { Directory.Delete(root, true); }
     }

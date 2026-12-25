@@ -1,0 +1,921 @@
+{
+  "schema": "filecat-fuzz-mixed-candidate/1",
+  "candidate": "c0ca82a25acd1cbdaeac7fd646318189aa561b35",
+  "runs": [
+    {
+      "image": "cab-fuzz-913",
+      "run": "capture-record-long-913-1",
+      "target": "capture-record",
+      "minimum_cpu_seconds": 7200,
+      "testedCommit": "9139963aafb1d02eb913b4e3a4c66b12f89d7228",
+      "changedBuildInputs": [
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/CabReadTargets.cs",
+          "testedBlob": "6a5f06d126ba8c85072c5e9400ee0887d708443f",
+          "candidateBlob": "1762cdabd306463ab6daf157afaa63cb0a17627b",
+          "reason": "The capture-record entry dispatches to Capture; this changed harness file is used by CAB read targets only."
+        },
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/WorkerTargets.cs",
+          "testedBlob": "a2712a4bfc62982730ef3614750b0baeff74636d",
+          "candidateBlob": "729773b5ef8bd9e512103c6440fc756be3e16f01",
+          "reason": "Only WorkerFrames and its CAB seeds changed; capture-record dispatches to Capture. The prior worker-frames run is excluded from this listing."
+        },
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/ZipTargets.cs",
+          "testedBlob": "ad075b5e69085551e1d02df461e2db33ed98435d",
+          "candidateBlob": "a785582d50c4a570cb868a8f53e8464d083f9699",
+          "reason": "Only the test-only ZIP seed timestamp changed; capture-record dispatches to Capture and never constructs that ZIP seed."
+        },
+        {
+          "path": "src/FileCat.Core/Archives/ArchiveCabTransformPlan.cs",
+          "testedBlob": "1abd7af5f783953975664edd50900e603647cc80",
+          "candidateBlob": "a81fb88602361e34bad7241d14cb568709648a0c",
+          "reason": "The capture-record entry dispatches to Capture and uses TAR or shared record paths; it does not create a CAB transform plan."
+        },
+        {
+          "path": "src/FileCat.Core/Commands/CommandRegistry.cs",
+          "testedBlob": "76e8db6eeb0886907c37b74914a57beddf91a921",
+          "candidateBlob": "feaa86a3c4c9023923fdaa5ba2293949e9e166df",
+          "reason": "The capture-record entry dispatches to Capture; the changed UI command and key binding are not invoked."
+        },
+        {
+          "path": "src/FileCat.Core/Commands/KeyChord.cs",
+          "testedBlob": "0de7218ec3c812dc002ea190842d3c44e90fa83f",
+          "candidateBlob": "f5d23ad5cf621fedff1c2fce6ecf91b82d62e56b",
+          "reason": "The capture-record entry dispatches to Capture; the changed UI command and key binding are not invoked."
+        },
+        {
+          "path": "src/FileCat.Core/FileSystem/LocalFileSystemProvider.cs",
+          "testedBlob": "c8b820f8b0767826507d6390fa09110ade2fd4d1",
+          "candidateBlob": "c0e1991a406d77fd51865b570c0f607657bb94e4",
+          "reason": "The capture-record entry dispatches to Capture; the changed local listing hidden-flag mapping is not called by this harness path."
+        },
+        {
+          "path": "src/FileCat.Core/Inspect/PeInspector.Extras.cs",
+          "testedBlob": "c52c518eaaf2b5bb94bba31574579c274d83687f",
+          "candidateBlob": "522566d10a027ce6094b33422d1dd05d1810339b",
+          "reason": "The capture-record entry dispatches to Capture; it does not inspect PE certificate tables."
+        },
+        {
+          "path": "src/FileCat.Core/Listing/ExternalViewBuilder.cs",
+          "testedBlob": "334936ddff4fb677f0e5e850769508804a194d7b",
+          "candidateBlob": "2fee1bcf9637dcb471d6ba31c26325ba96ec97fe",
+          "reason": "The capture-record entry dispatches to Capture; it does not build a displayed file listing."
+        },
+        {
+          "path": "src/FileCat.Core/State/StateModels.cs",
+          "testedBlob": "09ff2f976330c6d0371aed746746c6032d477f3e",
+          "candidateBlob": "616c9bddad7b7d64ed6a4386035d58be55a8b970",
+          "reason": "The changed Theme comment has no executable effect on the capture-record entry or its state models."
+        },
+        {
+          "path": "tests/FileCat.Core.Tests/MsiTestTableWriter.cs",
+          "testedBlob": "2807a57d79e300a15148a1e7048ffc1d95effad2",
+          "candidateBlob": "d153aa93d6434bd8b9968df778bc90b4492bfb16",
+          "reason": "The capture-record entry dispatches to Capture; the changed MSI fixture option belongs to embedded CAB targets."
+        }
+      ]
+    },
+    {
+      "image": "cab-fuzz-913",
+      "run": "journal-record-long-913-1",
+      "target": "journal-record",
+      "minimum_cpu_seconds": 7200,
+      "testedCommit": "9139963aafb1d02eb913b4e3a4c66b12f89d7228",
+      "changedBuildInputs": [
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/CabReadTargets.cs",
+          "testedBlob": "6a5f06d126ba8c85072c5e9400ee0887d708443f",
+          "candidateBlob": "1762cdabd306463ab6daf157afaa63cb0a17627b",
+          "reason": "The journal-record entry dispatches to Journal; this changed harness file is used by CAB read targets only."
+        },
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/WorkerTargets.cs",
+          "testedBlob": "a2712a4bfc62982730ef3614750b0baeff74636d",
+          "candidateBlob": "729773b5ef8bd9e512103c6440fc756be3e16f01",
+          "reason": "Only WorkerFrames and its CAB seeds changed; journal-record dispatches to Journal. The prior worker-frames run is excluded from this listing."
+        },
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/ZipTargets.cs",
+          "testedBlob": "ad075b5e69085551e1d02df461e2db33ed98435d",
+          "candidateBlob": "a785582d50c4a570cb868a8f53e8464d083f9699",
+          "reason": "Only the test-only ZIP seed timestamp changed; journal-record dispatches to Journal and never constructs that ZIP seed."
+        },
+        {
+          "path": "src/FileCat.Core/Archives/ArchiveCabTransformPlan.cs",
+          "testedBlob": "1abd7af5f783953975664edd50900e603647cc80",
+          "candidateBlob": "a81fb88602361e34bad7241d14cb568709648a0c",
+          "reason": "The journal-record entry dispatches to Journal and uses TAR or shared record paths; it does not create a CAB transform plan."
+        },
+        {
+          "path": "src/FileCat.Core/Commands/CommandRegistry.cs",
+          "testedBlob": "76e8db6eeb0886907c37b74914a57beddf91a921",
+          "candidateBlob": "feaa86a3c4c9023923fdaa5ba2293949e9e166df",
+          "reason": "The journal-record entry dispatches to Journal; the changed UI command and key binding are not invoked."
+        },
+        {
+          "path": "src/FileCat.Core/Commands/KeyChord.cs",
+          "testedBlob": "0de7218ec3c812dc002ea190842d3c44e90fa83f",
+          "candidateBlob": "f5d23ad5cf621fedff1c2fce6ecf91b82d62e56b",
+          "reason": "The journal-record entry dispatches to Journal; the changed UI command and key binding are not invoked."
+        },
+        {
+          "path": "src/FileCat.Core/FileSystem/LocalFileSystemProvider.cs",
+          "testedBlob": "c8b820f8b0767826507d6390fa09110ade2fd4d1",
+          "candidateBlob": "c0e1991a406d77fd51865b570c0f607657bb94e4",
+          "reason": "The journal-record entry dispatches to Journal; the changed local listing hidden-flag mapping is not called by this harness path."
+        },
+        {
+          "path": "src/FileCat.Core/Inspect/PeInspector.Extras.cs",
+          "testedBlob": "c52c518eaaf2b5bb94bba31574579c274d83687f",
+          "candidateBlob": "522566d10a027ce6094b33422d1dd05d1810339b",
+          "reason": "The journal-record entry dispatches to Journal; it does not inspect PE certificate tables."
+        },
+        {
+          "path": "src/FileCat.Core/Listing/ExternalViewBuilder.cs",
+          "testedBlob": "334936ddff4fb677f0e5e850769508804a194d7b",
+          "candidateBlob": "2fee1bcf9637dcb471d6ba31c26325ba96ec97fe",
+          "reason": "The journal-record entry dispatches to Journal; it does not build a displayed file listing."
+        },
+        {
+          "path": "src/FileCat.Core/State/StateModels.cs",
+          "testedBlob": "09ff2f976330c6d0371aed746746c6032d477f3e",
+          "candidateBlob": "616c9bddad7b7d64ed6a4386035d58be55a8b970",
+          "reason": "The changed Theme comment has no executable effect on the journal-record entry or its state models."
+        },
+        {
+          "path": "tests/FileCat.Core.Tests/MsiTestTableWriter.cs",
+          "testedBlob": "2807a57d79e300a15148a1e7048ffc1d95effad2",
+          "candidateBlob": "d153aa93d6434bd8b9968df778bc90b4492bfb16",
+          "reason": "The journal-record entry dispatches to Journal; the changed MSI fixture option belongs to embedded CAB targets."
+        }
+      ]
+    },
+    {
+      "image": "cab-fuzz-913",
+      "run": "journal-state-long-913-1",
+      "target": "journal-state",
+      "minimum_cpu_seconds": 7200,
+      "testedCommit": "9139963aafb1d02eb913b4e3a4c66b12f89d7228",
+      "changedBuildInputs": [
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/CabReadTargets.cs",
+          "testedBlob": "6a5f06d126ba8c85072c5e9400ee0887d708443f",
+          "candidateBlob": "1762cdabd306463ab6daf157afaa63cb0a17627b",
+          "reason": "The journal-state entry dispatches to JournalState; this changed harness file is used by CAB read targets only."
+        },
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/WorkerTargets.cs",
+          "testedBlob": "a2712a4bfc62982730ef3614750b0baeff74636d",
+          "candidateBlob": "729773b5ef8bd9e512103c6440fc756be3e16f01",
+          "reason": "Only WorkerFrames and its CAB seeds changed; journal-state dispatches to JournalState. The prior worker-frames run is excluded from this listing."
+        },
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/ZipTargets.cs",
+          "testedBlob": "ad075b5e69085551e1d02df461e2db33ed98435d",
+          "candidateBlob": "a785582d50c4a570cb868a8f53e8464d083f9699",
+          "reason": "Only the test-only ZIP seed timestamp changed; journal-state dispatches to JournalState and never constructs that ZIP seed."
+        },
+        {
+          "path": "src/FileCat.Core/Archives/ArchiveCabTransformPlan.cs",
+          "testedBlob": "1abd7af5f783953975664edd50900e603647cc80",
+          "candidateBlob": "a81fb88602361e34bad7241d14cb568709648a0c",
+          "reason": "The journal-state entry dispatches to JournalState and uses TAR or shared record paths; it does not create a CAB transform plan."
+        },
+        {
+          "path": "src/FileCat.Core/Commands/CommandRegistry.cs",
+          "testedBlob": "76e8db6eeb0886907c37b74914a57beddf91a921",
+          "candidateBlob": "feaa86a3c4c9023923fdaa5ba2293949e9e166df",
+          "reason": "The journal-state entry dispatches to JournalState; the changed UI command and key binding are not invoked."
+        },
+        {
+          "path": "src/FileCat.Core/Commands/KeyChord.cs",
+          "testedBlob": "0de7218ec3c812dc002ea190842d3c44e90fa83f",
+          "candidateBlob": "f5d23ad5cf621fedff1c2fce6ecf91b82d62e56b",
+          "reason": "The journal-state entry dispatches to JournalState; the changed UI command and key binding are not invoked."
+        },
+        {
+          "path": "src/FileCat.Core/FileSystem/LocalFileSystemProvider.cs",
+          "testedBlob": "c8b820f8b0767826507d6390fa09110ade2fd4d1",
+          "candidateBlob": "c0e1991a406d77fd51865b570c0f607657bb94e4",
+          "reason": "The journal-state entry dispatches to JournalState; the changed local listing hidden-flag mapping is not called by this harness path."
+        },
+        {
+          "path": "src/FileCat.Core/Inspect/PeInspector.Extras.cs",
+          "testedBlob": "c52c518eaaf2b5bb94bba31574579c274d83687f",
+          "candidateBlob": "522566d10a027ce6094b33422d1dd05d1810339b",
+          "reason": "The journal-state entry dispatches to JournalState; it does not inspect PE certificate tables."
+        },
+        {
+          "path": "src/FileCat.Core/Listing/ExternalViewBuilder.cs",
+          "testedBlob": "334936ddff4fb677f0e5e850769508804a194d7b",
+          "candidateBlob": "2fee1bcf9637dcb471d6ba31c26325ba96ec97fe",
+          "reason": "The journal-state entry dispatches to JournalState; it does not build a displayed file listing."
+        },
+        {
+          "path": "src/FileCat.Core/State/StateModels.cs",
+          "testedBlob": "09ff2f976330c6d0371aed746746c6032d477f3e",
+          "candidateBlob": "616c9bddad7b7d64ed6a4386035d58be55a8b970",
+          "reason": "The changed Theme comment has no executable effect on the journal-state entry or its state models."
+        },
+        {
+          "path": "tests/FileCat.Core.Tests/MsiTestTableWriter.cs",
+          "testedBlob": "2807a57d79e300a15148a1e7048ffc1d95effad2",
+          "candidateBlob": "d153aa93d6434bd8b9968df778bc90b4492bfb16",
+          "reason": "The journal-state entry dispatches to JournalState; the changed MSI fixture option belongs to embedded CAB targets."
+        }
+      ]
+    },
+    {
+      "image": "cab-fuzz-913",
+      "run": "manifest-member-long-913-1",
+      "target": "manifest-member",
+      "minimum_cpu_seconds": 7200,
+      "testedCommit": "9139963aafb1d02eb913b4e3a4c66b12f89d7228",
+      "changedBuildInputs": [
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/CabReadTargets.cs",
+          "testedBlob": "6a5f06d126ba8c85072c5e9400ee0887d708443f",
+          "candidateBlob": "1762cdabd306463ab6daf157afaa63cb0a17627b",
+          "reason": "The manifest-member entry dispatches to ManifestMember; this changed harness file is used by CAB read targets only."
+        },
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/WorkerTargets.cs",
+          "testedBlob": "a2712a4bfc62982730ef3614750b0baeff74636d",
+          "candidateBlob": "729773b5ef8bd9e512103c6440fc756be3e16f01",
+          "reason": "Only WorkerFrames and its CAB seeds changed; manifest-member dispatches to ManifestMember. The prior worker-frames run is excluded from this listing."
+        },
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/ZipTargets.cs",
+          "testedBlob": "ad075b5e69085551e1d02df461e2db33ed98435d",
+          "candidateBlob": "a785582d50c4a570cb868a8f53e8464d083f9699",
+          "reason": "Only the test-only ZIP seed timestamp changed; manifest-member dispatches to ManifestMember and never constructs that ZIP seed."
+        },
+        {
+          "path": "src/FileCat.Core/Archives/ArchiveCabTransformPlan.cs",
+          "testedBlob": "1abd7af5f783953975664edd50900e603647cc80",
+          "candidateBlob": "a81fb88602361e34bad7241d14cb568709648a0c",
+          "reason": "The manifest-member entry dispatches to ManifestMember and uses TAR or shared record paths; it does not create a CAB transform plan."
+        },
+        {
+          "path": "src/FileCat.Core/Commands/CommandRegistry.cs",
+          "testedBlob": "76e8db6eeb0886907c37b74914a57beddf91a921",
+          "candidateBlob": "feaa86a3c4c9023923fdaa5ba2293949e9e166df",
+          "reason": "The manifest-member entry dispatches to ManifestMember; the changed UI command and key binding are not invoked."
+        },
+        {
+          "path": "src/FileCat.Core/Commands/KeyChord.cs",
+          "testedBlob": "0de7218ec3c812dc002ea190842d3c44e90fa83f",
+          "candidateBlob": "f5d23ad5cf621fedff1c2fce6ecf91b82d62e56b",
+          "reason": "The manifest-member entry dispatches to ManifestMember; the changed UI command and key binding are not invoked."
+        },
+        {
+          "path": "src/FileCat.Core/FileSystem/LocalFileSystemProvider.cs",
+          "testedBlob": "c8b820f8b0767826507d6390fa09110ade2fd4d1",
+          "candidateBlob": "c0e1991a406d77fd51865b570c0f607657bb94e4",
+          "reason": "The manifest-member entry dispatches to ManifestMember; the changed local listing hidden-flag mapping is not called by this harness path."
+        },
+        {
+          "path": "src/FileCat.Core/Inspect/PeInspector.Extras.cs",
+          "testedBlob": "c52c518eaaf2b5bb94bba31574579c274d83687f",
+          "candidateBlob": "522566d10a027ce6094b33422d1dd05d1810339b",
+          "reason": "The manifest-member entry dispatches to ManifestMember; it does not inspect PE certificate tables."
+        },
+        {
+          "path": "src/FileCat.Core/Listing/ExternalViewBuilder.cs",
+          "testedBlob": "334936ddff4fb677f0e5e850769508804a194d7b",
+          "candidateBlob": "2fee1bcf9637dcb471d6ba31c26325ba96ec97fe",
+          "reason": "The manifest-member entry dispatches to ManifestMember; it does not build a displayed file listing."
+        },
+        {
+          "path": "src/FileCat.Core/State/StateModels.cs",
+          "testedBlob": "09ff2f976330c6d0371aed746746c6032d477f3e",
+          "candidateBlob": "616c9bddad7b7d64ed6a4386035d58be55a8b970",
+          "reason": "The changed Theme comment has no executable effect on the manifest-member entry or its state models."
+        },
+        {
+          "path": "tests/FileCat.Core.Tests/MsiTestTableWriter.cs",
+          "testedBlob": "2807a57d79e300a15148a1e7048ffc1d95effad2",
+          "candidateBlob": "d153aa93d6434bd8b9968df778bc90b4492bfb16",
+          "reason": "The manifest-member entry dispatches to ManifestMember; the changed MSI fixture option belongs to embedded CAB targets."
+        }
+      ]
+    },
+    {
+      "image": "cab-fuzz-913",
+      "run": "publication-races-long-913-1",
+      "target": "publication-races",
+      "minimum_cpu_seconds": 7200,
+      "testedCommit": "9139963aafb1d02eb913b4e3a4c66b12f89d7228",
+      "changedBuildInputs": [
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/CabReadTargets.cs",
+          "testedBlob": "6a5f06d126ba8c85072c5e9400ee0887d708443f",
+          "candidateBlob": "1762cdabd306463ab6daf157afaa63cb0a17627b",
+          "reason": "The publication-races entry dispatches to PublicationRaces; this changed harness file is used by CAB read targets only."
+        },
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/WorkerTargets.cs",
+          "testedBlob": "a2712a4bfc62982730ef3614750b0baeff74636d",
+          "candidateBlob": "729773b5ef8bd9e512103c6440fc756be3e16f01",
+          "reason": "Only WorkerFrames and its CAB seeds changed; publication-races dispatches to PublicationRaces. The prior worker-frames run is excluded from this listing."
+        },
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/ZipTargets.cs",
+          "testedBlob": "ad075b5e69085551e1d02df461e2db33ed98435d",
+          "candidateBlob": "a785582d50c4a570cb868a8f53e8464d083f9699",
+          "reason": "Only the test-only ZIP seed timestamp changed; publication-races dispatches to PublicationRaces and never constructs that ZIP seed."
+        },
+        {
+          "path": "src/FileCat.Core/Archives/ArchiveCabTransformPlan.cs",
+          "testedBlob": "1abd7af5f783953975664edd50900e603647cc80",
+          "candidateBlob": "a81fb88602361e34bad7241d14cb568709648a0c",
+          "reason": "The publication-races entry dispatches to PublicationRaces and uses TAR or shared record paths; it does not create a CAB transform plan."
+        },
+        {
+          "path": "src/FileCat.Core/Commands/CommandRegistry.cs",
+          "testedBlob": "76e8db6eeb0886907c37b74914a57beddf91a921",
+          "candidateBlob": "feaa86a3c4c9023923fdaa5ba2293949e9e166df",
+          "reason": "The publication-races entry dispatches to PublicationRaces; the changed UI command and key binding are not invoked."
+        },
+        {
+          "path": "src/FileCat.Core/Commands/KeyChord.cs",
+          "testedBlob": "0de7218ec3c812dc002ea190842d3c44e90fa83f",
+          "candidateBlob": "f5d23ad5cf621fedff1c2fce6ecf91b82d62e56b",
+          "reason": "The publication-races entry dispatches to PublicationRaces; the changed UI command and key binding are not invoked."
+        },
+        {
+          "path": "src/FileCat.Core/FileSystem/LocalFileSystemProvider.cs",
+          "testedBlob": "c8b820f8b0767826507d6390fa09110ade2fd4d1",
+          "candidateBlob": "c0e1991a406d77fd51865b570c0f607657bb94e4",
+          "reason": "The publication-races entry dispatches to PublicationRaces; the changed local listing hidden-flag mapping is not called by this harness path."
+        },
+        {
+          "path": "src/FileCat.Core/Inspect/PeInspector.Extras.cs",
+          "testedBlob": "c52c518eaaf2b5bb94bba31574579c274d83687f",
+          "candidateBlob": "522566d10a027ce6094b33422d1dd05d1810339b",
+          "reason": "The publication-races entry dispatches to PublicationRaces; it does not inspect PE certificate tables."
+        },
+        {
+          "path": "src/FileCat.Core/Listing/ExternalViewBuilder.cs",
+          "testedBlob": "334936ddff4fb677f0e5e850769508804a194d7b",
+          "candidateBlob": "2fee1bcf9637dcb471d6ba31c26325ba96ec97fe",
+          "reason": "The publication-races entry dispatches to PublicationRaces; it does not build a displayed file listing."
+        },
+        {
+          "path": "src/FileCat.Core/State/StateModels.cs",
+          "testedBlob": "09ff2f976330c6d0371aed746746c6032d477f3e",
+          "candidateBlob": "616c9bddad7b7d64ed6a4386035d58be55a8b970",
+          "reason": "The changed Theme comment has no executable effect on the publication-races entry or its state models."
+        },
+        {
+          "path": "tests/FileCat.Core.Tests/MsiTestTableWriter.cs",
+          "testedBlob": "2807a57d79e300a15148a1e7048ffc1d95effad2",
+          "candidateBlob": "d153aa93d6434bd8b9968df778bc90b4492bfb16",
+          "reason": "The publication-races entry dispatches to PublicationRaces; the changed MSI fixture option belongs to embedded CAB targets."
+        }
+      ]
+    },
+    {
+      "image": "cab-fuzz-913",
+      "run": "repeated-cancel-long-913-1",
+      "target": "repeated-cancel",
+      "minimum_cpu_seconds": 6400,
+      "testedCommit": "9139963aafb1d02eb913b4e3a4c66b12f89d7228",
+      "changedBuildInputs": [
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/CabReadTargets.cs",
+          "testedBlob": "6a5f06d126ba8c85072c5e9400ee0887d708443f",
+          "candidateBlob": "1762cdabd306463ab6daf157afaa63cb0a17627b",
+          "reason": "The repeated-cancel entry dispatches to RepeatedCancellation; this changed harness file is used by CAB read targets only."
+        },
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/WorkerTargets.cs",
+          "testedBlob": "a2712a4bfc62982730ef3614750b0baeff74636d",
+          "candidateBlob": "729773b5ef8bd9e512103c6440fc756be3e16f01",
+          "reason": "Only WorkerFrames and its CAB seeds changed; repeated-cancel dispatches to RepeatedCancellation. The prior worker-frames run is excluded from this listing."
+        },
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/ZipTargets.cs",
+          "testedBlob": "ad075b5e69085551e1d02df461e2db33ed98435d",
+          "candidateBlob": "a785582d50c4a570cb868a8f53e8464d083f9699",
+          "reason": "Only the test-only ZIP seed timestamp changed; repeated-cancel dispatches to RepeatedCancellation and never constructs that ZIP seed."
+        },
+        {
+          "path": "src/FileCat.Core/Archives/ArchiveCabTransformPlan.cs",
+          "testedBlob": "1abd7af5f783953975664edd50900e603647cc80",
+          "candidateBlob": "a81fb88602361e34bad7241d14cb568709648a0c",
+          "reason": "The repeated-cancel entry dispatches to RepeatedCancellation and uses TAR or shared record paths; it does not create a CAB transform plan."
+        },
+        {
+          "path": "src/FileCat.Core/Commands/CommandRegistry.cs",
+          "testedBlob": "76e8db6eeb0886907c37b74914a57beddf91a921",
+          "candidateBlob": "feaa86a3c4c9023923fdaa5ba2293949e9e166df",
+          "reason": "The repeated-cancel entry dispatches to RepeatedCancellation; the changed UI command and key binding are not invoked."
+        },
+        {
+          "path": "src/FileCat.Core/Commands/KeyChord.cs",
+          "testedBlob": "0de7218ec3c812dc002ea190842d3c44e90fa83f",
+          "candidateBlob": "f5d23ad5cf621fedff1c2fce6ecf91b82d62e56b",
+          "reason": "The repeated-cancel entry dispatches to RepeatedCancellation; the changed UI command and key binding are not invoked."
+        },
+        {
+          "path": "src/FileCat.Core/FileSystem/LocalFileSystemProvider.cs",
+          "testedBlob": "c8b820f8b0767826507d6390fa09110ade2fd4d1",
+          "candidateBlob": "c0e1991a406d77fd51865b570c0f607657bb94e4",
+          "reason": "The repeated-cancel entry dispatches to RepeatedCancellation; the changed local listing hidden-flag mapping is not called by this harness path."
+        },
+        {
+          "path": "src/FileCat.Core/Inspect/PeInspector.Extras.cs",
+          "testedBlob": "c52c518eaaf2b5bb94bba31574579c274d83687f",
+          "candidateBlob": "522566d10a027ce6094b33422d1dd05d1810339b",
+          "reason": "The repeated-cancel entry dispatches to RepeatedCancellation; it does not inspect PE certificate tables."
+        },
+        {
+          "path": "src/FileCat.Core/Listing/ExternalViewBuilder.cs",
+          "testedBlob": "334936ddff4fb677f0e5e850769508804a194d7b",
+          "candidateBlob": "2fee1bcf9637dcb471d6ba31c26325ba96ec97fe",
+          "reason": "The repeated-cancel entry dispatches to RepeatedCancellation; it does not build a displayed file listing."
+        },
+        {
+          "path": "src/FileCat.Core/State/StateModels.cs",
+          "testedBlob": "09ff2f976330c6d0371aed746746c6032d477f3e",
+          "candidateBlob": "616c9bddad7b7d64ed6a4386035d58be55a8b970",
+          "reason": "The changed Theme comment has no executable effect on the repeated-cancel entry or its state models."
+        },
+        {
+          "path": "tests/FileCat.Core.Tests/MsiTestTableWriter.cs",
+          "testedBlob": "2807a57d79e300a15148a1e7048ffc1d95effad2",
+          "candidateBlob": "d153aa93d6434bd8b9968df778bc90b4492bfb16",
+          "reason": "The repeated-cancel entry dispatches to RepeatedCancellation; the changed MSI fixture option belongs to embedded CAB targets."
+        }
+      ]
+    },
+    {
+      "image": "cab-fuzz-913",
+      "run": "repeated-cancel-topup-913-3",
+      "target": "repeated-cancel",
+      "minimum_cpu_seconds": 700,
+      "testedCommit": "9139963aafb1d02eb913b4e3a4c66b12f89d7228",
+      "changedBuildInputs": [
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/CabReadTargets.cs",
+          "testedBlob": "6a5f06d126ba8c85072c5e9400ee0887d708443f",
+          "candidateBlob": "1762cdabd306463ab6daf157afaa63cb0a17627b",
+          "reason": "The repeated-cancel entry dispatches to RepeatedCancellation; this changed harness file is used by CAB read targets only."
+        },
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/WorkerTargets.cs",
+          "testedBlob": "a2712a4bfc62982730ef3614750b0baeff74636d",
+          "candidateBlob": "729773b5ef8bd9e512103c6440fc756be3e16f01",
+          "reason": "Only WorkerFrames and its CAB seeds changed; repeated-cancel dispatches to RepeatedCancellation. The prior worker-frames run is excluded from this listing."
+        },
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/ZipTargets.cs",
+          "testedBlob": "ad075b5e69085551e1d02df461e2db33ed98435d",
+          "candidateBlob": "a785582d50c4a570cb868a8f53e8464d083f9699",
+          "reason": "Only the test-only ZIP seed timestamp changed; repeated-cancel dispatches to RepeatedCancellation and never constructs that ZIP seed."
+        },
+        {
+          "path": "src/FileCat.Core/Archives/ArchiveCabTransformPlan.cs",
+          "testedBlob": "1abd7af5f783953975664edd50900e603647cc80",
+          "candidateBlob": "a81fb88602361e34bad7241d14cb568709648a0c",
+          "reason": "The repeated-cancel entry dispatches to RepeatedCancellation and uses TAR or shared record paths; it does not create a CAB transform plan."
+        },
+        {
+          "path": "src/FileCat.Core/Commands/CommandRegistry.cs",
+          "testedBlob": "76e8db6eeb0886907c37b74914a57beddf91a921",
+          "candidateBlob": "feaa86a3c4c9023923fdaa5ba2293949e9e166df",
+          "reason": "The repeated-cancel entry dispatches to RepeatedCancellation; the changed UI command and key binding are not invoked."
+        },
+        {
+          "path": "src/FileCat.Core/Commands/KeyChord.cs",
+          "testedBlob": "0de7218ec3c812dc002ea190842d3c44e90fa83f",
+          "candidateBlob": "f5d23ad5cf621fedff1c2fce6ecf91b82d62e56b",
+          "reason": "The repeated-cancel entry dispatches to RepeatedCancellation; the changed UI command and key binding are not invoked."
+        },
+        {
+          "path": "src/FileCat.Core/FileSystem/LocalFileSystemProvider.cs",
+          "testedBlob": "c8b820f8b0767826507d6390fa09110ade2fd4d1",
+          "candidateBlob": "c0e1991a406d77fd51865b570c0f607657bb94e4",
+          "reason": "The repeated-cancel entry dispatches to RepeatedCancellation; the changed local listing hidden-flag mapping is not called by this harness path."
+        },
+        {
+          "path": "src/FileCat.Core/Inspect/PeInspector.Extras.cs",
+          "testedBlob": "c52c518eaaf2b5bb94bba31574579c274d83687f",
+          "candidateBlob": "522566d10a027ce6094b33422d1dd05d1810339b",
+          "reason": "The repeated-cancel entry dispatches to RepeatedCancellation; it does not inspect PE certificate tables."
+        },
+        {
+          "path": "src/FileCat.Core/Listing/ExternalViewBuilder.cs",
+          "testedBlob": "334936ddff4fb677f0e5e850769508804a194d7b",
+          "candidateBlob": "2fee1bcf9637dcb471d6ba31c26325ba96ec97fe",
+          "reason": "The repeated-cancel entry dispatches to RepeatedCancellation; it does not build a displayed file listing."
+        },
+        {
+          "path": "src/FileCat.Core/State/StateModels.cs",
+          "testedBlob": "09ff2f976330c6d0371aed746746c6032d477f3e",
+          "candidateBlob": "616c9bddad7b7d64ed6a4386035d58be55a8b970",
+          "reason": "The changed Theme comment has no executable effect on the repeated-cancel entry or its state models."
+        },
+        {
+          "path": "tests/FileCat.Core.Tests/MsiTestTableWriter.cs",
+          "testedBlob": "2807a57d79e300a15148a1e7048ffc1d95effad2",
+          "candidateBlob": "d153aa93d6434bd8b9968df778bc90b4492bfb16",
+          "reason": "The repeated-cancel entry dispatches to RepeatedCancellation; the changed MSI fixture option belongs to embedded CAB targets."
+        }
+      ]
+    },
+    {
+      "image": "cab-fuzz-913",
+      "run": "repeated-cancel-topup-913-4",
+      "target": "repeated-cancel",
+      "minimum_cpu_seconds": 450,
+      "testedCommit": "9139963aafb1d02eb913b4e3a4c66b12f89d7228",
+      "changedBuildInputs": [
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/CabReadTargets.cs",
+          "testedBlob": "6a5f06d126ba8c85072c5e9400ee0887d708443f",
+          "candidateBlob": "1762cdabd306463ab6daf157afaa63cb0a17627b",
+          "reason": "The repeated-cancel entry dispatches to RepeatedCancellation; this changed harness file is used by CAB read targets only."
+        },
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/WorkerTargets.cs",
+          "testedBlob": "a2712a4bfc62982730ef3614750b0baeff74636d",
+          "candidateBlob": "729773b5ef8bd9e512103c6440fc756be3e16f01",
+          "reason": "Only WorkerFrames and its CAB seeds changed; repeated-cancel dispatches to RepeatedCancellation. The prior worker-frames run is excluded from this listing."
+        },
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/ZipTargets.cs",
+          "testedBlob": "ad075b5e69085551e1d02df461e2db33ed98435d",
+          "candidateBlob": "a785582d50c4a570cb868a8f53e8464d083f9699",
+          "reason": "Only the test-only ZIP seed timestamp changed; repeated-cancel dispatches to RepeatedCancellation and never constructs that ZIP seed."
+        },
+        {
+          "path": "src/FileCat.Core/Archives/ArchiveCabTransformPlan.cs",
+          "testedBlob": "1abd7af5f783953975664edd50900e603647cc80",
+          "candidateBlob": "a81fb88602361e34bad7241d14cb568709648a0c",
+          "reason": "The repeated-cancel entry dispatches to RepeatedCancellation and uses TAR or shared record paths; it does not create a CAB transform plan."
+        },
+        {
+          "path": "src/FileCat.Core/Commands/CommandRegistry.cs",
+          "testedBlob": "76e8db6eeb0886907c37b74914a57beddf91a921",
+          "candidateBlob": "feaa86a3c4c9023923fdaa5ba2293949e9e166df",
+          "reason": "The repeated-cancel entry dispatches to RepeatedCancellation; the changed UI command and key binding are not invoked."
+        },
+        {
+          "path": "src/FileCat.Core/Commands/KeyChord.cs",
+          "testedBlob": "0de7218ec3c812dc002ea190842d3c44e90fa83f",
+          "candidateBlob": "f5d23ad5cf621fedff1c2fce6ecf91b82d62e56b",
+          "reason": "The repeated-cancel entry dispatches to RepeatedCancellation; the changed UI command and key binding are not invoked."
+        },
+        {
+          "path": "src/FileCat.Core/FileSystem/LocalFileSystemProvider.cs",
+          "testedBlob": "c8b820f8b0767826507d6390fa09110ade2fd4d1",
+          "candidateBlob": "c0e1991a406d77fd51865b570c0f607657bb94e4",
+          "reason": "The repeated-cancel entry dispatches to RepeatedCancellation; the changed local listing hidden-flag mapping is not called by this harness path."
+        },
+        {
+          "path": "src/FileCat.Core/Inspect/PeInspector.Extras.cs",
+          "testedBlob": "c52c518eaaf2b5bb94bba31574579c274d83687f",
+          "candidateBlob": "522566d10a027ce6094b33422d1dd05d1810339b",
+          "reason": "The repeated-cancel entry dispatches to RepeatedCancellation; it does not inspect PE certificate tables."
+        },
+        {
+          "path": "src/FileCat.Core/Listing/ExternalViewBuilder.cs",
+          "testedBlob": "334936ddff4fb677f0e5e850769508804a194d7b",
+          "candidateBlob": "2fee1bcf9637dcb471d6ba31c26325ba96ec97fe",
+          "reason": "The repeated-cancel entry dispatches to RepeatedCancellation; it does not build a displayed file listing."
+        },
+        {
+          "path": "src/FileCat.Core/State/StateModels.cs",
+          "testedBlob": "09ff2f976330c6d0371aed746746c6032d477f3e",
+          "candidateBlob": "616c9bddad7b7d64ed6a4386035d58be55a8b970",
+          "reason": "The changed Theme comment has no executable effect on the repeated-cancel entry or its state models."
+        },
+        {
+          "path": "tests/FileCat.Core.Tests/MsiTestTableWriter.cs",
+          "testedBlob": "2807a57d79e300a15148a1e7048ffc1d95effad2",
+          "candidateBlob": "d153aa93d6434bd8b9968df778bc90b4492bfb16",
+          "reason": "The repeated-cancel entry dispatches to RepeatedCancellation; the changed MSI fixture option belongs to embedded CAB targets."
+        }
+      ]
+    },
+    {
+      "image": "cab-fuzz-913",
+      "run": "save-copy-intent-long-913-1",
+      "target": "save-copy-intent",
+      "minimum_cpu_seconds": 7200,
+      "testedCommit": "9139963aafb1d02eb913b4e3a4c66b12f89d7228",
+      "changedBuildInputs": [
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/CabReadTargets.cs",
+          "testedBlob": "6a5f06d126ba8c85072c5e9400ee0887d708443f",
+          "candidateBlob": "1762cdabd306463ab6daf157afaa63cb0a17627b",
+          "reason": "The save-copy-intent entry dispatches to Intent; this changed harness file is used by CAB read targets only."
+        },
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/WorkerTargets.cs",
+          "testedBlob": "a2712a4bfc62982730ef3614750b0baeff74636d",
+          "candidateBlob": "729773b5ef8bd9e512103c6440fc756be3e16f01",
+          "reason": "Only WorkerFrames and its CAB seeds changed; save-copy-intent dispatches to Intent. The prior worker-frames run is excluded from this listing."
+        },
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/ZipTargets.cs",
+          "testedBlob": "ad075b5e69085551e1d02df461e2db33ed98435d",
+          "candidateBlob": "a785582d50c4a570cb868a8f53e8464d083f9699",
+          "reason": "Only the test-only ZIP seed timestamp changed; save-copy-intent dispatches to Intent and never constructs that ZIP seed."
+        },
+        {
+          "path": "src/FileCat.Core/Archives/ArchiveCabTransformPlan.cs",
+          "testedBlob": "1abd7af5f783953975664edd50900e603647cc80",
+          "candidateBlob": "a81fb88602361e34bad7241d14cb568709648a0c",
+          "reason": "The save-copy-intent entry dispatches to Intent and uses TAR or shared record paths; it does not create a CAB transform plan."
+        },
+        {
+          "path": "src/FileCat.Core/Commands/CommandRegistry.cs",
+          "testedBlob": "76e8db6eeb0886907c37b74914a57beddf91a921",
+          "candidateBlob": "feaa86a3c4c9023923fdaa5ba2293949e9e166df",
+          "reason": "The save-copy-intent entry dispatches to Intent; the changed UI command and key binding are not invoked."
+        },
+        {
+          "path": "src/FileCat.Core/Commands/KeyChord.cs",
+          "testedBlob": "0de7218ec3c812dc002ea190842d3c44e90fa83f",
+          "candidateBlob": "f5d23ad5cf621fedff1c2fce6ecf91b82d62e56b",
+          "reason": "The save-copy-intent entry dispatches to Intent; the changed UI command and key binding are not invoked."
+        },
+        {
+          "path": "src/FileCat.Core/FileSystem/LocalFileSystemProvider.cs",
+          "testedBlob": "c8b820f8b0767826507d6390fa09110ade2fd4d1",
+          "candidateBlob": "c0e1991a406d77fd51865b570c0f607657bb94e4",
+          "reason": "The save-copy-intent entry dispatches to Intent; the changed local listing hidden-flag mapping is not called by this harness path."
+        },
+        {
+          "path": "src/FileCat.Core/Inspect/PeInspector.Extras.cs",
+          "testedBlob": "c52c518eaaf2b5bb94bba31574579c274d83687f",
+          "candidateBlob": "522566d10a027ce6094b33422d1dd05d1810339b",
+          "reason": "The save-copy-intent entry dispatches to Intent; it does not inspect PE certificate tables."
+        },
+        {
+          "path": "src/FileCat.Core/Listing/ExternalViewBuilder.cs",
+          "testedBlob": "334936ddff4fb677f0e5e850769508804a194d7b",
+          "candidateBlob": "2fee1bcf9637dcb471d6ba31c26325ba96ec97fe",
+          "reason": "The save-copy-intent entry dispatches to Intent; it does not build a displayed file listing."
+        },
+        {
+          "path": "src/FileCat.Core/State/StateModels.cs",
+          "testedBlob": "09ff2f976330c6d0371aed746746c6032d477f3e",
+          "candidateBlob": "616c9bddad7b7d64ed6a4386035d58be55a8b970",
+          "reason": "The changed Theme comment has no executable effect on the save-copy-intent entry or its state models."
+        },
+        {
+          "path": "tests/FileCat.Core.Tests/MsiTestTableWriter.cs",
+          "testedBlob": "2807a57d79e300a15148a1e7048ffc1d95effad2",
+          "candidateBlob": "d153aa93d6434bd8b9968df778bc90b4492bfb16",
+          "reason": "The save-copy-intent entry dispatches to Intent; the changed MSI fixture option belongs to embedded CAB targets."
+        }
+      ]
+    },
+    {
+      "image": "cab-fuzz-913",
+      "run": "save-copy-receipt-long-913-1",
+      "target": "save-copy-receipt",
+      "minimum_cpu_seconds": 7200,
+      "testedCommit": "9139963aafb1d02eb913b4e3a4c66b12f89d7228",
+      "changedBuildInputs": [
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/CabReadTargets.cs",
+          "testedBlob": "6a5f06d126ba8c85072c5e9400ee0887d708443f",
+          "candidateBlob": "1762cdabd306463ab6daf157afaa63cb0a17627b",
+          "reason": "The save-copy-receipt entry dispatches to Receipt; this changed harness file is used by CAB read targets only."
+        },
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/WorkerTargets.cs",
+          "testedBlob": "a2712a4bfc62982730ef3614750b0baeff74636d",
+          "candidateBlob": "729773b5ef8bd9e512103c6440fc756be3e16f01",
+          "reason": "Only WorkerFrames and its CAB seeds changed; save-copy-receipt dispatches to Receipt. The prior worker-frames run is excluded from this listing."
+        },
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/ZipTargets.cs",
+          "testedBlob": "ad075b5e69085551e1d02df461e2db33ed98435d",
+          "candidateBlob": "a785582d50c4a570cb868a8f53e8464d083f9699",
+          "reason": "Only the test-only ZIP seed timestamp changed; save-copy-receipt dispatches to Receipt and never constructs that ZIP seed."
+        },
+        {
+          "path": "src/FileCat.Core/Archives/ArchiveCabTransformPlan.cs",
+          "testedBlob": "1abd7af5f783953975664edd50900e603647cc80",
+          "candidateBlob": "a81fb88602361e34bad7241d14cb568709648a0c",
+          "reason": "The save-copy-receipt entry dispatches to Receipt and uses TAR or shared record paths; it does not create a CAB transform plan."
+        },
+        {
+          "path": "src/FileCat.Core/Commands/CommandRegistry.cs",
+          "testedBlob": "76e8db6eeb0886907c37b74914a57beddf91a921",
+          "candidateBlob": "feaa86a3c4c9023923fdaa5ba2293949e9e166df",
+          "reason": "The save-copy-receipt entry dispatches to Receipt; the changed UI command and key binding are not invoked."
+        },
+        {
+          "path": "src/FileCat.Core/Commands/KeyChord.cs",
+          "testedBlob": "0de7218ec3c812dc002ea190842d3c44e90fa83f",
+          "candidateBlob": "f5d23ad5cf621fedff1c2fce6ecf91b82d62e56b",
+          "reason": "The save-copy-receipt entry dispatches to Receipt; the changed UI command and key binding are not invoked."
+        },
+        {
+          "path": "src/FileCat.Core/FileSystem/LocalFileSystemProvider.cs",
+          "testedBlob": "c8b820f8b0767826507d6390fa09110ade2fd4d1",
+          "candidateBlob": "c0e1991a406d77fd51865b570c0f607657bb94e4",
+          "reason": "The save-copy-receipt entry dispatches to Receipt; the changed local listing hidden-flag mapping is not called by this harness path."
+        },
+        {
+          "path": "src/FileCat.Core/Inspect/PeInspector.Extras.cs",
+          "testedBlob": "c52c518eaaf2b5bb94bba31574579c274d83687f",
+          "candidateBlob": "522566d10a027ce6094b33422d1dd05d1810339b",
+          "reason": "The save-copy-receipt entry dispatches to Receipt; it does not inspect PE certificate tables."
+        },
+        {
+          "path": "src/FileCat.Core/Listing/ExternalViewBuilder.cs",
+          "testedBlob": "334936ddff4fb677f0e5e850769508804a194d7b",
+          "candidateBlob": "2fee1bcf9637dcb471d6ba31c26325ba96ec97fe",
+          "reason": "The save-copy-receipt entry dispatches to Receipt; it does not build a displayed file listing."
+        },
+        {
+          "path": "src/FileCat.Core/State/StateModels.cs",
+          "testedBlob": "09ff2f976330c6d0371aed746746c6032d477f3e",
+          "candidateBlob": "616c9bddad7b7d64ed6a4386035d58be55a8b970",
+          "reason": "The changed Theme comment has no executable effect on the save-copy-receipt entry or its state models."
+        },
+        {
+          "path": "tests/FileCat.Core.Tests/MsiTestTableWriter.cs",
+          "testedBlob": "2807a57d79e300a15148a1e7048ffc1d95effad2",
+          "candidateBlob": "d153aa93d6434bd8b9968df778bc90b4492bfb16",
+          "reason": "The save-copy-receipt entry dispatches to Receipt; the changed MSI fixture option belongs to embedded CAB targets."
+        }
+      ]
+    },
+    {
+      "image": "cab-fuzz-913",
+      "run": "session-record-long-913-1",
+      "target": "session-record",
+      "minimum_cpu_seconds": 7200,
+      "testedCommit": "9139963aafb1d02eb913b4e3a4c66b12f89d7228",
+      "changedBuildInputs": [
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/CabReadTargets.cs",
+          "testedBlob": "6a5f06d126ba8c85072c5e9400ee0887d708443f",
+          "candidateBlob": "1762cdabd306463ab6daf157afaa63cb0a17627b",
+          "reason": "The session-record entry dispatches to Session; this changed harness file is used by CAB read targets only."
+        },
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/WorkerTargets.cs",
+          "testedBlob": "a2712a4bfc62982730ef3614750b0baeff74636d",
+          "candidateBlob": "729773b5ef8bd9e512103c6440fc756be3e16f01",
+          "reason": "Only WorkerFrames and its CAB seeds changed; session-record dispatches to Session. The prior worker-frames run is excluded from this listing."
+        },
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/ZipTargets.cs",
+          "testedBlob": "ad075b5e69085551e1d02df461e2db33ed98435d",
+          "candidateBlob": "a785582d50c4a570cb868a8f53e8464d083f9699",
+          "reason": "Only the test-only ZIP seed timestamp changed; session-record dispatches to Session and never constructs that ZIP seed."
+        },
+        {
+          "path": "src/FileCat.Core/Archives/ArchiveCabTransformPlan.cs",
+          "testedBlob": "1abd7af5f783953975664edd50900e603647cc80",
+          "candidateBlob": "a81fb88602361e34bad7241d14cb568709648a0c",
+          "reason": "The session-record entry dispatches to Session and uses TAR or shared record paths; it does not create a CAB transform plan."
+        },
+        {
+          "path": "src/FileCat.Core/Commands/CommandRegistry.cs",
+          "testedBlob": "76e8db6eeb0886907c37b74914a57beddf91a921",
+          "candidateBlob": "feaa86a3c4c9023923fdaa5ba2293949e9e166df",
+          "reason": "The session-record entry dispatches to Session; the changed UI command and key binding are not invoked."
+        },
+        {
+          "path": "src/FileCat.Core/Commands/KeyChord.cs",
+          "testedBlob": "0de7218ec3c812dc002ea190842d3c44e90fa83f",
+          "candidateBlob": "f5d23ad5cf621fedff1c2fce6ecf91b82d62e56b",
+          "reason": "The session-record entry dispatches to Session; the changed UI command and key binding are not invoked."
+        },
+        {
+          "path": "src/FileCat.Core/FileSystem/LocalFileSystemProvider.cs",
+          "testedBlob": "c8b820f8b0767826507d6390fa09110ade2fd4d1",
+          "candidateBlob": "c0e1991a406d77fd51865b570c0f607657bb94e4",
+          "reason": "The session-record entry dispatches to Session; the changed local listing hidden-flag mapping is not called by this harness path."
+        },
+        {
+          "path": "src/FileCat.Core/Inspect/PeInspector.Extras.cs",
+          "testedBlob": "c52c518eaaf2b5bb94bba31574579c274d83687f",
+          "candidateBlob": "522566d10a027ce6094b33422d1dd05d1810339b",
+          "reason": "The session-record entry dispatches to Session; it does not inspect PE certificate tables."
+        },
+        {
+          "path": "src/FileCat.Core/Listing/ExternalViewBuilder.cs",
+          "testedBlob": "334936ddff4fb677f0e5e850769508804a194d7b",
+          "candidateBlob": "2fee1bcf9637dcb471d6ba31c26325ba96ec97fe",
+          "reason": "The session-record entry dispatches to Session; it does not build a displayed file listing."
+        },
+        {
+          "path": "src/FileCat.Core/State/StateModels.cs",
+          "testedBlob": "09ff2f976330c6d0371aed746746c6032d477f3e",
+          "candidateBlob": "616c9bddad7b7d64ed6a4386035d58be55a8b970",
+          "reason": "The changed Theme comment has no executable effect on the session-record entry or its state models."
+        },
+        {
+          "path": "tests/FileCat.Core.Tests/MsiTestTableWriter.cs",
+          "testedBlob": "2807a57d79e300a15148a1e7048ffc1d95effad2",
+          "candidateBlob": "d153aa93d6434bd8b9968df778bc90b4492bfb16",
+          "reason": "The session-record entry dispatches to Session; the changed MSI fixture option belongs to embedded CAB targets."
+        }
+      ]
+    },
+    {
+      "image": "cab-fuzz-913",
+      "run": "stream-faults-long-913-1b",
+      "target": "stream-faults",
+      "minimum_cpu_seconds": 7200,
+      "testedCommit": "9139963aafb1d02eb913b4e3a4c66b12f89d7228",
+      "changedBuildInputs": [
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/CabReadTargets.cs",
+          "testedBlob": "6a5f06d126ba8c85072c5e9400ee0887d708443f",
+          "candidateBlob": "1762cdabd306463ab6daf157afaa63cb0a17627b",
+          "reason": "The stream-faults entry dispatches to StreamFaults; this changed harness file is used by CAB read targets only."
+        },
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/WorkerTargets.cs",
+          "testedBlob": "a2712a4bfc62982730ef3614750b0baeff74636d",
+          "candidateBlob": "729773b5ef8bd9e512103c6440fc756be3e16f01",
+          "reason": "Only WorkerFrames and its CAB seeds changed; stream-faults dispatches to StreamFaults. The prior worker-frames run is excluded from this listing."
+        },
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/ZipTargets.cs",
+          "testedBlob": "ad075b5e69085551e1d02df461e2db33ed98435d",
+          "candidateBlob": "a785582d50c4a570cb868a8f53e8464d083f9699",
+          "reason": "Only the test-only ZIP seed timestamp changed; stream-faults dispatches to StreamFaults and never constructs that ZIP seed."
+        },
+        {
+          "path": "src/FileCat.Core/Archives/ArchiveCabTransformPlan.cs",
+          "testedBlob": "1abd7af5f783953975664edd50900e603647cc80",
+          "candidateBlob": "a81fb88602361e34bad7241d14cb568709648a0c",
+          "reason": "The stream-faults entry dispatches to StreamFaults and uses TAR or shared record paths; it does not create a CAB transform plan."
+        },
+        {
+          "path": "src/FileCat.Core/Commands/CommandRegistry.cs",
+          "testedBlob": "76e8db6eeb0886907c37b74914a57beddf91a921",
+          "candidateBlob": "feaa86a3c4c9023923fdaa5ba2293949e9e166df",
+          "reason": "The stream-faults entry dispatches to StreamFaults; the changed UI command and key binding are not invoked."
+        },
+        {
+          "path": "src/FileCat.Core/Commands/KeyChord.cs",
+          "testedBlob": "0de7218ec3c812dc002ea190842d3c44e90fa83f",
+          "candidateBlob": "f5d23ad5cf621fedff1c2fce6ecf91b82d62e56b",
+          "reason": "The stream-faults entry dispatches to StreamFaults; the changed UI command and key binding are not invoked."
+        },
+        {
+          "path": "src/FileCat.Core/FileSystem/LocalFileSystemProvider.cs",
+          "testedBlob": "c8b820f8b0767826507d6390fa09110ade2fd4d1",
+          "candidateBlob": "c0e1991a406d77fd51865b570c0f607657bb94e4",
+          "reason": "The stream-faults entry dispatches to StreamFaults; the changed local listing hidden-flag mapping is not called by this harness path."
+        },
+        {
+          "path": "src/FileCat.Core/Inspect/PeInspector.Extras.cs",
+          "testedBlob": "c52c518eaaf2b5bb94bba31574579c274d83687f",
+          "candidateBlob": "522566d10a027ce6094b33422d1dd05d1810339b",
+          "reason": "The stream-faults entry dispatches to StreamFaults; it does not inspect PE certificate tables."
+        },
+        {
+          "path": "src/FileCat.Core/Listing/ExternalViewBuilder.cs",
+          "testedBlob": "334936ddff4fb677f0e5e850769508804a194d7b",
+          "candidateBlob": "2fee1bcf9637dcb471d6ba31c26325ba96ec97fe",
+          "reason": "The stream-faults entry dispatches to StreamFaults; it does not build a displayed file listing."
+        },
+        {
+          "path": "src/FileCat.Core/State/StateModels.cs",
+          "testedBlob": "09ff2f976330c6d0371aed746746c6032d477f3e",
+          "candidateBlob": "616c9bddad7b7d64ed6a4386035d58be55a8b970",
+          "reason": "The changed Theme comment has no executable effect on the stream-faults entry or its state models."
+        },
+        {
+          "path": "tests/FileCat.Core.Tests/MsiTestTableWriter.cs",
+          "testedBlob": "2807a57d79e300a15148a1e7048ffc1d95effad2",
+          "candidateBlob": "d153aa93d6434bd8b9968df778bc90b4492bfb16",
+          "reason": "The stream-faults entry dispatches to StreamFaults; the changed MSI fixture option belongs to embedded CAB targets."
+        }
+      ]
+    },
+    {
+      "image": "cab-fuzz-worker-469",
+      "run": "worker-frames-witness-long-469-1",
+      "target": "worker-frames",
+      "minimum_cpu_seconds": 7200,
+      "testedCommit": "4693358d699c43ec5b9bd63642486112479073bd",
+      "changedBuildInputs": [
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/ZipTargets.cs",
+          "testedBlob": "ad075b5e69085551e1d02df461e2db33ed98435d",
+          "candidateBlob": "a785582d50c4a570cb868a8f53e8464d083f9699",
+          "reason": "Only the test-only ZIP seed timestamp changed; worker-frames does not use ZIP seeds."
+        }
+      ]
+    }
+  ]
+}

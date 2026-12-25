@@ -1,7 +1,10 @@
 using System.Collections.Immutable;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.Core.Analysis;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Threading;
 
 namespace FileCat.App.ViewModels;
@@ -13,15 +16,15 @@ public sealed partial class DiskSpaceViewModel
     private AnalysisSession? _rescanSession;
     private bool _rescanIssued;
     public bool IsRescanning { get; private set; }
-    public string? RescanUnavailableReason => _disposed ? "This analysis is closed." :
+    public LocalizedText? RescanUnavailableReason => _disposed ? DiskUsageMsg.ThisAnalysisClosedText :
         _services is null || _acquisition is null || _session is null || _runtimeRoots.IsEmpty || Comparison is not null
-            ? "Only an analysis started in this window can rescan its captured locations. Choose New analysis for offline observations." :
-        _rescanIssued ? "This result already has a newer observation epoch. Rescan from its newer tab." :
+            ? DiskUsageMsg.OnlyAnalysisStartedThisWindowCanText :
+        _rescanIssued ? DiskUsageMsg.ThisResultAlreadyHasNewerObservationText :
         IsPreparing || Running || IsRescanning || !_session.Completion.IsCompletedSuccessfully
-            ? "Wait for the current scan and its source handles to finish closing." :
+            ? DiskUsageMsg.WaitCurrentScanItsSourceHandlesText :
         _session.SourceCloseFailures != 0 || _bindingCloseError is not null || _actualWork.HasUnconfirmedClose
-            ? "Source closure could not be confirmed. Keep this result and restart FileCat before another scan." :
-        Tree is null ? "Wait for the captured result to be displayed." : AnalysisAdmission.Refusal();
+            ? DiskUsageMsg.SourceClosureCouldNotConfirmedKeepText :
+        Tree is null ? DiskUsageMsg.WaitCapturedResultToDisplayedText : AnalysisAdmission.Refusal();
     public bool CanRescan => RescanUnavailableReason is null;
     internal AnalysisIndexedAcquisition? BranchRuntime => !_disposed && !IsPreparing && !IsRescanning && !Running &&
         !IsIndexedRuntimePreview && _bindingCloseError is null && !_actualWork.HasUnconfirmedClose &&
@@ -34,7 +37,7 @@ public sealed partial class DiskSpaceViewModel
             return _acquisition ?? (_transferredPanelRuntime?.TryGetTarget(out var runtime) == true ? runtime : null);
         }
     }
-    internal string? RuntimeChangeHints() => _disposed ? null : _acquisition?.ReadRuntimeChangeHints();
+    internal LocalizedText? RuntimeChangeHints(bool staleOnly = false) => _disposed ? null : _acquisition?.ReadRuntimeChangeHints(staleOnly);
 
     private static string RuntimeReopenLocator(IAnalysisBackend source)
         => AnalysisIndexedAcquisition.RuntimeReopenLocator(source);
@@ -59,13 +62,13 @@ public sealed partial class DiskSpaceViewModel
             services.Ui.Post(() =>
             {
                 if (_disposed || !ReferenceEquals(_preparationCancel, preparation) || device != _preparationDevice) return;
-                preparation.Cancel(); SetStatus("Rescan binding stopped because the device is not responding. Waiting for its owned native request.");
+                preparation.Cancel(); SetStatus(DiskUsageMsg.RescanBindingStoppedBecauseDeviceNot);
             });
         }
         services.Io.HealthChanged += HealthChanged;
         try
         {
-            SetStatus("Revalidating the captured locations. This result and its selections remain available.");
+            SetStatus(DiskUsageMsg.RevalidatingCapturedLocationsThisResultIts);
             preparation.Token.ThrowIfCancellationRequested();
             next = await AnalysisIndexedAcquisition.PrepareRescanAsync(previous, preparation.Token, key => _preparationDevice = key);
             foreach (string path in _runtimeRoots)
@@ -78,7 +81,7 @@ public sealed partial class DiskSpaceViewModel
             }
             if (_disposed) return null;
             Phase = AnalysisPhase.Refreshing;
-            SetStatus("Rescanning metadata. The previous result stays in this tab; refreshed observations open in a new tab.");
+            SetStatus(DiskUsageMsg.RescanningMetadataPreviousResultStaysThis);
             preparation.Token.ThrowIfCancellationRequested();
             if (_disposed) return null;
             var progress = new LatestProgress(services.Ui, update =>
@@ -86,7 +89,7 @@ public sealed partial class DiskSpaceViewModel
                 if (_disposed || !IsRescanning || _rescanSession is null || update.SessionId != before.Snapshot.Identity.SessionId ||
                     update.Epoch != before.Snapshot.Identity.Epoch + 1) return;
                 Phase = update.Phase;
-                SetStatus($"Rescan: {update.Phase} · {update.ObservedPaths:N0} observed paths · {update.Issues:N0} issues. Previous observations remain displayed.");
+                SetStatus(DiskUsageMsg.RescanProgress(PhaseLabel(update.Phase), DiskUsageMsg.ObservedPathsCountText(update.ObservedPaths), DiskUsageMsg.IssuesCountText(Counted(update.Issues))));
             });
             var session = next.Start(prepared.ToArray(), progress, _runtimeComponents);
             _rescanSession = session; _rescanIssued = true; prepared.Clear();
@@ -111,19 +114,19 @@ public sealed partial class DiskSpaceViewModel
             result.Selection.ResetNavigation(newScope);
             await result.RebuildAsync(true, preparation.Token);
             if (_disposed) return null;
-            if (result.Tree is null) throw new InvalidOperationException("The refreshed view could not be prepared.");
+            if (result.Tree is null) throw Fault.New<InvalidOperationException>(DiskUsageMsg.RefreshedViewCouldNotPreparedText);
             string? newFocus = focus is null ? null : AnalysisRefreshNavigation.Map(before, snapshot, focus);
             if (newFocus is not null && result.Tree.Items.ContainsKey(newFocus)) result.Focus(newFocus);
-            result.SetStatus($"Rescan {snapshot.Phase}. The previous result, marks and review basket remain in the earlier tab." +
-                (session.SourceCloseFailures == 0 ? "" : " Source closure could not be confirmed; another rescan is unavailable.") +
-                (focus is not null && newFocus is null ? " The previous focused entry could not be verified in this epoch." : ""));
-            SetStatus("Rescan finished. Refreshed observations open in a new tab; this result and its selections were kept.");
+            result.SetStatus(Fmt.Sentences(DiskUsageMsg.RescanResultText(PhaseLabel(snapshot.Phase)),
+                session.SourceCloseFailures == 0 ? null : DiskUsageMsg.AnotherRescanUnavailableText,
+                focus is not null && newFocus is null ? DiskUsageMsg.FocusedEntryNotVerifiedText : null));
+            SetStatus(DiskUsageMsg.RescanFinishedRefreshedObservationsOpenNew);
             var published = result; result = null; return published;
         }
         catch (OperationCanceledException) when (preparation.IsCancellationRequested)
-        { SetStatus("Rescan binding stopped. The previous observations and selections were kept."); return null; }
+        { SetStatus(DiskUsageMsg.RescanBindingStoppedPreviousObservations); return null; }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or InvalidOperationException)
-        { SetStatus("Rescan unavailable: " + AnalysisNames.Display(error.Message, 400) + " Previous observations were kept."); return null; }
+        { SetStatus(DiskUsageMsg.RescanUnavailable(ErrorText.ForPeople(error))); return null; }
         finally
         {
             try
@@ -134,7 +137,7 @@ public sealed partial class DiskSpaceViewModel
                 await Task.WhenAll(closes);
             }
             catch (Exception error)
-            { _bindingCloseError ??= error; SetStatus("Rescan handles could not be closed. Keep these observations and restart FileCat."); }
+            { _bindingCloseError ??= error; SetStatus(DiskUsageMsg.RescanHandlesCouldNotClosedKeep); }
             finally
             {
                 services.Io.HealthChanged -= HealthChanged;

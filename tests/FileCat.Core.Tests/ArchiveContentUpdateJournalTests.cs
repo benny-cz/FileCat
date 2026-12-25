@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json.Nodes;
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.Core.Tests;
 
@@ -27,7 +28,7 @@ public sealed class ArchiveContentUpdateJournalTests
         // Ordinary preparation facts still describe an unpublished stage, never a rename of the snapshot/original.
         Assert.Null(Assert.Single(recovered.Transactions).Published);
         var interrupted = Assert.Single(JournalRecovery.Scan(fixture.Journals, maxAge: TimeSpan.Zero, keepFinished: 0));
-        Assert.False(JournalRecovery.TryClose(interrupted, "still needs native review"));
+        Assert.False(JournalRecovery.TryClose(interrupted, LocalizedText.Rendered("still needs native review")));
         Assert.Equal("owned original-byte snapshot", File.ReadAllText(fixture.Reservation.Path));
     }
 
@@ -135,7 +136,7 @@ public sealed class ArchiveContentUpdateJournalTests
             File.WriteAllText(Reservation.Path, "owned original-byte snapshot");
         }
         internal JobJournal Writer() => JobJournal.Create(Journals, new Job(new JobRequest { Kind = JobKind.ArchiveUpdate,
-            Archive = new(Path.Combine(root.Path, "archive.tar"), null, [], Profile: new(ArchiveWriteFormat.Tar)) }, "owned content recipe", "owned", [], []));
+            Archive = new(Path.Combine(root.Path, "archive.tar"), null, [], Profile: new(ArchiveWriteFormat.Tar)) }, LocalizedText.Rendered("owned content recipe"), "owned", [], []));
         internal void Prepare(JobJournal journal)
         {
             journal.ArchiveTransaction(Preparation(1, ArchiveTransactionPhase.Reserved));

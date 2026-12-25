@@ -3,8 +3,10 @@ using System.Security.Cryptography;
 using System.Security.Principal;
 using FileCat.Core.Archives;
 using FileCat.Core.Edit;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows.Archives;
 
@@ -57,14 +59,14 @@ internal sealed class WindowsLegacyEditSource : ILegacyEditSource
         RequireSecurity(workingFacts.SecurityDescriptor,owner);
         if(recordFacts.LinkCount!=1||workingFacts.LinkCount!=1||
             recordVersion.Length>EditSessionStore.MaxRecordBytes||workingVersion.Length>EditSessionStore.MaxMemberBytes)
-            throw Changed("The old edit files are linked or exceed their byte limits.");
+            throw Changed(ArchivesMsg.OldEditFilesLinkedExceedTheirText);
         recordMetadata=recordFacts.Digest;workingMetadata=workingFacts.Digest;Origin=workingFacts.Origin;
         record.ReviewLegacyStreams(recordVersion.Length,ArchiveOriginSnapshot.Absent(ArchiveOriginFormat.WindowsZoneIdentifier),ct);
         working.ReviewLegacyStreams(workingVersion.Length,Origin,ct);
         byte[] bytes=ReadRecord(ct);recordSha256=Digest(bytes);
         if(recordSha256!=recordVersion.Sha256||
             EditSessionStore.ParseRecord(bytes,session.DisplayPath)!=expected)
-            throw Changed("The old edit record changed before admission.");
+            throw Changed(ArchivesMsg.OldEditRecordChangedBeforeAdmissionText);
         Review(ct);
     }
 
@@ -72,17 +74,17 @@ internal sealed class WindowsLegacyEditSource : ILegacyEditSource
     {
         ct.ThrowIfCancellationRequested();
         if(!OperatingSystem.IsWindows()||WindowsTokenAuthority.IsHighIntegrity)
-            throw new UnauthorizedAccessException("Old edit admission requires an unelevated Windows session.");
+            throw Fault.New<UnauthorizedAccessException>(ArchivesMsg.OldEditAdmissionRequiresUnelevatedWindowsText);
         if(!expected.IsSupported||expected.Version is not (1 or EditSessionRecord.CurrentVersion)||
             expected.StorageRootIdentity.Length!=0||!Guid.TryParseExact(expected.Id,"N",out _))
-            throw Changed("Only an exact old edit record can enter read-only admission.");
+            throw Changed(ArchivesMsg.OnlyExactOldEditRecordCanText);
         string rootPath=Path.TrimEndingDirectorySeparator(Path.GetFullPath(legacyRoot));
         string leaf=Path.GetFileName(expected.WorkingPath);
         WindowsArchiveDirectory.ValidateLeaf(leaf);
         string sessionPath=Path.Combine(rootPath,expected.Id);
         if(!string.Equals(expected.WorkingPath,Path.Combine(sessionPath,"files",leaf),StringComparison.OrdinalIgnoreCase))
-            throw Changed("The old working path differs from its configured root.");
-        using var identity=WindowsIdentity.GetCurrent();string owner=identity.User?.Value??throw new UnauthorizedAccessException("The old edit owner is unavailable.");
+            throw Changed(ArchivesMsg.OldWorkingPathDiffersFromItsText);
+        using var identity=WindowsIdentity.GetCurrent();string owner=identity.User?.Value??throw Fault.New<UnauthorizedAccessException>(ArchivesMsg.OldEditOwnerUnavailableText);
         WindowsArchiveDirectory? root=null,session=null,files=null;
         WindowsArchiveFile? record=null,working=null;
         try
@@ -102,9 +104,9 @@ internal sealed class WindowsLegacyEditSource : ILegacyEditSource
         ObjectDisposedException.ThrowIf(disposed,this);
         if(ReviewDirectory(root,owner,ct)!=rootSecurity||ReviewDirectory(session,owner,ct)!=sessionSecurity||
             ReviewDirectory(files,owner,ct)!=filesSecurity)
-            throw Changed("The old edit directory permissions or names changed.");
+            throw Changed(ArchivesMsg.OldEditDirectoryPermissionsNamesChangedText);
         if(record.CaptureVersion(ct)!=recordVersion||working.CaptureVersion(ct)!=workingVersion)
-            throw Changed("The old record or working bytes changed.");
+            throw Changed(ArchivesMsg.OldRecordWorkingBytesChangedText);
         var currentRecord=record.CaptureOuterMetadata(ct);var currentWorking=working.CaptureOuterMetadata(ct);
         RequireSecurity(currentRecord.SecurityDescriptor,owner);
         RequireSecurity(currentWorking.SecurityDescriptor,owner);
@@ -112,13 +114,13 @@ internal sealed class WindowsLegacyEditSource : ILegacyEditSource
         working.ReviewLegacyStreams(workingVersion.Length,currentWorking.Origin,ct);
         if(currentRecord.Digest!=recordMetadata||currentWorking.Digest!=workingMetadata||
             currentWorking.Origin.Digest!=Origin.Digest||Digest(ReadRecord(ct))!=recordSha256)
-            throw Changed("The old edit metadata, origin or record changed.");
+            throw Changed(ArchivesMsg.OldEditMetadataOriginRecordChangedText);
     }
 
     internal void CopyTo(Stream destination,CancellationToken ct=default)
     {
         ArgumentNullException.ThrowIfNull(destination);
-        if(!destination.CanWrite)throw new ArgumentException("The adoption destination must be writable.",nameof(destination));
+        if(!destination.CanWrite)throw Fault.Attach(new ArgumentException(ArchivesMsg.AdoptionDestinationMustWritable,nameof(destination)), ArchivesMsg.AdoptionDestinationMustWritableText);
         Review(ct);working.Position=0;long left=workingVersion.Length;
         byte[] buffer=new byte[1024*1024];using var hash=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         try
@@ -126,11 +128,11 @@ internal sealed class WindowsLegacyEditSource : ILegacyEditSource
             while(left>0)
             {
                 ct.ThrowIfCancellationRequested();int read=working.Read(buffer,0,(int)Math.Min(buffer.Length,left));
-                if(read<=0)throw Changed("The old working file ended during copy.");
+                if(read<=0)throw Changed(ArchivesMsg.OldWorkingFileEndedDuringCopyText);
                 hash.AppendData(buffer,0,read);destination.Write(buffer,0,read);left-=read;
             }
             if(Convert.ToHexString(hash.GetHashAndReset())!=workingVersion.Sha256)
-                throw Changed("The old working bytes changed while copied.");
+                throw Changed(ArchivesMsg.OldWorkingBytesChangedWhileCopiedText);
             Review(ct);
         }
         finally{CryptographicOperations.ZeroMemory(buffer);}
@@ -140,9 +142,9 @@ internal sealed class WindowsLegacyEditSource : ILegacyEditSource
     {
         ct.ThrowIfCancellationRequested();record.Position=0;
         long length=record.Length;
-        if(length<0||length>EditSessionStore.MaxRecordBytes)throw Changed("The old edit record exceeds its byte limit.");
+        if(length<0||length>EditSessionStore.MaxRecordBytes)throw Changed(ArchivesMsg.OldEditRecordExceedsItsByteText);
         byte[] bytes=new byte[checked((int)length)];record.ReadExactly(bytes);
-        if(record.ReadByte()!=-1)throw Changed("The old edit record grew during its read.");
+        if(record.ReadByte()!=-1)throw Changed(ArchivesMsg.OldEditRecordGrewDuringItsText);
         return bytes;
     }
 
@@ -159,20 +161,20 @@ internal sealed class WindowsLegacyEditSource : ILegacyEditSource
     {
         var raw=new RawSecurityDescriptor(descriptor.ToArray(),0);
         if(raw.Owner?.Value!=owner||raw.DiscretionaryAcl is not { Count: > 0 and <= 64 } acl)
-            throw Changed("The old edit permissions are ambiguous or exposed.");
+            throw Changed(ArchivesMsg.OldEditPermissionsAmbiguousExposedText);
         foreach(GenericAce entry in acl)
         {
             if(entry is not CommonAce ace||ace.IsCallback)
-                throw Changed("The old edit has an unreviewable access rule.");
+                throw Changed(ArchivesMsg.OldEditHasUnreviewableAccessRuleText);
             if(ace.AceQualifier==AceQualifier.AccessDenied)continue;
             if(ace.AceQualifier!=AceQualifier.AccessAllowed||ace.SecurityIdentifier.Value!=owner&&
                 ace.SecurityIdentifier.Value is not ("S-1-5-18" or "S-1-5-32-544" or "S-1-3-0"))
-                throw Changed("The old edit grants access beyond its owner and system administrators.");
+                throw Changed(ArchivesMsg.OldEditGrantsAccessBeyondItsText);
         }
     }
 
     private static string Digest(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes));
-    private static IOException Changed(string reason)=>new(reason+" Its recovery folder is kept.");
+    private static IOException Changed(LocalizedText reason)=>Fault.New<IOException>(Fmt.Sentences(reason,ArchivesMsg.ItsRecoveryFolderKeptText));
     public void Dispose()
     {
         if(disposed)return;disposed=true;

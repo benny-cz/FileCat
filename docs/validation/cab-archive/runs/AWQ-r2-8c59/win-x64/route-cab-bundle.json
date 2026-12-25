@@ -1,0 +1,108 @@
+{
+  "schema": "filecat-cab-route/1",
+  "id": "AWQ-win-x64-NTFS/cab",
+  "rid": "win-x64",
+  "fileSystem": "NTFS",
+  "candidateCommit": "30400621de919624a56417e77380641d12847c9a",
+  "receipts": [
+    {
+      "caseId": "xunit-full",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "xunit-full.json",
+      "sha256": "118dee27e38d2d78d8ca76ea0ff161be24ec3d0e4bc87d92d247cc14c967353f",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-xunit-full-8c59e7765.json",
+        "sha256": "401f074c937d698c3d6ce880b48d1d74bab3a4c82c357bffccd4702fb1523d99"
+      }
+    },
+    {
+      "caseId": "xunit-scale",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "xunit-scale.json",
+      "sha256": "a4cf45b90bb5218577c3595e48f8858bbbb9f281213e78fc117fff9fce21b599",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-xunit-scale-8c59e7765.json",
+        "sha256": "666b9857f5404272d40a9efda3f057f128897b53269e2ce6a0cf88e6665f765d"
+      }
+    },
+    {
+      "caseId": "xunit-budgets",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "xunit-budgets.json",
+      "sha256": "96f47ce7ec609d3d8c8dffb08756d164e61951d906525aa75c3da2a160f2f5b4",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-xunit-budgets-8c59e7765.json",
+        "sha256": "82d4f2494f64e14b5f75322d6d7ae2f56b69d869c51b661b8f0a77f5d1a9d07b"
+      }
+    },
+    {
+      "caseId": "native-jobs",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "native-jobs.json",
+      "sha256": "b04aca04804d7dfe95a57640e132a8579a56931a4588951ed74b285082600c13",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-native-jobs-8c59e7765.json",
+        "sha256": "3d3d64e7a96c19758ef34451784ee267893923dfe68fd9cd69668054f80e28dd"
+      }
+    },
+    {
+      "caseId": "interop-write",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "windows-write.json",
+      "sha256": "368a7a1c94be0c6760a9c3deb8e069131b5d6e84becbd2f53ff000536757dcdf",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-interop-write-8c59e7765.json",
+        "sha256": "690c7c56a40fe6368afb7660167e190f0725f64c1191c2827cd9b046eea0fce3"
+      }
+    },
+    {
+      "caseId": "interop-cross",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "cabw-interop.json",
+      "sha256": "06653433f1b84d1b6cb2f8c80acfa2802486c76617d273114d1b8cfab115adc3",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-interop-cross-8c59e7765.json",
+        "sha256": "3fc7f4a0d01680aa6c04210a74a6d05bbff8416d8d5d25ff9573018cc8fa450b"
+      }
+    },
+    {
+      "caseId": "qualification-composition",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "qualification-composition.json",
+      "sha256": "bd5da2183d68a079403665ae12353a5d352aeafdec04e79c54050373521d86f1",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-qualification-composition-8c59e7765.json",
+        "sha256": "5227718628e22659e4bafc372b5a028d8d96c662bebd174e9e06bd486fea9236"
+      }
+    },
+    {
+      "caseId": "package-portable",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "package-portable.json",
+      "sha256": "63131b7d576a2ce23a6ca49ab8a5b7d87ed3b0e74d2ff1405a4e70e2f6249c0d",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-package-portable-8c59e7765.json",
+        "sha256": "68fa559d85f32b273811bc52cc43fa05225ee78c1742525d87095662c49ca6d5"
+      }
+    },
+    {
+      "caseId": "package-installed",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "package-installed.json",
+      "sha256": "0ccd58cca83458caa9dd861ab76a4f68261146ab74923fab407ce7fdafd7b351",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-package-installed-8c59e7765.json",
+        "sha256": "2168dc67cbac22897d8efd55f5ee9c21387079da444bbf3f0d2cfcbee34126ab"
+      }
+    }
+  ]
+}

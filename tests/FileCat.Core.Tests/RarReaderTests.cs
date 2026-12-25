@@ -6,6 +6,7 @@ using FileCat.Archives.Rar;
 using FileCat.Archives.Rar15;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
@@ -60,7 +61,7 @@ public sealed class RarReaderTests
         {
             foreach (var entry in entries) Entries.Add(entry);
         }
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 
     private static byte[] PackedZeroRun(Rar3PpmdTestStream stream, int length, bool reset)

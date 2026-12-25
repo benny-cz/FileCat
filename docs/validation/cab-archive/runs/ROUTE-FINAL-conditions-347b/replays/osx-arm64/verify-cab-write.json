@@ -1,0 +1,50 @@
+{
+  "replay": "replay-347b-osx-arm64-cab-write.tar.gz",
+  "image": "cab-fuzz-candidate-e5e4",
+  "targets": 5,
+  "skipped": [],
+  "files": 19892,
+  "failures": 0,
+  "rows": [
+    {
+      "target": "cab-lzx-roundtrip",
+      "files": 1534,
+      "accepted": 1533,
+      "refused": 1,
+      "rid": "osx-arm64",
+      "cpu_seconds": 40.9
+    },
+    {
+      "target": "cab-mszip-roundtrip",
+      "files": 658,
+      "accepted": 657,
+      "refused": 1,
+      "rid": "osx-arm64",
+      "cpu_seconds": 1.5
+    },
+    {
+      "target": "cab-plan-assessment",
+      "files": 1522,
+      "accepted": 256,
+      "refused": 1266,
+      "rid": "osx-arm64",
+      "cpu_seconds": 0.2
+    },
+    {
+      "target": "cab-strict-catalog",
+      "files": 1412,
+      "accepted": 102,
+      "refused": 1310,
+      "rid": "osx-arm64",
+      "cpu_seconds": 3.5
+    },
+    {
+      "target": "cab-writer",
+      "files": 14766,
+      "accepted": 13677,
+      "refused": 1089,
+      "rid": "osx-arm64",
+      "cpu_seconds": 104.2
+    }
+  ]
+}

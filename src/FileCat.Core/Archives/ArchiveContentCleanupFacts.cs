@@ -2,10 +2,17 @@ using System.Collections.ObjectModel;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
 public enum ArchiveContentCleanupPhase { Cataloged, DeleteIntent, Deleted, Completed, NeedsReview }
+
+public static class ArchiveContentCleanupPhaseText
+{
+    public static LocalizedText DisplayName(this ArchiveContentCleanupPhase phase) => NamesMsg.ArchiveContentCleanupPhaseNameText(phase);
+}
 
 /// <summary>Checksummed observations of private job artifacts. Records alone grant no native deletion authority.</summary>
 public sealed record ArchiveContentCleanupArtifact
@@ -24,11 +31,12 @@ public sealed record ArchiveContentCleanupArtifact
     }
     internal static ArchiveContentCleanupArtifact Capture(string path, ArchiveArtifactKind kind, ArchiveFileObservation observation) =>
         new(path, kind, observation.Version, observation.MetadataDigest, observation.Origin.Digest);
-    private static ArgumentException Invalid() => new("Invalid content-cleanup artifact observation.");
+    private static ArgumentException Invalid() => Fault.New<ArgumentException>(ArchivesMsg.InvalidContentCleanupArtifactObservationText);
 }
 
 public sealed class ArchiveContentCleanupFacts
 {
+    [Technical]
     internal const string RecordType = "archive-content-cleanup";
     public const int SchemaVersion = 1;
     public const int MaximumTransitions = 2 * ArchiveTransactionFacts.MaxArtifacts + 3;
@@ -122,9 +130,9 @@ public sealed class ArchiveContentCleanupFacts
         }
         return new(nonce, Number<int>(node, "sequence"), phase, Text(node, "scope"), Text(node, "parent"), Text(node, "archive"), Number<int>(node, "deleted"), artifacts);
     }
-    private static void Keys(JsonObject node, params string[] keys)
+    private static void Keys(JsonObject node, [Technical] params string[] keys)
     { if (node.Count != keys.Length || keys.Any(key => !node.ContainsKey(key))) throw Invalid(); }
     private static string Text(JsonObject node, string key) => node[key] is JsonValue value && value.TryGetValue<string>(out var text) && text is not null ? text : throw Invalid();
     private static T Number<T>(JsonObject node, string key) => node[key] is JsonValue value && value.TryGetValue<T>(out var number) ? number : throw Invalid();
-    private static ArgumentException Invalid() => new("Invalid, stale or inconsistent archive artifact-cleanup facts.");
+    private static ArgumentException Invalid() => Fault.New<ArgumentException>(ArchivesMsg.InvalidStaleInconsistentArchiveArtifactCleanupText);
 }

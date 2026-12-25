@@ -3,7 +3,10 @@ using FileCat.App.Services;
 using FileCat.App.Views;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Threading;
+using FileCat.App.Messages;
+using System.Globalization;
 
 namespace FileCat.App.ViewModels;
 
@@ -21,7 +24,7 @@ public sealed partial class MainViewModel
         if (!TryBeginRecoveryAction(job, out var scope)) return null;
         try
         {
-            scope.SetPhase(RecoveryActionPhase.Reviewing, "Reading the exact retained storage history…");
+            scope.SetPhase(RecoveryActionPhase.Reviewing, StorageHistoryMsg.ReadingHistory);
             var status = await StorageHistoryIoAsync(job, scope,
                 ct => Services.Jobs.ReadStorageReview(job.StorageJournalLeaf ?? Path.GetFileName(job.JournalPath), ct));
             scope.Check();
@@ -30,25 +33,28 @@ public sealed partial class MainViewModel
             {
                 var pending = Operations.Interrupted.FirstOrDefault(r => r.Job.JournalPath == job.JournalPath);
                 if (pending is not null) Operations.Interrupted.Remove(pending);
-                if (status.Acknowledgment is not null) Operations.AddReviewedRecovery(new(job.JournalPath, job.Title, job.Kind,
-                    status.Acknowledgment.AcknowledgedUtc, "Verified retained storage review", string.Empty, true) { StorageAcknowledgment = status.Acknowledgment });
+                if (status.Acknowledgment is not null) Operations.AddReviewedRecovery(RecoveryReviewRecord.OfStorage(job.JournalPath, job.TitleText,
+                    status.Acknowledgment.AcknowledgedUtc, "Verified retained storage review", confirmed: true) with { StorageAcknowledgment = status.Acknowledgment });
                 Operations.UpdateSummary();
             }
             // Evidence handles are closed; the current observation takes the native lane on its own owned delegate.
-            scope.SetPhase(RecoveryActionPhase.Reviewing, "Observing the recorded items as they are now, without changing them…");
+            scope.SetPhase(RecoveryActionPhase.Reviewing, StorageHistoryMsg.Observing);
             var (current, observedUtc) = await ObserveStorageObjectsAsync(status.Current.History, scope);
             scope.Check();
             string report = StorageHistoryReport.Format(status, current, observedUtc);
-            var window = new ReportWindow("Storage history snapshot", Formatters.SafeName(job.Title), _ => Task.FromResult(report));
+            // The acknowledgment keeps the same review in English, whatever language the window has.
+            string recorded = RecoveryReviewRecord.Capture(() => StorageHistoryReport.Format(status, current, observedUtc));
+            var window = new ReportWindow(StorageHistoryMsg.SnapshotTitleText, job.TitleText,
+                _ => Task.FromResult(report), Services.Jobs);
             window.ConfigureStorageReview(report, () => SaveStorageCallDetailsAsync(job, status.Current), status.ReviewPending
-                ? async () => { if (await AcknowledgeStorageHistoryAsync(job, status, report)) window.Close(); } : null);
-            ConfigureInactiveStorageCalls(window, job.Title, status.Current);
+                ? async () => { if (await AcknowledgeStorageHistoryAsync(job, status, recorded)) window.Close(); } : null);
+            ConfigureInactiveStorageCalls(window, job.TitleText.ToString(), status.Current);
             window.Show();
             return window;
         }
         catch (OperationCanceledException) { return null; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
-        { if (EditSessionsActive) Notify("Storage history could not be reviewed: " + Formatters.SafeName(ex.Message), true); return null; }
+        { if (EditSessionsActive) Notify(StorageHistoryMsg.NotReviewedText(ErrorText.ForPeople(ex)), true); return null; }
         finally { EndRecoveryAction(scope); }
     }
 
@@ -75,21 +81,36 @@ public sealed partial class MainViewModel
             if (!EditSessionsActive) return null;
             StorageAccounting.Invalidate();
             var ack = snapshot.Acknowledgment;
-            string status = ack.Reviewed.EffectUncertain || ack.Reviewed.Damaged || ack.Reviewed.LimitReached
-                ? "Reviewed; effect remains uncertain." : "Retained reviewed storage snapshot.";
-            string text = status + "\nAcknowledged (UTC): " + ack.AcknowledgedUtc.ToString("O") + "\n" +
-                (snapshot.JournalPresent ? "The original journal still exists; this retained summary does not establish its current review status.\n" : "Detailed journal evidence is no longer present.\n") +
-                "\n" + snapshot.Report.ReviewText;
+            string text = RetainedReviewReport(snapshot);
             Operations.AddReviewedRecovery(row with { JournalPath = ack.Reviewed.JournalLeaf, CapturedUtc = ack.AcknowledgedUtc, StorageAcknowledgment = ack });
-            var window = new ReportWindow("Retained storage review", Formatters.SafeName(row.Title), _ => Task.FromResult(text));
-            if (snapshot.JournalPresent) ConfigureInactiveStorageCalls(window, row.Title, snapshot.Report.Reviewed);
+            var window = new ReportWindow(StorageHistoryMsg.RetainedTitleText, row.ShownTitle,
+                _ => Task.FromResult(text), Services.Jobs);
+            if (snapshot.JournalPresent) ConfigureInactiveStorageCalls(window, row.ShownTitle.ToString(), snapshot.Report.Reviewed);
             window.Show(); return window;
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
-        { if (EditSessionsActive) Notify("Retained storage history could not be verified: " + Formatters.SafeName(ex.Message), true); }
+        { if (EditSessionsActive) Notify(StorageHistoryMsg.RetainedNotVerifiedText(ErrorText.ForPeople(ex)), true); }
         return null;
     }
+
+    /// <summary>What FileCat kept of a review: what is known today, in the language of the window, then the kept English document.</summary>
+    internal static string RetainedReviewReport(StorageRetainedReviewSnapshot snapshot)
+    {
+        var ack = snapshot.Acknowledgment;
+        LocalizedText?[] today =
+        [
+            IsUncertain(ack.Reviewed) ? StorageHistoryMsg.EffectUncertainText : StorageHistoryMsg.RetainedSnapshotText,
+            Fmt.LanguageLine(), StorageHistoryMsg.AcknowledgedText(ack.AcknowledgedUtc.ToString("O", CultureInfo.InvariantCulture)),
+            snapshot.JournalPresent ? StorageHistoryMsg.JournalPresentText : StorageHistoryMsg.JournalGoneText,
+        ];
+        var report = new System.Text.StringBuilder();
+        foreach (var line in today)
+            if (line is not null) report.Append(line.ToString()).Append('\n');
+        return report.Append('\n').Append(ReportWindow.Recorded(snapshot.Report.ReviewText, ack.AcknowledgedUtc)).ToString();
+    }
+
+    private static bool IsUncertain(StorageReviewBinding reviewed) => reviewed.EffectUncertain || reviewed.Damaged || reviewed.LimitReached;
 
     private void ConfigureInactiveStorageCalls(ReportWindow window, string title, StorageReviewedJournal reviewed)
     {
@@ -108,60 +129,57 @@ public sealed partial class MainViewModel
         {
             using var picked = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
-                Title = "Save exact retained storage call evidence — choose a new file", SuggestedFileName = reviewed.JournalLeaf,
+                Title = StorageHistoryMsg.SaveCallsTitle, SuggestedFileName = reviewed.JournalLeaf,
                 DefaultExtension = "fcj", ShowOverwritePrompt = false,
-                FileTypeChoices = [new FilePickerFileType("FileCat storage evidence") { Patterns = ["*.fcj"] }],
+                FileTypeChoices = [new FilePickerFileType(StorageHistoryMsg.EvidenceFiles) { Patterns = ["*.fcj"] }],
             });
             scope.Check();
             if (picked is null) return;
-            if (picked.TryGetLocalPath() is not { } destination) { Notify("Choose a local file to export the retained evidence."); return; }
+            if (picked.TryGetLocalPath() is not { } destination) { Notify(StorageHistoryMsg.ChooseLocalFileText); return; }
             string privateRoot = Path.GetFullPath(Services.Paths.JournalDirectory).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
             if (Path.GetFullPath(destination).StartsWith(privateRoot, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
-            { Notify("Choose an export location outside FileCat's private evidence directory.", true); return; }
-            scope.SetPhase(RecoveryActionPhase.Applying, "Saving exact call evidence; Stop review cancels this export…");
+            { Notify(StorageHistoryMsg.OutsideEvidenceText, true); return; }
+            scope.SetPhase(RecoveryActionPhase.Applying, StorageHistoryMsg.SavingEvidence);
             var result = await StorageHistoryIoAsync(job, scope, ct => Services.Jobs.ExportStorageReview(reviewed, destination, ct));
-            scope.SetPhase(RecoveryActionPhase.Completed, "Exact call evidence saved.");
-            Notify("Saved exact storage call evidence to " + Formatters.SafeName(result.Destination) + "." +
-                (result.Warning is null ? "" : " " + Formatters.SafeName(result.Warning)));
+            scope.SetPhase(RecoveryActionPhase.Completed, StorageHistoryMsg.EvidenceSaved);
+            Notify(Fmt.Sentences(StorageHistoryMsg.SavedToText(PathValue.Local(result.Destination)), result.Warning));
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException or System.ComponentModel.Win32Exception)
-        { if (EditSessionsActive) Notify("Storage call evidence was not exported: " + Formatters.SafeName(ex.Message), true); }
+        { if (EditSessionsActive) Notify(StorageHistoryMsg.NotExportedText(ErrorText.ForPeople(ex)), true); }
         finally { EndRecoveryAction(scope); }
     }
 
-    private async Task<bool> AcknowledgeStorageHistoryAsync(InterruptedJob job, StorageReviewStatus status, string report)
+    private async Task<bool> AcknowledgeStorageHistoryAsync(InterruptedJob job, StorageReviewStatus status, [Technical] string recorded)
     {
         if (Dialogs.IsOpen || !TryBeginRecoveryAction(job, out var scope)) return false;
         try
         {
-            scope.SetPhase(RecoveryActionPhase.AwaitingApproval, "Awaiting acknowledgment of the displayed storage snapshot…");
-            const string message = "Acknowledge that you reviewed this exact storage history? This does not establish missing effects or change user files. " +
-                "The reviewed summary will remain. Detailed call records may later be removed under the retention policy. " +
-                "Use Save call details in the report first if you want a separate copy of all retained evidence.";
+            scope.SetPhase(RecoveryActionPhase.AwaitingApproval, StorageHistoryMsg.Awaiting);
+            var (title, message, accept) = (StorageHistoryMsg.AcknowledgeTitle, StorageHistoryMsg.AcknowledgeBodyText, StorageHistoryMsg.Acknowledge);
             bool approved = Dialogs is OverlayDialogService overlay
-                ? await overlay.ConfirmWithCancellationAsync("Acknowledge reviewed storage history", message, "Acknowledge reviewed history", true, scope.StopSource.Token)
-                : await Dialogs.ConfirmAsync("Acknowledge reviewed storage history", message, "Acknowledge reviewed history", danger: true);
+                ? await overlay.ConfirmWithCancellationAsync(title, message, accept, true, scope.StopSource.Token)
+                : await Dialogs.ConfirmAsync(title, message, accept, danger: true);
             scope.Check(); if (!approved) return false;
-            scope.SetPhase(RecoveryActionPhase.Applying, "Saving the immutable reviewed summary and its matching acknowledgment…");
+            scope.SetPhase(RecoveryActionPhase.Applying, StorageHistoryMsg.SavingSummary);
             var acknowledged = await StorageHistoryIoAsync(job, scope, ct => Services.Jobs.AcknowledgeStorageReview(status.Current,
-                report, StorageReviewChoice.AcknowledgeReviewedHistory, ct));
-            if (acknowledged.ReviewPending || acknowledged.Acknowledgment is null) throw new IOException("Durable acknowledgment was not verified; history remains pending.");
+                recorded, StorageReviewChoice.AcknowledgeReviewedHistory, ct));
+            if (acknowledged.ReviewPending || acknowledged.Acknowledgment is null) throw Fault.New<IOException>(StorageHistoryMsg.NotDurableText);
             InvalidateStorageAccounting();
             // Core owns the durable pair. Never send it through generic Save/Close/rewrite recovery.
-            Operations.AddReviewedRecovery(new(job.JournalPath, job.Title, job.Kind, DateTime.UtcNow,
-                "Acknowledged reviewed storage history", report, true) { StorageAcknowledgment = acknowledged.Acknowledgment });
+            Operations.AddReviewedRecovery(RecoveryReviewRecord.OfStorage(job.JournalPath, job.TitleText, DateTime.UtcNow,
+                "Acknowledged reviewed storage history", confirmed: true) with { StorageAcknowledgment = acknowledged.Acknowledgment });
             var pending = Operations.Interrupted.FirstOrDefault(row => PathUtil.SafetyComparer.Equals(row.Job.JournalPath, job.JournalPath));
             if (pending is not null) Operations.Interrupted.Remove(pending);
             Operations.UpdateSummary();
-            scope.SetPhase(RecoveryActionPhase.Completed, "Storage history acknowledged; historical uncertainty is preserved.");
+            scope.SetPhase(RecoveryActionPhase.Completed, StorageHistoryMsg.AcknowledgedStatus);
             Notify(acknowledged.Current.History.EffectUncertain || acknowledged.Current.History.Damaged || acknowledged.Current.History.LimitReached
-                ? "Reviewed; effect remains uncertain." : "Storage history acknowledged. The reviewed summary remains.");
+                ? StorageHistoryMsg.EffectUncertainText : StorageHistoryMsg.AcknowledgedNoticeText);
             return true;
         }
         catch (OperationCanceledException) { return false; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
-        { if (EditSessionsActive) Notify("Storage review remains pending: " + Formatters.SafeName(ex.Message), true); return false; }
+        { if (EditSessionsActive) Notify(StorageHistoryMsg.RemainsPendingText(ErrorText.ForPeople(ex)), true); return false; }
         finally { EndRecoveryAction(scope); }
     }
 }

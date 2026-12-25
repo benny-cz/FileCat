@@ -1,7 +1,9 @@
 using FileCat.Core.Jobs;
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
 using Microsoft.Win32.SafeHandles;
 using System.Security.Cryptography;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Edit;
 
@@ -9,10 +11,16 @@ namespace FileCat.Core.Edit;
 /// A file FileCat would remove that another program holds open for now (on Linux the removal's lease is refused or
 /// broken): nothing of it was removed, and a later attempt may succeed.
 /// </summary>
-internal sealed class EditFileInUseException(string message) : IOException(message);
+internal sealed class EditFileInUseException : IOException
+{
+    internal EditFileInUseException(LocalizedText text) : base(text.ToString()) => Fault.Attach(this, text);
+}
 
 /// <summary>The storage gate stayed busy for the whole wait (another edit holds it): nothing was changed.</summary>
-internal sealed class EditStorageBusyException(string message) : IOException(message);
+internal sealed class EditStorageBusyException : IOException
+{
+    internal EditStorageBusyException(LocalizedText text) : base(text.ToString()) => Fault.Attach(this, text);
+}
 
 /// <summary>Trusted parent-only namespace authority. Paths/identities are evidence; they never grant mutation authority.</summary>
 internal abstract class EditDirectoryLease : IDisposable
@@ -23,14 +31,14 @@ internal abstract class EditDirectoryLease : IDisposable
     internal abstract string Path { get; }
     internal abstract string Identity { get; }
     internal abstract SafeFileHandle Handle { get; }
-    internal abstract EditDirectoryLease CreateDirectory(string leaf,CancellationToken ct,bool removable=false);
-    internal abstract EditDirectoryLease OpenDirectory(string leaf, string? expectedIdentity, CancellationToken ct);
+    internal abstract EditDirectoryLease CreateDirectory([Technical] string leaf,CancellationToken ct,bool removable=false);
+    internal abstract EditDirectoryLease OpenDirectory([Technical] string leaf, string? expectedIdentity, CancellationToken ct);
     // Inventory retains read-only observations while a live creator may still own DELETE access.
-    internal virtual EditDirectoryLease OpenStorageDirectory(string leaf,CancellationToken ct)=>OpenDirectory(leaf,null,ct);
-    internal abstract FileStream CreateFile(string leaf, CancellationToken ct);
-    internal abstract FileStream OpenFile(string leaf, string? expectedIdentity, CancellationToken ct);
+    internal virtual EditDirectoryLease OpenStorageDirectory([Technical] string leaf,CancellationToken ct)=>OpenDirectory(leaf,null,ct);
+    internal abstract FileStream CreateFile([Technical] string leaf, CancellationToken ct);
+    internal abstract FileStream OpenFile([Technical] string leaf, string? expectedIdentity, CancellationToken ct);
     // A small record another process may hold open for writing (a creation's marker), read without refusing that holder.
-    internal virtual FileStream OpenSharedRecord(string leaf,CancellationToken ct)=>OpenFile(leaf,null,ct);
+    internal virtual FileStream OpenSharedRecord([Technical] string leaf,CancellationToken ct)=>OpenFile(leaf,null,ct);
     internal abstract FileStream OpenWorkingFile(string leaf,CancellationToken ct);
     // The working file opened for a state review only. On Windows it shares writing and deletion, so an editor that saves in
     // place or by replacing the file is not refused while FileCat looks (one that opens the file sharing nothing would be
@@ -40,7 +48,7 @@ internal abstract class EditDirectoryLease : IDisposable
     internal virtual FileStream OpenWorkingFileForReview(string leaf,CancellationToken ct)=>OpenWorkingFile(leaf,ct);
     internal abstract FileCat.Core.Resources.ContentRevision ReviewWorkingFile(FileStream file,string leaf,CancellationToken ct);
     internal abstract ArchiveOriginSnapshot ReadOrigin(FileStream file,string leaf,CancellationToken ct);
-    internal virtual ArchiveOriginSnapshot ReadOutputOrigin(FileStream file, string leaf, CancellationToken ct, string refusal)
+    internal virtual ArchiveOriginSnapshot ReadOutputOrigin(FileStream file, string leaf, CancellationToken ct, LocalizedText refusal)
     {
         ArchiveOuterEfs.RequireClear(file.SafeFileHandle, refusal);
         var origin = ReadOrigin(file, leaf, ct);
@@ -50,12 +58,12 @@ internal abstract class EditDirectoryLease : IDisposable
     internal abstract void CopyOrigin(FileStream file,string leaf,ArchiveOriginSnapshot origin,CancellationToken ct);
     internal abstract void DeleteSnapshot(FileStream file,string leaf,ArchiveFileObservation expected,CancellationToken ct,bool working=false);
     internal virtual bool CanDiscardReviewedSession=>false;
-    internal virtual EditDirectoryLease OpenDiscardDirectory(string leaf,string? expectedIdentity,CancellationToken ct)
-        =>throw new NotSupportedException("FileCat cannot safely discard this edit on this system. Its files are kept.");
+    internal virtual EditDirectoryLease OpenDiscardDirectory([Technical] string leaf,string? expectedIdentity,CancellationToken ct)
+        =>throw Fault.New<NotSupportedException>(EditMsg.FileCatCannotSafelyDiscardThisEditText);
     internal virtual FileStream OpenDiscardFile(string leaf,string? expectedIdentity,CancellationToken ct)
-        =>throw new NotSupportedException("FileCat cannot safely discard this edit on this system. Its files are kept.");
+        =>throw Fault.New<NotSupportedException>(EditMsg.FileCatCannotSafelyDiscardThisEditText);
     internal virtual void ReviewRemoval(FileStream file,string leaf,ArchiveFileObservation expected,CancellationToken ct,bool working=false)
-        =>throw new NotSupportedException("FileCat cannot safely remove this file. Its files are kept.");
+        =>throw Fault.New<NotSupportedException>(EditMsg.FileCatCannotSafelyRemoveThisFileText);
     internal virtual bool CanRemoveOwnedDirectories=>false;
     // Whether a reviewed file could be removed now: on Linux its removal's lease is granted (no other program holds it),
     // otherwise EditFileInUseException, before anything is removed. On Windows the removal's own open refuses a file another
@@ -66,12 +74,12 @@ internal abstract class EditDirectoryLease : IDisposable
     internal virtual IReadOnlyList<string> Names(CancellationToken ct,int maximum)
     {
         if(maximum is <0 or >100000)throw new ArgumentOutOfRangeException(nameof(maximum));
-        var names=Names(ct);if(names.Count>maximum)throw new IOException("The edit namespace exceeds its review budget.");return names;
+        var names=Names(ct);if(names.Count>maximum)throw Fault.New<IOException>(EditMsg.EditNamespaceExceedsItsReviewBudgetText);return names;
     }
-    internal virtual EditStoredFileSize MeasureStoredFile(string leaf,CancellationToken ct)=>throw new NotSupportedException("Native storage accounting is unavailable.");
-    internal virtual EditStoredDirectorySize MeasureStoredDirectory(CancellationToken ct)=>throw new NotSupportedException("Native storage accounting is unavailable.");
-    internal virtual FileStream OpenStorageGate(CancellationToken ct)=>throw new NotSupportedException("Native storage admission is unavailable.");
-    internal virtual bool TryLockStorageGate(FileStream file,CancellationToken ct)=>throw new NotSupportedException("Native storage admission is unavailable.");
+    internal virtual EditStoredFileSize MeasureStoredFile(string leaf,CancellationToken ct)=>throw Fault.New<NotSupportedException>(EditMsg.NativeStorageAccountingUnavailableText);
+    internal virtual EditStoredDirectorySize MeasureStoredDirectory(CancellationToken ct)=>throw Fault.New<NotSupportedException>(EditMsg.NativeStorageAccountingUnavailableText);
+    internal virtual FileStream OpenStorageGate(CancellationToken ct)=>throw Fault.New<NotSupportedException>(EditMsg.NativeStorageAdmissionUnavailableText);
+    internal virtual bool TryLockStorageGate(FileStream file,CancellationToken ct)=>throw Fault.New<NotSupportedException>(EditMsg.NativeStorageAdmissionUnavailableText);
     internal virtual FileCat.Core.FileSystem.FileSystemCapacitySnapshot? StorageCapacity(CancellationToken ct)=>null;
     internal abstract string Identify(SafeFileHandle file);
     // The same identity for a file the user's editor wrote: an ordinary file this user owns with no second link, whose
@@ -85,7 +93,7 @@ internal abstract class EditDirectoryLease : IDisposable
 
     protected void RequireOpen() => ObjectDisposedException.ThrowIf(disposed, this);
     protected void RequireNoChildren()
-    {RequireOpen();if(references!=1)throw new IOException("The private directory still has retained child owners.");}
+    {RequireOpen();if(references!=1)throw Fault.New<IOException>(EditMsg.PrivateDirectoryStillHasRetainedChildText);}
     internal void Review(CancellationToken ct) { lock (Gate) { RequireOpen(); ReviewCore(ct); } }
     // A child retains its parent's native namespace after the public parent owner has left.
     internal void ReviewRetained(CancellationToken ct)
@@ -105,16 +113,16 @@ internal abstract class EditDirectoryLease : IDisposable
     }
     protected static void Leaf(string value)
     {
-        if (SafeNames.Validate(value) is { } problem) throw new ArgumentException(problem, nameof(value));
+        if (SafeNames.Validate(value) is { } problem) throw Fault.Attach(new ArgumentException(problem.ToString(), nameof(value)), problem);
         try
         {
-            if (ArchiveWritePolicy.Utf8.GetByteCount(value) > 255) throw new ArgumentException("The edit filename is too long.", nameof(value));
+            if (ArchiveWritePolicy.Utf8.GetByteCount(value) > 255) throw Fault.Attach(new ArgumentException(EditMsg.EditFilenameTooLong, nameof(value)), EditMsg.EditFilenameTooLongText);
         }
-        catch (System.Text.EncoderFallbackException error) { throw new ArgumentException("The edit filename has invalid Unicode.", nameof(value), error); }
+        catch (System.Text.EncoderFallbackException error) { throw Fault.Attach(new ArgumentException(EditMsg.EditFilenameHasInvalidUnicode, nameof(value), error), EditMsg.EditFilenameHasInvalidUnicodeText); }
     }
     internal static void ValidateLeaf(string value)=>Leaf(value);
     internal EditFileVersion Inspect(FileStream file,CancellationToken ct,long maximumBytes=EditSessionStore.MaxMemberBytes,bool working=false,
-        string? protectionRefusal = null)
+        LocalizedText? protectionRefusal = null)
     {
         void CheckProtection()
         {
@@ -124,7 +132,7 @@ internal abstract class EditDirectoryLease : IDisposable
         ct.ThrowIfCancellationRequested();file.Flush();
         string identity=working?IdentifyWorking(file.SafeFileHandle):Identify(file.SafeFileHandle);
         long length=RandomAccess.GetLength(file.SafeFileHandle);
-        if(maximumBytes<0||maximumBytes>EditSessionStore.MaxMemberBytes||length<0||length>maximumBytes)throw new IOException("The edit artifact exceeds its byte budget.");
+        if(maximumBytes<0||maximumBytes>EditSessionStore.MaxMemberBytes||length<0||length>maximumBytes)throw Fault.New<IOException>(EditMsg.EditArtifactExceedsItsByteBudgetText);
         using var hash=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         byte[] buffer=length==0?[]:new byte[(int)Math.Min(1024*1024,length)];long offset=0;
         while(offset<length)
@@ -132,15 +140,15 @@ internal abstract class EditDirectoryLease : IDisposable
             ct.ThrowIfCancellationRequested(); CheckProtection();
             int count=RandomAccess.Read(file.SafeFileHandle,buffer.AsSpan(0,(int)Math.Min(buffer.Length,length-offset)),offset);
             CheckProtection();
-            if(count<=0)throw new IOException("The edit artifact ended during complete inspection.");hash.AppendData(buffer,0,count);offset+=count;
+            if(count<=0)throw Fault.New<IOException>(EditMsg.EditArtifactEndedDuringCompleteInspectionText);hash.AppendData(buffer,0,count);offset+=count;
         }
         ct.ThrowIfCancellationRequested(); CheckProtection();
         if(RandomAccess.GetLength(file.SafeFileHandle)!=length||
-            (working?IdentifyWorking(file.SafeFileHandle):Identify(file.SafeFileHandle))!=identity)throw new IOException("The held edit artifact changed during inspection.");
+            (working?IdentifyWorking(file.SafeFileHandle):Identify(file.SafeFileHandle))!=identity)throw Fault.New<IOException>(EditMsg.HeldEditArtifactChangedDuringInspectionText);
         return new(identity,length,Convert.ToHexString(hash.GetHashAndReset()));
     }
     internal ArchiveFileObservation ObserveSnapshot(FileStream file,string leaf,CancellationToken ct,long maximumBytes=EditSessionStore.MaxMemberBytes,
-        bool working=false, string? protectionRefusal = null)
+        bool working=false, LocalizedText? protectionRefusal = null)
     {
         lock(Gate)
         {
@@ -151,7 +159,7 @@ internal abstract class EditDirectoryLease : IDisposable
             var after=ReviewWorkingFile(file,leaf,ct);
             if(before!=after||origin.Digest!=ReadMark().Digest||
                 version.Identity!=(working?IdentifyWorking(file.SafeFileHandle):Identify(file.SafeFileHandle)))
-                throw new IOException("The native commit snapshot changed during complete review.");
+                throw Fault.New<IOException>(EditMsg.NativeCommitSnapshotChangedDuringCompleteText);
             string metadata=Convert.ToHexString(SHA256.HashData(ArchiveWritePolicy.Utf8.GetBytes(
                 before.NativeId+"\0"+before.ModifiedTicks.ToString(System.Globalization.CultureInfo.InvariantCulture)+"\0"+origin.Digest)));
             return new(new(version.Identity,version.Length,version.Sha256),Identity,leaf,metadata,origin,

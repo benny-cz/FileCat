@@ -1,10 +1,12 @@
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
 
 namespace FileCat.Platform.Windows;
 
 /// <summary>Resolve the current user's registered Windows Terminal package without consulting PATH.</summary>
 internal static unsafe class WindowsTerminalPackages
 {
+    [Technical]
     private static readonly string[] Families =
     [
         "Microsoft.WindowsTerminal_8wekyb3d8bbwe",

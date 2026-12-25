@@ -1,8 +1,10 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
 using FileCat.Platform.Windows.Analysis;
+using FileCat.Platform.Windows.Messages;
 using FileCat.Platform.Windows.Permissions;
 
 namespace FileCat.Platform.Windows.Elevation;
@@ -28,7 +30,7 @@ internal sealed class FileSecurityPipeProtocol
         ElevatedFileSecurityChange? change = null)
     {
         if (!NtfsMetadataProtocol.ValidNonce(nonce) || !NtfsMetadataProtocol.ValidNonce(planHash) || inspectionSections != 0 && change is not null)
-            throw new ArgumentException("Invalid file security request binding.");
+            throw Fault.New<ArgumentException>(ElevationMsg.SecurityBindingInvalidText);
         byte[] identifier = Convert.FromHexString(nonce), digest = Convert.FromHexString(planHash);
         _request = [(byte)ElevationPlan.FileSecurityVersion, Request, .. identifier, .. digest];
         _sections = inspectionSections;
@@ -69,7 +71,7 @@ internal sealed class FileSecurityPipeProtocol
         byte[] request = new byte[_request.Length];
         pipe.ReadExactlyAsync(request, cancellation).AsTask().GetAwaiter().GetResult();
         if (!CryptographicOperations.FixedTimeEquals(request, _request))
-            throw new InvalidDataException("The file security frame does not match this request.");
+            throw Fault.New<InvalidDataException>(ElevationMsg.SecurityFrameMismatchText);
         using var stopReading = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         using var operation = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         var departure = StopOnDepartureAsync();
@@ -224,5 +226,5 @@ internal sealed class FileSecurityPipeProtocol
     private static bool UnexpectedOffset(byte[] descriptor, int offset, PermissionSections actual, PermissionSections allowed) =>
         (actual & allowed) == 0 && BinaryPrimitives.ReadUInt32LittleEndian(descriptor.AsSpan(offset, 4)) != 0;
 
-    private static InvalidDataException InvalidReply() => new("The file security reply does not match this request.");
+    private static InvalidDataException InvalidReply() => Fault.New<InvalidDataException>(ElevationMsg.SecurityReplyMismatchText);
 }

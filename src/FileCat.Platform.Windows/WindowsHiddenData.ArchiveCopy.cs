@@ -1,5 +1,7 @@
 using FileCat.Core.HiddenData;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows;
@@ -37,7 +39,7 @@ public sealed unsafe partial class WindowsHiddenData
         fixed (byte* data = bytes)
         {
             int status = NtSetEaFile(file, out _, data, (uint)bytes.Length);
-            if (status != 0) throw NtFile.Error(status, "Preserve the reviewed ZIP extended attributes");
+            if (status != 0) throw NtFile.Error(status, WindowsMsg.PreserveReviewedZipExtendedAttributesText);
         }
     }
 }

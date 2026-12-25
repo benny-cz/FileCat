@@ -1,4 +1,6 @@
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -21,7 +23,7 @@ internal sealed record ArchiveSpaceEstimate
         if (originalBytes is < 0 or > ArchiveWritePolicy.MaxPhysicalBytes || stageBytes is < 1024 or > ArchiveWritePolicy.MaxPhysicalBytes ||
             evidenceBytes is < 0 or > ArchiveWritePolicy.MaxMetadataBytes || knownSnapshotBytes is < 0 or > ArchiveWritePolicy.MaxLogicalBytes ||
             retainedOriginalCopyBytes is < 0 or > ArchiveWritePolicy.MaxPhysicalBytes || publicationScratchBytes is < 0 or > ArchiveWritePolicy.MaxPhysicalBytes)
-            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "The archive space estimate exceeds its reviewed byte bounds.");
+            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.ArchiveSpaceEstimateExceedsItsReviewedText);
         OriginalBytes = originalBytes; StageBytes = stageBytes; EvidenceBytes = evidenceBytes; KnownSnapshotBytes = knownSnapshotBytes;
         RetainedOriginalCopyBytes = retainedOriginalCopyBytes; PublicationScratchBytes = publicationScratchBytes;
         AdditionalBytes = checked(stageBytes + evidenceBytes + knownSnapshotBytes + retainedOriginalCopyBytes + publicationScratchBytes + SafetyMarginBytes);
@@ -44,7 +46,7 @@ internal sealed record ArchiveSpaceReview
         if (capacity is not null)
         {
             ArchiveTransactionFacts.ValidateText(capacity.VolumeIdentity, 32768);
-            if (capacity.AvailableBytes < 0) throw new ArgumentException("A known filesystem capacity cannot be negative.");
+            if (capacity.AvailableBytes < 0) throw Fault.New<ArgumentException>(ArchivesMsg.KnownFilesystemCapacityCannotNegativeText);
         }
         ParentIdentity = parentIdentity; Estimate = estimate; Capacity = capacity;
     }
@@ -52,18 +54,8 @@ internal sealed record ArchiveSpaceReview
     {
         if (Capacity is not { } capacity || capacity.AvailableBytes >= Estimate.AdditionalBytes) return;
         // Plan §11.7: both amounts and the next step; the estimate (stage, evidence, snapshots, 64 MiB margin) is an upper bound.
-        string text = $"Saving this archive needs up to {Amount(Estimate.AdditionalBytes)} of additional space. About {Amount(capacity.AvailableBytes)} is available. " +
-            "Choose another destination or free space first.";
-        var error = new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, text);
-        error.Data[ArchiveWriteMessages.UserMessageKey] = text;
-        throw error;
-    }
-    internal static string Amount(long bytes)
-    {
-        if (bytes < 1024) return bytes == 1 ? "1 byte" : bytes.ToString("N0", System.Globalization.CultureInfo.CurrentCulture) + " bytes";
-        double value = bytes; int unit = 0; string[] units = ["bytes", "KiB", "MiB", "GiB", "TiB", "PiB"];
-        while (value >= 1024 && unit < units.Length - 1) { value /= 1024; unit++; }
-        return value.ToString(value < 10 ? "0.#" : "0", System.Globalization.CultureInfo.CurrentCulture) + " " + units[unit];
+        var text = ArchivesMsg.NotEnoughSpaceText(Estimate.AdditionalBytes, capacity.AvailableBytes);
+        throw ArchiveWriteMessages.Word(new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, text), text);
     }
 }
 

@@ -1,0 +1,210 @@
+{
+  "schema": "filecat-fuzz-mixed-candidate/1",
+  "candidate": "4b0d34bd4eb1e735471edff90e86d4bdbf6021bc",
+  "runs": [
+    {
+      "image": "cab-fuzz-913",
+      "run": "pe-cabinet-locator-long-913-3",
+      "target": "pe-cabinet-locator",
+      "minimum_cpu_seconds": 7200,
+      "testedCommit": "9139963aafb1d02eb913b4e3a4c66b12f89d7228",
+      "changedBuildInputs": [
+        {
+          "path": "src/FileCat.Core/Archives/ArchiveCabTransformPlan.cs",
+          "reason": "The changed plan prepares CAB writes; the embedded PE, CFB and host-reader targets only locate and read cabinets.",
+          "testedBlob": "1abd7af5f783953975664edd50900e603647cc80",
+          "candidateBlob": "a81fb88602361e34bad7241d14cb568709648a0c"
+        },
+        {
+          "path": "src/FileCat.Core/Commands/CommandRegistry.cs",
+          "reason": "These changed UI command labels and bindings are outside the in-process embedded fuzz target paths.",
+          "testedBlob": "76e8db6eeb0886907c37b74914a57beddf91a921",
+          "candidateBlob": "feaa86a3c4c9023923fdaa5ba2293949e9e166df"
+        },
+        {
+          "path": "src/FileCat.Core/Commands/KeyChord.cs",
+          "reason": "The embedded fuzz targets do not parse or display keyboard shortcuts through KeyChord.",
+          "testedBlob": "0de7218ec3c812dc002ea190842d3c44e90fa83f",
+          "candidateBlob": "f5d23ad5cf621fedff1c2fce6ecf91b82d62e56b"
+        },
+        {
+          "path": "src/FileCat.Core/FileSystem/LocalFileSystemProvider.cs",
+          "reason": "These changes concern local file listing; the embedded fuzz targets use in-memory host fixtures and readers.",
+          "testedBlob": "c8b820f8b0767826507d6390fa09110ade2fd4d1",
+          "candidateBlob": "c0e1991a406d77fd51865b570c0f607657bb94e4"
+        },
+        {
+          "path": "src/FileCat.Core/Listing/ExternalViewBuilder.cs",
+          "reason": "The changed hidden-item view filter is outside the embedded PE, CFB and host-reader fuzz target paths.",
+          "testedBlob": "334936ddff4fb677f0e5e850769508804a194d7b",
+          "candidateBlob": "2fee1bcf9637dcb471d6ba31c26325ba96ec97fe"
+        },
+        {
+          "path": "src/FileCat.Core/State/StateModels.cs",
+          "reason": "The change is an XML documentation comment on Theme and has no compiled behavior.",
+          "testedBlob": "09ff2f976330c6d0371aed746746c6032d477f3e",
+          "candidateBlob": "616c9bddad7b7d64ed6a4386035d58be55a8b970"
+        },
+        {
+          "path": "tests/FileCat.Core.Tests/MsiTestTableWriter.cs",
+          "reason": "The new optional duplicateMediaColumnNumber branch defaults to false. Existing embedded seed calls are unchanged, and all 17 embedded seed bytes match the current generator.",
+          "testedBlob": "2807a57d79e300a15148a1e7048ffc1d95effad2",
+          "candidateBlob": "d153aa93d6434bd8b9968df778bc90b4492bfb16"
+        }
+      ]
+    },
+    {
+      "image": "cab-fuzz-913",
+      "run": "cfb-msi-long-913-3",
+      "target": "cfb-msi",
+      "minimum_cpu_seconds": 7200,
+      "testedCommit": "9139963aafb1d02eb913b4e3a4c66b12f89d7228",
+      "changedBuildInputs": [
+        {
+          "path": "src/FileCat.Core/Archives/ArchiveCabTransformPlan.cs",
+          "reason": "The changed plan prepares CAB writes; the embedded PE, CFB and host-reader targets only locate and read cabinets.",
+          "testedBlob": "1abd7af5f783953975664edd50900e603647cc80",
+          "candidateBlob": "a81fb88602361e34bad7241d14cb568709648a0c"
+        },
+        {
+          "path": "src/FileCat.Core/Commands/CommandRegistry.cs",
+          "reason": "These changed UI command labels and bindings are outside the in-process embedded fuzz target paths.",
+          "testedBlob": "76e8db6eeb0886907c37b74914a57beddf91a921",
+          "candidateBlob": "feaa86a3c4c9023923fdaa5ba2293949e9e166df"
+        },
+        {
+          "path": "src/FileCat.Core/Commands/KeyChord.cs",
+          "reason": "The embedded fuzz targets do not parse or display keyboard shortcuts through KeyChord.",
+          "testedBlob": "0de7218ec3c812dc002ea190842d3c44e90fa83f",
+          "candidateBlob": "f5d23ad5cf621fedff1c2fce6ecf91b82d62e56b"
+        },
+        {
+          "path": "src/FileCat.Core/FileSystem/LocalFileSystemProvider.cs",
+          "reason": "These changes concern local file listing; the embedded fuzz targets use in-memory host fixtures and readers.",
+          "testedBlob": "c8b820f8b0767826507d6390fa09110ade2fd4d1",
+          "candidateBlob": "c0e1991a406d77fd51865b570c0f607657bb94e4"
+        },
+        {
+          "path": "src/FileCat.Core/Listing/ExternalViewBuilder.cs",
+          "reason": "The changed hidden-item view filter is outside the embedded PE, CFB and host-reader fuzz target paths.",
+          "testedBlob": "334936ddff4fb677f0e5e850769508804a194d7b",
+          "candidateBlob": "2fee1bcf9637dcb471d6ba31c26325ba96ec97fe"
+        },
+        {
+          "path": "src/FileCat.Core/State/StateModels.cs",
+          "reason": "The change is an XML documentation comment on Theme and has no compiled behavior.",
+          "testedBlob": "09ff2f976330c6d0371aed746746c6032d477f3e",
+          "candidateBlob": "616c9bddad7b7d64ed6a4386035d58be55a8b970"
+        },
+        {
+          "path": "tests/FileCat.Core.Tests/MsiTestTableWriter.cs",
+          "reason": "The new optional duplicateMediaColumnNumber branch defaults to false. Existing embedded seed calls are unchanged, and all 17 embedded seed bytes match the current generator.",
+          "testedBlob": "2807a57d79e300a15148a1e7048ffc1d95effad2",
+          "candidateBlob": "d153aa93d6434bd8b9968df778bc90b4492bfb16"
+        }
+      ]
+    },
+    {
+      "image": "cab-fuzz-913",
+      "run": "cab-host-reader-long-913-3",
+      "target": "cab-host-reader",
+      "minimum_cpu_seconds": 7200,
+      "testedCommit": "9139963aafb1d02eb913b4e3a4c66b12f89d7228",
+      "changedBuildInputs": [
+        {
+          "path": "src/FileCat.Core/Archives/ArchiveCabTransformPlan.cs",
+          "reason": "The changed plan prepares CAB writes; the embedded PE, CFB and host-reader targets only locate and read cabinets.",
+          "testedBlob": "1abd7af5f783953975664edd50900e603647cc80",
+          "candidateBlob": "a81fb88602361e34bad7241d14cb568709648a0c"
+        },
+        {
+          "path": "src/FileCat.Core/Commands/CommandRegistry.cs",
+          "reason": "These changed UI command labels and bindings are outside the in-process embedded fuzz target paths.",
+          "testedBlob": "76e8db6eeb0886907c37b74914a57beddf91a921",
+          "candidateBlob": "feaa86a3c4c9023923fdaa5ba2293949e9e166df"
+        },
+        {
+          "path": "src/FileCat.Core/Commands/KeyChord.cs",
+          "reason": "The embedded fuzz targets do not parse or display keyboard shortcuts through KeyChord.",
+          "testedBlob": "0de7218ec3c812dc002ea190842d3c44e90fa83f",
+          "candidateBlob": "f5d23ad5cf621fedff1c2fce6ecf91b82d62e56b"
+        },
+        {
+          "path": "src/FileCat.Core/FileSystem/LocalFileSystemProvider.cs",
+          "reason": "These changes concern local file listing; the embedded fuzz targets use in-memory host fixtures and readers.",
+          "testedBlob": "c8b820f8b0767826507d6390fa09110ade2fd4d1",
+          "candidateBlob": "c0e1991a406d77fd51865b570c0f607657bb94e4"
+        },
+        {
+          "path": "src/FileCat.Core/Listing/ExternalViewBuilder.cs",
+          "reason": "The changed hidden-item view filter is outside the embedded PE, CFB and host-reader fuzz target paths.",
+          "testedBlob": "334936ddff4fb677f0e5e850769508804a194d7b",
+          "candidateBlob": "2fee1bcf9637dcb471d6ba31c26325ba96ec97fe"
+        },
+        {
+          "path": "src/FileCat.Core/State/StateModels.cs",
+          "reason": "The change is an XML documentation comment on Theme and has no compiled behavior.",
+          "testedBlob": "09ff2f976330c6d0371aed746746c6032d477f3e",
+          "candidateBlob": "616c9bddad7b7d64ed6a4386035d58be55a8b970"
+        },
+        {
+          "path": "tests/FileCat.Core.Tests/MsiTestTableWriter.cs",
+          "reason": "The new optional duplicateMediaColumnNumber branch defaults to false. Existing embedded seed calls are unchanged, and all 17 embedded seed bytes match the current generator.",
+          "testedBlob": "2807a57d79e300a15148a1e7048ffc1d95effad2",
+          "candidateBlob": "d153aa93d6434bd8b9968df778bc90b4492bfb16"
+        }
+      ]
+    },
+    {
+      "image": "cab-fuzz-913",
+      "run": "cab-host-reader-long-913-4",
+      "target": "cab-host-reader",
+      "minimum_cpu_seconds": 7200,
+      "testedCommit": "9139963aafb1d02eb913b4e3a4c66b12f89d7228",
+      "changedBuildInputs": [
+        {
+          "path": "src/FileCat.Core/Archives/ArchiveCabTransformPlan.cs",
+          "reason": "The changed plan prepares CAB writes; the embedded PE, CFB and host-reader targets only locate and read cabinets.",
+          "testedBlob": "1abd7af5f783953975664edd50900e603647cc80",
+          "candidateBlob": "a81fb88602361e34bad7241d14cb568709648a0c"
+        },
+        {
+          "path": "src/FileCat.Core/Commands/CommandRegistry.cs",
+          "reason": "These changed UI command labels and bindings are outside the in-process embedded fuzz target paths.",
+          "testedBlob": "76e8db6eeb0886907c37b74914a57beddf91a921",
+          "candidateBlob": "feaa86a3c4c9023923fdaa5ba2293949e9e166df"
+        },
+        {
+          "path": "src/FileCat.Core/Commands/KeyChord.cs",
+          "reason": "The embedded fuzz targets do not parse or display keyboard shortcuts through KeyChord.",
+          "testedBlob": "0de7218ec3c812dc002ea190842d3c44e90fa83f",
+          "candidateBlob": "f5d23ad5cf621fedff1c2fce6ecf91b82d62e56b"
+        },
+        {
+          "path": "src/FileCat.Core/FileSystem/LocalFileSystemProvider.cs",
+          "reason": "These changes concern local file listing; the embedded fuzz targets use in-memory host fixtures and readers.",
+          "testedBlob": "c8b820f8b0767826507d6390fa09110ade2fd4d1",
+          "candidateBlob": "c0e1991a406d77fd51865b570c0f607657bb94e4"
+        },
+        {
+          "path": "src/FileCat.Core/Listing/ExternalViewBuilder.cs",
+          "reason": "The changed hidden-item view filter is outside the embedded PE, CFB and host-reader fuzz target paths.",
+          "testedBlob": "334936ddff4fb677f0e5e850769508804a194d7b",
+          "candidateBlob": "2fee1bcf9637dcb471d6ba31c26325ba96ec97fe"
+        },
+        {
+          "path": "src/FileCat.Core/State/StateModels.cs",
+          "reason": "The change is an XML documentation comment on Theme and has no compiled behavior.",
+          "testedBlob": "09ff2f976330c6d0371aed746746c6032d477f3e",
+          "candidateBlob": "616c9bddad7b7d64ed6a4386035d58be55a8b970"
+        },
+        {
+          "path": "tests/FileCat.Core.Tests/MsiTestTableWriter.cs",
+          "reason": "The new optional duplicateMediaColumnNumber branch defaults to false. Existing embedded seed calls are unchanged, and all 17 embedded seed bytes match the current generator.",
+          "testedBlob": "2807a57d79e300a15148a1e7048ffc1d95effad2",
+          "candidateBlob": "d153aa93d6434bd8b9968df778bc90b4492bfb16"
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,8 @@
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using Location = FileCat.Core.Resources.Location;
 
@@ -73,7 +76,7 @@ public sealed partial class TabViewModel
         if (!Services.Providers.IsRegistered(visit.Location.Scheme))
         {
             BeginNavigationIntent();
-            Banner = "This type of location is unavailable here.";
+            Banner = TabMsg.LocationTypeUnavailable;
             return true;
         }
         if (IsLocked && !ReturnToRoot)
@@ -121,13 +124,13 @@ public sealed partial class TabViewModel
                 catch (LinkListingRefusedException refused) when (destination.IsFileSystem && refused.Target != destination)
                 {
                     destination = refused.Target;
-                    fallback = $"“{Formatters.SafeName(refused.Link)}” could not be listed. This is the folder it leads to.";
+                    fallback = TabMsg.LinkNotListed(PathValue.Local(refused.Link));
                 }
                 catch (DirectoryNotFoundException) when (destination.IsFileSystem &&
                     Services.Providers.For(destination).GetParent(destination) is { IsFileSystem: true } parent && parent != destination)
                 {
                     destination = parent;
-                    fallback = $"“{Formatters.SafeName(Services.Providers.Display(location))}” is no longer there. This is the nearest folder that still exists.";
+                    fallback = TabMsg.PlaceGone(PathValue.Shown(Services.Providers.Display(location)));
                 }
             }
         }
@@ -136,7 +139,7 @@ public sealed partial class TabViewModel
             if (OwnsNavigation(intent, pending))
             {
                 Banner = ex is OperationCanceledException ? _bannerBeforePendingNavigation :
-                    $"{Formatters.SafeName(Services.Providers.Display(location))} could not be opened: {Formatters.SafeName(ex.Message)}";
+                    TabMsg.CannotOpen(PathValue.Shown(Services.Providers.Display(location)), ErrorText.ForPeople(ex));
                 reportedFailure = true;
             }
         }

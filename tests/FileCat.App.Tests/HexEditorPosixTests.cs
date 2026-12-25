@@ -31,7 +31,7 @@ public sealed class HexEditorPosixTests
         {
             string link = Path.Combine(root, "link.bin");
             File.CreateSymbolicLink(link, file);
-            Assert.Contains("link", HexEditorWindow.OpenOrActivate(services, link));
+            Assert.Contains("link", HexEditorWindow.OpenOrActivate(services, link)!.ToString(), StringComparison.Ordinal);
             Assert.Empty(HexEditorWindow.OpenWindows);
 
             Assert.Null(HexEditorWindow.OpenOrActivate(services, file));

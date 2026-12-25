@@ -2,11 +2,13 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
 /// <summary>Private display state only. No field grants a source binding or action approval.</summary>
-public sealed record AnalysisSavedView(AnalysisMetric Metric, string Chart, string Query, string? Root, string Scope,
+public sealed record AnalysisSavedView(AnalysisMetric Metric, [Technical] string Chart, string Query, string? Root, string Scope,
     bool CaseSensitive, bool ShowUnknown, AnalysisTableSort Sort = AnalysisTableSort.ActiveMetric, bool SortDescending = true)
 {
     public AnalysisColorDimension ColorDimension { get; init; } = AnalysisColorDimension.FileType;
@@ -41,10 +43,15 @@ public sealed class AnalysisCatalogSnapshot : IDisposable
 }
 
 /// <summary>The inventory is durably published; its catalog entry is missing or uncertain. Do not retry as replacement.</summary>
-public sealed class AnalysisCatalogUpdateException(AnalysisInventoryReceipt receipt, Exception inner)
-    : IOException("The inventory was saved, but its catalog entry could not be confirmed. Keep the file and open it by filename.", inner)
+public sealed class AnalysisCatalogUpdateException : IOException
 {
-    public AnalysisInventoryReceipt Receipt { get; } = receipt;
+    public AnalysisCatalogUpdateException(AnalysisInventoryReceipt receipt, Exception inner) : this(AnalysisMsg.CatalogEntryNotConfirmedText, receipt, inner) { }
+    private AnalysisCatalogUpdateException(LocalizedText text, AnalysisInventoryReceipt receipt, Exception inner) : base(text.ToString(), inner)
+    {
+        Receipt = receipt;
+        Fault.Attach(this, text);
+    }
+    public AnalysisInventoryReceipt Receipt { get; }
 }
 
 /// <summary>
@@ -69,7 +76,7 @@ public sealed partial class AnalysisSavedCatalog
         while (true)
         {
             long current = Volatile.Read(ref s_reserved);
-            if (current > 64L * 1024 * 1024 - Reservation) throw new InvalidOperationException("The shared private catalog memory budget is in use. Close another catalog and try again.");
+            if (current > 64L * 1024 * 1024 - Reservation) throw Fault.New<InvalidOperationException>(AnalysisMsg.SharedPrivateCatalogMemoryBudgetUseText);
             if (Interlocked.CompareExchange(ref s_reserved, current + Reservation, current) == current) return new MemoryLease();
         }
     }
@@ -85,7 +92,7 @@ public sealed partial class AnalysisSavedCatalog
         try
         {
             string[] names = store.Entries(cancellation); var set = names.ToHashSet(StringComparer.Ordinal);
-            if (set.Count != names.Length) throw Invalid("The private catalog changed during enumeration. Try again.");
+            if (set.Count != names.Length) throw Invalid(AnalysisMsg.PrivateCatalogChangedDuringEnumerationTryText);
             Guid? catalog = null; var entries = ImmutableArray.CreateBuilder<AnalysisSavedEntry>();
             var pending = ImmutableArray.CreateBuilder<AnalysisPendingDeletion>();
             int bytes = 0;
@@ -102,16 +109,16 @@ public sealed partial class AnalysisSavedCatalog
                 cancellation.ThrowIfCancellationRequested();
                 bool deleting = AnalysisPrivateNames.TryPendingDeletion(name, out var deletingCatalog, out var deletingInventory, out var operation);
                 if (!deleting && !AnalysisPrivateNames.IsCatalogEntry(name)) continue;
-                if (catalog is null || (deleting ? deletingCatalog != catalog.Value : name.AsSpan(8, 32).ToString() != catalog.Value.ToString("N"))) throw Invalid("A catalog entry has no matching supported catalog header.");
-                if (entries.Count + pending.Count >= EntryLimit) throw Invalid("The saved analysis catalog entry limit was reached.");
+                if (catalog is null || (deleting ? deletingCatalog != catalog.Value : name.AsSpan(8, 32).ToString() != catalog.Value.ToString("N"))) throw Invalid(AnalysisMsg.CatalogEntryHasNoMatchingSupportedText);
+                if (entries.Count + pending.Count >= EntryLimit) throw Invalid(AnalysisMsg.SavedAnalysisCatalogEntryLimitReachedText);
                 byte[] data = store.ReadMetadata(name, cancellation, EntryBytes); bytes = checked(bytes + data.Length);
-                if (bytes > TotalBytes) throw Invalid("The saved analysis catalog exceeds its metadata budget.");
+                if (bytes > TotalBytes) throw Invalid(AnalysisMsg.SavedAnalysisCatalogExceedsItsMetadataText);
                 var entry = DecodeEntry(data, catalog.Value);
                 if ((deleting ? deletingInventory != entry.InventoryId : name != AnalysisPrivateNames.CatalogEntry(catalog.Value, entry.InventoryId)) || !ids.Add(entry.InventoryId) || !indexed.Add(entry.Name))
-                    throw Invalid("The saved analysis catalog has conflicting generated identities or names.");
+                    throw Invalid(AnalysisMsg.SavedAnalysisCatalogHasConflictingGeneratedText);
                 if (deleting) { pending.Add(new(operation, entry, set.Contains(entry.Name))); continue; }
                 if (!set.Contains(entry.Name) && !replacements.Any(p => p.IncomingId == entry.InventoryId && p.Previous.Name == entry.Name))
-                    throw Invalid("A cataloged inventory is missing. Open remaining files by filename; no catalog repair was performed.");
+                    throw Invalid(AnalysisMsg.CatalogedInventoryMissingOpenRemainingFilesText);
                 entries.Add(entry);
             }
             CompleteReplacements(replacements, entries, pending, ids, indexed);
@@ -152,14 +159,14 @@ public sealed partial class AnalysisSavedCatalog
         Guid id = Guid.NewGuid(); byte[] data = Encode(w => { w.WriteString("schema", "1"); w.WriteString("kind", "catalog"); w.WriteString("catalog", id.ToString("D")); });
         try { store.WriteMetadataNew(AnalysisPrivateNames.Catalog, data, cancellation); return id; }
         catch (AnalysisPublicationUncertainException ex)
-        { throw new IOException("Private catalog initialization durability is uncertain. No new inventory was saved; keep the existing catalog header.", ex); }
+        { throw Fault.New<IOException>(AnalysisMsg.PrivateCatalogInitializationDurabilityUncertainText, ex); }
         catch (IOException error) when (!AnalysisCloseUnconfirmedException.IsPresent(error))
         {
             // A concurrent create-new winner is usable only after the complete strict read succeeds.
             using var winner = Read(cancellation);
             if (winner.CatalogId is { } existing) return existing;
             System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
-            throw Invalid("The private catalog header could not be published.");
+            throw Invalid(AnalysisMsg.PrivateCatalogHeaderCouldNotPublishedText);
         }
     }
 
@@ -175,7 +182,7 @@ public sealed partial class AnalysisSavedCatalog
         ArgumentNullException.ThrowIfNull(entry);
         var loaded = store.Load(entry.Name, cancellation);
         if (loaded.InventoryId == entry.InventoryId) return loaded;
-        loaded.Dispose(); throw Invalid("The saved inventory identity does not match its catalog entry. No source was connected.");
+        loaded.Dispose(); throw Invalid(AnalysisMsg.SavedInventoryIdentityDoesNotMatchText);
     }
 
     public static void ValidateView(AnalysisSavedView view)
@@ -184,16 +191,16 @@ public sealed partial class AnalysisSavedCatalog
         if (!Enum.IsDefined(view.Grouping) || view.GroupRuleVersion != AnalysisGroupingRules.RuleVersion || !Enum.IsDefined(view.ColorDimension) || view.ColorDimension == AnalysisColorDimension.Growth || view.ColorRuleVersion != AnalysisChartColors.RuleVersion || !Enum.IsDefined(view.Metric) || !Enum.IsDefined(view.Sort) || view.Chart is not ("Treemap" or "Sunburst" or "Table") || view.Query is null || view.Scope is null ||
             Encoding.UTF8.GetByteCount(view.Query) > AnalysisLimits.QueryBytes || Encoding.UTF8.GetByteCount(view.Scope) > 256 || view.Root is { } text && Encoding.UTF8.GetByteCount(text) > 256 ||
             !AnalysisPrivateInventoryStore.WellFormedText(view.Query) || !AnalysisPrivateInventoryStore.WellFormedText(view.Scope) ||
-            view.Root is { } root && !AnalysisPrivateInventoryStore.WellFormedText(root)) throw Invalid("Unsupported saved analysis view state.");
+            view.Root is { } root && !AnalysisPrivateInventoryStore.WellFormedText(root)) throw Invalid(AnalysisMsg.UnsupportedSavedAnalysisViewStateText);
         if (view.PanelFilter is { } panelFilter) _ = AnalysisPanelFilter.Restore(panelFilter);
         if (view.Grouping != AnalysisGroupingDimension.FolderHierarchy)
         {
             var scope = SplitAggregationScope(view.Scope).Scope;
-            if (scope != AnalysisTree.RootKey && !IsGroupScope(scope)) throw Invalid("Unsupported saved grouping scope.");
+            if (scope != AnalysisTree.RootKey && !IsGroupScope(scope)) throw Invalid(AnalysisMsg.UnsupportedSavedGroupingScopeText);
         }
     }
 
-    private static byte[] EncodeEntry(Guid catalog, AnalysisSavedEntry e) => Encode(w =>
+    internal static byte[] EncodeEntry(Guid catalog, AnalysisSavedEntry e) => Encode(w =>
     {
         w.WriteString("schema", e.View.PanelFilter is not null ? "6" : e.View.RootDisplayIds is null ? "4" : "5"); w.WriteString("kind", "named"); w.WriteString("catalog", catalog.ToString("D"));
         w.WriteString("inventory", e.InventoryId.ToString("D")); w.WriteString("name", e.Name);
@@ -210,7 +217,7 @@ public sealed partial class AnalysisSavedCatalog
             for (int i = 1; i <= ids.Count; i++)
             {
                 string key = i.ToString(CultureInfo.InvariantCulture);
-                if (!ids.TryGetValue(key, out string? display)) throw Invalid("Saved root identifiers must use the inventory namespace.");
+                if (!ids.TryGetValue(key, out string? display)) throw Invalid(AnalysisMsg.SavedRootIdentifiersMustUseInventoryText);
                 w.WriteString(key, display);
             }
             w.WriteEndObject();
@@ -220,7 +227,7 @@ public sealed partial class AnalysisSavedCatalog
         w.WriteEndObject();
     });
 
-    private static AnalysisSavedEntry DecodeEntry(byte[] data, Guid catalog)
+    internal static AnalysisSavedEntry DecodeEntry(byte[] data, Guid catalog)
     {
         try
         {
@@ -228,8 +235,8 @@ public sealed partial class AnalysisSavedCatalog
             Fields(r, "schema", "kind", "catalog", "inventory", "name", "bytes", "saved", "coverage", "taint", "view");
             string schema = Text(r.GetProperty("schema"), 16);
             if (schema is not ("1" or "2" or "3" or "4" or "5" or "6") || Text(r.GetProperty("kind"), 16) != "named")
-                throw Invalid("Unsupported saved analysis catalog entry schema. No overwrite or downgrade was attempted.");
-            if (Id(r.GetProperty("catalog")) != catalog) throw Invalid("The catalog identity does not match.");
+                throw Invalid(AnalysisMsg.UnsupportedSavedAnalysisCatalogEntrySchemaText);
+            if (Id(r.GetProperty("catalog")) != catalog) throw Invalid(AnalysisMsg.CatalogIdentityDoesNotMatchText);
             string name = Text(r.GetProperty("name"), 240); AnalysisPrivateInventoryStore.ValidateName(name);
             long size = Number(r.GetProperty("bytes"), AnalysisLimits.InventoryBytes); if (size == 0) throw Invalid();
             string date = Text(r.GetProperty("saved"), 40);
@@ -256,30 +263,30 @@ public sealed partial class AnalysisSavedCatalog
             ValidateView(view); return new(Id(r.GetProperty("inventory")), name, size, saved, coverage, taint, view);
         }
         catch (Exception ex) when (ex is JsonException or FormatException or InvalidOperationException or KeyNotFoundException or ArgumentException or OverflowException)
-        { throw Invalid("Invalid saved analysis catalog entry."); }
+        { throw Invalid(AnalysisMsg.InvalidSavedAnalysisCatalogEntryText); }
     }
     private static byte[] Encode(Action<Utf8JsonWriter> fields)
     {
         using var stream = new MemoryStream(); using (var w = new Utf8JsonWriter(stream)) { w.WriteStartObject(); fields(w); w.WriteEndObject(); }
-        if (stream.Length > EntryBytes) throw Invalid("The saved analysis catalog entry exceeds its size limit.");
+        if (stream.Length > EntryBytes) throw Invalid(AnalysisMsg.SavedAnalysisCatalogEntryExceedsItsText);
         return stream.ToArray();
     }
     private static JsonDocument Document(byte[] data, int maximum)
     {
-        if (data.Length is < 1 || data.Length > maximum) throw Invalid("The saved analysis metadata exceeds its size limit.");
+        if (data.Length is < 1 || data.Length > maximum) throw Invalid(AnalysisMsg.SavedAnalysisMetadataExceedsItsSizeText);
         try { return JsonDocument.Parse(data, new JsonDocumentOptions { MaxDepth = 4 }); }
-        catch (JsonException) { throw Invalid("Invalid saved analysis metadata encoding."); }
+        catch (JsonException) { throw Invalid(AnalysisMsg.InvalidSavedAnalysisMetadataEncodingText); }
     }
     private static void Fields(JsonElement value, params string[] fields)
     {
         if (value.ValueKind != JsonValueKind.Object) throw Invalid();
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var p in value.EnumerateObject()) if (!fields.Contains(p.Name, StringComparer.Ordinal) || !seen.Add(p.Name)) throw Invalid("Unknown or duplicate saved analysis metadata property.");
-        if (seen.Count != fields.Length) throw Invalid("Incomplete saved analysis metadata.");
+        foreach (var p in value.EnumerateObject()) if (!fields.Contains(p.Name, StringComparer.Ordinal) || !seen.Add(p.Name)) throw Invalid(AnalysisMsg.UnknownDuplicateSavedAnalysisMetadataPropertyText);
+        if (seen.Count != fields.Length) throw Invalid(AnalysisMsg.IncompleteSavedAnalysisMetadataText);
     }
-    private static void Schema(JsonElement r, string kind)
+    private static void Schema(JsonElement r, [Technical] string kind)
     {
-        if (Text(r.GetProperty("schema"), 16) != "1" || Text(r.GetProperty("kind"), 16) != kind) throw Invalid("Unsupported saved analysis catalog schema. No overwrite or downgrade was attempted.");
+        if (Text(r.GetProperty("schema"), 16) != "1" || Text(r.GetProperty("kind"), 16) != kind) throw Invalid(AnalysisMsg.UnsupportedSavedAnalysisCatalogSchemaNoText);
     }
     private static string Text(JsonElement e, int max)
     {
@@ -300,5 +307,6 @@ public sealed partial class AnalysisSavedCatalog
     {
         string s = Text(e, 64); if (!Enum.TryParse<T>(s, false, out var n) || !Enum.IsDefined(n) || n.ToString() != s) throw Invalid(); return n;
     }
-    private static InvalidDataException Invalid(string message = "Invalid saved analysis metadata.") => new(message);
+    private static InvalidDataException Invalid() => Invalid(AnalysisMsg.InvalidSavedAnalysisMetadataText);
+    private static InvalidDataException Invalid(LocalizedText message) => Fault.New<InvalidDataException>(message);
 }

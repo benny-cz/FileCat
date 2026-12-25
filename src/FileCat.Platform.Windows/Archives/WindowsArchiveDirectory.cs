@@ -1,8 +1,10 @@
 using System.Security.Principal;
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 using FileCat.Platform.Windows.Shell;
 using Microsoft.Win32.SafeHandles;
 using static FileCat.Platform.Windows.Elevation.NtFile;
@@ -11,10 +13,18 @@ namespace FileCat.Platform.Windows.Archives;
 
 internal enum WindowsArchiveArtifactKind { Stage, Manifest, Provenance }
 
-internal sealed class WindowsArchiveArtifactCreationException(string retainedPath, Exception inner)
-    : IOException($"The created archive artifact could not be admitted; retain it for review: {retainedPath}", inner)
+internal sealed class WindowsArchiveArtifactCreationException : IOException
 {
-    public string RetainedPath { get; } = retainedPath; // Evidence only; never cleanup authority.
+    public WindowsArchiveArtifactCreationException(string retainedPath, Exception inner)
+        : this(retainedPath, inner, ArchivesMsg.ArtifactNotAdmittedText(PathValue.Local(retainedPath))) { }
+
+    private WindowsArchiveArtifactCreationException(string retainedPath, Exception inner, LocalizedText text) : base(text.ToString(), inner)
+    {
+        RetainedPath = retainedPath;
+        Fault.Attach(this, text);
+    }
+
+    public string RetainedPath { get; } // Evidence only; never cleanup authority.
 }
 
 /// <summary>
@@ -38,20 +48,20 @@ internal sealed partial class WindowsArchiveDirectory : IDisposable, IArchiveDes
 
     private WindowsArchiveDirectory(string path,bool readControl=false)
     {
-        if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Windows archive handles are required.");
+        if (!OperatingSystem.IsWindows()) throw Fault.New<PlatformNotSupportedException>(ArchivesMsg.WindowsArchiveHandlesRequiredText);
         if (WindowsTokenAuthority.IsHighIntegrity)
-            throw new UnauthorizedAccessException("New archive writes require an unelevated FileCat process.");
-        if (!Path.IsPathFullyQualified(path)) throw new ArgumentException("An absolute archive directory is required.", nameof(path));
+            throw Fault.New<UnauthorizedAccessException>(ArchivesMsg.NewArchiveWritesRequireUnelevatedFileCatText);
+        if (!Path.IsPathFullyQualified(path)) throw Fault.Attach(new ArgumentException(ArchivesMsg.AbsoluteArchiveDirectoryRequired, nameof(path)), ArchivesMsg.AbsoluteArchiveDirectoryRequiredText);
         DisplayPath = Path.GetFullPath(path);
         directory = (readControl?LocalIconFileLease.TryOpenDirectoryWithSecurity(DisplayPath):
             LocalIconFileLease.TryOpenDirectory(DisplayPath, LeaseLinks.Refuse, removable: true))
-            ?? throw new IOException("The archive directory could not be pinned without following links.");
+            ?? throw Fault.New<IOException>(ArchivesMsg.ArchiveDirectoryCouldNotPinnedWithoutText);
         try
         {
             Volume = WindowsArchiveNative.Volume(Handle);
             Identity = ProtectedHexFile.Identity(Handle);
             using var identity = WindowsIdentity.GetCurrent();
-            owner = identity.User?.Value ?? throw new UnauthorizedAccessException("The archive owner is unavailable.");
+            owner = identity.User?.Value ?? throw Fault.New<UnauthorizedAccessException>(ArchivesMsg.ArchiveOwnerUnavailableText);
             // Applied in FILE_CREATE itself, never after a window of inherited access. No package/AAP/Everyone ACE.
             privateSecurity = WindowsArchiveNative.PrivateSecurityDescriptor(owner);
         }
@@ -69,7 +79,7 @@ internal sealed partial class WindowsArchiveDirectory : IDisposable, IArchiveDes
         {
             // No link is followed below the anchor, so this is the anchor's volume; it is still read, never assumed.
             Volume = WindowsArchiveNative.Volume(Handle);
-            if (Volume != anchor.Volume) throw new IOException("A folder below the archive directory is on another volume.");
+            if (Volume != anchor.Volume) throw Fault.New<IOException>(ArchivesMsg.FolderBelowArchiveDirectoryAnotherVolumeText);
             Identity = ProtectedHexFile.Identity(Handle);
         }
         catch { directory.Dispose(); throw; }
@@ -85,7 +95,7 @@ internal sealed partial class WindowsArchiveDirectory : IDisposable, IArchiveDes
     internal WindowsArchiveDirectory OpenBelow(IReadOnlyList<string> leaves, Action<int, SafeFileHandle> verify)
     {
         ArgumentNullException.ThrowIfNull(leaves); ArgumentNullException.ThrowIfNull(verify);
-        if (leaves.Count == 0) throw new ArgumentException("At least one folder below the anchor is required.", nameof(leaves));
+        if (leaves.Count == 0) throw Fault.Attach(new ArgumentException(ArchivesMsg.AtLeastOneFolderBelowAnchor, nameof(leaves)), ArchivesMsg.AtLeastOneFolderBelowAnchorText);
         foreach (string leaf in leaves) ValidateLeaf(leaf);
         lock (Gate)
         {
@@ -100,7 +110,7 @@ internal sealed partial class WindowsArchiveDirectory : IDisposable, IArchiveDes
         lock (Gate)
         {
             EnsureOpen(); ct.ThrowIfCancellationRequested(); VerifyNamespace();
-            if (expectedParentIdentity != Identity.ToString()) throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "The space-review destination is a different retained directory.");
+            if (expectedParentIdentity != Identity.ToString()) throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.SpaceReviewDestinationDifferentRetainedDirectory), ArchivesMsg.SpaceReviewDestinationDifferentRetainedDirectoryText);
             var capacity = FileSystemCapacity.QueryHeldDirectory(Handle, Identity.VolumeSerial);
             ct.ThrowIfCancellationRequested(); VerifyNamespace(); return new(expectedParentIdentity, estimate, capacity);
         }
@@ -111,7 +121,7 @@ internal sealed partial class WindowsArchiveDirectory : IDisposable, IArchiveDes
 
     internal ArchiveArtifactReservation ReserveArtifact(Guid nonce, WindowsArchiveArtifactKind kind, long maximumLength)
     {
-        if (nonce == Guid.Empty || !Enum.IsDefined(kind)) throw new ArgumentException("Invalid archive artifact scope.");
+        if (nonce == Guid.Empty || !Enum.IsDefined(kind)) throw Fault.New<ArgumentException>(ArchivesMsg.InvalidArchiveArtifactScopeText);
         ValidateLimit(kind, maximumLength);
         lock (Gate)
         {
@@ -136,7 +146,7 @@ internal sealed partial class WindowsArchiveDirectory : IDisposable, IArchiveDes
                 // STATUS_ACCESS_DENIED or STATUS_MEDIA_WRITE_PROTECTED: the folder refused the file, so nothing exists to review.
                 if (status is unchecked((int)0xC0000022) or unchecked((int)0xC00000A2))
                     throw ArchiveWriteMessages.DestinationDenied(DisplayPath, readOnly: status == unchecked((int)0xC00000A2));
-                throw Error(status, "Create the exact exclusive private archive artifact reservation");
+                throw Error(status, ArchivesMsg.CreateExactExclusivePrivateArchiveArtifactText);
             }
             // Never retry with an unrecorded name or clean up an uncertain post-create object.
             try { return Adopt(handle, leaf, reservation.MaximumLength, artifact: true, writable: true, mayRename: true, createdKind: (WindowsArchiveArtifactKind)reservation.Kind); }
@@ -144,7 +154,7 @@ internal sealed partial class WindowsArchiveDirectory : IDisposable, IArchiveDes
         }
     }
 
-    public WindowsArchiveFile OpenSource(string leaf, long maximumLength = ArchiveWritePolicy.MaxPhysicalBytes) =>
+    public WindowsArchiveFile OpenSource([Technical] string leaf, long maximumLength = ArchiveWritePolicy.MaxPhysicalBytes) =>
         OpenExisting(leaf, maximumLength, artifact: false, mayRename: false, expected: null);
 
     internal void CaptureSource(ArchiveCapturedInputs inputs, int id, string leaf, CancellationToken ct)
@@ -163,7 +173,7 @@ internal sealed partial class WindowsArchiveDirectory : IDisposable, IArchiveDes
     public WindowsArchiveFile OpenRecoveryArtifact(string leaf, FileIdentity expected, WindowsArchiveArtifactKind kind,
         long maximumLength)
     {
-        if (!Enum.IsDefined(kind)) throw new ArgumentException("Invalid archive artifact kind.");
+        if (!Enum.IsDefined(kind)) throw Fault.New<ArgumentException>(ArchivesMsg.InvalidArchiveArtifactKindText);
         ValidateLimit(kind, maximumLength);
         return OpenExisting(leaf, maximumLength, artifact: true, mayRename: true, expected);
     }
@@ -171,14 +181,14 @@ internal sealed partial class WindowsArchiveDirectory : IDisposable, IArchiveDes
     internal WindowsArchiveFile? OpenRecoveryArtifactOrAbsent(string leaf, FileIdentity expected, WindowsArchiveArtifactKind kind, long maximumLength)
     {
         ValidateLeaf(leaf); ValidateLimit(kind, maximumLength);
-        if (!Enum.IsDefined(kind)) throw new ArgumentException("Invalid recovery artifact kind.");
+        if (!Enum.IsDefined(kind)) throw Fault.New<ArgumentException>(ArchivesMsg.InvalidRecoveryArtifactKindText);
         lock (Gate)
         {
             EnsureOpen(); RequireCapacity(); VerifyNamespace();
             int status = TryOpen(Handle, leaf, GenericRead | Delete | Synchronize | 0x20000, ShareRead, NtFile.Open,
                 NonDirectoryFile | OpenReparsePoint, out var handle);
             if (status == NameNotFound) { handle.Dispose(); return null; }
-            if (status < 0) { handle.Dispose(); throw Error(status, "Open the exact recovery artifact or confirm name absence"); }
+            if (status < 0) { handle.Dispose(); throw Error(status, ArchivesMsg.OpenExactRecoveryArtifactConfirmNameText); }
             return Adopt(handle, leaf, maximumLength, true, false, true, expected, kind);
         }
     }
@@ -197,7 +207,7 @@ internal sealed partial class WindowsArchiveDirectory : IDisposable, IArchiveDes
             using (handle)
             {
                 if (status == NameNotFound) return null;
-                if (status < 0) throw Error(status, "Probe archive target");
+                if (status < 0) throw Error(status, ArchivesMsg.ProbeArchiveTargetText);
                 uint links = WindowsArchiveNative.Regular(handle, ArchiveWritePolicy.MaxPhysicalBytes, artifact: false, mayRename: false);
                 ArchiveOuterEfs.RequireClear(handle);
                 return links;
@@ -230,8 +240,8 @@ internal sealed partial class WindowsArchiveDirectory : IDisposable, IArchiveDes
             int status = TryOpen(Handle, leaf, ReadAttributes | Synchronize, ShareAll, NtFile.Open, OpenReparsePoint, out var handle);
             handle.Dispose();
             if (status == NameNotFound) return;
-            if (status < 0) throw Error(status, "Confirm recovery artifact name absence");
-            throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "A processed archive artifact name is occupied; keep that object for review.");
+            if (status < 0) throw Error(status, ArchivesMsg.ConfirmRecoveryArtifactNameAbsenceText);
+            throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.ProcessedArchiveArtifactNameOccupiedKeep), ArchivesMsg.ProcessedArchiveArtifactNameOccupiedKeepText);
         }
     }
 
@@ -245,7 +255,7 @@ internal sealed partial class WindowsArchiveDirectory : IDisposable, IArchiveDes
             // Deny existing/future data writers and namespace mutation. Unlike FileShare on Unix, this is a Windows
             // kernel sharing check, including already-open incompatible handles. ADS/provenance still needs rereads.
             var handle = OpenOrThrow(Handle, leaf, GenericRead | Synchronize | 0x20000 | (mayRename ? Delete : 0),
-                ShareRead, NtFile.Open, NonDirectoryFile | OpenReparsePoint, "Open held archive file");
+                ShareRead, NtFile.Open, NonDirectoryFile | OpenReparsePoint, ArchivesMsg.OpenHeldArchiveFileText);
             return Adopt(handle, leaf, maximumLength, artifact, writable: false, mayRename, expected);
         }
     }
@@ -257,7 +267,7 @@ internal sealed partial class WindowsArchiveDirectory : IDisposable, IArchiveDes
         {
             WindowsArchiveNative.Regular(handle, maximumLength, artifact, mayRename);
             var identity = ProtectedHexFile.Identity(handle);
-            if (expected is { } wanted && identity != wanted) throw new IOException("The archive artifact is a different object; retain it for review.");
+            if (expected is { } wanted && identity != wanted) throw Fault.New<IOException>(ArchivesMsg.ArchiveArtifactDifferentObjectRetainItText);
             if (artifact) WindowsArchiveNative.RequirePrivateSecurity(handle, owner);
             var result = new WindowsArchiveFile(this, handle, leaf, identity, maximumLength, artifact, writable, mayRename, createdKind);
             children++;
@@ -272,15 +282,15 @@ internal sealed partial class WindowsArchiveDirectory : IDisposable, IArchiveDes
     {
         using var fresh = LocalIconFileLease.TryOpenDirectory(DisplayPath, LeaseLinks.Refuse, removable: true);
         if (fresh is null || ProtectedHexFile.Identity(fresh.LastHandle) != Identity || ProtectedHexFile.Identity(Handle) != Identity || WindowsArchiveNative.Volume(Handle) != Volume)
-            throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "The retained archive directory changed; preserve its objects for review.");
+            throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.RetainedArchiveDirectoryChangedPreserveIts), ArchivesMsg.RetainedArchiveDirectoryChangedPreserveItsText);
     }
     internal void RequireName(string leaf, FileIdentity expected)
     {
         // Attribute-only observation permits our existing data/delete access without granting a new data writer.
         using var named = OpenOrThrow(Handle, leaf, 0x80 /* FILE_READ_ATTRIBUTES */ | Synchronize, ShareRead | ShareWrite | ShareDelete,
-            NtFile.Open, NonDirectoryFile | OpenReparsePoint, "Review retained archive name");
+            NtFile.Open, NonDirectoryFile | OpenReparsePoint, ArchivesMsg.ReviewRetainedArchiveNameText);
         if (ProtectedHexFile.Identity(named) != expected)
-            throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "The retained archive name now identifies another object.");
+            throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.RetainedArchiveNameNowIdentifiesAnother), ArchivesMsg.RetainedArchiveNameNowIdentifiesAnotherText);
     }
 
     internal void ReleaseChild()
@@ -302,22 +312,22 @@ internal sealed partial class WindowsArchiveDirectory : IDisposable, IArchiveDes
         ArgumentNullException.ThrowIfNull(leaf);
         if (leaf.Length is < 1 or > 255 || leaf is "." or ".." || leaf[^1] is '.' or ' ' ||
             leaf.Any(c => c < 32 || c == 127 || "<>:\"/\\|?*".Contains(c)))
-            throw new ArgumentException("A single unambiguous Windows filename is required.", nameof(leaf));
+            throw Fault.Attach(new ArgumentException(ArchivesMsg.SingleUnambiguousWindowsFilenameRequired, nameof(leaf)), ArchivesMsg.SingleUnambiguousWindowsFilenameRequiredText);
         for (int i = 0; i < leaf.Length; i++)
             if (char.IsSurrogate(leaf[i]) && (!char.IsHighSurrogate(leaf[i]) || ++i == leaf.Length || !char.IsLowSurrogate(leaf[i])))
-                throw new ArgumentException("The Windows filename has invalid Unicode.", nameof(leaf));
+                throw Fault.Attach(new ArgumentException(ArchivesMsg.WindowsFilenameHasInvalidUnicode, nameof(leaf)), ArchivesMsg.WindowsFilenameHasInvalidUnicodeText);
         string stem = leaf.Split('.')[0].TrimEnd(' ').ToUpperInvariant();
         if (stem is "CON" or "PRN" or "AUX" or "NUL" or "CONIN$" or "CONOUT$" ||
             stem.Length == 4 && (stem.StartsWith("COM", StringComparison.Ordinal) || stem.StartsWith("LPT", StringComparison.Ordinal)) &&
             "123456789¹²³".Contains(stem[3]))
-            throw new ArgumentException("A Windows device name cannot be an archive filename.", nameof(leaf));
+            throw Fault.Attach(new ArgumentException(ArchivesMsg.WindowsDeviceNameCannotArchiveFilename, nameof(leaf)), ArchivesMsg.WindowsDeviceNameCannotArchiveFilenameText);
     }
 
     private void EnsureOpen() => ObjectDisposedException.ThrowIf(disposed, this);
     private void RequireCapacity()
     {
         // This local bound is additional to (not a substitute for) the worker/job-wide input lease reservation.
-        if (children >= 16) throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, "Too many archive file leases are open in this directory.");
+        if (children >= 16) throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, ArchivesMsg.TooManyArchiveFileLeasesOpen), ArchivesMsg.TooManyArchiveFileLeasesOpenText);
     }
     public void Dispose()
     {

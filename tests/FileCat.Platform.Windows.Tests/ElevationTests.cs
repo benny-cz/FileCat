@@ -145,9 +145,12 @@ public sealed class ElevationTests
 
             File.WriteAllText(Path.Combine(copy, "setup.exe"), "changed");
             var again = Ops().CopyTree(ElevationPaths.ToVolumePath(source), ElevationPaths.ToVolumePath(destination), "copy", replace: false);
+            Assert.True(again.Failed == 0, string.Join(" | ", again.Problems));
             Assert.Equal(2, again.Kept);
             Assert.Equal("changed", File.ReadAllText(Path.Combine(copy, "setup.exe")));
-            Ops().CopyTree(ElevationPaths.ToVolumePath(source), ElevationPaths.ToVolumePath(destination), "copy", replace: true);
+            // A replacement that fails names its cause: one whole-suite run kept the old content without saying why.
+            var replaced = Ops().CopyTree(ElevationPaths.ToVolumePath(source), ElevationPaths.ToVolumePath(destination), "copy", replace: true);
+            Assert.True(replaced.Failed == 0, string.Join(" | ", replaced.Problems));
             Assert.Equal("exe", File.ReadAllText(Path.Combine(copy, "setup.exe")));
         }
         finally { DeleteTree(root); }
@@ -680,7 +683,7 @@ public sealed class ElevationTests
             Assert.False(ElevationPlanBuilder.OffersRetry(job));
 
             // Test output may contain the broker assembly's apphost, but it is never an installed trusted helper.
-            Assert.Null(ElevationBroker.Locate(portable: false, out string? unavailable));
+            Assert.Null(ElevationBroker.Locate(portable: false, out var unavailable));
             Assert.NotNull(unavailable);
             var elevatedDone = new TaskCompletionSource<Job>(TaskCreationOptions.RunContinuationsAsynchronously);
             jobs.JobFinished += j => { if (j.Request.Kind == JobKind.Elevated) elevatedDone.TrySetResult(j); };

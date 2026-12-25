@@ -1,0 +1,19 @@
+{
+  "schema": "filecat-cab-full-app-run/1",
+  "rid": "osx-arm64",
+  "testedProductAndTestCommit": "15c300060834c6ab4943e093877f75f48e15df37",
+  "testedTree": "0b0f3f779245991363d1cd0c8cac4790721b04ba",
+  "sourcePacketSha256": "803dbaeb933cd826f583ed16b185ec1ab2db1fb193d21c6a04b0a8517463e450",
+  "testAssemblySha256": "b84308d415ffd0b87e894ed3a17b641ef1431655ffa0c362b12c2112684c745a",
+  "dotnetSdk": "10.0.101",
+  "project": "FileCat.App.Tests",
+  "selection": "full",
+  "total": 4285,
+  "passed": 3803,
+  "skipped": 482,
+  "failed": 0,
+  "trxSha256": "a56b3a86eae7b0b1939e1909748e00933df9d66519870d0475c3679a3ac0fc78",
+  "logSha256": "c3ce952460f88de233bf74fd63e8a55e0fe10cc7977f5f9400eb4dac1d22648b",
+  "retainedTrx": "{repo}/.tmp/cab-15c-mac-results/app-full-15c300-osx-arm64.trx",
+  "retainedLog": "{repo}/.tmp/cab-15c-mac-results/app-full-15c300-osx-arm64.log"
+}

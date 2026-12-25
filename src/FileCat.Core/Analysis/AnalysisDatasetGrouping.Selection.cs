@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -25,10 +27,8 @@ public sealed partial class AnalysisDatasetGrouping
                 token.ThrowIfCancellationRequested(); var identity = Descriptor.Identity;
                 return new AnalysisSelection(identity.SessionId, identity.Epoch, identity.Revision, capture.Ids.Order().ToImmutableArray())
                 {
-                    Kind = filesOnly ? AnalysisSelectionKind.VisibleMatches : AnalysisSelectionKind.RealGroupMembers, ScopeSummary = (filesOnly ? "Matching files in captured scope: " : "") + capture.Label,
-                    FilterSummary = Filter is not { } filter ? "" : filter.Request.Summary +
-                        (filter.Request.RootId is { } root ? " · captured root " + root : "") +
-                        (filter.Request.CaseSensitive ? " · case sensitive" : "") + (filter.Request.UnknownOnly ? " · uncertain results" : "")
+                    Kind = filesOnly ? AnalysisSelectionKind.VisibleMatches : AnalysisSelectionKind.RealGroupMembers, ScopeSummary = filesOnly ? AnalysisMsg.MatchingFilesInCapturedScopeText(capture.Label) : capture.Label,
+                    FilterSummary = Filter?.Request.Description ?? LocalizedText.Empty
                 };
             }, cancellation).ConfigureAwait(false);
         }).ConfigureAwait(false);
@@ -46,14 +46,14 @@ public sealed partial class AnalysisDatasetGrouping
         private int _collection;
         private ulong _position;
         internal readonly HashSet<ulong> Ids = [];
-        internal string Label { get; }
+        internal LocalizedText Label { get; }
         internal bool Complete => _collection == _placements.Length;
         internal MemberCapture(State state, string? key, int maximum, CancellationToken token, bool filesOnly = false)
         {
             _maximum = maximum; _state = state; _filesOnly = filesOnly;
             if (key is null || key == AnalysisTree.RootKey)
             {
-                _placements = [state.MemberPlacements!, state.ReferencePlacements!]; Label = "All captured groups";
+                _placements = [state.MemberPlacements!, state.ReferencePlacements!]; Label = AnalysisMsg.AllCapturedGroupsText;
             }
             else
             {
@@ -86,6 +86,6 @@ public sealed partial class AnalysisDatasetGrouping
                 if (timer.ElapsedMilliseconds >= 20) break;
             }
         }
-        private InvalidOperationException Limit() => new($"Refine this captured selection to at most {_maximum:N0} real paths, or choose a smaller group.");
+        private InvalidOperationException Limit() => Fault.New<InvalidOperationException>(AnalysisMsg.RefineCapturedSelectionOrChooseGroupText(_maximum));
     }
 }

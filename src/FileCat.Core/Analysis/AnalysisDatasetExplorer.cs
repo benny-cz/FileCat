@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -113,7 +115,7 @@ public sealed partial class AnalysisDatasetExplorer : IAsyncDisposable
             if (_subset is not null) CurrentSubset(parent);
             var scope = parent == 0 ? null : await ReadRowAsync(parent, token).ConfigureAwait(false);
             if (scope is not null && (scope.Path.Kind != AnalysisKind.Directory || !scope.IsVisible))
-                throw new InvalidOperationException("Only a visible directory can be an explorer scope.");
+                throw Fault.New<InvalidOperationException>(AnalysisMsg.OnlyVisibleDirectoryCanExplorerScopeText);
             var children = await ReadChildrenAsync(parent, sort, offset, maximum, token, descending).ConfigureAwait(false);
             var buckets = _subset is not null ? await _subset.ReadBucketsAsync(token).ConfigureAwait(false) : await _hierarchy!.ReadBucketsAsync(parent, token).ConfigureAwait(false);
             var ancestors = await ReadAncestorsAsync(scope?.Path, token).ConfigureAwait(false);
@@ -163,7 +165,7 @@ public sealed partial class AnalysisDatasetExplorer : IAsyncDisposable
             if (rows.Count == AnalysisLimits.Depth) return (rows.ToImmutable().Reverse().ToImmutableArray(), false);
             var parent = (await ReadRowAsync(next, cancellation).ConfigureAwait(false)).Path;
             if (parent.RootId != path!.RootId || parent.Kind != AnalysisKind.Directory)
-                throw new InvalidDataException("The captured ancestor chain is inconsistent.");
+                throw Fault.New<InvalidDataException>(AnalysisMsg.CapturedAncestorChainInconsistentText);
             long cost = 384L + parent.Name.Length * 2L + parent.RawName.Length + parent.RootId.Length * 2L +
                 (parent.ObjectId?.Length ?? 0) * 2L + (parent.ObservedIdentity?.Length ?? 0) * 2L;
             if (cost > AnalysisLimits.BatchBytes - bytes) return (rows.ToImmutable().Reverse().ToImmutableArray(), false);
@@ -181,7 +183,7 @@ public sealed partial class AnalysisDatasetExplorer : IAsyncDisposable
             ObjectDisposedException.ThrowIf(_disposed, this);
             cancellation.ThrowIfCancellationRequested();
             if (_active >= AnalysisLimits.IoRequests)
-                throw new InvalidOperationException("Eight explorer requests are still completing. Wait before requesting another page or inspection.");
+                throw Fault.New<InvalidOperationException>(AnalysisMsg.EightExplorerRequestsStillCompletingWaitBeforeText);
             var admission = AnalysisExplorerAdmission.Acquire();
             try { request = new(cancellation, admission); }
             catch { admission.Dispose(); throw; }

@@ -1,4 +1,6 @@
 // The managed helper's checks run after CLR initialization. Establish its loader boundary first.
+// Its texts are in eng/localization/messages/FileCat.Native/HelperBootstrap.messages.json; the build writes them into
+// filecat_text.h.
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <shlobj.h>
@@ -9,6 +11,7 @@
 #include <vector>
 #include <cwchar>
 #include <algorithm>
+#include "filecat_text.h"
 
 namespace
 {
@@ -190,15 +193,37 @@ namespace
         return selected;
     }
 
-    int Refuse(const wchar_t* reason)
+    // The arguments as the .NET host takes them, released on every way out.
+    struct CommandLine
     {
-        MessageBoxW(nullptr, reason, L"FileCat — administrator helper", MB_OK | MB_ICONERROR | MB_TOPMOST);
+        int count = 0;
+        LPWSTR* values = CommandLineToArgvW(GetCommandLineW(), &count);
+        CommandLine() = default;
+        CommandLine(const CommandLine&) = delete;
+        CommandLine& operator=(const CommandLine&) = delete;
+        ~CommandLine() { if (values) LocalFree(values); }
+    };
+
+    int Refuse(fc_message reason)
+    {
+        const UINT style = MB_OK | MB_ICONERROR | MB_TOPMOST | (fc_is_rtl() ? MB_RTLREADING | MB_RIGHT : 0);
+#ifdef FILECAT_TEXT_TEST // The tests of the texts read what the window would show.
+        wchar_t flags[16];
+        swprintf_s(flags, L"%X\t", style);
+        const std::wstring shown = flags + std::wstring(fc_text_w(reason));
+        fc_write_error_w(shown.c_str(), shown.c_str());
+#else
+        MessageBoxW(nullptr, fc_text_w(reason), fc_text_w(FC_MSG_FileCatAdministratorHelper), style);
+#endif
         return 2;
     }
 }
 
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
 {
+    // FileCat names the language behind the plan and its digest. Without readable arguments the refusals are English.
+    const CommandLine arguments;
+    fc_select_language_w(arguments.count, arguments.values, 5);
     try
     {
         std::vector<wchar_t> module(PathLimit), system(PathLimit);
@@ -206,21 +231,21 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
         if (!count || count >= PathLimit) return 2;
         auto self = FinalPath(std::wstring(module.data(), count));
         auto root = KnownFolder(FOLDERID_ProgramFiles);
-        if (!Protected(self, root)) return Refuse(L"The administrator helper runs only from the installed program folder (Program Files). Nothing was run.");
+        if (!Protected(self, root)) return Refuse(FC_MSG_AdministratorHelperRunsOnlyFromInstalled);
         auto split = self.find_last_of(L'\\');
         if (split == std::wstring::npos) return 2;
         auto directory = self.substr(0, split);
         auto app = directory + L"\\FileCat.PrivilegedHost.dll";
         DWORD entries = 0;
         if (!ProtectedTreeTrusted(directory, root, entries, 0, GetTickCount64() + 5000))
-            return Refuse(L"The administrator helper's program files can be changed by an ordinary account, contain a link, or could not be verified safely. Reinstall FileCat in an administrator-protected folder. Nothing was run.");
+            return Refuse(FC_MSG_AdministratorHelpersProgramFilesCanChanged);
         for (const auto& name : { L"FileCat.PrivilegedHost.dll", L"FileCat.PrivilegedHost.deps.json", L"FileCat.PrivilegedHost.runtimeconfig.json" })
-            if (!Protected(directory + L"\\" + name, root)) return Refuse(L"The administrator helper's application files are missing or outside its protected program folder. Reinstall FileCat. Nothing was run.");
+            if (!Protected(directory + L"\\" + name, root)) return Refuse(FC_MSG_AdministratorHelpersApplicationFilesMissing);
         count = GetSystemDirectoryW(system.data(), PathLimit);
         if (!count || count >= PathLimit || !SetCurrentDirectoryW(system.data()) || !SetDllDirectoryW(L"") ||
             !SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_APPLICATION_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32) ||
             !SetEnvironmentVariableW(L"PATH", system.data()) || !ClearRuntimeEnvironment())
-            return Refuse(L"The administrator helper could not establish a safe loader environment. Nothing was run.");
+            return Refuse(FC_MSG_AdministratorHelperCouldNotEstablishSafe);
 
         std::wstring dotnetRoot = directory;
         auto host = directory + L"\\hostfxr.dll";
@@ -235,20 +260,16 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
             // hostfxr selects CoreCLR/managed framework files from shared after it loads. Check them first.
             DWORD sharedEntries = 0;
             if (!ProtectedTreeTrusted(dotnetRoot + L"\\shared", root, sharedEntries, 0, GetTickCount64() + 5000))
-                return Refuse(L"The administrator helper's installed .NET runtime can be changed by an ordinary account, contains a link, or could not be verified safely. Repair the Windows .NET runtime installation. Nothing was run.");
+                return Refuse(FC_MSG_AdministratorHelpersInstalledNetRuntimeCan);
         }
-        if (host.empty() || !Protected(host, root)) return Refuse(L"The administrator helper needs a protected .NET 10 installation. Install the Windows .NET runtime or reinstall FileCat. Nothing was run.");
+        if (host.empty() || !Protected(host, root)) return Refuse(FC_MSG_AdministratorHelperNeedsProtectedNet10);
         HMODULE library = LoadLibraryExW(host.c_str(), nullptr, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
-        if (!library) return Refuse(L"The administrator helper could not load its protected .NET host. Nothing was run.");
+        if (!library) return Refuse(FC_MSG_AdministratorHelperCouldNotLoadIts);
         auto run = reinterpret_cast<RunHost>(GetProcAddress(library, "hostfxr_main_startupinfo"));
-        if (!run) return Refuse(L"The administrator helper's .NET host does not support this build. Nothing was run.");
-        int argc = 0;
-        LPWSTR* argv = CommandLineToArgvW(GetCommandLineW(), &argc);
-        if (!argv) return 2;
-        int result = run(argc, const_cast<const wchar_t**>(argv), self.c_str(), dotnetRoot.c_str(), app.c_str());
-        LocalFree(argv);
+        if (!run) return Refuse(FC_MSG_AdministratorHelpersNetHostDoesNot);
+        if (!arguments.values) return 2;
         // CoreCLR owns process-wide state after initialization; do not unload its host.
-        return result;
+        return run(arguments.count, const_cast<const wchar_t**>(arguments.values), self.c_str(), dotnetRoot.c_str(), app.c_str());
     }
     catch (...) { return 2; }
 }

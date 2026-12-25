@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "tables": {
+    "en": {
+      "modifiers": {
+        "Ctrl": { "name": "Ctrl", "spoken": "Control" },
+        "Alt": { "name": "Alt" },
+        "Shift": { "name": "Shift" },
+        "Meta": { "name": "Meta", "macos": "Cmd", "spoken": "Windows key", "spokenMacos": "Command" }
+      },
+      "keys": {
+        "Escape": { "name": "Esc", "spoken": "Escape" },
+        "Back": { "name": "Backspace", "terminal": "Bksp" },
+        "PageUp": { "name": "PgUp", "spoken": "Page Up" },
+        "Add": { "name": "Num+", "windows": "Num +", "linux": "KP+", "spoken": "Numpad Plus" },
+        "OemPeriod": { "name": ".", "spoken": "Period" }
+      }
+    },
+    "cs": { "modifiers": { "Ctrl": { "name": "Ctrl" }, "Alt": { "name": "Alt" }, "Shift": { "name": "Shift" }, "Meta": { "name": "Meta" } }, "keys": { "Space": { "name": "Mezerník" } } },
+    "de": { "modifiers": { "Ctrl": { "name": "Strg" }, "Alt": { "name": "Alt" }, "Shift": { "name": "Umschalt" }, "Meta": { "name": "Meta" } }, "keys": { "Delete": { "name": "Entf" } } },
+    "es": { "modifiers": { "Ctrl": { "name": "Ctrl" }, "Alt": { "name": "Alt" }, "Shift": { "name": "Mayús" }, "Meta": { "name": "Meta" } }, "keys": { "Delete": { "name": "Supr" } } },
+    "fr": { "modifiers": { "Ctrl": { "name": "Ctrl" }, "Alt": { "name": "Alt" }, "Shift": { "name": "Maj" }, "Meta": { "name": "Meta" } }, "keys": { "Delete": { "name": "Suppr" } } },
+    "pl": { "modifiers": { "Ctrl": { "name": "Ctrl" }, "Alt": { "name": "Alt" }, "Shift": { "name": "Shift" }, "Meta": { "name": "Meta" } }, "keys": {} },
+    "pt-BR": { "modifiers": { "Ctrl": { "name": "Ctrl" }, "Alt": { "name": "Alt" }, "Shift": { "name": "Shift" }, "Meta": { "name": "Meta" } }, "keys": {} },
+    "sk": { "modifiers": { "Ctrl": { "name": "Ctrl" }, "Alt": { "name": "Alt" }, "Shift": { "name": "Shift" }, "Meta": { "name": "Meta" } }, "keys": {} },
+    "ru": { "modifiers": { "Ctrl": { "name": "Ctrl" }, "Alt": { "name": "Alt" }, "Shift": { "name": "Shift" }, "Meta": { "name": "Meta" } }, "keys": {} },
+    "uk": { "modifiers": { "Ctrl": { "name": "Ctrl" }, "Alt": { "name": "Alt" }, "Shift": { "name": "Shift" }, "Meta": { "name": "Meta" } }, "keys": {} },
+    "he": { "modifiers": { "Ctrl": { "name": "Ctrl" }, "Alt": { "name": "Alt" }, "Shift": { "name": "Shift" }, "Meta": { "name": "Meta" } }, "keys": { "Space": { "name": "רווח" } } },
+    "zh-Hans": { "modifiers": { "Ctrl": { "name": "Ctrl" }, "Alt": { "name": "Alt" }, "Shift": { "name": "Shift" }, "Meta": { "name": "Meta" } }, "keys": { "Space": { "name": "空格" } } }
+  }
+}

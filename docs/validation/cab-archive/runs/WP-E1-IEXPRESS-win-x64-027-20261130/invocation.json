@@ -1,0 +1,13 @@
+{
+  "rid": "win-x64",
+  "suites": [
+    {
+      "name": "FileCat.Core.Tests",
+      "project": "FileCat.Core.Tests",
+      "filter": "(FullyQualifiedName~CabLocalLaneTests.An_IExpress_package_lists_its_cabinet_and_reads_its_files)"
+    }
+  ],
+  "environment": {
+    "FILECAT_CAB_IEXPRESS": "1"
+  }
+}

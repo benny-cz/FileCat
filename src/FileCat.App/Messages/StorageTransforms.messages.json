@@ -1,0 +1,64 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "StorageTransforms",
+  "messages": {
+    "SelectAtMost": {
+      "text": {
+        "one": "Select at most {limit} item. A selected folder can include its existing contents.",
+        "other": "Select at most {limit} items. A selected folder can include its existing contents."
+      },
+      "args": { "limit": "count" },
+      "plural": "limit",
+      "role": "error"
+    },
+    "ListingUnavailable": {
+      "text": "The selected listing is unavailable.",
+      "role": "error"
+    },
+    "FocusForEfs": {
+      "text": "Focus or mark items to review their EFS protection.",
+      "role": "error",
+      "note": "Focus: move the cursor to an item. EFS: the encryption of files that Windows has."
+    },
+    "FocusForCompression": {
+      "text": "Focus or mark files or folders to change NTFS compression.",
+      "role": "error",
+      "note": "Focus: move the cursor to an item."
+    },
+    "SelectionGone": {
+      "text": "The captured selection is no longer available.",
+      "role": "error"
+    },
+    "EfsUnavailable": {
+      "text": "EFS protection is unavailable here.",
+      "role": "notification",
+      "note": "EFS: the encryption of files that Windows has.",
+      "deferred": true,
+      "safety": true
+    },
+    "CompressionUnavailable": {
+      "text": "NTFS compression is unavailable here.",
+      "role": "notification",
+      "deferred": true
+    },
+    "ChangedWhileChecking": {
+      "text": "The selected listing changed while checking. Nothing was changed.",
+      "role": "notification",
+      "safety": true
+    },
+    "EfsNotPrepared": {
+      "text": "Could not prepare EFS protection. {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences.",
+      "safety": true
+    },
+    "CompressionNotPrepared": {
+      "text": "Could not prepare NTFS compression. {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences."
+    }
+  }
+}

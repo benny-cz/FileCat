@@ -1,5 +1,7 @@
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Operations;
 
 namespace FileCat.Core.Verification;
@@ -13,11 +15,12 @@ namespace FileCat.Core.Verification;
 /// </summary>
 internal sealed class VerifyBesideExecutor(Job job, IFileSystemOperations fs, JobJournal journal) : ExecutorBase(job, fs, journal)
 {
+    [Technical]
     public const string FailedCause = "verification-failed";
 
     public override void Execute()
     {
-        var service = VerificationService.Current ?? throw new NotSupportedException("Checking files against the checksums beside them is not set up.");
+        var service = VerificationService.Current ?? throw Fault.New<NotSupportedException>(VerificationMsg.CheckingFilesAgainstChecksumsBesideThemText);
         int good = 0, bad = 0, unsure = 0, uncovered = 0, unreadable = 0, missing = 0;
         var files = new List<(string Path, long Size)>();
         string folder = Job.Request.Sources.Select(s => s.FileSystemPath).OfType<string>().Select(Path.GetDirectoryName).FirstOrDefault() ?? "";
@@ -26,12 +29,16 @@ internal sealed class VerifyBesideExecutor(Job job, IFileSystemOperations fs, Jo
         var scope = new VerificationService.RequestScope();
         // Named as in the folder the check started from; a file elsewhere (a list of found files) by its whole path.
         string NameOf(string path) => string.Equals(Path.GetDirectoryName(path), folder, PathUtil.SafetyComparison) ? Path.GetFileName(path) : path;
-        void Gone(string path, string name, string why)
+        void Gone(string path, string name, LocalizedText why)
         {
             missing++;
             Job.ItemFailed();
             Issue(IssueSeverity.Error, path, why, StepOutcome.Failed);
-            report.Add(new VerifiedFile(path, name, VerifiedOutcome.Missing, "not there any more") { Notes = [why] });
+            report.Add(new VerifiedFile(path, name, VerifiedOutcome.Missing, VerificationMsg.NotThereAnyMoreText)
+            {
+                FindingKind = VerificationFindingKind.NotThereAnyMore,
+                Notes = [why],
+            });
         }
         foreach (var source in Job.Request.Sources)
         {
@@ -41,7 +48,7 @@ internal sealed class VerifyBesideExecutor(Job job, IFileSystemOperations fs, Jo
                 continue;
             }
             Gone(source.FileSystemPath ?? source.Name, source.FileSystemPath is { } gone ? NameOf(gone) : source.Name,
-                "It is not there any more: it was moved or deleted after it was chosen.");
+                VerificationMsg.ItNotThereAnyMoreItText);
         }
         int goneBefore = missing;
         // Folder by folder (files from a list of found files may come from many): each folder's sidecars are read once.
@@ -70,14 +77,14 @@ internal sealed class VerifyBesideExecutor(Job job, IFileSystemOperations fs, Jo
                 {
                     if (VerificationService.Stamp(path) is null)
                     {
-                        Gone(path, NameOf(path), "It is not there any more: it was moved or deleted while the check ran.");
+                        Gone(path, NameOf(path), VerificationMsg.ItNotThereAnyMoreItMovedText);
                         continue;
                     }
                     unreadable++;
                     Job.ItemFailed();
-                    string why = "It could not be checked: " + ErrorText.Describe(ex);
+                    var why = VerificationMsg.ItCouldNotCheckedErrorText(ErrorText.Describe(ex));
                     Issue(IssueSeverity.Error, path, why, StepOutcome.Failed);
-                    report.Add(new VerifiedFile(path, NameOf(path), VerifiedOutcome.Unreadable, "could not be read") { Notes = [why] });
+                    report.Add(new VerifiedFile(path, NameOf(path), VerifiedOutcome.Unreadable, VerificationMsg.CouldNotReadText) { FindingKind = VerificationFindingKind.OutcomeOnly, Notes = [why] });
                     continue;
                 }
                 finally
@@ -87,7 +94,7 @@ internal sealed class VerifyBesideExecutor(Job job, IFileSystemOperations fs, Jo
                 // A file that went while it waited, or while it was read, is missing, not "unreadable" or covered by nothing.
                 if (result is null or { State: VerificationState.Unreadable } && VerificationService.Stamp(path) is null)
                 {
-                    Gone(path, NameOf(path), "It is not there any more: it was moved or deleted while the check ran.");
+                    Gone(path, NameOf(path), VerificationMsg.ItNotThereAnyMoreItMovedText);
                     continue;
                 }
                 if (result is null or { State: VerificationState.Sidecar })
@@ -95,11 +102,11 @@ internal sealed class VerifyBesideExecutor(Job job, IFileSystemOperations fs, Jo
                     uncovered++;
                     Job.ItemSkipped();
                     string name = Path.GetFileName(path);
-                    (string text, string why) = result is not null
-                        ? (result.Text, $"It is a checksum file or signature ({result.Text}): its own row shows no result; choose the files it covers.")
+                    var (text, why) = result is not null
+                        ? (result.Text, VerificationMsg.ItChecksumFileSignatureResultItsText(result.Text))
                         : SidecarNames.IsSignatureFile(name)
-                            ? ("signs a file that is not here", $"It is a signature, but the file it signs ({SidecarNames.Signed(name)}) is not here.")
-                            : ("nothing to check against", "Nothing beside it says what it should be: no checksum file or signature in its folder names it.");
+                            ? (VerificationMsg.SignsFileThatNotHereText, VerificationMsg.ItSignatureButFileItSignsText(SidecarNames.Signed(name) ?? ""))
+                            : (VerificationMsg.NothingToCheckAgainstText, VerificationMsg.NothingBesideItSaysWhatItText);
                     Issue(IssueSeverity.Info, path, why, StepOutcome.Skipped);
                     report.Add(new VerifiedFile(path, NameOf(path), VerifiedOutcome.NotChecked, text) { Notes = [why] });
                     continue;
@@ -108,7 +115,7 @@ internal sealed class VerifyBesideExecutor(Job job, IFileSystemOperations fs, Jo
                 var entry = VerificationReport.Entry(path, NameOf(path), result);
                 report.Add(entry);
                 report.Compared(path, result.Checksums);
-                string details = string.Join(" ", result.Details);
+                var details = Fmt.Sentences([.. result.Details]);
                 switch (entry.Outcome)
                 {
                     case VerifiedOutcome.Good:
@@ -118,7 +125,7 @@ internal sealed class VerifyBesideExecutor(Job job, IFileSystemOperations fs, Jo
                     case VerifiedOutcome.Failed:
                         bad++;
                         Job.ItemFailed();
-                        Issue(IssueSeverity.Error, path, $"{result.Text}. {details}", StepOutcome.Failed, FailedCause);
+                        Issue(IssueSeverity.Error, path, Fmt.Sentences(VerificationMsg.ResultSentenceText(result.Text), details), StepOutcome.Failed, FailedCause);
                         break;
                     case VerifiedOutcome.Unreadable:
                         unreadable++;
@@ -128,12 +135,12 @@ internal sealed class VerifyBesideExecutor(Job job, IFileSystemOperations fs, Jo
                     case VerifiedOutcome.Unsure:
                         unsure++;
                         Job.ItemDone();
-                        Issue(IssueSeverity.Warning, path, $"{result.Text}. {details}", StepOutcome.Committed);
+                        Issue(IssueSeverity.Warning, path, Fmt.Sentences(VerificationMsg.ResultSentenceText(result.Text), details), StepOutcome.Committed);
                         break;
                     default:
                         uncovered++;
                         Job.ItemSkipped();
-                        Issue(IssueSeverity.Info, path, details.Length > 0 ? details : "Nothing was compared.", StepOutcome.Skipped);
+                        Issue(IssueSeverity.Info, path, details.IsEmpty ? VerificationMsg.NothingComparedText : details, StepOutcome.Skipped);
                         break;
                 }
             }
@@ -142,19 +149,22 @@ internal sealed class VerifyBesideExecutor(Job job, IFileSystemOperations fs, Jo
         }
         finally
         {
-            var parts = new List<string>();
+            var parts = new List<LocalizedText>();
             int reached = good + bad + unsure + uncovered + unreadable + missing - goneBefore;
             bool ended = completed && !Job.IsCancellationRequested;
             // Never "all good" about a check that did not reach every file.
-            if (!ended) parts.Add($"{(Job.IsCancellationRequested ? "canceled" : "stopped by an error")} after {reached:N0} of {files.Count:N0} files");
+            if (!ended)
+                parts.Add(Job.IsCancellationRequested
+                    ? VerificationMsg.CanceledAfterDoneTotalFilesText(reached, files.Count)
+                    : VerificationMsg.StoppedByErrorAfterDoneTotalText(reached, files.Count));
             bool clean = ended && bad + unsure + unreadable + missing + uncovered == 0;
-            if (good > 0 || clean) parts.Add(clean ? $"{good:N0} verified, all good" : $"{good:N0} verified");
-            if (bad > 0) parts.Add($"{bad:N0} failed");
-            if (unsure > 0) parts.Add($"{unsure:N0} unsure");
-            if (missing > 0) parts.Add($"{missing:N0} missing");
-            if (unreadable > 0) parts.Add($"{unreadable:N0} not read");
-            if (uncovered > 0) parts.Add($"{uncovered:N0} with nothing to check against");
-            Job.SetSummary(string.Join(", ", parts));
+            if (good > 0 || clean) parts.Add(clean ? VerificationMsg.CountVerifiedAllGoodText(good) : VerificationMsg.CountVerifiedText(good));
+            if (bad > 0) parts.Add(VerificationMsg.CountFailedText(bad));
+            if (unsure > 0) parts.Add(VerificationMsg.CountUnsureText(unsure));
+            if (missing > 0) parts.Add(VerificationMsg.CountMissingText(missing));
+            if (unreadable > 0) parts.Add(VerificationMsg.CountNotReadText(unreadable));
+            if (uncovered > 0) parts.Add(VerificationMsg.CountWithNothingToCheckAgainstText(uncovered));
+            Job.SetSummary(Fmt.List(parts, ListKind.Plain));
         }
     }
 }

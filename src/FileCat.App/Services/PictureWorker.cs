@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Globalization;
 using System.Text;
+using FileCat.Core.Localization;
 using PDFtoImage;
 using PDFtoImage.Exceptions;
 using SkiaSharp;
@@ -17,7 +18,9 @@ namespace FileCat.App.Services;
 /// </summary>
 internal static class PictureWorker
 {
+    [Technical]
     public const string Argument = "--picture-worker";
+    [Technical]
     internal const string PdfArgument = "pdf";
     internal const long MaxPdfInputBytes = 64L * 1024 * 1024;
 
@@ -46,24 +49,25 @@ internal static class PictureWorker
             // Give up root before a hostile picture is read. Linux already entered its filesystem/network domain in
             // the pre-exec launcher; the process-creation filter below composes with that inherited boundary.
             var identity = FileCat.Core.FileSystem.UnixWorkerIdentity.Drop();
-            if (identity.Refusal is { } refusal) return Fail(output, refusal);
+            if (identity.Refusal is not null) return Fail(output, PictureRefusal.Rights);
             if ((OperatingSystem.IsLinux() || OperatingSystem.IsMacOS()) && !identity.Unprivileged)
-                return Fail(output, "The picture worker could not verify that it gave up elevated user and group rights.");
+                return Fail(output, PictureRefusal.Rights);
             LinuxPictureProcessPolicy.Apply();
             int maxSide = args.Length > 1 && int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out int wanted) ? Math.Clamp(wanted, MinSide, MaxSide) : 2048;
             bool pdf = args.Length > 2 && args[2] == PdfArgument;
             int page = pdf && args.Length > 3 && int.TryParse(args[3], NumberStyles.None, CultureInfo.InvariantCulture, out int requestedPage)
                 ? requestedPage : 0;
             using var input = Console.OpenStandardInput();
-            var bytes = ReadAll(input, pdf ? MaxPdfInputBytes : MaxInputBytes);
-            if (bytes is null) return Fail(output, $"it is larger than {(pdf ? MaxPdfInputBytes : MaxInputBytes) / (1024 * 1024)} MiB, which is more than FileCat shows");
+            long most = pdf ? MaxPdfInputBytes : MaxInputBytes;
+            var bytes = ReadAll(input, most);
+            if (bytes is null) return Fail(output, PictureRefusal.Line(PictureRefusal.TooLarge, (most / (1024 * 1024)).ToString(CultureInfo.InvariantCulture)));
             if (pdf) DecodePdf(bytes.Value, maxSide, page, output);
             else Decode(bytes.Value, maxSide, output);
             return 0;
         }
-        catch (Exception ex) when (ex is InvalidDataException or IOException or ArgumentException or OutOfMemoryException or PdfException)
+        catch (Exception ex) when (ex is PictureRefusedException or InvalidDataException or IOException or ArgumentException or OutOfMemoryException or PdfException)
         {
-            return Fail(output, ex.Message);
+            return Fail(output, PictureRefusal.Line(ex));
         }
     }
 
@@ -82,18 +86,18 @@ internal static class PictureWorker
         return new ArraySegment<byte>(buffer.GetBuffer(), 0, checked((int)buffer.Length));
     }
 
-    private static void DecodePdf(ArraySegment<byte> bytes, int maxSide, int page, Stream output)
+    internal static void DecodePdf(ArraySegment<byte> bytes, int maxSide, int page, Stream output)
     {
-        if (!bytes.AsSpan().StartsWith("%PDF-"u8)) throw new InvalidDataException("it has no PDF header");
+        if (!bytes.AsSpan().StartsWith("%PDF-"u8)) throw PictureRefusal.Refused(PictureRefusal.NoPdfHeader);
         // Native PDFium parses only in the already restricted worker; no annotation actions, forms or links run.
         using var pdf = new MemoryStream(bytes.Array!, bytes.Offset, bytes.Count, writable: false);
         int count = Conversion.GetPageCount(pdf);
         if (count is < 1 or > 100_000 || page < 0 || page >= count)
-            throw new InvalidDataException("the requested PDF page is unavailable");
+            throw PictureRefusal.Refused(PictureRefusal.PageUnavailable);
         using var pageSource = new MemoryStream(bytes.Array!, bytes.Offset, bytes.Count, writable: false);
         var size = Conversion.GetPageSize(pageSource, page: page);
         if (!float.IsFinite(size.Width) || !float.IsFinite(size.Height) || size.Width <= 0 || size.Height <= 0)
-            throw new InvalidDataException("the PDF page declares an invalid size");
+            throw PictureRefusal.Refused(PictureRefusal.PageSize);
         double scale = Math.Min(2, maxSide / Math.Max((double)size.Width, size.Height));
         int width = Math.Clamp((int)Math.Round(size.Width * scale), 1, maxSide);
         int height = Math.Clamp((int)Math.Round(size.Height * scale), 1, maxSide);
@@ -107,6 +111,7 @@ internal static class PictureWorker
             canvas.Clear(SKColors.White);
             canvas.DrawBitmap(rendered, 0, 0);
         }
+        // l10n: technical (the name and version of a file format)
         string version = bytes.Count >= 8 && bytes.Array![bytes.Offset + 5] is >= (byte)'1' and <= (byte)'2' &&
             bytes.Array[bytes.Offset + 6] == '.' && bytes.Array[bytes.Offset + 7] is >= (byte)'0' and <= (byte)'9'
             ? $"PDF {bytes.Array[bytes.Offset + 5] - '0'}.{bytes.Array[bytes.Offset + 7] - '0'}" : "PDF";
@@ -127,9 +132,10 @@ internal static class PictureWorker
         output.Flush();
     }
 
-    internal static int Fail(Stream output, string reason)
+    /// <param name="line">Says why, as <see cref="PictureRefusal"/> writes it.</param>
+    internal static int Fail(Stream output, [Technical] string line)
     {
-        var text = Encoding.UTF8.GetBytes(reason.Length > 400 ? reason[..400] : reason);
+        var text = Encoding.UTF8.GetBytes(line);
         Span<byte> header = stackalloc byte[8];
         FailureMagic.CopyTo(header);
         BinaryPrimitives.WriteInt32LittleEndian(header[4..], text.Length);
@@ -149,11 +155,11 @@ internal static class PictureWorker
     private static void Decode(ArraySegment<byte> bytes, int maxSide, Stream output)
     {
         using var codec = SKCodec.Create(new MemoryStream(bytes.Array!, bytes.Offset, bytes.Count, writable: false), out var opened)
-                          ?? throw new InvalidDataException(opened == SKCodecResult.Unimplemented ? "FileCat does not show this kind of picture" : "it is damaged or not a picture");
+                          ?? throw PictureRefusal.Refused(opened == SKCodecResult.Unimplemented ? PictureRefusal.UnsupportedKind : PictureRefusal.Damaged);
         var info = codec.Info;
-        if (info.Width <= 0 || info.Height <= 0) throw new InvalidDataException("it declares no size");
+        if (info.Width <= 0 || info.Height <= 0) throw PictureRefusal.Refused(PictureRefusal.NoSize);
         if ((long)info.Width * info.Height > MaxSourcePixels)
-            throw new InvalidDataException($"at {info.Width:N0} × {info.Height:N0} pixels it is larger than FileCat shows ({MaxSourcePixels / 1_000_000} megapixels)");
+            throw PictureRefusal.Refused(PictureRefusal.TooManyPixels, string.Create(CultureInfo.InvariantCulture, $"{info.Width}x{info.Height}"));
         var origin = codec.EncodedOrigin;
         bool turned = origin is SKEncodedOrigin.LeftTop or SKEncodedOrigin.RightTop or SKEncodedOrigin.RightBottom or SKEncodedOrigin.LeftBottom;
         int shownW = turned ? info.Height : info.Width, shownH = turned ? info.Width : info.Height;
@@ -166,7 +172,7 @@ internal static class PictureWorker
         using var decoded = new SKBitmap(decodeInfo);
         var result = codec.GetPixels(decodeInfo, decoded.GetPixels());
         bool incomplete = result is SKCodecResult.IncompleteInput or SKCodecResult.ErrorInInput;
-        if (result != SKCodecResult.Success && !incomplete) throw new InvalidDataException($"it could not be decoded ({result})");
+        if (result != SKCodecResult.Success && !incomplete) throw PictureRefusal.Refused(PictureRefusal.Undecodable, result.ToString());
 
         int outW = Math.Clamp((int)Math.Round(shownW * scale), 1, maxSide), outH = Math.Clamp((int)Math.Round(shownH * scale), 1, maxSide);
         using var shown = new SKBitmap(new SKImageInfo(outW, outH, SKColorType.Bgra8888, SKAlphaType.Premul, srgb));

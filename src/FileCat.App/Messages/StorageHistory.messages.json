@@ -1,0 +1,161 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "StorageHistory",
+  "messages": {
+    "ReadingHistory": {
+      "text": "Reading the exact retained storage history…",
+      "role": "status"
+    },
+    "Observing": {
+      "text": "Observing the recorded items as they are now, without changing them…",
+      "role": "status"
+    },
+    "SnapshotTitle": {
+      "text": "Storage history snapshot",
+      "role": "title",
+      "note": "Title of the window with the report on what a storage operation (NTFS compression, EFS) recorded.",
+      "deferred": true
+    },
+    "NotReviewed": {
+      "text": "Storage history could not be reviewed: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences."
+    },
+    "EffectUncertain": {
+      "text": "Reviewed; effect remains uncertain.",
+      "role": "report",
+      "note": "First line of a report, and a notification: a person has read the record of a storage operation, and FileCat still cannot tell what the operation changed.",
+      "safety": true,
+      "deferred": true
+    },
+    "RetainedSnapshot": {
+      "text": "Retained reviewed storage snapshot.",
+      "role": "report",
+      "note": "First line of a report: the summary that FileCat kept of a storage operation which a person has reviewed.",
+      "deferred": true
+    },
+    "Acknowledged": {
+      "text": "Acknowledged (UTC): {time}",
+      "args": { "time": { "type": "code", "example": "2026-12-24T08:15:00.0000000Z" } },
+      "role": "report",
+      "note": "A line of a report: when a person confirmed that they had read it.",
+      "deferred": true
+    },
+    "JournalPresent": {
+      "text": "The original journal still exists; this retained summary does not establish its current review status.",
+      "role": "report",
+      "note": "Journal: the file in which FileCat recorded the steps of an operation.",
+      "safety": true,
+      "deferred": true
+    },
+    "JournalGone": {
+      "text": "Detailed journal evidence is no longer present.",
+      "role": "report",
+      "note": "Journal: the file in which FileCat recorded the steps of an operation.",
+      "safety": true,
+      "deferred": true
+    },
+    "RetainedTitle": {
+      "text": "Retained storage review",
+      "role": "title",
+      "note": "Title of the window with the summary that FileCat kept of a storage operation.",
+      "deferred": true
+    },
+    "RetainedNotVerified": {
+      "text": "Retained storage history could not be verified: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences."
+    },
+    "SaveCallsTitle": {
+      "text": "Save exact retained storage call evidence — choose a new file",
+      "role": "title",
+      "note": "Title of the system's dialog that asks for a file."
+    },
+    "EvidenceFiles": {
+      "text": "FileCat storage evidence",
+      "role": "label",
+      "note": "A kind of file in the system's dialog that asks for a file: .fcj files."
+    },
+    "ChooseLocalFile": {
+      "text": "Choose a local file to export the retained evidence.",
+      "role": "notification"
+    },
+    "OutsideEvidence": {
+      "text": "Choose an export location outside FileCat's private evidence directory.",
+      "role": "notification",
+      "safety": true
+    },
+    "SavingEvidence": {
+      "text": "Saving exact call evidence; Stop review cancels this export…",
+      "role": "status",
+      "note": "“Stop review” is a button in the list of operations.",
+      "quotes": ["App.OperationCenter.StopReview"]
+    },
+    "EvidenceSaved": {
+      "text": "Exact call evidence saved.",
+      "role": "status"
+    },
+    "SavedTo": {
+      "text": "Saved exact storage call evidence to {path}.",
+      "args": { "path": "path" },
+      "role": "notification"
+    },
+    "NotExported": {
+      "text": "Storage call evidence was not exported: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences."
+    },
+    "Awaiting": {
+      "text": "Awaiting acknowledgment of the displayed storage snapshot…",
+      "role": "status"
+    },
+    "AcknowledgeBody": {
+      "text": "Acknowledge that you reviewed this exact storage history? This does not establish missing effects or change user files. The reviewed summary will remain. Detailed call records may later be removed under the retention policy. Use Save call details in the report first if you want a separate copy of all retained evidence.",
+      "role": "dialogBody",
+      "note": "“Save call details” is a button of the window with the report.",
+      "safety": true,
+      "deferred": true,
+      "quotes": ["App.Reports.SaveCallDetails"]
+    },
+    "AcknowledgeTitle": {
+      "text": "Acknowledge reviewed storage history",
+      "role": "title",
+      "safety": true
+    },
+    "Acknowledge": {
+      "text": "Acknowledge reviewed history",
+      "role": "button",
+      "note": "Button of the question “Acknowledge reviewed storage history”: FileCat records that the person has read the report. The other button is “Cancel”.",
+      "safety": true
+    },
+    "SavingSummary": {
+      "text": "Saving the immutable reviewed summary and its matching acknowledgment…",
+      "role": "status"
+    },
+    "NotDurable": {
+      "text": "Durable acknowledgment was not verified; history remains pending.",
+      "role": "error",
+      "safety": true
+    },
+    "AcknowledgedStatus": {
+      "text": "Storage history acknowledged; historical uncertainty is preserved.",
+      "role": "status"
+    },
+    "AcknowledgedNotice": {
+      "text": "Storage history acknowledged. The reviewed summary remains.",
+      "role": "notification",
+      "safety": true
+    },
+    "RemainsPending": {
+      "text": "Storage review remains pending: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences.",
+      "safety": true
+    }
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "passes": [
+    "{repo}\\.tmp\\cab-legacy-structured-mac-sevenzip-1f77-1-reports.tar.gz"
+  ],
+  "targets": 3,
+  "skipped": [],
+  "cpu_hours": 5.26,
+  "calls": 161989727,
+  "failures": 0,
+  "machines": [
+    [
+      "Darwin macos-test 27.2.0 Darwin Kernel Version 27.2.0: Wed Oct 14 23:46:57 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T8103 arm64",
+      "candidateCommit=1f77ea36f9e925b9dc57da8e1e80f4b5b404e76a"
+    ]
+  ],
+  "rows": [
+    {
+      "pass": "{repo}\\.tmp\\cab-legacy-structured-mac-sevenzip-1f77-1-reports.tar.gz",
+      "target": "sevenzip-password",
+      "calls": 1389076,
+      "cpu_seconds": 6000.4,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "{repo}\\.tmp\\cab-legacy-structured-mac-sevenzip-1f77-1-reports.tar.gz",
+      "target": "sevenzip-strict",
+      "calls": 160391391,
+      "cpu_seconds": 6001.0,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "{repo}\\.tmp\\cab-legacy-structured-mac-sevenzip-1f77-1-reports.tar.gz",
+      "target": "sevenzip-writer",
+      "calls": 209260,
+      "cpu_seconds": 6935.7,
+      "oracle_skipped": 0
+    }
+  ]
+}

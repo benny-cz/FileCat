@@ -170,7 +170,7 @@ def run(source, helper=None, narrow=False, minimum=False):
         if find(viewer, "button", "Find previous match") is None:
             raise AssertionError("The accessible Previous button is missing")
         checked_action(find(viewer, "button", "Find previous match"), "Find Previous")
-        wait_for(lambda: find(viewer, "label", '"alpha" was not found before this position.'),
+        wait_for(lambda: find(viewer, "label", "“alpha” was not found before this position."),
                  "the no-earlier-match result")
         if find(viewer, "label", "1 match") is None:
             raise AssertionError("The exact count vanished after directional search")
@@ -182,7 +182,7 @@ def run(source, helper=None, narrow=False, minimum=False):
             wait_for(lambda: find(viewer, "label", '"alpha" was not found after this position.'),
                      "the physical F3 no-later-match result")
             send_key(helper, "shift+f3")
-            wait_for(lambda: find(viewer, "label", '"alpha" was not found before this position.'),
+            wait_for(lambda: find(viewer, "label", "“alpha” was not found before this position."),
                      "the physical Shift+F3 no-earlier-match result")
             if find(viewer, "label", "1 match") is None:
                 raise AssertionError("The exact count vanished after physical-key search")

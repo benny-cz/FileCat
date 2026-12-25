@@ -1,0 +1,91 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "FileRecord",
+  "messages": {
+    "OnDiskOnly": {
+      "text": "File-system records belong to files and folders on disk.",
+      "role": "notification",
+      "note": "A file-system record is what the file system itself keeps about an item: its times, identity and attributes."
+    },
+    "NotReadHere": {
+      "text": "FileCat does not read file-system records on this system.",
+      "role": "notification",
+      "note": "A file-system record is what the file system itself keeps about an item: its times, identity and attributes."
+    },
+    "NoPermissionsReader": {
+      "text": "A permissions reader is unavailable on this platform.",
+      "role": "error",
+      "safety": true
+    },
+    "WorkspaceUnavailable": {
+      "text": "The owning workspace is unavailable.",
+      "role": "error",
+      "note": "The main window from which this window was opened is closed or is closing."
+    },
+    "IdentityRequired": {
+      "text": "A known ordinary file or directory identity is required. Refresh these details first.",
+      "role": "error",
+      "note": "The identity is the number by which the file system knows a file."
+    },
+    "CloseDialogFirst": {
+      "text": "Close the active workspace dialog before opening permissions.",
+      "role": "error",
+      "safety": true
+    },
+    "OriginalIdentityUnavailable": {
+      "text": "The original object identity is unavailable.",
+      "role": "error",
+      "note": "The identity is the number by which the file system knows a file."
+    },
+    "ChangedDuringInspection": {
+      "text": "The original details or the owning workspace changed during inspection.",
+      "role": "error"
+    },
+    "OriginalNotVerified": {
+      "text": "The original object could not be verified.",
+      "role": "error"
+    },
+    "MainWorkspaceUnavailable": {
+      "text": "The main workspace is unavailable.",
+      "role": "error"
+    },
+    "TargetCheckSource": {
+      "text": "Explicit target metadata check",
+      "role": "label",
+      "note": "Names where a fact came from: FileCat read the data of a link’s target because the person asked for it.",
+      "deferred": true
+    },
+    "TargetNotOrdinary": {
+      "text": "The target could not be confirmed as an ordinary file or folder.",
+      "role": "error",
+      "note": "The target is where a link leads."
+    },
+    "TargetNeedsDirectory": {
+      "text": "The stored target requires a directory.",
+      "role": "error",
+      "note": "The target of a link ends with a slash, which stands for a folder, but the item is none."
+    },
+    "Closing": {
+      "text": "FileCat is closing.",
+      "role": "error",
+      "note": "Why a command does not run now: the program is being closed."
+    },
+    "MainWindowUnavailable": {
+      "text": "The main window is unavailable.",
+      "role": "error"
+    },
+    "CloseMainDialogFirst": {
+      "text": "Close the dialog in the main window first.",
+      "role": "error"
+    },
+    "NotForDrives": {
+      "text": "NTFS compression is reviewed for files and folders, not a whole drive.",
+      "role": "notification"
+    },
+    "CompressionNotPrepared": {
+      "text": "Could not prepare NTFS compression.",
+      "role": "notification"
+    }
+  }
+}

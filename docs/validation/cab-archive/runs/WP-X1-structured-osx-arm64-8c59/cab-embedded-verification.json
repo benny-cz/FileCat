@@ -1,0 +1,39 @@
+{
+  "passes": [
+    "cab-embedded-evidence.tar.gz"
+  ],
+  "targets": 3,
+  "skipped": [],
+  "cpu_hours": 4.578,
+  "calls": 1189637681,
+  "failures": 0,
+  "machines": [
+    [
+      "Darwin macos-test 27.2.0 Darwin Kernel Version 27.2.0: Wed Oct 14 23:46:57 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T8103 arm64",
+      "ProductName:\t\tmacOS"
+    ]
+  ],
+  "rows": [
+    {
+      "pass": "cab-embedded-evidence.tar.gz",
+      "target": "cab-host-reader",
+      "calls": 546439119,
+      "cpu_seconds": 5493.0,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-embedded-evidence.tar.gz",
+      "target": "cfb-msi",
+      "calls": 640987515,
+      "cpu_seconds": 5492.9,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-embedded-evidence.tar.gz",
+      "target": "pe-cabinet-locator",
+      "calls": 2211047,
+      "cpu_seconds": 5494.6,
+      "oracle_skipped": 0
+    }
+  ]
+}

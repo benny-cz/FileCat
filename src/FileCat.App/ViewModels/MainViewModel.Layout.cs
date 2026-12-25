@@ -1,5 +1,7 @@
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.Core.Commands;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
 
 namespace FileCat.App.ViewModels;
@@ -15,16 +17,16 @@ public sealed partial class MainViewModel
         {
             CommandIds.PanelMoveLeft or CommandIds.PanelMoveRight or CommandIds.PanelMoveUp or CommandIds.PanelMoveDown
                 or CommandIds.RotatePanels or CommandIds.EqualizePanels or CommandIds.ResizePanel when panels < 2 =>
-                CommandAvailability.No("There is only one panel. Panels → Add panel adds another."),
+                CommandAvailability.No(LayoutMsg.OnePanelAddAnotherText),
             CommandIds.ResizePanel when Workspace.MaximizedPanel is not null =>
-                CommandAvailability.No("Restore the full panel layout with F11 before resizing a boundary."),
+                CommandAvailability.No(LayoutMsg.RestoreBeforeResizingText()),
             CommandIds.ResizePanel when _view is not IWorkspaceViewportProvider { WorkspaceViewport: { } } =>
-                CommandAvailability.No("The workspace is still measuring. Try resizing after the window appears."),
+                CommandAvailability.No(LayoutMsg.StillMeasuringResizeText),
             CommandIds.ResizePanel when _view is IWorkspaceViewportProvider { WorkspaceViewport: { } room }
                 && !PanelLayout.Fits(Workspace.LayoutTree, room.Width, room.Height) =>
-                CommandAvailability.No("The workspace is cramped. Enlarge the window or hide chrome before resizing a boundary."),
+                CommandAvailability.No(LayoutMsg.CrampedText),
             CommandIds.PanelSwapPlaces when Workspace.ActiveTarget is null =>
-                CommandAvailability.No(panels < 2 ? "There is only one panel." : "This panel has no target panel; Shift+F12 chooses one."),
+                CommandAvailability.No(panels < 2 ? LayoutMsg.OnlyOnePanelText : LayoutMsg.NoTargetText()),
             CommandIds.AddPanel => PanelAdditionAvailability(Workspace.ActivePanel, DockSide.Right),
             CommandIds.AddPanelBelow => PanelAdditionAvailability(Workspace.ActivePanel, DockSide.Bottom),
             _ => null,
@@ -37,15 +39,15 @@ public sealed partial class MainViewModel
         if (Workspace.ActivePanel is not { } panel) return false;
         switch (id)
         {
-            case CommandIds.PanelMoveLeft: Move(DockSide.Left, "left"); return true;
-            case CommandIds.PanelMoveRight: Move(DockSide.Right, "right"); return true;
-            case CommandIds.PanelMoveUp: Move(DockSide.Top, "top"); return true;
-            case CommandIds.PanelMoveDown: Move(DockSide.Bottom, "bottom"); return true;
+            case CommandIds.PanelMoveLeft: Move(DockSide.Left); return true;
+            case CommandIds.PanelMoveRight: Move(DockSide.Right); return true;
+            case CommandIds.PanelMoveUp: Move(DockSide.Top); return true;
+            case CommandIds.PanelMoveDown: Move(DockSide.Bottom); return true;
             case CommandIds.PanelSwapPlaces:
                 if (Workspace.ActiveTarget is { } target)
                 {
                     Workspace.SwapPanelPlaces(panel, target);
-                    Notify($"Panel {panel.Number} and panel {target.Number} traded places; each kept its tabs and target.");
+                    Notify(LayoutMsg.TradedPlacesText(panel.Number, target.Number));
                 }
                 View.FocusActivePanel();
                 return true;
@@ -59,7 +61,7 @@ public sealed partial class MainViewModel
                 return true;
             case CommandIds.ResizePanel:
                 if (_view is not IPanelResizeActions resize || !resize.BeginPanelResize(panel))
-                    Notify("No measurable boundary is beside this panel. Restore the layout or enlarge the window, then try again.");
+                    Notify(LayoutMsg.NoBoundaryText);
                 return true;
             case CommandIds.AddPanelBelow:
                 if (!RoomForPanel(panel, DockSide.Bottom)) return true;
@@ -69,25 +71,26 @@ public sealed partial class MainViewModel
         }
         return false;
 
-        void Move(DockSide side, string edge)
+        void Move(DockSide side)
         {
-            if (!Workspace.MovePanelToward(panel, side)) Notify($"Panel {panel.Number} is already at the {edge} edge.");
-            else Notify($"Panel {panel.Number} moved {(side is DockSide.Top ? "up" : side is DockSide.Bottom ? "down" : edge)}{Beside(panel)}.");
+            if (!Workspace.MovePanelToward(panel, side)) Notify(LayoutMsg.AtEdgeText(panel.Number, side));
+            else Notify(Beside(panel) is { } neighbors ? LayoutMsg.MovedBesideText(panel.Number, neighbors, side) : LayoutMsg.MovedText(panel.Number, side));
             View.FocusActivePanel();
         }
     }
 
-    /// <summary>Where a panel is now, by up to two neighbors (": right of panel 2, above panel 3").</summary>
-    private string Beside(PanelViewModel panel)
+    /// <summary>Where a panel is now, by up to two neighbors ("right of panel 2, above panel 3"); null without a neighbor.</summary>
+    private LocalizedText? Beside(PanelViewModel panel)
     {
-        var parts = new List<string>();
-        foreach (var (side, word) in new[] { (DockSide.Left, "right of"), (DockSide.Top, "below"), (DockSide.Right, "left of"), (DockSide.Bottom, "above") })
+        var parts = new List<LocalizedText>();
+        foreach (var side in new[] { DockSide.Left, DockSide.Top, DockSide.Right, DockSide.Bottom })
         {
+            // The neighbor on its left has the panel on the right: "right of panel 2".
             if (PanelLayout.Neighbor(Workspace.LayoutTree, panel.Id, side) is { } id && Workspace.Panels.FirstOrDefault(p => p.Id == id) is { } other)
-                parts.Add($"{word} panel {other.Number}");
+                parts.Add(LayoutMsg.BesideText(other.Number, side));
             if (parts.Count == 2) break;
         }
-        return parts.Count == 0 ? string.Empty : ": " + string.Join(", ", parts);
+        return parts.Count == 0 ? null : Fmt.List(parts, ListKind.Plain);
     }
 
     /// <summary>
@@ -104,15 +107,14 @@ public sealed partial class MainViewModel
 
     private CommandAvailability PanelAdditionAvailability(PanelViewModel? panel, DockSide side)
     {
-        if (panel is null) return CommandAvailability.No("Choose a panel before adding another.");
+        if (panel is null) return CommandAvailability.No(LayoutMsg.ChoosePanelText);
         if (Workspace.Panels.Count >= WorkspaceViewModel.MaxPanels)
-            return CommandAvailability.No($"At most {WorkspaceViewModel.MaxPanels} panels fit a usable layout.");
+            return CommandAvailability.No(LayoutMsg.AtMostPanelsText(WorkspaceViewModel.MaxPanels));
         if (_view is not IWorkspaceViewportProvider { WorkspaceViewport: { } room })
-            return CommandAvailability.No("The workspace is still measuring. Try adding the panel after the window appears.");
+            return CommandAvailability.No(LayoutMsg.StillMeasuringAddText);
         var tree = PanelLayout.Insert(Workspace.LayoutTree, "new panel", panel.Id, side);
         return PanelLayout.Fits(tree, room.Width, room.Height)
             ? CommandAvailability.Yes
-            : CommandAvailability.No($"There is no room for another panel there: each keeps at least {PanelLayout.PanelMinWidth:0} × {PanelLayout.PanelMinHeight:0} pixels. "
-                + "Enlarge the window, hide chrome, add it elsewhere, or close a panel. F11 shows one panel whole.");
+            : CommandAvailability.No(LayoutMsg.NoRoomText((long)PanelLayout.PanelMinWidth, (long)PanelLayout.PanelMinHeight));
     }
 }

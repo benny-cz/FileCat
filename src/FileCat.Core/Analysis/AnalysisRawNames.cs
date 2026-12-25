@@ -1,12 +1,14 @@
 using System.Buffers.Binary;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
 public static class AnalysisRawNames
 {
     private static readonly UTF8Encoding Utf8 = new(false, true);
-    public static string Decode(string encoding, ReadOnlySpan<byte> bytes)
+    public static string Decode([Technical] string encoding, ReadOnlySpan<byte> bytes)
     {
         if (bytes.Length is < 1 or > AnalysisLimits.RawNameBytes) throw Invalid();
         try
@@ -23,7 +25,7 @@ public static class AnalysisRawNames
         catch (DecoderFallbackException) { throw Invalid(); }
         throw Invalid();
     }
-    public static byte[] Encode(string encoding, string name)
+    public static byte[] Encode([Technical] string encoding, string name)
     {
         if (name.Length is < 1 or > AnalysisLimits.RawNameBytes) throw Invalid();
         try
@@ -57,5 +59,5 @@ public static class AnalysisRawNames
         catch (DecoderFallbackException) { return false; }
         catch (EncoderFallbackException) { return false; }
     }
-    private static InvalidDataException Invalid() => new("Invalid encoded analysis name.");
+    private static InvalidDataException Invalid() => Fault.New<InvalidDataException>(AnalysisMsg.InvalidEncodedAnalysisNameText);
 }

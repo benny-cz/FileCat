@@ -5,11 +5,13 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.Controls;
 using FileCat.App.Views;
 using FileCat.Core.Jobs;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Operations;
 using FileCat.Core.Resources;
 using FileCat.Core.Threading;
@@ -23,6 +25,7 @@ namespace FileCat.App.ViewModels;
 public sealed partial class MainViewModel
 {
     private const int MaxBulkRename = 50_000;
+    private const int MaxEditedName = 4096;
     internal Func<string, bool> BulkRenameTargetExists { get; set; } = static path => File.Exists(path) || Directory.Exists(path);
     internal Action<string>? BulkRenameEditorLauncher { get; set; }
 
@@ -31,7 +34,7 @@ public sealed partial class MainViewModel
         var sel = BulkRenameSelection();
         if (sel is null) return;
         using var capturedSelection = sel.Value.Items as IDisposable;
-        if (sel.Value.Items.Count > MaxBulkRename) { Notify($"Rename at most {MaxBulkRename:N0} items at a time.", true); return; }
+        if (sel.Value.Items.Count > MaxBulkRename) { Notify(BulkRenameMsg.AtMostText(MaxBulkRename), true); return; }
         var sourceTab = sel.Value.Tab;
         var sourceLocation = sourceTab.Location;
         var allItems = sel.Value.Items.ToList();
@@ -41,39 +44,42 @@ public sealed partial class MainViewModel
         var items = sel.Value.HiddenMarked > 0 ? visibleItems : allItems;
         if (allItems.Any(i => i.FileSystemPath is null))
         {
-            Notify("Bulk rename works on files and folders on disk. Archive members are renamed with F2.", true);
+            Notify(BulkRenameMsg.OnlyOnDiskText(), true);
             return;
         }
         // Both scopes are captured before a dialog/editor can yield. Persistent Commander marks remain untouched.
         var hidden = new CheckBox
         {
-            Content = $"Include {Formatters.Plural(sel.Value.HiddenMarked, "marked item", "marked items")} hidden by the filter",
+            Content = BulkRenameMsg.IncludeHidden(sel.Value.HiddenMarked),
             IsChecked = false,
             IsVisible = sel.Value.HiddenMarked > 0,
         };
         var scopeNotice = new TextBlock
         {
-            Text = $"{Formatters.Plural(sel.Value.HiddenMarked, "marked item is", "marked items are")} hidden by the current filter. Only visible marked items are included unless you choose otherwise.",
+            Text = BulkRenameMsg.HiddenNotice(sel.Value.HiddenMarked),
             TextWrapping = TextWrapping.Wrap, MaxWidth = 720, IsVisible = sel.Value.HiddenMarked > 0,
             Classes = { "warning" },
         };
-        TextBox Box(string text, string name, double width = 200)
+        static TextBox Box([Technical] string text, string name, double width = 200)
         {
             var box = new TextBox { Text = text, MinWidth = width };
             Avalonia.Automation.AutomationProperties.SetName(box, name);
             return box;
         }
-        var nameMask = Box("[N]", "Name mask", 260);
-        var extMask = Box("[E]", "Extension mask", 120);
-        var search = Box("", "Search for");
-        var replace = Box("", "Replace with");
-        var regex = new CheckBox { Content = "Regular expression", VerticalAlignment = VerticalAlignment.Center };
-        var matchCase = new CheckBox { Content = "Match case", VerticalAlignment = VerticalAlignment.Center };
-        var caseBox = new ComboBox { ItemsSource = new[] { "Unchanged", "lower case", "UPPER CASE", "First letter upper", "Title Case" }, SelectedIndex = 0, MinWidth = 160 };
-        Avalonia.Automation.AutomationProperties.SetName(caseBox, "Letter case");
-        var counterStart = Box("1", "Counter start", 60);
-        var counterStep = Box("1", "Counter step", 50);
-        var counterDigits = Box("1", "Counter digits", 40);
+        var nameMask = Box("[N]", BulkRenameMsg.NameMask, 260);
+        var extMask = Box("[E]", BulkRenameMsg.ExtensionMask, 120);
+        var search = Box("", BulkRenameMsg.SearchForName);
+        var replace = Box("", BulkRenameMsg.ReplaceWithName);
+        var regex = new CheckBox { Content = BulkRenameMsg.RegularExpression, VerticalAlignment = VerticalAlignment.Center };
+        var matchCase = new CheckBox { Content = BulkRenameMsg.MatchCase, VerticalAlignment = VerticalAlignment.Center };
+        var caseBox = new ComboBox { ItemsSource = new[]
+        {
+            BulkRenameMsg.CaseUnchanged, BulkRenameMsg.CaseLower, BulkRenameMsg.CaseUpper, BulkRenameMsg.CaseFirst, BulkRenameMsg.CaseTitle,
+        }, SelectedIndex = 0, MinWidth = 160 };
+        Avalonia.Automation.AutomationProperties.SetName(caseBox, BulkRenameMsg.LetterCase);
+        var counterStart = Box("1", BulkRenameMsg.CounterStart, 60);
+        var counterStep = Box("1", BulkRenameMsg.CounterStep, 50);
+        var counterDigits = Box("1", BulkRenameMsg.CounterDigits, 40);
         var counterStartError = new TextBlock { TextWrapping = TextWrapping.Wrap, IsVisible = false };
         var counterStepError = new TextBlock { TextWrapping = TextWrapping.Wrap, IsVisible = false };
         var counterDigitsError = new TextBlock { TextWrapping = TextWrapping.Wrap, IsVisible = false };
@@ -83,15 +89,15 @@ public sealed partial class MainViewModel
         AutomationProperties.SetLiveSetting(counterStartError, AutomationLiveSetting.Assertive);
         AutomationProperties.SetLiveSetting(counterStepError, AutomationLiveSetting.Assertive);
         AutomationProperties.SetLiveSetting(counterDigitsError, AutomationLiveSetting.Assertive);
-        AutomationProperties.SetHelpText(counterStep, "A negative step counts down; zero repeats the counter value.");
+        AutomationProperties.SetHelpText(counterStep, BulkRenameMsg.StepHelp);
         var preview = new BulkRenameReview();
         var summary = new TextBlock { HorizontalAlignment = HorizontalAlignment.Left, TextWrapping = TextWrapping.Wrap, MaxWidth = 720 };
         AutomationProperties.SetAutomationId(summary, "Bulk rename validation status");
         AutomationProperties.SetLiveSetting(summary, AutomationLiveSetting.Polite);
-        var editorButton = new Button { Content = "Edit names in editor…" };
+        var editorButton = new Button { Content = BulkRenameMsg.EditNames };
         var administratorButton = new Button
         {
-            Content = "Review as administrator…",
+            Content = BulkRenameMsg.AsAdministrator,
             ContentTemplate = DialogLayout.WrappingText,
             IsVisible = CanRequestAdministratorTask,
             IsEnabled = false,
@@ -117,29 +123,27 @@ public sealed partial class MainViewModel
                 matchCase.IsChecked == true, (RenameCase)Math.Max(0, caseBox.SelectedIndex), start, step, digits);
         }
 
-        (string? Message, bool Error) ValidateCounters()
+        (LocalizedText? Message, bool Error) ValidateCounters()
         {
-            static string? Whole(TextBox box, string label) => string.IsNullOrWhiteSpace(box.Text)
-                ? $"Enter a {label}."
-                : long.TryParse(box.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out _)
-                    ? null : $"{label} must be a signed 64-bit whole number.";
-            string? start = Whole(counterStart, "counter start");
-            string? step = Whole(counterStep, "counter step");
-            string? digits = string.IsNullOrWhiteSpace(counterDigits.Text) ? "Enter counter digits (1–12)."
+            static LocalizedText? Whole(TextBox box, LocalizedText missing, LocalizedText wrong) => string.IsNullOrWhiteSpace(box.Text) ? missing
+                : long.TryParse(box.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out _) ? null : wrong;
+            var start = Whole(counterStart, BulkRenameMsg.EnterStartText, BulkRenameMsg.StartWholeText);
+            var step = Whole(counterStep, BulkRenameMsg.EnterStepText, BulkRenameMsg.StepWholeText);
+            var digits = string.IsNullOrWhiteSpace(counterDigits.Text) ? BulkRenameMsg.EnterDigitsText
                 : !int.TryParse(counterDigits.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out int d) || d is < 1 or > 12
-                    ? "Counter digits must be a whole number from 1 to 12." : null;
-            static void Present(TextBox box, TextBlock label, string? message, string help)
+                    ? BulkRenameMsg.DigitsWholeText : null;
+            static void Present(TextBox box, TextBlock label, LocalizedText? message, LocalizedText help)
             {
-                label.Text = message;
+                label.Text = message?.ToString();
                 label.IsVisible = message is not null;
                 label.Classes.Set("error", message is not null && !string.IsNullOrWhiteSpace(box.Text));
                 label.Classes.Set("muted", message is not null && string.IsNullOrWhiteSpace(box.Text));
-                AutomationProperties.SetHelpText(box, message is null ? help : message + " " + help);
+                AutomationProperties.SetHelpText(box, Fmt.Sentences(message, help));
             }
-            Present(counterStart, counterStartError, start, "Use a signed 64-bit whole number.");
-            Present(counterStep, counterStepError, step, "Negative counts down; zero repeats the counter value.");
-            Present(counterDigits, counterDigitsError, digits, "Use 1 to 12 digits.");
-            string? first = start ?? step ?? digits;
+            Present(counterStart, counterStartError, start, BulkRenameMsg.StartHintText);
+            Present(counterStep, counterStepError, step, BulkRenameMsg.StepHintText);
+            Present(counterDigits, counterDigitsError, digits, BulkRenameMsg.DigitsHintText);
+            var first = start ?? step ?? digits;
             bool error = (start is not null && !string.IsNullOrWhiteSpace(counterStart.Text)) ||
                 (step is not null && !string.IsNullOrWhiteSpace(counterStep.Text)) ||
                 (digits is not null && !string.IsNullOrWhiteSpace(counterDigits.Text));
@@ -187,7 +191,7 @@ public sealed partial class MainViewModel
             editorButton.IsEnabled = false;
             administratorButton.IsEnabled = false;
             var validation = ValidateCounters();
-            summary.Text = validation.Message ?? "Checking names…";
+            summary.Text = validation.Message?.ToString() ?? BulkRenameMsg.Checking;
             summary.Classes.Set("error", validation.Error);
         }
 
@@ -224,7 +228,7 @@ public sealed partial class MainViewModel
             {
                 if (dialogOpen && mine == generation)
                 {
-                    summary.Text = "Cannot check the proposed names: " + Formatters.SafeName(ex.Message);
+                    summary.Text = BulkRenameMsg.CannotCheck(ErrorText.ForPeople(ex));
                     summary.Classes.Set("error", true);
                 }
                 return;
@@ -237,9 +241,10 @@ public sealed partial class MainViewModel
             editorButton.IsEnabled = rows.Count > 0;
             administratorButton.IsEnabled = CanRename();
             int changing = rows.Count(r => r.Changes), problems = rows.Count(r => r.Problem is not null);
-            summary.Text = $"{changing:N0} of {rows.Count:N0} names change" + (problems > 0 ? $" · {problems:N0} problems block the rename" : "") +
-                           (sel.Value.HiddenMarked > 0 ? hidden.IsChecked == true ? $" · includes {sel.Value.HiddenMarked:N0} hidden marked items" : $" · {sel.Value.HiddenMarked:N0} hidden marked items excluded" : "") +
-                           (names is not null ? " · names come from the editor; change a rule to go back to the rules" : "");
+            summary.Text = Fmt.Parts(BulkRenameMsg.ChangingText(changing, rows.Count), problems > 0 ? BulkRenameMsg.ProblemsBlockText(problems) : null,
+                sel.Value.HiddenMarked == 0 ? null : hidden.IsChecked == true
+                    ? BulkRenameMsg.IncludesHiddenText(sel.Value.HiddenMarked) : BulkRenameMsg.HiddenExcludedText(sel.Value.HiddenMarked),
+                names is not null ? BulkRenameMsg.NamesFromEditorText : null);
             summary.Classes.Set("error", problems > 0);
             // The selected full-path mapping is the decision the user must
             // review. Publish its live region after the summary so VoiceOver
@@ -279,7 +284,7 @@ public sealed partial class MainViewModel
                 if (!dialogOpen) return;
                 if (editedScope != scopeRevision || editedGeneration != generation)
                 {
-                    Notify("The rename rules or scope changed while the names were being edited. Review the current items and edit their names again.", true);
+                    Notify(BulkRenameMsg.ScopeChangedText, true);
                     return;
                 }
                 explicitNames = names;
@@ -300,21 +305,21 @@ public sealed partial class MainViewModel
         };
         var searchOptions = new Expander
         {
-            Header = "Counter, search and case options",
+            Header = BulkRenameMsg.Options,
             Content = new StackPanel
             {
                 Spacing = 8,
                 Children =
                 {
-                    DialogLayout.Actions(CounterField("Counter from", counterStart, counterStartError),
-                        CounterField("Step (negative counts down; zero repeats)", counterStep, counterStepError),
-                        CounterField("Digits (1–12)", counterDigits, counterDigitsError)),
-                    DialogLayout.Actions(Field("Search:", search), Field("Replace:", replace)),
-                    DialogLayout.Actions(regex, matchCase, Field("Case:", caseBox)),
+                    DialogLayout.Actions(CounterField(BulkRenameMsg.CounterFrom, counterStart, counterStartError),
+                        CounterField(BulkRenameMsg.StepLabel, counterStep, counterStepError),
+                        CounterField(BulkRenameMsg.DigitsLabel, counterDigits, counterDigitsError)),
+                    DialogLayout.Actions(Field(BulkRenameMsg.SearchLabel, search), Field(BulkRenameMsg.ReplaceLabel, replace)),
+                    DialogLayout.Actions(regex, matchCase, Field(BulkRenameMsg.CaseLabel, caseBox)),
                 },
             },
         };
-        AutomationProperties.SetName(searchOptions, "Counter, search and case options");
+        AutomationProperties.SetName(searchOptions, BulkRenameMsg.Options);
         var body = new StackPanel
         {
             Spacing = 6,
@@ -322,12 +327,12 @@ public sealed partial class MainViewModel
             {
                 scopeNotice,
                 hidden,
-                DialogLayout.Actions(Field("Name:", nameMask), Field("Extension:", extMask)),
+                DialogLayout.Actions(Field(BulkRenameMsg.NameLabel, nameMask), Field(BulkRenameMsg.ExtensionLabel, extMask)),
                 new TextBlock
                 {
                     HorizontalAlignment = HorizontalAlignment.Left,
                     Classes = { "muted", "small" }, TextWrapping = TextWrapping.Wrap, MaxWidth = 720,
-                    Text = "[N] name · [N2-5] characters 2 to 5 · [N3-] from 3 on · [E] extension · [C] counter · [P] folder · [YMD] date · [hms] time; other text is kept as typed",
+                    Text = BulkRenameMsg.MaskHelp,
                 },
                 searchOptions,
                 // Keep the alternate naming action in view before the large preview.
@@ -343,8 +348,8 @@ public sealed partial class MainViewModel
         bool CanRename() => plannedFor is not null && plannedScope == scopeRevision && plannedFor == Rules() &&
             rows.All(r => r.Problem is null) && rows.Any(r => r.Changes);
         administratorButton.Click += (_, _) => { if (CanRename()) closer.Close("administrator"); };
-        var answer = await Dialogs.ShowCustomAsync("Bulk rename", body,
-            [new("Cancel", "cancel", IsCancel: true), new("Rename", "rename", IsDefault: true)],
+        var answer = await Dialogs.ShowCustomAsync(BulkRenameMsg.Title, body,
+            [new(DialogContractsMsg.Cancel, "cancel", IsCancel: true), new(DialogContractsMsg.Rename, "rename", IsDefault: true)],
             nameMask, CanRename, closer: closer, resizable: true, pinnedReview: pinnedReview,
             behavior: new DialogBehavior { SizeKey = "bulk-rename" });
         dialogOpen = false;
@@ -359,8 +364,7 @@ public sealed partial class MainViewModel
             {
                 Paths = changes.Select(row => row.Item.FileSystemPath!).ToArray(),
                 Names = changes.Select(row => row.NewName).ToArray(),
-            }, "Review bulk rename as administrator",
-                $"Review the exact new names for {Formatters.Plural(changes.Length, "selected item", "selected items")}.");
+            }, BulkRenameMsg.AdministratorTitle, BulkRenameMsg.AdministratorQuestionText(changes.Length));
             return;
         }
         if (answer is not "rename") return;
@@ -372,13 +376,13 @@ public sealed partial class MainViewModel
         try { latest = await ComputeRowsAsync(items.ToArray(), plannedFor!, explicitNames?.ToArray(), CancellationToken.None); }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            Notify("Could not recheck the names before rename: " + Formatters.SafeName(ex.Message), true);
+            Notify(BulkRenameMsg.CannotRecheckText(ErrorText.ForPeople(ex)), true);
             return;
         }
         if (latest.Count != rows.Count || latest.Any(r => r.Problem is not null) ||
             latest.Where((r, i) => r.NewName != rows[i].NewName).Any())
         {
-            Notify("The rename preview changed before the job could start. Open Bulk rename again and review the current names.", true);
+            Notify(BulkRenameMsg.PreviewChangedText, true);
             return;
         }
         var job = Services.Jobs.Submit(new JobRequest
@@ -386,7 +390,7 @@ public sealed partial class MainViewModel
             Kind = JobKind.Rename,
             Sources = items,
             NewNames = rows.Select(r => r.NewName).ToList(),
-            Description = $"Rename {Formatters.Plural(rows.Count(r => r.Changes), "item", "items")}",
+            Description = BulkRenameMsg.JobTitleText(rows.Count(r => r.Changes)),
         });
         if (sourceLocation is not null) _jobOrigins[job] = (sourceTab, sourceLocation);
         if (!sourceTab.Listing.IsDisposed && sourceTab.Location == sourceLocation)
@@ -405,7 +409,7 @@ public sealed partial class MainViewModel
         var listing = tab.Listing;
         if (listing.VisibleCount - 1 > MaxBulkRename)
         {
-            Notify($"Rename at most {MaxBulkRename:N0} items at a time.", true);
+            Notify(BulkRenameMsg.AtMostText(MaxBulkRename), true);
             return null;
         }
         var items = new List<ItemRef>(Math.Max(0, listing.VisibleCount - 1));
@@ -417,7 +421,7 @@ public sealed partial class MainViewModel
         }
         if (items.Count == 0)
         {
-            Notify("There are no visible files or folders to rename in this panel.");
+            Notify(BulkRenameMsg.NothingVisibleText);
             return null;
         }
         return (tab, items, 0, SizeSummary(items));
@@ -429,35 +433,40 @@ public sealed partial class MainViewModel
     /// </summary>
     private async Task<IReadOnlyList<string>?> EditNamesInEditorAsync(IReadOnlyList<RenamePreview> rows)
     {
-        Directory.CreateDirectory(Services.Paths.TempDirectory);
         string file = Path.Combine(Services.Paths.TempDirectory, $"rename-{Guid.NewGuid():N}.txt");
-        await File.WriteAllLinesAsync(file, rows.Select(r => r.NewName));
         try
         {
+            using (var owner = Services.Jobs.BeginDirectMutation())
+            {
+                Directory.CreateDirectory(Services.Paths.TempDirectory);
+                await File.WriteAllLinesAsync(file, rows.Select(r => r.NewName));
+            }
             if (BulkRenameEditorLauncher is { } launcher) launcher(file);
             else LaunchEditor(file);
             while (true)
             {
-                if (!await Dialogs.ConfirmAsync("Edit names in the editor",
-                        $"Change the names in the editor (one per line, {rows.Count:N0} lines, same order), save the file, then choose Load names.",
-                        "Load names"))
+                if (!await Dialogs.ConfirmAsync(BulkRenameMsg.EditorTitle, BulkRenameMsg.EditorBody(rows.Count), BulkRenameMsg.LoadNames))
                     return null;
                 (IReadOnlyList<string> lines, int count) edited;
                 try { edited = await Task.Run(() => ReadEditedNames(file, rows.Count)); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
                 {
-                    await Dialogs.AlertAsync("Name list cannot be loaded", ex.Message);
+                    await Dialogs.AlertAsync(BulkRenameMsg.ListNotLoaded, ErrorText.ForPeople(ex));
                     continue;
                 }
                 if (edited.count == rows.Count) return edited.lines;
-                await Dialogs.AlertAsync("Line count changed",
-                    $"The file has {edited.count:N0} lines, but {rows.Count:N0} names are needed. Keep one line per item in the same order, save, and load again.");
+                await Dialogs.AlertAsync(BulkRenameMsg.LinesChanged,
+                    Fmt.Sentences(BulkRenameMsg.FileLinesText(edited.count), BulkRenameMsg.NamesNeededText(rows.Count)));
             }
         }
         finally
         {
-            try { File.Delete(file); }
-            catch (IOException) { }
+            try { using var owner = Services.Jobs.BeginDirectMutation(); File.Delete(file); }
+            catch (IOException ex)
+            {
+                if (File.Exists(file))
+                    Notify(BulkRenameMsg.ListKeptText(PathValue.Local(file), ErrorText.ForPeople(ex)), true);
+            }
         }
     }
 
@@ -465,24 +474,23 @@ public sealed partial class MainViewModel
     {
         // The external editor can replace this private path with a large file. Check and
         // read the same opened handle, then retain only the names this operation can use.
-        long maxBytes = Math.Min(64L * 1024 * 1024, (long)expected * 4096 + 4096);
+        long maxBytes = Math.Min(64L * 1024 * 1024, (long)expected * MaxEditedName + MaxEditedName);
         using var stream = OperatingSystem.IsWindows()
             ? new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete)
             : new FileStream(UnixFiles.OpenRegularFileForRead(file), FileAccess.Read);
         if (stream.Length > maxBytes)
-            throw new InvalidDataException($"The edited name list exceeds its {maxBytes:N0}-byte limit. Save a shorter list and load it again.");
+            throw Fault.New<InvalidDataException>(BulkRenameMsg.ListTooLargeText(maxBytes));
         var bytes = new byte[checked((int)stream.Length)];
         stream.ReadExactly(bytes);
         if (stream.ReadByte() != -1)
-            throw new InvalidDataException("The edited name list grew while being read. Save it and load it again.");
+            throw Fault.New<InvalidDataException>(BulkRenameMsg.ListGrewText);
         using var reader = new StreamReader(new MemoryStream(bytes, writable: false), System.Text.Encoding.UTF8,
             detectEncodingFromByteOrderMarks: true);
         var names = new List<string>(Math.Min(expected, 4096));
         int count = 0, trailingEmpty = 0;
         while (reader.ReadLine() is { } line)
         {
-            if (line.Length > 4096)
-                throw new InvalidDataException("An edited name is longer than 4,096 characters. Shorten it and load the list again.");
+            if (line.Length > MaxEditedName) throw Fault.New<InvalidDataException>(BulkRenameMsg.NameTooLongText(MaxEditedName));
             count++;
             trailingEmpty = line.Length == 0 ? trailingEmpty + 1 : 0;
             if (names.Count < expected) names.Add(line);

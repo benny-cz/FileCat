@@ -1,9 +1,13 @@
 using System.Collections.Immutable;
+using FileCat.Core.Analysis;
 using FileCat.Core.Diagnostics;
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Permissions;
 using FileCat.Core.Resources;
+using FileCat.Core.State;
 
 namespace FileCat.Core.Jobs;
 
@@ -14,6 +18,7 @@ namespace FileCat.Core.Jobs;
 public sealed partial class JobManager
 {
     private const int ExactScopeLimit = 4096;
+    [Technical]
     private const string GlobalScope = "<all locations>";
     private readonly object _lock = new();
     private readonly List<Job> _jobs = [];
@@ -30,14 +35,38 @@ public sealed partial class JobManager
     private readonly IFileSystemOperations _fs;
     private readonly ProviderRegistry _providers;
     private readonly string _journalDirectory;
+    private readonly LinuxHeldJournalDirectory? _heldJournalDirectory;
     private readonly Func<string, string, CancellationToken, StorageJournalFile>? _createStorageJournal;
     private readonly StorageEvidenceBackend? _storageEvidenceBackend;
     private readonly Func<string, CancellationToken, PermissionJournalFile>? _createPermissionJournal;
+    private readonly AccountMutationCoordinator? _mutationCoordinator;
+    private readonly Dictionary<Job, AccountMutationCoordinator.Lease> _mutationLeases = [];
+    private int _mutationLeasesReleasing;
     private int _order;
     private int _suppressScheduling;
 
     public JobManager(IFileSystemOperations fs, ProviderRegistry providers, string journalDirectory)
         : this(fs, providers, journalDirectory, ArchiveJobBackends.Empty, new NoStorageTransforms()) { }
+
+    public static JobManager WithMutationOwner(IFileSystemOperations fs, ProviderRegistry providers,
+        string journalDirectory, AccountMutationCoordinator mutationCoordinator,
+        LinuxHeldJournalDirectory? heldJournalDirectory = null) =>
+        new(fs, providers, journalDirectory, ArchiveJobBackends.Empty, new NoStorageTransforms(),
+            mutationCoordinator: mutationCoordinator ?? throw new ArgumentNullException(nameof(mutationCoordinator)),
+            heldJournalDirectory: heldJournalDirectory);
+
+    /// <summary>Unix terminal jobs with the same private permissions journal writer as the desktop.</summary>
+    public static JobManager WithUnixPermissions(IFileSystemOperations fs, ProviderRegistry providers,
+        string journalDirectory, AccountMutationCoordinator mutationCoordinator,
+        LinuxHeldJournalDirectory? heldJournalDirectory = null)
+    {
+        if (!OperatingSystem.IsLinux() && !OperatingSystem.IsMacOS())
+            throw Fault.New<PlatformNotSupportedException>(JobsMsg.UnixPermissionsJournalsRequireUnixHostText);
+        return new(fs, providers, journalDirectory, ArchiveJobBackends.Empty, new NoStorageTransforms(),
+            createPermissionJournal: (leaf, ct) => UnixAnalysisPrivateDirectory.CreatePermissionJournal(journalDirectory, leaf, ct),
+            mutationCoordinator: mutationCoordinator ?? throw new ArgumentNullException(nameof(mutationCoordinator)),
+            heldJournalDirectory: heldJournalDirectory);
+    }
 
     public JobManager(IFileSystemOperations fs, ProviderRegistry providers, IStorageTransforms storageTransforms, string journalDirectory)
         : this(fs, providers, journalDirectory, ArchiveJobBackends.Empty, storageTransforms) { }
@@ -47,17 +76,20 @@ public sealed partial class JobManager
 
     internal JobManager(IFileSystemOperations fs, ProviderRegistry providers, string journalDirectory, ArchiveJobBackends archiveBackends,
         IStorageTransforms storageTransforms, Func<string, string, CancellationToken, StorageJournalFile>? createStorageJournal = null,
-        StorageEvidenceBackend? storageEvidenceBackend = null, Func<string, CancellationToken, PermissionJournalFile>? createPermissionJournal = null)
+        StorageEvidenceBackend? storageEvidenceBackend = null, Func<string, CancellationToken, PermissionJournalFile>? createPermissionJournal = null,
+        AccountMutationCoordinator? mutationCoordinator = null, LinuxHeldJournalDirectory? heldJournalDirectory = null)
     {
         _fs = fs;
         _providers = providers;
         _journalDirectory = journalDirectory;
+        _heldJournalDirectory = heldJournalDirectory;
         _archiveBackends = archiveBackends ?? throw new ArgumentNullException(nameof(archiveBackends));
         _storageTransforms = storageTransforms ?? throw new ArgumentNullException(nameof(storageTransforms));
         CompressionUnavailable = _storageTransforms.Unavailable(StorageAction.Compress);
         _createStorageJournal = createStorageJournal;
         _storageEvidenceBackend = storageEvidenceBackend;
         _createPermissionJournal = createPermissionJournal;
+        _mutationCoordinator = mutationCoordinator;
     }
 
     public int MaxConcurrent { get; set; } = 4;
@@ -65,6 +97,10 @@ public sealed partial class JobManager
     /// <summary>The actual worker handoff for a claimed job. Tests inject a real handoff failure here; a failure
     /// finalizes the claim as a pre-start failure, because no worker can have entered.</summary>
     internal Action<Thread> StartWorker { get; set; } = static thread => thread.Start();
+
+    /// <summary>Process-death witnesses stop a continuation after its durable reservation ("reserved") or
+    /// after the assigned child's journal exists ("child-journal"), before the predecessor is disposed.</summary>
+    internal Action<string>? ContinuationBoundaryForTest { get; set; }
 
     /// <summary>Retention of finished jobs in the list (history survives in the journal).</summary>
     public int KeepFinished { get; set; } = 50;
@@ -76,6 +112,8 @@ public sealed partial class JobManager
     public event Action<Job>? JobRemoved;
     public event Action<Job>? JobChanged;
     public event Action<Job>? JobFinished;
+    /// <summary>Submission created a job but failed before admission completed; no JobFinished follows.</summary>
+    public event Action<Job>? JobAdmissionRolledBack;
     public event Action<SyncGroup>? SyncGroupAdded;
     public event Action<SyncGroup>? SyncGroupRemoved;
     public event Action<PendingDecision>? DecisionRequested;
@@ -102,7 +140,10 @@ public sealed partial class JobManager
     {
         get
         {
-            lock (_lock) return _jobs.Any(j => !j.State.IsFinished());
+            // A terminal state can be published just before its account lease closes. Callers must not treat that
+            // short interval as idle and admit another session against an owner this job still holds.
+            lock (_lock) return _jobs.Any(j => !j.State.IsFinished()) ||
+                _mutationLeases.Count != 0 || _mutationLeasesReleasing != 0;
         }
     }
 
@@ -119,19 +160,19 @@ public sealed partial class JobManager
     }
 
     /// <summary>Admits every reviewed synchronization step under one owner before any step can start.</summary>
-    public SyncGroup SubmitSyncGroup(IReadOnlyList<JobRequest> requests, string source, string target, string reviewedPlan)
+    public SyncGroup SubmitSyncGroup(IReadOnlyList<JobRequest> requests, string source, string target, LocalizedText reviewedPlan)
     {
         ArgumentNullException.ThrowIfNull(requests);
         if (requests.Count == 0 || requests.Count > 4 || string.IsNullOrWhiteSpace(source) || string.IsNullOrWhiteSpace(target))
-            throw new ArgumentException("A synchronization needs captured endpoints and one to four reviewed steps.", nameof(requests));
+            throw Fault.Attach(new ArgumentException(JobsMsg.SynchronizationNeedsCapturedEndpointsOneTo, nameof(requests)), JobsMsg.SynchronizationNeedsCapturedEndpointsOneToText);
         bool seenRemoval = false;
         foreach (var request in requests)
         {
-            if (request.StorageTransform is not null) throw new ArgumentException("A storage approval must be submitted through its reviewed owner.", nameof(requests));
+            if (request.StorageTransform is not null) throw Fault.Attach(new ArgumentException(JobsMsg.StorageApprovalMustSubmittedThroughIts, nameof(requests)), JobsMsg.StorageApprovalMustSubmittedThroughItsText);
             bool removal = request.Kind is JobKind.Delete or JobKind.Recycle;
             if (request.Kind != JobKind.Copy && !removal || request.Mode != QueueMode.Queue ||
                 seenRemoval && !removal || removal && seenRemoval || request.Sources.Count == 0)
-                throw new ArgumentException("Synchronization steps must be ordered queued transfers followed by at most one removal.", nameof(requests));
+                throw Fault.Attach(new ArgumentException(JobsMsg.SynchronizationStepsMustOrderedQueuedTransfers, nameof(requests)), JobsMsg.SynchronizationStepsMustOrderedQueuedTransfersText);
             if (removal) seenRemoval = true;
         }
         var jobs = requests.Select(request =>
@@ -144,17 +185,23 @@ public sealed partial class JobManager
             job.SetState(JobState.Queued);
             if (job.Kind is JobKind.Delete or JobKind.Recycle) job.Pause();
         }
-        var group = new SyncGroup(this, source, target, reviewedPlan, jobs);
+        var mutationOwnership = new Dictionary<Job, AccountMutationCoordinator.Lease>();
         var readOwnership = new Dictionary<Job, List<IDisposable>>();
         try
         {
-            foreach (var job in jobs) readOwnership.Add(job, CaptureReadLeases(job.Request));
+            foreach (var job in jobs)
+            {
+                if (AcquireMutationLease(job.WriteSet) is { } lease) mutationOwnership.Add(job, lease);
+                readOwnership.Add(job, CaptureReadLeases(job.Request));
+            }
         }
         catch
         {
             foreach (var leases in readOwnership.Values) DisposeReadLeases(leases);
+            foreach (var lease in mutationOwnership.Values) lease.Dispose();
             throw;
         }
+        var group = new SyncGroup(this, source, target, reviewedPlan, jobs);
         IReadOnlyList<Job> retired;
         IReadOnlyList<SyncGroup> retiredGroups;
         lock (_lock)
@@ -164,6 +211,7 @@ public sealed partial class JobManager
                 job.QueueOrder = ++_order;
                 _jobs.Add(job);
                 _readLeases.Add(job, readOwnership[job]);
+                if (mutationOwnership.TryGetValue(job, out var lease)) _mutationLeases.Add(job, lease);
                 _syncByJob.Add(job, group);
                 job.Changed += OnJobChanged;
             }
@@ -173,9 +221,9 @@ public sealed partial class JobManager
             foreach (var old in retiredGroups) RetireSyncGroupLocked(old);
         }
         foreach (var old in retired) Notify(JobRemoved, old);
-        foreach (var old in retiredGroups) SyncGroupRemoved?.Invoke(old);
-        SyncGroupAdded?.Invoke(group);
-        foreach (var job in jobs) JobAdded?.Invoke(job);
+        foreach (var old in retiredGroups) Notify(SyncGroupRemoved, old);
+        Notify(SyncGroupAdded, group);
+        foreach (var job in jobs) Notify(JobAdded, job);
         foreach (var job in jobs) job.SealAdmission();
         group.Begin();
         Schedule();
@@ -187,39 +235,52 @@ public sealed partial class JobManager
     {
         ArgumentNullException.ThrowIfNull(reservation);
         var plan = reservation.Plan;
-        if (plan.Steps.Count == 0) throw new ArgumentException("No inverse steps were recorded.", nameof(reservation));
+        if (plan.Steps.Count == 0) throw Fault.Attach(new ArgumentException(JobsMsg.NoInverseStepsRecorded, nameof(reservation)), JobsMsg.NoInverseStepsRecordedText);
         bool registry = plan.Steps.All(s => s.Kind == UndoKind.RegistryInverse);
         if (!registry && plan.Steps.Any(s => s.Kind == UndoKind.RegistryInverse))
-            throw new NotSupportedException("A mixed Registry and filesystem inverse must be reviewed separately.");
-        var changes = registry ? plan.Steps.Reverse().Select(s => s.Registry ?? throw new ArgumentException("A Registry inverse is missing.")).ToArray() : [];
+            throw Fault.New<NotSupportedException>(JobsMsg.MixedRegistryFilesystemInverseMustReviewedText);
+        var changes = registry ? plan.Steps.Reverse().Select(s => s.Registry ?? throw Fault.New<ArgumentException>(JobsMsg.RegistryInverseMissingText)).ToArray() : [];
         return Submit(new JobRequest
         {
             Kind = registry ? JobKind.Registry : JobKind.Undo, UndoPlan = plan,
             RegistryChanges = changes, IndependentSteps = registry, Destination = registry ? changes[0].Key : null,
-            Description = "Undo: " + plan.OriginalTitle, Mode = QueueMode.Queue,
+            Mode = QueueMode.Queue,
         }, reservation);
     }
 
     private Job Submit(JobRequest request, UndoReservation? reservation, Action<Job>? register = null, ArchiveJobOperation? archiveOperation = null,
         StorageReviewOwner? storageOwner = null, ReviewedAnalysisCopyOperation? reviewedAnalysisCopy = null,
-        ReviewedPermissionOperation? permissions = null)
+        ReviewedPermissionOperation? permissions = null, ContinuationAdmission? continuation = null)
     {
         Job? job = null;
+        JobJournal? preparedJournal = null;
         List<IDisposable>? readLeases = null;
+        AccountMutationCoordinator.Lease? mutationLease = null;
         try
         {
             ValidateStorageRequest(request, storageOwner);
             if ((request.Kind == JobKind.ReviewedAnalysisCopy) != (reviewedAnalysisCopy is not null))
-                throw new ArgumentException("A reviewed analysis copy requires its live approval.", nameof(request));
+                throw Fault.Attach(new ArgumentException(JobsMsg.ReviewedAnalysisCopyRequiresItsLive, nameof(request)), JobsMsg.ReviewedAnalysisCopyRequiresItsLiveText);
             if ((request.Kind == JobKind.Permissions) != (permissions is not null))
-                throw new ArgumentException("A permissions job requires its live reviewed bindings.", nameof(request));
+                throw Fault.Attach(new ArgumentException(JobsMsg.PermissionsJobRequiresItsLiveReviewed, nameof(request)), JobsMsg.PermissionsJobRequiresItsLiveReviewedText);
             if (request.Kind == JobKind.Attributes && !OperatingSystem.IsWindows() && request.Attributes is { AffectsUnixPermissions: true })
-                throw new NotSupportedException("Unix mode changes require a bound permissions review.");
+                throw Fault.New<NotSupportedException>(JobsMsg.UnixModeChangesRequireBoundPermissionsText);
             if (reservation is null && (request.Kind == JobKind.Undo || request.UndoPlan is not null))
-                throw new ArgumentException("An inverse must be admitted through an approved Undo reservation.", nameof(request));
+                throw Fault.Attach(new ArgumentException(JobsMsg.InverseMustAdmittedThroughApprovedUndo, nameof(request)), JobsMsg.InverseMustAdmittedThroughApprovedUndoText);
             var (title, device, reads, writes) = Describe(request);
-            job = new Job(request, title, device, reads, writes) { ReviewedAnalysisCopy = reviewedAnalysisCopy, PermissionOperation = permissions };
+            job = continuation?.Job ?? new Job(request, title, device, reads, writes)
+                { ReviewedAnalysisCopy = reviewedAnalysisCopy, PermissionOperation = permissions };
+            mutationLease = continuation is null ? AcquireMutationLease(writes) : continuation.TakeLease();
+            // l10n: technical (a place where a test may stop)
+            if (continuation is not null) ContinuationBoundaryForTest?.Invoke("reserved");
             readLeases = CaptureReadLeases(request);
+            if (continuation is not null)
+            {
+                preparedJournal = JobJournal.Create(_journalDirectory, job, _createStorageJournal,
+                    _createPermissionJournal, _heldJournalDirectory);
+                // l10n: technical (a place where a test may stop)
+                ContinuationBoundaryForTest?.Invoke("child-journal");
+            }
             IReadOnlyList<Job> retired = [];
             lock (_lock)
             {
@@ -230,11 +291,17 @@ public sealed partial class JobManager
                     _admitting.Add(job);
                     if (archiveOperation is not null) _archiveOperations.Add(job, archiveOperation);
                     if (storageOwner is not null) _storageOwners.Add(job, storageOwner);
-                    _readLeases.Add(job, readLeases ?? throw new InvalidOperationException("Missing source read ownership."));
+                    _readLeases.Add(job, readLeases ?? throw Fault.New<InvalidOperationException>(JobsMsg.MissingSourceReadOwnershipText));
                     readLeases = null;
+                    if (preparedJournal is not null) _preparedJournals.Add(job, preparedJournal);
+                    if (mutationLease is not null)
+                    {
+                        _mutationLeases.Add(job, mutationLease);
+                        mutationLease = null;
+                    }
                 }
                 if (reservation is null) Admit();
-                else if (!reservation.TryAdmit(job, Admit)) throw new InvalidOperationException("This Undo approval no longer owns the original operation.");
+                else if (!reservation.TryAdmit(job, Admit)) throw Fault.New<InvalidOperationException>(JobsMsg.ThisUndoApprovalNoLongerOwnsText);
                 retired = TrimFinishedLocked();
             }
             reservation?.Original.UndoAdmissionChanged();
@@ -245,6 +312,7 @@ public sealed partial class JobManager
             register?.Invoke(job);
             job.Changed += OnJobChanged;
             JobAdded?.Invoke(job);
+            if (continuation is not null) continuation.Complete(preparedJournal!);
         }
         catch
         {
@@ -257,6 +325,7 @@ public sealed partial class JobManager
                     _removeAfterAdmission.Remove(job);
                     _archiveOperations.Remove(job);
                     _storageOwners.Remove(job);
+                    _preparedJournals.Remove(job);
                     job.TakeReviewedAnalysisCopy();
                     job.TakePermissionOperation();
                     job.Changed -= OnJobChanged;
@@ -266,13 +335,19 @@ public sealed partial class JobManager
             storageOwner?.Dispose();
             if (readLeases is not null) DisposeReadLeases(readLeases);
             if (job is not null) ReleaseReadLeases(job);
+            try { preparedJournal?.Dispose(); }
+            catch (Exception ex) { AppLog.Warn("Failed continuation journal close during admission rollback", ex); }
+            continuation?.Dispose();
             if (job is not null)
             {
                 job.SealAdmission(); // rollback notifications cannot prevent retirement or another owner's cleanup
                 try { job.Cancel(); job.SetState(JobState.Canceled); }
                 catch (Exception ex) { AppLog.Warn("Failed submission observer cleanup failed", ex); }
                 Notify(JobRemoved, job);
+                Notify(JobAdmissionRolledBack, job);
             }
+            mutationLease?.Dispose();
+            if (job is not null) ReleaseMutationLease(job);
             // Reentrant observers may have queued other work behind this admission.
             try { Schedule(); }
             catch (Exception ex) { AppLog.Warn("Scheduling after a failed submission failed", ex); }
@@ -280,7 +355,14 @@ public sealed partial class JobManager
         }
         job.SealAdmission();
         lock (_lock) _admitting.Remove(job);
-        Schedule();
+        if (continuation is null) Schedule();
+        else
+        {
+            // The predecessor is already durably disposed. A scheduler fault must still return the
+            // admitted child to its caller, where Operations can show and retry its queued state.
+            try { Schedule(); }
+            catch (Exception ex) { AppLog.Warn("Continuation scheduling failed after durable admission", ex); }
+        }
         return job;
     }
 
@@ -382,6 +464,9 @@ public sealed partial class JobManager
         Schedule();
     }
 
+    /// <summary>Requests cancellation of the current active and queued jobs before scheduling again.</summary>
+    public void CancelActiveWork() => CancelTogether(Jobs.Where(job => !job.State.IsFinished()).ToArray());
+
     private IReadOnlyList<Job> TrimFinishedLocked()
     {
         var finished = _jobs.Where(j => j.State.IsFinished()).OrderBy(j => j.FinishedUtc).ToList();
@@ -441,7 +526,7 @@ public sealed partial class JobManager
                 if (job.IsPaused)
                 {
                     job.WaitingFor = null;
-                    job.WaitReason = "Paused before start";
+                    job.WaitReason = JobsMsg.PausedBeforeStartText;
                     continue;
                 }
                 var blocker = FindBlocker(job);
@@ -449,15 +534,15 @@ public sealed partial class JobManager
                 {
                     job.WaitingFor = blocker;
                     job.WaitReason = job.Kind == JobKind.StorageTransform || blocker.Kind == JobKind.StorageTransform
-                        ? $"Waits for \"{blocker.Title}\": storage changes run exclusively with other FileCat jobs"
-                        : $"Waits for \"{blocker.Title}\": both touch the same items";
+                        ? JobsMsg.WaitsForStorageChangeText(blocker.TitleText)
+                        : JobsMsg.WaitsForSameItemsText(blocker.TitleText);
                     continue;
                 }
                 if (PreparesArchive(job) && _jobs.FirstOrDefault(j => !ReferenceEquals(j, job) && PreparesArchive(j) &&
                     (j.State.IsActive() || _starting.Contains(j))) is { } preparing)
                 {
                     job.WaitingFor = preparing;
-                    job.WaitReason = $"Waits for \"{preparing.Title}\": archive changes are made one at a time";
+                    job.WaitReason = JobsMsg.WaitsForArchiveChangeText(preparing.TitleText);
                     continue;
                 }
                 if (job.Request.Mode == QueueMode.Queue)
@@ -467,14 +552,14 @@ public sealed partial class JobManager
                     if (devBusy is not null)
                     {
                         job.WaitingFor = devBusy;
-                        job.WaitReason = $"Queued behind \"{devBusy.Title}\" on the same device";
+                        job.WaitReason = JobsMsg.QueuedBehindText(devBusy.TitleText);
                         continue;
                     }
                 }
                 if (running >= MaxConcurrent)
                 {
                     job.WaitingFor = null;
-                    job.WaitReason = "Waiting for a free slot";
+                    job.WaitReason = JobsMsg.WaitingForFreeSlotText;
                     continue;
                 }
                 job.WaitingFor = null;
@@ -548,7 +633,7 @@ public sealed partial class JobManager
         catch (Exception error)
         {
             AppLog.Error("Job worker handoff failed", error);
-            job.AddIssue(new(IssueSeverity.Error, string.Empty, "The operation could not start: " + error.Message, StepOutcome.Failed));
+            job.AddIssue(new(IssueSeverity.Error, string.Empty, JobsMsg.OperationCouldNotStartText(ErrorText.ForPeople(error)), StepOutcome.Failed));
             RetireUnstarted(job, JobState.Failed, false);
         }
         finally
@@ -576,6 +661,17 @@ public sealed partial class JobManager
     {
         try
         {
+            var prepared = TakePreparedJournal(job);
+            if (prepared is not null)
+            {
+                try { prepared.Finish(final, "The assigned continuation was canceled before it started."); }
+                catch (Exception ex) { prepared.RequireRecovery(); final = JobState.Failed; AppLog.Warn("Prepared continuation could not be finished", ex); }
+                finally
+                {
+                    try { prepared.Dispose(); }
+                    catch (Exception ex) { final = JobState.Failed; AppLog.Warn("Prepared continuation could not be closed", ex); }
+                }
+            }
             ReleaseArchiveOperation(job);
             ReleaseReadLeases(job);
             ReleaseStorageOwner(job);
@@ -588,9 +684,10 @@ public sealed partial class JobManager
                     Roots = storage.Roots.Select(r => new StorageRootResult(r.SourceIndex, r.Observation.Identity, StorageCompleteness.Incomplete, false)).ToImmutableArray(),
                 });
             if (job.Kind == JobKind.Undo && job.Request.UndoPlan is { } plan)
-                job.SetUndoReport(UndoReport.NotStarted(plan, "The inverse did not start; no inverse steps ran."));
+                job.SetUndoReport(UndoReport.NotStarted(plan, JobsMsg.InverseDidNotStartText));
             job.SetState(final);
             if (remove) Remove(job);
+            ReleaseMutationLease(job);
             PublishFinished(job);
         }
         finally { lock (_lock) _retiring.Remove(job); }
@@ -604,12 +701,15 @@ public sealed partial class JobManager
         JobState final;
         try
         {
+            journal = TakePreparedJournal(job);
+            MutationLease(job)?.Verify();
             if (job.Kind == JobKind.StorageTransform)
             {
                 storageEvidence = StorageEvidenceBudget.Shared.Reserve(_journalDirectory, job.Id, job.Token, _storageEvidenceBackend);
                 storageNative = StorageReviewResources.EnterNative(job.Token, job);
             }
-            journal = JobJournal.Create(_journalDirectory, job, _createStorageJournal, _createPermissionJournal);
+            journal ??= JobJournal.Create(_journalDirectory, job, _createStorageJournal,
+                _createPermissionJournal, _heldJournalDirectory);
             ArchiveJobOperation? archiveOperation;
             StorageReviewOwner? storageOwner;
             lock (_lock)
@@ -630,9 +730,9 @@ public sealed partial class JobManager
         {
             AppLog.Error($"Job {job.ShortId} failed", ex);
             // Archive refusals carry the plan's user text; the technical message stays available as details.
-            if (ex.Data[Archives.ArchiveWriteMessages.UserMessageKey] is string message && message != ex.Message)
-                job.AddIssue(new JobIssue(IssueSeverity.Error, job.Request.Archive?.ArchivePath ?? string.Empty, message, StepOutcome.Failed) { Details = ex.Message });
-            else job.AddIssue(new JobIssue(IssueSeverity.Error, string.Empty, ex.Message, StepOutcome.Failed));
+            if (Archives.ArchiveWriteMessages.Attached(ex) is { } message && Archives.ArchiveWriteMessages.OwnText(ex) is var own && message != own)
+                job.AddIssue(new JobIssue(IssueSeverity.Error, job.Request.Archive?.ArchivePath ?? string.Empty, message, StepOutcome.Failed) { Details = own });
+            else job.AddIssue(new JobIssue(IssueSeverity.Error, string.Empty, ErrorText.ForPeople(ex), StepOutcome.Failed));
             final = JobState.Failed;
         }
         finally { ReleaseArchiveOperation(job); ReleaseReadLeases(job); }
@@ -648,7 +748,8 @@ public sealed partial class JobManager
         }
         if (job.StorageResult is null && job.IsCancellationRequested && final != JobState.Failed) final = JobState.Canceled;
         if (job.Kind == JobKind.Undo && job.UndoReport is null && job.Request.UndoPlan is { } undoPlan)
-            job.SetUndoReport(UndoReport.NotStarted(undoPlan, "The inverse could not start. " + (JobIssue.Summarize(job.Issues) ?? final.Describe()), journal?.Path));
+            job.SetUndoReport(UndoReport.NotStarted(undoPlan,
+                Fmt.Sentences(JobsMsg.InverseCouldNotStartText, JobIssue.Summarize(job.Issues) ?? final.Describe()), journal?.Path));
         if (job.Request.StorageTransform is { } missing && job.StorageResult is null)
             job.SetStorageResult(new(missing.Action, missing.Scope, missing.ReviewRevision, new(NotProcessed: missing.Roots.Select(r => r.PinIndex).Distinct().Count()))
             {
@@ -668,7 +769,11 @@ public sealed partial class JobManager
                     ? "Reviewed copy has an unconfirmed outcome or release. Inspect its receipt before a fresh review."
                     : "Temporary items remain unresolved; the journal is retained for recovery.");
             }
-            else journal?.Finish(final, job.Summary);
+            else
+            {
+                var summary = job.Summarize(out var named);
+                journal?.Finish(final, summary, named);
+            }
         }
         catch (Exception ex)
         {
@@ -692,27 +797,69 @@ public sealed partial class JobManager
             }
         }
         job.SetState(final);
+        ReleaseMutationLease(job);
         PublishFinished(job);
         Schedule();
+    }
+
+    /// <summary>
+    /// While set, every file change is checked before it is admitted: what it writes (its write scopes; null when it does
+    /// not say) goes in, a refusal comes out (null admits it). The desktop sets it while it holds the exclusive scan of a
+    /// live device, so its own changes go only to other physical disks.
+    /// </summary>
+    public Func<IReadOnlyList<string>?, LocalizedText?>? WriteAdmission { get; set; }
+
+    /// <summary>The scope a change names when it cannot name its writes exactly (it may write anywhere).</summary>
+    public static bool IsUnboundedWriteScope(string scope) => scope == GlobalScope;
+
+    private AccountMutationCoordinator.Lease? AcquireMutationLease(IReadOnlyList<string>? writes = null)
+    {
+        if (WriteAdmission?.Invoke(writes) is { } refusal) throw Fault.New<IOException>(refusal);
+        return _mutationCoordinator is null ? null :
+            _mutationCoordinator.TryAcquire() ?? throw Fault.New<IOException>(
+                JobsMsg.AnotherFileCatSessionChangingFilesBrowseText);
+    }
+
+    private AccountMutationCoordinator.Lease? MutationLease(Job job)
+    {
+        lock (_lock) return _mutationLeases.GetValueOrDefault(job);
+    }
+
+    private void ReleaseMutationLease(Job job)
+    {
+        AccountMutationCoordinator.Lease? lease;
+        lock (_lock)
+        {
+            _mutationLeases.Remove(job, out lease);
+            if (lease is not null) _mutationLeasesReleasing++;
+        }
+        if (lease is null) return;
+        try { lease.Dispose(); }
+        finally { lock (_lock) _mutationLeasesReleasing--; }
     }
 
     private static JobState FinalState(Job job)
     {
         if (job.StorageResult is { } storage) return storage.FinalState();
         if (job.IsCancellationRequested) return JobState.Canceled;
-        bool anyFailed = job.ItemsFailed > 0 || job.Issues.Any(i => i.Severity == IssueSeverity.Error);
+        bool archiveTest = job.Request.Kind == JobKind.ArchiveTest;
+        bool anyFailed = job.ItemsFailed > 0 || (archiveTest ? job.IssueTotals.Error > 0 :
+            job.Issues.Any(i => i.Severity == IssueSeverity.Error));
         bool anyDone = job.ItemsDone > 0;
         if (anyFailed && !anyDone && job.ItemsSkipped == 0) return JobState.Failed;
-        if (anyFailed || job.ItemsSkipped > 0 || job.Issues.Any(i => i.Severity == IssueSeverity.Warning)) return JobState.CompletedWithIssues;
+        if (anyFailed || job.ItemsSkipped > 0 || (archiveTest ? job.IssueTotals.Warning > 0 :
+            job.Issues.Any(i => i.Severity == IssueSeverity.Warning))) return JobState.CompletedWithIssues;
         return JobState.Completed;
     }
 
     // ---- Descriptions and read/write sets ----------------------------------------------------------------
 
-    internal (string Title, string Device, IReadOnlyList<string> Reads, IReadOnlyList<string> Writes) Describe(JobRequest r)
+    internal (LocalizedText Title, string Device, IReadOnlyList<string> Reads, IReadOnlyList<string> Writes) Describe(JobRequest r)
     {
-        string What() => r.Sources.Count == 1 ? $"\"{r.Sources[0].Name}\"" : $"{r.Sources.Count:N0} items";
-        string Dest() => r.Destination is null ? string.Empty : _providers.TryGet(r.Destination.Scheme, out var p) && p is not null ? p.GetDisplayPath(r.Destination) : r.Destination.Path;
+        // A title names the one item, or says how many there are.
+        string? only = r.Sources.Count == 1 ? r.Sources[0].Name : null;
+        int count = r.Sources.Count;
+        PathValue Dest() => r.Destination is null ? PathValue.Shown(string.Empty) : _providers.Shown(r.Destination);
         var reads = new List<string>();
         var writes = new List<string>();
         bool large = r.Sources.Count > ExactScopeLimit;
@@ -728,30 +875,25 @@ public sealed partial class JobManager
         void AddDestinationScopes()
         {
             if (large) writes.Add(r.Destination is { IsFileSystem: true } dest ? dest.Path : GlobalScope);
-            else writes.AddRange(r.Sources.Select(s => D(r.Sources.Count == 1 && r.NewName is not null ? r.NewName : s.Name)));
+            else writes.AddRange(r.Sources.Select(s => D(r.TransferTargetName(s))));
         }
         string D(string name) => r.Destination is { IsFileSystem: true } d ? Path.Join(d.Path, name) : (r.Destination?.ToString() ?? "") + "/" + name;
-        string title;
+        LocalizedText title;
         switch (r.Kind)
         {
             case JobKind.StorageTransform:
-                var storage = r.StorageTransform ?? throw new ArgumentException("A storage approval is required.", nameof(r));
-                string storageAction = storage.Action switch
-                {
-                    StorageAction.Compress => "Compress",
-                    StorageAction.RemoveCompression => "Remove compression from",
-                    StorageAction.EncryptEfs => "Encrypt with EFS",
-                    StorageAction.DecryptEfs => "Decrypt EFS from",
-                    _ => throw new ArgumentOutOfRangeException(nameof(r), "Choose a storage action."),
-                };
-                title = $"{storageAction} {What()} · " +
-                    (storage.Scope == StorageScope.SelectedItems ? "selected items only" : "selected folders and existing contents");
+                var storage = r.StorageTransform ?? throw Fault.Attach(new ArgumentException(JobsMsg.StorageApprovalRequired, nameof(r)), JobsMsg.StorageApprovalRequiredText);
+                if (!Enum.IsDefined(storage.Action))
+                    throw Fault.Attach(new ArgumentOutOfRangeException(nameof(r), JobsMsg.ChooseStorageAction), JobsMsg.ChooseStorageActionText);
+                title = Fmt.Parts(
+                    only is null ? JobTitlesMsg.TransformStorageOfItemsText(storage.Action, count) : JobTitlesMsg.TransformStorageOfItemText(storage.Action, only),
+                    JobTitlesMsg.StorageScopeNameText(storage.Scope));
                 writes.Add(GlobalScope);
                 break;
             case JobKind.Undo:
             {
-                var inverse = r.UndoPlan ?? throw new ArgumentException("An approved inverse plan is required.", nameof(r));
-                title = "Undo: " + inverse.OriginalTitle;
+                var inverse = r.UndoPlan ?? throw Fault.Attach(new ArgumentException(JobsMsg.ApprovedInversePlanRequired, nameof(r)), JobsMsg.ApprovedInversePlanRequiredText);
+                title = JobTitlesMsg.UndoOperationText(inverse.OriginalTitle);
                 if (inverse.Steps.Count > ExactScopeLimit) { reads.Add(GlobalScope); writes.Add(GlobalScope); break; }
                 foreach (var step in inverse.Steps)
                 {
@@ -763,40 +905,42 @@ public sealed partial class JobManager
                 break;
             }
             case JobKind.ReviewedAnalysisCopy:
-                title = $"Copy reviewed entries ({r.Sources.Count:N0}) to {Analysis.AnalysisNames.Display(Dest())}";
+                title = JobTitlesMsg.CopyReviewedEntriesText(count, Dest());
                 AddSourceScopes(reads);
                 AddDestinationScopes();
                 break;
             case JobKind.Permissions:
-                title = $"Review permission changes on {What()}";
+                title = only is null ? JobTitlesMsg.ReviewPermissionsOfItemsText(count) : JobTitlesMsg.ReviewPermissionsOfItemText(only);
                 AddSourceScopes(writes);
                 break;
             case JobKind.Copy:
             case JobKind.Extract:
-                title = $"{(r.Kind == JobKind.Copy ? "Copy" : "Extract")} {What()} to {Dest()}";
+                title = r.Kind == JobKind.Copy
+                    ? only is null ? JobTitlesMsg.CopyItemsText(count, Dest()) : JobTitlesMsg.CopyItemText(only, Dest())
+                    : only is null ? JobTitlesMsg.ExtractItemsText(count, Dest()) : JobTitlesMsg.ExtractItemText(only, Dest());
                 AddSourceScopes(reads);
                 AddDestinationScopes();
                 break;
             case JobKind.Move:
-                title = $"Move {What()} to {Dest()}";
+                title = only is null ? JobTitlesMsg.MoveItemsText(count, Dest()) : JobTitlesMsg.MoveItemText(only, Dest());
                 AddSourceScopes(reads);
                 AddSourceScopes(writes);
                 AddDestinationScopes();
                 break;
             case JobKind.Recycle:
-                title = $"Move {What()} to {RecycleText.Destination}";
+                title = only is null ? JobTitlesMsg.RecycleItemsText(RecycleText.Kind, count) : JobTitlesMsg.RecycleItemText(RecycleText.Kind, only);
                 AddSourceScopes(writes);
                 break;
             case JobKind.Delete:
-                title = $"Delete {What()} permanently";
+                title = only is null ? JobTitlesMsg.DeleteItemsText(count) : JobTitlesMsg.DeleteItemText(only);
                 AddSourceScopes(writes);
                 break;
             case JobKind.CreateDirectory:
-                title = $"Create folder \"{r.NewName}\"";
+                title = JobTitlesMsg.CreateFolderText(r.NewName ?? "");
                 writes.Add(D(r.NewName ?? ""));
                 break;
             case JobKind.CreateFile:
-                title = $"Create file \"{r.NewName}\"";
+                title = JobTitlesMsg.CreateFileText(r.NewName ?? "");
                 writes.Add(D(r.NewName ?? ""));
                 break;
             case JobKind.Attributes:
@@ -805,28 +949,29 @@ public sealed partial class JobManager
                 bool attributes = change is null || change.Set != 0 || change.Clear != 0 || change.ChangesPermissions;
                 bool modified = change?.ModifiedUtc is not null;
                 bool created = change?.CreatedUtc is not null;
-                string part = attributes
-                    ? modified || created ? "attributes and times" : "attributes"
-                    : modified && created ? "file times" : modified ? "modified time" : "creation time";
-                title = $"Change {part} of {What()}";
+                var kind = attributes
+                    ? modified || created ? AttributeChangeKind.AttributesAndTimes : AttributeChangeKind.Attributes
+                    : modified && created ? AttributeChangeKind.FileTimes : modified ? AttributeChangeKind.ModifiedTime : AttributeChangeKind.CreationTime;
+                title = only is null ? JobTitlesMsg.ChangeAttributesOfItemsText(kind, count) : JobTitlesMsg.ChangeAttributesOfItemText(kind, only);
                 AddSourceScopes(writes);
                 break;
             }
             case JobKind.ApplyCommand:
-                title = r.Description ?? $"Run a command for {What()}";
+                title = only is null ? JobTitlesMsg.RunCommandForItemsText(count) : JobTitlesMsg.RunCommandForItemText(only);
                 // The program may change the items and write next to them.
                 AddSourceScopes(reads);
                 writes.AddRange(r.Sources.Select(s => s.FileSystemPath is { } ap ? Path.GetDirectoryName(ap) ?? ap : GlobalScope).Distinct(PathUtil.SafetyComparer).Take(256));
                 break;
             case JobKind.VerifyChecksums:
-                title = r.Description ?? (r.Sources.Count == 1 ? $"Verify the checksums in {What()}" : $"Verify the checksums in {r.Sources.Count:N0} manifests");
+                title = only is null ? JobTitlesMsg.VerifyChecksumsInManifestsText(count) : JobTitlesMsg.VerifyChecksumsInFileText(only);
                 // The listed files lie in and below each manifest's folder.
                 reads.AddRange(r.Sources.Select(s => s.FileSystemPath is { } mp ? Path.GetDirectoryName(mp) ?? mp : GlobalScope).Distinct(PathUtil.SafetyComparer));
                 break;
             case JobKind.CreateLink:
             {
-                string kind = r.Link is { } lo ? Operations.LinkPlanner.KindName(lo.Kind) : "link";
-                title = r.Description ?? (r.Sources.Count == 1 ? $"Create a {kind} to {What()} in {Dest()}" : $"Create {kind}s to {What()} in {Dest()}");
+                title = r.Link is { } link
+                    ? only is null ? JobTitlesMsg.CreateLinksOfKindToItemsText(link.Kind, count, Dest()) : JobTitlesMsg.CreateLinkOfKindToItemText(link.Kind, only, Dest())
+                    : only is null ? JobTitlesMsg.CreateLinksToItemsText(count, Dest()) : JobTitlesMsg.CreateLinkToItemText(only, Dest());
                 AddSourceScopes(reads);
                 if (large) writes.Add(r.Destination is { IsFileSystem: true } ld ? ld.Path : GlobalScope);
                 else
@@ -836,20 +981,20 @@ public sealed partial class JobManager
                 break;
             }
             case JobKind.Rename when r.NewNames is { } newNames:
-                title = r.Description ?? $"Rename {What()}";
+                title = only is null ? JobTitlesMsg.RenameItemsText(count) : JobTitlesMsg.RenameItemText(only);
                 AddSourceScopes(writes);
                 for (int i = 0; i < Math.Min(newNames.Count, r.Sources.Count) && !large; i++)
                     if (r.Sources[i].FileSystemPath is { } bp) writes.Add(Path.Join(Path.GetDirectoryName(bp), newNames[i]));
                 break;
             case JobKind.Rename:
-                title = $"Rename \"{r.Sources[0].Name}\" to \"{r.NewName}\"";
+                title = JobTitlesMsg.RenameItemToText(r.Sources[0].Name, r.NewName ?? "");
                 writes.Add(P(r.Sources[0]));
                 if (r.Sources[0].FileSystemPath is { } rp) writes.Add(Path.Join(Path.GetDirectoryName(rp), r.NewName));
                 break;
             case JobKind.ArchiveUpdate:
             {
-                var archive = r.Archive ?? throw new ArgumentException("An archive plan is required.", nameof(r));
-                title = r.Description ?? $"Update \"{Path.GetFileName(archive.ArchivePath)}\"";
+                var archive = r.Archive ?? throw Fault.Attach(new ArgumentException(JobTitlesMsg.ArchivePlanRequired, nameof(r)), JobTitlesMsg.ArchivePlanRequiredText);
+                title = JobTitlesMsg.UpdateArchiveText(Path.GetFileName(archive.ArchivePath));
                 foreach (var source in archive.Changes.Select(c => c.SourcePath).OfType<string>())
                 { reads.Add(source); if (archive.MoveSources) writes.Add(source); }
                 // The archive is rewritten as a whole: any job reading or writing it overlaps.
@@ -857,26 +1002,27 @@ public sealed partial class JobManager
                 break;
             }
             case JobKind.ArchiveTest:
-                title = r.Description ?? $"Test {What()}";
+                title = only is null ? JobTitlesMsg.TestItemsText(count) : JobTitlesMsg.TestItemText(only);
                 AddSourceScopes(reads);
                 break;
             case JobKind.VerifyBeside:
-                title = r.Description ?? $"Verify {What()}";
+                title = only is null ? JobTitlesMsg.VerifyItemsText(count) : JobTitlesMsg.VerifyItemText(only);
                 AddSourceScopes(reads);
                 break;
             case JobKind.Elevated:
                 // Sources and destination are the original (display) locations, so overlap checks see the same
                 // paths as ordinary jobs; the plan itself carries the volume-GUID paths the broker runs.
-                title = r.Description ?? r.Elevation?.Title ?? "Run as administrator";
+                title = r.Elevation is { } planned ? planned.ShownTitle : JobTitlesMsg.RunAsAdministratorText;
                 AddSourceScopes(writes);
                 if (r.Destination is not null) AddDestinationScopes();
                 foreach (var step in r.Elevation?.Steps ?? [])
+                    // l10n: technical (a location for the overlap check)
                     if (step.Registry is { } reg) writes.Add("reg:" + reg.KeyPath + "/" + reg.Name);
                 break;
             case JobKind.Registry:
-                title = r.Description ?? "Change Registry data";
+                title = r.UndoPlan is { } undo ? JobTitlesMsg.UndoOperationText(undo.OriginalTitle) : JobTitlesMsg.ChangeRegistryDataText;
                 var registryChanges = r.RegistryChanges.Count > 0 ? r.RegistryChanges :
-                    r.Registry is { } single ? [single] : throw new ArgumentException("Registry change is required.", nameof(r));
+                    r.Registry is { } single ? [single] : throw Fault.Attach(new ArgumentException(JobTitlesMsg.RegistryChangeRequired, nameof(r)), JobTitlesMsg.RegistryChangeRequiredText);
                 foreach (var change in registryChanges)
                 {
                     writes.Add(change.Key.ToString() + "/" + change.Name);
@@ -884,7 +1030,7 @@ public sealed partial class JobManager
                 }
                 break;
             default:
-                title = r.Description ?? r.Kind.ToString();
+                title = NamesMsg.JobKindNameText(r.Kind);
                 AddSourceScopes(reads);
                 break;
         }
@@ -892,6 +1038,7 @@ public sealed partial class JobManager
             ? r.Destination
             : r.Kind == JobKind.ArchiveUpdate && r.Archive is { } plan ? Location.FileSystem(Path.GetDirectoryName(Path.GetFullPath(plan.ArchivePath)) ?? plan.ArchivePath)
             : r.Kind == JobKind.Registry ? r.Registry?.Key ?? r.RegistryChanges.FirstOrDefault()?.Key : r.Sources.FirstOrDefault()?.Parent;
+        // l10n: technical (the key of a device)
         string device = deviceLoc is not null && _providers.TryGet(deviceLoc.Scheme, out var prov) && prov is not null ? prov.GetDeviceKey(deviceLoc) : "local";
         return (r.Description ?? title, device, reads, writes);
     }

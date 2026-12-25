@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 
 namespace FileCat.Core.Tests;
 
@@ -25,7 +26,7 @@ internal class ReviewedReplacementTestFiles : PortableFileOperations
                 ? expectedModifiedUtc is null || File.GetLastWriteTimeUtc(destination) != expectedModifiedUtc.Value.ToUniversalTime()
                 : !string.Equals(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(destination))),
                     expectedSha256, StringComparison.OrdinalIgnoreCase)))
-            return new BoundReplacement(false, true, Reason: "Owned fixture target changed.");
+            return new BoundReplacement(false, true, Reason: LocalizedText.Rendered("Owned fixture target changed."));
         Move(source, destination, replaceExisting: true);
         return new BoundReplacement(true, false);
     }

@@ -1,0 +1,44 @@
+{
+  "$schema": "../../messages.schema.json",
+  "component": "FileCat.Native",
+  "area": "TerminalAdminWindows",
+  "messages": {
+    "CouldNotLimitDllLoadingTo": {
+      "text": "filecat-tui-admin: could not limit DLL loading to Windows system libraries; nothing was started.",
+      "role": "native",
+      "note": "A line in a Windows console. It begins with the name of the command, which stays as it is. DLLs are the libraries of Windows programs.",
+      "safety": true
+    },
+    "CouldNotIdentifyLauncherFolderNothing": {
+      "text": "filecat-tui-admin: could not identify the launcher folder; nothing was started.",
+      "role": "native",
+      "note": "A line in a Windows console. It begins with the name of the command, which stays as it is and is the launcher.",
+      "safety": true
+    },
+    "AdministratorInspectionNeedsProtectedPerMachine": {
+      "text": "filecat-tui-admin: administrator inspection needs the protected per-machine FileCat Terminal Setup installation; nothing was started.",
+      "role": "native",
+      "note": "A line in a Windows console. It begins with the name of the command, which stays as it is. The person needs a FileCat Terminal that the installer has put into Program Files for all users of the computer.",
+      "safety": true
+    },
+    "CouldNotUseWindowsSystemFolder": {
+      "text": "filecat-tui-admin: could not use the Windows system folder; nothing was started.",
+      "role": "native",
+      "note": "A line in a Windows console. It begins with the name of the command, which stays as it is. The system folder is C:\\Windows\\System32.",
+      "safety": true
+    },
+    "CouldNotClearNetRuntimeEnvironment": {
+      "text": "filecat-tui-admin: could not clear the .NET runtime environment; nothing was started.",
+      "role": "native",
+      "note": "A line in a Windows console. It begins with the name of the command, which stays as it is. The environment is the variables that change how .NET runs a program.",
+      "safety": true
+    },
+    "CouldNotStartPathWindowsError": {
+      "text": "filecat-tui-admin: could not start {path} (Windows error {error}).",
+      "args": { "path": "path", "error": { "type": "number", "style": "plain" } },
+      "role": "native",
+      "note": "A line in a Windows console. It begins with the name of the command, which stays as it is. {path}: the program filecat-tui.exe with its folder. {error}: the number that Windows gives the reason.",
+      "safety": true
+    }
+  }
+}

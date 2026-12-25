@@ -5,7 +5,10 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using FileCat.App.Controls;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
+using FileCat.Core.Jobs;
 using FileCat.Core.Tools;
 
 namespace FileCat.App.Views;
@@ -17,55 +20,56 @@ internal sealed class UserCommandsEditor
     private readonly List<ToolDefinition> _draft;
     private readonly Dictionary<ToolDefinition, string> _argumentText = new(ReferenceEqualityComparer.Instance);
     private readonly ListBox _list = new() { Height = 180 };
-    private readonly TextBox _name = new() { PlaceholderText = "New command" };
+    private readonly TextBox _name = new() { PlaceholderText = SettingsMsg.NewCommand };
     private readonly TextBox _program = new();
     private readonly TextBox _arguments = new();
     private readonly TextBox _directory = new();
     private readonly TextBox _hotkey = new();
-    private readonly CheckBox _shell = new() { Content = "Allow shell interpretation for this command" };
-    private readonly CheckBox _advanced = new() { Content = "Edit user commands as text" };
+    private readonly CheckBox _shell = new() { Content = SettingsMsg.AllowCommandShell };
+    private readonly CheckBox _advanced = new() { Content = SettingsMsg.EditCommandsAsText };
+    // l10n: technical (names of font families)
     private readonly TextBox _raw = new() { AcceptsReturn = true, MinHeight = 120, FontFamily = new FontFamily("Cascadia Mono,Consolas,monospace") };
     private readonly TextBlock _error = new() { Classes = { "error" }, TextWrapping = TextWrapping.Wrap, IsVisible = false };
     private readonly ToolInvocationPreview _invocation;
     private readonly StackPanel _structured = new() { Spacing = 6 };
     private readonly StackPanel _rawPanel = new() { Spacing = 6, IsVisible = false };
-    private readonly Button _duplicate = new() { Content = "Duplicate command or menu" };
-    private readonly Button _remove = new() { Content = "Remove command or menu" };
-    private readonly Button _up = new() { Content = "Move command or menu up" };
-    private readonly Button _down = new() { Content = "Move command or menu down" };
+    private readonly Button _duplicate = new() { Content = SettingsMsg.DuplicateCommand };
+    private readonly Button _remove = new() { Content = SettingsMsg.RemoveCommand };
+    private readonly Button _up = new() { Content = SettingsMsg.MoveCommandUp };
+    private readonly Button _down = new() { Content = SettingsMsg.MoveCommandDown };
     private List<Row> _rows = [];
     private bool _updating;
     /// <summary>Settings that cannot be saved (read-only): commands and menus can be looked through, not changed.</summary>
     private readonly bool _readOnly;
 
-    public UserCommandsEditor(IEnumerable<ToolDefinition> commands, string sampleFolder, bool readOnly = false)
+    public UserCommandsEditor(IEnumerable<ToolDefinition> commands, string sampleFolder, bool readOnly = false, JobManager? jobs = null)
     {
         _readOnly = readOnly;
         _draft = Clone(commands);
         RememberArguments(_draft);
-        _invocation = new ToolInvocationPreview("Command", _arguments, SnapshotInvocation, sampleFolder);
-        AutomationProperties.SetName(_list, "User command and menu list");
-        AutomationProperties.SetName(_name, "Selected command or menu name");
-        AutomationProperties.SetName(_program, "Selected command program");
-        AutomationProperties.SetName(_arguments, "Selected command arguments");
-        AutomationProperties.SetName(_directory, "Selected command working directory");
-        AutomationProperties.SetName(_hotkey, "Selected command shortcut");
-        AutomationProperties.SetName(_raw, "User commands advanced text");
+        _invocation = new ToolInvocationPreview(PreviewedTool.Command, _arguments, SnapshotInvocation, sampleFolder);
+        AutomationProperties.SetName(_list, SettingsMsg.CommandListName);
+        AutomationProperties.SetName(_name, SettingsMsg.CommandNameBox);
+        AutomationProperties.SetName(_program, SettingsMsg.CommandProgramBox);
+        AutomationProperties.SetName(_arguments, SettingsMsg.CommandArgumentsBox);
+        AutomationProperties.SetName(_directory, SettingsMsg.CommandDirectoryBox);
+        AutomationProperties.SetName(_hotkey, SettingsMsg.CommandShortcutBox);
+        AutomationProperties.SetName(_raw, SettingsMsg.CommandsTextBox);
         _raw.Text = UserCommandsText.Format(_draft);
         _list.SelectionChanged += (_, _) => { if (!_updating) ShowSelected(); };
         foreach (var field in new[] { _name, _program, _arguments, _directory, _hotkey })
             field.TextChanged += (_, _) => UpdateSelected();
         _shell.IsCheckedChanged += (_, _) => UpdateSelected();
 
-        var add = new Button { Content = "Add command" };
+        var add = new Button { Content = SettingsMsg.AddCommand };
         add.Click += (_, _) => Add(new ToolDefinition { Name = string.Empty, Arguments = ["{file}"] });
-        var addMenu = new Button { Content = "Add menu" };
+        var addMenu = new Button { Content = SettingsMsg.AddMenu };
         addMenu.Click += (_, _) => Add(new ToolDefinition { Name = string.Empty, Children = [] });
         _duplicate.Click += (_, _) =>
         {
             if (Selected is not { } row) return;
             var duplicate = Clone([row.Tool])[0];
-            duplicate.Name += " copy";
+            duplicate.Name += " " + SettingsMsg.CopyMark;
             row.Parent.Insert(row.Index + 1, duplicate);
             RememberArguments([duplicate]);
             Refresh(duplicate);
@@ -80,12 +84,12 @@ internal sealed class UserCommandsEditor
         };
         _up.Click += (_, _) => Move(-1);
         _down.Click += (_, _) => Move(1);
-        _structured.Children.Add(new TextBlock { Text = "Select a menu to add inside it. Move controls reorder siblings; a menu moves with its commands.", TextWrapping = TextWrapping.Wrap });
+        _structured.Children.Add(new TextBlock { Text = SettingsMsg.CommandOrderNote, TextWrapping = TextWrapping.Wrap });
         _structured.Children.Add(_list);
         _structured.Children.Add(DialogLayout.Actions(add, addMenu, _duplicate, _remove, _up, _down));
-        _structured.Children.Add(Field("Name", _name));
-        _structured.Children.Add(Field("Program", _program));
-        var browse = new Button { Content = "Browse for command program…" };
+        _structured.Children.Add(Field(SettingsMsg.NameField, _name));
+        _structured.Children.Add(Field(SettingsMsg.ProgramField, _program));
+        var browse = new Button { Content = SettingsMsg.BrowseForCommandProgram };
         browse.Click += async (_, _) =>
         {
             var owner = TopLevel.GetTopLevel(browse);
@@ -94,37 +98,37 @@ internal sealed class UserCommandsEditor
             {
                 var picked = await owner.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
                 {
-                    Title = "Choose command program", AllowMultiple = false,
+                    Title = SettingsMsg.ChooseCommandProgram, AllowMultiple = false,
                 });
                 if (!ReferenceEquals(TopLevel.GetTopLevel(browse), owner) || picked.Count == 0) return;
                 if (picked[0].TryGetLocalPath() is { } path && Path.IsPathFullyQualified(path)) _program.Text = path;
-                else ShowError("Choose a program on this computer.");
+                else ShowError(SettingsMsg.ChooseLocalProgramText);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
             {
-                ShowError("Could not open the program picker: " + ex.Message);
+                ShowError(SettingsMsg.ProgramPickerFailedText(ErrorText.ForPeople(ex)));
             }
         };
         _structured.Children.Add(browse);
-        _structured.Children.Add(Field("Arguments", _arguments));
+        _structured.Children.Add(Field(SettingsMsg.ArgumentsField, _arguments));
         _structured.Children.Add(_invocation.View);
-        _structured.Children.Add(Field("Working directory", _directory));
-        _structured.Children.Add(Field("Shortcut (optional)", _hotkey));
+        _structured.Children.Add(Field(SettingsMsg.DirectoryField, _directory));
+        _structured.Children.Add(Field(SettingsMsg.ShortcutField, _hotkey));
         _structured.Children.Add(_shell);
-        _structured.Children.Add(new TextBlock { Text = "Batch programs can interpret selected names as commands when shell interpretation is enabled. Prefer a normal executable.", TextWrapping = TextWrapping.Wrap, Classes = { "muted", "small" } });
-        _rawPanel.Children.Add(new TextBlock { Text = "Advanced text supports nested Group > Name entries and the lossless @tools: JSON form.", TextWrapping = TextWrapping.Wrap });
+        _structured.Children.Add(new TextBlock { Text = SettingsMsg.InterpretedNamesNote, TextWrapping = TextWrapping.Wrap, Classes = { "muted", "small" } });
+        _rawPanel.Children.Add(new TextBlock { Text = SettingsMsg.CommandsTextNote, TextWrapping = TextWrapping.Wrap });
         _rawPanel.Children.Add(new TextBlock
         {
-            Text = "One command per line: Name | program | arguments | options. Group > Name adds a command to a submenu. Quote arguments containing spaces. Options: key=HOTKEY, dir=FOLDER, shell. Tokens: {file} {files} {listfile} {dir} {target} {name} {prompt}. Programs must be executables; batch files with shell metacharacters require the shell option.",
+            Text = SettingsMsg.CommandsTextHelp,
             TextWrapping = TextWrapping.Wrap,
             Classes = { "muted", "small" },
         });
         _rawPanel.Children.Add(_raw);
-        AdvancedTextFileExchange.AddTo(_rawPanel, _raw, "command");
+        AdvancedTextFileExchange.AddTo(_rawPanel, _raw, DefinitionList.Command, jobs);
         _advanced.IsCheckedChanged += (_, _) => SwitchMode();
         View = new StackPanel { Margin = new Thickness(0, 6, 0, 10), Spacing = 6, Children =
         {
-            new TextBlock { Text = "User commands (F9)", FontWeight = FontWeight.SemiBold },
+            new TextBlock { Text = SettingsMsg.UserCommandsTitle(), FontWeight = FontWeight.SemiBold },
             _advanced, _structured, _rawPanel, _error,
         } };
         Refresh(_draft.FirstOrDefault());
@@ -132,7 +136,7 @@ internal sealed class UserCommandsEditor
 
     public Control View { get; }
 
-    public bool TryGet(out List<ToolDefinition> commands, out string? error, out TextBox field)
+    public bool TryGet(out List<ToolDefinition> commands, out LocalizedText? error, out TextBox field)
     {
         foreach (var text in new[] { _name, _program, _arguments, _directory, _hotkey, _raw })
             AutomationProperties.SetHelpText(text, null);
@@ -146,25 +150,25 @@ internal sealed class UserCommandsEditor
         foreach (var row in _rows)
         {
             var tool = row.Tool;
-            string location = $"Item {_rows.IndexOf(row) + 1} ({tool.Name})";
+            int number = _rows.IndexOf(row) + 1;
             if (string.IsNullOrWhiteSpace(tool.Name))
             {
-                error = $"{location}, name: enter a name.";
+                error = SettingsMsg.CommandNeedsNameText(number);
                 field = _name;
             }
             else if (row.Depth >= 32)
             {
-                error = $"{location}: use at most 31 submenu levels.";
+                error = SettingsMsg.CommandTooDeepText(number, tool.Name);
             }
             else if (tool.Children is not null) continue;
             else if (string.IsNullOrWhiteSpace(tool.Executable))
             {
-                error = $"{location}, program: enter a program.";
+                error = SettingsMsg.CommandNeedsProgramText(number, tool.Name);
                 field = _program;
             }
             else if (!ToolTextGrammar.TryParseArguments(_argumentText[tool], out var arguments, out var argumentError))
             {
-                error = $"{location}, arguments: {argumentError}";
+                error = SettingsMsg.CommandArgumentsWrongText(number, tool.Name, argumentError!);
                 field = _arguments;
             }
             else { tool.Arguments = arguments; continue; }
@@ -221,14 +225,22 @@ internal sealed class UserCommandsEditor
         _rows = [];
         AddRows(_draft, 0);
         _updating = true;
-        _list.ItemsSource = _rows.Select(r => new string(' ', r.Depth * 2) + (r.Tool.Children is null ? "Command: " : "Menu: ") +
-            (string.IsNullOrWhiteSpace(r.Tool.Name) ? "New " + (r.Tool.Children is null ? "command" : "menu") + " (enter a name)" : r.Tool.Name)).ToList();
+        _list.ItemsSource = _rows.Select(TextOf).ToList();
         _list.SelectedIndex = selected is null ? -1 : _rows.FindIndex(r => ReferenceEquals(r.Tool, selected));
         _updating = false;
         _invocation.Retire();
         if (show) ShowSelected();
         else RefreshButtons();
     }
+
+    /// <summary>A command or a menu in the list: under the menus that hold it, and by its name when it has one.</summary>
+    private static string TextOf(Row row) => new string(' ', row.Depth * 2) + ((row.Tool.Children is null, string.IsNullOrWhiteSpace(row.Tool.Name)) switch
+    {
+        (true, false) => SettingsMsg.CommandRow(row.Tool.Name),
+        (true, true) => SettingsMsg.NewCommandRow,
+        (false, false) => SettingsMsg.MenuRow(row.Tool.Name),
+        (false, true) => SettingsMsg.NewMenuRow,
+    });
 
     private void AddRows(List<ToolDefinition> tools, int depth)
     {
@@ -245,7 +257,7 @@ internal sealed class UserCommandsEditor
         var tool = Selected?.Tool;
         bool command = tool is { Children: null };
         _name.Text = tool?.Name ?? string.Empty;
-        _name.PlaceholderText = tool?.Children is null ? "New command" : "New menu";
+        _name.PlaceholderText = tool?.Children is null ? SettingsMsg.NewCommand : SettingsMsg.NewMenu;
         _program.Text = command ? tool!.Executable : string.Empty;
         _arguments.Text = command ? _argumentText[tool!] : string.Empty;
         _directory.Text = command ? tool!.WorkingDirectory : string.Empty;
@@ -312,18 +324,18 @@ internal sealed class UserCommandsEditor
         }
     }
 
-    private void ShowError(string message)
+    private void ShowError(LocalizedText message)
     {
         _error.Text = message;
         _error.IsVisible = true;
     }
 
-    private (ToolDefinition? Tool, string? Error) SnapshotInvocation()
+    private (ToolDefinition? Tool, LocalizedText? Error) SnapshotInvocation()
     {
-        if (Selected?.Tool is not { Children: null } selected) return (null, "Select a command first.");
-        if (string.IsNullOrWhiteSpace(selected.Executable)) return (null, "Program: enter a program.");
+        if (Selected?.Tool is not { Children: null } selected) return (null, SettingsMsg.SelectCommandFirstText);
+        if (string.IsNullOrWhiteSpace(selected.Executable)) return (null, SettingsMsg.EnterProgramText);
         if (!ToolTextGrammar.TryParseArguments(_argumentText[selected], out var arguments, out var error))
-            return (null, "Arguments: " + error);
+            return (null, Fmt.LabelValue(SettingsMsg.ArgumentsFieldText, error!));
         var tool = Clone([selected])[0];
         tool.Arguments = arguments;
         return (tool, null);
@@ -338,7 +350,7 @@ internal sealed class UserCommandsEditor
         }
     }
 
-    private static Control Field(string title, Control control) => new StackPanel
+    private static Control Field([DisplayText] string title, Control control) => new StackPanel
     {
         Spacing = 3,
         Children = { new TextBlock { Text = title, FontWeight = FontWeight.SemiBold }, control },

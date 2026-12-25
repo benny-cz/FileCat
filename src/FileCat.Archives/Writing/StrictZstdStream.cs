@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
 using SharpCompress.Common;
 using SharpCompress.Compressors.ZStandard;
 using SharpCompress.Compressors.ZStandard.Unsafe;
@@ -24,11 +25,11 @@ internal sealed class ZstdFrameHeader
         {
             Span<byte> prefix = stackalloc byte[5]; source.ReadExactly(prefix);
             uint magic = BinaryPrimitives.ReadUInt32LittleEndian(prefix);
-            if (magic is >= 0x184D2A50 and <= 0x184D2A5F) throw Unsupported("Skippable Zstandard frames are not writable.");
+            if (magic is >= 0x184D2A50 and <= 0x184D2A5F) throw Unsupported(WritingMsg.SkippableZstandardFramesNotWritableText);
             if (magic != 0xFD2FB528) throw Invalid();
             byte flags = prefix[4];
             if ((flags & 8) != 0) throw Invalid();
-            if ((flags & 0x13) != 0) throw Unsupported("Zstandard dictionary fields or unknown header extensions are not writable.");
+            if ((flags & 0x13) != 0) throw Unsupported(WritingMsg.ZstandardDictionaryFieldsUnknownHeaderExtensionsText);
             bool single = (flags & 0x20) != 0; int sizeFlag = flags >> 6;
             int contentBytes = sizeFlag == 0 ? single ? 1 : 0 : 1 << sizeFlag;
             byte[] bytes = new byte[5 + (single ? 0 : 1) + contentBytes]; prefix.CopyTo(bytes);
@@ -49,10 +50,10 @@ internal sealed class ZstdFrameHeader
         catch (EndOfStreamException ex) { throw Invalid(ex); }
     }
     internal static ArchiveWriteException Invalid(Exception? cause = null) => cause is null
-        ? new(ArchiveWriteReason.InvalidArchive, "The Zstandard frame is incomplete, damaged, or has trailing data.")
-        : new(ArchiveWriteReason.InvalidArchive, "The Zstandard frame is incomplete, damaged, or has trailing data.", cause);
-    internal static ArchiveWriteException Limit() => new(ArchiveWriteReason.BudgetExceeded, "The Zstandard window, size or expansion exceeds the archive writing limit.");
-    private static ArchiveWriteException Unsupported(string message) => new(ArchiveWriteReason.UnsupportedFeature, message);
+        ? new ArchiveWriteException(ArchiveWriteReason.InvalidArchive, WritingMsg.ZstandardFrameIncompleteDamagedHasTrailingText)
+        : new ArchiveWriteException(ArchiveWriteReason.InvalidArchive, WritingMsg.ZstandardFrameIncompleteDamagedHasTrailingText, cause);
+    internal static ArchiveWriteException Limit() => new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, WritingMsg.ZstandardWindowSizeExpansionExceedsArchiveText);
+    private static ArchiveWriteException Unsupported(LocalizedText message) => new(ArchiveWriteReason.UnsupportedFeature, message);
 }
 
 /// <summary>Exactly one complete standard frame. The framing guard runs before bytes reach unsafe codec paths.</summary>
@@ -212,7 +213,7 @@ internal sealed class StrictZstdWriteStream : Stream
     internal int EffectiveCompressionLevel { get; }
     internal StrictZstdWriteStream(Stream stage, int level, CancellationToken ct)
     {
-        ct.ThrowIfCancellationRequested(); if (!stage.CanWrite) throw new ArgumentException("A writable owned stage is required.");
+        ct.ThrowIfCancellationRequested(); if (!stage.CanWrite) throw Fault.New<ArgumentException>(WritingMsg.WritableOwnedStageRequiredText);
         this.stage = stage; this.ct = ct;
         EffectiveCompressionLevel = level switch { 0 or 2 => 3, 1 => 1, 3 => 9, _ => throw new ArgumentOutOfRangeException(nameof(level)) };
         var compressor = new Compressor(EffectiveCompressionLevel);
@@ -226,7 +227,7 @@ internal sealed class StrictZstdWriteStream : Stream
             if (compressor.GetParameter(ZSTD_cParameter.ZSTD_c_compressionLevel) != EffectiveCompressionLevel ||
                 compressor.GetParameter(ZSTD_cParameter.ZSTD_c_windowLog) != 23 || compressor.GetParameter(ZSTD_cParameter.ZSTD_c_checksumFlag) != 1 ||
                 compressor.GetParameter(ZSTD_cParameter.ZSTD_c_contentSizeFlag) != 0 || compressor.GetParameter(ZSTD_cParameter.ZSTD_c_nbWorkers) != 0 ||
-                compressor.GetParameter(ZSTD_cParameter.ZSTD_c_enableLongDistanceMatching) != 0) throw new IOException("The required Zstandard encoder options were not established.");
+                compressor.GetParameter(ZSTD_cParameter.ZSTD_c_enableLongDistanceMatching) != 0) throw Fault.New<IOException>(WritingMsg.RequiredZstandardEncoderOptionsNotEstablishedText);
             encoder = new(new OutputGate(this), compressor, ArchiveIoAuthority.MaximumReadBytes, preserveCompressor: false, leaveOpen: true);
         }
         catch { compressor.Dispose(); throw; }
@@ -239,7 +240,7 @@ internal sealed class StrictZstdWriteStream : Stream
         catch { failed = true; throw; }
     }
     internal void Abort() => failed = true;
-    private void Live() { ObjectDisposedException.ThrowIf(disposed, this); ct.ThrowIfCancellationRequested(); if (failed) throw new IOException("The Zstandard encoder was stopped after a refusal."); }
+    private void Live() { ObjectDisposedException.ThrowIf(disposed, this); ct.ThrowIfCancellationRequested(); if (failed) throw Fault.New<IOException>(WritingMsg.ZstandardEncoderStoppedAfterRefusalText); }
     protected override void Dispose(bool disposing)
     {
         if (disposing && !disposed)

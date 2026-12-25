@@ -1,6 +1,8 @@
 using System.Buffers.Binary;
 using System.Collections.Immutable;
 using System.Globalization;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -16,7 +18,7 @@ internal sealed partial class AnalysisIndexedComparison
         {
             using var admission = AnalysisExplorerAdmission.Acquire();
             if (Interlocked.CompareExchange(ref s_chart, 1, 0) != 0)
-                throw new InvalidOperationException("The indexed comparison chart place is in use. Close the other chart first.");
+                throw Fault.New<InvalidOperationException>(AnalysisMsg.IndexedComparisonChartPlaceUseCloseText);
             admitted = true;
             await reader.UseAsync(async source =>
             {
@@ -98,7 +100,7 @@ internal sealed partial class AnalysisIndexedComparison
                 {
                     for (int depth = 0; AnalysisTree.Other(parent, out int more, out string ancestor); depth++)
                     {
-                        if (depth >= AnalysisLimits.Depth) throw new InvalidDataException("Display aggregation nesting limit.");
+                        if (depth >= AnalysisLimits.Depth) throw Fault.New<InvalidDataException>(AnalysisMsg.DisplayAggregationNestingLimitText);
                         skip = checked(skip + more); parent = ancestor;
                     }
                     await using var subset = await _hierarchy.CreateSubsetAsync(PathId(parent), skip, cancellation).ConfigureAwait(false);
@@ -107,7 +109,7 @@ internal sealed partial class AnalysisIndexedComparison
                 else
                 {
                     ulong folder = PathId(scope);
-                    if (folder == 0 && !CombinedAreaAvailable) throw new InvalidOperationException("These locations report different allocation components. Choose one recorded location to explore On disk.");
+                    if (folder == 0 && !CombinedAreaAvailable) throw Fault.New<InvalidOperationException>(AnalysisMsg.ChooseOneRecordedLocationForOnDiskText);
                     geometry = await AnalysisIndexedChart.BuildAsync(_hierarchy, folder, cancellation).ConfigureAwait(false);
                 }
                 var items = geometry.Items.ToBuilder(); var keys = items.Keys.ToArray(); int next = 0;
@@ -283,7 +285,7 @@ internal sealed partial class AnalysisIndexedComparison
     }
     private static byte[] ChartKey(byte kind, ulong path) { byte[] key = new byte[9]; key[0] = kind; BinaryPrimitives.WriteUInt64BigEndian(key.AsSpan(1), path); return key; }
     private static ulong PathId(string key) => key == AnalysisTree.RootKey ? 0 : key.StartsWith("n:", StringComparison.Ordinal) &&
-        ulong.TryParse(key.AsSpan(2), NumberStyles.None, CultureInfo.InvariantCulture, out ulong id) && id != 0 ? id : throw new ArgumentException("Choose a recorded folder chart scope.", nameof(key));
+        ulong.TryParse(key.AsSpan(2), NumberStyles.None, CultureInfo.InvariantCulture, out ulong id) && id != 0 ? id : throw Fault.Attach(new ArgumentException(AnalysisMsg.ChooseRecordedFolderChartScope, nameof(key)), AnalysisMsg.ChooseRecordedFolderChartScopeText);
 }
 
 internal sealed class AnalysisIndexedComparisonChartProjection(AnalysisIndexedChart geometry, object ownerIdentity, AnalysisComparisonChartContext context) : IAnalysisComparisonChartData

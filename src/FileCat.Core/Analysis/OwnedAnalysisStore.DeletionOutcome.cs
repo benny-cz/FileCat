@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Analysis;
 
 public sealed partial class OwnedAnalysisStore
@@ -13,14 +16,14 @@ public sealed partial class OwnedAnalysisStore
         if (_owned.CloseFailure is { } close)
         {
             var known = result ?? (failure as OwnedAnalysisDeletionException)?.Outcome ??
-                new(OwnedAnalysisDeletionState.Uncertain, id, name, false, null, "No completed removal is claimed.");
-            string fact = known.PayloadAbsentConfirmed ? "The reviewed private payload was removed. "
-                : known.State == OwnedAnalysisDeletionState.Restored ? "The private catalog entry was restored and its saved bytes were kept. "
-                : "No completed payload removal is claimed. ";
+                new(OwnedAnalysisDeletionState.Uncertain, id, name, false, null, Analysis2Msg.NoCompletedRemovalClaimedText);
+            LocalizedText fact = known.PayloadAbsentConfirmed ? Analysis2Msg.ReviewedPrivatePayloadRemovedText
+                : known.State == OwnedAnalysisDeletionState.Restored ? Analysis2Msg.CatalogEntryRestoredText
+                : Analysis2Msg.NoCompletedPayloadRemovalClaimedText;
             throw new OwnedAnalysisDeletionException(known with
             {
                 State = OwnedAnalysisDeletionState.Uncertain,
-                Detail = fact + "Private store cleanup could not be confirmed. Keep remaining files and inspect the current store before retrying."
+                Detail = Fmt.Sentences(fact, Analysis2Msg.StoreCleanupUnconfirmedText)
             }, failure is null ? close : new AggregateException(failure, close));
         }
         if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();

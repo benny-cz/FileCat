@@ -3,6 +3,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using Location = FileCat.Core.Resources.Location;
 
@@ -35,7 +36,7 @@ public sealed class SyncGroupUiTests
                 new JobRequest { Kind = JobKind.Copy, Sources = [ItemRef.ForFileSystemPath(src, EntryKind.File)],
                     Destination = Location.FileSystem(target), Mode = QueueMode.Queue },
                 new JobRequest { Kind = JobKind.Delete, Sources = [ItemRef.ForFileSystemPath(extra, EntryKind.File)], Mode = QueueMode.Queue },
-            ], source, target, "copy 1, remove 1");
+            ], source, target, LocalizedText.Foreign("copy 1, remove 1"));
             var unrelated = services.Jobs.Submit(new JobRequest { Kind = JobKind.Copy,
                 Sources = [ItemRef.ForFileSystemPath(src, EntryKind.File)], Destination = Location.FileSystem(other) });
             await Until(() => vm.Operations.SyncGroups.Count == 1 && vm.Operations.Jobs.Count == 3);
@@ -74,7 +75,7 @@ public sealed class SyncGroupUiTests
                     Destination = Location.FileSystem(target), Mode = QueueMode.Queue },
                 new JobRequest { Kind = JobKind.Delete,
                     Sources = [ItemRef.ForFileSystemPath(extra, EntryKind.File)], Mode = QueueMode.Queue },
-            ], source, target, "copy 1, remove 1");
+            ], source, target, LocalizedText.Foreign("copy 1, remove 1"));
             await Until(() => group.PendingRemovalReview && vm.Operations.SyncGroups.Count == 1);
             window.UpdateLayout();
             Assert.True(File.Exists(extra));

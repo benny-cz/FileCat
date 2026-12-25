@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -29,7 +31,7 @@ public sealed class AnalysisDatasetGroupExplorer : IAsyncDisposable
     private static string? Normalize(string? key) => key == AnalysisTree.RootKey ? null : key;
     private AnalysisDatasetGrouping.Subset SubsetFor(string? key, bool allowDefault = false)
     {
-        if (_subset is null || Normalize(key) != _subset.ParentKey && !(allowDefault && Normalize(key) is null)) throw new InvalidOperationException("This request belongs to another captured grouping scope.");
+        if (_subset is null || Normalize(key) != _subset.ParentKey && !(allowDefault && Normalize(key) is null)) throw Fault.New<InvalidOperationException>(AnalysisMsg.ThisRequestBelongsToAnotherCapturedGroupingText);
         return _subset;
     }
     public static async Task<AnalysisDatasetGroupExplorer> CreateAsync(AnalysisDatasetLease source, AnalysisMetric metric, AnalysisGroupingDimension dimension,
@@ -52,7 +54,7 @@ public sealed class AnalysisDatasetGroupExplorer : IAsyncDisposable
         key = Normalize(key);
         return _subset is null ? _groups!.ReadGeometryAsync(key, offset, maximum, cancellation) : key is null || key == _subset.ParentKey
             ? _subset.ReadGeometryAsync(offset, maximum, cancellation) : _subset.ParentKey is null && key is not null
-                ? _subset.ReadChildGeometryAsync(key, offset, maximum, cancellation) : throw new InvalidOperationException("This chart belongs to another captured grouping scope.");
+                ? _subset.ReadChildGeometryAsync(key, offset, maximum, cancellation) : throw Fault.New<InvalidOperationException>(AnalysisMsg.ThisChartBelongsToAnotherCapturedText);
     }
     public Task<AnalysisDatasetPage<AnalysisObjectCharge>> ReadChargesAsync(string key, ulong? ownerPath = null, ulong offset = 0, int maximum = 128, CancellationToken cancellation = default) =>
         _subset is not null ? _subset.ReadChargesAsync(key, ownerPath, offset, maximum, cancellation) : _groups!.ReadChargesAsync(key, ownerPath, offset, maximum, cancellation);
@@ -73,7 +75,7 @@ public sealed class AnalysisDatasetGroupExplorer : IAsyncDisposable
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this); cancellation.ThrowIfCancellationRequested();
-            if (_active >= AnalysisLimits.IoRequests) throw new InvalidOperationException("Eight grouping scope requests are still completing. Wait before opening another scope.");
+            if (_active >= AnalysisLimits.IoRequests) throw Fault.New<InvalidOperationException>(AnalysisMsg.EightGroupingScopeRequestsStillCompletingText);
             linked = CancellationTokenSource.CreateLinkedTokenSource(cancellation, _lifetime.Token); _active++;
         }
         return CreateActualAsync();

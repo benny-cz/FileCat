@@ -24,9 +24,15 @@
     reviewed snapshot is updated only after all five official packages, signatures and exact notice bytes agree.
   -->
   <PropertyGroup>
-    <FileCatServicedRuntimeVersion>10.0.14</FileCatServicedRuntimeVersion>
+    <FileCatServicedRuntimeVersion>10.0.16</FileCatServicedRuntimeVersion>
   </PropertyGroup>
-  <Target Name="FileCatUseServicedRuntimePacks" BeforeTargets="ProcessFrameworkReferences">
+  <PropertyGroup Condition="'$(FileCatFrameworkDependentRelease)' == 'true' and '$(SelfContained)' == 'false' and
+                            ('$(MSBuildProjectName)' == 'FileCat.App' or '$(MSBuildProjectName)' == 'FileCat.ShellHost')">
+    <RuntimeFrameworkVersion>$(FileCatServicedRuntimeVersion)</RuntimeFrameworkVersion>
+  </PropertyGroup>
+  <!-- Not for the localization tool: it runs on the build machine and is never published. -->
+  <Target Name="FileCatUseServicedRuntimePacks" BeforeTargets="ProcessFrameworkReferences"
+          Condition="'$(MSBuildProjectName)' != 'FileCat.Localization.Tool'">
     <ItemGroup>
       <KnownFrameworkReference Condition="'%(Identity)' == 'Microsoft.NETCore.App' and '%(TargetFramework)' == 'net10.0'">
         <LatestRuntimeFrameworkVersion>$(FileCatServicedRuntimeVersion)</LatestRuntimeFrameworkVersion>
@@ -45,4 +51,6 @@
     <Error Condition="!Exists('$(MSBuildProjectDirectory)/packages.lock.json')"
            Text="FileCat dependency lock is missing. Regeneration requires explicit FileCatUpdateDependencyLocks=true and review of the resulting lock changes." />
   </Target>
+
+  <Import Project="$(MSBuildThisFileDirectory)eng/localization/FileCat.Localization.targets" />
 </Project>

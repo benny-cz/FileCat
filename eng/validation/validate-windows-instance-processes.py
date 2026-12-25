@@ -10,8 +10,13 @@ import subprocess
 import time
 import uuid
 
+# A process start includes the runtime loading the build's assemblies. Where an antivirus scans newly written files
+# (Defender's real-time protection, which GitHub's hosted Windows images turn off), the first start from fresh build
+# output took 17-26 s on the GitLab Windows runner VM and later starts about 2.4 s; 5 s failed the first case there.
+START_SECONDS = 60
 
-def wait_file(path, process, timeout=5):
+
+def wait_file(path, process, timeout=START_SECONDS):
     until = time.monotonic() + timeout
     while time.monotonic() < until:
         if path.exists():
@@ -70,7 +75,7 @@ def main():
                 result[f'owner_{index}_local_directory'] = ready['LocalDirectory']
             if label == 'usual-profile-case-alias':
                 probe = subprocess.run(commands[0] + ['probe', str(servers[0][1]), '--profile', profile.upper()],
-                                       capture_output=True, timeout=5)
+                                       capture_output=True, timeout=START_SECONDS)
                 (root / 'probe.log').write_bytes(probe.stdout + probe.stderr)
                 result['case_alias_probe'] = probe.returncode == 0 and json.loads(probe.stdout)['running']
             for index in range(2 if distinct else 1):
@@ -79,7 +84,7 @@ def main():
                     forward_options = ['--profile', profile.upper()] + (['--data', str(root / 'state')] if with_data else [])
                 path = str(root / f'žluťoučký & 100% {index}')
                 run = subprocess.run(command + ['forward', str(control)] + forward_options + [path],
-                                     capture_output=True, timeout=5)
+                                     capture_output=True, timeout=START_SECONDS)
                 (root / f'forward-{index}.log').write_bytes(run.stdout + run.stderr)
                 result[f'forwarder_{index}_exit'] = run.returncode
                 if run.returncode or wait_file(control / 'received.json', server) != [path]:

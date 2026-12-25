@@ -64,9 +64,10 @@ public sealed class WorkspaceTransferColumnsTests
             var (applied, withheld) = admin.ApplyTransferredColumns(copied.ColumnProfiles);
             Assert.True(applied);
             // Content-reading columns from every copied profile, the built-in media profile's Origin and Dimensions included.
-            Assert.Contains("Dimensions", withheld);
-            Assert.Contains("Version", withheld);
-            Assert.DoesNotContain(withheld, title => title is "Allocated" or "Hard links" or "Reparse type" or "Owner" or "Extra data");
+            string[] titles = [.. withheld.Select(title => title.ToString())];
+            Assert.Contains("Dimensions", titles);
+            Assert.Contains("Version", titles);
+            Assert.DoesNotContain(titles, title => title is "Allocated" or "Hard links" or "Reparse type" or "Owner" or "Extra data");
             Assert.Equal(0, saves);
             Assert.Equal(user.Columns.Profiles.Select(p => p.Name), admin.Columns.Profiles.Select(p => p.Name));
             var shownPictures = admin.Columns.Profiles.Single(p => p.Name == "Pictures").Columns;

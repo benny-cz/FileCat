@@ -1,0 +1,22 @@
+{
+  "schema": "filecat-cab-w3-selection/1",
+  "rid": "osx-arm64",
+  "testedCommit": "7eb5f9ef3c92f2993cd0b2973256a48554515cea",
+  "testedTree": "496e908c9a2ec51b1124cfc42335bb0ab025713d",
+  "baseSourcePacketSha256": "e2690fa381c224830a434da3b9e87949a429ceaa593cab6c070e52d906e81009",
+  "sourceOverlayReceipt": "WP-E2-source-overlay-osx-arm64-621.json",
+  "testOverlayPath": "tests/FileCat.Core.Tests/ArchiveWitnessWireTests.cs",
+  "testOverlaySha256": "4062f61a3b3616ec39e43ad106bb38276e3208dc7bea8fced65acd4e3e798b16",
+  "dotnetSdk": "10.0.101",
+  "project": "FileCat.Core.Tests",
+  "selection": "StrictCabCatalogTests | CabRefusalWordingTests | ArchiveWitnessWireTests",
+  "total": 42,
+  "passed": 42,
+  "skipped": 0,
+  "failed": 0,
+  "testAssemblySha256": "107c51efc38be8a33ab82795b8b494e73ec378cd2e5286b25784965e9baecba5",
+  "trxSha256": "dc743cf1884de1126bb1981ae9ad4cc5d16e3ad14bef20868dfcb04af26f45e5",
+  "logSha256": "8f622db362e3c3076258fd0b31d6d9d61e3085ac4d881823a15dc8e42de558ae",
+  "retainedTrx": "{repo}/.tmp/cab-w3-7eb-mac-results/w3-selection-macos.trx",
+  "retainedLog": "{repo}/.tmp/cab-w3-7eb-mac-results/w3-selection-macos.log"
+}

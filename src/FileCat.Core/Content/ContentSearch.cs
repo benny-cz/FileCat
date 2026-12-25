@@ -1,4 +1,6 @@
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Content;
 
@@ -231,9 +233,9 @@ public static class ContentSearch
     private static void RequireCompleteRead(PagedReader reader, int read, int requested)
     {
         if (read != requested)
-            throw new EndOfStreamException(reader.ReadError is { } error
-                ? "Search did not finish because some content could not be read: " + error
-                : "Search did not finish because the content ended before its reported length.");
+            throw Fault.New<EndOfStreamException>(reader.ReadError is { } error
+                ? ContentMsg.SearchDidNotFinishBecauseSomeText(error)
+                : ContentMsg.SearchDidNotFinishBecauseContentText);
     }
 
     private static long Align(long v, int unit) => unit <= 1 ? v : v - v % unit;

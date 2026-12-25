@@ -1,9 +1,17 @@
 using System.Collections.Immutable;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Jobs;
 
 public enum StorageCompleteness { Complete, Incomplete, UnknownRemainder }
+
+public static class StorageCompletenessText
+{
+    public static LocalizedText DisplayName(this StorageCompleteness completeness) => NamesMsg.StorageCompletenessNameText(completeness);
+}
+
 public sealed record StorageOutcomeCounts(long Changed = 0, long AlreadySatisfied = 0, long Skipped = 0,
     long Failed = 0, long Uncertain = 0, long NotProcessed = 0)
 {
@@ -20,6 +28,10 @@ public sealed record StorageOutcomeCounts(long Changed = 0, long AlreadySatisfie
         StorageEffect.NotProcessed => this with { NotProcessed = checked(NotProcessed + 1) },
         _ => throw new ArgumentOutOfRangeException(nameof(effect)),
     };
+
+    /// <summary>"3 changed, 1 already satisfied, 0 skipped, 0 failed, 0 uncertain, 0 not processed".</summary>
+    public LocalizedText Describe() => Fmt.List([JobsMsg.ItemsChangedText(Changed), JobsMsg.ItemsAlreadySatisfiedText(AlreadySatisfied), JobsMsg.ItemsSkippedText(Skipped),
+        JobsMsg.ItemsFailedText(Failed), JobsMsg.ItemsUncertainText(Uncertain), JobsMsg.ItemsNotProcessedText(NotProcessed)], ListKind.Plain);
 }
 
 public sealed record StorageReasonCount(StorageProblem Problem, long Count);

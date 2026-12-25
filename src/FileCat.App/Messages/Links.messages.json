@@ -1,0 +1,174 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Links",
+  "messages": {
+    "AtMost": {
+      "text": { "one": "Create at most {limit} link at a time.", "other": "Create at most {limit} links at a time." },
+      "args": { "limit": "count" },
+      "plural": "limit",
+      "role": "notification"
+    },
+    "OnlyToDisk": {
+      "text": "Links point only to files and folders on disk.",
+      "role": "notification"
+    },
+    "CannotPrepare": {
+      "text": "Cannot prepare links: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences."
+    },
+    "CannotReview": {
+      "text": "Could not review symbolic links",
+      "role": "title",
+      "note": "Title of the message that says why links that were chosen in another FileCat window are not shown here."
+    },
+    "LinkSuffix": {
+      "text": "- link",
+      "role": "proposedName",
+      "note": "Stands after the name of an item in the name that FileCat proposes for a link to it, such as “report - link.txt”, where that folder has an item of the same name."
+    },
+    "LinkPath": {
+      "text": "Link path",
+      "role": "accessibleName",
+      "note": "The field for the folder and the name of the new link."
+    },
+    "Symbolic": {
+      "text": "Symbolic link",
+      "role": "choice",
+      "note": "A kind of link that the person can choose: a small file that names the path of its target."
+    },
+    "Junction": {
+      "text": "Junction (folders on local drives)",
+      "role": "choice",
+      "note": "A kind of link that the person can choose: Windows only, for folders."
+    },
+    "Hard": {
+      "text": "Hard link (files on the same drive)",
+      "role": "choice",
+      "note": "A kind of link that the person can choose: a second name of the same file."
+    },
+    "Relative": {
+      "text": "Store the target relative to the link's folder",
+      "role": "choice",
+      "note": "A check box: a symbolic link then says where its target lies as seen from the link, such as ..\\\\data\\\\a.txt."
+    },
+    "NeedsDeveloperMode": {
+      "text": "Creating symbolic links requires Developer Mode or administrator rights. A junction works for folders on local drives, and a hard link for files on the same drive.",
+      "role": "error",
+      "note": "“Developer Mode” is a setting of Windows.",
+      "safety": true
+    },
+    "LinksToCreate": {
+      "text": "Links to create",
+      "role": "accessibleName",
+      "note": "The list of the links as they will be created."
+    },
+    "Checking": {
+      "text": "Checking…",
+      "role": "status",
+      "note": "Shown below the list of the new links while FileCat looks whether they can be created.",
+      "deferred": true
+    },
+    "AsAdministrator": {
+      "text": "Review as administrator…",
+      "role": "button",
+      "note": "Button of the window that creates links: a second FileCat window that runs as administrator opens and shows the same links.",
+      "safety": true
+    },
+    "AsAdministratorHelp": {
+      "text": "Windows asks for approval. The selected links reopen for review in a separate FileCat window with administrator rights.",
+      "role": "accessibleHelp",
+      "safety": true
+    },
+    "FolderMissing": {
+      "text": "The folder “{folder}” does not exist.",
+      "args": { "folder": "path" },
+      "role": "error"
+    },
+    "LinkProblem": {
+      "text": "⚠ {name}: {detail}",
+      "args": { "name": { "type": "name", "max": 400 }, "detail": "msg" },
+      "role": "label",
+      "note": "A row of the list of new links: the link that cannot be created, and why. {detail}: a sentence.",
+      "deferred": true
+    },
+    "Problems": {
+      "text": {
+        "one": "{count} link has a problem; nothing is created until every link can be.",
+        "other": "{count} links have problems; nothing is created until every link can be."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status"
+    },
+    "WillBeCreated": {
+      "text": {
+        "symbolic": { "one": "{count} symbolic link will be created.", "other": "{count} symbolic links will be created." },
+        "junction": { "one": "{count} junction will be created.", "other": "{count} junctions will be created." },
+        "hard": { "one": "{count} hard link will be created.", "other": "{count} hard links will be created." }
+      },
+      "args": { "count": "count", "kind": { "type": "enum", "of": "FileCat.Core.FileSystem.LinkKind", "members": ["symbolic", "junction", "hard"] } },
+      "plural": "count",
+      "select": "kind",
+      "role": "status",
+      "note": "Below the list of the new links. Junction: a kind of link to a folder that Windows has."
+    },
+    "CannotReopen": {
+      "text": "Could not reopen symbolic-link draft",
+      "role": "title",
+      "note": "Title of the message that says why the links could not be taken over into the FileCat window that runs as administrator."
+    },
+    "OnePath": {
+      "text": "Link (folder and name):",
+      "role": "label",
+      "note": "Above the field for the place of one new link."
+    },
+    "ManyPath": {
+      "text": "Create the links in:",
+      "role": "label",
+      "note": "Above the field for the folder of several new links."
+    },
+    "TitleOne": {
+      "text": "Create link to “{name}”",
+      "args": { "name": "name" },
+      "role": "title",
+      "note": "Title of the window in which the person chooses what kind of link to an item is created and where."
+    },
+    "TitleMany": {
+      "text": { "one": "Create links to {count} item", "other": "Create links to {count} items" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "title"
+    },
+    "TitleOneAsAdministrator": {
+      "text": "Create link to “{name}” as administrator",
+      "args": { "name": "name" },
+      "role": "title",
+      "safety": true
+    },
+    "TitleManyAsAdministrator": {
+      "text": { "one": "Create links to {count} item as administrator", "other": "Create links to {count} items as administrator" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "title",
+      "safety": true
+    },
+    "EnterPath": {
+      "text": "Enter where to create the link.",
+      "role": "error",
+      "deferred": true
+    },
+    "OnlyInFolders": {
+      "text": "Links are created only in folders on disk.",
+      "role": "error",
+      "deferred": true
+    },
+    "EnterFolderAndName": {
+      "text": "Enter a folder and link name.",
+      "role": "error",
+      "deferred": true
+    }
+  }
+}

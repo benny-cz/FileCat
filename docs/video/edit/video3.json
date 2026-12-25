@@ -1,0 +1,15 @@
+{
+  "id": "video3",
+  "title": "filecat-tui on macOS",
+  "shots": [
+    {"source": "captures/video3-macos-tui-raw.mov", "in": 3, "out": 15, "caption": "Start filecat-tui with two panels and the terminal's ANSI palette."},
+    {"source": "captures/video3-macos-tui-raw.mov", "in": 15, "out": 27, "caption": "Classic theme. Open Reference in a second tab, switch tabs, and mark a file."},
+    {"source": "captures/video3-macos-tui-raw.mov", "in": 27, "out": 40, "caption": "Classic Dark theme. Find and mark report.csv as a second item."},
+    {"source": "captures/video3-macos-tui-raw.mov", "in": 40, "out": 49, "caption": "High Contrast theme. View brief.md as text and hex, then return to the panels."},
+    {"source": "captures/video3-macos-tui-raw.mov", "in": 49, "out": 64, "caption": "Cyberpunk theme. Review the marked copy into Backup and start the operation."},
+    {"source": "captures/video3-macos-tui-raw.mov", "in": 64, "out": 76, "caption": "Psychedelic theme. Inspect the completed operation and its item results."},
+    {"source": "captures/video3-macos-tui-raw.mov", "in": 76, "out": 104, "caption": "Steampunk theme. Create Sorted, move report.csv into it, and rename a note."},
+    {"source": "captures/video3-macos-tui-raw.mov", "in": 104, "out": 116, "caption": "DOS Commander theme. Enter a ZIP archive and view its README inside the panel."},
+    {"source": "captures/video3-macos-tui-raw.mov", "in": 116, "out": 139, "caption": "Terminal theme. Trash and undo a temporary file, then open a shell in the current folder."}
+  ]
+}

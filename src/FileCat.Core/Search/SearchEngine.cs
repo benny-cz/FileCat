@@ -3,6 +3,9 @@ using System.Text;
 using System.Text.RegularExpressions;
 using FileCat.Core.Content;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 using FileCat.Core.Selection;
 using FileCat.Core.Threading;
@@ -61,6 +64,9 @@ public sealed class SearchQuery
     /// </summary>
     public IArchiveMembers? Archives { get; init; }
 
+    /// <summary>Search from this already opened archive folder instead of walking filesystem roots.</summary>
+    public Location? ArchiveRoot { get; init; }
+
     /// <summary>Revalidates archive members already in a result set, independently of discovering more archives.</summary>
     public IArchiveResultLookup? ResultArchives { get; init; }
 
@@ -72,24 +78,36 @@ public sealed class SearchQuery
 
     internal bool HasContent => Bytes is { Length: > 0 } || !string.IsNullOrEmpty(Text);
 
-    public string Describe()
+    /// <summary>What is looked for and where: "names “*.txt”, size filter in C:\Data (top level only)".</summary>
+    public LocalizedText Describe()
     {
-        var parts = new List<string>();
-        if (Names is { IsMatchAll: false }) parts.Add($"names \"{Names.Text}\"");
-        if (Bytes is { Length: > 0 } bytes) parts.Add($"bytes {HexPattern.Format(bytes)}");
+        var parts = new List<LocalizedText>();
+        if (Names is { IsMatchAll: false }) parts.Add(SearchMsg.NamesPatternText(Names.Text));
+        if (Bytes is { Length: > 0 } bytes) parts.Add(SearchMsg.BytesPatternText(HexPattern.Format(bytes)));
         else if (!string.IsNullOrEmpty(Text))
         {
-            string notes = string.Join(", ", new[] { WholeWords ? "whole words" : null, Unicode ? "UTF-16 and UTF-8 too" : null }.OfType<string>());
-            parts.Add((Regex ? "regex " : "text ") + $"\"{Text}\"" + (notes.Length > 0 ? $" ({notes})" : ""));
+            var notes = new List<LocalizedText>();
+            if (WholeWords) notes.Add(SearchMsg.WholeWordsText);
+            if (Unicode) notes.Add(SearchMsg.UnicodeTooText);
+            parts.Add(notes.Count == 0
+                ? Regex ? SearchMsg.RegexPatternText(Text) : SearchMsg.TextPatternText(Text)
+                : Regex ? SearchMsg.RegexPatternWithNotesText(Text, Fmt.List(notes, ListKind.Plain)) : SearchMsg.TextPatternWithNotesText(Text, Fmt.List(notes, ListKind.Plain)));
         }
-        if (MinSize is not null || MaxSize is not null) parts.Add("size filter");
-        if (ModifiedAfterUtc is not null || ModifiedBeforeUtc is not null) parts.Add("date filter");
-        if (CreatedAfterUtc is not null || CreatedBeforeUtc is not null) parts.Add("creation date filter");
-        if ((AttributesSet | AttributesClear) != 0) parts.Add("attribute filter");
+        if (MinSize is not null || MaxSize is not null) parts.Add(SearchMsg.SizeFilterText);
+        if (ModifiedAfterUtc is not null || ModifiedBeforeUtc is not null) parts.Add(SearchMsg.DateFilterText);
+        if (CreatedAfterUtc is not null || CreatedBeforeUtc is not null) parts.Add(SearchMsg.CreationDateFilterText);
+        if ((AttributesSet | AttributesClear) != 0) parts.Add(SearchMsg.AttributeFilterText);
         if (CarriesHiddenData is not null) parts.Add(HiddenData.HiddenSearch.Label);
-        var what = parts.Count == 0 ? "all items" : string.Join(", ", parts);
-        if (WithinResults is { } within) return $"{what} within {within.Count:N0} earlier results";
-        return $"{what} in {string.Join("; ", Roots)}{(Recursive ? "" : " (top level only)")}{(Archives is not null && !HasContent ? ", inside archives too" : "")}";
+        var what = parts.Count == 0 ? SearchMsg.AllItemsText : Fmt.List(parts, ListKind.Plain);
+        if (WithinResults is { } within) return SearchMsg.WithinEarlierResultsText(what, within.Count);
+        if (ArchiveRoot is { } archiveRoot)
+            return Recursive ? SearchMsg.InFoldersText(what, Folder(archiveRoot.ToString())) : SearchMsg.InFoldersTopLevelText(what, Folder(archiveRoot.ToString()));
+        var folders = Fmt.Clauses([.. Roots.Select(Folder)]);
+        return Archives is not null && !HasContent
+            ? Recursive ? SearchMsg.InFoldersAndArchivesText(what, folders) : SearchMsg.InFoldersTopLevelAndArchivesText(what, folders)
+            : Recursive ? SearchMsg.InFoldersText(what, folders) : SearchMsg.InFoldersTopLevelText(what, folders);
+
+        static LocalizedText Folder(string path) => LocalizedText.Of(MessageArg.Path(PathValue.Local(path)));
     }
 }
 
@@ -110,16 +128,17 @@ public enum SearchLogKind
 public sealed record SearchRetryFolder(string Root, string Folder, int Depth);
 
 /// <summary>A line of a search's log (plan §11): skipped scope, provider warnings, and their original locations.</summary>
-public sealed record SearchLogEntry(SearchLogKind Kind, string Path, string? Detail = null, Location? Parent = null, string? Name = null)
+public sealed record SearchLogEntry(SearchLogKind Kind, string Path, LocalizedText? Detail = null, Location? Parent = null, string? Name = null)
 {
-    public string Describe() => Kind switch
+    public LocalizedText Describe() => Describe(static path => path, static detail => detail);
+
+    /// <summary>The line with its path and its detail shown as <paramref name="path"/> and <paramref name="detail"/> show
+    /// them: a terminal escapes a path's names and a message each its own way.</summary>
+    public LocalizedText Describe(Func<string, string> path, Func<LocalizedText, LocalizedText> detail)
     {
-        SearchLogKind.Inaccessible => $"Not searched (inaccessible): {Path}" + (Detail is null ? string.Empty : $" · {Detail}"),
-        SearchLogKind.Ignored => $"Not searched (on the ignore list): {Path}",
-        SearchLogKind.Skipped => $"Not searched (skipped while searching): {Path}",
-        SearchLogKind.Warning => $"Search warning: {Path}" + (Detail is null ? string.Empty : $" · {Detail}"),
-        _ => $"No longer exists (not searched): {Path}",
-    };
+        var line = SearchMsg.LogLineText(Kind, PathValue.Local(path(Path)));
+        return Kind is SearchLogKind.Inaccessible or SearchLogKind.Warning && Detail is not null ? Fmt.Parts(line, detail(Detail)) : line;
+    }
 }
 
 /// <summary>
@@ -169,6 +188,7 @@ public sealed class SearchSession
     /// The regular expression a text search runs: the query's own, or its text taken literally; whole words guard the
     /// ends that are word characters (a literal "#include" may follow a letter).
     /// </summary>
+    [return: Technical]
     private static string Pattern(SearchQuery q)
     {
         string text = q.Text!;
@@ -211,7 +231,7 @@ public sealed class SearchSession
     /// <summary>Skips the folder currently being searched (FAR/TC behavior).</summary>
     public void SkipCurrentFolder() => _skip = CurrentFolder;
 
-    public static bool TryValidate(SearchQuery q, out string? error)
+    public static bool TryValidate(SearchQuery q, out LocalizedText? error)
     {
         error = null;
         if (q.Bytes is not { Length: > 0 } && !string.IsNullOrEmpty(q.Text) && q.Regex)
@@ -219,24 +239,24 @@ public sealed class SearchSession
             try { _ = new Regex(q.Text); }
             catch (ArgumentException ex)
             {
-                error = "Regular expression: " + ex.Message;
+                error = SearchMsg.RegularExpressionDetailText(ErrorText.ForPeople(ex));
                 return false;
             }
         }
         if (q.MinSize is { } min && q.MaxSize is { } max && min > max)
         {
-            error = "The size at least is more than the size at most, so nothing could match.";
+            error = SearchMsg.SizeAtLeastMoreThanSizeText;
             return false;
         }
         if (q.ModifiedAfterUtc is { } after && q.ModifiedBeforeUtc is { } before && after > before
             || q.CreatedAfterUtc is { } createdAfter && q.CreatedBeforeUtc is { } createdBefore && createdAfter > createdBefore)
         {
-            error = "The time range ends before it starts, so nothing could match.";
+            error = SearchMsg.TimeRangeEndsBeforeItStartsText;
             return false;
         }
         if ((q.AttributesSet & q.AttributesClear) != 0)
         {
-            error = "An attribute cannot be both required and excluded.";
+            error = SearchMsg.AttributeCannotBothRequiredExcludedText;
             return false;
         }
         return NativeSearchPredicates.Validate(q, out error);
@@ -249,7 +269,7 @@ public sealed class SearchSession
             if (!TryValidate(_query, out var admissionError))
             {
                 _truncated = true;
-                AddLog(SearchLogKind.Warning, "Query admission", admissionError);
+                AddLog(SearchLogKind.Warning, SearchMsg.QueryAdmission, admissionError);
                 _results.IsComplete = false;
                 return;
             }
@@ -263,16 +283,20 @@ public sealed class SearchSession
                     try
                     {
                         if (HasLinkInPath(folder.Folder))
-                            AddLog(SearchLogKind.Skipped, folder.Folder, "The folder became a link.");
+                            AddLog(SearchLogKind.Skipped, folder.Folder, SearchMsg.FolderBecameLinkText);
                         else Walk(folder.Root, folder.Folder, folder.Depth, ct);
                     }
                     catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-                    { AddLog(SearchLogKind.Inaccessible, folder.Folder, ex.Message); }
+                    { AddLog(SearchLogKind.Inaccessible, folder.Folder, ErrorText.ForPeople(ex)); }
                 }
             }
             else if (_query.WithinResults is { } within)
             {
                 Narrow(within, ct);
+            }
+            else if (_query.ArchiveRoot is { } archiveRoot)
+            {
+                SearchOpenedArchive(archiveRoot, ct);
             }
             else
             {
@@ -300,9 +324,9 @@ public sealed class SearchSession
             lock (_logLock)
             {
                 _results.Issues.Clear();
-                if (ExtraDataUnexamined > 0) _results.Issues.Add($"Extra-data predicate: {ExtraDataUnexamined:N0} candidates unexamined; inventory coverage is incomplete.");
-                if (NativePredicateUnexamined > 0) _results.Issues.Add($"Native attribute predicates: {NativePredicateUnexamined:N0} archive/provider candidates unexamined; coverage is incomplete.");
-                _results.Issues.AddRange(_log.Take(100).Select(e => e.Describe()));
+                if (ExtraDataUnexamined > 0) _results.Issues.Add(SearchMsg.ExtraDataPredicateCountCandidatesUnexamined(ExtraDataUnexamined));
+                if (NativePredicateUnexamined > 0) _results.Issues.Add(SearchMsg.NativeAttributePredicatesCountArchiveProvider(NativePredicateUnexamined));
+                _results.Issues.AddRange(_log.Take(100).Select(e => e.Describe().ToString()));
             }
             if (_ownsObservations) _observations?.Dispose();
             _results.NotifyChanged();
@@ -320,7 +344,7 @@ public sealed class SearchSession
         return false;
     }
 
-    private void AddLog(SearchLogKind kind, string path, string? detail = null, Location? parent = null, string? name = null)
+    private void AddLog(SearchLogKind kind, string path, LocalizedText? detail = null, Location? parent = null, string? name = null)
     {
         if (kind is SearchLogKind.Inaccessible or SearchLogKind.Skipped) Interlocked.Increment(ref _unexaminedScopes);
         lock (_logLock)
@@ -357,9 +381,9 @@ public sealed class SearchSession
                 foreach (var (item, _) in group) UnexaminedMember(item);
                 continue; // no archive listing is needed to establish that its native filesystem predicate is unavailable
             }
-            string? unavailable = parent.Scheme is not (Schemes.Zip or Schemes.Archive)
-                ? "This result cannot be searched within: only local files and archive members are supported."
-                : _query.HasContent ? "Archive member contents are not searched."
+            var unavailable = parent.Scheme is not (Schemes.Zip or Schemes.Archive)
+                ? SearchMsg.ThisResultCannotSearchedWithinOnlyText
+                : _query.HasContent ? SearchMsg.ArchiveMemberContentsNotSearchedText
                 : null;
             var lookup = _query.ResultArchives ?? _query.Archives as IArchiveResultLookup;
             if (unavailable is not null || lookup is null)
@@ -367,7 +391,7 @@ public sealed class SearchSession
                 foreach (var (item, _) in group)
                 {
                     ct.ThrowIfCancellationRequested();
-                    AddLog(SearchLogKind.Inaccessible, item.ToString(), unavailable ?? "The archive member lookup is unavailable.", parent, item.Name);
+                    AddLog(SearchLogKind.Inaccessible, item.ToString(), unavailable ?? SearchMsg.ArchiveMemberLookupUnavailableText, parent, item.Name);
                 }
                 continue;
             }
@@ -384,7 +408,7 @@ public sealed class SearchSession
             catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or NotSupportedException)
             {
                 var kind = ex is FileNotFoundException or DirectoryNotFoundException ? SearchLogKind.Gone : SearchLogKind.Inaccessible;
-                AddLog(kind, parent.ToString(), ex.Message, parent);
+                AddLog(kind, parent.ToString(), ErrorText.ForPeople(ex), parent);
                 continue;
             }
             foreach (var (original, relative) in group)
@@ -393,7 +417,7 @@ public sealed class SearchSession
                 if (!current.TryGetValue(original, out var member))
                 {
                     AddLog(partial ? SearchLogKind.Inaccessible : SearchLogKind.Gone, original.ToString(),
-                        partial ? "The archive listing was partial; this member could not be rechecked." : null, parent, original.Name);
+                        partial ? SearchMsg.ArchiveListingPartialThisMemberCouldText : null, parent, original.Name);
                     continue;
                 }
                 if (MemberMatches(member))
@@ -427,7 +451,7 @@ public sealed class SearchSession
             if (FoldersVisited >= MaxTraversalFolders)
             {
                 _truncated = true;
-                AddLog(SearchLogKind.Warning, frame.Dir, $"Search stopped after {MaxTraversalFolders:N0} folders.");
+                AddLog(SearchLogKind.Warning, frame.Dir, SearchMsg.SearchStoppedAfterCountFoldersText(MaxTraversalFolders));
                 break;
             }
             CurrentFolder = frame.Dir;
@@ -444,7 +468,7 @@ public sealed class SearchSession
                 if (ex is UnauthorizedAccessException)
                     lock (_logLock)
                         if (_deniedFolders.Count < MaxLog) _deniedFolders.Add(new(root, frame.Dir, frame.Depth));
-                AddLog(SearchLogKind.Inaccessible, frame.Dir, ex.Message);
+                AddLog(SearchLogKind.Inaccessible, frame.Dir, ErrorText.ForPeople(ex));
                 continue;
             }
             var subdirs = new List<string>();
@@ -459,7 +483,7 @@ public sealed class SearchSession
                     if (!warnedAmbiguousName)
                     {
                         AddLog(SearchLogKind.Warning, frame.Dir,
-                            "A local filename contains U+FFFD and may alias invalid UTF-8 bytes. Ambiguous entries in this folder were skipped; rename them with a byte-preserving tool before searching them in FileCat.");
+                            SearchMsg.LocalFilenameContainsUfffdMayAliasText);
                         warnedAmbiguousName = true;
                     }
                     continue;
@@ -487,7 +511,7 @@ public sealed class SearchSession
                         else
                         {
                             _truncated = true;
-                            AddLog(SearchLogKind.Warning, info.FullName, $"Search stopped at the {MaxTraversalDepth:N0}-folder depth limit.");
+                            AddLog(SearchLogKind.Warning, info.FullName, SearchMsg.SearchStoppedAtCountFolderDepthText(MaxTraversalDepth));
                         }
                     }
                     if (IsMatch(info, isDir, ct)) Add(root, info, isDir);
@@ -498,7 +522,7 @@ public sealed class SearchSession
                 {
                     // A child can disappear or become unreadable after its parent was listed.
                     // Keep searching siblings and record the unexamined child.
-                    AddLog(SearchLogKind.Inaccessible, info.FullName, ex.Message);
+                    AddLog(SearchLogKind.Inaccessible, info.FullName, ErrorText.ForPeople(ex));
                 }
             }
             if (skipCurrent) continue;
@@ -512,6 +536,58 @@ public sealed class SearchSession
     /// <summary>The most members one archive gives the search; a bigger one is searched that far and logged.</summary>
     internal const int MaxArchiveMembers = 200_000;
 
+    private void SearchOpenedArchive(Location folder, CancellationToken ct)
+    {
+        if (_query.Archives is not { } archives || _query.HasContent)
+        {
+            AddLog(SearchLogKind.Inaccessible, folder.ToString(), SearchMsg.ArchiveMemberContentsCannotSearchedHereText);
+            return;
+        }
+        CurrentFolder = folder.ToString();
+        Interlocked.Increment(ref FoldersVisited);
+        int listed = 0;
+        var warnings = new HashSet<LocalizedText>();
+        var visited = new HashSet<Location> { folder };
+        bool uncertain = false;
+        try
+        {
+            foreach (var member in archives.List(folder, _query.Recursive, issue =>
+            {
+                if (!uncertain) { uncertain = true; Interlocked.Increment(ref _unexaminedScopes); }
+                if (warnings.Count < MaxLog && warnings.Add(issue))
+                    AddLog(SearchLogKind.Warning, folder.ToString(), issue, folder);
+            }, ct))
+            {
+                ct.ThrowIfCancellationRequested();
+                if (++listed > MaxArchiveMembers)
+                {
+                    AddLog(SearchLogKind.Inaccessible, folder.ToString(),
+                        SearchMsg.OnlyItsFirstCountMembersSearchedText(MaxArchiveMembers));
+                    break;
+                }
+                CurrentFolder = member.Parent.ToString();
+                if (visited.Add(member.Parent)) Interlocked.Increment(ref FoldersVisited);
+                if (_query.Recursive && member.Kind == EntryKind.Directory && !member.Flags.HasFlag(EntryFlags.Link))
+                {
+                    string childPath = member.Parent.Path.Length == 0 ? member.Name : member.Parent.Path + "/" + member.Name;
+                    if (visited.Add(member.Parent.WithPath(childPath))) Interlocked.Increment(ref FoldersVisited);
+                }
+                if (!MemberMatches(member)) continue;
+                string rootPath = folder.Path.TrimEnd('/');
+                string parentPath = member.Parent.Path;
+                string relative = rootPath.Length == 0 ? parentPath : parentPath == rootPath ? "" :
+                    parentPath.StartsWith(rootPath + "/", StringComparison.Ordinal) ? parentPath[(rootPath.Length + 1)..] : "";
+                _results.Add(member, relative.Replace('/', Path.DirectorySeparatorChar));
+                long matches = Interlocked.Increment(ref Matches);
+                if (matches < 50 || matches % 200 == 0) _results.NotifyChanged();
+            }
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or NotSupportedException)
+        {
+            AddLog(SearchLogKind.Inaccessible, folder.ToString(), SearchMsg.ArchiveCouldNotReadDetailText(ErrorText.ForPeople(ex)));
+        }
+    }
+
     /// <summary>
     /// An archive's members matched by name and by what they report (size, modification time, being a folder). They
     /// have no other attributes or creation times, so criteria on those leave them out.
@@ -520,7 +596,7 @@ public sealed class SearchSession
     {
         CurrentFolder = archive.FullName;
         int listed = 0;
-        var warnings = new HashSet<string>(StringComparer.Ordinal);
+        var warnings = new HashSet<LocalizedText>();
         bool coverageUncertain = false;
         try
         {
@@ -541,7 +617,7 @@ public sealed class SearchSession
                 ct.ThrowIfCancellationRequested();
                 if (++listed > MaxArchiveMembers)
                 {
-                    AddLog(SearchLogKind.Inaccessible, archive.FullName, $"only its first {MaxArchiveMembers:N0} members were searched");
+                    AddLog(SearchLogKind.Inaccessible, archive.FullName, SearchMsg.OnlyItsFirstCountMembersSearchedText(MaxArchiveMembers));
                     break;
                 }
                 if (MemberMatches(member)) AddMember(root, archive, member);
@@ -549,7 +625,7 @@ public sealed class SearchSession
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or NotSupportedException)
         {
-            AddLog(SearchLogKind.Inaccessible, archive.FullName, "the archive could not be read: " + ex.Message);
+            AddLog(SearchLogKind.Inaccessible, archive.FullName, SearchMsg.ArchiveCouldNotReadDetailText(ErrorText.ForPeople(ex)));
         }
     }
 
@@ -564,7 +640,7 @@ public sealed class SearchSession
         if (_query.CreatedAfterUtc is not null || _query.CreatedBeforeUtc is not null)
         {
             AddLog(SearchLogKind.Inaccessible, member.ToString(),
-                "The archive member's creation time is unavailable; creation-time criteria cannot be checked.", member.Parent, member.Name);
+                SearchMsg.ArchiveMembersCreationTimeUnavailableCreationText, member.Parent, member.Name);
             return false;
         }
         if (_query.Names is { } names && !names.IsMatch(member.Name, isDir))
@@ -577,7 +653,7 @@ public sealed class SearchSession
             if (member.Size < 0 && (_query.MinSize is not null || _query.MaxSize is not null))
             {
                 AddLog(SearchLogKind.Inaccessible, member.ToString(),
-                    "The archive member's size is unknown; size criteria cannot be checked.", member.Parent, member.Name);
+                    SearchMsg.ArchiveMembersSizeUnknownSizeCriteriaText, member.Parent, member.Name);
                 return false;
             }
             if (_query.MinSize is { } min && member.Size < min) return false;
@@ -588,7 +664,7 @@ public sealed class SearchSession
             if (member.Modified <= 0 || member.Modified > DateTime.MaxValue.Ticks)
             {
                 AddLog(SearchLogKind.Inaccessible, member.ToString(),
-                    "The archive member's modification time is unavailable or invalid; modification-time criteria cannot be checked.", member.Parent, member.Name);
+                    SearchMsg.ArchiveMembersModificationTimeUnavailableInvalidText, member.Parent, member.Name);
                 return false;
             }
             var modified = new DateTime(member.Modified, DateTimeKind.Utc);
@@ -602,7 +678,7 @@ public sealed class SearchSession
     {
         if (_query.CarriesHiddenData is not null) Interlocked.Increment(ref ExtraDataUnexamined);
         if (NativeSearchPredicates.HasNativeMask(_query.AttributesSet, _query.AttributesClear)) Interlocked.Increment(ref NativePredicateUnexamined);
-        AddLog(SearchLogKind.Warning, member.ToString(), "Native filesystem attributes/supplementary data are unavailable for this archive/provider member; it is unexamined, not a negative match.", member.Parent, member.Name);
+        AddLog(SearchLogKind.Warning, member.ToString(), SearchMsg.NativeFilesystemAttributesSupplementaryDataText, member.Parent, member.Name);
     }
 
     /// <summary>A member found in an archive: its folder is the archive's, then its folder inside the archive.</summary>
@@ -649,7 +725,7 @@ public sealed class SearchSession
             if (born <= 0)
             {
                 AddLog(SearchLogKind.Inaccessible, info.FullName,
-                    "Its file system keeps no creation (birth) time; creation-time criteria cannot be checked.");
+                    SearchMsg.ItsFileSystemKeepsNoCreationText);
                 return false;
             }
             var created = new DateTime(born, DateTimeKind.Utc);
@@ -658,7 +734,10 @@ public sealed class SearchSession
         }
         if (!isDir && _query.HasContent)
         {
-            Interlocked.Increment(ref FilesExamined);
+            // A link's target is never read for its text: links are not followed (the third review read a linked file's
+            // contents and counted it as searched).
+            if (OperatingSystem.IsWindows() ? (attributes & FileAttributes.ReparsePoint) != 0 && ReparseLinks.IsLink(info.FullName)
+                : info.LinkTarget is not null) return false;
             if ((attributes & (FileAttributes.Offline | (FileAttributes)0x440000)) != 0) return false; // never recall cloud files for a search
             if (!ContainsContent(info.FullName, ct)) return false;
         }
@@ -667,7 +746,7 @@ public sealed class SearchSession
 
     private bool CarriesHiddenData(HiddenData.IHiddenData hidden, string path, CancellationToken ct)
     {
-        string? reason = null;
+        LocalizedText reason;
         try
         {
             var inventory = Records.FileObservationRequests.RunOwned(_observations ??= new DeviceIoScheduler(), PathUtil.GetDeviceKey(path), IoPriority.Background,
@@ -678,10 +757,10 @@ public sealed class SearchSession
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
         {
-            reason = ex.Message;
+            reason = ErrorText.ForPeople(ex);
         }
         Interlocked.Increment(ref ExtraDataUnexamined);
-        AddLog(SearchLogKind.Warning, path, "Extra-data predicate unexamined: " + reason);
+        AddLog(SearchLogKind.Warning, path, SearchMsg.ExtraDataPredicateUnexaminedDetailText(reason));
         return false;
     }
 
@@ -689,12 +768,16 @@ public sealed class SearchSession
     {
         try
         {
-            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 1, FileOptions.SequentialScan);
+            // A pipe, socket or device holds no file content to search, and opening one could wait or drive it.
+            using var fs = SearchContentFile.Open(path, 1);
+            if (fs is null) return false;
+            // Counted only when its content is read: a pipe, socket or device was not searched.
+            Interlocked.Increment(ref FilesExamined);
             return _query.Bytes is { Length: > 0 } pattern ? ContainsBytes(fs, pattern, ct) : ContainsText(fs, ct);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            AddLog(SearchLogKind.Inaccessible, path, ex.Message);
+            AddLog(SearchLogKind.Inaccessible, path, ErrorText.ForPeople(ex));
             return false;
         }
     }

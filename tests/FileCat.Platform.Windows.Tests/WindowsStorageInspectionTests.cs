@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 using FileCat.Platform.Windows.Elevation;
@@ -113,7 +114,6 @@ public sealed partial class WindowsStorageInspectionTests
     [InlineData("FILECAT_STORAGE_NATIVE_EXFAT_TARGET", "filesystem", true)]
     [InlineData("FILECAT_STORAGE_NATIVE_REFS_TARGET", "filesystem", true)]
     [InlineData("FILECAT_STORAGE_NATIVE_MAPPED_TARGET", "remote-volume", true)]
-    [InlineData("FILECAT_STORAGE_NATIVE_REMOVABLE_TARGET", "removable-media-unqualified", true)]
     public void Prepared_volumes_have_specific_inspection_refusals(string variable, string reason, bool rejectsBinding)
     {
         bool arm64 = WindowsStorageAbiTests.QualifyNativeArm64Jobs;
@@ -172,7 +172,7 @@ public sealed partial class WindowsStorageInspectionTests
     }
 
     [Fact]
-    public void Efs_candidates_refuse_actual_removable_NTFS_before_key_setup_or_a_job()
+    public void Efs_candidates_admit_actual_removable_NTFS_at_review_as_a_fixed_drive()
     {
         Assert.SkipUnless(WindowsStorageTransforms.IsQualifiedHost && Environment.GetEnvironmentVariable("FILECAT_TEST_EFS") == "1",
             "Requires the disposable normal-user Windows EFS qualification fixture.");
@@ -192,11 +192,10 @@ public sealed partial class WindowsStorageInspectionTests
             foreach (var action in new[] { StorageAction.EncryptEfs, StorageAction.DecryptEfs })
             {
                 Assert.Null(candidate.Unavailable(action));
-                var refused = Assert.Throws<StorageInspectionException>(() => Inspect(manager, path, action));
-                Assert.Equal("removable-media-unqualified", refused.Problem.Code);
+                using var review = Inspect(manager, path, action);
+                Assert.Single(review.Roots);
             }
             Assert.Empty(manager.Jobs);
-            Assert.False(Directory.Exists(Path.Join(root, "journal")));
             Assert.Equal(attributes, File.GetAttributes(path));
             Assert.Equal(expected, File.ReadAllBytes(path));
         }
@@ -293,7 +292,7 @@ public sealed partial class WindowsStorageInspectionTests
         {
             for (int i = 0; i < 1100; i++) File.WriteAllText(Path.Join(root, $"item-{i:D4}"), "x");
             using var directory = NtFile.OpenOrThrow(null, @"\??\" + root, NtFile.ListDirectory | NtFile.ReadAttributes | NtFile.Synchronize,
-                NtFile.ShareRead | NtFile.ShareWrite, NtFile.Open, NtFile.DirectoryFile | NtFile.OpenReparsePoint, "Open disposable cursor directory");
+                NtFile.ShareRead | NtFile.ShareWrite, NtFile.Open, NtFile.DirectoryFile | NtFile.OpenReparsePoint, LocalizedText.Rendered("Open disposable cursor directory"));
             using var cursor = new WindowsStorageDirectoryCursor(directory);
             var names = new HashSet<string>(StringComparer.Ordinal); int batches = 0;
             while (!cursor.IsComplete)
@@ -303,7 +302,7 @@ public sealed partial class WindowsStorageInspectionTests
                 {
                     Assert.True(names.Add(entry.Name));
                     using var file = NtFile.OpenOrThrow(directory, entry.Name, NtFile.ReadAttributes | NtFile.Synchronize,
-                        NtFile.ShareAll, NtFile.Open, NtFile.OpenReparsePoint, "Verify the cursor's held-relative child");
+                        NtFile.ShareAll, NtFile.Open, NtFile.OpenReparsePoint, LocalizedText.Rendered("Verify the cursor's held-relative child"));
                     Assert.Equal(ProtectedHexFile.Identity(file).FileId, entry.ObjectId);
                 }
             }

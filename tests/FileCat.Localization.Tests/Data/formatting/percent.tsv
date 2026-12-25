@@ -1,0 +1,35 @@
+# FORMATTING.md §3: language, regional format, fraction, text. percent: whole; decimal: with one decimal.
+percent	en	en-US	0.42	42%
+decimal	en	en-US	0.425	42.5%
+percent	en	de-DE	0.42	42 %
+decimal	en	de-DE	0.425	42,5 %
+percent	de	de-DE	0.42	42{00A0}%
+decimal	de	de-DE	0.425	42,5{00A0}%
+percent	fr	fr-FR	0.42	42{00A0}%
+decimal	fr	fr-FR	0.425	42,5{00A0}%
+percent	cs	cs-CZ	0.42	42{00A0}%
+decimal	cs	cs-CZ	0.425	42,5{00A0}%
+percent	es	es-ES	0.42	42{00A0}%
+decimal	es	es-ES	0.425	42,5{00A0}%
+percent	sk	sk-SK	0.42	42{00A0}%
+decimal	sk	sk-SK	0.425	42,5{00A0}%
+percent	ru	ru-RU	0.42	42{00A0}%
+decimal	ru	ru-RU	0.425	42,5{00A0}%
+percent	pl	pl-PL	0.42	42%
+decimal	pl	pl-PL	0.425	42,5%
+percent	pt-BR	pt-BR	0.42	42%
+decimal	pt-BR	pt-BR	0.425	42,5%
+percent	uk	uk-UA	0.42	42%
+decimal	uk	uk-UA	0.425	42,5%
+percent	zh-Hans	zh-CN	0.42	42%
+decimal	zh-Hans	zh-CN	0.425	42.5%
+percent	he	he-IL	0.42	42%
+decimal	he	he-IL	0.425	42.5%
+percent	de	en-US	0.42	42%
+decimal	de	en-US	0.425	42.5%
+percent	en	tr-TR	0.42	%42
+decimal	en	tr-TR	0.425	%42,5
+percent	en	en-US	0	0%
+percent	en	en-US	1	100%
+percent	en	en-US	12.34	1,234%
+percent	en	en-US	-0.05	-5%

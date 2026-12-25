@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -7,13 +9,13 @@ public sealed partial class AnalysisCoordinator
 {
     private static void RequireAdmission()
     {
-        if (AnalysisAdmission.Refusal() is { } reason) throw new InvalidOperationException(reason);
+        if (AnalysisAdmission.Refusal() is { } reason) throw Fault.New<InvalidOperationException>(reason);
     }
 
     private static void ValidateStart(IReadOnlyList<IAnalysisBackend> sources, AnalysisComponentPreset components, AnalysisStorageOptions? storage)
     {
         if (sources.Count is < 1 or > AnalysisLimits.Roots || sources.Any(source => source is null))
-            throw new ArgumentException("Select between 1 and 32 prepared roots.", nameof(sources));
+            throw Fault.Attach(new ArgumentException(AnalysisMsg.SelectBetween132PreparedRoots, nameof(sources)), AnalysisMsg.SelectBetween132PreparedRootsText);
         if (!Enum.IsDefined(components)) throw new ArgumentOutOfRangeException(nameof(components));
         storage?.Validate();
     }
@@ -64,13 +66,13 @@ public sealed partial class AnalysisSession
         lock (_sync)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_ntfs is not null) throw new InvalidOperationException("Start a standard analysis or explicitly approve a new fast NTFS scan.");
+            if (_ntfs is not null) throw Fault.New<InvalidOperationException>(AnalysisMsg.StartStandardAnalysisExplicitlyApproveNewText);
             if (!ReferenceEquals(io, _io) || profile != _identity.HostProfile)
-                throw new InvalidOperationException("A rescan must use its original runtime scheduler and profile.");
+                throw Fault.New<InvalidOperationException>(AnalysisMsg.RescanMustUseItsOriginalRuntimeText);
             if (!Completion.IsCompletedSuccessfully || !_workerFinished || _sourceCloseFailures != 0 || _final is null)
-                throw new InvalidOperationException("Wait for actual producer and source closure before rescanning.");
-            if (_epochSuccessorReserved) throw new InvalidOperationException("This epoch already has a successor. Rescan the latest runtime epoch.");
-            if (sources.Count != _selectedRoots.Length) throw new InvalidOperationException("Changed root selection requires a new analysis.");
+                throw Fault.New<InvalidOperationException>(AnalysisMsg.WaitActualProducerSourceClosureBeforeText);
+            if (_epochSuccessorReserved) throw Fault.New<InvalidOperationException>(AnalysisMsg.ThisEpochAlreadyHasSuccessorRescanText);
+            if (sources.Count != _selectedRoots.Length) throw Fault.New<InvalidOperationException>(AnalysisMsg.ChangedRootSelectionRequiresNewAnalysisText);
             for (int i = 0; i < sources.Count; i++)
             {
                 var expected = _selectedRoots[i]; var actual = sources[i].Root; var entry = sources[i].RootEntry;
@@ -80,7 +82,7 @@ public sealed partial class AnalysisSession
                     expected.Scheme != "file" && actual.ConnectionIdentityReference != expected.ConnectionIdentityReference ||
                     actual.TraversalBoundary != expected.TraversalBoundary || actual.NameRules != expected.NameRules ||
                     entry.Kind != expected.Kind || entry.Identity != expected.ObservedObjectIdentity)
-                    throw new InvalidOperationException("A selected root changed or cannot be revalidated. Choose the location in a new analysis.");
+                    throw Fault.New<InvalidOperationException>(AnalysisMsg.SelectedRootChangedCannotRevalidatedChooseText);
             }
             var next = _final.Identity with { Epoch = checked(_identity.Epoch + 1), Revision = checked(_revision + 1) };
             _epochSuccessorReserved = true;

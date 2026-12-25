@@ -51,8 +51,8 @@ public sealed class ChecksumDialogReadFailureTests
             Assert.False(retry.IsVisible);
             string hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
             const string error = "The item no longer exists or its folder was removed.";
-            string firstLine = missing && !multiple ? $"owned-one.bin  {error}" : $"{hash}  owned-one.bin";
-            string secondLine = missing ? $"owned-two.bin  {error}" : $"{hash}  owned-two.bin";
+            string firstLine = missing && !multiple ? $"owned-one.bin: {error}" : $"{hash}  owned-one.bin";
+            string secondLine = missing ? $"owned-two.bin: {error}" : $"{hash}  owned-two.bin";
             Assert.Equal(multiple ? firstLine + Environment.NewLine + secondLine : firstLine, text);
             Assert.Equal(!missing || multiple, save.IsEnabled);
         }

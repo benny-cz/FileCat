@@ -1,0 +1,116 @@
+{
+  "new": "cab-fuzz-candidate-b446-cab-read-seeds.tar.gz",
+  "old": "cab-read-evidence.tar.gz",
+  "targets": {
+    "authenticode-signature": {
+      "new": 6,
+      "old": 5,
+      "identical": 2,
+      "changed": [
+        "signed-blob.bin",
+        "signed-cab.bin"
+      ],
+      "onlyNew": [
+        "signed-pe-nine.bin",
+        "signed-pe-table.bin"
+      ],
+      "onlyOld": [
+        "signed-blob-pe.bin"
+      ],
+      "sameInventory": false
+    },
+    "cab-header": {
+      "new": 17,
+      "old": 17,
+      "identical": 17,
+      "changed": [],
+      "onlyNew": [],
+      "onlyOld": [],
+      "sameInventory": true
+    },
+    "cab-inspector": {
+      "new": 18,
+      "old": 18,
+      "identical": 17,
+      "changed": [
+        "signed.bin"
+      ],
+      "onlyNew": [],
+      "onlyOld": [],
+      "sameInventory": false
+    },
+    "cab-lzx-decoder": {
+      "new": 8,
+      "old": 8,
+      "identical": 8,
+      "changed": [],
+      "onlyNew": [],
+      "onlyOld": [],
+      "sameInventory": true
+    },
+    "cab-lzx-tokens": {
+      "new": 6,
+      "old": 7,
+      "identical": 0,
+      "changed": [],
+      "onlyNew": [
+        "grammar-0.bin",
+        "grammar-1.bin",
+        "grammar-2.bin",
+        "grammar-3.bin",
+        "grammar-4.bin",
+        "grammar-5.bin"
+      ],
+      "onlyOld": [
+        "lzx-raw.bin",
+        "tokens-0.bin",
+        "tokens-1.bin",
+        "tokens-2.bin",
+        "tokens-3.bin",
+        "tokens-4.bin",
+        "tokens-5.bin"
+      ],
+      "sameInventory": false
+    },
+    "cab-mszip-decoder": {
+      "new": 3,
+      "old": 3,
+      "identical": 3,
+      "changed": [],
+      "onlyNew": [],
+      "onlyOld": [],
+      "sameInventory": true
+    },
+    "cab-reader": {
+      "new": 18,
+      "old": 17,
+      "identical": 17,
+      "changed": [],
+      "onlyNew": [
+        "empty-outside-folder.bin"
+      ],
+      "onlyOld": [],
+      "sameInventory": false
+    },
+    "cab-set": {
+      "new": 5,
+      "old": 5,
+      "identical": 5,
+      "changed": [],
+      "onlyNew": [],
+      "onlyOld": [],
+      "sameInventory": true
+    },
+    "cab-test": {
+      "new": 23,
+      "old": 22,
+      "identical": 22,
+      "changed": [],
+      "onlyNew": [
+        "test-details-dropped.bin"
+      ],
+      "onlyOld": [],
+      "sameInventory": false
+    }
+  }
+}

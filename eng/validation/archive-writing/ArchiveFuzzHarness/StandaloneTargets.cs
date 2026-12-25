@@ -114,7 +114,8 @@ static class StandaloneStreams
     }
 
     private static ArchiveTransformInput Input(byte[] payload, int id) =>
-        new(id, payload.Length, WorkerFixtures.Sha(payload), ArchiveTimestamp.FromUnixSeconds(1700000000), 0x1a4);
+        new(id, payload.Length, WorkerFixtures.Sha(payload), ArchiveTimestamp.FromUnixSeconds(1700000000), 0x1a4,
+            dosAttributes: FuzzInputAttributes.FromPayload(payload));
 
     private static byte[] Create(ArchiveWriteProfile profile, byte[] payload, out ArchiveTransformInvocation invocation)
     {

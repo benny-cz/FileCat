@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 
 namespace FileCat.App.ViewModels;
@@ -18,7 +19,7 @@ public sealed partial class MainViewModel
         bool originalAnimations = s.ThemeAnimations;
         var names = ThemeManager.Names;
         var list = new ListBox { Classes = { "choices" }, MinWidth = 520, MaxHeight = 420 };
-        Avalonia.Automation.AutomationProperties.SetName(list, "Themes");
+        Avalonia.Automation.AutomationProperties.SetName(list, ThemesMsg.Themes);
         foreach (var name in names)
         {
             var item = new ListBoxItem
@@ -46,14 +47,14 @@ public sealed partial class MainViewModel
             ThemeManager.Apply(chosen);
             Services.Icons.ClearCache();
         };
-        var animations = new CheckBox { Content = "Animate theme effects", IsChecked = originalAnimations };
+        var animations = new CheckBox { Content = ThemesMsg.Animate, IsChecked = originalAnimations };
         animations.IsCheckedChanged += (_, _) => ThemeAnimation.SetAllowed(animations.IsChecked == true);
         var body = new StackPanel { Spacing = 8, HorizontalAlignment = HorizontalAlignment.Stretch };
-        body.Children.Add(new TextBlock { Text = "Arrow keys try each theme on FileCat itself. Enter keeps it; Esc goes back.", Classes = { "muted" } });
+        body.Children.Add(new TextBlock { Text = ThemesMsg.Hint(), Classes = { "muted" } });
         body.Children.Add(list);
         body.Children.Add(animations);
         if (ThemeAnimation.SystemPrefersReducedMotion())
-            body.Children.Add(new TextBlock { Text = "The system asks for reduced motion, so animated themes stand still.", Classes = { "muted" } });
+            body.Children.Add(new TextBlock { Text = ThemesMsg.ReducedMotion, Classes = { "muted" } });
 
         // A double-click keeps the theme clicked, as Enter does.
         var closer = new DialogCloser();
@@ -62,14 +63,14 @@ public sealed partial class MainViewModel
             if (e.Source is Avalonia.Visual v && Avalonia.VisualTree.VisualExtensions.FindAncestorOfType<ListBoxItem>(v, includeSelf: true) is not null)
                 closer.Close(true);
         };
-        var answer = await Dialogs.ShowCustomAsync("Theme", body, [new DialogButton("Cancel", false, IsCancel: true), new DialogButton("Keep", true, IsDefault: true)], list,
+        var answer = await Dialogs.ShowCustomAsync(ThemesMsg.ThemeTitle, body, [new DialogButton(DialogContractsMsg.Cancel, false, IsCancel: true), new DialogButton(ThemesMsg.Keep, true, IsDefault: true)], list,
             closer: closer);
         if (answer is true && list.SelectedItem is ListBoxItem { Tag: string kept })
         {
             s.Theme = kept;
             s.ThemeAnimations = animations.IsChecked == true;
             Services.SaveSettings();
-            Notify($"Theme: {ThemeManager.DisplayName(kept)}.");
+            Notify(ThemesMsg.ChosenText(ThemeManager.DisplayName(kept)));
             return;
         }
         ThemeManager.Apply(original);

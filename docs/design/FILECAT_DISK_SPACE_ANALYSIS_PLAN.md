@@ -238,7 +238,7 @@ A full-volume analysis may show:
 - OS-reported used and free values.
 - Known file allocation under the selected basis.
 - Coverage issues and observed directory/extra-data allocation.
-- A signed comparison difference labelled “Difference from reported used space.”
+- A signed comparison difference labelled “Reported used minus observed” (UX spec L-08: the label names the direction of the subtraction).
 
 A positive difference is not automatically “system files.” A negative difference is not clamped away. Either can reflect shared blocks, inaccessible areas, different measurement bases, snapshots, concurrent activity, metadata, reservations, or provider behavior. List possible explanations separately from observed evidence.
 
@@ -359,8 +359,8 @@ Microsoft documents FSCTL_ENUM_USN_DATA as an NTFS enumeration facility; that co
 
 ### 7.1 Entry points
 
-- Tools → Disk space…
-- Drive/folder context menu → Analyze disk space…
+- Tools → Disk usage… (Alt+Shift+D; UX spec L-06, L-07: one name, "Disk usage", for the command, the window and the terminal)
+- Drive/folder context menu → Analyze disk usage…
 - Command search synonyms: disk space, storage, largest files, folder usage, disk map.
 - Explicit “Analyze selected folders” action where marked roots are applicable.
 - Optional link from This PC's capacity display.

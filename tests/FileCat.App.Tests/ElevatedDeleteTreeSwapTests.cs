@@ -72,7 +72,7 @@ public sealed class ElevatedDeleteTreeSwapTests
         Assert.Contains("WriterIntegrity=S-1-16-8192", writerEvidence);
         Assert.Contains("Swapped=True", writerEvidence);
         Assert.NotEqual(JobState.Completed, job.State);
-        Assert.Contains(job.Issues, issue => issue.Message.Contains("became a link", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, issue => issue.Message.ToString().Contains("became a link", StringComparison.Ordinal));
         Assert.True((File.GetAttributes(child) & FileAttributes.ReparsePoint) != 0);
         Assert.Equal("OWNED-AC33-ORDINARY", File.ReadAllText(Path.Combine(root, "ac33-retired-child", "ordinary.txt")));
         Assert.Equal(markerBefore, File.ReadAllText(outsideMarker));

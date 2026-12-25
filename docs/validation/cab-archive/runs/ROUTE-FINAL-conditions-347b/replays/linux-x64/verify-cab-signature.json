@@ -1,0 +1,18 @@
+{
+  "replay": "replay-347b-linux-x64-cab-signature.tar.gz",
+  "image": "cab-fuzz-candidate-e5e4",
+  "targets": 1,
+  "skipped": [],
+  "files": 115,
+  "failures": 0,
+  "rows": [
+    {
+      "target": "cab-trust-answer",
+      "files": 115,
+      "accepted": 31,
+      "refused": 84,
+      "rid": "linux-x64",
+      "cpu_seconds": 0.0
+    }
+  ]
+}

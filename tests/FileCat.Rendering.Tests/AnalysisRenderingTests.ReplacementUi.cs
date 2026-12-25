@@ -50,7 +50,7 @@ public sealed partial class AnalysisRenderingTests
             if (atCapacity) for (int n = 0; n < 6; n++) window.AddSession(new DiskSpaceViewModel(profile.Services, ImportedFixture()));
             if (indexed) await window.AddIndexedSessionAsync(source.Lease!, services: profile.Services, cancellation: token);
             else { var model = new DiskSpaceViewModel(profile.Services, ImportedFixture(source.Memory!)); await model.RebuildAsync(true); window.AddSession(model); }
-            window.Show(); Frame(window); Click(window, indexed ? "Save named analysis" : "Save…");
+            window.Show(); Frame(window); Click(window, "Save…");
             await Until(() => Visible("Save new inventory") is not null);
             Frame(window);
             IndexedPersistenceControl<TextBox>(window, "Inventory filename").Text = "REPLACE-UI.fcdsa"; Click(window, "Save new inventory");
@@ -97,7 +97,7 @@ public sealed partial class AnalysisRenderingTests
             window.AddSession(savedView); for (int n = 0; n < 6; n++) window.AddSession(new DiskSpaceViewModel(profile.Services, ImportedFixture()));
             if (indexed) await window.AddIndexedSessionAsync(source.Lease!, services: profile.Services, cancellation: token);
             else { var model = new DiskSpaceViewModel(profile.Services, ImportedFixture(source.Memory!)); await model.RebuildAsync(true); window.AddSession(model); }
-            window.Show(); Frame(window); Click(window, indexed ? "Open saved analysis" : "Open saved…");
+            window.Show(); Frame(window); Click(window, "Open saved…");
             await Until(() => Visible("Browse saved analyses") is not null); Click(window, "Browse saved analyses");
             await Until(() => window.GetVisualDescendants().OfType<ComboBox>().Any(c => c.IsEffectivelyVisible && AutomationLabel(c) == "Saved analyses" && c.ItemCount == 2));
             var choices = IndexedPersistenceControl<ComboBox>(window, "Saved analyses");

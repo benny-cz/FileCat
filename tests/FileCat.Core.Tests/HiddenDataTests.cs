@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using FileCat.Core.FileSystem;
 using FileCat.Core.HiddenData;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -81,6 +82,8 @@ public sealed partial class HiddenDataTests
         Assert.True(report.CanPublish);
         Assert.Equal(original, Assert.Single(report.Origin.Contributors).Identity);
         Assert.Contains("original attribute value", report.Text);
+        using (Loc.UseForTest("qps-ploc"))
+            Assert.Equal(Fmt.LanguageLine()!.ToString(), provider.ReadValueReport(item, original, ct).Text.ReplaceLineEndings("\n").Split('\n')[1]);
 
         string previous = Path.Combine(root.Path, "previous.bin");
         File.Move(file, previous);
@@ -108,13 +111,13 @@ public sealed partial class HiddenDataTests
         var motw = Encoding.UTF8.GetBytes("[ZoneTransfer]\r\nZoneId=3\r\nReferrerUrl=https://example.com/page\r\nHostUrl=https://example.com/tool.exe\r\n");
         var (summary, details) = HiddenDataDecoder.Describe(new HiddenItem("Zone.Identifier", HiddenKind.Stream, motw.Length), motw);
         Assert.Equal("Mark of the Web: from the Internet · https://example.com/tool.exe", summary);
-        Assert.Contains("Linked from: https://example.com/page", details);
+        Assert.Contains("Linked from: https://example.com/page", details.Select(line => line.ToString()));
 
         // macOS: "flags;hex seconds;agent;event".
         var quarantine = Encoding.UTF8.GetBytes("0083;66f1c2a3;Safari;7F3D2C1B-0000-4000-8000-000000000001");
         var (qSummary, qDetails) = HiddenDataDecoder.Describe(new HiddenItem("com.apple.quarantine", HiddenKind.Attribute, quarantine.Length), quarantine);
         Assert.StartsWith("Quarantined: downloaded by Safari on ", qSummary);
-        Assert.Contains("Flags: 0x0083", qDetails);
+        Assert.Contains("Flags: 0x0083", qDetails.Select(line => line.ToString()));
 
         Assert.Equal("Downloaded from https://example.com/a.iso", Summary("user.xdg.origin.url", HiddenKind.Attribute, Encoding.UTF8.GetBytes("https://example.com/a.iso")));
     }
@@ -165,15 +168,15 @@ public sealed partial class HiddenDataTests
         var (tagSummary, tagDetails) = HiddenDataDecoder.Describe(
             new HiddenItem("com.apple.metadata:_kMDItemUserTags", HiddenKind.Attribute, tagList.Length), tagList);
         Assert.Equal("Finder tags: Evidence, Review", tagSummary);
-        Assert.Equal(["Evidence", "Review"], tagDetails);
-        Assert.DoesNotContain('\n', tagSummary);
+        Assert.Equal(["Evidence", "Review"], tagDetails.Select(line => line.ToString()));
+        Assert.DoesNotContain('\n', tagSummary.ToString());
 
-        // FinderInfo: type 'TEXT', creator 'ttxt', invisible and a color label.
+        // FinderInfo: type “TEXT”, creator “ttxt”, invisible and a color label.
         var finder = new byte[32];
         "TEXTttxt"u8.CopyTo(finder);
         finder[8] = 0x40;
         finder[9] = 0x04;
-        Assert.Equal("Finder information: type 'TEXT', creator 'ttxt', invisible, color label 2", Summary("com.apple.FinderInfo", HiddenKind.Attribute, finder));
+        Assert.Equal("Finder information: type “TEXT”, creator “ttxt”, invisible, color label 2", Summary("com.apple.FinderInfo", HiddenKind.Attribute, finder));
         Assert.Equal("Finder information (empty)", Summary("com.apple.FinderInfo", HiddenKind.Attribute, new byte[32]));
 
         // decmpfs: 'fpmc', LZFSE in the resource fork, 1 MiB uncompressed.
@@ -181,7 +184,7 @@ public sealed partial class HiddenDataTests
         "fpmc"u8.CopyTo(decmpfs);
         BitConverter.TryWriteBytes(decmpfs.AsSpan(4), 12u);
         BitConverter.TryWriteBytes(decmpfs.AsSpan(8), 1048576ul);
-        Assert.Equal("Header declares LZFSE, in the resource fork, 1 MiB uncompressed", Summary("com.apple.decmpfs", HiddenKind.Attribute, decmpfs));
+        Assert.Equal("Header declares LZFSE, in the resource fork, 1.0 MiB uncompressed", Summary("com.apple.decmpfs", HiddenKind.Attribute, decmpfs));
 
         // Undocumented: provenance's identifier after a 3-byte header.
         Assert.Contains("id 0807060504030201", Summary("com.apple.provenance", HiddenKind.Attribute, [1, 2, 0, 1, 2, 3, 4, 5, 6, 7, 8]));
@@ -207,7 +210,7 @@ public sealed partial class HiddenDataTests
     public void Anything_unknown_or_damaged_is_shown_not_hidden_and_never_fails()
     {
         Assert.Equal("a note someone left", Summary("hidden-note", HiddenKind.Stream, Encoding.UTF8.GetBytes("a note someone left\nline two")));
-        Assert.Equal("3 bytes of binary data", Summary("blob", HiddenKind.Stream, [0, 1, 2]));
+        Assert.Equal("3 B of binary data", Summary("blob", HiddenKind.Stream, [0, 1, 2]));
         Assert.Equal("Empty", Summary("nothing", HiddenKind.Stream, []));
         // Every decoder, fed every cut of its input and random bytes: an answer every time.
         var random = new Random(55);
@@ -396,7 +399,7 @@ public sealed partial class HiddenDataTests
         var provider = new HiddenDataProvider(hidden);
         var sink = new RowSink();
         await provider.EnumerateAsync(HiddenDataProvider.Of(file), sink, ct);
-        Assert.Same(listed.ValueRefusal, sink.Inventory?.ValueRefusal);
+        Assert.Equal(listed.ValueRefusal, sink.Inventory?.ValueRefusal);
         var row = Assert.Single(sink.Rows);
         Assert.True((row.Flags & EntryFlags.Unavailable) != 0);
         Assert.Equal(UnixHiddenData.MacValueRefusalSummary, Assert.IsType<HiddenEntryTag>(row.Tag).Summary);
@@ -409,7 +412,7 @@ public sealed partial class HiddenDataTests
         public HiddenInventory? Inventory { get; private set; }
         public void ReportSupplementaryInventory(HiddenInventory inventory) => Inventory = inventory;
         public void AddBatch(ReadOnlySpan<EntryData> entries) => Rows.AddRange(entries.ToArray());
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 
     [Fact]

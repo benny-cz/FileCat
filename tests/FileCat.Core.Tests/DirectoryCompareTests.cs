@@ -5,8 +5,9 @@ namespace FileCat.Core.Tests;
 
 /// <summary>
 /// Comparing two folders by name (V13: letter-case collisions, no false equality): every item on each side is accounted
-/// for once, names pair exactly first and by letter case only where that is unambiguous, and a criterion the listings
-/// cannot answer leaves a pair undecided and marked, never "the same".
+/// for once, names pair exactly first and by letter case only where the other side's lookup confirms one file (C-02),
+/// names that may collide are flagged, and a criterion the listings cannot answer leaves a pair undecided and marked,
+/// never "the same".
 /// </summary>
 public sealed class DirectoryCompareTests
 {
@@ -14,25 +15,49 @@ public sealed class DirectoryCompareTests
 
     private static EntryData File(string name, long size = 10, long modified = -1) => new(name, EntryKind.File, size, modified < 0 ? Then : modified);
 
+    /// <param name="caseInsensitive">Whether both folders are on NTFS, which resolves names that differ in case to one
+    /// file; otherwise names pair exactly.</param>
     private static DirectoryCompareResult Compare(EntryData[] left, EntryData[] right, CompareCriteria criteria, bool caseInsensitive = true,
         Func<string, string, bool?>? content = null) =>
-        DirectoryCompare.Compare(left, right, criteria, TimeSpan.FromSeconds(2), content, TestContext.Current.CancellationToken, caseInsensitive);
+        DirectoryCompare.Compare(left, right, criteria, TimeSpan.FromSeconds(2), content, TestContext.Current.CancellationToken,
+            caseInsensitive ? NtfsPair(left, right) : null);
+
+    /// <summary>Two NTFS folders holding these listings, whose lookups resolve names that differ in case to one file.</summary>
+    internal static ComparedFolders NtfsPair(IReadOnlyList<EntryData> left, IReadOnlyList<EntryData> right)
+    {
+        var lab = new NameLab();
+        foreach (var (path, items) in new[] { ("L", left), ("R", right) })
+        {
+            var folder = lab.Folder(path, NameLab.Ntfs());
+            folder.Fold = NameLab.NtfsFold;
+            foreach (var e in items)
+                if (e.Kind == EntryKind.Directory) folder.Dir(e.Name);
+                else if (e.Kind != EntryKind.Parent) folder.File(e.Name, e.Size, e.Modified);
+        }
+        return new ComparedFolders(lab.At("L"), lab.At("R"), new NameEquivalence(_ => lab));
+    }
 
     [Fact]
-    public void Names_pair_exactly_first_and_by_letter_case_only_where_that_is_unambiguous()
+    public void Names_pair_exactly_first_and_by_letter_case_only_where_the_other_side_confirms_one_file()
     {
-        // The right side holds both "A.txt" and "a.txt" (a case-sensitive folder): the second used to be dropped.
+        // The right side holds both "A.txt" and "a.txt" (written there by a Linux driver): neither is dropped, and both
+        // names, with the left's "a.txt", may collide.
         var r = Compare([File("a.txt")], [File("A.txt", size: 99), File("a.txt")], CompareCriteria.Size);
         Assert.Equal((1, 0, 0, 1), (r.Same, r.Different, r.LeftOnly, r.RightOnly));
-        Assert.Equal(["A.txt"], r.RightMarks);
-        // Two on the left that differ only in case, one on the right in a third case: no guess.
+        Assert.Equal(["A.txt", "a.txt"], r.RightMarks.Order(StringComparer.Ordinal));
+        Assert.Equal(["a.txt"], r.LeftMarks);
+        Assert.Equal(2, r.NameIssues);
+        // Two on the left that differ only in case, one on the right in a third case: no guess, all three flagged.
         r = Compare([File("A.txt"), File("a.txt")], [File("a.TXT")], CompareCriteria.Size);
-        Assert.Equal((0, 2, 1), (r.Same, r.LeftOnly, r.RightOnly));
-        // A case variant alone on each side pairs where names ignore case, and not where they do not.
+        Assert.Equal((0, 2, 1, 3), (r.Same, r.LeftOnly, r.RightOnly, r.NameIssues));
+        // A case variant alone on each side pairs where the other side's lookup finds it as one file, and not where names
+        // pair exactly.
         r = Compare([File("Readme.md")], [File("README.md")], CompareCriteria.Size);
-        Assert.Equal((1, 0, 0), (r.Same, r.LeftOnly, r.RightOnly));
+        Assert.Equal((1, 0, 0, 0), (r.Same, r.LeftOnly, r.RightOnly, r.NameIssues));
         r = Compare([File("Readme.md")], [File("README.md")], CompareCriteria.Size, caseInsensitive: false);
         Assert.Equal((0, 1, 1), (r.Same, r.LeftOnly, r.RightOnly));
+        Assert.Contains("2 with a name that may match another on the other side (marked)",
+            Compare([File("a.txt")], [File("A.txt"), File("a.txt")], CompareCriteria.Size).Describe(CompareCriteria.Size, TimeSpan.Zero));
     }
 
     [Fact]
@@ -59,8 +84,12 @@ public sealed class DirectoryCompareTests
         Assert.Equal((0, 1), (r.Same, r.Unknown));
     }
 
-    /// <summary>The rules again, written from their documentation: pairs, then what each pair is.</summary>
-    private static (int Same, int Different, int Unknown, int LeftOnly, int RightOnly, HashSet<string> LeftMarks, HashSet<string> RightMarks) Reference(
+    /// <summary>
+    /// The rules again, written from their documentation: pairs, then what each pair is. On NTFS (case-insensitive) the
+    /// names that differ only in case group: a group of one name only on the left and one only on the right pairs (each
+    /// side's lookup finds the other's as one file), and every other group of more than one is flagged.
+    /// </summary>
+    private static (int Same, int Different, int Unknown, int LeftOnly, int RightOnly, HashSet<string> LeftMarks, HashSet<string> RightMarks, int NameIssues) Reference(
         List<EntryData> left, List<EntryData> right, CompareCriteria criteria, bool caseInsensitive, Func<string, string, bool?> content)
     {
         var pairedLeft = new HashSet<int>();
@@ -74,23 +103,38 @@ public sealed class DirectoryCompareTests
             pairedLeft.Add(i);
             pairedRight.Add(j);
         }
+        var flaggedLeft = new HashSet<int>();
+        var flaggedRight = new HashSet<int>();
+        int nameIssues = 0;
         if (caseInsensitive)
         {
-            var ls = Enumerable.Range(0, left.Count).Where(i => !pairedLeft.Contains(i)).ToList();
-            var rs = Enumerable.Range(0, right.Count).Where(j => !pairedRight.Contains(j)).ToList();
-            foreach (int i in ls)
+            var entries = pairs.Select(p => (p.L, p.R, Name: left[p.L].Name))
+                .Concat(Enumerable.Range(0, left.Count).Where(i => !pairedLeft.Contains(i)).Select(i => (L: i, R: -1, left[i].Name)))
+                .Concat(Enumerable.Range(0, right.Count).Where(j => !pairedRight.Contains(j)).Select(j => (L: -1, R: j, right[j].Name)))
+                .ToList();
+            foreach (var group in entries.GroupBy(e => e.Name.ToLowerInvariant()))
             {
-                var sameLeft = ls.Where(x => string.Equals(left[x].Name, left[i].Name, StringComparison.OrdinalIgnoreCase)).ToList();
-                var sameRight = rs.Where(x => string.Equals(right[x].Name, left[i].Name, StringComparison.OrdinalIgnoreCase)).ToList();
-                if (sameLeft.Count != 1 || sameRight.Count != 1) continue;
-                pairs.Add((i, sameRight[0]));
-                pairedLeft.Add(i);
-                pairedRight.Add(sameRight[0]);
+                var members = group.ToList();
+                if (members.Count == 1) continue;
+                if (members.Count == 2 && members.Any(m => m.R < 0) && members.Any(m => m.L < 0))
+                {
+                    int l = members.First(m => m.R < 0).L, r = members.First(m => m.L < 0).R;
+                    pairs.Add((l, r));
+                    pairedLeft.Add(l);
+                    pairedRight.Add(r);
+                    continue;
+                }
+                foreach (var (l, r, _) in members)
+                {
+                    nameIssues++;
+                    if (l >= 0) flaggedLeft.Add(l);
+                    if (r >= 0) flaggedRight.Add(r);
+                }
             }
         }
         int same = 0, different = 0, unknown = 0, leftOnly = left.Count - pairedLeft.Count, rightOnly = right.Count - pairedRight.Count;
-        var leftMarks = Enumerable.Range(0, left.Count).Where(i => !pairedLeft.Contains(i)).Select(i => left[i].Name).ToHashSet(StringComparer.Ordinal);
-        var rightMarks = Enumerable.Range(0, right.Count).Where(j => !pairedRight.Contains(j)).Select(j => right[j].Name).ToHashSet(StringComparer.Ordinal);
+        var leftMarks = Enumerable.Range(0, left.Count).Where(i => !pairedLeft.Contains(i) || flaggedLeft.Contains(i)).Select(i => left[i].Name).ToHashSet(StringComparer.Ordinal);
+        var rightMarks = Enumerable.Range(0, right.Count).Where(j => !pairedRight.Contains(j) || flaggedRight.Contains(j)).Select(j => right[j].Name).ToHashSet(StringComparer.Ordinal);
         foreach (var (i, j) in pairs)
         {
             var (l, r) = (left[i], right[j]);
@@ -127,7 +171,7 @@ public sealed class DirectoryCompareTests
                     break;
             }
         }
-        return (same, different, unknown, leftOnly, rightOnly, leftMarks, rightMarks);
+        return (same, different, unknown, leftOnly, rightOnly, leftMarks, rightMarks, nameIssues);
     }
 
     [Fact]
@@ -152,6 +196,7 @@ public sealed class DirectoryCompareTests
             Assert.True((expected.Same, expected.Different, expected.Unknown, expected.LeftOnly, expected.RightOnly) == (actual.Same, actual.Different, actual.Unknown, actual.LeftOnly, actual.RightOnly),
                 $"{what}: expected {(expected.Same, expected.Different, expected.Unknown, expected.LeftOnly, expected.RightOnly)}, got {(actual.Same, actual.Different, actual.Unknown, actual.LeftOnly, actual.RightOnly)}");
             Assert.True(expected.LeftMarks.SetEquals(actual.LeftMarks) && expected.RightMarks.SetEquals(actual.RightMarks), $"{what}: marks differ");
+            Assert.True(expected.NameIssues == actual.NameIssues, $"{what}: expected {expected.NameIssues} flagged names, got {actual.NameIssues}");
             // Nothing dropped: each item on each side is counted once (a file against a folder as one-sided on both).
             Assert.True(left.Count == actual.Same + actual.Different + actual.Unknown + actual.LeftOnly, $"{what}: left items counted otherwise");
             Assert.True(right.Count == actual.Same + actual.Different + actual.Unknown + actual.RightOnly, $"{what}: right items counted otherwise");
@@ -188,7 +233,7 @@ public sealed class DirectoryCompareTests
             ["R"] = [File("A.txt"), File("a.txt"), File("t.log"), File("s.bin", size: -1)],
         }));
         var result = TreeCompare.Compare(providers, new Location("listed", "L"), new Location("listed", "R"), CompareCriteria.Size | CompareCriteria.Time,
-            TimeSpan.FromSeconds(2), caseInsensitiveNames: true, TestContext.Current.CancellationToken);
+            TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
         var byName = result.Entries.ToDictionary(e => e.RelativePath, StringComparer.Ordinal);
         Assert.Equal(TreeDiffKind.Same, byName["a.txt"].Kind);
         Assert.Equal(TreeDiffKind.RightOnly, byName["A.txt"].Kind); // used to be dropped

@@ -1,0 +1,11 @@
+host=BENNY-WORKSTATI
+os=Microsoft Windows 11 Pro Insider Preview
+vm=FileCat-ecryptfs-pressure-20261216
+vm_state=Running
+vm_path=V:\Hyper-V\FileCat-Ecryptfs-Pressure-20261216\FileCat-ecryptfs-pressure-20261216
+disk_path=V:\Hyper-V\FileCat-Ecryptfs-Pressure-20261216\ubuntu-24.04-server-cloudimg-amd64.vhdx
+vhd_type=Dynamic
+vhd_virtual_bytes=6442450944
+vhd_file_bytes=2910846976
+image_sha256=ce8aacfc51dca2628edf87901336f21d0443bb9961d8523e727f33d76c2c77e2
+seed_sha256=edea78dc3fcde8d1eb097e9309f0f312e7394c21f9fdfa43b8530de2b68db32b

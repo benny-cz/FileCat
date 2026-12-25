@@ -43,7 +43,7 @@ public sealed partial class ArchiveAppContainerTests
             }
             string issues = string.Join(" | ", job.Issues.Select(issue => issue.Message));
             Assert.True(job.State == JobState.Failed, job.State + ": " + issues);
-            Assert.Contains(job.Issues, issue => issue.Message.StartsWith(
+            Assert.Contains(job.Issues, issue => issue.Message.ToString().StartsWith(
                 "FileCat is not allowed to create files in “locked”. Nothing was changed.", StringComparison.Ordinal));
             Assert.Empty(Directory.GetFileSystemEntries(locked));
             Assert.Empty(JournalRecovery.Scan(journals, keepFinished: 0, maxAge: TimeSpan.Zero));

@@ -1,0 +1,16 @@
+{
+  "image": "cab-fuzz-candidate-e5e4",
+  "run": "cab-lzx-decoder-long-e5e4-1",
+  "target": "cab-lzx-decoder",
+  "family": "cab-read",
+  "cpu_seconds": 14432.230313,
+  "executions": 1320373,
+  "accepted": 1318435,
+  "refused": 1938,
+  "oracle_skipped": 0,
+  "methods": 30,
+  "seeds": 8,
+  "slow_units": 0,
+  "reach": {},
+  "transport_sha256": "f262794a5f4bb3d28589462816dd98c74f6160993505cea6fd626461c1223541"
+}

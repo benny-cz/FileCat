@@ -1,0 +1,54 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "PermissionSftp",
+  "messages": {
+    "SelectionChanged": {
+      "text": "The selection changed while opening SFTP permissions.",
+      "role": "notification",
+      "safety": true
+    },
+    "SftpUnavailableTitle": {
+      "text": "SFTP permissions unavailable",
+      "role": "title",
+      "note": "Title of a message: the permissions of an item on a server cannot be changed.",
+      "safety": true
+    },
+    "ServerGroupChange": {
+      "text": "Change server group ID {before} → {after}",
+      "args": { "before": { "type": "code", "example": "1000" }, "after": { "type": "code", "example": "100" } },
+      "role": "label",
+      "note": "What a change does. The values are numbers of groups on the server.",
+      "deferred": true,
+      "safety": true
+    },
+    "PairedUidKeepsOwner": {
+      "text": "Paired UID · {paired} (keep server owner ID {owner})",
+      "args": { "paired": { "type": "code", "example": "4294967295" }, "owner": { "type": "code", "example": "1000" } },
+      "role": "label",
+      "note": "SFTP sends the number of an owner with that of a group; this one leaves the owner as it is.",
+      "deferred": true,
+      "safety": true
+    },
+    "PairedUidIsOwner": {
+      "text": "Paired UID · {paired} (current server owner ID)",
+      "args": { "paired": { "type": "code", "example": "1000" } },
+      "role": "label",
+      "note": "SFTP sends the number of an owner with that of a group; this one is the present owner.",
+      "deferred": true,
+      "safety": true
+    },
+    "CapabilitiesMayClear": {
+      "text": "A group change may clear server-side file execution capabilities that SFTP cannot show.",
+      "role": "label",
+      "deferred": true,
+      "safety": true
+    },
+    "ServerMayClearSetId": {
+      "text": "The server may clear set-ID bits. Review the mode under the resulting owner and group before applying.",
+      "role": "label",
+      "deferred": true,
+      "safety": true
+    }
+  }
+}

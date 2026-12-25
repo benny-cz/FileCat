@@ -7,6 +7,8 @@ using System.Text.Json;
 using FileCat.App.Controls;
 using FileCat.App.ViewModels;
 using FileCat.App.Views;
+using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 using Location = FileCat.Core.Resources.Location;
@@ -66,11 +68,25 @@ public sealed class PlaceBarHierarchyTests
         Assert.Equal(new[] { all[0], all[2], all[3], all[7] }, pinned.Take(4));
         Assert.Equal(all, pinned.OrderBy(place => Array.IndexOf(all, place)));
         Assert.Equal(all, PlaceBarPolicy.Select(all, [], compact: false));
-        Assert.NotEqual(PlaceBarPolicy.Key(new Place("A|B", null, new Location(Schemes.Sftp, "/same", session: "one"), () => null)),
-            PlaceBarPolicy.Key(new Place("A|B", null, new Location(Schemes.Sftp, "/same", session: "two"), () => null)));
+        Assert.NotEqual(PlaceBarPolicy.Key(new Place(LocalizedText.Foreign("A|B"), null, new Location(Schemes.Sftp, "/same", session: "one"), () => null)),
+            PlaceBarPolicy.Key(new Place(LocalizedText.Foreign("A|B"), null, new Location(Schemes.Sftp, "/same", session: "two"), () => null)));
 
         static Place Place(string title, PlaceGroup group) =>
-            new(title, null, Location.FileSystem("/" + title), () => null) { Group = group };
+            new(LocalizedText.Foreign(title), null, Location.FileSystem("/" + title), () => null) { Group = group };
+    }
+
+    /// <summary>The settings keep a pin with the English title of its place: another language of the window unpins nothing.</summary>
+    [Fact]
+    public void A_pinned_place_stays_pinned_in_another_language()
+    {
+        Place thisPc = new(ComputerProvider.PlaceName, null, new Location(Schemes.Computer, ""), () => null) { Group = PlaceGroup.Collections };
+        string key = PlaceBarPolicy.Key(thisPc);
+        string title = thisPc.Title.ToString();
+
+        using var language = Loc.UseForTest("qps-ploc");
+        Assert.StartsWith("[", thisPc.Title.ToString(), StringComparison.Ordinal);
+        Assert.Equal(key, PlaceBarPolicy.Key(thisPc));
+        Assert.Contains(title, key, StringComparison.Ordinal);
     }
 
     [AvaloniaFact]

@@ -1,0 +1,35 @@
+{
+  "schema": "filecat-cab-lzx-test-overlay-run/1",
+  "rid": "osx-arm64",
+  "baseSourceCommit": "7eb5f9ef3c92f2993cd0b2973256a48554515cea",
+  "baseSourceTree": "496e908c9a2ec51b1124cfc42335bb0ab025713d",
+  "baseSourcePacketSha256": "e2690fa381c224830a434da3b9e87949a429ceaa593cab6c070e52d906e81009",
+  "baseSourceOverlayReceipt": "WP-E2-source-overlay-osx-arm64-621.json",
+  "testOverlays": [
+    {
+      "commit": "7eb5f9ef3c92f2993cd0b2973256a48554515cea",
+      "path": "tests/FileCat.Core.Tests/ArchiveWitnessWireTests.cs",
+      "sha256": "4062f61a3b3616ec39e43ad106bb38276e3208dc7bea8fced65acd4e3e798b16"
+    },
+    {
+      "commit": "bf2f388d3e2bac052db2de16794a1f3cc912f521",
+      "path": "tests/FileCat.Core.Tests/CabLzxEncoderTests.Parse.cs",
+      "sha256": "328a426f5c2cb42e4e695913b8c9575368ce2ba5cdbb6ec1fc1548c330085005"
+    }
+  ],
+  "dotnetSdk": "10.0.101",
+  "project": "FileCat.Core.Tests",
+  "selection": "CabLzxEncoderTests | CabLzxCodeTests | CabLzxMatchFinderTests",
+  "total": 61,
+  "passed": 61,
+  "skipped": 0,
+  "failed": 0,
+  "testAssemblySha256": "bb3962245c07360f4d611395d59942ec4b3cf4e73893b6406884915129109074",
+  "buildLogSha256": "d6dc3a84263adb708c164c5b6dca93e36bc013177f0e1d09613e366040a43663",
+  "trxSha256": "369d1af46b7dc5e7750dad242f9d5d98f52c4220d0e50bc762444b4a0c078ebc",
+  "logSha256": "8f9a33a85d2b8781778fa1c346a6016adf38890e041b2f1e3eb9b4a5365f1c5d",
+  "retainedRoot": "{repo}/.tmp/cab-w3-7eb-mac-results",
+  "buildLog": "lzx-parser-overlay-build-macos.log",
+  "trx": "lzx-l1-l3-selection-bf2-macos.trx",
+  "log": "lzx-l1-l3-selection-bf2-macos.log"
+}

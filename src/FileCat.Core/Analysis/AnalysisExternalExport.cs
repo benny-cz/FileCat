@@ -1,3 +1,5 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -10,7 +12,7 @@ public static partial class AnalysisInventoryFormat
         CancellationToken cancellation = default)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
-        if (inventoryId == Guid.Empty) throw new ArgumentException("A generated inventory identity is required.", nameof(inventoryId));
+        if (inventoryId == Guid.Empty) throw Fault.Attach(new ArgumentException(AnalysisMsg.GeneratedInventoryIdentityRequired, nameof(inventoryId)), AnalysisMsg.GeneratedInventoryIdentityRequiredText);
         AnalysisPrivateInventoryStore.ValidateName(name);
         return ExportNewAsync(io, devices, name, createDestination,
             (sink, token) => WriteSnapshotPipeAsync(snapshot, inventoryId, sink, io, devices, token), cancellation);
@@ -25,7 +27,7 @@ public static partial class AnalysisInventoryFormat
     {
         ArgumentNullException.ThrowIfNull(io); ArgumentNullException.ThrowIfNull(devices); ArgumentNullException.ThrowIfNull(createDestination);
         AnalysisExportDestination.ValidateName(name);
-        if (AnalysisAdmission.Refusal() is { } reason) throw new InvalidOperationException(reason);
+        if (AnalysisAdmission.Refusal() is { } reason) throw Fault.New<InvalidOperationException>(reason);
         await DatasetSaves.WaitAsync(cancellation).ConfigureAwait(false);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         object gate = new(); bool finished = false, published = false; ExternalSink? sink = null;
@@ -61,7 +63,7 @@ public static partial class AnalysisInventoryFormat
         public Stream Stream => _stream;
         internal ExternalSink(AnalysisExportDestination destination, CancellationToken cancellation)
         {
-            Destination = destination ?? throw new InvalidOperationException("Native output ownership is required.");
+            Destination = destination ?? throw Fault.New<InvalidOperationException>(AnalysisMsg.NativeOutputOwnershipRequiredText);
             try { destination.Verify(); _stream = new(destination, cancellation); }
             catch { AnalysisIo.CloseOnWorker(destination); throw; }
         }
@@ -82,13 +84,13 @@ public static partial class AnalysisInventoryFormat
         public override void Write(byte[] buffer, int offset, int count) => Write(buffer.AsSpan(offset, count));
         public override void Write(ReadOnlySpan<byte> buffer)
         {
-            if (buffer.Length > AnalysisLimits.InventoryBytes - Written) throw new IOException("The complete output exceeds the 8 GiB limit.");
+            if (buffer.Length > AnalysisLimits.InventoryBytes - Written) throw Fault.New<IOException>(AnalysisMsg.CompleteOutputExceedsSizeLimitText(AnalysisLimits.InventoryBytes));
             while (!buffer.IsEmpty)
             {
                 cancellation.ThrowIfCancellationRequested(); destination.Verify(); int count = Math.Min(buffer.Length, 64 * 1024);
                 var space = destination.Space();
                 if (space.Capacity == 0 || space.Available > space.Capacity || space.Available < AnalysisPrivateInventoryStore.RequiredReserve(space.Capacity) + (uint)count)
-                    throw new IOException("Not enough output space remains above the analysis reserve.");
+                    throw Fault.New<IOException>(AnalysisMsg.NotEnoughOutputSpaceRemainsAboveText);
                 destination.Stream.Write(buffer[..count]); Written += count; buffer = buffer[count..]; destination.Verify();
             }
         }
@@ -104,7 +106,7 @@ public sealed partial class AnalysisDatasetLease
         Func<AnalysisExportDestination> createDestination, CancellationToken cancellation = default)
     {
         AnalysisPrivateInventoryStore.ValidateName(name); ArgumentNullException.ThrowIfNull(createDestination);
-        if (inventoryId == Guid.Empty) throw new ArgumentException("A generated inventory identity is required.", nameof(inventoryId));
+        if (inventoryId == Guid.Empty) throw Fault.Attach(new ArgumentException(AnalysisMsg.GeneratedInventoryIdentityRequired, nameof(inventoryId)), AnalysisMsg.GeneratedInventoryIdentityRequiredText);
         ArgumentNullException.ThrowIfNull(destinationDevices);
         var devices = _device; foreach (string key in destinationDevices.Keys) devices = devices.Include(key);
         bool published = false;

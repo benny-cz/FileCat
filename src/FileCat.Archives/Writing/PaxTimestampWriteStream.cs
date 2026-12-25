@@ -134,7 +134,7 @@ internal sealed class PaxTimestampWriteStream(Stream destination, CancellationTo
         field.Fill((byte)'0'); Encoding.ASCII.GetBytes(digits, field.Slice(field.Length - 1 - digits.Length)); field[^1] = 0;
     }
     private void Require(bool condition) { if (!condition) { phase = Phase.Failed; throw Invalid(); } }
-    private static ArchiveWriteException Invalid() => new(ArchiveWriteReason.VerificationFailed, "The runtime PAX encoder returned unexpected or excessive framing.");
+    private static ArchiveWriteException Invalid() => new ArchiveWriteException(ArchiveWriteReason.VerificationFailed, WritingMsg.RuntimePaxEncoderReturnedUnexpectedExcessiveText);
     public override bool CanRead => false;
     public override bool CanSeek => false;
     public override bool CanWrite => phase is not (Phase.Complete or Phase.Failed);

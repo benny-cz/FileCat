@@ -1,0 +1,23 @@
+{
+  "Utc": "2026-12-16T16:04:33.7704401Z",
+  "HostOS": "Microsoft Windows 11 Pro Insider Preview",
+  "HostVersion": "10.0.26320",
+  "HostArchitecture": "64-bit",
+  "VM": "FileCat-Mint-Ecryptfs-QA-20261216",
+  "VMId": "27c6824f-ad84-4048-893d-ec7b562486e3",
+  "VMState": "Running",
+  "VMGeneration": 2,
+  "VMMaximumDiskBytes": 34359738368,
+  "VMPhysicalDiskBytes": 14063501312,
+  "VMSnapshots": 0,
+  "OtherVMs": [
+    {
+      "Name": "FileCat-FQ-W11",
+      "State": 2
+    },
+    {
+      "Name": "FileCat-W10",
+      "State": 3
+    }
+  ]
+}

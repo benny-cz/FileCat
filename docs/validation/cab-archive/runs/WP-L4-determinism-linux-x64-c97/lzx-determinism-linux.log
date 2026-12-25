@@ -1,0 +1,8 @@
+Test run for {linux-home}/FileCatValidation/archive-writing-42829297/cab-fuzz-source-c97/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll (.NETCoreApp,Version=v10.0)
+VSTest version 18.0.1 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+Results File: {linux-home}/FileCatValidation/archive-writing-42829297/cab-lzx-determinism-c97-linux/lzx-determinism-linux-c97.trx
+
+Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 26 m 4 s - FileCat.Core.Tests.dll (net10.0)

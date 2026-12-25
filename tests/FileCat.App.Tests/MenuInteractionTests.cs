@@ -157,7 +157,7 @@ public sealed class MenuInteractionTests
     {
         string previous = ThemeManager.RequestedName;
         var styles = ThemeAudit.ProductStyles();
-        Application.Current!.Styles.Add(styles);
+        Avalonia.Application.Current!.Styles.Add(styles);
         var drawing = MenuIconFactory.Create(CommandIds.View);
         var fallback = MenuIconFactory.Create("menu.more");
         Assert.Null(MenuIconFactory.CreateDefined("menu.more"));
@@ -209,7 +209,7 @@ public sealed class MenuInteractionTests
         {
             menu.Close();
             window.Close();
-            Application.Current.Styles.Remove(styles);
+            Avalonia.Application.Current.Styles.Remove(styles);
             ThemeManager.Apply(previous);
         }
 

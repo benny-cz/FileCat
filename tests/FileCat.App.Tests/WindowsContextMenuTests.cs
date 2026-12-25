@@ -231,8 +231,12 @@ public sealed class WindowsContextMenuTests
             var lines = probe.Split('\n').Select(line => line.TrimEnd('\r')).Where(line => line.Length > 0).ToArray();
             TestContext.Current.TestOutputHelper?.WriteLine(probe);
             Assert.Equal(0, probeExit);
-            Assert.Contains(lines, line => !line.StartsWith('\t') && line.EndsWith("\tNew", StringComparison.Ordinal));
-            Assert.Contains(lines, line => line.StartsWith('\t') && line.EndsWith("\tNewFolder", StringComparison.Ordinal));
+            // New → Folder, under New's own entry: Windows 11's Shell gives that entry the verb "New", Windows 10's none
+            // ("Ne&w\t"). FileCat goes by the items' verbs (NewFolder, .txt, …), which both give.
+            int newFolder = Array.FindIndex(lines, line => line.StartsWith('\t') && line.EndsWith("\tNewFolder", StringComparison.Ordinal));
+            Assert.True(newFolder > 0, probe);
+            string newEntry = lines[..newFolder].Last(line => !line.StartsWith('\t'));
+            Assert.True(newEntry.EndsWith("\tNew", StringComparison.Ordinal) || newEntry.EndsWith('\t'), newEntry);
             Assert.Contains(lines, line => line.EndsWith("\tproperties", StringComparison.OrdinalIgnoreCase));
             Assert.Equal(WindowsContextMenu.ReadyMessage, lines[^1]);
             Assert.Empty(Directory.EnumerateFileSystemEntries(folder));

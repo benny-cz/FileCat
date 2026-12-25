@@ -2,8 +2,10 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Archives;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows;
@@ -15,10 +17,10 @@ internal sealed unsafe partial class WindowsStorageReviewEvidence
     {
         ct.ThrowIfCancellationRequested();
         if (OrdinaryOwner(envelope.Claim, qualifyNativeArm64) != owner)
-            throw new UnauthorizedAccessException("The export's invoking identity changed.");
-        if (!StoragePaths.IsOrdinaryLocalPath(destination)) throw new IOException("Choose an ordinary local output file without stream syntax.");
+            throw Fault.New<UnauthorizedAccessException>(Windows2Msg.ExportsInvokingIdentityChangedText);
+        if (!StoragePaths.IsOrdinaryLocalPath(destination)) throw Fault.New<IOException>(Windows2Msg.ChooseOrdinaryLocalOutputFileWithoutText);
         string full = Path.GetFullPath(destination), leaf = Path.GetFileName(full); Leaf(leaf);
-        string parent = Path.GetDirectoryName(full) ?? throw new IOException("Choose an output folder.");
+        string parent = Path.GetDirectoryName(full) ?? throw Fault.New<IOException>(Windows2Msg.ChooseOutputFolderText);
         NativeHandle? directory = null, file = null;
         try
         {
@@ -29,10 +31,11 @@ internal sealed unsafe partial class WindowsStorageReviewEvidence
                     NtFile.Open, NtFile.OpenReparsePoint | NoRecall, out var probe, caseSensitive: ExportCaseSensitive(directory.Handle, volume.FileSystem));
                 using (probe)
                 {
-                    if (existing >= 0) throw new IOException("An item with this name already exists. Choose a new output filename.");
-                    if (existing != NtFile.NameNotFound) throw NtFile.Error(existing, "Inspect storage export destination");
+                    if (existing >= 0) throw Fault.New<IOException>(Windows2Msg.ItemWithThisNameAlreadyExistsText);
+                    if (existing != NtFile.NameNotFound) throw NtFile.Error(existing, Windows2Msg.InspectStorageExportDestinationText);
                 }
             }
+            // l10n: technical (the name of a temporary file)
             string temporary = ".filecat-storage-export-" + Guid.NewGuid().ToString("N") + ".tmp";
             IDisposable? charge = envelope.Claim(); SafeFileHandle? handle = null;
             try
@@ -40,7 +43,7 @@ internal sealed unsafe partial class WindowsStorageReviewEvidence
                 int status = NtFile.TryOpen(directory.Handle, temporary, NtFile.ReadData | NtFile.WriteData | NtFile.ReadAttributes |
                     NtFile.Delete | ReadControl | NtFile.Synchronize, 0, NtFile.Create, NtFile.NonDirectoryFile | NtFile.OpenReparsePoint | NoRecall,
                     out handle, (uint)FileAttributes.Normal, (volume.Flags & 8) != 0 ? Security(owner, false) : [], caseSensitive: true);
-                if (status < 0) throw NtFile.Error(status, "Create new storage evidence export");
+                if (status < 0) throw NtFile.Error(status, Windows2Msg.CreateNewStorageEvidenceExportText);
                 file = new(handle, charge); handle = null; charge = null;
             }
             finally { handle?.Dispose(); charge?.Dispose(); }
@@ -62,7 +65,7 @@ internal sealed unsafe partial class WindowsStorageReviewEvidence
         string raw = directory.StartsWith(@"\\?\", StringComparison.Ordinal) ? directory[4..] : directory;
         int rootLength = raw.StartsWith("Volume{", StringComparison.OrdinalIgnoreCase) ? 45 : 3;
         string[] names = raw[rootLength..].TrimEnd('\\').Split('\\', StringSplitOptions.RemoveEmptyEntries);
-        if (names.Length > 63) throw new IOException("The output path exceeds the 64-level directory bound.");
+        if (names.Length > 63) throw Fault.New<IOException>(Windows2Msg.OutputPathExceeds64LevelDirectoryText);
         NativeHandle? current = OpenExportDirectory(null, @"\??\" + raw[..rootLength], claim, names.Length == 0, true, ct);
         try
         {
@@ -76,7 +79,7 @@ internal sealed unsafe partial class WindowsStorageReviewEvidence
                 try
                 {
                     Check(current.Handle);
-                    if (ExportCaseSensitive(current.Handle, volume.FileSystem) != sensitive) throw new IOException("An output ancestor's name rules changed.");
+                    if (ExportCaseSensitive(current.Handle, volume.FileSystem) != sensitive) throw Fault.New<IOException>(Windows2Msg.OutputAncestorsNameRulesChangedText);
                     Check(next.Handle);
                 }
                 catch { next.Dispose(); throw; }
@@ -87,9 +90,9 @@ internal sealed unsafe partial class WindowsStorageReviewEvidence
             void Check(SafeFileHandle held)
             {
                 RequireExportDirectory(held, ct);
-                if (WindowsStorageTransforms.ActualVolumeBinding(held, false, ct) != binding) throw new IOException("The output path crossed its held volume.");
+                if (WindowsStorageTransforms.ActualVolumeBinding(held, false, ct) != binding) throw Fault.New<IOException>(Windows2Msg.OutputPathCrossedItsHeldVolumeText);
                 if (forbidden.StartsWith(binding + ":", StringComparison.OrdinalIgnoreCase) && Identity(held, binding) == forbidden)
-                    throw new IOException("Choose an export location outside FileCat's private evidence directory.");
+                    throw Fault.New<IOException>(Windows2Msg.ChooseExportLocationOutsideFileCatsPrivateText);
             }
         }
         finally { current?.Dispose(); }
@@ -104,7 +107,7 @@ internal sealed unsafe partial class WindowsStorageReviewEvidence
             int status = NtFile.TryOpen(parent, name, NtFile.ReadAttributes | NtFile.Synchronize | (writable ? NtFile.WriteData : 0),
                 NtFile.ShareRead | NtFile.ShareWrite, NtFile.Open, NtFile.DirectoryFile | NtFile.OpenReparsePoint,
                 out file, caseSensitive: sensitive);
-            if (status < 0) throw NtFile.Error(status, "Bind storage export folder");
+            if (status < 0) throw NtFile.Error(status, Windows2Msg.BindStorageExportFolderText);
             RequireExportDirectory(file, ct);
             var result = new NativeHandle(file, charge); file = null; charge = null; return result;
         }
@@ -115,7 +118,7 @@ internal sealed unsafe partial class WindowsStorageReviewEvidence
     {
         ct.ThrowIfCancellationRequested(); WindowsArchiveNative.SourceDirectory(file);
         if ((NtFile.GetBasic(file).FileAttributes & (0x1000u | 0x580000u)) != 0)
-            throw new IOException("The export folder is offline or managed by a recall provider.");
+            throw Fault.New<IOException>(Windows2Msg.ExportFolderOfflineManagedByRecallText);
         ct.ThrowIfCancellationRequested();
     }
 
@@ -125,7 +128,8 @@ internal sealed unsafe partial class WindowsStorageReviewEvidence
         if (ExportGetInfo(file, 23 /* FileCaseSensitiveInfo */, &mode, 4)) return (mode & 1) != 0;
         int error = Marshal.GetLastPInvokeError();
         if (fileSystem is "FAT" or "FAT32" or "exFAT" && error is 1 or 50 or 87) return false;
-        throw new Win32Exception(error, "The export folder's case-sensitivity rules could not be read.");
+        var problem = Windows2Msg.ExportFolderRulesUnreadableText;
+        throw Fault.Attach(new Win32Exception(error, problem.ToString()), problem);
     }
 
     private sealed class Export : StorageEvidenceExport
@@ -144,7 +148,7 @@ internal sealed unsafe partial class WindowsStorageReviewEvidence
         internal override StorageExportResult Publish(CancellationToken ct)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_published) throw new IOException("This storage evidence export was already published.");
+            if (_published) throw Fault.New<IOException>(Windows2Msg.ThisStorageEvidenceExportAlreadyPublishedText);
             ct.ThrowIfCancellationRequested();
             _stream.Flush(true); ct.ThrowIfCancellationRequested();
             RequireExportDirectory(_directory.Handle, ct);
@@ -156,7 +160,7 @@ internal sealed unsafe partial class WindowsStorageReviewEvidence
             _published = true; // Never remove a published file, even if its directory flush fails or Stop arrives now.
             try { WindowsArchiveNative.Flush(_directory.Handle); return new(_destination, null); }
             catch (Exception error) when (error is IOException or Win32Exception or UnauthorizedAccessException)
-            { return new(_destination, "The export was published, but its folder flush failed: " + error.Message); }
+            { return new(_destination, Windows2Msg.ExportFolderNotFlushedText(ErrorText.ForPeople(error))); }
         }
         public override void Dispose()
         {
@@ -167,7 +171,8 @@ internal sealed unsafe partial class WindowsStorageReviewEvidence
                 {
                     try { NtFile.DeleteOpen(_file.Handle); }
                     catch (Exception error) when (error is IOException or Win32Exception or UnauthorizedAccessException)
-                    { throw new IOException("The unfinished export was kept as " + Path.Join(Path.GetDirectoryName(_destination)!, _temporary) + ": " + error.Message, error); }
+                    { throw Fault.New<IOException>(Windows2Msg.UnfinishedExportKeptText(
+                        PathValue.Local(Path.Join(Path.GetDirectoryName(_destination)!, _temporary)), ErrorText.ForPeople(error)), error); }
                 }
             }
             finally { try { _stream.Dispose(); } finally { try { _file.Dispose(); } finally { _directory.Dispose(); } } }

@@ -95,3 +95,21 @@ grant) 12 of 12; the real installer (`573d093a`): silent install (exit 0, 401 fi
 execute for restricted application packages), route lane 12 of 12, silent uninstall (exit 0, program folder removed). The
 Windows full regression ran first on the VM and passed every suite (App 2,925, Core 8,354, Windows platform 1,583, Remote
 2,405, Rendering 24). The portable lane repeats with the exact runtime grant.
+
+## CAB
+
+On each approved route the installed or unpacked package creates a cabinet with Pack, adds and deletes a file, then tests it. The mounted AppImage refuses with the existing route reason. Any unlisted CAB route refuses. The macOS launcher records its own results.
+
+The pre-list qualification candidate `11cca275c5a6f38323adf4cb160845b8142a8b21` is kept separate from any later production route decision. The macOS package was built from its clean source tree and unpacked with `ditto`; `codesign --verify --deep --strict` passed on the unpacked app. The package SHA-256 is `9a2c090634020f9c43df60f1a4a66428525986731fc0f4e1b47be8ae4f8f95ce`. Its packaged worker SHA-256 is `3b73d46b4cf21ad988576f7065ac0b8069dc23d58ae19909631c1140b3a5ca83`, matching the package SBOM.
+
+The Linux packages were built from a separate clean checkout of that same commit. The installed .deb SHA-256 is `aca1114885b8a45f21c39e897110c78e351afa9a65da0c0ab61eb0f1bf21c067`; the AppImage SHA-256 is `287c38ef27a1550d5a15fadc38bcd96fd2b43a0a485da1a61f3c31c15a4cff65`. The installed worker executable `FileCat` has SHA-256 `4c3eadbeb841ed05b783d5e99cef523658b9189a898965e1179629ac03207927`, matching both package SBOMs. The .deb was installed into `/opt/filecat`; the AppImage was tested while mounted and then unmounted.
+
+| Payload and lane | Result | Retained result SHA-256 |
+|---|---|---|
+| Unpacked macOS app, native creation, Add, ZIP changes and CAB | 13 passed, 0 skipped, 0 failed | TRX `129f88df5881b1238f932223b25006c5247a6394fe6ce9bc64c701c04f87aa7f` |
+| Packaged macOS sandbox launcher, native boundary cases | 14 passed, 0 skipped, 0 failed; launcher carries only the App Sandbox entitlement | TRX `2620c7e0e936d40813031020d34a20bae1a4aafd079d8b06fe37bfd703b7bdd9` |
+| Installed Linux .deb, native creation, Add, ZIP changes and CAB | 13 passed, 0 skipped, 0 failed | TRX `f5ab8e1429b9402cdc444273bfef20fa6207bfe2e78ed9f206e1e80fff488d1f` |
+| Installed Linux .deb, confined worker location | 1 passed, 0 skipped, 0 failed | TRX `191ba8c905d462c0a6d888c07c2a74837424ace192bc434f9d29c5e76a3cf064` |
+| Mounted Linux AppImage, route refusal | 1 passed, 0 skipped, 0 failed; reason names the .deb | TRX `6a3504ee869bd7468f65d35785048636ef849d1ba4fb55f4dc3b1d88e4d2f27b` |
+
+The current CAB source `105280f58fc93d79ec5e4a48d7849a4ce9be22e5` repeated the package lanes with Pack, Add, Delete and Test. The [current package route record](../cab-archive/CAB_PACKAGE_ROUTES_20261130.md) retains the seven primary TRXs and hashes of the exact Windows portable ZIP and installed setup, installed Linux `.deb`, mounted AppImage and unpacked macOS app. Both Windows routes, installed Linux and unpacked macOS each passed 13 native cases; the macOS launcher passed 14, and the Linux installed-worker and AppImage-refusal cases passed one each. This is pre-list qualification evidence; production routes still require the owner decision and final candidate checks.

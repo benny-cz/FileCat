@@ -1,0 +1,42 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "C17",
+  "messages": {
+    "SizeDrive": {
+      "text": "Size on the drive",
+      "role": "label"
+    },
+    "NumberFiles": {
+      "text": "Number of files",
+      "role": "label",
+      "note": "Label in the window of rule C17."
+    },
+    "AgeNewestFile": {
+      "text": "Age of the newest file",
+      "role": "label"
+    },
+    "LargestFolderComesFirst": {
+      "text": "The largest folder comes first.",
+      "role": "label"
+    },
+    "FullestFolderComesFirst": {
+      "text": "The fullest folder comes first.",
+      "role": "label"
+    },
+    "OldestFolderComesFirst": {
+      "text": "The oldest folder comes first.",
+      "role": "label"
+    },
+    "LargestFirst": {
+      "text": "Largest first",
+      "role": "label",
+      "note": "Label in the window of rule C17."
+    },
+    "NewestFirst": {
+      "text": "Newest first",
+      "role": "label",
+      "note": "Label in the window of rule C17."
+    }
+  }
+}

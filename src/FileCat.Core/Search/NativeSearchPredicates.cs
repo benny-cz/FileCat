@@ -1,4 +1,7 @@
 using System.Collections.Immutable;
+using System.Globalization;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Search;
@@ -6,7 +9,7 @@ namespace FileCat.Core.Search;
 /// <summary>Pure admission for the actual FileSystemInfo.Attributes projection; no stat, provider or content read.</summary>
 public static class NativeSearchPredicates
 {
-    public sealed record Unavailable(FileAttributes Attribute, string Name, string Reason);
+    public sealed record Unavailable(FileAttributes Attribute, LocalizedText Name, LocalizedText Reason);
     public const FileAttributes Portable = FileAttributes.ReadOnly | FileAttributes.Hidden | FileAttributes.Directory;
     public const FileAttributes Windows = Portable | FileAttributes.Archive | FileAttributes.System |
         FileAttributes.SparseFile | FileAttributes.ReparsePoint | FileAttributes.Compressed | FileAttributes.Offline | FileAttributes.Encrypted;
@@ -15,24 +18,23 @@ public static class NativeSearchPredicates
     public static bool HasNativeMask(FileAttributes set, FileAttributes clear) => ((set | clear) & ~FileAttributes.Directory) != 0;
     public static bool HasNativeScope(IReadOnlyList<(ItemRef Item, string Relative)>? within) =>
         within is not { Count: > 0 } || within.Any(r => r.Item.FileSystemPath is not null);
-    public static string Name(FileAttributes attribute) => attribute switch
+    public static LocalizedText Name(FileAttributes attribute) => attribute switch
     {
-        FileAttributes.Archive => "Archive attribute (Windows)", FileAttributes.System => "System attribute (Windows)",
-        FileAttributes.Compressed => "Compressed attribute (Windows)", FileAttributes.Encrypted => "EFS attribute (Windows)",
-        FileAttributes.ReparsePoint => "Reparse point attribute (Windows)", FileAttributes.SparseFile => "Sparse attribute (Windows)",
-        FileAttributes.Offline => "Offline attribute (Windows)", FileAttributes.Directory => "Folder",
-        FileAttributes.Hidden => "Hidden (.NET attribute)", FileAttributes.ReadOnly => "Read-only (.NET attribute)",
-        _ => Enum.IsDefined(attribute) ? attribute + " attribute" : $"Unknown attribute bit 0x{(uint)attribute:X8}",
+        FileAttributes.Archive or FileAttributes.System or FileAttributes.Compressed or FileAttributes.Encrypted or FileAttributes.ReparsePoint
+            or FileAttributes.SparseFile or FileAttributes.Offline or FileAttributes.Directory or FileAttributes.Hidden or FileAttributes.ReadOnly
+            => SearchMsg.AttributeNameText(attribute),
+        _ => Enum.IsDefined(attribute) ? SearchMsg.AttributeNamedText(attribute.ToString())
+            : SearchMsg.AttributeUnknownText(((uint)attribute).ToString("X8", CultureInfo.InvariantCulture)),
     };
-    public static string Help(FileAttributes attribute) => attribute switch
+    public static LocalizedText Help(FileAttributes attribute) => attribute switch
     {
-        FileAttributes.Offline => "Tests only the Windows Offline attribute bit. It does not determine recall, residency, provider synchronization or all cloud-managed files.",
-        FileAttributes.SparseFile => "Tests the Windows SparseFile attribute. It does not measure current holes, nonzero data or physical savings.",
-        FileAttributes.ReparsePoint => "Tests the Windows ReparsePoint attribute, including unknown types. It does not follow targets or change recursion policy.",
-        FileAttributes.Compressed => "Tests the Windows Compressed attribute. It does not inspect Btrfs policy, APFS compression or dataset/volume state. Each folder's listing supplies the bit, and NTFS can still list a file with more than one name in its earlier state there until that name is opened.",
-        FileAttributes.Encrypted => "Tests the Windows Encrypted (EFS) attribute. It does not inspect fscrypt, APFS volumes, BitLocker or dataset encryption. Each folder's listing supplies the bit, and NTFS can still list a file with more than one name in its earlier state there until that name is opened.",
-        FileAttributes.ReadOnly => "Tests the FileSystemInfo.Attributes ReadOnly projection. It is not an effective-access or immutable-flag decision.",
-        _ => "Tests the FileSystemInfo.Attributes projection for this platform; archive-member attributes are a separate scope.",
+        FileAttributes.Offline => SearchMsg.TestsOnlyWindowsOfflineAttributeBitText,
+        FileAttributes.SparseFile => SearchMsg.TestsWindowsSparseFileAttributeItDoesText,
+        FileAttributes.ReparsePoint => SearchMsg.TestsWindowsReparsePointAttributeIncludingText,
+        FileAttributes.Compressed => SearchMsg.TestsWindowsCompressedAttributeItDoesText,
+        FileAttributes.Encrypted => SearchMsg.TestsWindowsEncryptedEfsAttributeItText,
+        FileAttributes.ReadOnly => SearchMsg.TestsFileSystemInfoAttributesReadOnlyProjectionText,
+        _ => SearchMsg.TestsFileSystemInfoAttributesProjectionThisText,
     };
 
     public static ImmutableArray<Unavailable> Issues(FileAttributes active, bool windows, bool nativeScope = true)
@@ -45,31 +47,31 @@ public static class NativeSearchPredicates
             if ((unsupported & mask) == 0) continue;
             var attribute = (FileAttributes)mask;
             items.Add(new(attribute, Name(attribute), nativeScope
-                ? "FileCat has no qualified predicate for this attribute on the current platform."
-                : "The selected scope contains no local filesystem subjects; archive/provider members do not supply this native attribute."));
+                ? SearchMsg.FileCatHasNoQualifiedPredicateThisText
+                : SearchMsg.SelectedScopeContainsNoLocalFilesystemText));
         }
         return items.ToImmutable();
     }
 
-    public static bool Validate(SearchQuery query, out string? error) =>
+    public static bool Validate(SearchQuery query, out LocalizedText? error) =>
         Validate(query.AttributesSet, query.AttributesClear, query.WithinResults, query.CarriesHiddenData is not null, out error);
 
-    public static bool Validate(FileAttributes set, FileAttributes clear, IReadOnlyList<(ItemRef Item, string Relative)>? within, bool extraData, out string? error)
+    public static bool Validate(FileAttributes set, FileAttributes clear, IReadOnlyList<(ItemRef Item, string Relative)>? within, bool extraData, out LocalizedText? error)
     {
         if ((set & clear) != 0)
         {
-            error = "An attribute cannot be both required and excluded. Open Advanced criteria and choose one state.";
+            error = SearchMsg.AttributeCannotBothRequiredExcludedOpenText;
             return false;
         }
         var issues = Issues(set | clear, OperatingSystem.IsWindows(), HasNativeScope(within));
         if (!issues.IsEmpty)
         {
-            error = string.Join(" ", issues.Select(i => $"{i.Name}: {i.Reason}")) + " Open Advanced criteria and use Remove this criterion, or clear it before running.";
+            error = Fmt.Sentences([.. issues.Select(issue => Fmt.LabelValue(issue.Name, issue.Reason)), SearchMsg.OpenAdvancedCriteriaText]);
             return false;
         }
         if (extraData && !HasNativeScope(within))
         {
-            error = "The extra-data criterion requires a local filesystem subject. Clear that criterion before searching only archive/provider members.";
+            error = SearchMsg.ExtraDataCriterionRequiresLocalFilesystemText;
             return false;
         }
         error = null;

@@ -43,7 +43,9 @@ public sealed partial class AnalysisRenderingTests
         try { Assert.Equal((int)dimension, MemoryGroupingSelector(window).SelectedIndex); Assert.Equal(entry.View.Scope, restored.Selection.Scope); }
         finally { window.ForceClose(); await window.WaitForIndexedCloseAsync(); await restored.CloseCompletion; }
         using var byName = await model.OpenSavedAsync(entry.Name);
-        Assert.Equal(AnalysisGroupingDimension.FolderHierarchy, byName.Tree!.GroupingDimension); Assert.Equal(AnalysisTree.RootKey, byName.Selection.Scope);
+        Assert.Equal(AnalysisGroupingDimension.FolderHierarchy, byName.Tree!.GroupingDimension);
+        // M-02: the single captured folder opens on its children.
+        Assert.Equal("n:1", byName.Selection.Scope);
     }
 
     private static string SavedIndexedGroupScope(AnalysisGroupingDimension dimension)
@@ -135,7 +137,7 @@ public sealed partial class AnalysisRenderingTests
         {
             await window.AddSavedIndexedSessionAsync(fixture.Services, entry.Name, entry, TestContext.Current.CancellationToken); window.Show(); Frame(window);
             var row = Assert.Single(IndexedList(window).Items.OfType<AnalysisDatasetGroupRow>()); Assert.Equal("beta.bin", row.Member.Path.Name);
-            Assert.Contains("Exact Other subset.", CapturedScopeStatus(window));
+            Assert.Contains("Exact Other subset.", CapturedScopeCoverage(window));
             Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), text => text.Text?.StartsWith("Entries 1", StringComparison.Ordinal) == true);
         }
         finally { window.ForceClose(); await window.WaitForIndexedCloseAsync(); }
@@ -157,7 +159,7 @@ public sealed partial class AnalysisRenderingTests
             await window.AddSavedIndexedSessionAsync(fixture.Services, entry.Name, entry, TestContext.Current.CancellationToken); window.Show(); Frame(window);
             string[] names = IndexedList(window).Items.OfType<AnalysisDatasetGroupRow>().Select(row => row.Member.Path.Name).ToArray();
             Assert.Equal(exact ? Array.Empty<string>() : ["alpha.bin", "beta.bin"], names);
-            Assert.Contains(exact ? "Exact Other subset." : "saved Other subset is absent", CapturedScopeStatus(window));
+            Assert.Contains(exact ? "Exact Other subset." : "saved Other subset is absent", exact ? CapturedScopeCoverage(window) : CapturedScopeStatus(window));
             Assert.False(Directory.Exists(Path.Combine(fixture.Root, "source-must-not-be-created")));
         }
         finally { window.ForceClose(); await window.WaitForIndexedCloseAsync(); }

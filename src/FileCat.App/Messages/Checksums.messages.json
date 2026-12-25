@@ -1,0 +1,170 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Checksums",
+  "messages": {
+    "FolderNotListed": {
+      "text": "This folder could not be listed: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences."
+    },
+    "FolderPartlyListed": {
+      "text": "Only part of this folder is listed (its listing broke off or was stopped): reread it to verify every file, or mark the files to check.",
+      "role": "notification"
+    },
+    "FolderStillListed": {
+      "text": "This folder is still being listed: verify it once all its files are shown.",
+      "role": "notification"
+    },
+    "FolderTitle": {
+      "text": "Verify checksums and signatures in “{folder}”",
+      "args": { "folder": { "type": "name", "max": 400 } },
+      "role": "title",
+      "note": "Title of the window with the results.",
+      "deferred": true
+    },
+    "FolderJob": {
+      "text": "Verify the files in “{folder}”",
+      "args": { "folder": "name" },
+      "role": "title",
+      "note": "Title of an operation in the list of operations.",
+      "deferred": true
+    },
+    "ListsJob": {
+      "text": "Verify the checksum files in “{folder}”",
+      "args": { "folder": "name" },
+      "role": "title",
+      "note": "Title of an operation in the list of operations. Checksum files: the lists of checksums themselves.",
+      "deferred": true
+    },
+    "NotRead": {
+      "text": "The checksum files and signatures here could not be read: {reason}",
+      "args": { "reason": "msg" },
+      "role": "notification",
+      "note": "{reason}: a few words, such as “access was denied”."
+    },
+    "FolderGone": {
+      "text": "the folder is no longer available",
+      "role": "label",
+      "note": "Stands after “The checksum files and signatures here could not be read:”.",
+      "deferred": true
+    },
+    "AccessDenied": {
+      "text": "access was denied",
+      "role": "label",
+      "note": "Stands after “The checksum files and signatures here could not be read:”.",
+      "deferred": true
+    },
+    "ReadError": {
+      "text": "an I/O error occurred",
+      "role": "label",
+      "note": "Stands after “The checksum files and signatures here could not be read:”. I/O error: the drive or the network reported an error.",
+      "deferred": true
+    },
+    "FolderUnreadable": {
+      "text": "the folder could not be read",
+      "role": "label",
+      "note": "Stands after “The checksum files and signatures here could not be read:”.",
+      "deferred": true
+    },
+    "NothingInFolder": {
+      "text": "Nothing in this folder says what its files should be: no checksum file (SHA256SUMS, name.sha256, .md5, .sfv…) or signature (name.asc, .sig, .minisig) here names a file that is here. To compare with a checksum from a web page, use File → Calculate checksums and paste it there.",
+      "role": "notification",
+      "note": "“File → Calculate checksums” is a menu and its command.",
+      "quotes": ["Core.CommandTitles.Checksum", "App.MainMenu.File"]
+    },
+    "NotOnDisk": {
+      "text": "Checksums and signatures are verified for files on a disk: copy these out of the archive or off the server first.",
+      "role": "notification"
+    },
+    "OnlyFolders": {
+      "text": "Verifying checks files, not folders: to check every file in a folder, open it and choose Verify with nothing marked from the command search (or with the cursor on \"..\"); or mark the files to check.",
+      "role": "notification",
+      "note": "“Verify” is short for the command “Verify checksums and signatures”; “..” is the row that leads to the folder above."
+    },
+    "NothingBeside": {
+      "text": "Nothing beside the chosen files says what they should be: choose files next to a checksum file (SHA256SUMS, name.sha256, .md5, .sfv…) or a signature (name.asc, .sig, .minisig), or a checksum file itself. To compare with a checksum from a web page, use File → Calculate checksums and paste it there.",
+      "role": "notification",
+      "note": "“File → Calculate checksums” is a menu and its command.",
+      "quotes": ["Core.CommandTitles.Checksum", "App.MainMenu.File"]
+    },
+    "NoChecksumLines": {
+      "text": "“{name}” is not a checksum file, and no checksum file or signature beside it names it: none of its lines is a checksum line (as sha256sum and similar tools write them, BSD-tagged, or SFV).",
+      "args": { "name": "name" },
+      "role": "notification",
+      "note": "sha256sum is a program; BSD-tagged and SFV are other ways to write such a line."
+    },
+    "TooLargeForList": {
+      "text": "“{name}” is not a checksum file, and no checksum file or signature beside it names it: it is too large to be a list of checksums.",
+      "args": { "name": "name" },
+      "role": "notification"
+    },
+    "ListNotRead": {
+      "text": "“{name}” is not a checksum file, and no checksum file or signature beside it names it: {detail}",
+      "args": { "name": "name", "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences that say why the file could not be read."
+    },
+    "ListNotChecked": {
+      "text": "{name} was not checked: the check was canceled first.",
+      "args": { "name": { "type": "name", "max": 400 } },
+      "role": "status",
+      "note": "{name}: the file name of a list of checksums.",
+      "deferred": true
+    },
+    "ListsNotChecked": {
+      "text": {
+        "one": "The {count} checksum file was not checked: the check was canceled first.",
+        "other": "The {count} checksum files were not checked: the check was canceled first."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "deferred": true
+    },
+    "CheckEnded": {
+      "text": "The check has ended: its results open once you are done typing (Results in the operations strip shows them now).",
+      "role": "notification",
+      "note": "“Results” is a button in the list of operations.",
+      "quotes": ["App.MainWindow.ShowResults"]
+    },
+    "ResultsNotShown": {
+      "text": "{title}: {summary}. The results could not be shown: {detail}",
+      "args": { "title": "msg", "summary": "msg", "detail": "msg" },
+      "role": "notification",
+      "note": "{title}: the title of the check. {summary}: its result, such as “3 files verified”. {detail}: one or more whole sentences."
+    },
+    "StillRunning": {
+      "text": "The rest of this check is still running: its results open by themselves when it ends.",
+      "role": "notification"
+    },
+    "NoLongerKept": {
+      "text": "These results are no longer kept: verify the files again to see them.",
+      "role": "notification"
+    },
+    "ListProblems": {
+      "text": "Checksum problems: {file}",
+      "args": { "file": { "type": "name", "max": 400 } },
+      "role": "title",
+      "note": "Name of a list of files that did not match, as the title of a tab. {file}: the file name of the list of checksums."
+    },
+    "FailedAgainstList": {
+      "text": "Files that failed verification against {path}",
+      "args": { "path": { "type": "path", "max": 32000 } },
+      "role": "label",
+      "note": "Says where the list “Checksum problems” comes from. {path}: a list of checksums."
+    },
+    "Problems": {
+      "text": "Verification problems",
+      "role": "title",
+      "note": "Name of a list of files whose checksums or signatures did not match, as the title of a tab."
+    },
+    "FailedInFolder": {
+      "text": "Files that failed their checksums or signatures in {folder}",
+      "args": { "folder": { "type": "path", "max": 32000 } },
+      "role": "label",
+      "note": "Says where the list “Verification problems” comes from."
+    }
+  }
+}

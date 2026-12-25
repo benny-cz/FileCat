@@ -1,0 +1,740 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "Verification",
+  "messages": {
+    "FileCatsKeysFolder": {
+      "text": "FileCat's keys folder",
+      "role": "label",
+      "note": "Stands for the path of the folder when it is not known: “copy it into FileCat's keys folder”.",
+      "deferred": true
+    },
+    "ItNotMinisignSignature": {
+      "text": "it is not a minisign signature",
+      "role": "label",
+      "note": "What checking a signature found; it follows the name of the signature's file and a colon. minisign is a program.",
+      "deferred": true
+    },
+    "MadeWithMinisignKeyIdWhich": {
+      "text": "made with minisign key {id}, which is not among your trusted keys: once you have the publisher's .pub from a place you trust (their website, say), copy it into {folder}",
+      "args": { "id": { "type": "code", "example": "E7620F1842B4E81F" }, "folder": "msg" },
+      "role": "label",
+      "note": "What checking a signature found; it follows the name of the signature's file and a colon. {id}: the key's number. {folder}: the path of a folder, or “FileCat's keys folder”.",
+      "safety": true,
+      "deferred": true
+    },
+    "SignatureDoesNotMatchFileKey": {
+      "text": "the signature does not match the file (key {id})",
+      "args": { "id": { "type": "code", "example": "E7620F1842B4E81F" } },
+      "role": "label",
+      "note": "What checking a signature found; it follows the name of the signature's file and a colon. {id}: the key's number.",
+      "safety": true,
+      "deferred": true
+    },
+    "FileMatchesButItsTrustedComment": {
+      "text": "the file matches, but its trusted comment was changed after signing",
+      "role": "label",
+      "note": "What checking a signature found; it follows the name of the signature's file and a colon. minisign calls the signed line of text beside a signature its trusted comment.",
+      "safety": true,
+      "deferred": true
+    },
+    "LegacySignedFileChangedWhileIt": {
+      "text": "The legacy signed file changed while it was read.",
+      "role": "error"
+    },
+    "FileCouldNotReadItNot": {
+      "text": "the file could not be read: it is not a regular file (a pipe or a device)",
+      "role": "label",
+      "note": "What checking a signature found; it follows the name of the signature's file and a colon.",
+      "deferred": true
+    },
+    "OpenPGPSignaturesCheckedWithGnuPGWhich": {
+      "text": "OpenPGP signatures are checked with GnuPG, which is not installed here",
+      "role": "status",
+      "note": "Why a signature was not checked; it follows the name of the signature's file and a colon.",
+      "deferred": true
+    },
+    "ItCouldNotReadItNot": {
+      "text": "it could not be read: it is not a regular file (a pipe or a device)",
+      "role": "label",
+      "note": "Why a signature was not checked; it follows the name of the signature's file and a colon.",
+      "deferred": true
+    },
+    "GpgDidNotStart": {
+      "text": "gpg did not start",
+      "role": "error",
+      "note": "gpg: the program GnuPG, which checks signatures; its name stays in lower case."
+    },
+    "GpgDidNotAnswerWithinMinute": {
+      "text": "gpg did not answer within a minute",
+      "role": "label",
+      "note": "Why a signature was not checked; it follows the name of the signature's file and a colon. gpg is a program.",
+      "deferred": true
+    },
+    "GpgStatusOutputExceededSize": {
+      "text": "gpg status output exceeded {size}",
+      "args": { "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "error",
+      "note": "gpg: the program GnuPG, which checks signatures; its name stays in lower case. {size}: a limit such as 1 MiB."
+    },
+    "SignedByKeyGpgDidNot": {
+      "text": "signed by a key gpg did not vouch for",
+      "role": "label",
+      "note": "What checking a signature found, in a few words. gpg is a program.",
+      "safety": true,
+      "deferred": true
+    },
+    "SignedByKeyYouHaveNot": {
+      "text": "signed by a key you have not certified",
+      "role": "label",
+      "note": "What checking a signature found, in a few words: gpg knows the key, but the person never said that it is the right one.",
+      "safety": true,
+      "deferred": true
+    },
+    "GpgGaveNoAnswerAboutIt": {
+      "text": "gpg gave no answer about it",
+      "role": "label",
+      "note": "Why a signature was not checked; it follows the name of the signature's file and a colon. gpg is a program.",
+      "deferred": true
+    },
+    "ItNotFileDevice": {
+      "text": "It is not a file (a device).",
+      "role": "error"
+    },
+    "ItNotThere": {
+      "text": "It is not there.",
+      "role": "error"
+    },
+    "AccessToItDenied": {
+      "text": "Access to it is denied.",
+      "role": "error"
+    },
+    "ItCouldNotOpenedErrnoError": {
+      "text": "It could not be opened (errno {error}).",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error"
+    },
+    "ItNotRegularFilePipeSocket": {
+      "text": "It is not a regular file (a pipe, a socket, or a device).",
+      "role": "error"
+    },
+    "VerificationCacheExceedsItsInputLimit": {
+      "text": "Verification cache exceeds its input limit.",
+      "role": "error"
+    },
+    "VerificationCacheGrewBeyondItsInput": {
+      "text": "Verification cache grew beyond its input limit.",
+      "role": "error"
+    },
+    "PreviouslyHashedVerifyCurrentFile": {
+      "text": "previously hashed; verify current file",
+      "role": "label",
+      "note": "The result in a file's row: its checksum is known from an earlier time, and nobody looked whether it still holds.",
+      "deferred": true
+    },
+    "FileVerifyChecksumsSignaturesReadsCurrent": {
+      "text": "File → Verify checksums and signatures reads the current bytes.",
+      "role": "status",
+      "note": "Names a command by its menu and its title.",
+      "deferred": true,
+      "quotes": ["Core.CommandTitles.VerifyChecksums", "App.MainMenu.File"]
+    },
+    "NotCheckedNetwork": {
+      "text": "not checked: on the network",
+      "role": "label",
+      "note": "The result in the row of a file on another computer.",
+      "deferred": true
+    },
+    "FilesNetworkCheckedRequestFileVerify": {
+      "text": "Files on the network are checked on request: File → Verify checksums and signatures.",
+      "role": "status",
+      "note": "Names a command by its menu and its title.",
+      "deferred": true,
+      "quotes": ["Core.CommandTitles.VerifyChecksums", "App.MainMenu.File"]
+    },
+    "BeingWritten": {
+      "text": "being written",
+      "role": "label",
+      "note": "The result in the row of a file that changed a moment ago: perhaps a program still writes it.",
+      "deferred": true
+    },
+    "ItChangedMomentAgoItChecked": {
+      "text": "It changed a moment ago: it is checked once it has been still for a few seconds.",
+      "role": "status",
+      "deferred": true
+    },
+    "NotCheckedWhileFileCatRecoversDeleted": {
+      "text": "not checked while FileCat recovers deleted files from the disk that holds GnuPG's folder (gpg writes there)",
+      "role": "label",
+      "note": "Why a signature was not checked; it follows the name of the signature's file and a colon.",
+      "deferred": true
+    },
+    "ItNotFileChecksumDescribesIt": {
+      "text": "It is not the file the checksum describes: it was damaged, cut short, or changed, or the checksum itself is wrong.",
+      "role": "status",
+      "deferred": true
+    },
+    "Md5Sha1Crc32Show": {
+      "text": "MD5, SHA-1, and CRC-32 show that the file is intact, not that it is authentic: they can be forged.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ManifestSignedBySigner": {
+      "text": "manifest signed by {signer}",
+      "args": { "signer": "name" },
+      "role": "label",
+      "note": "A part of the result in a file's row. The manifest is the file that lists the checksums. {signer}: who signed it.",
+      "deferred": true
+    },
+    "SignedBySigner": {
+      "text": "✓ signed by {signer}",
+      "args": { "signer": "name" },
+      "role": "label",
+      "note": "The result in a file's row: its signature is good. {signer}: who signed it. The mark stays in front.",
+      "deferred": true
+    },
+    "ChecksumBesideItsFileShowsThat": {
+      "text": "A checksum beside its file shows that the file is intact; it proves nothing against tampering unless it is signed, or came from a place you trust.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "BadSignature": {
+      "text": "bad signature",
+      "role": "label",
+      "note": "What checking a signature found, in a few words: the file or the signature was changed.",
+      "safety": true,
+      "deferred": true
+    },
+    "SignedByUnknownKey": {
+      "text": "signed by an unknown key",
+      "role": "label",
+      "note": "What checking a signature found, in a few words: the person does not have the key that signed.",
+      "safety": true,
+      "deferred": true
+    },
+    "SignatureNotChecked": {
+      "text": "signature not checked",
+      "role": "label",
+      "note": "What checking a signature found, in a few words: it could not be checked.",
+      "deferred": true
+    },
+    "CheckingFilesAgainstChecksumsBesideThem": {
+      "text": "Checking files against the checksums beside them is not set up.",
+      "role": "error"
+    },
+    "NotThereAnyMore": {
+      "text": "not there any more",
+      "role": "label",
+      "note": "The result in the row of a file that was moved or deleted while it was being checked.",
+      "deferred": true
+    },
+    "ItNotThereAnyMoreIt": {
+      "text": "It is not there any more: it was moved or deleted after it was chosen.",
+      "role": "status",
+      "deferred": true
+    },
+    "ItNotThereAnyMoreItMoved": {
+      "text": "It is not there any more: it was moved or deleted while the check ran.",
+      "role": "status",
+      "deferred": true
+    },
+    "CouldNotRead": {
+      "text": "could not be read",
+      "role": "label",
+      "note": "The result in the row of a file that a check could not read.",
+      "deferred": true
+    },
+    "NothingCompared": {
+      "text": "Nothing was compared.",
+      "role": "status",
+      "note": "Why a file has no result: its checksum files and signatures say nothing about it.",
+      "deferred": true
+    },
+    "CountNotRead": {
+      "text": { "one": "{count} not read", "other": "{count} not read" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A part of a check's summary: files that could not be read.",
+      "deferred": true
+    },
+    "CountWithNothingToCheckAgainst": {
+      "text": { "one": "{count} with nothing to check against", "other": "{count} with nothing to check against" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A part of a check's summary: files that no checksum file and no signature names.",
+      "deferred": true
+    },
+    "GoodMinisignSignatureKeyIdFrom": {
+      "text": "good minisign signature, key {id} from {name} (a trusted key); trusted comment: {trustedComment}",
+      "args": { "id": { "type": "code", "example": "E7620F1842B4E81F" }, "name": "name", "trustedComment": "text" },
+      "role": "label",
+      "note": "What checking a signature found; it follows the name of the signature's file and a colon. {id}: the key's number. {name}: the key's file. {trustedComment}: a line of text that was signed too.",
+      "deferred": true
+    },
+    "ItCouldNotReadDetail": {
+      "text": "it could not be read: {detail}",
+      "args": { "detail": "msg" },
+      "role": "label",
+      "note": "Why a signature was not checked; it follows the name of the signature's file and a colon. {detail}: why, a sentence of its own.",
+      "deferred": true
+    },
+    "FileCouldNotReadDetail": {
+      "text": "the file could not be read: {detail}",
+      "args": { "detail": "msg" },
+      "role": "label",
+      "note": "What checking a signature found; it follows the name of the signature's file and a colon. {detail}: why, a sentence of its own.",
+      "deferred": true
+    },
+    "GoodMinisignSignatureButByKey": {
+      "text": "good minisign signature, but by key {id} from {name} beside the file, which is not among your trusted keys: a key from the same place as the file shows only that whoever published it signed it. Once you know the key is the publisher's (from their website, say), copy it into {folder}; trusted comment: {trustedComment}",
+      "args": { "id": { "type": "code", "example": "E7620F1842B4E81F" }, "name": "name", "folder": "msg", "trustedComment": "text" },
+      "role": "label",
+      "note": "What checking a signature found; it follows the name of the signature's file and a colon. {id}: the key's number. {name}: the key's file. {folder}: the path of a folder, or “FileCat's keys folder”. {trustedComment}: a line of text that was signed too.",
+      "safety": true,
+      "deferred": true
+    },
+    "SignedByKeyFoundBesideIt": {
+      "text": "signed by a key found beside it",
+      "role": "label",
+      "note": "What checking a signature found, in a few words: the key lies in the same folder as the file, so it proves nothing about who signed.",
+      "safety": true,
+      "deferred": true
+    },
+    "OpenPGPVerificationUnavailableWhileFileCatRuns": {
+      "text": {
+        "administrator": "OpenPGP verification is unavailable while FileCat runs as administrator; reopen it without elevation to avoid running user-profile GnuPG configuration",
+        "root": "OpenPGP verification is unavailable while FileCat runs as root; start it as your usual user to avoid running user-profile GnuPG configuration"
+      },
+      "args": { "account": { "type": "enum", "of": "FileCat.Core.State.ElevatedAccount", "members": ["administrator", "root"] } },
+      "select": "account",
+      "role": "status",
+      "note": "Why a signature was not checked; it follows the name of the signature's file and a colon.",
+      "deferred": true
+    },
+    "GpgCouldNotRunDetail": {
+      "text": "gpg could not be run: {detail}",
+      "args": { "detail": "msg" },
+      "role": "label",
+      "note": "Why a signature was not checked; it follows the name of the signature's file and a colon. gpg is a program. {detail}: why, a sentence of its own.",
+      "deferred": true
+    },
+    "ItsLegacyFormSignsWholeFile": {
+      "text": "its legacy form signs the whole file, which is larger than {limit}",
+      "args": { "limit": { "type": "size", "style": "binaryWhole" } },
+      "role": "label",
+      "note": "Why a signature was not checked; it follows the name of the signature's file and a colon. An old form of minisign signatures needs the whole file in memory.",
+      "deferred": true
+    },
+    "CannotBeRead": {
+      "text": "cannot be read",
+      "role": "label",
+      "note": "The result in the row of a file that a check could not read.",
+      "deferred": true
+    },
+    "ItCouldNotReadError": {
+      "text": "It could not be read: {error}",
+      "args": { "error": "msg" },
+      "role": "status",
+      "note": "{error}: why, a sentence or a phrase of its own.",
+      "deferred": true
+    },
+    "AlgorithmMatchesNameLineLine": {
+      "text": "{algorithm} matches {name}, line {line}.",
+      "args": { "algorithm": { "type": "code", "example": "SHA-256" }, "name": "name", "line": "ordinal" },
+      "role": "status",
+      "note": "A file's checksum agrees with a line of a checksum file. {algorithm}: the name of the checksum, such as SHA-256. {name}: the checksum file.",
+      "deferred": true
+    },
+    "AlgorithmDiffersNameLineLineSays": {
+      "text": "{algorithm} differs: {name}, line {line} says {expected}, the file's is {actual}.",
+      "args": {
+        "algorithm": { "type": "code", "example": "SHA-256" },
+        "name": "name",
+        "line": "ordinal",
+        "expected": { "type": "code", "example": "9f86d081884c7d65" },
+        "actual": { "type": "code", "example": "e3b0c44298fc1c14" }
+      },
+      "role": "status",
+      "note": "A file's checksum does not agree with a line of a checksum file. {algorithm}: the name of the checksum, such as SHA-256. {name}: the checksum file. {expected}, {actual}: the two values.",
+      "deferred": true
+    },
+    "AlgorithmsDiffer": {
+      "text": { "one": "✗ {algorithms} differs", "many": "✗ {algorithms} differ" },
+      "args": { "number": { "type": "enum", "of": "FileCat.Core.Localization.OneOrMany", "members": ["one", "many"] }, "algorithms": "msg" },
+      "select": "number",
+      "role": "label",
+      "note": "The result in a file's row: its checksums do not agree with the checksum file. {algorithms}: one or more names, such as “SHA-256, MD5”. The mark stays in front.",
+      "deferred": true
+    },
+    "AlgorithmsMatch": {
+      "text": "✓ {algorithms}",
+      "args": { "algorithms": "msg" },
+      "role": "label",
+      "note": "The result in a file's row: its checksums agree with the checksum file. {algorithms}: one or more names, such as “SHA-256, MD5”. The mark stays in front.",
+      "deferred": true
+    },
+    "AlgorithmsMatchIntegrityOnly": {
+      "text": "✓ {algorithms} (integrity only)",
+      "args": { "algorithms": "msg" },
+      "role": "label",
+      "note": "As “✓ {algorithms}”, for checksums that show only that the file is intact, not that it is authentic.",
+      "deferred": true
+    },
+    "ManifestSignedBySignerButAlgorithms": {
+      "text": "manifest signed by {signer}, but {algorithms} can be forged",
+      "args": { "signer": "name", "algorithms": "msg" },
+      "role": "label",
+      "note": "A part of the result in a file's row. The manifest is the file that lists the checksums. {signer}: who signed it. {algorithms}: names such as “MD5 and SHA-1”.",
+      "safety": true,
+      "deferred": true
+    },
+    "SignatureGoodSignatureBySignerOver": {
+      "text": "{signature} is a good signature by {signer} over {manifest}, but that list names this file by {algorithms} only, which can be forged: the file is intact, not proven authentic.",
+      "args": { "signature": "name", "signer": "name", "manifest": "name", "algorithms": "msg" },
+      "role": "status",
+      "note": "{signature}: the signature's file. {signer}: who signed. {manifest}: the file that lists the checksums. {algorithms}: names such as “MD5 and SHA-1”.",
+      "safety": true,
+      "deferred": true
+    },
+    "ManifestResult": {
+      "text": "manifest {result}",
+      "args": { "result": "msg" },
+      "role": "label",
+      "note": "A part of the result in a file's row: what checking the signature over the manifest (the file that lists the checksums) found, for example “manifest ✗ bad signature”.",
+      "deferred": true
+    },
+    "MarkBad": {
+      "text": "✗ {result}",
+      "args": { "result": "msg" },
+      "role": "label",
+      "note": "The mark of a bad result, in front of it: “✗ bad signature”.",
+      "deferred": true
+    },
+    "MarkUnsure": {
+      "text": "? {result}",
+      "args": { "result": "msg" },
+      "role": "label",
+      "note": "The mark of a result that vouches for nothing, in front of it: “? signed by an unknown key”.",
+      "deferred": true
+    },
+    "SignatureResult": {
+      "text": "{signature}: {result}.",
+      "args": { "signature": "name", "result": "msg" },
+      "role": "status",
+      "note": "What checking a signature found. {signature}: the signature's file. {result}: a phrase such as “it is not a minisign signature”.",
+      "deferred": true
+    },
+    "SignatureOverManifestResult": {
+      "text": "{signature} (over {manifest}): {result}.",
+      "args": { "signature": "name", "manifest": "name", "result": "msg" },
+      "role": "status",
+      "note": "What checking a signature over a checksum file found. {signature}: the signature's file. {manifest}: the checksum file. {result}: a phrase such as “it is not a minisign signature”.",
+      "deferred": true
+    },
+    "ResultSentence": {
+      "text": "{result}.",
+      "args": { "result": "msg" },
+      "role": "status",
+      "note": "Makes a sentence of a result that has no period, for example “✗ SHA-256 differs”; more sentences follow.",
+      "deferred": true
+    },
+    "CountMoreClaimsSignaturesDetailsNot": {
+      "text": {
+        "one": "{count} more claim or signature was checked; details not shown.",
+        "other": "{count} more claims or signatures were checked; details not shown."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "The last line of a long list of results. A claim is a line of a checksum file.",
+      "deferred": true
+    },
+    "CountMoreResults": {
+      "text": { "one": "{count} more result", "other": "{count} more results" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "The last part of a long result in a file's row.",
+      "deferred": true
+    },
+    "CountMoreClaimsSignaturesNotListed": {
+      "text": {
+        "one": "{count} more claim or signature was checked and is not listed; those listed include every one that failed, up to {limit}.",
+        "other": "{count} more claims or signatures were checked and are not listed; those listed include every one that failed, up to {limit}."
+      },
+      "args": { "count": "count", "limit": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "The last line of a long list of results. A claim is a line of a checksum file.",
+      "deferred": true
+    },
+    "SignatureNotCheckedListChanged": {
+      "text": "signature not checked: the list changed",
+      "role": "label",
+      "note": "What checking a signature found, in a few words. The list is the checksum file that it signs.",
+      "deferred": true
+    },
+    "BadOpenPGPSignatureBySigner": {
+      "text": "BAD OpenPGP signature by {signer}: the file or the signature was changed",
+      "args": { "signer": "name" },
+      "role": "label",
+      "note": "What checking a signature found; it follows the name of the signature's file and a colon. {signer}: who signed, as the key says.",
+      "safety": true,
+      "deferred": true
+    },
+    "SignedBySignerWhoseKeyRevoked": {
+      "text": "signed by {signer}, whose key is revoked",
+      "args": { "signer": "name" },
+      "role": "label",
+      "note": "What checking a signature found; it follows the name of the signature's file and a colon. {signer}: who signed, as the key says.",
+      "safety": true,
+      "deferred": true
+    },
+    "MadeWithOpenPGPKeyIdWhich": {
+      "text": "made with OpenPGP key {id}, which is not in your keyring",
+      "args": { "id": { "type": "code", "example": "4F25E3B6A1B2C3D4" } },
+      "role": "label",
+      "note": "What checking a signature found; it follows the name of the signature's file and a colon. {id}: the key's number.",
+      "deferred": true
+    },
+    "GoodOpenPGPSignatureBySigner": {
+      "text": "good OpenPGP signature by {signer}",
+      "args": { "signer": "name" },
+      "role": "label",
+      "note": "The first of the clauses that say what checking a signature found; they are joined by semicolons. {signer}: who signed, as the key says.",
+      "deferred": true
+    },
+    "GoodOpenPGPSignatureBySignerKey": {
+      "text": "good OpenPGP signature by {signer} (key {id})",
+      "args": { "signer": "name", "id": { "type": "code", "example": "4F25E3B6A1B2C3D4" } },
+      "role": "label",
+      "note": "The first of the clauses that say what checking a signature found; they are joined by semicolons. {signer}: who signed, as the key says. {id}: the key's fingerprint.",
+      "deferred": true
+    },
+    "KeyHasExpiredSince": {
+      "text": "the key has expired since",
+      "role": "label",
+      "note": "One of the clauses that say what checking a signature found: the key was valid when it signed.",
+      "deferred": true
+    },
+    "KeyTrusted": {
+      "text": {
+        "unknown": "gpg did not say whether the key is valid (gpg.conf may set trust-model always)",
+        "ultimatelyTrusted": "the key is ultimately trusted",
+        "fullyTrusted": "the key is fully trusted",
+        "marginallyTrusted": "the key is marginally trusted",
+        "notCertifiedAsTrusted": "the key is not certified as trusted",
+        "markedNeverToBeTrusted": "the key is marked never to be trusted"
+      },
+      "args": {
+        "trust": {
+          "type": "enum",
+          "of": "FileCat.Core.Verification.KeyTrust",
+          "members": ["unknown", "ultimatelyTrusted", "fullyTrusted", "marginallyTrusted", "notCertifiedAsTrusted", "markedNeverToBeTrusted"]
+        }
+      },
+      "select": "trust",
+      "role": "label",
+      "note": "The last of the clauses that say what checking a signature found: how far gpg, the program that checked it, trusts that the key belongs to the person it names. “trust-model always” is a line of its file gpg.conf.",
+      "safety": true,
+      "deferred": true
+    },
+    "NotCheckedSize": {
+      "text": "not checked: {size}",
+      "args": { "size": { "type": "size", "style": "binary" } },
+      "role": "label",
+      "note": "The result in the row of a file that is too large to be checked without being asked. {size}: the file's size.",
+      "deferred": true
+    },
+    "FilesLargerThanLimitCheckedRequest": {
+      "text": "Files larger than {limit} are checked on request: File → Verify checksums and signatures.",
+      "args": { "limit": { "type": "size", "style": "binary" } },
+      "role": "status",
+      "note": "Names a command by its menu and its title.",
+      "deferred": true,
+      "quotes": ["Core.CommandTitles.VerifyChecksums", "App.MainMenu.File"]
+    },
+    "PreviousResult": {
+      "text": "Previous result: {result}",
+      "args": { "result": "msg" },
+      "role": "status",
+      "note": "{result}: what an earlier check found, for example “✓ SHA-256”.",
+      "deferred": true
+    },
+    "ResultCheckWhenVerifyCurrentFile": {
+      "text": "{result} at the check of {when}; verify current file",
+      "args": { "result": "msg", "when": { "type": "dateTime", "style": "regionalMinutes" } },
+      "role": "label",
+      "note": "The result in a file's row: a problem that an earlier check found. {result}: for example “✗ SHA-256 differs”. {when}: a date and time.",
+      "deferred": true
+    },
+    "ResultEarlierCheckVerifyCurrentFile": {
+      "text": "{result} at an earlier check; verify current file",
+      "args": { "result": "msg" },
+      "role": "label",
+      "note": "The result in a file's row: a problem that an earlier check found. {result}: for example “✗ SHA-256 differs”.",
+      "deferred": true
+    },
+    "PreviouslyCheckedWhenVerifyCurrentFile": {
+      "text": "previously checked {when}; verify current file",
+      "args": { "when": { "type": "dateTime", "style": "regionalMinutes" } },
+      "role": "label",
+      "note": "The result in a file's row: an earlier check found nothing wrong, and nobody looked since. {when}: a date and time.",
+      "deferred": true
+    },
+    "PreviouslyCheckedVerifyCurrentFile": {
+      "text": "previously checked; verify current file",
+      "role": "label",
+      "note": "The result in a file's row: an earlier check found nothing wrong, and nobody looked since.",
+      "deferred": true
+    },
+    "NotCheckedNameCouldNotRead": {
+      "text": "not checked: {name} could not be read again: {error}",
+      "args": { "name": "name", "error": "msg" },
+      "role": "label",
+      "note": "Why a signature was not checked; it follows the name of the signature's file and a colon. {name}: the checksum file that it signs. {error}: why, a sentence of its own.",
+      "deferred": true
+    },
+    "NotCheckedNameChangedAfterIts": {
+      "text": "not checked: {name} changed after its lines were read; verify again",
+      "args": { "name": "name" },
+      "role": "label",
+      "note": "Why a signature was not checked; it follows the name of the signature's file and a colon. {name}: the checksum file that it signs.",
+      "deferred": true
+    },
+    "SignsName": {
+      "text": "signs {name}",
+      "args": { "name": { "type": "name", "max": 400 } },
+      "role": "label",
+      "note": "The result in the row of a signature's file: which file it signs.",
+      "deferred": true
+    },
+    "ChecksName": {
+      "text": "checks {name}",
+      "args": { "name": { "type": "name", "max": 400 } },
+      "role": "label",
+      "note": "The result in the row of a checksum file: which file it holds the checksum of.",
+      "deferred": true
+    },
+    "SignsCountFiles": {
+      "text": { "one": "signs {count} file", "other": "signs {count} files" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "The result in the row of a signature's file: how many files it signs.",
+      "deferred": true
+    },
+    "ChecksCountFiles": {
+      "text": { "one": "checks {count} file", "other": "checks {count} files" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "The result in the row of a checksum file: how many files it holds the checksums of.",
+      "deferred": true
+    },
+    "CoveredName": {
+      "text": "· {name}",
+      "args": { "name": { "type": "name", "max": 400 } },
+      "role": "label",
+      "note": "One line of a list of files under “checks 12 files”.",
+      "deferred": true
+    },
+    "ItCouldNotCheckedError": {
+      "text": "It could not be checked: {error}",
+      "args": { "error": "msg" },
+      "role": "status",
+      "note": "{error}: why, a sentence of its own.",
+      "deferred": true
+    },
+    "ItChecksumFileSignatureResultIts": {
+      "text": "It is a checksum file or signature ({result}): its own row shows no result; choose the files it covers.",
+      "args": { "result": "msg" },
+      "role": "status",
+      "note": "{result}: what the file covers, for example “checks 12 files”.",
+      "deferred": true
+    },
+    "SignsFileThatNotHere": {
+      "text": "signs a file that is not here",
+      "role": "label",
+      "note": "The result in the row of a signature's file.",
+      "deferred": true
+    },
+    "ItSignatureButFileItSigns": {
+      "text": "It is a signature, but the file it signs ({name}) is not here.",
+      "args": { "name": "name" },
+      "role": "status",
+      "deferred": true
+    },
+    "NothingToCheckAgainst": {
+      "text": "nothing to check against",
+      "role": "label",
+      "note": "The result in the row of a file that no checksum file and no signature names.",
+      "deferred": true
+    },
+    "NothingBesideItSaysWhatIt": {
+      "text": "Nothing beside it says what it should be: no checksum file or signature in its folder names it.",
+      "role": "status",
+      "deferred": true
+    },
+    "CanceledAfterDoneTotalFiles": {
+      "text": { "one": "canceled after {done} of {total} file", "other": "canceled after {done} of {total} files" },
+      "args": { "done": "count", "total": "count" },
+      "plural": "total",
+      "role": "label",
+      "note": "A part of a check's summary, for example “canceled after 3 of 12 files, 3 verified”.",
+      "deferred": true
+    },
+    "StoppedByErrorAfterDoneTotal": {
+      "text": { "one": "stopped by an error after {done} of {total} file", "other": "stopped by an error after {done} of {total} files" },
+      "args": { "done": "count", "total": "count" },
+      "plural": "total",
+      "role": "label",
+      "note": "A part of a check's summary, for example “stopped by an error after 3 of 12 files, 3 verified”.",
+      "deferred": true
+    },
+    "CountVerifiedAllGood": {
+      "text": { "one": "{count} verified, all good", "other": "{count} verified, all good" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "The summary of a check of files: every one is as its checksum or signature says.",
+      "deferred": true
+    },
+    "CountVerified": {
+      "text": { "one": "{count} verified", "other": "{count} verified" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A part of a check's summary: files that are as their checksum or signature says.",
+      "deferred": true
+    },
+    "CountFailed": {
+      "text": { "one": "{count} failed", "other": "{count} failed" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A part of a check's summary: files that do not match their checksum, or whose signature is bad.",
+      "deferred": true
+    },
+    "CountUnsure": {
+      "text": { "one": "{count} unsure", "other": "{count} unsure" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A part of a check's summary: files that nothing vouches for as asked, for example because the key is unknown.",
+      "deferred": true
+    },
+    "CountMissing": {
+      "text": { "one": "{count} missing", "other": "{count} missing" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A part of a check's summary: files that are not there.",
+      "deferred": true
+    }
+  }
+}

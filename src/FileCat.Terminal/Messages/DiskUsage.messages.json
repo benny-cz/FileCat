@@ -1,0 +1,1247 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Terminal",
+  "area": "DiskUsage",
+  "messages": {
+    "AnalysisAsItReadRReads": {
+      "text": "The analysis as it was read; {r} reads it again.",
+      "args": { "r": { "type": "key", "chord": "R" } },
+      "role": "status",
+      "note": "The page about disk usage is shown again. \"Analysis\": what FileCat read about the sizes in a folder.",
+      "deferred": true
+    },
+    "AnalysisKeptFromBeforeRReads": {
+      "text": "The analysis kept from before; {r} reads it again.",
+      "args": { "r": { "type": "key", "chord": "R" } },
+      "role": "status",
+      "note": "An earlier analysis of the same folder is shown again. \"Analysis\": what FileCat read about the sizes in a folder.",
+      "deferred": true
+    },
+    "AnalysisKept": {
+      "text": "The analysis is kept.",
+      "role": "status",
+      "note": "The person was asked whether to throw away an analysis, and pressed another key than Y.",
+      "safety": true,
+      "deferred": true
+    },
+    "WaitThisScanToFinishC": {
+      "text": "Wait for this scan to finish, or {c} stops it, before switching analyses.",
+      "args": { "c": { "type": "key", "chord": "C" } },
+      "role": "status",
+      "note": "\"Scan\": FileCat reads the sizes in a folder. The person wanted to go to another analysis that FileCat has kept.",
+      "deferred": true
+    },
+    "AnalysisPathOneCountStepThrough": {
+      "text": "The analysis of {path}, one of {count}; {previous} and {next} step through them.",
+      "args": {
+        "path": { "type": "msg", "example": "\"/home/kim/data\"" },
+        "count": { "type": "number", "style": "integer" },
+        "previous": { "type": "key", "chord": "[" },
+        "next": { "type": "key", "chord": "]" }
+      },
+      "role": "status",
+      "note": "Several analyses of disk usage are kept. {path}: the folder that this one is about. {count}: how many there are.",
+      "deferred": true
+    },
+    "DiscardThisAnalysisYDiscardsIt": {
+      "text": "Discard this analysis? {y} discards it; any other key keeps it.",
+      "args": { "y": { "type": "key", "chord": "Y" } },
+      "role": "question",
+      "note": "\"Analysis\": what FileCat read about the sizes in a folder. No file is touched.",
+      "safety": true,
+      "deferred": true
+    },
+    "ScanStoppedTableKeepsWhatRead": {
+      "text": "Scan stopped; the table keeps what was read.",
+      "role": "status",
+      "note": "\"Scan\": FileCat was reading the sizes in a folder. The table shows those that it has read.",
+      "safety": true,
+      "deferred": true
+    },
+    "WaitThisScanToFinishCStops": {
+      "text": "Wait for this scan to finish, or {c} stops it, before reading a folder below on its own.",
+      "args": { "c": { "type": "key", "chord": "C" } },
+      "role": "status",
+      "note": "\"Scan\": FileCat reads the sizes in a folder. The person wanted an analysis of one of its subfolders alone.",
+      "deferred": true
+    },
+    "FilesGroupedByExtensionPGroups": {
+      "text": "Files grouped by extension; {p} groups by type.",
+      "args": { "p": { "type": "key", "chord": "P" } },
+      "role": "status",
+      "note": "The table of disk usage shows groups of files now. Extension: the end of a file's name, such as \".txt\".",
+      "deferred": true
+    },
+    "FilesGroupedByTypePGroups": {
+      "text": "Files grouped by type; {p} groups by age.",
+      "args": { "p": { "type": "key", "chord": "P" } },
+      "role": "status",
+      "note": "The table of disk usage shows groups of files now. Type: text, images, video and so on.",
+      "deferred": true
+    },
+    "FilesGroupedByAgePReturns": {
+      "text": "Files grouped by age; {p} returns to the folders.",
+      "args": { "p": { "type": "key", "chord": "P" } },
+      "role": "status",
+      "note": "The table of disk usage shows groups of files now. Age: how long ago a file was changed.",
+      "deferred": true
+    },
+    "FoldersOwnItemsAgain": {
+      "text": "The folder's own items again.",
+      "role": "status",
+      "note": "The table of disk usage no longer shows groups of files, but the files and folders themselves.",
+      "deferred": true
+    },
+    "ThisAnalyzedFolder": {
+      "text": "This is the analyzed folder.",
+      "role": "status",
+      "note": "The person wanted to go to the folder above, but the analysis begins with this one.",
+      "deferred": true
+    },
+    "ThisRowNamesNoSingleItem": {
+      "text": "This row names no single item with an exact path; open its folder from the panels.",
+      "role": "status",
+      "note": "A row of the table that stands for several items, or whose name is not text; FileCat cannot go to it.",
+      "deferred": true
+    },
+    "AnalyzedFolderItselfAlreadyOpenPanel": {
+      "text": "The analyzed folder itself is already open in the panel.",
+      "role": "status",
+      "note": "The person wanted to go from the table of disk usage to the folder that it is about.",
+      "deferred": true
+    },
+    "ThisRowNamesNoSingleItemWith": {
+      "text": "This row names no single item with an exact path to remove.",
+      "role": "status",
+      "note": "A row of the table that stands for several items, or whose name is not text; FileCat cannot delete it.",
+      "safety": true,
+      "deferred": true
+    },
+    "AnalyzedFolderItselfCannotRemovedFrom": {
+      "text": "The analyzed folder itself cannot be removed from here.",
+      "role": "status",
+      "note": "The person wanted to delete the folder that the table of disk usage is about.",
+      "safety": true,
+      "deferred": true
+    },
+    "OpeningFolderAnalysis": {
+      "text": "Opening the folder for analysis…",
+      "role": "status",
+      "note": "FileCat begins to read the sizes in a folder.",
+      "deferred": true
+    },
+    "MMeasureCCtrlCStopEsc": {
+      "text": "{m} Measure  {c}/{ctrlC} Stop  {esc} Panels",
+      "args": {
+        "m": { "type": "key", "chord": "M" },
+        "c": { "type": "key", "chord": "C" },
+        "ctrlC": { "type": "key", "chord": "Ctrl+C" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page about disk usage while FileCat has read nothing yet.",
+      "cells": 59,
+      "deferred": true
+    },
+    "Extension": {
+      "text": "Extension",
+      "role": "column",
+      "note": "Heading over the names of groups of files with the same extension, such as \".txt\".",
+      "deferred": true
+    },
+    "Type": {
+      "text": "Type",
+      "role": "column",
+      "note": "Heading over the names of groups of files of the same type, such as images.",
+      "deferred": true
+    },
+    "Modified": {
+      "text": "Modified",
+      "role": "column",
+      "note": "Heading over the names of groups of files by age, such as \"this week\".",
+      "deferred": true
+    },
+    "Name": {
+      "text": "Name",
+      "role": "column",
+      "note": "Heading over the names of the files and folders.",
+      "deferred": true
+    },
+    "GroupingFiles": {
+      "text": "Grouping the files…",
+      "role": "status",
+      "note": "FileCat puts the files into groups by extension, type or age.",
+      "deferred": true
+    },
+    "ThisFolderEmpty": {
+      "text": "This folder is empty.",
+      "role": "status",
+      "deferred": true
+    },
+    "NothingReadHereYet": {
+      "text": "Nothing read here yet.",
+      "role": "status",
+      "deferred": true
+    },
+    "EnterOpen": {
+      "text": "{enter} Open",
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "hint",
+      "note": "A key of the page about disk usage: opens the folder under the cursor.",
+      "deferred": true
+    },
+    "MMeasure": {
+      "text": "{m} Measure",
+      "args": { "m": { "type": "key", "chord": "M" } },
+      "role": "hint",
+      "note": "A key of the page about disk usage: the figures count something else: file size, space on the disk or files.",
+      "deferred": true
+    },
+    "DDelete": {
+      "text": "{d} Delete",
+      "args": { "d": { "type": "key", "chord": "D" } },
+      "role": "hint",
+      "note": "A key of the page about disk usage: opens the page that asks before the item under the cursor is deleted.",
+      "deferred": true
+    },
+    "NSFTSort": {
+      "text": "{n}/{s}/{f}/{t} Sort",
+      "args": {
+        "n": { "type": "key", "chord": "N" },
+        "s": { "type": "key", "chord": "S" },
+        "f": { "type": "key", "chord": "F" },
+        "t": { "type": "key", "chord": "T" }
+      },
+      "role": "hint",
+      "note": "Keys of the page about disk usage: order the rows by name, size, number of files or time.",
+      "deferred": true
+    },
+    "PGroup": {
+      "text": "{p} Group",
+      "args": { "p": { "type": "key", "chord": "P" } },
+      "role": "hint",
+      "note": "A key of the page about disk usage: shows groups of files by extension, type or age.",
+      "deferred": true
+    },
+    "EExport": {
+      "text": "{e} Export",
+      "args": { "e": { "type": "key", "chord": "E" } },
+      "role": "hint",
+      "note": "A key of the page about disk usage: writes the table to a file.",
+      "deferred": true
+    },
+    "IProblems": {
+      "text": "{i} Problems",
+      "args": { "i": { "type": "key", "chord": "I" } },
+      "role": "hint",
+      "note": "A key of the page about disk usage: lists the items that were not read.",
+      "deferred": true
+    },
+    "RReadAgain": {
+      "text": "{r} Read again",
+      "args": { "r": { "type": "key", "chord": "R" } },
+      "role": "hint",
+      "note": "A key of the page about disk usage: reads the sizes in the folder once more.",
+      "deferred": true
+    },
+    "CCtrlCStop": {
+      "text": "{c}/{ctrlC} Stop",
+      "args": { "c": { "type": "key", "chord": "C" }, "ctrlC": { "type": "key", "chord": "Ctrl+C" } },
+      "role": "hint",
+      "note": "Keys of the page about disk usage: end the scan and keep what it has read.",
+      "deferred": true
+    },
+    "XDiscard": {
+      "text": "{x} Discard",
+      "args": { "x": { "type": "key", "chord": "X" } },
+      "role": "hint",
+      "note": "A key of the page about disk usage: throws away what the scan has read; FileCat asks before.",
+      "deferred": true
+    },
+    "EscPanels": {
+      "text": "{esc} Panels",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "A key of the page about disk usage: goes back to the two panels.",
+      "deferred": true
+    },
+    "ItemWhosePathNotText": {
+      "text": "(an item whose path is not text)",
+      "role": "label",
+      "note": "In place of the path of an item whose name holds bytes that are not letters.",
+      "deferred": true
+    },
+    "IssueProblemIndexProblems": {
+      "text": "Issue {position} of {total}",
+      "args": { "position": { "type": "number", "style": "integer" }, "total": { "type": "number", "style": "integer" } },
+      "role": "title",
+      "note": "Heading above one item that an analysis of disk usage did not count: which one of the list it is.",
+      "deferred": true
+    },
+    "NoUnreadBoundaryItemsThisCapture": {
+      "text": "No unread or boundary items in this capture.",
+      "role": "status",
+      "note": "The list of items that an analysis of disk usage did not count is empty. \"Boundary items\": left out on purpose, such as links. \"Capture\": this analysis.",
+      "deferred": true
+    },
+    "ThisKeptAnalysisNoLongerHolds": {
+      "text": "This kept analysis no longer holds its scan; {r} reads it again to export it.",
+      "args": { "r": { "type": "key", "chord": "R" } },
+      "role": "status",
+      "note": "The person wanted to write the table of disk usage to a file. An analysis that is only kept has given back the memory that this needs.",
+      "deferred": true
+    },
+    "WaitCapturedTableBeforeExportingC": {
+      "text": "Wait for the captured table before exporting; {c} can stop a long scan.",
+      "args": { "c": { "type": "key", "chord": "C" } },
+      "role": "status",
+      "note": "The person wanted to write the table of disk usage to a file while FileCat still reads the sizes.",
+      "deferred": true
+    },
+    "SessionClosingNoReportSubmitted": {
+      "text": "The session is closing; no report was submitted.",
+      "role": "error",
+      "note": "FileCat is about to end, so it writes no report of disk usage.",
+      "deferred": true
+    },
+    "EnterAbsoluteLocalOutputPath": {
+      "text": "Enter an absolute local output path.",
+      "role": "status",
+      "note": "\"Absolute\": from the root of the disk on, such as /home/kim/usage.md. The path of the report to be written.",
+      "deferred": true
+    },
+    "EnterCompleteFilenameUnderExistingFolder": {
+      "text": "Enter a complete filename under an existing folder.",
+      "role": "status",
+      "note": "The path of the report to be written: a name in a folder that is there.",
+      "deferred": true
+    },
+    "UseMdHtmlHtmCsvThis": {
+      "text": "Use .md, .html, .htm or .csv for this report.",
+      "role": "error",
+      "note": "The end of the file's name says which kind of report FileCat writes.",
+      "deferred": true
+    },
+    "ChooseOrdinaryOutputFolderOutsideFileCats": {
+      "text": "Choose an ordinary output folder outside FileCat's private state.",
+      "role": "status",
+      "note": "\"Private state\": the folders in which FileCat keeps its own files.",
+      "deferred": true
+    },
+    "TmpLinkHereUsePrivateTmp": {
+      "text": "/tmp is a link here. Use /private/tmp instead.",
+      "role": "status",
+      "note": "On a Mac, /tmp leads to the folder /private/tmp.",
+      "deferred": true
+    },
+    "OutputFolderDoesNotExistCannot": {
+      "text": "The output folder does not exist or cannot be read.",
+      "role": "status",
+      "note": "The folder in which a report was to be written.",
+      "deferred": true
+    },
+    "OutputFolderDidNotAnswerNothing": {
+      "text": "The output folder did not answer; nothing was written.",
+      "role": "error",
+      "note": "The folder in which a report was to be written is on a disk or a server that does not respond.",
+      "deferred": true
+    },
+    "NothingWrittenReviewChangedWhileOutput": {
+      "text": "Nothing was written: the review changed while the output folder was checked.",
+      "role": "error",
+      "note": "\"Review\": the page that asks before a report is written.",
+      "deferred": true
+    },
+    "ReviewedReportFormatChanged": {
+      "text": "The reviewed report format changed.",
+      "role": "error",
+      "note": "The kind of the report, such as HTML, is no longer the one that the person has confirmed.",
+      "deferred": true
+    },
+    "ReportCanceledNoSuccessfulOutputClaimed": {
+      "text": "Report canceled; no successful output is claimed. Inspect the chosen folder before retrying.",
+      "role": "status",
+      "note": "\"No successful output is claimed\": FileCat does not say that a report was written.",
+      "safety": true,
+      "deferred": true
+    },
+    "ChooseNewAbsoluteOutputPathExtension": {
+      "text": "Choose a new absolute output path. The extension selects Markdown, HTML or CSV.",
+      "role": "dialogBody",
+      "note": "\"Absolute\": from the root of the disk on. Extension: the end of the file's name, such as \".md\".",
+      "deferred": true
+    },
+    "SuggestedFolderTargetPanelWhenIt": {
+      "text": "Suggested folder: the target panel when it is local.",
+      "role": "dialogBody",
+      "note": "\"Target panel\": the panel to which files are copied.",
+      "deferred": true
+    },
+    "UsesThisCapturedViewMeasureIncluding": {
+      "text": "Uses this captured view and measure, including incomplete coverage.",
+      "role": "dialogBody",
+      "note": "The report holds the table as it is shown. \"Incomplete coverage\": some items could not be read.",
+      "deferred": true
+    },
+    "NoExistingNameReplacedNextScreen": {
+      "text": "No existing name is replaced. The next screen reviews the exact choice.",
+      "role": "dialogBody",
+      "note": "FileCat writes over no file that is there already.",
+      "safety": true,
+      "deferred": true
+    },
+    "EnterReviewEscBackCtrlUClear": {
+      "text": "{enter} Review   {esc} Back   {ctrlU} Clear path",
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "esc": { "type": "key", "chord": "Escape" },
+        "ctrlU": { "type": "key", "chord": "Ctrl+U" }
+      },
+      "role": "hint",
+      "note": "Keys of the page with the path of the file that is to be written. \"Review\": the page that shows all facts before anything is written.",
+      "deferred": true
+    },
+    "CEscCancelWaitPrivateOutput": {
+      "text": "{c} or {esc} Cancel and wait for private output to close",
+      "args": { "c": { "type": "key", "chord": "C" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Keys while a report is being written. \"Private output\": a file that only FileCat uses until the report is whole.",
+      "deferred": true
+    },
+    "UpDownPgUpPgDnScrollFull": {
+      "text": "{up}/{down}, {pgUp}/{pgDn} scroll the full review.",
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" }
+      },
+      "role": "help",
+      "note": "On the page that asks before the table of disk usage is written to a file, where its facts do not fit the screen.",
+      "deferred": true
+    },
+    "EnterExportRRedactPathsEsc": {
+      "text": "{enter} Export   {r} Redact paths   {esc} Edit output",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "r": { "type": "key", "chord": "R" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Keys of the page that asks before a report is written. \"Redact\": leave out. \"Edit output\": change the path of the file.",
+      "deferred": true
+    },
+    "OpenLocalFolderToAnalyze": {
+      "text": "Open an ordinary local folder to analyze its disk usage.",
+      "role": "status",
+      "note": "The panel shows an archive, a server, a device or deleted files. Disk usage: how much space the folders and files take.",
+      "deferred": true
+    },
+    "AnalysisDiscardedKeptReturns": {
+      "text": "The analysis was discarded; {key} returns to the kept analysis of {path}.",
+      "args": { "key": { "type": "msg", "example": "D" }, "path": { "type": "msg", "example": "\"/home/kim/data\"" } },
+      "role": "status",
+      "note": "\"Analysis\": what FileCat read about the sizes in a folder. {key}: the keys that open the page about disk usage.",
+      "safety": true,
+      "deferred": true
+    },
+    "AnalysisDiscardedReadsAgain": {
+      "text": "The analysis was discarded; {key} reads the folder again.",
+      "args": { "key": { "type": "msg", "example": "D" } },
+      "role": "status",
+      "note": "\"Analysis\": what FileCat read about the sizes in a folder. {key}: the keys that open the page about disk usage.",
+      "safety": true,
+      "deferred": true
+    },
+    "ResultsNotSummarized": {
+      "text": "The results could not be summarized: {reason}",
+      "args": { "reason": { "type": "msg", "example": "The file is in use." } },
+      "role": "error",
+      "note": "FileCat read the sizes in a folder, but could not add them up. {reason}: why, a whole sentence.",
+      "deferred": true
+    },
+    "ReadingFolderAlone": {
+      "text": "Reading {path} on its own; {previous} returns to the whole analysis.",
+      "args": { "path": { "type": "msg", "example": "\"/home/kim/data\"" }, "previous": { "type": "key", "chord": "[" } },
+      "role": "status",
+      "note": "The person asked for an analysis of one subfolder. \"The whole analysis\": the one of the folder around it, which FileCat keeps.",
+      "deferred": true
+    },
+    "ReadingFolderAloneNotKept": {
+      "text": "Reading {path} on its own; the whole analysis could not be kept.",
+      "args": { "path": { "type": "msg", "example": "\"/home/kim/data\"" } },
+      "role": "status",
+      "note": "The person asked for an analysis of one subfolder. \"The whole analysis\": the one of the folder around it.",
+      "safety": true,
+      "deferred": true
+    },
+    "OrderedBy": {
+      "text": "Ordered by {order}.",
+      "args": { "order": { "type": "msg", "example": "name, A to Z" } },
+      "role": "status",
+      "note": "The rows of a table were put into another order. {order}: \"name, A to Z\", \"size, largest first\" and similar.",
+      "deferred": true
+    },
+    "RowOrder": {
+      "text": {
+        "nameAscending": "name, A to Z",
+        "nameDescending": "name, Z to A",
+        "filesAscending": "file count, fewest first",
+        "filesDescending": "file count, most first",
+        "timeAscending": "time, oldest first",
+        "timeDescending": "time, newest first",
+        "sizeAscending": "size, smallest first",
+        "sizeDescending": "size, largest first"
+      },
+      "args": {
+        "order": {
+          "type": "enum",
+          "of": "FileCat.Terminal.UsageOrder",
+          "members": [
+            "nameAscending",
+            "nameDescending",
+            "filesAscending",
+            "filesDescending",
+            "timeAscending",
+            "timeDescending",
+            "sizeAscending",
+            "sizeDescending"
+          ]
+        }
+      },
+      "select": "order",
+      "role": "label",
+      "note": "The order of a table's rows, in \"Ordered by name, A to Z.\" and in \"(by name, A to Z)\" behind a column's heading.",
+      "deferred": true
+    },
+    "ByOrder": {
+      "text": "(by {order})",
+      "args": { "order": { "type": "msg", "example": "name, A to Z" } },
+      "role": "label",
+      "note": "Behind the heading of a table's last column: the order of its rows, such as \"name, A to Z\".",
+      "deferred": true
+    },
+    "MeasureIs": {
+      "text": "Measure: {measure}.",
+      "args": { "measure": { "type": "msg", "example": "on disk" } },
+      "role": "status",
+      "note": "What the figures of the table count now: \"on disk\", \"file size\", \"unique file size\" or \"files\".",
+      "deferred": true
+    },
+    "MeasureShown": {
+      "text": "measure: {measure}",
+      "args": { "measure": { "type": "msg", "example": "on disk" } },
+      "role": "label",
+      "note": "In the second row of the page: what the figures of the table count: \"on disk\", \"file size\", \"unique file size\" or \"files\".",
+      "deferred": true
+    },
+    "MeasureName": {
+      "text": { "fileSize": "file size", "uniqueFileSize": "unique file size", "onDisk": "on disk", "files": "files" },
+      "args": {
+        "measure": { "type": "enum", "of": "FileCat.Core.Analysis.AnalysisMetric", "members": ["fileSize", "uniqueFileSize", "onDisk", "files"] }
+      },
+      "select": "measure",
+      "role": "label",
+      "note": "What the figures of a table count: the bytes of the files; the same with files that have several names counted once; the space that they take on the disk; or how many files there are.",
+      "deferred": true
+    },
+    "MeasureExplained": {
+      "text": {
+        "fileSize": "file size",
+        "uniqueFileSize": "unique file size (hard links once)",
+        "onDisk": "on disk (files' blocks; folders' own are not counted)",
+        "files": "files"
+      },
+      "args": {
+        "measure": { "type": "enum", "of": "FileCat.Core.Analysis.AnalysisMetric", "members": ["fileSize", "uniqueFileSize", "onDisk", "files"] }
+      },
+      "select": "measure",
+      "role": "inspectorValue",
+      "note": "What the figures of a report count. \"Hard links\": several names of one file. \"Blocks\": the pieces of a disk's space that a file takes.",
+      "deferred": true
+    },
+    "RowGroupsItems": {
+      "text": "This row groups items ({name}); it has no single path to go to.",
+      "args": { "name": { "type": "msg", "example": "Shared hard-linked files" } },
+      "role": "status",
+      "note": "{name}: what the row of the table is called.",
+      "deferred": true
+    },
+    "OnlyFoldersOpen": {
+      "text": "Only folders open here. {key} opens this item's folder in the panel.",
+      "args": { "key": { "type": "msg", "example": "G" } },
+      "role": "status",
+      "note": "The person wanted to open a file in the table of disk usage. {key}: the keys that go to it.",
+      "deferred": true
+    },
+    "GoToInPalette": {
+      "text": "{colon} then Go to",
+      "args": { "colon": { "type": "key", "chord": ":" } },
+      "role": "label",
+      "note": "The keys to press where the letter G has another task: a colon, then the command \"Go to\" from the list of commands.",
+      "deferred": true
+    },
+    "WhyLeftOut": {
+      "text": {
+        "notListed": "could not be listed",
+        "linkNotFollowed": "a link: not followed",
+        "specialNotEntered": "a FIFO, socket or device: not entered",
+        "otherFileSystem": "another file system: not entered",
+        "cloudFolder": "a cloud folder: not downloaded to list it",
+        "changed": "changed while it was read",
+        "deviceSilent": "the device did not respond",
+        "tooDeep": "deeper than the depth limit"
+      },
+      "args": {
+        "why": {
+          "type": "enum",
+          "of": "FileCat.Terminal.LeftOutItem",
+          "members": ["notListed", "linkNotFollowed", "specialNotEntered", "otherFileSystem", "cloudFolder", "changed", "deviceSilent", "tooDeep"]
+        }
+      },
+      "select": "why",
+      "role": "label",
+      "note": "Why an item is not counted in an analysis of disk usage; before a colon and the item's path, or after the label \"Reason\". FIFO, socket: special files through which programs exchange data.",
+      "deferred": true
+    },
+    "CouldNotBeListed": {
+      "text": {
+        "unknown": "could not be listed: couldn't be read",
+        "accessDenied": "could not be listed: access denied",
+        "notFound": "could not be listed: gone during the scan",
+        "inUse": "could not be listed: in use",
+        "deviceUnavailable": "could not be listed: drive or share unavailable",
+        "linkLoop": "could not be listed: link loop",
+        "nameTooLong": "could not be listed: path too long",
+        "ioError": "could not be listed: read error"
+      },
+      "args": {
+        "reason": {
+          "type": "enum",
+          "of": "FileCat.Core.Analysis.AnalysisReadReason",
+          "members": ["unknown", "accessDenied", "notFound", "inUse", "deviceUnavailable", "linkLoop", "nameTooLong", "ioError"]
+        }
+      },
+      "select": "reason",
+      "role": "label",
+      "note": "Why a folder is not counted in an analysis of disk usage; before a colon and its path, or after the label \"Reason\". Link loop: links that lead back to themselves.",
+      "deferred": true
+    },
+    "MountAdvice": {
+      "text": "Nothing failed: a scan stays on one file system. Open that folder and press {key} to analyze it.",
+      "args": { "key": { "type": "msg", "example": "D" } },
+      "role": "dialogBody",
+      "note": "After the label \"What to do\", about a folder that lies on another disk. {key}: the keys that start an analysis of disk usage.",
+      "deferred": true
+    },
+    "LinkAdvice": {
+      "text": "Nothing failed: links are not followed. Analyze the folder it points to on its own.",
+      "role": "dialogBody",
+      "note": "After the label \"What to do\". \"It\": the link.",
+      "deferred": true
+    },
+    "SpecialEntryAdvice": {
+      "text": "Nothing failed: a FIFO, socket or device holds no files to count.",
+      "role": "dialogBody",
+      "note": "After the label \"What to do\". FIFO, socket: special files through which programs exchange data.",
+      "deferred": true
+    },
+    "CloudFolderAdvice": {
+      "text": "Nothing was downloaded to list it. Make it available offline, then read again with {r}.",
+      "args": { "r": { "type": "key", "chord": "R" } },
+      "role": "dialogBody",
+      "note": "After the label \"What to do\", about a folder whose files are only in the cloud.",
+      "deferred": true
+    },
+    "ExcludedFolderAdvice": {
+      "text": "Nothing failed: the analysis was told to leave this folder out.",
+      "role": "dialogBody",
+      "note": "After the label \"What to do\".",
+      "deferred": true
+    },
+    "OtherBoundaryAdvice": {
+      "text": "Nothing failed: the scan stops at this boundary on purpose.",
+      "role": "dialogBody",
+      "note": "After the label \"What to do\". \"Boundary\": a place that the scan of a folder does not go beyond.",
+      "deferred": true
+    },
+    "FocusedItem": {
+      "text": "Focused {name}; {d} returns to the analysis. In {folder}",
+      "args": {
+        "name": { "type": "msg", "example": "\"notes.txt\"" },
+        "d": { "type": "key", "chord": "D" },
+        "folder": { "type": "msg", "example": "\"/home/kim/data\"" }
+      },
+      "role": "status",
+      "note": "The panel shows the folder of an item from the table of disk usage, with the cursor on the item. {folder} comes last because the row's end may be cut.",
+      "deferred": true
+    },
+    "ItemNoLongerInFolder": {
+      "text": "{name} is no longer in its folder; nothing was reviewed.",
+      "args": { "name": { "type": "msg", "example": "\"notes.txt\"" } },
+      "role": "status",
+      "note": "The person wanted to delete an item from the table of disk usage. \"Reviewed\": the page that asks before a deletion did not open.",
+      "deferred": true
+    },
+    "UsageTitle": {
+      "text": "DISK USAGE",
+      "role": "title",
+      "note": "Title of the page that shows how much space the folders and files in a folder take; the folder's path follows it.",
+      "deferred": true
+    },
+    "NotAnalyzed": {
+      "text": "Not analyzed: {reason}",
+      "args": { "reason": { "type": "msg", "example": "The folder cannot be read." } },
+      "role": "error",
+      "note": "{reason}: why the sizes in the folder could not be read, a whole sentence.",
+      "deferred": true
+    },
+    "ScanningPaths": {
+      "text": { "one": "Scanning… {count} path read", "other": "Scanning… {count} paths read" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "FileCat reads the sizes in a folder. {count}: how many files and folders it has seen.",
+      "deferred": true
+    },
+    "SummarizingPaths": {
+      "text": { "one": "Summarizing… {count} path read", "other": "Summarizing… {count} paths read" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "FileCat adds up the sizes in a folder. {count}: how many files and folders it has seen.",
+      "deferred": true
+    },
+    "StoppedAfterPaths": {
+      "text": { "one": "Stopped after {count} path; the totals are partial", "other": "Stopped after {count} paths; the totals are partial" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "The person stopped the scan of a folder, or it failed. {count}: how many files and folders it had seen. \"Partial\": not everything is counted.",
+      "deferred": true
+    },
+    "ScanLimitAtPaths": {
+      "text": { "one": "Scan limit at {count} path; totals partial", "other": "Scan limit at {count} paths; totals partial" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "The scan of a folder ended because there is too much in it. {count}: how many files and folders it had seen. \"Partial\": not everything is counted.",
+      "deferred": true
+    },
+    "DoneAfterSeconds": {
+      "text": { "one": "Done: {count} path in {seconds} s", "other": "Done: {count} paths in {seconds} s" },
+      "args": { "count": "count", "seconds": { "type": "number", "style": "fixed1" } },
+      "plural": "count",
+      "role": "status",
+      "note": "The scan of a folder has ended. {count}: how many files and folders it has seen. \"s\" stands for seconds.",
+      "deferred": true
+    },
+    "DonePaths": {
+      "text": { "one": "Done: {count} path", "other": "Done: {count} paths" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "The scan of a folder has ended. {count}: how many files and folders it has seen.",
+      "deferred": true
+    },
+    "SpaceFreeOf": {
+      "text": "{free} free of {total}",
+      "args": { "free": { "type": "code", "example": "124G" }, "total": { "type": "code", "example": "952G" } },
+      "role": "label",
+      "note": "The space on the disk that is analyzed: how much is free, and how much there is. The letter stands for the unit, such as G for gigabytes.",
+      "deferred": true
+    },
+    "FilesCounted": {
+      "text": { "one": "{count} file", "other": "{count} files" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "How many files a folder or a group of files holds.",
+      "deferred": true
+    },
+    "ItemsNotRead": {
+      "text": { "one": "{count} not read", "other": "{count} not read" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "How many items in the folder could not be read; the totals do not count them.",
+      "deferred": true
+    },
+    "ItemsNotEntered": {
+      "text": { "one": "{count} not entered", "other": "{count} not entered" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "How many items the scan did not go into on purpose, such as links and folders on other disks.",
+      "deferred": true
+    },
+    "ItemsElsewhere": {
+      "text": { "one": "(+{count} elsewhere)", "other": "(+{count} elsewhere)" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Behind \"3 not read\" and \"2 not entered\": how many more such items there are outside the folder that is shown.",
+      "deferred": true
+    },
+    "IListsThem": {
+      "text": "({i} lists them)",
+      "args": { "i": { "type": "key", "chord": "I" } },
+      "role": "label",
+      "note": "Behind \"3 not read\" and \"2 not entered\": the key that shows the list of these items.",
+      "deferred": true
+    },
+    "FilesColumn": {
+      "text": "Files",
+      "role": "column",
+      "note": "Heading over how many files each row holds.",
+      "cells": 10,
+      "deferred": true
+    },
+    "SizeColumn": {
+      "text": "Size",
+      "role": "column",
+      "note": "Heading over the size of each row.",
+      "cells": 10,
+      "deferred": true
+    },
+    "ShareColumn": {
+      "text": "Share",
+      "role": "column",
+      "note": "Heading over the percentages: how much of the folder each row takes.",
+      "cells": 7,
+      "deferred": true
+    },
+    "ItemsColumn": {
+      "text": "Items",
+      "role": "column",
+      "note": "Heading over how many files each folder holds.",
+      "cells": 9,
+      "deferred": true
+    },
+    "ModifiedColumn": {
+      "text": "Modified",
+      "role": "column",
+      "note": "Heading over the date of the last change of each row.",
+      "cells": 10,
+      "deferred": true
+    },
+    "NoExtension": {
+      "text": "(no extension)",
+      "role": "label",
+      "note": "Name of a group: files whose names do not end with an extension such as \".txt\".",
+      "deferred": true
+    },
+    "FileFamilyName": {
+      "text": {
+        "none": "(other)",
+        "text": "text",
+        "code": "code",
+        "image": "image",
+        "audio": "audio",
+        "video": "video",
+        "archive": "archive",
+        "executable": "executable",
+        "document": "document",
+        "other": "other",
+        "unknown": "unknown"
+      },
+      "args": {
+        "family": {
+          "type": "enum",
+          "of": "FileCat.Terminal.FileFamily",
+          "members": ["none", "text", "code", "image", "audio", "video", "archive", "executable", "document", "other", "unknown"]
+        }
+      },
+      "select": "family",
+      "role": "label",
+      "note": "Name of a group of files of one type, a row of the table. \"none\": the type was not looked at; \"other\": a type that belongs to none of the groups; \"unknown\": the file's name is not text.",
+      "deferred": true
+    },
+    "FileAgeName": {
+      "text": {
+        "unknown": "(time unknown)",
+        "today": "today",
+        "thisWeek": "this week",
+        "thisMonth": "this month",
+        "thisYear": "this year",
+        "oneToThreeYears": "1 to 3 years",
+        "older": "older than 3 years"
+      },
+      "args": {
+        "age": {
+          "type": "enum",
+          "of": "FileCat.Terminal.FileAge",
+          "members": ["unknown", "today", "thisWeek", "thisMonth", "thisYear", "oneToThreeYears", "older"]
+        }
+      },
+      "select": "age",
+      "role": "label",
+      "note": "Name of a group of files, a row of the table: how long ago they were changed last.",
+      "deferred": true
+    },
+    "SeveralItems": {
+      "text": "({name})",
+      "args": { "name": { "type": "msg", "example": "Shared hard-linked files" } },
+      "role": "label",
+      "note": "A row of the table that stands for several items; the parentheses tell it from a file's name.",
+      "deferred": true
+    },
+    "SizeShared": {
+      "text": "({size} shared)",
+      "args": { "size": { "type": "size", "style": "binary" } },
+      "role": "label",
+      "note": "Behind a file's name. The file has several names (hard links), and its size is counted once, in a row of its own.",
+      "deferred": true
+    },
+    "UnknownSizeShared": {
+      "text": "(size unknown shared)",
+      "role": "label",
+      "note": "Behind a file's name. The file has several names (hard links), and its size is counted once, in a row of its own; it could not be read.",
+      "deferred": true
+    },
+    "FileSizeIs": {
+      "text": "File size {size}",
+      "args": { "size": { "type": "size", "style": "binary" } },
+      "role": "inspectorValue",
+      "note": "About the row under the cursor, below the table: the size of the file.",
+      "deferred": true
+    },
+    "FileSizeUnknown": {
+      "text": "File size unknown",
+      "role": "inspectorValue",
+      "note": "About the row under the cursor, below the table: the size of the file could not be read.",
+      "deferred": true
+    },
+    "FilesInside": {
+      "text": { "one": "{count} file inside", "other": "{count} files inside" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "About the folder under the cursor, below the table: how many files it holds with all its subfolders.",
+      "deferred": true
+    },
+    "ModifiedAt": {
+      "text": "modified {time}",
+      "args": { "time": { "type": "dateTime", "style": "regionalMinutes" } },
+      "role": "inspectorValue",
+      "note": "About the row under the cursor, below the table: when it was changed last.",
+      "deferred": true
+    },
+    "SomeValuesNotMeasured": {
+      "text": "some values were not measured (unreadable, changed or not supported)",
+      "role": "inspectorValue",
+      "note": "About the row under the cursor, below the table, behind a semicolon: its size may be too small.",
+      "deferred": true
+    },
+    "BackUp": {
+      "text": "{back} Up",
+      "args": { "back": { "type": "key", "chord": "Back" } },
+      "role": "hint",
+      "note": "A key of the page about disk usage: goes to the folder above.",
+      "deferred": true
+    },
+    "GoToKey": {
+      "text": "{key} Go to",
+      "args": { "key": "key" },
+      "role": "hint",
+      "note": "A key of the page about disk usage: the panel shows the folder of the item under the cursor.",
+      "deferred": true
+    },
+    "KeptAnalyses": {
+      "text": { "one": "{previous} {next} {count} analysis", "other": "{previous} {next} {count} analyses" },
+      "args": { "previous": { "type": "key", "chord": "[" }, "next": { "type": "key", "chord": "]" }, "count": "count" },
+      "plural": "count",
+      "role": "hint",
+      "note": "Keys of the page about disk usage: go to the previous and to the next of the analyses that are kept. {count}: how many there are.",
+      "deferred": true
+    },
+    "WhatToDoLabel": {
+      "text": "What to do",
+      "role": "inspectorLabel",
+      "note": "Label before advice about an item that an analysis of disk usage did not count.",
+      "deferred": true
+    },
+    "RecordedAsLabel": {
+      "text": "Recorded as",
+      "role": "inspectorLabel",
+      "note": "Label before the code that FileCat writes into reports for why an item was not counted, such as \"depth-limit\".",
+      "deferred": true
+    },
+    "IssueKeys": {
+      "text": "{up}/{down} {pgUp}/{pgDn} Scroll  {i} Table  {esc} Issues",
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "i": { "type": "key", "chord": "I" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page about one item that was not counted. \"Table\": the table of disk usage. \"Issues\": the list of such items.",
+      "deferred": true
+    },
+    "IssueExportKeys": {
+      "text": "{up}/{down} {pgUp}/{pgDn} Scroll  {i} Table  {e} Export  {esc} Issues",
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "i": { "type": "key", "chord": "I" },
+        "e": { "type": "key", "chord": "E" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page about one item that was not counted. \"Table\": the table of disk usage. \"Export\": writes it to a file. \"Issues\": the list of such items.",
+      "deferred": true
+    },
+    "ItemsLeftOut": {
+      "text": { "one": "{count} item not read or not entered", "other": "{count} items not read or not entered" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "title",
+      "note": "Heading above the list of items that an analysis of disk usage did not count. \"Not entered\": left out on purpose, such as links.",
+      "deferred": true
+    },
+    "ItemsLeftOutSample": {
+      "text": { "one": "{count} item not read or not entered (a sample)", "other": "{count} items not read or not entered (a sample)" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "title",
+      "note": "Heading above the list of items that an analysis of disk usage did not count. \"A sample\": there are more than the list shows.",
+      "deferred": true
+    },
+    "IssueListKeys": {
+      "fit": [
+        "{up}/{down} {pgUp}/{pgDn} Choose  {enter} Full path  {i} Table  {esc} Table",
+        "{up}/{down} Pick  {enter} Full path  {i} Table  {esc} Table"
+      ],
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "enter": { "type": "key", "chord": "Enter" },
+        "i": { "type": "key", "chord": "I" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the list of items that were not counted. \"Table\": the table of disk usage.",
+      "deferred": true
+    },
+    "IssueListExportKeys": {
+      "fit": [
+        "{up}/{down} {pgUp}/{pgDn} Choose  {enter} Full path  {i} Table  {e} Export  {esc} Table",
+        "{up}/{down} Pick  {enter} Full path  {i} Table  {e} Export  {esc} Table"
+      ],
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "enter": { "type": "key", "chord": "Enter" },
+        "i": { "type": "key", "chord": "I" },
+        "e": { "type": "key", "chord": "E" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the list of items that were not counted. \"Table\": the table of disk usage. \"Export\": writes it to a file.",
+      "deferred": true
+    },
+    "PreparingCapturedTable": {
+      "text": "Preparing the final captured table for review…",
+      "role": "status",
+      "note": "Before the page that asks before the table of disk usage is written to a file.",
+      "deferred": true
+    },
+    "CapturedReportNotOpened": {
+      "text": "The captured report could not be opened: {reason}",
+      "args": { "reason": { "type": "msg", "example": "The file is in use." } },
+      "role": "error",
+      "note": "The table of disk usage was to be written to a file. {reason}: why, a whole sentence.",
+      "deferred": true
+    },
+    "CancelingReport": {
+      "text": "Canceling the report; waiting for its private output to close…",
+      "role": "status",
+      "note": "The table of disk usage is being written to a file. \"Private output\": a file that only FileCat uses until the report is whole.",
+      "deferred": true
+    },
+    "CheckingOutputFolder": {
+      "text": "Checking the output folder…",
+      "role": "status",
+      "note": "The table of disk usage is to be written to a file in this folder.",
+      "deferred": true
+    },
+    "WroteReport": {
+      "text": "Wrote {size} report {name} in {folder}. Existing names were never replaced.",
+      "args": {
+        "size": { "type": "size", "style": "binary" },
+        "name": { "type": "msg", "example": "\"usage.md\"" },
+        "folder": { "type": "msg", "example": "\"/home/kim/data\"" }
+      },
+      "role": "status",
+      "note": "The table of disk usage was written to a new file. \"Never replaced\": FileCat writes over no file that is there already.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReportPublicationUncertain": {
+      "text": "Report publication is uncertain: {reason} Inspect the chosen folder before retrying.",
+      "args": { "reason": { "type": "msg", "example": "The device was removed." } },
+      "role": "error",
+      "note": "\"Publication\": the finished report gets its name in the folder. {reason}: what happened, a whole sentence.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReportNotConfirmed": {
+      "text": "Report was not confirmed: {reason}",
+      "args": { "reason": { "type": "msg", "example": "The disk is full." } },
+      "role": "error",
+      "note": "The table of disk usage was not written to a file, or FileCat cannot be sure of it. {reason}: why, a whole sentence.",
+      "deferred": true
+    },
+    "ExportTitle": {
+      "text": "DISK USAGE / EXPORT",
+      "role": "title",
+      "note": "Title of the pages that write the table of disk usage to a file.",
+      "deferred": true
+    },
+    "CapturedHeading": {
+      "text": "CAPTURED",
+      "role": "label",
+      "note": "Heading before the path of the folder whose sizes FileCat has read.",
+      "deferred": true
+    },
+    "OutputField": {
+      "text": "Output",
+      "role": "inspectorLabel",
+      "note": "Label of the input field for the path of the file that is to be written.",
+      "deferred": true
+    },
+    "CapturingRows": {
+      "text": "Capturing rows and writing private, unpublished output…",
+      "role": "status",
+      "note": "The table of disk usage is being written to a file. \"Private, unpublished\": only FileCat uses the file until the report is whole.",
+      "deferred": true
+    },
+    "DestinationLabel": {
+      "text": "Destination",
+      "role": "inspectorLabel",
+      "note": "Label before the path of the file that is to be written.",
+      "deferred": true
+    },
+    "ScopeLabel": {
+      "text": "Scope",
+      "role": "inspectorLabel",
+      "note": "Label before the path of the folder that the report is about.",
+      "deferred": true
+    },
+    "MeasureLabel": {
+      "text": "Measure",
+      "role": "inspectorLabel",
+      "note": "Label before what the figures of the report count, such as \"file size\".",
+      "deferred": true
+    },
+    "CapturedLabel": {
+      "text": "Captured",
+      "role": "inspectorLabel",
+      "note": "Label before the time at which FileCat read the sizes.",
+      "deferred": true
+    },
+    "IssuesLabel": {
+      "text": "Issues",
+      "role": "inspectorLabel",
+      "note": "Label before how many items could not be read.",
+      "deferred": true
+    },
+    "FormatLabel": {
+      "text": "Format",
+      "role": "inspectorLabel",
+      "note": "Label before the kind of the file, such as HTML.",
+      "deferred": true
+    },
+    "SourcePathsLabel": {
+      "text": "Source paths",
+      "role": "inspectorLabel",
+      "note": "Label before whether the report names the paths of the folders that it is about.",
+      "deferred": true
+    },
+    "PublicationLabel": {
+      "text": "Publication",
+      "role": "inspectorLabel",
+      "note": "Label before how the finished report gets its name in the folder.",
+      "deferred": true
+    },
+    "CoverageIs": {
+      "text": { "completeUnderPolicy": "coverage: complete under scan policy", "partial": "coverage: partial", "unknown": "coverage: unknown" },
+      "args": {
+        "coverage": { "type": "enum", "of": "FileCat.Core.Analysis.NamespaceCoverage", "members": ["completeUnderPolicy", "partial", "unknown"] }
+      },
+      "select": "coverage",
+      "role": "inspectorValue",
+      "note": "How much of the folder the report counts. \"Under scan policy\": all but what the scan leaves out on purpose, such as links.",
+      "deferred": true
+    },
+    "FreshnessIs": {
+      "text": {
+        "observed": "freshness: observed",
+        "possiblyStale": "freshness: possibly stale",
+        "sourceUnavailable": "freshness: source unavailable",
+        "identityMismatch": "freshness: identity changed"
+      },
+      "args": {
+        "freshness": {
+          "type": "enum",
+          "of": "FileCat.Core.Analysis.AnalysisFreshness",
+          "members": ["observed", "possiblyStale", "sourceUnavailable", "identityMismatch"]
+        }
+      },
+      "select": "freshness",
+      "role": "inspectorValue",
+      "note": "Whether the figures still hold: as they were read; perhaps out of date; the folder cannot be reached; or another folder is in its place now.",
+      "deferred": true
+    },
+    "IssuesRecorded": {
+      "text": {
+        "one": "{count} recorded; the report retains captured unknown values",
+        "other": "{count} recorded; the report retains captured unknown values"
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "How many items could not be read. \"Unknown values\": sizes that could not be read; the report says so.",
+      "deferred": true
+    },
+    "CurrentFolderView": {
+      "text": "current folder view",
+      "role": "inspectorValue",
+      "note": "Behind the kind of the file: the report holds the table of the folder that is shown.",
+      "deferred": true
+    },
+    "PathsRedacted": {
+      "text": "redacted from output",
+      "role": "inspectorValue",
+      "note": "After the label \"Source paths\": the report does not name the paths of the folders.",
+      "safety": true,
+      "deferred": true
+    },
+    "PathsIncluded": {
+      "text": "included in output",
+      "role": "inspectorValue",
+      "note": "After the label \"Source paths\": the report names the paths of the folders.",
+      "safety": true,
+      "deferred": true
+    },
+    "RChangesThis": {
+      "text": "({r} changes this)",
+      "args": { "r": { "type": "key", "chord": "R" } },
+      "role": "label",
+      "note": "Behind \"redacted from output\" or \"included in output\": the key that changes it to the other.",
+      "deferred": true
+    },
+    "PublicationRule": {
+      "text": "Private staging, then create-new. Existing files are kept; output may be refused if the folder or name changes.",
+      "role": "inspectorValue",
+      "note": "\"Private staging\": the report is written to a file that only FileCat uses. \"Create-new\": then it gets its name, if no file has this name yet.",
+      "safety": true,
+      "deferred": true
+    }
+  }
+}

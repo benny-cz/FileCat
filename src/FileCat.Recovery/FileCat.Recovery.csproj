@@ -6,6 +6,7 @@
   -->
   <PropertyGroup>
     <RootNamespace>FileCat.Recovery</RootNamespace>
+    <FileCatComponent>FileCat.Recovery</FileCatComponent>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>

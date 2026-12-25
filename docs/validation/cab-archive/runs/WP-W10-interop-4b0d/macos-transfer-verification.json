@@ -1,0 +1,11 @@
+{
+  "schema": "filecat-cab-interop-transfer/1",
+  "sourceCommit": "4b0d34bd4eb1e735471edff90e86d4bdbf6021bc",
+  "machine": "macos-test",
+  "packetSha256": "ecf844a1ea4d130314be1fe0b4ba34b5c26b6d70acae14348b30156dd2a5e904",
+  "writerReportSha256": "1241186b2419a5062b75ec0967b5c9c4d506b3535897fe0f3b4fbb52a314daa9",
+  "cabinets": 41,
+  "members": 308,
+  "cabinetBytes": 8439471,
+  "memberBytes": 70396910
+}

@@ -1,0 +1,37 @@
+# FORMATTING.md §8.4: language, text, its first sentence. goesOn: a period that ends no sentence stands in the first one; the last row shows that the list of
+# abbreviations is the language's.
+first	en	The file is in use. Close it first.	The file is in use.
+first	en	The file is in use	The file is in use
+first	en	The file is in use.	The file is in use.
+first	en	Stop! It is hot.	Stop!
+first	en	Continue? This cannot be undone.	Continue?
+first	en	Wait… Then go on.	Wait…
+first	en	Version 1.2 is here. Read more.	Version 1.2 is here.
+first	en	Open a.txt or b.txt now. Then save.	Open a.txt or b.txt now.
+first	en	One. 2 files follow. End.	One. 2 files follow.
+first	en	One.{000A}Two.	One.{000A}Two.
+first	en		
+first	de	Die Datei ist geöffnet. Schließen Sie sie.	Die Datei ist geöffnet.
+first	fr	Continuer{00A0}? Rien n’est perdu.	Continuer{00A0}?
+first	es	¿Continuar? No se puede deshacer.	¿Continuar?
+first	pt-BR	O arquivo está em uso. Feche-o.	O arquivo está em uso.
+first	zh-Hans	文件正在使用。请先关闭。	文件正在使用。
+first	zh-Hans	继续吗？无法撤消！	继续吗？
+first	he	הקובץ בשימוש. סגור אותו.	הקובץ בשימוש.
+goesOn	cs	1. svazek je plný. Vložte další.	1. svazek je plný.
+goesOn	cs	Soubory, např. fotky, chybí. Zkontrolujte je.	Soubory, např. fotky, chybí.
+goesOn	cs	Chybí jeden, tj. poslední. Vložte ho.	Chybí jeden, tj. poslední.
+goesOn	de	Dateien, z. B. Bilder, fehlen. Bitte prüfen.	Dateien, z. B. Bilder, fehlen.
+goesOn	de	Es fehlt eine Datei, d. h. die letzte. Bitte prüfen.	Es fehlt eine Datei, d. h. die letzte.
+goesOn	de	Es wurde kopiert bzw. verschoben. Fertig.	Es wurde kopiert bzw. verschoben.
+goesOn	de	2. Datei fehlt. Bitte prüfen.	2. Datei fehlt.
+goesOn	de	Bzw. so. Ende.	Bzw. so.
+goesOn	pl	Pliki, np. zdjęcia, zniknęły. Sprawdź je.	Pliki, np. zdjęcia, zniknęły.
+goesOn	pl	Brakuje jednego, tzn. ostatniego. Sprawdź go.	Brakuje jednego, tzn. ostatniego.
+goesOn	sk	Súbory, napr. fotky, chýbajú. Skontrolujte ich.	Súbory, napr. fotky, chýbajú.
+goesOn	sk	Chýba jeden, t. j. posledný. Vložte ho.	Chýba jeden, t. j. posledný.
+goesOn	ru	Файлы, напр. фото, удалены. Готово.	Файлы, напр. фото, удалены.
+goesOn	ru	Удалено 5 тыс. файлов. Готово.	Удалено 5 тыс. файлов.
+goesOn	uk	Файли, напр. фото, видалено. Готово.	Файли, напр. фото, видалено.
+goesOn	uk	Видалено 5 тис. файлів. Готово.	Видалено 5 тис. файлів.
+goesOn	en	See bzw. files. End.	See bzw.

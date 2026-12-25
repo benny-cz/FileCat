@@ -197,7 +197,7 @@ public sealed class ArchiveWriteBoundaryTests
         timeout.CancelAfter(TimeSpan.FromSeconds(10));
         while (!job.State.IsFinished()) await Task.Delay(10, timeout.Token);
         Assert.Equal(JobState.Failed, job.State);
-        Assert.Contains(job.Issues, issue => issue.Message.Contains("qualified", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, issue => issue.Message.ToString().Contains("qualified", StringComparison.Ordinal));
         Assert.Equal(original, File.ReadAllBytes(path));
         Assert.Empty(Directory.GetFiles(dir.Path, ".filecat-*"));
     }

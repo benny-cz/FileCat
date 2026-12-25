@@ -227,7 +227,7 @@ try {
                 $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::ListItem -and
                 @((Descendants $_) | Where-Object {
                     $_.Current.ControlType -eq [System.Windows.Automation.ControlType]::Text -and
-                    $_.Current.Name -eq 'Create folder "finished-08"'
+                    $_.Current.Name -like 'Create folder ?finished-08?'
                 }).Count -gt 0
             } | Select-Object -First 1)
         } 'finished-08 history row'
@@ -250,9 +250,9 @@ try {
         $result.Passed = $result.DeliberateSelection.Selected.Count -eq 1 -and
             $result.SelectionAfterProgress.Selected.Count -eq 1 -and
             @($result.DeliberateSelection.Selected[0].Text | Where-Object {
-                $_ -eq 'Create folder "finished-08"' }).Count -eq 1 -and
+                $_ -like 'Create folder ?finished-08?' }).Count -eq 1 -and
             @($result.SelectionAfterProgress.Selected[0].Text | Where-Object {
-                $_ -eq 'Create folder "finished-08"' }).Count -eq 1 -and
+                $_ -like 'Create folder ?finished-08?' }).Count -eq 1 -and
             !$result.SelectionAfterProgress.Selected[0].Offscreen -and
             (Get-FileHash -LiteralPath $large -Algorithm SHA256).Hash -eq $largeHash
         if (!$result.Passed) { throw 'Later active progress stole the deliberate finished-row selection.' }

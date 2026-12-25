@@ -22,6 +22,9 @@ concurrency:
   group: filecat-apt-publication
   cancel-in-progress: false
 
+env:
+  FILECAT_UI_LANGUAGE: en # Scripts match FileCat's English texts.
+
 jobs:
   publish:
     if: github.repository == 'benny-cz/FileCat' && (github.event_name != 'release' || !github.event.release.prerelease)

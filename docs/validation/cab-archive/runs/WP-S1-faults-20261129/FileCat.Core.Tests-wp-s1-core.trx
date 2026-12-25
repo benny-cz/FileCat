@@ -1,0 +1,76 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="b7f5104b-6837-4602-9f01-5d7af7374067" name="test-user@windows-test 2026-11-29 07:48:22" runUser="windows-test\test-user" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-11-29T07:48:22.8115018+01:00" queuing="2026-11-29T07:48:22.8115020+01:00" start="2026-11-29T07:48:17.0947593+01:00" finish="2026-11-29T07:48:22.8167995+01:00" />
+  <TestSettings name="default" id="7a632b0e-b5ef-4e6d-8c73-bf06828f3387">
+    <Deployment runDeploymentRoot="test-user_windows-test_2026-11-29_07_48_22" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="005d751a-7075-4ea8-999e-c5c9a2f479a1" testId="ae6681b6-2d29-f457-07c5-291565a387ce" testName="FileCat.Core.Tests.SignatureTrustAnswerTests.TryParse_accepts_exactly_that_shape" computerName="windows-test" duration="00:00:00.0191420" startTime="2026-11-29T07:48:22.4023086+01:00" endTime="2026-11-29T07:48:22.4329722+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="005d751a-7075-4ea8-999e-c5c9a2f479a1" />
+    <UnitTestResult executionId="6b2b5fc5-3dc6-43bb-8c10-649629e437b4" testId="1870e4f7-d8be-cbcd-0994-259e5de03ebe" testName="FileCat.Core.Tests.CabInspectorTrustTests.A_broken_reference_and_a_hex_overlay_do_not_start_a_check" computerName="windows-test" duration="00:00:00.0117951" startTime="2026-11-29T07:48:22.6812639+01:00" endTime="2026-11-29T07:48:22.6931177+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6b2b5fc5-3dc6-43bb-8c10-649629e437b4" />
+    <UnitTestResult executionId="ddf2867e-1666-46b0-b3af-44a47e9bae0e" testId="41c9ec10-e921-8f65-a74c-832c20dfb03c" testName="FileCat.Core.Tests.CabInspectorTrustTests.The_lines_follow_what_is_shown" computerName="windows-test" duration="00:00:00.0121878" startTime="2026-11-29T07:48:22.6686447+01:00" endTime="2026-11-29T07:48:22.6808790+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ddf2867e-1666-46b0-b3af-44a47e9bae0e" />
+    <UnitTestResult executionId="227bd76c-ce40-4e56-8edf-e3aad75a6b1c" testId="4876df00-2058-6ad2-d3dd-b573df9712fb" testName="FileCat.Core.Tests.SignatureTrustAnswerTests.Format_writes_the_line_of_the_helper" computerName="windows-test" duration="00:00:00.0091294" startTime="2026-11-29T07:48:22.4410724+01:00" endTime="2026-11-29T07:48:22.4502486+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="227bd76c-ce40-4e56-8edf-e3aad75a6b1c" />
+    <UnitTestResult executionId="10ea89c8-f6a4-4a4a-a2b3-2d9a696447d1" testId="c4d142cd-0d98-0cb4-849b-a0d5bfb7d3fc" testName="FileCat.Core.Tests.CabInspectorTrustTests.TrustStatus_is_the_pure_mapping_of_both_tables" computerName="windows-test" duration="00:00:00.0090875" startTime="2026-11-29T07:48:22.4410724+01:00" endTime="2026-11-29T07:48:22.4502184+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="10ea89c8-f6a4-4a4a-a2b3-2d9a696447d1" />
+    <UnitTestResult executionId="bce438e9-7eb7-48f2-bc38-a10f6a8d28e1" testId="9a354e6a-8fc4-e9a0-ab88-8247713dadb2" testName="FileCat.Core.Tests.CabInspectorTrustTests.The_inspector_passes_the_hash_of_the_area_it_read" computerName="windows-test" duration="00:00:00.0091599" startTime="2026-11-29T07:48:22.6590391+01:00" endTime="2026-11-29T07:48:22.6682483+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="bce438e9-7eb7-48f2-bc38-a10f6a8d28e1" />
+    <UnitTestResult executionId="69d60f26-6f41-4cd9-8779-40980718d575" testId="8d66960e-5127-f81e-11dd-3c91e315844a" testName="FileCat.Core.Tests.CabInspectorTrustTests.A_check_that_did_not_finish_gives_its_reason" computerName="windows-test" duration="00:00:00.0296596" startTime="2026-11-29T07:48:22.4023060+01:00" endTime="2026-11-29T07:48:22.4397069+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="69d60f26-6f41-4cd9-8779-40980718d575" />
+    <UnitTestResult executionId="8557c150-8eb2-4881-8796-83b0aad9a25f" testId="7538743e-1d6b-1507-b84a-9a6e7714ad35" testName="FileCat.Core.Tests.CabInspectorTrustTests.Each_row_of_the_table_after_a_Windows_check_gives_its_status" computerName="windows-test" duration="00:00:00.2079908" startTime="2026-11-29T07:48:22.4505711+01:00" endTime="2026-11-29T07:48:22.6586131+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8557c150-8eb2-4881-8796-83b0aad9a25f" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="FileCat.Core.Tests.CabInspectorTrustTests.A_broken_reference_and_a_hex_overlay_do_not_start_a_check" storage="{repo}\.tmp\worktrees\cab-archive\tests\filecat.core.tests\bin\release\net10.0\filecat.core.tests.dll" id="1870e4f7-d8be-cbcd-0994-259e5de03ebe">
+      <Execution id="6b2b5fc5-3dc6-43bb-8c10-649629e437b4" />
+      <TestMethod codeBase="{repo}\.tmp\worktrees\cab-archive\tests\FileCat.Core.Tests\bin\Release\net10.0\FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabInspectorTrustTests" name="A_broken_reference_and_a_hex_overlay_do_not_start_a_check" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.SignatureTrustAnswerTests.TryParse_accepts_exactly_that_shape" storage="{repo}\.tmp\worktrees\cab-archive\tests\filecat.core.tests\bin\release\net10.0\filecat.core.tests.dll" id="ae6681b6-2d29-f457-07c5-291565a387ce">
+      <Execution id="005d751a-7075-4ea8-999e-c5c9a2f479a1" />
+      <TestMethod codeBase="{repo}\.tmp\worktrees\cab-archive\tests\FileCat.Core.Tests\bin\Release\net10.0\FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.SignatureTrustAnswerTests" name="TryParse_accepts_exactly_that_shape" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabInspectorTrustTests.TrustStatus_is_the_pure_mapping_of_both_tables" storage="{repo}\.tmp\worktrees\cab-archive\tests\filecat.core.tests\bin\release\net10.0\filecat.core.tests.dll" id="c4d142cd-0d98-0cb4-849b-a0d5bfb7d3fc">
+      <Execution id="10ea89c8-f6a4-4a4a-a2b3-2d9a696447d1" />
+      <TestMethod codeBase="{repo}\.tmp\worktrees\cab-archive\tests\FileCat.Core.Tests\bin\Release\net10.0\FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabInspectorTrustTests" name="TrustStatus_is_the_pure_mapping_of_both_tables" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabInspectorTrustTests.The_inspector_passes_the_hash_of_the_area_it_read" storage="{repo}\.tmp\worktrees\cab-archive\tests\filecat.core.tests\bin\release\net10.0\filecat.core.tests.dll" id="9a354e6a-8fc4-e9a0-ab88-8247713dadb2">
+      <Execution id="bce438e9-7eb7-48f2-bc38-a10f6a8d28e1" />
+      <TestMethod codeBase="{repo}\.tmp\worktrees\cab-archive\tests\FileCat.Core.Tests\bin\Release\net10.0\FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabInspectorTrustTests" name="The_inspector_passes_the_hash_of_the_area_it_read" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.SignatureTrustAnswerTests.Format_writes_the_line_of_the_helper" storage="{repo}\.tmp\worktrees\cab-archive\tests\filecat.core.tests\bin\release\net10.0\filecat.core.tests.dll" id="4876df00-2058-6ad2-d3dd-b573df9712fb">
+      <Execution id="227bd76c-ce40-4e56-8edf-e3aad75a6b1c" />
+      <TestMethod codeBase="{repo}\.tmp\worktrees\cab-archive\tests\FileCat.Core.Tests\bin\Release\net10.0\FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.SignatureTrustAnswerTests" name="Format_writes_the_line_of_the_helper" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabInspectorTrustTests.The_lines_follow_what_is_shown" storage="{repo}\.tmp\worktrees\cab-archive\tests\filecat.core.tests\bin\release\net10.0\filecat.core.tests.dll" id="41c9ec10-e921-8f65-a74c-832c20dfb03c">
+      <Execution id="ddf2867e-1666-46b0-b3af-44a47e9bae0e" />
+      <TestMethod codeBase="{repo}\.tmp\worktrees\cab-archive\tests\FileCat.Core.Tests\bin\Release\net10.0\FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabInspectorTrustTests" name="The_lines_follow_what_is_shown" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabInspectorTrustTests.A_check_that_did_not_finish_gives_its_reason" storage="{repo}\.tmp\worktrees\cab-archive\tests\filecat.core.tests\bin\release\net10.0\filecat.core.tests.dll" id="8d66960e-5127-f81e-11dd-3c91e315844a">
+      <Execution id="69d60f26-6f41-4cd9-8779-40980718d575" />
+      <TestMethod codeBase="{repo}\.tmp\worktrees\cab-archive\tests\FileCat.Core.Tests\bin\Release\net10.0\FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabInspectorTrustTests" name="A_check_that_did_not_finish_gives_its_reason" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabInspectorTrustTests.Each_row_of_the_table_after_a_Windows_check_gives_its_status" storage="{repo}\.tmp\worktrees\cab-archive\tests\filecat.core.tests\bin\release\net10.0\filecat.core.tests.dll" id="7538743e-1d6b-1507-b84a-9a6e7714ad35">
+      <Execution id="8557c150-8eb2-4881-8796-83b0aad9a25f" />
+      <TestMethod codeBase="{repo}\.tmp\worktrees\cab-archive\tests\FileCat.Core.Tests\bin\Release\net10.0\FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabInspectorTrustTests" name="Each_row_of_the_table_after_a_Windows_check_gives_its_status" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="ae6681b6-2d29-f457-07c5-291565a387ce" executionId="005d751a-7075-4ea8-999e-c5c9a2f479a1" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1870e4f7-d8be-cbcd-0994-259e5de03ebe" executionId="6b2b5fc5-3dc6-43bb-8c10-649629e437b4" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="41c9ec10-e921-8f65-a74c-832c20dfb03c" executionId="ddf2867e-1666-46b0-b3af-44a47e9bae0e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4876df00-2058-6ad2-d3dd-b573df9712fb" executionId="227bd76c-ce40-4e56-8edf-e3aad75a6b1c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c4d142cd-0d98-0cb4-849b-a0d5bfb7d3fc" executionId="10ea89c8-f6a4-4a4a-a2b3-2d9a696447d1" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9a354e6a-8fc4-e9a0-ab88-8247713dadb2" executionId="bce438e9-7eb7-48f2-bc38-a10f6a8d28e1" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8d66960e-5127-f81e-11dd-3c91e315844a" executionId="69d60f26-6f41-4cd9-8779-40980718d575" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7538743e-1d6b-1507-b84a-9a6e7714ad35" executionId="8557c150-8eb2-4881-8796-83b0aad9a25f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="8" executed="8" passed="8" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.5+1b188a7b0a (64-bit .NET 10.0.15)&#xD;
+[xUnit.net 00:00:00.51]   Discovering: FileCat.Core.Tests&#xD;
+[xUnit.net 00:00:04.52]   Discovered:  FileCat.Core.Tests&#xD;
+[xUnit.net 00:00:04.78]   Starting:    FileCat.Core.Tests&#xD;
+[xUnit.net 00:00:05.15]   Finished:    FileCat.Core.Tests (ID = 'd779a963a6ddd0839feb55235deb1dadf5aab0dd1916aa55fccbe243368bf2e9')&#xD;
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

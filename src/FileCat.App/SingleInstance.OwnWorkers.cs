@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using FileCat.Core.Localization;
 
 namespace FileCat.App;
 
@@ -12,6 +13,7 @@ namespace FileCat.App;
 /// </summary>
 public static partial class SingleInstance
 {
+    [Technical]
     private const string OwnWorker = "own worker";
 
     /// <summary>

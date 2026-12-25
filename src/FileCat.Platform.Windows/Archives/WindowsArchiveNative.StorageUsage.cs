@@ -1,3 +1,5 @@
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows.Archives;
@@ -32,6 +34,6 @@ internal static unsafe partial class WindowsArchiveNative
             }
             if(!directory&&!foundData)throw Invalid();return(data,auxiliary);
         }
-        static IOException Invalid()=>new("The complete stored edit stream sizes cannot be reviewed within their native budget. All files are kept.");
+        static IOException Invalid()=>Fault.New<IOException>(ArchivesMsg.CompleteStoredEditStreamSizesCannotText);
     }
 }

@@ -1,0 +1,29 @@
+using System;
+using System.IO;
+using FileCat.App.Messages;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+
+namespace FileCat.App.Rules;
+
+static class C10
+{
+    static Exception Corrupt(string what) => Fault.New<InvalidDataException>(C10Msg.ArchiveDamagedWhatText(what));
+
+    static void Check(string name, int code, Exception inner)
+    {
+        if (code == 1) throw Fault.New<InvalidOperationException>(C10Msg.PermissionsRequireLiveReviewedBindingsText);
+        if (code == 2) throw Fault.New<IOException>(C10Msg.FileNameCannotReadText(name), inner);
+        if (code == 3) throw Fault.Attach(new IOException(C10Msg.DriveNotReady, 21), C10Msg.DriveNotReadyText);
+        if (code == 4) throw new ArgumentNullException(nameof(name));
+        if (code == 5) throw Fault.New<IOException>(C10Msg.BackupFailedDetailText(ErrorText.ForPeople(inner)), inner);
+        if (code == 6) throw Fault.New<IOException>(ErrorText.ForPeople(inner), inner);
+    }
+
+    static void Tell(bool isFolder, string name, Action<LocalizedText> issue)
+    {
+        issue(C10Msg.NotCopiedSourceChangedAfterReviewText);
+        issue(C10Msg.ItemNameKeptBesideNewOneText(name));
+        issue(isFolder ? C10Msg.FolderHoldsNewerFilesText : C10Msg.FileNewerText);
+    }
+}

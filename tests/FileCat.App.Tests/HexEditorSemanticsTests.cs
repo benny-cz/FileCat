@@ -15,6 +15,7 @@ using FileCat.App.Controls;
 using FileCat.App.Services;
 using FileCat.App.Views;
 using FileCat.Core.Content;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 using FileCat.Platform.Windows;
@@ -62,7 +63,7 @@ public sealed class HexEditorSemanticsTests
         Assert.Same(f.Hex, f.Window.FocusManager.GetFocusedElement());
         Assert.Equal(10, f.Hex.PendingNibble);
         f.Window.KeyTextInput("B");
-        Assert.Contains("1 modified bytes, unsaved", f.Peer.Value);
+        Assert.Contains("1 modified byte, unsaved", f.Peer.Value);
         string footer = ControlAutomationPeer.CreatePeerForElement(Field<TextBlock>(f.Window, "_state")).GetName()!;
         Assert.Contains("modified (unsaved)", footer);
         if (ProtectedHexFile.ExcludesWriters) Assert.Contains("other programs cannot write", footer);
@@ -130,11 +131,11 @@ public sealed class HexEditorSemanticsTests
         var overlay = Field<HexPatchOverlay>(f.Window, "_overlay");
         var stopped = await Task.Run(() => Assert.Throws<HexSaveInterruptedException>(() => HexSaveJournal.Save(file, overlay,
             f.Services.Paths.HexRecoveryDirectory, step => { if (step == 0) throw new IOException("Stopped after durable journal, before target write."); })));
-        Invoke(f.Window, "ShowInterrupted", stopped.JournalPath, stopped.Message);
+        Invoke(f.Window, "ShowInterrupted", stopped.JournalPath, LocalizedText.Rendered(stopped.Message));
         f.Window.CaptureRenderedFrame()?.Dispose();
         Assert.Contains("Byte editing blocked", f.Peer.Value);
         Assert.Contains("interrupted save must be finished or restored", f.Peer.Value);
-        Assert.Contains("1 modified bytes, unsaved", f.Peer.Value);
+        Assert.Contains("1 modified byte, unsaved", f.Peer.Value);
         long before = f.Hex.CursorOffset;
         f.Window.KeyTextInput("CD");
         Assert.Equal(before, f.Hex.CursorOffset);
@@ -176,7 +177,7 @@ public sealed class HexEditorSemanticsTests
             Assert.Equal(0, held.UiMetadataCalls);
             Assert.Equal(0, held.ReadsAfterArm);
             if (action == "edit") { f.Hex.GoTo(1); f.Hex.Focus(); f.Window.KeyTextInput("CD"); }
-            else if (action == "replace") Invoke(f.Window, "SwitchTo", f.CreateReplacement(), "");
+            else if (action == "replace") Invoke(f.Window, "SwitchTo", f.CreateReplacement(), LocalizedText.Rendered(""));
             else if (action == "close") f.Window.CloseNow();
             else
             {

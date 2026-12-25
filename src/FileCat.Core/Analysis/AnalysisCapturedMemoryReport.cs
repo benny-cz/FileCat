@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -28,17 +30,17 @@ public sealed class AnalysisCapturedMemoryReport : AnalysisCapturedReport
     {
         ArgumentNullException.ThrowIfNull(source); ArgumentNullException.ThrowIfNull(published); ArgumentNullException.ThrowIfNull(io);
         if (!Enum.IsDefined(format) || !Enum.IsDefined(scope) || !Enum.IsDefined(sort)) throw new ArgumentOutOfRangeException(nameof(scope));
-        if (!ReferenceEquals(source.Snapshot, published.Snapshot)) throw new InvalidOperationException("The displayed tree and report owner must share the exact captured snapshot.");
+        if (!ReferenceEquals(source.Snapshot, published.Snapshot)) throw Fault.New<InvalidOperationException>(AnalysisMsg.DisplayedTreeReportOwnerMustShareText);
         if (selected.IsDefault) selected = [];
         if (selected.Length > AnalysisLimits.ReviewPaths || selected.Any(id => id == 0) || selected.Distinct().Count() != selected.Length)
-            throw new InvalidDataException("Choose at most 100,000 distinct captured real paths.");
+            throw Fault.New<InvalidDataException>(AnalysisMsg.ChooseAtMostLimitDistinctCapturedText(AnalysisLimits.ReviewPaths));
         if (scope == AnalysisReportScope.SelectedRows && format != AnalysisReportFormat.Csv && selected.Length > AnalysisLimits.ChartLeaves)
-            throw new InvalidOperationException("Choose CSV for all marked paths or at most 5,000 human-report rows.");
-        if (scope == AnalysisReportScope.FilteredView && !published.CanExplore(folder)) throw new InvalidOperationException("Choose a captured view that can be explored.");
+            throw Fault.New<InvalidOperationException>(AnalysisMsg.ChooseCsvAllMarkedPathsAtText(AnalysisLimits.ChartLeaves));
+        if (scope == AnalysisReportScope.FilteredView && !published.CanExplore(folder)) throw Fault.New<InvalidOperationException>(AnalysisMsg.ChooseCapturedViewThatCanExploredText);
         var navigation = AnalysisSavedCatalog.SplitAggregationScope(scope == AnalysisReportScope.FilteredView ? folder : AnalysisTree.RootKey);
         if (scope == AnalysisReportScope.FilteredView && (!published.Items.TryGetValue(navigation.Scope, out var shown) || !shown.Visible ||
             navigation.Skipped != 0 && navigation.Skipped >= published.ChildrenOf(navigation.Scope).Length))
-            throw new InvalidOperationException("That captured display scope is absent from this revision.");
+            throw Fault.New<InvalidOperationException>(AnalysisMsg.ThatCapturedDisplayScopeAbsentFromText);
         AnalysisSnapshotLease? retained = source.Retain(); long reservation = 0; AnalysisOrderedRows? order = null;
         Exception? failure = null;
         try
@@ -53,7 +55,7 @@ public sealed class AnalysisCapturedMemoryReport : AnalysisCapturedReport
             while (true)
             {
                 long current = Volatile.Read(ref s_reserved);
-                if (cost > Budget - current) throw new InvalidOperationException("The shared memory-report budget is in use or this result exceeds it. The analysis remains available; export the entire inventory instead.");
+                if (cost > Budget - current) throw Fault.New<InvalidOperationException>(AnalysisMsg.SharedMemoryReportBudgetUseThisText);
                 if (Interlocked.CompareExchange(ref s_reserved, current + cost, current) == current) { reservation = cost; break; }
             }
             return await Task.Run(() =>
@@ -67,7 +69,7 @@ public sealed class AnalysisCapturedMemoryReport : AnalysisCapturedReport
                     scope == AnalysisReportScope.FilteredView ? node => published.Items.GetValueOrDefault(AnalysisTree.Key(node.Id))?.Visible == true : null,
                     retainReportStatistics: true);
                 var nodes = snapshot.Nodes.ToDictionary(node => node.Id);
-                foreach (ulong id in selected) { cancellation.ThrowIfCancellationRequested(); if (!nodes.ContainsKey(id)) throw new InvalidDataException("A marked report path is absent from this captured revision."); }
+                foreach (ulong id in selected) { cancellation.ThrowIfCancellationRequested(); if (!nodes.ContainsKey(id)) throw Fault.New<InvalidDataException>(AnalysisMsg.MarkedReportPathAbsentFromThisText); }
                 string capturedFolder = scope == AnalysisReportScope.FilteredView ? folder : AnalysisTree.RootKey;
                 var parent = tree.Items[navigation.Scope]; bool other = navigation.Skipped != 0;
                 var children = tree.ChildrenOf(capturedFolder);
@@ -100,7 +102,8 @@ public sealed class AnalysisCapturedMemoryReport : AnalysisCapturedReport
                 }
                 var header = new AnalysisReportHeader(tree.Metric, scope, snapshot.Identity.StartedUtc, snapshot.Identity.ObservedUtc, snapshot.Coverage,
                     snapshot.Freshness, snapshot.Taint, totals, logical,
-                    scope == AnalysisReportScope.FilteredView ? (other ? "Other small items in " : "") + tree.NameOf(navigation.Scope) : "All captured locations", rows, limited)
+                    scope != AnalysisReportScope.FilteredView ? AnalysisMsg.AllCapturedLocationsText
+                        : other ? AnalysisMsg.OtherSmallItemsInText(tree.TitleOf(navigation.Scope)) : tree.TitleOf(navigation.Scope), rows, limited)
                 { SummaryDescribesSourceScope = scope == AnalysisReportScope.SelectedRows, NamespaceRowsOnly = !grouped || navigation.Scope != AnalysisTree.RootKey,
                     IncludesAccountingReferences = grouped || referenceScope,
                     ViewKind = grouped ? navigation.Scope == AnalysisTree.RootKey ? other ? AnalysisReportViewKind.SmallGroups : AnalysisReportViewKind.GroupOverview
@@ -144,21 +147,22 @@ public sealed class AnalysisCapturedMemoryReport : AnalysisCapturedReport
                 continue;
             }
             var path = AnalysisPathMetadata.From(_nodes![item.NodeId!.Value]);
-            yield return new(path, locations ? DisplayLocation(path, snapshot) : null, item.ReportTotals!, item.ReportLogical!, item.NamespaceIncomplete, item.SharedElsewhere, item.IsFilterContext)
-                { HasUnmeasuredEvidence = item.Unknown, HasUnmeasuredLogicalEvidence = item.LogicalUnknown, IsAccountingReference = _referenceScope || item.ReportAccountingReference,
+            string? location = locations ? DisplayLocation(path, snapshot) : null;
+            yield return new(path, location, item.ReportTotals!, item.ReportLogical!, item.NamespaceIncomplete, item.SharedElsewhere, item.IsFilterContext)
+                { LocationTooLong = locations && location is null, HasUnmeasuredEvidence = item.Unknown, HasUnmeasuredLogicalEvidence = item.LogicalUnknown, IsAccountingReference = _referenceScope || item.ReportAccountingReference,
                     LogicalNotApplicable = tree.GroupingDimension != AnalysisGroupingDimension.FolderHierarchy && item.Kind != AnalysisKind.File };
         }
     }
-    private string DisplayLocation(AnalysisPathMetadata path, AnalysisSnapshot snapshot)
+    private string? DisplayLocation(AnalysisPathMetadata path, AnalysisSnapshot snapshot)
     {
         var names = new List<string>(); var current = _nodes![path.Id]; int length = 0;
         for (int depth = 0; current.ParentId != 0; depth++)
         {
-            if (depth >= AnalysisLimits.Depth) throw new InvalidDataException("The captured report lineage exceeds its bound.");
+            if (depth >= AnalysisLimits.Depth) throw Fault.New<InvalidDataException>(AnalysisMsg.CapturedReportLineageExceedsItsBoundText);
             string name = AnalysisNames.DisplayName(current); length = checked(length + name.Length + 1);
-            if (length > AnalysisLimits.LocatorBytes) return "[Displayed location exceeds the report bound; use the full inventory for raw names.]";
+            if (length > AnalysisLimits.LocatorBytes) return null;
             names.Add(name); current = _nodes[current.ParentId];
-            if (current.RootId != path.RootId) throw new InvalidDataException("The captured report lineage changed roots.");
+            if (current.RootId != path.RootId) throw Fault.New<InvalidDataException>(AnalysisMsg.CapturedReportLineageChangedRootsText);
         }
         names.Reverse(); var root = snapshot.Roots.Single(value => value.Id == path.RootId);
         return AnalysisReportLocations.Append(root, names);

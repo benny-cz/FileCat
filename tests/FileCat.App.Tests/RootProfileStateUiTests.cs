@@ -13,6 +13,7 @@ using FileCat.Core.Diagnostics;
 using FileCat.Core.Edit;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Metadata;
 using FileCat.Core.Operations;
 using FileCat.Core.Resources;
@@ -69,14 +70,14 @@ public sealed class RootProfileStateUiTests
                 Assert.Equal(string.Empty, AppLog.CurrentLogFile);
                 AppLog.Info("I655 root log line");
                 var notices = new List<string>();
-                services.StateSaveFailed += notices.Add;
+                services.StateSaveFailed += text => notices.Add(text);
                 services.Settings.DateFormat = "dd.MM.yyyy";
                 services.SaveSettings();
                 services.History.Masks.Add("*.root");
                 services.SaveHistory();
-                services.ReportSaveFailure("workspace", new IOException("refused"));
-                Assert.Equal([AppServices.ElevatedSaveNotice("workspace", OperatingSystem.IsWindows())], notices);
-                Assert.Equal($"FileCat did not save its workspace while running {RunningAs}. {Advice} to save changes.", notices[0]);
+                services.ReportSaveFailure(StateFileKind.WindowLayout, new IOException("refused"));
+                Assert.Equal([AppServices.ElevatedSaveNotice(StateFileKind.WindowLayout, OperatingSystem.IsWindows())], notices);
+                Assert.Equal($"FileCat did not save its window layout while running {RunningAs}. {Advice} to save changes.", notices[0]);
                 if (OperatingSystem.IsWindows())
                     Assert.Equal("Open FileCat normally to access saved appearance settings.",
                         Assert.Throws<IOException>(() => services.NormalAppearanceSettings).Message);
@@ -86,7 +87,7 @@ public sealed class RootProfileStateUiTests
                 using (var zip = ZipFile.OpenRead(DiagnosticsBundle.Write(services, export)))
                     Assert.DoesNotContain(zip.Entries, entry => entry.FullName is "filecat.log" or "filecat.log.1" or "crash.log");
                 Assert.EndsWith($"FileCat kept running; persisted diagnostics are omitted while it runs {RunningAs}.",
-                    App.CrashNotice("boom"), StringComparison.Ordinal);
+                    App.CrashNotice(LocalizedText.Rendered("boom")), StringComparison.Ordinal);
             }
             Assert.Equal(settings, File.ReadAllBytes(paths.SettingsFile));
             Assert.Equal(history, File.ReadAllBytes(paths.HistoryFile));
@@ -102,7 +103,7 @@ public sealed class RootProfileStateUiTests
                 again.SaveSettings();
                 using var reread = AppServices.CreateForPaths(paths);
                 Assert.Equal("yyyy", reread.Settings.DateFormat);
-                Assert.EndsWith("FileCat kept running; details are in the diagnostics log.", App.CrashNotice("boom"), StringComparison.Ordinal);
+                Assert.EndsWith("FileCat kept running; details are in the diagnostics log.", App.CrashNotice(LocalizedText.Rendered("boom")), StringComparison.Ordinal);
             }
         }
         finally
@@ -267,9 +268,9 @@ public sealed class RootProfileStateUiTests
     {
         // Windows' wording stays as it was.
         Assert.Equal("FileCat did not save its settings while running as administrator. Reopen it without elevation to save changes.",
-            AppServices.ElevatedSaveNotice("settings", windows: true));
+            AppServices.ElevatedSaveNotice(StateFileKind.Settings, windows: true));
         Assert.Equal("FileCat did not save its settings while running as root. Start it as your usual user to save changes.",
-            AppServices.ElevatedSaveNotice("settings", windows: false));
+            AppServices.ElevatedSaveNotice(StateFileKind.Settings, windows: false));
 
         string administrator = App.AdministratorNotice(windows: true, transfers: false);
         Assert.StartsWith("FileCat is running as administrator.", administrator, StringComparison.Ordinal);
@@ -296,7 +297,7 @@ public sealed class RootProfileStateUiTests
         Assert.StartsWith("Drag export from an elevated FileCat session is refused", DragStaging.ElevatedRefusal(windows: true), StringComparison.Ordinal);
         Assert.StartsWith("Directory Undo is refused while FileCat runs as root", UndoRunner.ElevatedDirectoryUndoRefusal(windows: false), StringComparison.Ordinal);
         Assert.StartsWith("Elevated directory Undo is refused", UndoRunner.ElevatedDirectoryUndoRefusal(windows: true), StringComparison.Ordinal);
-        foreach (string text in new[] { AppServices.ElevatedSaveNotice("history", false), root, SettingsDialog.ElevatedReadOnlyReason(false),
+        foreach (string text in new[] { AppServices.ElevatedSaveNotice(StateFileKind.History, false), root, SettingsDialog.ElevatedReadOnlyReason(false),
                      MainViewModel.SshTerminalRefusal(false), DragStaging.ElevatedRefusal(false), UndoRunner.ElevatedDirectoryUndoRefusal(false) })
         {
             Assert.DoesNotContain("administrator", text, StringComparison.OrdinalIgnoreCase);

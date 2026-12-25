@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Edit;
 
 /// <summary>
@@ -7,7 +10,7 @@ namespace FileCat.Core.Edit;
 internal enum EditLegacyAdoptionCatalogState { LinkedRetainedCopy, NeedsReview }
 
 internal sealed record EditLegacyAdoptionCatalogEntry(EditSessionRecord Native,
-    EditSessionRecord? ActiveLegacy,EditLegacyAdoptionCatalogState State,string Reason);
+    EditSessionRecord? ActiveLegacy,EditLegacyAdoptionCatalogState State,LocalizedText Reason);
 
 public sealed partial class EditSessionStore
 {
@@ -34,14 +37,14 @@ public sealed partial class EditSessionStore
                 candidatesBySource[link.SourceId]!=1)
             {
                 result.Add(new(native,null,EditLegacyAdoptionCatalogState.NeedsReview,
-                    "The adoption has a missing or ambiguous original. Both copies are kept."));
+                    EditMsg.AdoptionHasMissingAmbiguousOriginalBothText));
                 continue;
             }
             var old=originals[0];
             if(!MatchesOriginalTarget(old,native))
             {
                 result.Add(new(native,old,EditLegacyAdoptionCatalogState.NeedsReview,
-                    "The adoption target differs from its old edit. Both copies are kept."));
+                    EditMsg.AdoptionTargetDiffersFromItsOldText));
                 continue;
             }
             try
@@ -53,7 +56,7 @@ public sealed partial class EditSessionStore
                     source.RecordIdentity!=link.RecordIdentity||source.RecordSha256!=link.RecordSha256||
                     source.Working.Identity!=link.WorkingIdentity||source.Working.Length!=link.WorkingLength||
                     source.Working.Sha256!=link.WorkingSha256||source.Origin.Digest!=link.OriginDigest)
-                    throw new IOException("The old edit no longer matches the adoption evidence.");
+                    throw Fault.New<IOException>(EditMsg.OldEditNoLongerMatchesAdoptionText);
                 using var root=OpenNativeRoot(ct,false);
                 using var session=root.OpenDirectory(native.Id,native.SessionDirectoryIdentity,ct);
                 RequireStorage(native,root,session);
@@ -66,14 +69,14 @@ public sealed partial class EditSessionStore
                 files.Review(ct);session.Review(ct);root.Review(ct);source.Review(ct);
                 result.Add(!intact
                     ? new(native,old,EditLegacyAdoptionCatalogState.NeedsReview,
-                        "The native copy no longer matches its adoption evidence. Both copies are kept.")
+                        EditMsg.NativeCopyNoLongerMatchesItsText)
                     : new(native,old,EditLegacyAdoptionCatalogState.LinkedRetainedCopy,
-                        "The old edit remains active; its linked native copy is retained for review."));
+                        EditMsg.OldEditRemainsActiveItsLinkedText));
             }
             catch(Exception error)when(error is IOException or UnauthorizedAccessException or NotSupportedException)
             {
                 result.Add(new(native,old,EditLegacyAdoptionCatalogState.NeedsReview,
-                    "The old edit cannot be matched to its native copy. Both copies are kept."));
+                    EditMsg.OldEditCannotMatchedToItsText));
             }
         }
         return result;

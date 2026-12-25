@@ -4,6 +4,7 @@ using System.IO.Compression;
 using FileCat.Core.Archives;
 using FileCat.Core.Edit;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -139,7 +140,7 @@ public sealed class EditSessionIntegrityTests(ITestOutputHelper output)
             _ => new ContentRevision(Length, 123, "owned-id"),
         };
         public IReadOnlyList<(long Offset, long Length)> MissingRanges => scenario == "partial-before" || scenario == "partial-after" && Reads > 0 ? [(2, 3)] : [];
-        public string? Caveat => scenario == "caveat" ? "owned bytes may belong to another item" : null;
+        public LocalizedText? Caveat => scenario == "caveat" ? LocalizedText.Rendered("owned bytes may belong to another item") : null;
         public int Read(long offset, Span<byte> buffer)
         {
             Reads++;

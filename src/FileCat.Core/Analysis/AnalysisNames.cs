@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -45,11 +47,13 @@ public static class AnalysisNames
             if (count++ >= maximum) { output.Append('…'); break; }
             if (!Rune.TryGetRuneAt(value, offset, out var rune))
             {
+                // l10n: technical (the notation of an escaped character)
                 output.Append("\\u").Append(((int)value[offset++]).ToString("X4", CultureInfo.InvariantCulture));
                 continue;
             }
             var category = Rune.GetUnicodeCategory(rune);
             if (offset >= trailing || category is UnicodeCategory.Control or UnicodeCategory.Format or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator)
+                // l10n: technical (the notation of an escaped character)
                 output.Append("\\u").Append(rune.Value.ToString(rune.Value <= 65535 ? "X4" : "X8", CultureInfo.InvariantCulture));
             else output.Append(rune);
             offset += rune.Utf16SequenceLength;
@@ -63,6 +67,7 @@ public static class AnalysisNames
         if (node.NameEncoding == "unix-bytes" && !node.RawName.IsDefaultOrEmpty && !AnalysisRawNames.HasLosslessText(node))
         {
             int take = Math.Min(node.RawName.Length, Math.Max(0, maximum / 2));
+            // l10n: technical (the notation of a name that is no text, as part of the name)
             return "[unix bytes] " + Convert.ToHexString(node.RawName.AsSpan(0, take)) + (take < node.RawName.Length ? "…" : "");
         }
         // Literal backslashes must remain distinguishable from the visible Unicode escapes above.
@@ -71,14 +76,22 @@ public static class AnalysisNames
     public static string DisplayName(AnalysisPathMetadata path, int maximum = 4096) => DisplayName(
         new AnalysisNode(path.Id, path.RootId, path.ParentId, path.Name, path.Kind)
             { NameEncoding = path.NameEncoding, RawName = path.RawName }, maximum);
-    public static string? NameEvidence(AnalysisNode node)
+    /// <summary>A name as it is shown, whole, as a value of a text.</summary>
+    internal static LocalizedText Value(string shown) => LocalizedText.Of(MessageArg.Name(shown, ushort.MaxValue));
+    /// <summary>A text without the characters that keep values of another direction apart: a caller that shows a name writes such characters out.</summary>
+    internal static string Shown(LocalizedText text)
+    {
+        string shown = text.ToString();
+        return shown.AsSpan().IndexOfAnyInRange((char)0x2066, (char)0x2069) < 0 ? shown : text.ToSegments().ToString();
+    }
+    public static LocalizedText? NameEvidence(AnalysisNode node)
     {
         if (AnalysisRawNames.HasLosslessText(node)) return null;
         var raw = node.RawName.IsEmpty ? AnalysisRawNames.Encode(node.NameEncoding, node.Name).AsSpan() : node.RawName.AsSpan();
         int take = Math.Min(raw.Length, 256);
-        return "Raw name (" + node.NameEncoding + "): " + Convert.ToHexString(raw[..take]) + (take < raw.Length ? "…" : "");
+        return AnalysisMsg.RawNameEvidenceText(node.NameEncoding, Convert.ToHexString(raw[..take]) + (take < raw.Length ? "…" : ""));
     }
-    public static string? NameEvidence(AnalysisPathMetadata path) => NameEvidence(
+    public static LocalizedText? NameEvidence(AnalysisPathMetadata path) => NameEvidence(
         new AnalysisNode(path.Id, path.RootId, path.ParentId, path.Name, path.Kind) { NameEncoding = path.NameEncoding, RawName = path.RawName });
     public static string DisplayPath(string path, AnalysisNameRules rules)
     {

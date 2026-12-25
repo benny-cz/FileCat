@@ -1,7 +1,9 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Text;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Elevation;
 using Microsoft.Win32;
 
@@ -155,9 +157,59 @@ public sealed class ElevationConsentTextTests
         if (!OperatingSystem.IsWindows()) Assert.Skip("The administrator consent boundary is Windows'.");
         var plan = Plan(Set(name), Set("later-step-marker"));
         Assert.Empty(ElevationPlanCodec.Validate(plan, DateTime.UtcNow));
+        using var shown = Loc.UseForTest("en", isolation: true); // As the helper asks.
         string page = Assert.Single(ElevationConsent.Pages(plan));
         Assert.Equal(page, NativeText(page));
-        Assert.Contains(Key + "\\" + name + " = REG_SZ value", page, StringComparison.Ordinal);
+        Assert.Contains(Key + "\\" + name + " = REG_SZ value", TextDirection.StripIsolates(page), StringComparison.Ordinal);
         Assert.Equal(2, page.Split('\n').Length);
+    }
+
+    /// <summary>Approval is given to what the window shows, so a path, a key or a name is never shortened there, in no language.</summary>
+    [Theory]
+    [InlineData("en")]
+    [InlineData("qps-plocm")]
+    public void Long_paths_keys_and_names_stand_whole_in_the_consent_text(string language)
+    {
+        if (!OperatingSystem.IsWindows()) Assert.Skip("The administrator consent boundary is Windows'.");
+        static string Long(string start, string last) =>
+            start + string.Concat(Enumerable.Range(0, 60).Select(i => "\\" + new string('f', 200) + i.ToString("D3", CultureInfo.InvariantCulture))) + "\\" + last;
+        const string volume = @"\\?\Volume{11111111-2222-3333-4444-555555555555}";
+        string source = Long(volume, "source"), folder = Long(volume, "target folder"), name = new string('n', 250) + ".end";
+        string key = Long(Key, "key"), targetKey = Long(Key, "target key"), value = new string('v', 5000) + "-end", other = new string('w', 5000) + "-other";
+        var registry = Set(value).Registry! with { KeyPath = key };
+        ElevatedStep Change(RegistryAction action, string? target = null, string? targetName = null) => new(ElevatedVerb.Registry)
+        {
+            Registry = registry with
+            {
+                Action = action, TargetKeyPath = target, TargetName = targetName, ExpectedType = 1, ExpectedData = registry.DesiredData,
+                TreeDigest = new string('0', 64),
+            },
+        };
+        (ElevatedStep Step, string[] Whole)[] cases =
+        [
+            (new(ElevatedVerb.DeleteTree) { Path = source }, [source]),
+            (new(ElevatedVerb.CopyTree) { Path = source, Destination = folder, Name = name }, [source, folder, name]),
+            (new(ElevatedVerb.CopyTree) { Path = source, Destination = folder, Name = name, ReplaceExisting = true }, [source, folder, name]),
+            (new(ElevatedVerb.MoveItem) { Path = source, Destination = folder, Name = name }, [source, folder, name]),
+            (new(ElevatedVerb.Rename) { Path = source, Name = name }, [source, name]),
+            (new(ElevatedVerb.CreateDirectory) { Destination = folder, Name = name }, [folder, name]),
+            (new(ElevatedVerb.SetAttributes) { Path = source, SetAttributes = FileAttributes.Hidden }, [source]),
+            (Change(RegistryAction.SetValue), [key + "\\" + value]),
+            (Change(RegistryAction.DeleteValue), [key + "\\" + value]),
+            (Change(RegistryAction.CopyValue, targetKey, other), [key + "\\" + value, targetKey + "\\" + other]),
+            (Change(RegistryAction.RenameValue, key, other), [key + "\\" + value, other]),
+            (Change(RegistryAction.CreateKey), [key + "\\" + value]),
+            (Change(RegistryAction.RenameKey, targetName: other), [key + "\\" + value, other]),
+            (Change(RegistryAction.DeleteKey), [key + "\\" + value]),
+            (Change(RegistryAction.CopyKey, targetKey, "copy"), [key + "\\" + value, targetKey + "\\copy"]),
+        ];
+        var plan = Plan([.. cases.Select(c => c.Step)]);
+        Assert.Empty(ElevationPlanCodec.Validate(plan, DateTime.UtcNow).Select(problem => problem.ToEnglish()));
+
+        using var shown = Loc.UseForTest(language, isolation: true);
+        string[] lines = Assert.Single(ElevationConsent.Pages(plan)).Split('\n');
+        Assert.Equal(cases.Length, lines.Length);
+        Assert.All(cases.Zip(lines), pair => Assert.All(pair.First.Whole,
+            text => Assert.Contains(text, TextDirection.StripIsolates(pair.Second), StringComparison.Ordinal)));
     }
 }

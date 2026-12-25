@@ -1,0 +1,15 @@
+stage=restart
+start_utc=2026-12-15T23:58:03Z
+end_utc=2026-12-15T23:58:32Z
+duration_limit_seconds=25
+exit_code=124
+home=/tmp/filecat-ecryptfs-retry-20261216/home
+data=/tmp/filecat-ecryptfs-retry-20261216/home/.local/share
+config=/tmp/filecat-ecryptfs-retry-20261216/home/.config
+home_fs=ecryptfs
+data_fs=ecryptfs
+config_fs=ecryptfs
+diagnostic_log_bytes=3372
+settings_error_count=3
+workspace_pause_count=3
+settings=absent

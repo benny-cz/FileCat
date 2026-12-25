@@ -1,0 +1,53 @@
+{
+  "passes": [
+    "{repo}\\.tmp\\cab-write-structured-win-60be-2-reports.tar.gz"
+  ],
+  "targets": 5,
+  "skipped": [],
+  "cpu_hours": 4.557,
+  "calls": 119853999,
+  "failures": 0,
+  "machines": [
+    [
+      "Microsoft Windows NT 10.0.26320.0",
+      "processors=24"
+    ]
+  ],
+  "rows": [
+    {
+      "pass": "{repo}\\.tmp\\cab-write-structured-win-60be-2-reports.tar.gz",
+      "target": "cab-lzx-roundtrip",
+      "calls": 31011,
+      "cpu_seconds": 2699.8,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "{repo}\\.tmp\\cab-write-structured-win-60be-2-reports.tar.gz",
+      "target": "cab-mszip-roundtrip",
+      "calls": 2041860,
+      "cpu_seconds": 2726.5,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "{repo}\\.tmp\\cab-write-structured-win-60be-2-reports.tar.gz",
+      "target": "cab-plan-assessment",
+      "calls": 113156669,
+      "cpu_seconds": 3211.6,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "{repo}\\.tmp\\cab-write-structured-win-60be-2-reports.tar.gz",
+      "target": "cab-strict-catalog",
+      "calls": 4034004,
+      "cpu_seconds": 3364.4,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "{repo}\\.tmp\\cab-write-structured-win-60be-2-reports.tar.gz",
+      "target": "cab-writer",
+      "calls": 590455,
+      "cpu_seconds": 4403.3,
+      "oracle_skipped": 0
+    }
+  ]
+}

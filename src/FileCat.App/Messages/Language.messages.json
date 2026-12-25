@@ -1,0 +1,122 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Language",
+  "messages": {
+    "FileCatAvailableLanguageThisTranslationPreview": {
+      "text": "FileCat is available in {language}. This translation is a Preview: it was drafted with AI assistance and a native speaker has not reviewed it yet.",
+      "args": { "language": { "type": "name", "example": "Deutsch" } },
+      "role": "notification",
+      "note": "The offer of a language at the start of FileCat, shown in that language. {language}: the language's own name."
+    },
+    "UseLanguagePreview": {
+      "text": "Use {language} (Preview)",
+      "args": { "language": { "type": "name", "example": "Deutsch" } },
+      "role": "button",
+      "note": "Button of the offer of a language, shown in that language. {language}: the language's own name. A Preview is a translation that no native speaker has reviewed yet."
+    },
+    "FileCatAvailableLanguageAsPreviewTranslation": {
+      "text": "FileCat is available in {language} as a Preview translation, drafted with AI assistance and not yet reviewed by a native speaker.",
+      "args": { "language": { "type": "name", "example": "German" } },
+      "role": "notification",
+      "english": true,
+      "note": "The same offer in English. {language}: the language's English name."
+    },
+    "KeepEnglish": {
+      "text": "Keep English",
+      "role": "button",
+      "english": true,
+      "note": "Button of the offer of a language: FileCat stays in English and does not ask again."
+    },
+    "Close": {
+      "text": "Close",
+      "role": "accessibleName",
+      "english": true,
+      "note": "The button × of the offer of a language, for screen readers and as a tooltip. It closes the offer without a choice."
+    },
+    "FileCatUsesLanguageAfterRestart": {
+      "text": "FileCat uses {language} after a restart.",
+      "args": { "language": { "type": "name", "example": "Deutsch" } },
+      "role": "dialogBody",
+      "deferred": true,
+      "note": "A new language was chosen. The question shows this sentence in the new language and in the current one. {language}: the new language's own name."
+    },
+    "RestartNow": {
+      "text": "Restart now",
+      "role": "button",
+      "note": "Button of the question after a new language was chosen, shown in the new language: FileCat closes and starts again."
+    },
+    "Later": {
+      "text": "Later",
+      "role": "button",
+      "note": "Button of the question after a new language was chosen, shown in the new language: FileCat stays open, and the language changes at its next start."
+    },
+    "FileCatUsesLanguageWhenItStarted": {
+      "text": "FileCat uses {language} when it is started without that setting.",
+      "args": { "language": { "type": "name", "example": "Deutsch" } },
+      "role": "dialogBody",
+      "deferred": true,
+      "note": "A new language was chosen while the option --ui-language or the variable FILECAT_UI_LANGUAGE decides the language of this run; Settings names it above. {language}: the new language's own name."
+    },
+    "FileCatCouldNotSaveLanguageSetting": {
+      "text": "FileCat could not save the language setting. The setting stays as it was.",
+      "role": "error",
+      "note": "The file with the choice could not be written."
+    },
+    "NoFontInstallPackage": {
+      "text": "No installed font can show {language} ({englishName}). Install the package {package}.",
+      "args": {
+        "language": { "type": "name", "example": "עברית" },
+        "englishName": { "type": "name", "example": "Hebrew" },
+        "package": { "type": "code", "example": "fonts-noto-core" }
+      },
+      "role": "notification",
+      "english": true,
+      "note": "On Linux, where no font has the letters of the language that FileCat uses or is to use. {language}: its own name. {englishName}: its English one. {package}: the package of this distribution that brings such a font."
+    },
+    "NoFontInstallFont": {
+      "text": "No installed font can show {language} ({englishName}). Install the font {family}.",
+      "args": {
+        "language": { "type": "name", "example": "עברית" },
+        "englishName": { "type": "name", "example": "Hebrew" },
+        "family": { "type": "name", "example": "Noto Sans Hebrew" }
+      },
+      "role": "notification",
+      "english": true,
+      "note": "The same where FileCat knows no package. {family}: the name of a font."
+    },
+    "OperationStillRunning": {
+      "text": "An operation is still running.",
+      "role": "error",
+      "note": "Why FileCat does not restart now: one copy, move or other operation has not ended."
+    },
+    "OperationsStillRunning": {
+      "text": { "one": "{count} operation is still running.", "other": "{count} operations are still running." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "error",
+      "note": "Why FileCat does not restart now. {count}: how many copies, moves and other operations have not ended, 2 or more."
+    },
+    "HexEditorWindowHasUnsavedChanges": {
+      "text": "A hex editor window has unsaved changes.",
+      "role": "error",
+      "note": "Why FileCat does not restart now."
+    },
+    "DiskUsageAnalysesOpenNotSaved": {
+      "text": "Disk usage analyses are open and not saved.",
+      "role": "error",
+      "note": "Why FileCat does not restart now. Disk usage is a window of FileCat."
+    },
+    "FileCatCouldntSaveCurrentWorkspace": {
+      "text": "FileCat couldn't save the current workspace.",
+      "role": "error",
+      "note": "Why FileCat does not restart now. A workspace is the arrangement of panels and tabs with the folders that they show."
+    },
+    "LanguageChangesWhenYouStartFileCat": {
+      "text": "The language changes when you start FileCat again.",
+      "role": "dialogBody",
+      "deferred": true,
+      "note": "Follows the reason why FileCat does not restart now. The new language is stored."
+    }
+  }
+}

@@ -4,6 +4,9 @@ using System.Text;
 using Org.BouncyCastle.Crypto.Digests;
 using Org.BouncyCastle.Math.EC.Rfc8032;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.State;
 
 namespace FileCat.Core.Verification;
@@ -106,42 +109,40 @@ public static class Minisign
     /// <param name="message">What the signature signs: the file's BLAKE2b-512 hash (prehashed) or the whole file; null when it is too large.</param>
     private static SignatureResult Verify(string signaturePath, IReadOnlyList<PublicKey> keys, string? trustedFolder, Func<bool, byte[]?> message)
     {
-        string keysFolder = trustedFolder ?? "FileCat's keys folder";
+        var keysFolder = trustedFolder is null ? VerificationMsg.FileCatsKeysFolderText : LocalizedText.Of(MessageArg.Path(PathValue.Local(trustedFolder)));
         Signature? signature;
         try { signature = ReadBoundedText(signaturePath) is { } text ? ParseSignature(text) : null; }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return new SignatureResult(VerificationState.SignatureUnchecked, "it could not be read: " + ex.Message); }
-        if (signature is null) return new SignatureResult(VerificationState.SignatureBad, "it is not a minisign signature");
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return new SignatureResult(VerificationState.SignatureUnchecked, VerificationMsg.ItCouldNotReadDetailText(ErrorText.ForPeople(ex))); }
+        if (signature is null) return new SignatureResult(VerificationState.SignatureBad, VerificationMsg.ItNotMinisignSignatureText);
         // A key the user trusts wins over the same key found beside the file.
         var key = keys.Where(k => k.KeyId.AsSpan().SequenceEqual(signature.KeyId)).OrderByDescending(k => k.Trusted).FirstOrDefault();
         if (key is null)
             return new SignatureResult(VerificationState.SignatureUnknownKey,
-                $"made with minisign key {signature.Id}, which is not among your trusted keys: once you have the publisher's .pub from a place you trust (their website, say), copy it into {keysFolder}");
+                VerificationMsg.MadeWithMinisignKeyIdWhichText(signature.Id, keysFolder));
         byte[] signed;
         try
         {
             if (message(signature.Prehashed) is not { } read)
-                return new SignatureResult(VerificationState.SignatureUnchecked, $"its legacy form signs the whole file, which is larger than {MaxLegacyBytes >> 20} MiB");
+                return new SignatureResult(VerificationState.SignatureUnchecked, VerificationMsg.ItsLegacyFormSignsWholeFileText(MaxLegacyBytes));
             signed = read;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return new SignatureResult(VerificationState.Unreadable, "the file could not be read: " + ex.Message);
+            return new SignatureResult(VerificationState.Unreadable, VerificationMsg.FileCouldNotReadDetailText(ErrorText.ForPeople(ex)));
         }
         if (!Ed25519.Verify(signature.Value, 0, key.Key, 0, signed, 0, signed.Length))
-            return new SignatureResult(VerificationState.SignatureBad, $"the signature does not match the file (key {key.Id})");
+            return new SignatureResult(VerificationState.SignatureBad, VerificationMsg.SignatureDoesNotMatchFileKeyText(key.Id));
         byte[] comment = Encoding.UTF8.GetBytes(signature.TrustedComment);
         byte[] global = [.. signature.Value, .. comment];
         if (!Ed25519.Verify(signature.Global, 0, key.Key, 0, global, 0, global.Length))
-            return new SignatureResult(VerificationState.SignatureBad, "the file matches, but its trusted comment was changed after signing");
+            return new SignatureResult(VerificationState.SignatureBad, VerificationMsg.FileMatchesButItsTrustedCommentText);
         string signer = Path.GetFileNameWithoutExtension(key.Source);
         if (!key.Trusted)
             return new SignatureResult(VerificationState.SignatureUnknownKey,
-                $"good minisign signature, but by key {key.Id} from {Path.GetFileName(key.Source)} beside the file, which is not among your trusted keys: " +
-                $"a key from the same place as the file shows only that whoever published it signed it. Once you know the key is the publisher's " +
-                $"(from their website, say), copy it into {keysFolder}; trusted comment: {signature.TrustedComment}",
-                Short: "? signed by a key found beside it");
+                VerificationMsg.GoodMinisignSignatureButByKeyText(key.Id, Path.GetFileName(key.Source), keysFolder, signature.TrustedComment),
+                Short: VerificationMsg.SignedByKeyFoundBesideItText);
         return new SignatureResult(VerificationState.SignatureGood,
-            $"good minisign signature, key {key.Id} from {Path.GetFileName(key.Source)} (a trusted key); trusted comment: {signature.TrustedComment}", signer);
+            VerificationMsg.GoodMinisignSignatureKeyIdFromText(key.Id, Path.GetFileName(key.Source), signature.TrustedComment), signer);
     }
 
     private static string? ReadBoundedText(string path)
@@ -166,7 +167,7 @@ public static class Minisign
         {
             ct.ThrowIfCancellationRequested();
             int count = stream.Read(bytes, read, bytes.Length - read);
-            if (count == 0) throw new EndOfStreamException("The legacy signed file changed while it was read.");
+            if (count == 0) throw Fault.New<EndOfStreamException>(VerificationMsg.LegacySignedFileChangedWhileItText);
             read += count;
         }
         ct.ThrowIfCancellationRequested();
@@ -238,12 +239,19 @@ public static class OpenPgp
                     if (!string.IsNullOrEmpty(root)) installed.Add(Path.Combine(root, "GnuPG", "bin", "gpg.exe"));
             }
             else if (OperatingSystem.IsMacOS())
-                installed.AddRange(["/opt/homebrew/bin/gpg", "/usr/local/bin/gpg", "/usr/local/MacGPG2/bin/gpg", "/usr/bin/gpg", "/usr/bin/gpg2"]);
-            else installed.AddRange(["/usr/bin/gpg", "/usr/bin/gpg2", "/bin/gpg", "/bin/gpg2"]);
+                installed.AddRange(MacTools);
+            else installed.AddRange(LinuxTools);
             _tool = SelectAutomaticTool(Environment.GetEnvironmentVariable("PATH"), installed);
             return _tool;
         }
     }
+
+    [Technical]
+    private static readonly string[] MacTools = ["/opt/homebrew/bin/gpg", "/usr/local/bin/gpg", "/usr/local/MacGPG2/bin/gpg", "/usr/bin/gpg", "/usr/bin/gpg2"];
+
+    [Technical]
+    private static readonly string[] LinuxTools =
+        ["/usr/bin/gpg", "/usr/bin/gpg2", "/bin/gpg", "/bin/gpg2", "/run/current-system/sw/bin/gpg", "/run/current-system/sw/bin/gpg2"];
 
     /// <summary>Automatic checks deliberately disregard PATH; installed candidates are OS-specific full paths.</summary>
     internal static string? SelectAutomaticTool(string? environmentPath, IEnumerable<string> installed)
@@ -259,6 +267,7 @@ public static class OpenPgp
     /// </summary>
     internal static string? FindTool(string? path, IEnumerable<string> installed)
     {
+        // l10n: technical (gpg's program name)
         string exe = OperatingSystem.IsWindows() ? "gpg.exe" : "gpg";
         var dirs = (path ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(d => d.Trim('"')).Where(Path.IsPathFullyQualified).ToList();
@@ -282,6 +291,7 @@ public static class OpenPgp
     public static IEnumerable<FileInfo> KeyringFiles()
     {
         string home = Home();
+        // l10n: technical (the files that GnuPG keeps in its folder)
         foreach (string name in new[] { "pubring.kbx", "pubring.gpg", "trustdb.gpg", "gpg.conf" })
         {
             var file = new FileInfo(Path.Combine(home, name));
@@ -302,7 +312,7 @@ public static class OpenPgp
         if (Tool is null) return NotInstalled;
         ct.ThrowIfCancellationRequested();
         // gpg would wait on a pipe planted under the signed file's name until its minute runs out.
-        if (VerificationFileReader.IsSpecial(signed)) return new SignatureResult(VerificationState.Unreadable, "the file could not be read: it is not a regular file (a pipe or a device)");
+        if (VerificationFileReader.IsSpecial(signed)) return new SignatureResult(VerificationState.Unreadable, VerificationMsg.FileCouldNotReadItNotText);
         return Run(signature, signed, null, ct, home);
     }
 
@@ -318,17 +328,16 @@ public static class OpenPgp
         return Run(signature, "-", content, ct, home);
     }
 
-    private static SignatureResult NotInstalled => new(VerificationState.SignatureUnchecked, "OpenPGP signatures are checked with GnuPG, which is not installed here");
+    private static SignatureResult NotInstalled => new(VerificationState.SignatureUnchecked, VerificationMsg.OpenPGPSignaturesCheckedWithGnuPGWhichText);
     // gpg reads its configuration and keyrings from GNUPGHOME or HOME, which root may share with the user who ran sudo (I655).
     private static SignatureResult ElevatedUnavailable => new(VerificationState.SignatureUnchecked,
-        $"OpenPGP verification is unavailable while FileCat runs {ProcessAuthority.RunningAs}; " +
-        $"{ProcessAuthority.LowerFirst(ProcessAuthority.UsualProcessAdvice)} to avoid running user-profile GnuPG configuration");
+        VerificationMsg.OpenPGPVerificationUnavailableWhileFileCatRunsText(ProcessAuthority.Account));
 
     /// <param name="signed">The signed file, or "-" for <paramref name="content"/> on gpg's standard input.</param>
     private static SignatureResult Run(string signature, string signed, ReadOnlyMemory<byte>? content, CancellationToken ct, string? home)
     {
         if (Tool is not { } gpg) return NotInstalled;
-        if (VerificationFileReader.IsSpecial(signature)) return new SignatureResult(VerificationState.SignatureUnchecked, "it could not be read: it is not a regular file (a pipe or a device)");
+        if (VerificationFileReader.IsSpecial(signature)) return new SignatureResult(VerificationState.SignatureUnchecked, VerificationMsg.ItCouldNotReadItNotText);
         var start = new ProcessStartInfo(gpg)
         {
             RedirectStandardInput = content is not null,
@@ -342,11 +351,12 @@ public static class OpenPgp
         start.ArgumentList.Add("--no-options");
         if (home is not null) start.ArgumentList.Add("--homedir=" + home);
         // Never a key server behind the user's back; files after "--" are never read as options.
+        // l10n: technical (options of gpg on its command line)
         foreach (string arg in new[] { "--batch", "--no-tty", "--no-auto-key-retrieve", "--status-fd", "1", "--verify", "--", signature, signed }) start.ArgumentList.Add(arg);
         string status;
         try
         {
-            using var process = Process.Start(start) ?? throw new IOException("gpg did not start");
+            using var process = Process.Start(start) ?? throw Fault.New<IOException>(VerificationMsg.GpgDidNotStartText);
             // The process may exit while a descendant still holds a redirected pipe. Bound exit and
             // both drains together; stderr is diagnostic text and must not grow an unused string.
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -370,7 +380,7 @@ public static class OpenPgp
             catch (OperationCanceledException)
             {
                 ct.ThrowIfCancellationRequested();
-                return new SignatureResult(VerificationState.SignatureUnchecked, "gpg did not answer within a minute");
+                return new SignatureResult(VerificationState.SignatureUnchecked, VerificationMsg.GpgDidNotAnswerWithinMinuteText);
             }
             finally
             {
@@ -383,7 +393,7 @@ public static class OpenPgp
         }
         catch (Exception ex) when (ex is IOException or System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            return new SignatureResult(VerificationState.SignatureUnchecked, "gpg could not be run: " + ex.Message);
+            return new SignatureResult(VerificationState.SignatureUnchecked, VerificationMsg.GpgCouldNotRunDetailText(ErrorText.ForPeople(ex)));
         }
         return Interpret(status);
     }
@@ -414,7 +424,7 @@ public static class OpenPgp
             int read = await reader.ReadAsync(buffer.AsMemory(), ct).ConfigureAwait(false);
             if (read == 0) return status.ToString();
             if (read > MaxStatusCharacters - status.Length)
-                throw new IOException("gpg status output exceeded 1 MiB");
+                throw Fault.New<IOException>(VerificationMsg.GpgStatusOutputExceededSizeText(1L << 20));
             status.Append(buffer, 0, read);
         }
     }
@@ -422,7 +432,8 @@ public static class OpenPgp
     /// <summary>gpg's status lines ("[GNUPG:] GOODSIG …", "TRUST_FULLY", "NO_PUBKEY …") as a result.</summary>
     public static SignatureResult Interpret(string status)
     {
-        string? good = null, bad = null, missing = null, expired = null, revoked = null, fingerprint = null, trust = null;
+        string? good = null, bad = null, missing = null, expired = null, revoked = null, fingerprint = null;
+        var trust = KeyTrust.Unknown;
         foreach (string raw in status.Split('\n'))
         {
             string line = raw.TrimEnd('\r');
@@ -438,28 +449,29 @@ public static class OpenPgp
                 case "NO_PUBKEY": missing = parts.ElementAtOrDefault(1); break;
                 case "ERRSIG": missing ??= parts.ElementAtOrDefault(1); break;
                 case "VALIDSIG": fingerprint = parts.ElementAtOrDefault(1); break;
-                case "TRUST_ULTIMATE": trust = "ultimately trusted"; break;
-                case "TRUST_FULLY": trust = "fully trusted"; break;
-                case "TRUST_MARGINAL": trust = "marginally trusted"; break;
-                case "TRUST_UNDEFINED": trust = "not certified as trusted"; break;
-                case "TRUST_NEVER": trust = "marked never to be trusted"; break;
+                case "TRUST_ULTIMATE": trust = KeyTrust.UltimatelyTrusted; break;
+                case "TRUST_FULLY": trust = KeyTrust.FullyTrusted; break;
+                case "TRUST_MARGINAL": trust = KeyTrust.MarginallyTrusted; break;
+                case "TRUST_UNDEFINED": trust = KeyTrust.NotCertifiedAsTrusted; break;
+                case "TRUST_NEVER": trust = KeyTrust.MarkedNeverToBeTrusted; break;
             }
         }
-        if (bad is not null) return new SignatureResult(VerificationState.SignatureBad, $"BAD OpenPGP signature by {bad}: the file or the signature was changed");
-        if (revoked is not null) return new SignatureResult(VerificationState.SignatureBad, $"signed by {revoked}, whose key is revoked");
+        if (bad is not null) return new SignatureResult(VerificationState.SignatureBad, VerificationMsg.BadOpenPGPSignatureBySignerText(bad));
+        if (revoked is not null) return new SignatureResult(VerificationState.SignatureBad, VerificationMsg.SignedBySignerWhoseKeyRevokedText(revoked));
         if (good is not null || expired is not null)
         {
             string who = good ?? expired!;
             // No trust line at all: gpg did not judge the key (with trust-model "always" in gpg.conf it never does), so the
             // signature proves the key signed the file, not that the key is the publisher's: never a shield (V15, I95).
-            string text = $"good OpenPGP signature by {who}" + (fingerprint is not null ? $" (key {fingerprint})" : "") +
-                          (expired is not null ? "; the key has expired since" : "") +
-                          (trust is not null ? $"; the key is {trust}" : "; gpg did not say whether the key is valid (gpg.conf may set trust-model always)");
-            bool trusted = trust is "ultimately trusted" or "fully trusted";
+            var text = Fmt.Clauses(
+                fingerprint is null ? VerificationMsg.GoodOpenPGPSignatureBySignerText(who) : VerificationMsg.GoodOpenPGPSignatureBySignerKeyText(who, fingerprint),
+                expired is null ? null : VerificationMsg.KeyHasExpiredSinceText,
+                VerificationMsg.KeyTrustedText(trust));
+            bool trusted = trust is KeyTrust.UltimatelyTrusted or KeyTrust.FullyTrusted;
             return new SignatureResult(trusted ? VerificationState.SignatureGood : VerificationState.SignatureUnknownKey, text,
-                trusted ? who : null, trusted ? null : trust is null ? "? signed by a key gpg did not vouch for" : "? signed by a key you have not certified");
+                trusted ? who : null, trusted ? null : trust == KeyTrust.Unknown ? VerificationMsg.SignedByKeyGpgDidNotText : VerificationMsg.SignedByKeyYouHaveNotText);
         }
-        if (missing is not null) return new SignatureResult(VerificationState.SignatureUnknownKey, $"made with OpenPGP key {missing}, which is not in your keyring");
-        return new SignatureResult(VerificationState.SignatureUnchecked, "gpg gave no answer about it");
+        if (missing is not null) return new SignatureResult(VerificationState.SignatureUnknownKey, VerificationMsg.MadeWithOpenPGPKeyIdWhichText(missing));
+        return new SignatureResult(VerificationState.SignatureUnchecked, VerificationMsg.GpgGaveNoAnswerAboutItText);
     }
 }

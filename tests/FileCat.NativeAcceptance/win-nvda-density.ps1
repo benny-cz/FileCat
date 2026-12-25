@@ -233,6 +233,8 @@ try {
     } else { Click $appearance; $how.Tab = 'click' }
     Start-Sleep -Milliseconds 700
     $density = Await { In $main 'Interface density' 'ComboBox' } 'Interface density'
+    # 1.2.0's theme editor pushes this box below the visible page: focus scrolls it into view before the click.
+    try { $density.SetFocus() } catch { }; Start-Sleep -Milliseconds 600
     Click $density
     $comfortable = Await { @(Descendants $AE::RootElement | Where-Object { $_.Current.Name -eq 'Comfortable' -and
         $_.Current.ControlType.ProgrammaticName -eq 'ControlType.ListItem' -and -not $_.Current.IsOffscreen })[0] } 'the Comfortable choice'
@@ -279,7 +281,8 @@ try {
     Activate $main
     Key 0x28 $true  # Down to a.txt
     Key 0x72        # F3
-    $viewer = Await { WindowNamed 'a.txt*Viewer*' } 'the viewer'
+    # 1.2.0's window titles may put the full path (the viewer) or a changed-file mark (the editor) before the name.
+    $viewer = Await { WindowNamed '*a.txt*Viewer*' } 'the viewer'
     $sizeLabel = try { Await { In $viewer 'Text and hex size' } 'the viewer size label' 4 } catch { $null }
     $script:result.ViewerContentSize = if ($sizeLabel) { $sizeLabel.Current.Name } else { 'label not exposed' }
     $script:result.ViewerTexts = @(Descendants $viewer | Where-Object { $_.Current.Name -like '*size*' } | ForEach-Object { $_.Current.Name })
@@ -296,7 +299,7 @@ try {
     Key 0x73  # F4: back to text
     Await { Toggled $viewer 'Text' } 'Text mode by F4' 8 | Out-Null
     $script:result.Modes = 'Hex by pointer, Text by F4'
-    CloseWindow $viewer 'a.txt*Viewer*'
+    CloseWindow $viewer '*a.txt*Viewer*'
     $script:result.ViewerClosed = $script:closedBy
 
     # The hex editor on a.txt.
@@ -308,7 +311,7 @@ try {
     TypeText 'edit file bytes in hex'
     Start-Sleep -Milliseconds 600
     Key 0x0D
-    $editor = Await { WindowNamed 'a.txt*Hex Editor*' } 'the hex editor'
+    $editor = Await { WindowNamed '*a.txt*Hex Editor*' } 'the hex editor'
     $editorControls = @('Save', 'Undo', 'Redo', 'Show or hide hex editor Find bar', 'More hex editor actions', 'Decrease editor content size', 'Increase editor content size')
     # One unsaved byte so Save and Undo are enabled (disabled buttons are not Tab stops); undone before closing.
     Activate $editor
@@ -331,7 +334,7 @@ try {
     Chord @(0x11, 0x5A)
     Await { (In $editor 'Redo' 'Button').Current.IsEnabled } 'Redo after Ctrl+Z' 8 | Out-Null
     $script:result.EditorUndo = [ordered]@{ Save = (In $editor 'Save' 'Button').Current.IsEnabled; Redo = $true }
-    CloseWindow $editor 'a.txt*Hex Editor*'
+    CloseWindow $editor '*a.txt*Hex Editor*'
     $script:result.EditorClosed = $script:closedBy
     if ((Get-FileHash -LiteralPath (Join-Path $left 'a.txt') -Algorithm SHA256).Hash -ne $sourceHash) { throw 'The journey changed a.txt' }
     $script:result.Passed = $true

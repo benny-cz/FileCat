@@ -1,0 +1,53 @@
+﻿{
+    "utc":  "2026-12-17T03:57:54.7392905Z",
+    "host":  "FCFQ-W11",
+    "os":  "Microsoft Windows 11 Pro",
+    "os_version":  "10.0.26300",
+    "architecture":  "AMD64",
+    "user":  "fcqa",
+    "install_location":  "C:\\Program Files\\FileCat Terminal\\",
+    "route":  "unsigned 1.2.1 TUI Setup plus matching D-60 development managed payload and newly built native launcher",
+    "probe_exit":  0,
+    "files":  {
+                  "source_cpp":  {
+                                     "path":  "C:\\Users\\fcqa\\FileCatPost11Qa-AdminPath-20261217\\source\\src\\FileCat.Terminal.WindowsHost\\Windows\\TerminalAdministratorLauncher.cpp",
+                                     "sha256":  "e575383cfd93a8e15991694f04756d70d9773d5437b655d9b9f078cf26269a86",
+                                     "bytes":  6827
+                                 },
+                  "probe_py":  {
+                                   "path":  "C:\\Users\\fcqa\\FileCatPost11Qa-AdminPath-20261217\\test-elevated-read-only-windows.py",
+                                   "sha256":  "5df71c7e36a38974c81e51abd84c02761201121f2873fb944d79c10cfe59dd1f",
+                                   "bytes":  5451
+                               },
+                  "unsigned_setup":  {
+                                         "path":  "C:\\Users\\fcqa\\FileCatPost11Qa-AdminPath-20261217\\setup.exe",
+                                         "sha256":  "04a3142b16e3bace8200fa489323c1034a1425fd3693df6ad94460ed5b7413b1",
+                                         "bytes":  52125386
+                                     },
+                  "launcher":  {
+                                   "path":  "C:\\Program Files\\FileCat Terminal\\filecat-tui-admin.exe",
+                                   "sha256":  "b1f8b4b42842acc5298b14c95959d9b3535c14cb7e584d7ae94e1f219d4bf42a",
+                                   "bytes":  290816
+                               },
+                  "apphost":  {
+                                  "path":  "C:\\Program Files\\FileCat Terminal\\filecat-tui.exe",
+                                  "sha256":  "e11b1bcb8235fd4c2a444a014820c7b038cc843635a874d703b01d9c410270ac",
+                                  "bytes":  162816
+                              },
+                  "terminal_dll":  {
+                                       "path":  "C:\\Program Files\\FileCat Terminal\\FileCat.Terminal.dll",
+                                       "sha256":  "1ced2b6d710b7d8714e0a5e9813b5a779bb2fa749959e96ab49d3eade2423e0a",
+                                       "bytes":  5840896
+                                   },
+                  "build_receipt":  {
+                                        "path":  "C:\\Users\\fcqa\\FileCatPost11Qa-AdminPath-20261217\\build\\native\\terminal-admin-launcher-build.json",
+                                        "sha256":  "3be33798cfb67dd4441f8c2975bae87155a01bdf5c2e4ee3ba56513933106497",
+                                        "bytes":  155463
+                                    },
+                  "probe_log":  {
+                                    "path":  "C:\\Users\\fcqa\\FileCatPost11Qa-AdminPath-20261217\\evidence\\probe.log",
+                                    "sha256":  "ce03da332d5cf1977b3fb9c801b7860461c3540688db7becb7f89aa9427fe9a4",
+                                    "bytes":  1442
+                                }
+              }
+}

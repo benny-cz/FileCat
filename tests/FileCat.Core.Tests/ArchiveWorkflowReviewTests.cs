@@ -15,7 +15,7 @@ public sealed partial class ArchiveCapturedInputsTests
     private static ArchiveWriteProfile WorkflowProfile(ArchiveWriteFormat format, ArchiveEncryptionMode mode)
         => format == ArchiveWriteFormat.SevenZip ? ArchiveWriteProfile.ForSevenZip(encryption: mode == ArchiveEncryptionMode.None ? null : new(mode)) :
             format == ArchiveWriteFormat.Rar5 ? ArchiveWriteProfile.ForRar5(encryption: mode == ArchiveEncryptionMode.None ? null : new(mode)) : new(format);
-    private static ArchiveContainerTransformPlan WorkflowCreationPlan(ArchiveWriteProfile profile)
+    private static ArchiveContainerTransformPlan WorkflowCreationPlan(ArchiveWriteProfile profile, ArchiveCapturedInputs? captured = null)
     {
         string digest = Convert.ToHexString(SHA256.HashData(new byte[] { 9 }));
         var inputs = new[] { new ArchiveTransformInput(7, 1, digest, new ArchiveTimestamp(10, 100)) };
@@ -23,6 +23,9 @@ public sealed partial class ArchiveCapturedInputsTests
             new("tree/old", ArchiveMemberType.File, 7), new("treehouse/kept", ArchiveMemberType.File, 7),
             new("Case", ArchiveMemberType.File, 7), new("case", ArchiveMemberType.File, 7),
             new("é", ArchiveMemberType.File, 7), new("é", ArchiveMemberType.File, 7)];
+        if (captured is not null)
+            return captured.CreatePlan(profile, null, [], ArchiveStandalone.IsStandalone(profile.Format)
+                ? [new(ArchiveStandalone.MemberName, ArchiveMemberType.File, 7)] : additions, Ct);
         return profile.Format switch
         {
             ArchiveWriteFormat.Rar5 => ArchiveRar5TransformPlan.Create(profile, null, inputs, [], additions, Ct),

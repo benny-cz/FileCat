@@ -47,7 +47,7 @@ public sealed class ZipSourceLinkTests
                 job = await PackAsync();
             }
             Assert.Equal(JobState.Failed, job.State);
-            Assert.Contains(job.Issues, issue => issue.Message.Contains("Close any program writing the file, then retry", StringComparison.Ordinal));
+            Assert.Contains(job.Issues, issue => issue.Message.ToString().Contains("Close any program writing the file, then retry", StringComparison.Ordinal));
             Assert.False(File.Exists(zip));
             Assert.Equal("line 1\n", File.ReadAllText(log));
 
@@ -105,7 +105,7 @@ public sealed class ZipSourceLinkTests
             Assert.Equal(JobState.Failed, job.State);
             Assert.Equal("protected marker", File.ReadAllText(target));
             Assert.False(File.Exists(zip));
-            Assert.Contains(job.Issues, i => i.Message.Contains("link", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(job.Issues, i => i.Message.ToString().Contains("link", StringComparison.OrdinalIgnoreCase));
         }
         finally
         {
@@ -146,7 +146,7 @@ public sealed class ZipSourceLinkTests
             Assert.Equal(JobState.Failed, job.State);
             Assert.Equal("outside marker", File.ReadAllText(outside));
             Assert.False(File.Exists(zip));
-            Assert.Contains(job.Issues, i => i.Message.Contains("link", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(job.Issues, i => i.Message.ToString().Contains("link", StringComparison.OrdinalIgnoreCase));
         }
         finally { Directory.Delete(root, recursive: true); }
     }

@@ -3,10 +3,15 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows.Archives;
+
+/// <summary>The steps of an archive's native transaction that can fail; the message about a failure is chosen by it.</summary>
+internal enum ArchiveTransactionStep { Create, Identify, Commit, RollBack, ReadOrigin, OpenView }
 
 internal sealed partial class WindowsArchiveFile : IArchiveContentUpdateSource, IArchiveContentUpdateStage
 {
@@ -37,7 +42,7 @@ internal sealed partial class WindowsArchiveFile : IArchiveContentUpdateSource, 
             if (!artifact || !createdWritable || writable || namespaceChanged || !mayRename || !(rebuildClaimed || evidenceClaimed) ||
                 createdKind != (WindowsArchiveArtifactKind)expected.Kind || parent.Identity.ToString() != parentIdentity ||
                 !string.Equals(DisplayPath, expected.Path, StringComparison.OrdinalIgnoreCase))
-                throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "Cleanup requires this live creator-owned private artifact and its exact scope.");
+                throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.CleanupRequiresThisLiveCreatorOwned), ArchivesMsg.CleanupRequiresThisLiveCreatorOwnedText);
             parent.VerifyNamespace(); parent.RequireName(KnownName, Identity); parent.CheckPrivate(handle);
             var actual = ObserveRetained(ct);
             if (actual.Version != expected.Version || actual.MetadataDigest != expected.MetadataSha256 || actual.Origin.Digest != expected.OriginSha256)
@@ -52,7 +57,7 @@ internal sealed partial class WindowsArchiveFile : IArchiveContentUpdateSource, 
             EnsureLive(); ct.ThrowIfCancellationRequested();
             if (!artifact || createdWritable || writable || namespaceChanged || !mayRename || createdKind != (WindowsArchiveArtifactKind)expected.Kind ||
                 parent.Identity.ToString() != parentIdentity || !string.Equals(DisplayPath, expected.Path, StringComparison.OrdinalIgnoreCase))
-                throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "Recovery requires the exact catalog-bound native artifact.");
+                throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.RecoveryRequiresExactCatalogBoundNative), ArchivesMsg.RecoveryRequiresExactCatalogBoundNativeText);
             parent.VerifyNamespace(); parent.RequireName(KnownName, Identity); parent.CheckPrivate(handle);
             var actual = ObserveRetained(ct);
             if (actual.Version != expected.Version || actual.MetadataDigest != expected.MetadataSha256 || actual.Origin.Digest != expected.OriginSha256) throw ChangedRetained();
@@ -71,7 +76,7 @@ internal sealed partial class WindowsArchiveFile : IArchiveContentUpdateSource, 
         {
             EnsureLive(); ct.ThrowIfCancellationRequested();
             if (!artifact || createdWritable || writable || namespaceChanged || !mayRename)
-                throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "Discard requires the exact recorded private artifact.");
+                throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.DiscardRequiresExactRecordedPrivateArtifact), ArchivesMsg.DiscardRequiresExactRecordedPrivateArtifactText);
             parent.VerifyNamespace(); parent.RequireName(KnownName, Identity); parent.CheckPrivate(handle);
             if (expected is not null && ObserveRetained(ct).Version != expected) throw ChangedRetained();
             WindowsArchiveNative.DeleteExact(handle);
@@ -116,7 +121,7 @@ internal sealed partial class WindowsArchiveFile : IArchiveContentUpdateSource, 
             EnsureLive(); ct.ThrowIfCancellationRequested();
             ArchiveOuterEfs.RequireClear(handle);
             if (artifact || writable || namespaceChanged || RandomAccess.GetLength(handle) != prepared.OriginalBytes)
-                throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "The original no longer matches the native update space review.");
+                throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.OriginalNoLongerMatchesNativeUpdate), ArchivesMsg.OriginalNoLongerMatchesNativeUpdateText);
             var estimate = new ArchiveSpaceEstimate(prepared.OriginalBytes, prepared.StageBytes, prepared.EvidenceBytes, prepared.KnownSnapshotBytes,
                 retainedOriginalCopyBytes: prepared.OriginalBytes, publicationScratchBytes: Math.Max(prepared.OriginalBytes, prepared.StageBytes));
             ((IArchiveDestinationSpace)parent).ReviewSpace(parent.Identity.ToString(), estimate, ct).RequireAvailable();
@@ -132,10 +137,10 @@ internal sealed partial class WindowsArchiveFile : IArchiveContentUpdateSource, 
             EnsureLive(); ct.ThrowIfCancellationRequested();
             ArchiveOuterEfs.RequireClear(handle);
             if (artifact || writable || namespaceChanged || nonce == Guid.Empty || timeout.TotalMilliseconds is < 1 or > int.MaxValue)
-                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "A live original source and finite transaction scope are required.");
+                throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.LiveOriginalSourceFiniteTransactionScope), ArchivesMsg.LiveOriginalSourceFiniteTransactionScopeText);
             ((IArchiveRetainedFile)this).Review(reviewed, ct);
             if ((parent.Volume.Flags & 0x00200000 /* FILE_SUPPORTS_TRANSACTIONS */) == 0)
-                throw new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable, "The held NTFS volume does not advertise transaction support.");
+                throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable, ArchivesMsg.HeldNtfsVolumeDoesNotAdvertise), ArchivesMsg.HeldNtfsVolumeDoesNotAdvertiseText);
             return new ContentTransaction(this, reviewed, nonce, (uint)timeout.TotalMilliseconds, ct);
         }
     }
@@ -195,10 +200,10 @@ internal sealed partial class WindowsArchiveFile : IArchiveContentUpdateSource, 
             parent = source.parent; leaf = source.KnownName; identity = source.Identity; original = reviewed; Nonce = nonce;
             originalMetadata = source.CaptureOuterMetadata(ct);
             transaction = CreateTransaction(0, 0, 0, 0, 0, timeout, "FileCat private archive content update");
-            if (transaction.IsInvalid) { int error = Marshal.GetLastPInvokeError(); transaction.Dispose(); throw Native(error, "Create native archive transaction"); }
+            if (transaction.IsInvalid) { int error = Marshal.GetLastPInvokeError(); transaction.Dispose(); throw Native(error, ArchiveTransactionStep.Create); }
             try
             {
-                if (!GetTransactionId(transaction, out var id)) throw Native(Marshal.GetLastPInvokeError(), "Identify native archive transaction");
+                if (!GetTransactionId(transaction, out var id)) throw Native(Marshal.GetLastPInvokeError(), ArchiveTransactionStep.Identify);
                 TransactionId = id;
                 // Transfer the existing child lifetime, without opening a seventeenth retained file or relaxing
                 // the normal source sharing contract. The old object is deliberately unusable after this point.
@@ -243,7 +248,7 @@ internal sealed partial class WindowsArchiveFile : IArchiveContentUpdateSource, 
                 if (verified.Original is null || !verified.Original.Matches(original)) throw Changed();
                 RequireStage(verifiedFile, verifiedFile.maximumLength);
                 if (ReferenceEquals(verifiedFile, backup) || verifiedFile.Identity == backup!.Identity || !verifiedFile.rebuildClaimed || verifiedFile.writable)
-                    throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "A separate sealed rebuilt output is required.");
+                    throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.SeparateSealedRebuiltOutputRequired), ArchivesMsg.SeparateSealedRebuiltOutputRequiredText);
                 ((IArchiveRetainedFile)verifiedFile).Review(verified.Stage, ct);
                 ((IArchiveRetainedFile)backup).Review(backupState!, ct);
                 RequireOrigin(requiredOrigin);
@@ -285,14 +290,14 @@ internal sealed partial class WindowsArchiveFile : IArchiveContentUpdateSource, 
                 ((IArchiveRetainedFile)output!).Review(outputState!, ct);
                 if (!Observe(pin!, ct).Matches(review.PrivateOutput)) throw Changed();
                 ct.ThrowIfCancellationRequested(); phase = Phase.Committing;
-                if (!CommitTransaction(transaction)) { phase = Phase.Uncertain; throw Native(Marshal.GetLastPInvokeError(), "Commit archive content", uncertain: true); }
+                if (!CommitTransaction(transaction)) { phase = Phase.Uncertain; throw Native(Marshal.GetLastPInvokeError(), ArchiveTransactionStep.Commit, uncertain: true); }
                 phase = Phase.Committed;
                 // No cancellation after a possible public effect. Preserve the pin until the normal deny-write
                 // reader owns the transferred parent lifetime; failure retains all objects and is NeedsReview.
                 try
                 {
                     var handle = NtFile.OpenOrThrow(parent.Handle, leaf, NtFile.GenericRead | NtFile.Synchronize | 0x20000,
-                        NtFile.ShareRead, NtFile.Open, NtFile.NonDirectoryFile | NtFile.OpenReparsePoint, "Pin committed archive content");
+                        NtFile.ShareRead, NtFile.Open, NtFile.NonDirectoryFile | NtFile.OpenReparsePoint, ArchivesMsg.PinCommittedArchiveContentText);
                     try
                     {
                         WindowsArchiveNative.Regular(handle, ArchiveWritePolicy.MaxPhysicalBytes, artifact: false, mayRename: false);
@@ -309,8 +314,8 @@ internal sealed partial class WindowsArchiveFile : IArchiveContentUpdateSource, 
                 catch (Exception error)
                 {
                     phase = Phase.Uncertain;
-                    throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview,
-                        "Archive content may have been committed; retain the archive, snapshot and staged output for review.", error);
+                    throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.NeedsReview,
+                        ArchivesMsg.ArchiveContentMayHaveCommittedRetain, error), ArchivesMsg.ArchiveContentMayHaveCommittedRetainText);
                 }
             }
         }
@@ -330,7 +335,7 @@ internal sealed partial class WindowsArchiveFile : IArchiveContentUpdateSource, 
             {
                 if (phase is Phase.Committing or Phase.Committed or Phase.Uncertain or Phase.Disposed) throw Changed();
                 if (phase == Phase.RolledBack) return;
-                if (!RollbackTransaction(transaction)) { phase = Phase.Uncertain; throw Native(Marshal.GetLastPInvokeError(), "Rollback private archive content", true); }
+                if (!RollbackTransaction(transaction)) { phase = Phase.Uncertain; throw Native(Marshal.GetLastPInvokeError(), ArchiveTransactionStep.RollBack, true); }
                 phase = Phase.RolledBack;
             }
         }
@@ -372,7 +377,7 @@ internal sealed partial class WindowsArchiveFile : IArchiveContentUpdateSource, 
             {
                 int error = Marshal.GetLastPInvokeError();
                 if (error == 2) return ArchiveOriginSnapshot.Absent(ArchiveOriginFormat.WindowsZoneIdentifier);
-                throw Native(error, "Read transactional archive origin");
+                throw Native(error, ArchiveTransactionStep.ReadOrigin);
             }
             WindowsArchiveNative.Regular(mark, ArchiveOriginSnapshot.MaxBytes, false, false);
             if (ProtectedHexFile.Identity(mark) != identity) throw Changed();
@@ -419,12 +424,12 @@ internal sealed partial class WindowsArchiveFile : IArchiveContentUpdateSource, 
                 file.namespaceChanged || file.Identity == identity || file.maximumLength != bound) throw Changed();
             file.BindClearSource(ArchiveOuterEfs.NativeUpdateArtifactUnavailable);
         }
-        private void Require(Phase wanted) { if (phase != wanted) throw new InvalidOperationException("The native content transaction is not in the required phase."); }
-        private SafeFileHandle Open(string name, uint access, uint sharing, uint disposition)
+        private void Require(Phase wanted) { if (phase != wanted) throw Fault.New<InvalidOperationException>(ArchivesMsg.NativeContentTransactionNotRequiredPhaseText); }
+        private SafeFileHandle Open([Technical] string name, uint access, uint sharing, uint disposition)
         {
             var result = CreateFileTransacted(Path.Combine(parent.DisplayPath, name), access, sharing, 0, disposition, 0x00200000, 0, transaction, 0, 0);
             if (!result.IsInvalid) return result;
-            int error = Marshal.GetLastPInvokeError(); result.Dispose(); throw Native(error, "Open native transactional archive view");
+            int error = Marshal.GetLastPInvokeError(); result.Dispose(); throw Native(error, ArchiveTransactionStep.OpenView);
         }
         private static int ReadClearTransactionData(SafeFileHandle source, Span<byte> destination, long offset)
         {
@@ -467,12 +472,13 @@ internal sealed partial class WindowsArchiveFile : IArchiveContentUpdateSource, 
             if (source.ReadByte() != -1 || RandomAccess.GetLength(destination) != length) throw Changed();
             return Convert.ToHexString(hash.GetHashAndReset());
         }
-        private static ArchiveWriteException Changed() => new(ArchiveWriteReason.NeedsReview, "The transactional archive objects, bytes, origin or security state changed; retain every artifact.");
-        private static ArchiveWriteException Native(int error, string action, bool uncertain = false) =>
-            new(uncertain ? ArchiveWriteReason.NeedsReview : ArchiveWriteReason.PublicationUnavailable, action + " failed; retain the archive and artifacts.", new Win32Exception(error));
+        private static ArchiveWriteException Changed() => Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.TransactionalArchiveObjectsBytesOriginSecurity), ArchivesMsg.TransactionalArchiveObjectsBytesOriginSecurityText);
+        private static ArchiveWriteException Native(int error, ArchiveTransactionStep step, bool uncertain = false) =>
+            Fault.Attach(new ArchiveWriteException(uncertain ? ArchiveWriteReason.NeedsReview : ArchiveWriteReason.PublicationUnavailable,
+                ArchivesMsg.TransactionStepFailed(step), new Win32Exception(error)), ArchivesMsg.TransactionStepFailedText(step));
 
         [LibraryImport("ktmw32.dll", EntryPoint = "CreateTransaction", StringMarshalling = StringMarshalling.Utf16, SetLastError = true)]
-        private static partial SafeFileHandle CreateTransaction(nint security, nint unitOfWork, uint options, uint isolation, uint isolationFlags, uint timeout, string description);
+        private static partial SafeFileHandle CreateTransaction(nint security, nint unitOfWork, uint options, uint isolation, uint isolationFlags, uint timeout, [Technical] string description);
         [LibraryImport("ktmw32.dll", SetLastError = true)] [return: MarshalAs(UnmanagedType.Bool)]
         private static partial bool GetTransactionId(SafeFileHandle transaction, out Guid id);
         [LibraryImport("kernel32.dll", EntryPoint = "CreateFileTransactedW", StringMarshalling = StringMarshalling.Utf16, SetLastError = true)]

@@ -1,6 +1,7 @@
 using Avalonia.Headless.XUnit;
 using FileCat.App.Services;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Tests;
 
@@ -30,19 +31,19 @@ public sealed class PanelStatusTests
 
             // Nothing marked: what is here.
             Assert.Equal(string.Empty, tab.StatusMarked);
-            Assert.StartsWith($"1 folder, 2 files · {Formatters.SizeWithUnit(9)}", tab.StatusLeft, StringComparison.Ordinal);
+            Assert.StartsWith($"1 folder, 2 files · {Fmt.Size(9)}", tab.StatusLeft, StringComparison.Ordinal);
             // Files: how many of how many, and their size; the rest of the line follows.
             listing.SetMark(Index("a.txt"), true);
             listing.SetMark(Index("b.txt"), true);
-            Assert.Equal($"Marked 2 of 2 files · {Formatters.SizeWithUnit(9)}", tab.StatusMarked);
+            Assert.Equal($"Marked 2 of 2 files · {Fmt.Size(9)}", tab.StatusMarked);
             Assert.False(tab.CanCountMarked);
             Assert.DoesNotContain("2 files", tab.StatusLeft, StringComparison.Ordinal);
             // A folder marked without its size (Insert, a mask, Ctrl+A): said, not guessed, and counted on request.
             listing.SetMark(Index("sub"), true);
-            Assert.Equal($"Marked 1 of 1 folder, 2 of 2 files · {Formatters.SizeWithUnit(9)}, not counting 1 folder", tab.StatusMarked);
+            Assert.Equal($"Marked 1 of 1 folder, 2 of 2 files · {Fmt.Size(9)}, not counting 1 folder", tab.StatusMarked);
             Assert.True(tab.CanCountMarked);
             vm.CountFolderSizes(tab);
-            string counted = $"Marked 1 of 1 folder, 2 of 2 files · {Formatters.SizeWithUnit(3009)}";
+            string counted = $"Marked 1 of 1 folder, 2 of 2 files · {Fmt.Size(3009)}";
             for (int i = 0; i < 250 && tab.StatusMarked != counted; i++) await Task.Delay(20, ct);
             Assert.Equal(counted, tab.StatusMarked);
             Assert.False(tab.CanCountMarked);
@@ -52,7 +53,7 @@ public sealed class PanelStatusTests
             // Only the folder: its size alone.
             listing.SetMark(Index("a.txt"), false);
             listing.SetMark(Index("b.txt"), false);
-            Assert.Equal($"Marked 1 of 1 folder · {Formatters.SizeWithUnit(3000)}", tab.StatusMarked);
+            Assert.Equal($"Marked 1 of 1 folder · {Fmt.Size(3000)}", tab.StatusMarked);
             listing.UnmarkEverything();
             Assert.Equal(string.Empty, tab.StatusMarked);
             Assert.False(tab.CanCountMarked);

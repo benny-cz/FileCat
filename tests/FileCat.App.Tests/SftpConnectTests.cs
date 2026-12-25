@@ -10,13 +10,77 @@ using FileCat.App.ViewModels;
 using FileCat.App.Views;
 using FileCat.Core.Commands;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Remote.Tests;
+using FileCat.App.Messages;
 
 namespace FileCat.App.Tests;
 
 public sealed class SftpConnectTests
 {
     private sealed record Session(AppServices Services, MainViewModel Vm, MainWindow Window, string Root, FakeSftpServer Server, TabViewModel Remote);
+
+    [Fact]
+    public void The_password_prompt_names_the_store_as_the_connection_dialog_does()
+    {
+        // On Linux the prompt offered "Save in the system keychain" while the dialog said "the desktop keyring".
+        Assert.Equal("Save in the desktop keyring", SftpMsg.SaveSecretIn(MainViewModel.SecretStoreOf(HostSystem.Linux)));
+        Assert.Equal("Save in the macOS keychain", SftpMsg.SaveSecretIn(MainViewModel.SecretStoreOf(HostSystem.MacOS)));
+        Assert.Equal("Save in Windows Credential Manager", SftpMsg.SaveSecretIn(MainViewModel.SecretStoreOf(HostSystem.Windows)));
+    }
+
+    [AvaloniaFact]
+    public async Task The_password_prompt_says_why_the_saved_password_was_not_used()
+    {
+        const string locked = "The desktop keyring is locked, so FileCat cannot read passwords saved in it.";
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
+        try
+        {
+            var profile = new Core.State.RemoteProfile { Host = "files.example", User = "user", SaveSecret = true };
+            foreach (string? problem in new[] { locked, null })
+            {
+                var answer = vm.AskSecretAsync(profile, new Remote.Sftp.SecretRequest(false, false, true, problem is null ? null : LocalizedText.Foreign(problem)));
+                TextBox? Password() => window.GetVisualDescendants().OfType<TextBox>().SingleOrDefault(t => AutomationProperties.GetName(t) == "Password");
+                await WaitAsync(() => Password()?.IsFocused == true);
+                Assert.Equal(problem is not null, window.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == locked && t.IsEffectivelyVisible));
+                // The keyboard is in the password: a screen reader reads the reason with it.
+                Assert.Equal(problem, AutomationProperties.GetHelpText(Password()!));
+                await Click(window, "Cancel");
+                Assert.Null(await answer);
+            }
+        }
+        finally { AccessibilityTests.Close(services, window, root); }
+    }
+
+    [AvaloniaFact]
+    public void Connections_may_ask_only_once_someone_works_in_the_window()
+    {
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
+        try
+        {
+            vm.QuietConnect = true; // as after a start that restored the workspace
+            Assert.False(services.Sftp.Interaction.AsksNow);
+            window.KeyPress(Key.Down, RawInputModifiers.None, PhysicalKey.ArrowDown, null);
+            Assert.True(services.Sftp.Interaction.AsksNow);
+        }
+        finally { AccessibilityTests.Close(services, window, root); }
+    }
+
+    [AvaloniaFact]
+    public async Task A_button_pressed_by_a_screen_reader_or_by_voice_control_is_work_as_well()
+    {
+        // Seen on Ubuntu, 23 December 2026: Connect pressed through AT-SPI left the panel at "Not connected yet".
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
+        try
+        {
+            vm.QuietConnect = true;
+            var connect = window.GetVisualDescendants().OfType<Button>().First(b => AutomationProperties.GetName(b) == "Connect to a server…" && b.IsEffectivelyVisible);
+            ((Avalonia.Automation.Provider.IInvokeProvider)Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(connect)).Invoke();
+            Assert.True(services.Sftp.Interaction.AsksNow);
+            await Click(window, "Cancel");
+        }
+        finally { AccessibilityTests.Close(services, window, root); }
+    }
 
     private static async Task Click(Window window, string text)
     {
@@ -46,7 +110,10 @@ public sealed class SftpConnectTests
         tab.Navigate(location!);
         await Click(window, "Trust and connect");
         await WaitAsync(() => window.GetVisualDescendants().OfType<TextBox>().Any(t => AutomationProperties.GetName(t) == "Password"));
-        window.GetVisualDescendants().OfType<TextBox>().Single(t => AutomationProperties.GetName(t) == "Password").Text = "secret";
+        var password = window.GetVisualDescendants().OfType<TextBox>().SingleOrDefault(t => AutomationProperties.GetName(t) == "Password");
+        Assert.True(password is not null, $"Password prompt did not open at {tab.Location} ({tab.Listing.State}): " + string.Join(" | ", window.GetVisualDescendants()
+            .OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text).Where(t => !string.IsNullOrEmpty(t)).TakeLast(50)));
+        password.Text = "secret";
         await Click(window, "Connect");
         // Opening "~" connects first, then shows the home folder by its absolute path.
         await WaitAsync(() => tab.Location is { Scheme: Core.Resources.Schemes.Sftp, Path: "/home/user" } && tab.Listing.State == Core.Listing.ListingState.Complete);
@@ -91,7 +158,8 @@ public sealed class SftpConnectTests
             s.Vm.Execute(CommandIds.Edit);
             Core.Edit.EditSessionRecord? session = null;
             await WaitAsync(() => (session = s.Services.EditSessions.FindRemote(s.Remote.Location!.Session!, "/home/user/remote.txt")) is not null);
-            Assert.NotNull(session);
+            Assert.True(session is not null,
+                $"F4 did not publish an edit session. Notification: {s.Vm.Notification}; edit root: {s.Services.EditSessions.Root}");
             // The persistent record is published before F4 finishes watching/launching. A second F4 during
             // that preparation is intentionally coalesced; wait for its actual completion before saving.
             await WaitAsync(() => ((ICollection<string>)typeof(MainViewModel).GetField("_preparingEdits", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(s.Vm)!).Count == 0);
@@ -113,12 +181,9 @@ public sealed class SftpConnectTests
                 s.Services.EditSessions.StateOf(current) == Core.Edit.EditState.Unchanged, attempts: 1_000);
             var finalRecord = s.Services.EditSessions.LoadAll().Single();
             var finalState = s.Services.EditSessions.StateOf(finalRecord);
-            var pendingCommits = (System.Collections.IDictionary)typeof(MainViewModel)
-                .GetField("_sessionCommits", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!
-                .GetValue(s.Vm)!;
             Assert.True(finalState == Core.Edit.EditState.Unchanged,
                 $"Remote bytes were uploaded, but the edit session is {finalState}; job={job.State}, " +
-                $"pendingCommits={pendingCommits.Count}, ioStopped={s.Services.Io.IsStopped}, " +
+                $"pendingCommits={s.Vm.PendingEditCommitCount}, ioStopped={s.Services.Io.IsStopped}, " +
                 $"lastCommitUtc={finalRecord.LastCommitUtc:O}, baseSha256={finalRecord.BaseSha256}, " +
                 $"notification={s.Vm.Notification}, commitTrace={s.Vm.EditCommitTrace}.");
         }

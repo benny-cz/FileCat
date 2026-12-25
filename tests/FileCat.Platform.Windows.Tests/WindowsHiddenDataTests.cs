@@ -4,9 +4,11 @@ using System.Security.Principal;
 using System.Text;
 using FileCat.Core.FileSystem;
 using FileCat.Core.HiddenData;
+using FileCat.Core.Localization;
 using FileCat.Core.Records;
 using FileCat.Core.Resources;
 using FileCat.Core.Search;
+using FileCat.Tests;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows.Tests;
@@ -300,7 +302,7 @@ public sealed partial class WindowsHiddenDataTests
     private sealed class ListSink(List<EntryData> entries) : IEnumerationSink
     {
         public void AddBatch(ReadOnlySpan<EntryData> batch) => entries.AddRange(batch.ToArray());
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 
     [Fact]
@@ -385,9 +387,9 @@ public sealed partial class WindowsHiddenDataTests
             Assert.Equal(FactState.Known, full.Summary.Compression.State);
             Assert.False(full.Summary.Compression.Value);
             var backingSection = Assert.Single(full.Technical.Sections, section => section.Title == "Windows Overlay Filter backing");
-            Assert.Contains(backingSection.Fields, field => field.Name == "Backing" && field.Value.Contains("LZX", StringComparison.Ordinal));
-            Assert.Contains(("Observation", "FSCTL_GET_EXTERNAL_BACKING (held object)"), backingSection.Fields);
-            Assert.DoesNotContain(full.Technical.Sections, section => section.Title is
+            Assert.Contains(backingSection.Fields, field => field.Name == "Backing" && field.Value.ToString().Contains("LZX", StringComparison.Ordinal));
+            Assert.Contains(("Observation", "FSCTL_GET_EXTERNAL_BACKING (held object)"), backingSection.Fields.Shown());
+            Assert.DoesNotContain(full.Technical.Sections, section => section.Title.ToString() is
                 "Main-stream extent records" or "Main-stream allocated byte ranges");
             Assert.DoesNotContain(new string('w', 32), full.ToText());
             Assert.Equal(new string('w', 256 * 1024), File.ReadAllText(file));
@@ -686,7 +688,7 @@ public sealed partial class WindowsHiddenDataTests
             Assert.Equal(1, search.ExtraDataUnexamined);
             Assert.False(set.IsComplete);
             Assert.Contains(search.Log, entry => entry.Kind == SearchLogKind.Warning &&
-                string.Equals(entry.Path, broken, StringComparison.OrdinalIgnoreCase) && entry.Detail!.Contains("not valid UTF-16"));
+                string.Equals(entry.Path, broken, StringComparison.OrdinalIgnoreCase) && entry.Detail!.ToString().Contains("not valid UTF-16"));
             Assert.Equal("undecodable name", File.ReadAllText(broken + ":" + lone));
         }
         finally { Directory.Delete(dir, recursive: true); }
@@ -769,7 +771,7 @@ public sealed partial class WindowsHiddenDataTests
         public bool IncludeSupplementaryEaValues => includeEaValues;
         public void ReportSupplementaryInventory(HiddenInventory inventory) => Inventory = inventory;
         public void AddBatch(ReadOnlySpan<EntryData> batch) => Entries.AddRange(batch.ToArray());
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 
     /// <summary>Delegates to the native adapter and counts every entry point by kind of request.</summary>

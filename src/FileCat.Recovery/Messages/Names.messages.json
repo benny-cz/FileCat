@@ -1,0 +1,80 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Recovery",
+  "area": "Names",
+  "messages": {
+    "DiskBusName": {
+      "text": {
+        "scsi": "SCSI",
+        "ata": "ATA",
+        "fireWire": "FireWire",
+        "usb": "USB",
+        "raid": "RAID",
+        "iscsi": "iSCSI",
+        "sas": "SAS",
+        "sata": "SATA",
+        "sdCard": "SD card",
+        "mmc": "MMC",
+        "virtual": "virtual",
+        "storageSpaces": "Storage Spaces",
+        "nVMe": "NVMe",
+        "ufs": "UFS",
+        "mappedVolume": "mapped volume",
+        "raidVolume": "RAID volume",
+        "loopDevice": "loop device",
+        "diskImage": "Disk Image"
+      },
+      "args": {
+        "bus": {
+          "type": "enum",
+          "of": "FileCat.Recovery.DiskBus",
+          "members": [
+            "scsi",
+            "ata",
+            "fireWire",
+            "usb",
+            "raid",
+            "iscsi",
+            "sas",
+            "sata",
+            "sdCard",
+            "mmc",
+            "virtual",
+            "storageSpaces",
+            "nVMe",
+            "ufs",
+            "mappedVolume",
+            "raidVolume",
+            "loopDevice",
+            "diskImage"
+          ]
+        }
+      },
+      "select": "bus",
+      "role": "label",
+      "note": "How a disk is attached, or what makes it, in the row of a disk. The names of buses stay as they are. “virtual”: a disk that Windows or a virtual machine makes. “Storage Spaces”: the feature of Windows. “mapped volume”, “loop device”: terms of Linux. “Disk Image”: a file that macOS attached as a disk.",
+      "deferred": true
+    },
+    "RecoveryStateName": {
+      "text": {
+        "recoverable": "Recoverable",
+        "uncertain": "Uncertain",
+        "partial": "Partly lost",
+        "overwritten": "Overwritten",
+        "nameOnly": "Name only"
+      },
+      "args": {
+        "state": {
+          "type": "enum",
+          "of": "FileCat.Recovery.RecoveryState",
+          "members": ["recoverable", "uncertain", "partial", "overwritten", "nameOnly"]
+        }
+      },
+      "select": "state",
+      "role": "label",
+      "note": "How much of a deleted file can come back, in the Kind column of its row. “Uncertain”: what comes back may not be this file. “Name only”: nothing but the name is left.",
+      "safety": true,
+      "deferred": true
+    }
+  }
+}

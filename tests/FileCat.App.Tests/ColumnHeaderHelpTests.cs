@@ -13,6 +13,7 @@ using FileCat.Core.Commands;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Inspect;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Metadata;
 using FileCat.Core.Records;
 using FileCat.Core.Resources;
@@ -30,11 +31,11 @@ public sealed class ColumnHeaderHelpTests
     {
         using var f = new FileListFixture("short.txt");
         f.Services.Columns.Replace([("Help", [
-            new ColumnSpec(ColumnField.Name, "Name", 200, Star: true),
-            new ColumnSpec(ColumnField.Attributes, "Attr", 60),
-            new ColumnSpec(ColumnField.Metadata, "Hard links", 80, RightAlign: true) { MetadataId = FileDetailsFields.HardLinks },
-            new ColumnSpec(ColumnField.Metadata, "Reparse type", 120) { MetadataId = FileDetailsFields.ReparseType },
-            new ColumnSpec(ColumnField.Kind, "Kind", 70),
+            new ColumnSpec(ColumnField.Name, LocalizedText.Rendered("Name"), 200, Star: true),
+            new ColumnSpec(ColumnField.Attributes, LocalizedText.Rendered("Attr"), 60),
+            new ColumnSpec(ColumnField.Metadata, LocalizedText.Rendered("Hard links"), 80, RightAlign: true) { MetadataId = FileDetailsFields.HardLinks },
+            new ColumnSpec(ColumnField.Metadata, LocalizedText.Rendered("Reparse type"), 120) { MetadataId = FileDetailsFields.ReparseType },
+            new ColumnSpec(ColumnField.Kind, LocalizedText.Rendered("Kind"), 70),
         ])]);
         f.Tab.ColumnProfile = 0;
         f.Window.Width = 1600; // every header in view: column widths scale with the font
@@ -52,7 +53,7 @@ public sealed class ColumnHeaderHelpTests
         Assert.Contains("\nSymbolic link — points to another file or folder", reparse);
         Assert.Contains("\nnone — not a reparse point; files WOF compresses show none too, as WOF hides its tag\n", reparse);
         Assert.Contains("Point at a value for what it means, its tag number and its Windows name.", reparse);
-        string gesture = (f.Services.Keymap.GetGestureText(CommandIds.FileRecord) ?? "").Split(',')[0].Trim();
+        string gesture = f.Services.Keymap.GetGestureText(CommandIds.FileRecord) ?? "";
         Assert.NotEqual("", gesture);
         Assert.Contains($"File → File-system details… ({gesture}) shows an item's reparse data and WOF backing.", reparse);
         Assert.EndsWith("Click to sort by it; click again to reverse.", reparse);
@@ -68,12 +69,12 @@ public sealed class ColumnHeaderHelpTests
     [Fact]
     public void Created_says_on_Linux_that_it_is_the_birth_time()
     {
-        var created = new ColumnSpec(ColumnField.Created, "Created", 128);
-        var help = ColumnDescriptions.HeaderHelpFor(created, windows: false, "Ctrl+I", linux: true)!;
+        var created = new ColumnSpec(ColumnField.Created, LocalizedText.Rendered("Created"), 128);
+        var help = ColumnDescriptions.HeaderHelpFor(created, windows: false, KeyChord.Parse("Ctrl+I"), linux: true)!;
         Assert.Contains("its birth time, as its file system records it; blank where the file system keeps none", help.Lead);
         Assert.Contains("File → File-system details… (Ctrl+I) shows all four of an item's times.", help.Hints);
-        Assert.Null(ColumnDescriptions.HeaderHelpFor(created, windows: true, "Ctrl+I"));
-        Assert.Null(ColumnDescriptions.HeaderHelpFor(created, windows: false, "Ctrl+I"));
+        Assert.Null(ColumnDescriptions.HeaderHelpFor(created, windows: true, KeyChord.Parse("Ctrl+I")));
+        Assert.Null(ColumnDescriptions.HeaderHelpFor(created, windows: false, KeyChord.Parse("Ctrl+I")));
     }
 
     /// <summary>
@@ -91,8 +92,8 @@ public sealed class ColumnHeaderHelpTests
             Source = new Uri("avares://FileCat/Themes/Styles.axaml"),
         });
         f.Services.Columns.Replace([("Help", [
-            new ColumnSpec(ColumnField.Name, "Name", 200, Star: true),
-            new ColumnSpec(ColumnField.Metadata, "Reparse type", 120) { MetadataId = FileDetailsFields.ReparseType },
+            new ColumnSpec(ColumnField.Name, LocalizedText.Rendered("Name"), 200, Star: true),
+            new ColumnSpec(ColumnField.Metadata, LocalizedText.Rendered("Reparse type"), 120) { MetadataId = FileDetailsFields.ReparseType },
         ])]);
         f.Tab.ColumnProfile = 0;
         await f.Load();
@@ -145,8 +146,8 @@ public sealed class ColumnHeaderHelpTests
     {
         using var f = new FileListFixture("short.txt");
         f.Services.Columns.Replace([("Help", [
-            new ColumnSpec(ColumnField.Name, "Name", 200, Star: true),
-            new ColumnSpec(ColumnField.Metadata, "Reparse type", 120) { MetadataId = FileDetailsFields.ReparseType },
+            new ColumnSpec(ColumnField.Name, LocalizedText.Rendered("Name"), 200, Star: true),
+            new ColumnSpec(ColumnField.Metadata, LocalizedText.Rendered("Reparse type"), 120) { MetadataId = FileDetailsFields.ReparseType },
         ])]);
         f.Tab.ColumnProfile = 0;
         await f.Load();
@@ -177,8 +178,8 @@ public sealed class ColumnHeaderHelpTests
         string name = new string('n', 150) + ".txt"; // clipped: its cell has a tip
         using var f = new FileListFixture(name);
         f.Services.Columns.Replace([("Help", [
-            new ColumnSpec(ColumnField.Name, "Name", 200, Star: true),
-            new ColumnSpec(ColumnField.Metadata, "Reparse type", 120) { MetadataId = FileDetailsFields.ReparseType },
+            new ColumnSpec(ColumnField.Name, LocalizedText.Rendered("Name"), 200, Star: true),
+            new ColumnSpec(ColumnField.Metadata, LocalizedText.Rendered("Reparse type"), 120) { MetadataId = FileDetailsFields.ReparseType },
         ])]);
         f.Tab.ColumnProfile = 0;
         await f.Load();
@@ -225,8 +226,8 @@ public sealed class ColumnHeaderHelpTests
         {
             Kind = FileObjectKind.File,
             ReparseTag = Path.GetFileName(path) == "a.txt"
-                ? ObservedFact<uint>.Known(ReparseLinks.SymbolicLinkTag, FactScope.Entry, "fixture")
-                : ObservedFact<uint>.Unavailable(FactState.NotApplicable, FactScope.Entry, "fixture", "No observed reparse tag."),
+                ? ObservedFact<uint>.Known(ReparseLinks.SymbolicLinkTag, FactScope.Entry, LocalizedText.Rendered("fixture"))
+                : ObservedFact<uint>.Unavailable(FactState.NotApplicable, FactScope.Entry, LocalizedText.Rendered("fixture"), LocalizedText.Rendered("No observed reparse tag.")),
         };
     }
 
@@ -260,18 +261,18 @@ public sealed class ColumnHeaderHelpTests
             Assert.Equal(("none", true, true), (none.Text, none.Quiet, none.NeedsExplanation));
             Assert.StartsWith("No reparse point observed", none.Detail);
             Assert.Contains("\nWOF compression (compact.exe /EXE, CompactOS) hides its tag", none.Detail);
-            Assert.Contains("\nScope: Entry · Source: fixture · Observed ", none.Detail);
+            Assert.Contains("\nScope: entry · Source: fixture · Observed ", none.Detail);
             var link = Cell("a.txt");
             Assert.Equal(("Symbolic link", false), (link.Text, link.Quiet));
             string[] lines = link.Detail.Split('\n');
             Assert.Equal(4, lines.Length); // meaning, tag, what the tag's bits say, where it was read
             Assert.Equal("Tag 0xA000000C · IO_REPARSE_TAG_SYMLINK", lines[1]);
             Assert.Equal("A Microsoft tag · name surrogate: it stands for another item", lines[2]);
-            Assert.StartsWith("Scope: Entry · Source: fixture · Observed ", lines[3]);
+            Assert.StartsWith("Scope: entry · Source: fixture · Observed ", lines[3]);
             Assert.DoesNotContain(EscapedLineFeed, none.Detail + link.Detail);
 
             // Its tooltip lays the lines out by what they say: the value prominent, the tag as code, the source quiet.
-            var tip = new ValueTip("Reparse type", link.Text, lines);
+            var tip = new ValueTip("Reparse type", link.Text, link.Lines!);
             var parts = tip.Children.OfType<TextBlock>().ToList();
             Assert.Equal(["tipLabel", "tipValue", "", "tipCode", "", "tipSource"], parts.Select(p => string.Join(" ", p.Classes)));
             Assert.Equal("Reparse type: Symbolic link\n" + link.Detail, tip.Text);
@@ -296,8 +297,9 @@ public sealed class ColumnHeaderHelpTests
     public async Task Only_a_field_that_marks_its_detail_as_lines_shows_its_line_breaks()
     {
         var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
-        static MetadataField Field(string id, bool lines) => new(id, id, MetadataCost.Cheap, _ => true, (_, _) => "value",
-            v => v as string ?? "", Detail: _ => "first line\nsecond line", NeedsExplanation: _ => true, DetailLines: lines);
+        static MetadataField Field(string id, bool lines) => new(id, LocalizedText.Rendered(id), MetadataCost.Cheap, _ => true, (_, _) => "value",
+            v => v as string ?? "", Detail: lines ? null : _ => "first line\nsecond line", NeedsExplanation: _ => true,
+            Lines: lines ? _ => ["first line", "second line"] : null);
         services.Metadata.Register(Field("test-lines", lines: true));
         services.Metadata.Register(Field("test-escaped", lines: false));
         try

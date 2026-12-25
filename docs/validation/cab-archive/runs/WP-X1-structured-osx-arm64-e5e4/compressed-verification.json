@@ -1,0 +1,46 @@
+{
+  "passes": [
+    "compressed-evidence.tar.gz"
+  ],
+  "targets": 4,
+  "skipped": [],
+  "cpu_hours": 6.327,
+  "calls": 397230131,
+  "failures": 0,
+  "machines": [
+    [
+      "Darwin macos-test 27.2.0 Darwin Kernel Version 27.2.0: Wed Oct 14 23:46:57 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T8103 arm64",
+      "ProductName:\t\tmacOS"
+    ]
+  ],
+  "rows": [
+    {
+      "pass": "compressed-evidence.tar.gz",
+      "target": "bzip2-strict",
+      "calls": 5351264,
+      "cpu_seconds": 4684.3,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "compressed-evidence.tar.gz",
+      "target": "gzip-strict",
+      "calls": 242606843,
+      "cpu_seconds": 4118.5,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "compressed-evidence.tar.gz",
+      "target": "standalone-streams",
+      "calls": 2264134,
+      "cpu_seconds": 9854.7,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "compressed-evidence.tar.gz",
+      "target": "zstd-strict",
+      "calls": 147007890,
+      "cpu_seconds": 4118.4,
+      "oracle_skipped": 0
+    }
+  ]
+}

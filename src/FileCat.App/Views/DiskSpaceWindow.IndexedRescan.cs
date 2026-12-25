@@ -2,8 +2,12 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using FileCat.App.Controls;
+using FileCat.App.Messages;
 using FileCat.App.Services;
+using FileCat.App.ViewModels;
 using FileCat.Core.Analysis;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Threading;
 
 namespace FileCat.App.Views;
@@ -12,8 +16,8 @@ public sealed partial class DiskSpaceWindow
 {
     private sealed partial class IndexedSessionView
     {
-        private readonly Button _runtimeRescan = new() { Content = "Rescan all" },
-            _runtimePause = new() { Content = "Pause rescan", IsVisible = false }, _runtimeStop = new() { Content = "Stop rescan", IsVisible = false };
+        private readonly Button _runtimeRescan = new() { Content = DiskUsageWindow2Msg.RescanAll },
+            _runtimePause = new() { Content = DiskUsageWindowMsg.PauseRescan, IsVisible = false }, _runtimeStop = new() { Content = DiskUsageWindowMsg.StopRescan, IsVisible = false };
         private readonly Border _runtimeRescanHelp = new() { Focusable = true };
         private CancellationTokenSource? _runtimeRescanCancel;
         private AnalysisIndexedAcquisition? _runtimeRefresh;
@@ -22,9 +26,9 @@ public sealed partial class DiskSpaceWindow
 
         private void AddRuntimeRescanControls(WrapPanel bar)
         {
-            _runtimeRescanHelp.Child = _runtimeRescan; bar.Children.Add(_runtimeRescanHelp); bar.Children.Add(_runtimePause); bar.Children.Add(_runtimeStop);
+            _runtimeRescanHelp.Child = _runtimeRescan; FocusFrameWhileOff(_runtimeRescanHelp, _runtimeRescan); bar.Children.Add(_runtimeRescanHelp); bar.Children.Add(_runtimePause); bar.Children.Add(_runtimeStop);
             AddBranchRefreshControls(bar);
-            AutomationProperties.SetName(_runtimeRescanHelp, "Rescan captured locations");
+            AutomationProperties.SetName(_runtimeRescanHelp, DiskUsageWindowMsg.RescanCapturedLocations);
             _runtimeRescan.Click += async (_, _) => await RescanRuntimeAsync();
             _runtimePause.Click += (_, _) =>
             {
@@ -37,8 +41,8 @@ public sealed partial class DiskSpaceWindow
                 catch (ObjectDisposedException) { }
             };
             _runtimeStop.Click += (_, _) => StopRuntimeRescan();
-            ToolTip.SetTip(_runtimePause, new RichTip("Pause or continue the rescan", detail: "Pause new work in the current rescan. The previous result remains available."));
-            ToolTip.SetTip(_runtimeStop, new RichTip("Stop the rescan", detail: "Stop scheduling new work and keep partial observations. Native requests remain owned until they return."));
+            ToolTip.SetTip(_runtimePause, new RichTip(DiskUsageWindowMsg.PauseContinueRescan, detail: DiskUsageWindowMsg.PauseNewWorkCurrentRescanPrevious));
+            ToolTip.SetTip(_runtimeStop, new RichTip(DiskUsageWindowMsg.StopTheRescan, detail: DiskUsageWindowMsg.StopSchedulingNewWorkKeepPartial));
             RefreshRuntimeRescanControls();
         }
 
@@ -47,20 +51,20 @@ public sealed partial class DiskSpaceWindow
             if (_disposed) return;
             RefreshVolumeCapacityRibbon(_volumeCapacityRibbon, CurrentCapacity);
             RefreshBranchAvailability();
-            string? refusal = _runtimeAcquisition is null ? "These captured observations have no runtime source context. Choose New analysis to scan locations." :
-                _runtimeRescanIssued ? "This epoch has started a successor. Rescan from its tab, or choose New analysis if it could not be opened." :
-                _runtimeAcquisition.RuntimeHasSuccessor ? "This epoch already has a successor. Rescan from the newer result." :
-                _runtimeRescanCancel is not null || _runtimeBranchCancel is not null ? "An analysis refresh is already in progress." :
-                !_runtimeAcquisition.HasRuntimeRescanContext ? "Wait for actual source closure. Unconfirmed source cleanup prevents another scan." :
+            var refusal = _runtimeAcquisition is null ? DiskUsageWindowMsg.TheseCapturedObservationsHaveNoRuntimeText :
+                _runtimeRescanIssued ? DiskUsageWindowMsg.ThisEpochHasStartedSuccessorRescanText :
+                _runtimeAcquisition.RuntimeHasSuccessor ? DiskUsageWindowMsg.ThisEpochAlreadyHasSuccessorRescanText :
+                _runtimeRescanCancel is not null || _runtimeBranchCancel is not null ? DiskUsageWindowMsg.AnalysisRefreshAlreadyProgressText :
+                !_runtimeAcquisition.HasRuntimeRescanContext ? DiskUsageWindowMsg.WaitActualSourceClosureUnconfirmedSourceText :
                 !_window._admissionPool.HasCapacity ? _window._admissionPool.Refusal :
-                _actualWork.HasUnconfirmedClose ? "An owner could not close. Preserve this result and restart FileCat." : null;
-            _runtimeRescan.IsEnabled = refusal is null;
-            string detail = refusal ?? "Scan the same captured locations and component policy again. Keep this result, marks and review basket; open refreshed observations in another tab.";
+                _actualWork.HasUnconfirmedClose ? DiskUsageWindowMsg.OwnerCouldNotClosePreserveThisText : null;
+            Offer(_runtimeRescan, refusal, DiskUsageWindowMsg.ScanSameCapturedLocationsComponentPolicy);
+            string detail = refusal?.ToString() ?? DiskUsageWindowMsg.ScanSameCapturedLocationsComponentPolicy;
             AutomationProperties.SetHelpText(_runtimeRescanHelp, detail);
-            ToolTip.SetTip(_runtimeRescanHelp, new RichTip("Rescan captured locations", detail: detail));
+            ToolTip.SetTip(_runtimeRescanHelp, new RichTip(DiskUsageWindowMsg.RescanCapturedLocations, detail: detail));
             bool active = _runtimeRescanCancel is not null;
             _runtimeStop.IsVisible = active; _runtimePause.IsVisible = active && _runtimeRefresh is not null;
-            _runtimePause.Content = _runtimePhase is AnalysisPhase.Paused or AnalysisPhase.Pausing ? "Continue rescan" : "Pause rescan";
+            _runtimePause.Content = _runtimePhase is AnalysisPhase.Paused or AnalysisPhase.Pausing ? DiskUsageWindowMsg.ContinueRescan : DiskUsageWindowMsg.PauseRescan;
         }
 
         private void StopRuntimeRescan()
@@ -87,7 +91,7 @@ public sealed partial class DiskSpaceWindow
                     if (_disposed || !ReferenceEquals(_runtimeRescanCancel, cancel) || _runtimeRefresh is not null ||
                         !StringComparer.OrdinalIgnoreCase.Equals(device, Volatile.Read(ref preparingDevice))) return;
                     bindingUnresponsive = true; cancel.Cancel();
-                    _status.Text = "Rescan binding stopped because the device is not responding. Waiting for its outstanding request to return. Previous observations remain available.";
+                    _status.Text = DiskUsageWindowMsg.RescanBindingStoppedBecauseDeviceNot;
                 });
             }
             _services.Io.HealthChanged += HealthChanged;
@@ -96,7 +100,8 @@ public sealed partial class DiskSpaceWindow
                 if (_disposed || !ReferenceEquals(_runtimeRescanCancel, cancel) || update.SessionId != _source.Descriptor.Identity.SessionId ||
                     update.Epoch != _source.Descriptor.Identity.Epoch + 1) return;
                 _runtimePhase = update.Phase;
-                _status.Text = $"Rescan: {update.Phase} · {update.ObservedPaths:N0} observed paths · {update.Issues:N0} issues. Previous observations remain displayed.";
+                _status.Text = DiskUsageMsg.RescanProgress(DiskSpaceViewModel.PhaseLabel(update.Phase), DiskUsageMsg.ObservedPathsCountText((long)update.ObservedPaths),
+                    DiskUsageMsg.IssuesCountText((long)update.Issues));
                 RefreshRuntimeRescanControls();
             }));
             RefreshRuntimeRescanControls();
@@ -114,15 +119,14 @@ public sealed partial class DiskSpaceWindow
                         ? await AnalysisRefreshNavigation.MapAsync(_source, current, scope, token) : null;
                     restored = focus == 0 || captured.Grouping != AnalysisGroupingDimension.FolderHierarchy ? null : await AnalysisRefreshNavigation.MapAsync(_source, current, focus, token);
                     return captured with { Scope = mappedScope is > 0 ? AnalysisTree.Key(mappedScope.Value) : AnalysisTree.RootKey };
-                }, () => restored);
-                if (!_disposed) _status.Text = "Refreshed observations opened in another tab. This result, marks and review basket were kept.";
+                }, () => restored, tabRole: AnalysisTabRole.Rescan);
+                if (!_disposed) _status.Text = DiskUsageWindowMsg.RefreshedObservationsOpenedAnotherTabThis;
             }
             catch (Exception error) when (Expected(error))
             {
                 RememberViewCloseFailure(error);
-                if (!_disposed) _status.Text = bindingUnresponsive
-                    ? "Rescan unavailable: the device is not responding. Wait for its outstanding work to finish. Previous observations were kept."
-                    : "Rescan unavailable: " + AnalysisNames.Display(error.Message, 400) + " Previous observations were kept.";
+                if (!_disposed) _status.Text = bindingUnresponsive ? DiskUsageWindowMsg.RescanDeviceNotResponding
+                    : Fmt.Sentences(DiskUsageWindowMsg.RescanUnavailableText(ErrorText.ForPeople(error)), DiskUsageWindowMsg.PreviousObservationsKeptText);
             }
             finally
             {

@@ -189,7 +189,7 @@ public sealed class PlaceBarRetirementTests(ITestOutputHelper output)
 
     private static PanelView View(MainWindow window, PanelViewModel panel) => Assert.Single(window.GetVisualDescendants().OfType<PanelView>(), v => ReferenceEquals(v.DataContext, panel));
     private static PlaceBarPanel Bar(PanelView view) => view.FindControl<PlaceBarPanel>("DriveButtonsPanel")!;
-    private static Button[] Buttons(PanelView view) => Bar(view).Children.OfType<Button>().Where(b => b.Tag is Place p && p.Title.Contains("owned-place-", StringComparison.Ordinal)).ToArray();
+    private static Button[] Buttons(PanelView view) => Bar(view).Children.OfType<Button>().Where(b => b.Tag is Place p && p.Title.ToString().Contains("owned-place-", StringComparison.Ordinal)).ToArray();
     private static IImage[] Borrowers(PanelView view, int bookmarks)
     {
         var buttons = Buttons(view); Assert.Equal(bookmarks, buttons.Length);

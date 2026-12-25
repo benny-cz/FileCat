@@ -1,5 +1,7 @@
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows;
 using FileCat.Platform.Windows.Analysis;
 
@@ -26,7 +28,7 @@ internal static class AnalysisRollingHistoryAccess
                 named = OperatingSystem.IsWindows()
                     ? new WindowsAnalysisBackend(services.Paths.AnalysisSnapshotsDirectory)
                     : new UnixAnalysisBackend(services.Paths.AnalysisSnapshotsDirectory);
-                if (history.MatchesRoot(named)) throw new IOException("Rolling history cannot use the named-analysis directory.");
+                if (history.MatchesRoot(named)) throw Fault.New<IOException>(DiskUsageServicesMsg.RollingHistoryCannotUseNamedAnalysisText);
                 var completed = named; named = null; AnalysisIo.CloseOnWorker(completed);
                 var result = history; history = null; return result;
             }

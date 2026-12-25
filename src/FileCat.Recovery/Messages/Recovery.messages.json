@@ -1,0 +1,1188 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Recovery",
+  "area": "Recovery",
+  "messages": {
+    "DeviceInUse": {
+      "text": "FileCat does not read {device} while it is in use. A file system on it (or on one of its partitions) is mounted, or swap, an encrypted or mapped volume, RAID or another program holds it. FileCat reads a disk for deleted files only while it can hold the disk exclusively, so that nothing can mount it and no FileCat, of this version or an older one, and no other program writes files to it during the scan. Unmount it (in Files, or with udisksctl unmount -b and the partition), close what uses it, then choose the disk again.",
+      "args": { "device": { "type": "name", "example": "/dev/sdb" } },
+      "role": "error",
+      "note": "Linux. {device}: the disk that a person chose. “Files”: the file manager of the desktop GNOME. “udisksctl unmount -b” is a command to type and stays as it is; the partition's name follows it."
+    },
+    "StructureRunsPastEnd": {
+      "text": "The structure at byte {offset} runs past the end of {source}.",
+      "args": { "offset": "number", "source": { "type": "text", "example": "E:\\Images\\stick.img, volume 1" } },
+      "role": "error",
+      "note": "{offset}: a position in a disk or a disk image, in bytes. {source}: the path of the image or the name of the disk, with the volume."
+    },
+    "VolumeNumberOfSource": {
+      "text": "{source}, volume {number}",
+      "args": { "source": { "type": "text", "example": "E:\\Images\\stick.img" }, "number": "ordinal" },
+      "role": "label",
+      "note": "Names a volume inside another sentence. {source}: the path of a disk image or the name of a disk. {number}: the place of the volume in it."
+    },
+    "VolumeOfSource": {
+      "text": "{source}, {volume}",
+      "args": { "source": { "type": "text", "example": "E:\\Images\\stick.img" }, "volume": "msg" },
+      "role": "label",
+      "note": "Names a volume inside another sentence. {source}: the path of a disk image or the name of a disk. {volume}: the volume's file system, name and size, such as “NTFS Data (20.0 GiB)”."
+    },
+    "DynamicVhdNotSupported": {
+      "text": "Dynamic and differencing VHD images are not supported: convert the image to a fixed VHD or a raw image first.",
+      "role": "error"
+    },
+    "VhdxNotSupported": {
+      "text": "VHDX images are not supported: convert the image to a raw image first.",
+      "role": "error"
+    },
+    "ImageEndedBeforeReportedLength": {
+      "text": "The selected image ended before its reported length.",
+      "role": "error"
+    },
+    "VolumeEndedBeforeReportedLength": {
+      "text": "The selected volume ended before its reported length.",
+      "role": "error"
+    },
+    "SourceEndedBeforeReportedLength": {
+      "text": "The recovery source ended before its reported length.",
+      "role": "error"
+    },
+    "ExFatSizesImpossible": {
+      "text": "the exFAT boot sector has impossible sector or cluster sizes.",
+      "role": "label",
+      "note": "Follows “The file system is damaged beyond what FileCat reads: ”.",
+      "deferred": true
+    },
+    "ExFatClusterHeapBeyondEnd": {
+      "text": "the exFAT cluster heap lies beyond the end of the volume.",
+      "role": "label",
+      "note": "Follows “The file system is damaged beyond what FileCat reads: ”. “Cluster heap”: the part of an exFAT volume that holds the files.",
+      "deferred": true
+    },
+    "AllocationTableTooLarge": {
+      "text": "the allocation table is larger than FileCat reads.",
+      "role": "label",
+      "note": "Follows “The file system is damaged beyond what FileCat reads: ”.",
+      "deferred": true
+    },
+    "RootFolderOutsideVolume": {
+      "text": "the root folder's first cluster is outside the volume.",
+      "role": "label",
+      "note": "Follows “The file system is damaged beyond what FileCat reads: ”.",
+      "deferred": true
+    },
+    "ExFatDirectoryEndedEarly": {
+      "text": "The exFAT directory or allocation bitmap ended before its reported length.",
+      "role": "error"
+    },
+    "AllocationBitmapMissing": {
+      "text": "the allocation bitmap is missing, so free and used space cannot be told apart.",
+      "role": "label",
+      "note": "Follows “The file system is damaged beyond what FileCat reads: ”.",
+      "deferred": true
+    },
+    "FoldersNestedDeeperThanFileCatFollows": {
+      "text": "Folders are nested deeper than FileCat follows; deeper deleted items are not listed.",
+      "role": "status",
+      "deferred": true
+    },
+    "EntryChecksumDoesNotMatch": {
+      "text": "The entry's checksum does not match: its details may have been changed since.",
+      "role": "status",
+      "note": "About a deleted file. “The entry”: its record in the file system.",
+      "deferred": true
+    },
+    "NoValidFirstClusterRecorded": {
+      "text": "No valid first cluster is recorded, so the content cannot be located.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ListOfContentsGone": {
+      "text": "Its list of contents is gone: the space it used is in use by other data now.",
+      "role": "status",
+      "note": "About a deleted folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "ListOfContentsSurvives": {
+      "text": "Its list of contents survives.",
+      "role": "status",
+      "note": "About a deleted folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "ListOfContentsSurvivesEmpty": {
+      "text": "Its list of contents survives but is empty.",
+      "role": "status",
+      "note": "About a deleted folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "ClustersEndBeforeSize": {
+      "text": "Its clusters end before its size: the rest is missing.",
+      "role": "status",
+      "note": "About a file of a lost partition.",
+      "safety": true,
+      "deferred": true
+    },
+    "StoredInOnePiece": {
+      "text": "exFAT recorded that it was stored in one piece.",
+      "role": "status",
+      "note": "About a deleted file.",
+      "deferred": true
+    },
+    "TableStillListsClusters": {
+      "text": "The allocation table still lists its clusters.",
+      "role": "status",
+      "note": "About a deleted file.",
+      "deferred": true
+    },
+    "TableStillListsClustersInPieces": {
+      "text": {
+        "one": "The allocation table still lists its {count} cluster, stored in pieces.",
+        "other": "The allocation table still lists its {count} clusters, stored in pieces."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "About a deleted file.",
+      "deferred": true
+    },
+    "TableNoLongerListsPieces": {
+      "text": "The allocation table no longer lists its pieces: FileCat reads it as one continuous run from its first cluster.",
+      "role": "status",
+      "note": "About a deleted file.",
+      "deferred": true
+    },
+    "FatDescribesNoDataArea": {
+      "text": "the FAT boot sector describes no data area.",
+      "role": "label",
+      "note": "Follows “The file system is damaged beyond what FileCat reads: ”.",
+      "deferred": true
+    },
+    "FatDataAreaBeyondEnd": {
+      "text": "the FAT data area lies beyond the end of the volume.",
+      "role": "label",
+      "note": "Follows “The file system is damaged beyond what FileCat reads: ”.",
+      "deferred": true
+    },
+    "FatTableTooSmall": {
+      "text": "the FAT allocation table is too small for the declared data clusters.",
+      "role": "label",
+      "note": "Follows “The file system is damaged beyond what FileCat reads: ”.",
+      "deferred": true
+    },
+    "FatDirectoryEndedEarly": {
+      "text": "The FAT directory ended before its reported length.",
+      "role": "error"
+    },
+    "FirstLetterOfNameLost": {
+      "text": "The first letter of the name is lost (FAT overwrites it when a file is deleted); it is shown as _.",
+      "role": "status",
+      "note": "About a deleted file. The character _ stands in place of the lost letter and stays as it is.",
+      "deferred": true
+    },
+    "ErasedStart": {
+      "text": "FAT32 records where a file starts in two halves, and Windows erases one of them when it deletes the file.",
+      "role": "status",
+      "note": "About a deleted file; a sentence follows that says how FileCat found the file's start, or why it could not. “Halves”: of the number of the place where the file starts.",
+      "deferred": true
+    },
+    "StartFollowsItemBefore": {
+      "text": "The half that is left matches where the item listed before it ends, so it starts there.",
+      "role": "status",
+      "note": "About a deleted file; follows “FAT32 records where a file starts in two halves, and Windows erases one of them when it deletes the file.”",
+      "deferred": true
+    },
+    "EndMeetsItemAfter": {
+      "text": "The half that is left matches where the item listed after it starts, so it ends right there.",
+      "role": "status",
+      "note": "About a deleted file; follows “FAT32 records where a file starts in two halves, and Windows erases one of them when it deletes the file.”",
+      "deferred": true
+    },
+    "AllPlacesInUse": {
+      "text": {
+        "one": "The {count} place the other half allows is in use by other data now.",
+        "other": "All {count} places the other half allows are in use by other data now."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Follows “FAT32 records where a file starts in two halves, and Windows erases one of them when it deletes the file.” “Places”: where the deleted file may have started.",
+      "safety": true,
+      "deferred": true
+    },
+    "OnePlaceBeginsLikeType": {
+      "text": {
+        "one": "The {count} place the other half allows holds data that begins like a {extension} file, so it starts there.",
+        "other": "Of the {count} places the other half allows, only one holds data that begins like a {extension} file, so it starts there."
+      },
+      "args": { "count": "count", "extension": { "type": "code", "example": ".jpg" } },
+      "plural": "count",
+      "role": "status",
+      "note": "About a deleted file; follows “FAT32 records where a file starts in two halves, and Windows erases one of them when it deletes the file.” {extension}: the extension of the file's name.",
+      "deferred": true
+    },
+    "OnePlaceBeginsLikeItsType": {
+      "text": {
+        "one": "The {count} place the other half allows holds data that begins like its type, so it starts there.",
+        "other": "Of the {count} places the other half allows, only one holds data that begins like its type, so it starts there."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "About a deleted file; follows “FAT32 records where a file starts in two halves, and Windows erases one of them when it deletes the file.” “Its type”: the type of the file.",
+      "deferred": true
+    },
+    "PlacesBeginLikeType": {
+      "text": {
+        "one": "{matches} of the {count} places the other half allows holds data that begins like a {extension} file; FileCat took the one nearest the items listed around it.",
+        "other": "{matches} of the {count} places the other half allows hold data that begins like a {extension} file; FileCat took the one nearest the items listed around it."
+      },
+      "args": { "matches": "count", "count": "count", "extension": { "type": "code", "example": ".jpg" } },
+      "plural": "matches",
+      "role": "status",
+      "note": "About a deleted file; follows “FAT32 records where a file starts in two halves, and Windows erases one of them when it deletes the file.” {count}: all places where the file may have started, always two or more. {extension}: the extension of the file's name.",
+      "deferred": true
+    },
+    "PlacesBeginLikeItsType": {
+      "text": {
+        "one": "{matches} of the {count} places the other half allows holds data that begins like its type; FileCat took the one nearest the items listed around it.",
+        "other": "{matches} of the {count} places the other half allows hold data that begins like its type; FileCat took the one nearest the items listed around it."
+      },
+      "args": { "matches": "count", "count": "count" },
+      "plural": "matches",
+      "role": "status",
+      "note": "About a deleted file; follows “FAT32 records where a file starts in two halves, and Windows erases one of them when it deletes the file.” {count}: all places where the file may have started, always two or more. “Its type”: the type of the file.",
+      "deferred": true
+    },
+    "NoPlaceClearlyThisFiles": {
+      "text": {
+        "one": "The {count} free place the other half allows is not clearly this file's; FileCat took it as the likeliest.",
+        "other": "None of the {count} free places the other half allows is clearly this file's; FileCat took the likeliest, nearest the items listed around it."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "About a deleted file; follows “FAT32 records where a file starts in two halves, and Windows erases one of them when it deletes the file.”",
+      "deferred": true
+    },
+    "DataDoesNotBeginLikeType": {
+      "text": "Its data does not begin like a {extension} file; other data may have been written there since it was deleted.",
+      "args": { "extension": { "type": "code", "example": ".jpg" } },
+      "role": "status",
+      "note": "About a deleted file. {extension}: the extension of its name.",
+      "safety": true,
+      "deferred": true
+    },
+    "DataDoesNotBeginLikeItsType": {
+      "text": "Its data does not begin like its type; other data may have been written there since it was deleted.",
+      "role": "status",
+      "note": "About a deleted file.",
+      "safety": true,
+      "deferred": true
+    },
+    "ChainEndsBeforeSize": {
+      "text": "Its chain in the allocation table ends before its size: the rest is missing.",
+      "role": "status",
+      "note": "About a file of a lost partition. “Chain”: the clusters that the table links to one file.",
+      "safety": true,
+      "deferred": true
+    },
+    "FatKeepsNoListOfPieces": {
+      "text": "FAT keeps no list of a deleted file's pieces: FileCat reads it as one continuous run from its first cluster.",
+      "role": "status",
+      "deferred": true
+    },
+    "OneRunWouldPassEnd": {
+      "text": "As one run it would go past the end of the volume, so it was stored in pieces, and FAT no longer says where the rest is.",
+      "role": "status",
+      "note": "About a deleted file.",
+      "safety": true,
+      "deferred": true
+    },
+    "EitherInPiecesOrTaken": {
+      "text": "Either the file was stored in pieces, and the rest may still be intact elsewhere in free space, or other data has taken part of its space since.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ListOfContentsOverwritten": {
+      "text": "Its list of contents has been overwritten.",
+      "role": "status",
+      "note": "About a deleted folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "ListOfContentsMayGoOn": {
+      "text": "Its list of contents survives, perhaps not all of it: FAT no longer records where more of it would be.",
+      "role": "status",
+      "note": "About a deleted folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "ListOfContentsMoreFound": {
+      "text": "Its list of contents survives; FileCat found more of it in free space.",
+      "role": "status",
+      "note": "About a deleted folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "FreeSpaceUnreadable": {
+      "text": "{size} of free space could not be read and was skipped.",
+      "args": { "size": { "type": "size", "style": "binary" } },
+      "role": "status",
+      "deferred": true
+    },
+    "PartOfListFoundInFreeSpace": {
+      "text": "Part of a deleted folder's list of contents, found in free space; the folder's name is lost.",
+      "role": "status",
+      "note": "Says what a folder in the list of deleted items is.",
+      "deferred": true
+    },
+    "FolderFoundInFreeSpace": {
+      "text": "A deleted folder found in free space by its own first entries; its name is lost.",
+      "role": "status",
+      "note": "Says what a folder in the list of deleted items is.",
+      "deferred": true
+    },
+    "ItWasInFolder": {
+      "text": "It was in “{name}”.",
+      "args": { "name": "name" },
+      "role": "status",
+      "note": "About a deleted folder that has lost its name. {name}: the folder that held it.",
+      "deferred": true
+    },
+    "ItemsFoundInFreeSpace": {
+      "text": "Deleted items found in free space whose folder is unknown.",
+      "role": "status",
+      "note": "Says what the folder “Orphans” in the list of deleted items holds.",
+      "deferred": true
+    },
+    "ItemsOfUnknownFolder": {
+      "text": "Deleted items whose folder is unknown: its record was reused or is damaged.",
+      "role": "status",
+      "note": "Says what the folder “Orphans” in the list of deleted items holds.",
+      "deferred": true
+    },
+    "ChunkEndsInsideReference": {
+      "text": "A compressed chunk ends inside a back-reference.",
+      "role": "error",
+      "note": "About NTFS's compression. “Back-reference”: a mark in compressed data that repeats bytes before it."
+    },
+    "ReferenceBeforeChunk": {
+      "text": "A back-reference points before the start of its chunk.",
+      "role": "error",
+      "note": "About NTFS's compression. “Back-reference”: a mark in compressed data that repeats bytes before it."
+    },
+    "VolumeEndedInCompressionUnit": {
+      "text": "The volume ended inside a compression unit.",
+      "role": "error"
+    },
+    "FileWasEmpty": {
+      "text": "The file was empty.",
+      "role": "status",
+      "deferred": true
+    },
+    "FirstClusterAndRunInUse": {
+      "text": "Its first cluster is in use by other data now, and so is the rest of that run.",
+      "role": "status",
+      "note": "About a deleted file. “Run”: the clusters that follow one another from the first.",
+      "safety": true,
+      "deferred": true
+    },
+    "AllSpaceInUse": {
+      "text": "All of its space is in use by other data now.",
+      "role": "status",
+      "note": "About a deleted file.",
+      "safety": true,
+      "deferred": true
+    },
+    "BytesNotFound": {
+      "text": {
+        "inUse": "{lost} of {total} were not found: the one run FileCat reads continues into space other data uses now; those bytes come back as zeros.",
+        "unreadable": "{lost} of {total} were not found: the one run FileCat reads runs past the end of the volume; those bytes come back as zeros.",
+        "both": "{lost} of {total} were not found: the one run FileCat reads continues into space other data uses now and past the end of the volume; those bytes come back as zeros."
+      },
+      "args": {
+        "cause": { "type": "enum", "of": "FileCat.Recovery.LossCause", "members": ["inUse", "unreadable", "both"] },
+        "lost": { "type": "size", "style": "binary" },
+        "total": { "type": "size", "style": "binary" }
+      },
+      "select": "cause",
+      "role": "status",
+      "note": "About a deleted file. {total}: the file's size. {lost}: how much of it does not come back.",
+      "safety": true,
+      "deferred": true
+    },
+    "BytesLost": {
+      "text": {
+        "inUse": "{lost} of {total} are in use by other data now; those bytes come back as zeros.",
+        "unreadable": "{lost} of {total} cannot be read; those bytes come back as zeros.",
+        "both": "{lost} of {total} are in use by other data now or cannot be read; those bytes come back as zeros."
+      },
+      "args": {
+        "cause": { "type": "enum", "of": "FileCat.Recovery.LossCause", "members": ["inUse", "unreadable", "both"] },
+        "lost": { "type": "size", "style": "binary" },
+        "total": { "type": "size", "style": "binary" }
+      },
+      "select": "cause",
+      "role": "status",
+      "note": "About a deleted file. {total}: the file's size. {lost}: how much of it does not come back.",
+      "safety": true,
+      "deferred": true
+    },
+    "UncertainStart": {
+      "text": "Where it starts is FileCat's best guess, so this may not be its data: check the file after recovering it.",
+      "role": "status",
+      "note": "About a deleted file.",
+      "safety": true,
+      "deferred": true
+    },
+    "NtfsDeletedValidData": {
+      "text": "NTFS no longer records how much of this deleted file held valid data. Its former clusters may contain the file, zeros, or unrelated bytes: inspect the recovered content before using it.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ClearedEntry": {
+      "text": "Its entry keeps no size and no start: the file was empty, or the system that deleted it cleared both (Linux may), and then nothing in the file system says where its content was.",
+      "role": "status",
+      "note": "About a deleted file. “Its entry”: its record in the file system.",
+      "safety": true,
+      "deferred": true
+    },
+    "UnknownFileSystem": {
+      "text": "Unknown",
+      "role": "label",
+      "note": "Stands where a volume's file system would be named, in the Kind column and in the volume's title, when FileCat does not know it.",
+      "deferred": true
+    },
+    "VolumeTitle": {
+      "text": "{fileSystem} {label} ({size})",
+      "args": {
+        "fileSystem": { "type": "code", "example": "NTFS" },
+        "label": { "type": "text", "example": "Data" },
+        "size": { "type": "size", "style": "binary" }
+      },
+      "role": "label",
+      "note": "Names a volume. {fileSystem}: its file system. {label}: the name that a person gave it.",
+      "deferred": true
+    },
+    "VolumeTitleNoLabel": {
+      "text": "{fileSystem} ({size})",
+      "args": { "fileSystem": { "type": "code", "example": "NTFS" }, "size": { "type": "size", "style": "binary" } },
+      "role": "label",
+      "note": "Names a volume that has no name of its own. {fileSystem}: its file system.",
+      "deferred": true
+    },
+    "VolumeTitleUnknown": {
+      "text": "Unknown ({size})",
+      "args": { "size": { "type": "size", "style": "binary" } },
+      "role": "label",
+      "note": "Names a volume whose file system FileCat does not know.",
+      "deferred": true
+    },
+    "NtfsSectorSizeImpossible": {
+      "text": "the NTFS boot sector has an impossible sector size.",
+      "role": "label",
+      "note": "Follows “The file system is damaged beyond what FileCat reads: ”.",
+      "deferred": true
+    },
+    "NtfsClusterSizeImpossible": {
+      "text": "the NTFS boot sector has an impossible cluster size.",
+      "role": "label",
+      "note": "Follows “The file system is damaged beyond what FileCat reads: ”.",
+      "deferred": true
+    },
+    "NtfsBootSectorPointsOutside": {
+      "text": "the NTFS boot sector points outside the volume.",
+      "role": "label",
+      "note": "Follows “The file system is damaged beyond what FileCat reads: ”.",
+      "deferred": true
+    },
+    "MftRecordDamaged": {
+      "text": "the MFT's own record is damaged.",
+      "role": "label",
+      "note": "Follows “The file system is damaged beyond what FileCat reads: ”. “MFT”: the table in which NTFS keeps a record for every file.",
+      "deferred": true
+    },
+    "MftRunsMissing": {
+      "text": "the MFT's own data runs are missing.",
+      "role": "label",
+      "note": "Follows “The file system is damaged beyond what FileCat reads: ”. “MFT”: the table in which NTFS keeps a record for every file. “Data runs”: the places where it lies on the disk.",
+      "deferred": true
+    },
+    "BitmapNotReadCompletely": {
+      "text": "The volume's $Bitmap could not be read completely; unread clusters count as in use.",
+      "role": "status",
+      "note": "$Bitmap: the place where NTFS records which clusters are in use; the name stays as it is.",
+      "deferred": true
+    },
+    "FolderRecordSurvives": {
+      "text": "Its record survives; FileCat lists what it held from the records that point to it.",
+      "role": "status",
+      "note": "About a deleted folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "AlternateStreamsNotRecovered": {
+      "text": {
+        "one": "It also had {count} alternate data stream, which is not recovered.",
+        "other": "It also had {count} alternate data streams, which are not recovered."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "About a deleted file.",
+      "safety": true,
+      "deferred": true
+    },
+    "RecordHasNoDataStream": {
+      "text": "Its record has no data stream.",
+      "role": "status",
+      "note": "About a deleted file.",
+      "deferred": true
+    },
+    "EncryptedWithEfs": {
+      "text": "It was encrypted with EFS: its content cannot be read without the owner's keys.",
+      "role": "status",
+      "note": "About a deleted file. “EFS”: the encryption of files in Windows.",
+      "safety": true,
+      "deferred": true
+    },
+    "ContentInsideRecord": {
+      "text": "Its content is kept inside its MFT record, which has not been reused.",
+      "role": "status",
+      "note": "About a deleted file.",
+      "deferred": true
+    },
+    "RecordNoLongerListsAllPieces": {
+      "text": "Its record no longer lists all of its pieces; the missing part comes back as zeros.",
+      "role": "status",
+      "note": "About a deleted file.",
+      "safety": true,
+      "deferred": true
+    },
+    "RecordListsPieces": {
+      "text": { "one": "Its record lists its {count} piece.", "other": "Its record lists its {count} pieces." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "About a deleted file.",
+      "deferred": true
+    },
+    "CompressionUnitNotRecorded": {
+      "text": "NTFS stored it compressed, but its compression unit is not recorded.",
+      "role": "status",
+      "note": "About a deleted file.",
+      "deferred": true
+    },
+    "CompressedLayoutTooLarge": {
+      "text": "Its compressed layout is larger than FileCat reads.",
+      "role": "status",
+      "note": "About a deleted file.",
+      "deferred": true
+    },
+    "CompressedLayoutTooManyUnits": {
+      "text": "Its compressed layout describes more units than this image can safely index.",
+      "role": "status",
+      "note": "About a deleted file. “Units”: the parts of the file that NTFS compressed one by one.",
+      "deferred": true
+    },
+    "StoredCompressed": {
+      "text": {
+        "one": "NTFS stored it compressed in {count} unit of {size}; FileCat decompresses it (LZNT1).",
+        "other": "NTFS stored it compressed in {count} units of {size}; FileCat decompresses them (LZNT1)."
+      },
+      "args": { "count": "count", "size": { "type": "size", "style": "binaryWhole" } },
+      "plural": "count",
+      "role": "status",
+      "note": "About a deleted file. “Units”: the parts of the file that NTFS compressed one by one. LZNT1: the method.",
+      "deferred": true
+    },
+    "FoundByBootSector": {
+      "text": {
+        "megabytes": "FileCat found it because its boot sector at {place} is intact.",
+        "sectors": "FileCat found it because its boot sector at sector {sector} is intact."
+      },
+      "args": {
+        "unit": { "type": "enum", "of": "FileCat.Recovery.DiskPlaceUnit", "members": ["megabytes", "sectors"] },
+        "place": { "type": "size", "style": "binaryWhole" },
+        "sector": "ordinal"
+      },
+      "select": "unit",
+      "role": "status",
+      "note": "About a lost partition. {place} and {sector}: where the boot sector lies on the disk.",
+      "deferred": true
+    },
+    "FoundByFat32Copy": {
+      "text": "FileCat found it because its first sector is damaged, and FAT32's copy of it six sectors on is intact.",
+      "role": "status",
+      "note": "About a lost partition. “It” in “copy of it”: the first sector.",
+      "deferred": true
+    },
+    "FoundByExFatBackup": {
+      "text": "FileCat found it because its first sector is damaged, and exFAT's backup boot region twelve sectors on is intact.",
+      "role": "status",
+      "note": "About a lost partition.",
+      "deferred": true
+    },
+    "FoundByNtfsCopy": {
+      "text": {
+        "megabytes": "FileCat found it because its first sector is damaged, and NTFS's copy of it in its last sector ({place}) is intact.",
+        "sectors": "FileCat found it because its first sector is damaged, and NTFS's copy of it in its last sector (sector {sector}) is intact."
+      },
+      "args": {
+        "unit": { "type": "enum", "of": "FileCat.Recovery.DiskPlaceUnit", "members": ["megabytes", "sectors"] },
+        "place": { "type": "size", "style": "binaryWhole" },
+        "sector": "ordinal"
+      },
+      "select": "unit",
+      "role": "status",
+      "note": "About a lost partition. “It” in “copy of it”: the first sector. {place} and {sector}: where the copy lies on the disk.",
+      "deferred": true
+    },
+    "ReadByFat32Copy": {
+      "text": "FileCat read it because its first sector is damaged, and FAT32's copy of it six sectors on is intact.",
+      "role": "status",
+      "note": "About a volume. “It” in “copy of it”: the first sector.",
+      "deferred": true
+    },
+    "ReadByExFatBackup": {
+      "text": "FileCat read it because its first sector is damaged, and exFAT's backup boot region twelve sectors on is intact.",
+      "role": "status",
+      "note": "About a volume.",
+      "deferred": true
+    },
+    "ReadByNtfsCopy": {
+      "text": {
+        "megabytes": "FileCat read it because its first sector is damaged, and NTFS's copy of it in its last sector ({place}) is intact.",
+        "sectors": "FileCat read it because its first sector is damaged, and NTFS's copy of it in its last sector (sector {sector}) is intact."
+      },
+      "args": {
+        "unit": { "type": "enum", "of": "FileCat.Recovery.DiskPlaceUnit", "members": ["megabytes", "sectors"] },
+        "place": { "type": "size", "style": "binaryWhole" },
+        "sector": "ordinal"
+      },
+      "select": "unit",
+      "role": "status",
+      "note": "About a volume. “It” in “copy of it”: the first sector. {place} and {sector}: where the copy lies on the disk.",
+      "deferred": true
+    },
+    "GptChecksumsDoNotMatch": {
+      "text": "The GPT partition table's checksums do not match its contents, and its copy at the end of the disk is damaged too; FileCat read it as it is.",
+      "role": "status",
+      "deferred": true
+    },
+    "GptAndCopyDamaged": {
+      "text": "The GPT partition table is damaged, and so is its copy at the end of the disk; FileCat looked for the partitions without them.",
+      "role": "status",
+      "deferred": true
+    },
+    "GptDamaged": {
+      "text": "The GPT partition table is damaged; FileCat looked for file systems without it.",
+      "role": "status",
+      "deferred": true
+    },
+    "GptPartitionOutsideSource": {
+      "text": "GPT partition {number} lies outside the source and was left out.",
+      "args": { "number": "ordinal" },
+      "role": "status",
+      "note": "“The source”: the disk or the disk image that is read.",
+      "deferred": true
+    },
+    "GptPartitionClipped": {
+      "text": "GPT partition {number} extends past the end of the source and was clipped.",
+      "args": { "number": "ordinal" },
+      "role": "status",
+      "note": "“The source”: the disk or the disk image that is read. “Clipped”: FileCat reads it only up to that end.",
+      "deferred": true
+    },
+    "ExtendedTableDamaged": {
+      "text": "An extended partition's table is damaged; later logical partitions may be missing.",
+      "role": "status",
+      "deferred": true
+    },
+    "PartitionOutsideSource": {
+      "text": "A partition lies outside the source and was left out.",
+      "role": "status",
+      "note": "“The source”: the disk or the disk image that is read.",
+      "deferred": true
+    },
+    "NoFileSystemFoundHere": {
+      "text": "No NTFS, FAT, or exFAT file system was found here.",
+      "role": "status",
+      "deferred": true
+    },
+    "EncryptedWithBitLocker": {
+      "text": "This volume is encrypted with BitLocker: FileCat cannot look for deleted files inside it.",
+      "role": "status",
+      "deferred": true
+    },
+    "VolumeIsReFs": {
+      "text": "This volume has a ReFS file system, which FileCat does not read (it reads NTFS, FAT, and exFAT).",
+      "role": "status",
+      "deferred": true
+    },
+    "VolumeIsExt": {
+      "text": "This volume has an ext2, ext3, or ext4 file system (Linux), which FileCat does not read (it reads NTFS, FAT, and exFAT).",
+      "role": "status",
+      "deferred": true
+    },
+    "VolumeIsApfs": {
+      "text": "This volume is an APFS container (macOS), which FileCat does not read (it reads NTFS, FAT, and exFAT).",
+      "role": "status",
+      "deferred": true
+    },
+    "VolumeIsHfsPlus": {
+      "text": "This volume has an HFS+ file system (macOS), which FileCat does not read (it reads NTFS, FAT, and exFAT).",
+      "role": "status",
+      "deferred": true
+    },
+    "FileSystemDamaged": {
+      "text": "The file system is damaged beyond what FileCat reads: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "{detail}: what is wrong, a clause that begins with a small letter or a sentence, with its period.",
+      "deferred": true
+    },
+    "FileSystemDamagedInternal": {
+      "text": "The file system is damaged beyond what FileCat reads (internal: {type}).",
+      "args": { "type": { "type": "code", "example": "OverflowException" } },
+      "role": "status",
+      "note": "{type}: the name of an error inside the program, for a report to FileCat's developers.",
+      "deferred": true
+    },
+    "VolumeNotRead": {
+      "text": "The volume could not be read: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "{detail}: why, a sentence with its period.",
+      "deferred": true
+    },
+    "ListingNotPrepared": {
+      "text": "Part of this volume's listing could not be prepared (internal: {type}).",
+      "args": { "type": { "type": "code", "example": "OverflowException" } },
+      "role": "status",
+      "note": "{type}: the name of an error inside the program, for a report to FileCat's developers.",
+      "deferred": true
+    },
+    "NoPartitionTableOrFileSystem": {
+      "text": "No partition table and no NTFS, FAT, or exFAT file system were found where partitions usually start.",
+      "role": "status",
+      "deferred": true
+    },
+    "DeletedBeforeFileSystemLost": {
+      "text": "It was deleted before the file system was lost.",
+      "role": "status",
+      "note": "About a file or folder of a lost partition.",
+      "deferred": true
+    },
+    "LostPartitionOverlaps": {
+      "text": {
+        "one": "Part of this lost partition lies where partition {partitions} is now: files there may have been overwritten.",
+        "many": "Part of this lost partition lies where partitions {partitions} are now: files there may have been overwritten."
+      },
+      "args": { "which": { "type": "enum", "of": "FileCat.Core.Localization.OneOrMany", "members": ["one", "many"] }, "partitions": "msg" },
+      "select": "which",
+      "role": "status",
+      "note": "{partitions}: the number of a partition, or a list of numbers such as “1 and 2”.",
+      "safety": true,
+      "deferred": true
+    },
+    "ContentWhereAnotherPartitionIs": {
+      "text": "Part of it lies where partition {number} is now, which may have overwritten it: check the file after recovering it.",
+      "args": { "number": "ordinal" },
+      "role": "status",
+      "note": "About a file of a lost partition.",
+      "safety": true,
+      "deferred": true
+    },
+    "DeletedFolder": {
+      "text": "Deleted folder",
+      "role": "label",
+      "note": "What a row is, in the Kind column of a list of deleted items.",
+      "deferred": true
+    },
+    "NotDeleted": {
+      "text": "Not deleted",
+      "role": "label",
+      "note": "What a folder is that was not deleted but holds deleted items, in the Kind column of a list of deleted items.",
+      "deferred": true
+    },
+    "HoldsDeletedItems": {
+      "text": { "one": "Holds {count} deleted item.", "other": "Holds {count} deleted items." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "About a folder that was not deleted.",
+      "deferred": true
+    },
+    "LostPartitionAt": {
+      "text": { "megabytes": "Lost partition at {place}", "sectors": "Lost partition at sector {sector}" },
+      "args": {
+        "unit": { "type": "enum", "of": "FileCat.Recovery.DiskPlaceUnit", "members": ["megabytes", "sectors"] },
+        "place": { "type": "size", "style": "binaryWhole" },
+        "sector": "ordinal"
+      },
+      "select": "unit",
+      "role": "label",
+      "note": "Says in the row of a volume how FileCat came to it; its name, size and content follow after a middle dot. {place} and {sector}: where the partition starts on the disk.",
+      "deferred": true
+    },
+    "ListedOnlyInBackupTable": {
+      "text": "Listed only in the backup partition table",
+      "role": "label",
+      "note": "Says in the row of a volume how FileCat came to it.",
+      "deferred": true
+    },
+    "FirstSectorDamaged": {
+      "text": "First sector damaged",
+      "role": "label",
+      "note": "Says in the row of a volume how FileCat came to it: it read a copy of that sector.",
+      "deferred": true
+    },
+    "VolumeHoldsFiles": {
+      "text": { "one": "{count} file", "other": "{count} files" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "What a volume holds, in its row.",
+      "deferred": true
+    },
+    "VolumeHoldsDeletedItems": {
+      "text": { "one": "{count} deleted item", "other": "{count} deleted items" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "What a volume holds, in its row.",
+      "deferred": true
+    },
+    "LocationWithoutSource": {
+      "text": "A recovery location without its source.",
+      "role": "error"
+    },
+    "DeletedItemsOf": {
+      "text": "{source} › deleted items",
+      "args": { "source": { "type": "text", "max": 4096, "example": "E:\\Images\\stick.img" } },
+      "role": "title",
+      "note": "The path that a panel shows for the deleted items of a disk image or a disk. {source}: the path of the image or the name of the disk.",
+      "deferred": true
+    },
+    "DeletedItemsOfVolume": {
+      "text": "{source} › deleted items › volume {number}",
+      "args": { "source": { "type": "text", "max": 4096, "example": "E:\\Images\\stick.img" }, "number": "ordinal" },
+      "role": "title",
+      "note": "The path that a panel shows for the deleted items of one volume of a disk. {source}: the path of a disk image or the name of a disk.",
+      "deferred": true
+    },
+    "FolderOfDeletedItems": {
+      "text": "{parent} › {path}",
+      "args": { "parent": "msg", "path": { "type": "path", "max": 4096 } },
+      "role": "title",
+      "note": "The path that a panel shows for a folder with deleted items. {parent}: the path of the disk or the volume, such as “E:\\Images\\stick.img › deleted items”. {path}: the folder inside it."
+    },
+    "VolumeInPath": {
+      "text": "volume {number}",
+      "args": { "number": "ordinal" },
+      "role": "label",
+      "note": "A part of the path that a panel shows; it follows the name of a disk.",
+      "deferred": true
+    },
+    "VolumeNumber": {
+      "text": "Volume {number}",
+      "args": { "number": "ordinal" },
+      "role": "title",
+      "note": "The title of a tab that shows the deleted items of one volume of a disk."
+    },
+    "NeverChangesSourceCopy": {
+      "text": "Recovery never changes the source: copy (recover) items with {copy} instead.",
+      "args": { "copy": { "type": "command", "id": "file.copy" } },
+      "role": "status",
+      "note": "Why items cannot be moved out of the list of deleted items. “The source”: the disk or the disk image that is read.",
+      "safety": true,
+      "deferred": true
+    },
+    "OnlyReadsCopy": {
+      "text": "Recovery only reads: nothing in the source is changed or cleaned up. Copy (recover) items with {copy} to a folder.",
+      "args": { "copy": { "type": "command", "id": "file.copy" } },
+      "role": "status",
+      "note": "Why a command is not available in the list of deleted items. “The source”: the disk or the disk image that is read.",
+      "safety": true,
+      "deferred": true
+    },
+    "NothingCopiedDeviceChanged": {
+      "text": "Nothing was copied: {device} changed or was removed since it was opened. Select the device again before recovering files.",
+      "args": { "device": { "type": "name", "example": "Samsung SSD (E:)" } },
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "NothingCopiedSameDisk": {
+      "text": "Nothing was copied: {destination} is on the same physical disk as {device}, and writing there can overwrite the very files being recovered. Choose a folder on another disk.",
+      "args": { "destination": "path", "device": { "type": "name", "example": "Samsung SSD (E:)" } },
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "NothingCopiedDiskUnknown": {
+      "text": "Nothing was copied: FileCat cannot tell whether {destination} is on the same physical disk as {device}, where writing could overwrite the files being recovered. Choose a folder on a disk you know is separate (another drive, a USB stick, or a network share).",
+      "args": { "destination": "path", "device": { "type": "name", "example": "Samsung SSD (E:)" } },
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "DiskSearchReadAll": {
+      "text": "The search for deleted partitions read all {size} of this disk that is in no partition.",
+      "args": { "size": { "type": "size", "style": "binary" } },
+      "role": "status",
+      "deferred": true
+    },
+    "SpaceInNoPartition": {
+      "text": "{size} of this disk is in no partition. Recover deleted files (Tools menu) here offers to search it for deleted partitions.",
+      "args": { "size": { "type": "size", "style": "binary" } },
+      "role": "status",
+      "note": "Names a command by its title and its menu.",
+      "deferred": true,
+      "quotes": ["Core.CommandTitles.FindDeleted"]
+    },
+    "NoFilesOnVolume": {
+      "text": "No files were found on this {fileSystem} volume.",
+      "args": { "fileSystem": { "type": "code", "example": "NTFS" } },
+      "role": "status",
+      "note": "{fileSystem}: the name of the volume's file system.",
+      "deferred": true
+    },
+    "NoDeletedItemsOnVolume": {
+      "text": "No deleted items were found on this {fileSystem} volume. Deleted files leave traces only until their entries or space are used again.",
+      "args": { "fileSystem": { "type": "code", "example": "NTFS" } },
+      "role": "status",
+      "note": "{fileSystem}: the name of the volume's file system. “Their entries”: their records in the file system.",
+      "safety": true,
+      "deferred": true
+    },
+    "ListsMayGoOn": {
+      "text": {
+        "one": "The list of contents of {count} deleted folder may go on where FAT no longer points. Recover deleted files (Tools menu) here offers to search the {size} of free space for the rest.",
+        "other": "The lists of contents of {count} deleted folders may go on where FAT no longer points. Recover deleted files (Tools menu) here offers to search the {size} of free space for the rest."
+      },
+      "args": { "count": "count", "size": { "type": "size", "style": "binary" } },
+      "plural": "count",
+      "role": "status",
+      "note": "Names a command by its title and its menu.",
+      "deferred": true,
+      "quotes": ["Core.CommandTitles.FindDeleted"]
+    },
+    "PartitionInNoTable": {
+      "text": "This partition is in no partition table: it was deleted, or the table was lost.",
+      "role": "status",
+      "deferred": true
+    },
+    "AllFilesListedUntilOverwritten": {
+      "text": "All of its files are listed, not only deleted ones; each can be recovered until something is written over that part of the disk.",
+      "role": "status",
+      "note": "About a lost partition.",
+      "safety": true,
+      "deferred": true
+    },
+    "OnlyBackupTableListsPartition": {
+      "text": "Only the copy of the GPT partition table at the end of the disk lists this partition: the table at its start is damaged or was erased. All of its files are listed, not only deleted ones.",
+      "role": "status",
+      "deferred": true
+    },
+    "FirstSectorDamagedRaw": {
+      "text": "This volume's first sector is damaged, so the operating system may not read it (Windows calls such a volume RAW).",
+      "role": "status",
+      "note": "“RAW”: the word that Windows shows for a volume whose file system it does not know.",
+      "deferred": true
+    },
+    "AllFilesListed": {
+      "text": "All of its files are listed, not only deleted ones.",
+      "role": "status",
+      "note": "About a volume whose first sector is damaged.",
+      "deferred": true
+    },
+    "EfsNotVerified": {
+      "text": "FileCat cannot verify Windows EFS protection for this disk image, so it cannot prepare this output.",
+      "role": "error",
+      "safety": true
+    },
+    "EfsNoDrag": {
+      "text": "This disk image uses Windows EFS. FileCat cannot stage its files for dragging without losing that protection. Use a reviewed recovery that preserves EFS.",
+      "role": "error",
+      "safety": true
+    },
+    "EfsNoDiskCache": {
+      "text": "This disk image uses Windows EFS. FileCat cannot keep its recovered content in a disk cache that lacks EFS protection.",
+      "role": "error",
+      "safety": true
+    },
+    "EfsNoUpload": {
+      "text": "This disk image uses Windows EFS. FileCat cannot upload its recovered files without losing that protection.",
+      "role": "error",
+      "safety": true
+    },
+    "EfsRetentionNotVerified": {
+      "text": "This disk image uses Windows EFS. FileCat cannot verify that this recovery will retain EFS protection.",
+      "role": "error",
+      "safety": true
+    },
+    "ImageChangedSinceListed": {
+      "text": "The selected disk image changed since its deleted items were listed. Refresh and select it again.",
+      "role": "error"
+    },
+    "NotAmongDeletedItems": {
+      "text": "“{name}” is not among the deleted items any more.",
+      "args": { "name": "name" },
+      "role": "error"
+    },
+    "ItemOverwritten": {
+      "text": "“{name}” is overwritten: the space it used holds other data now, so nothing of it can be recovered.",
+      "args": { "name": "name" },
+      "role": "error",
+      "safety": true
+    },
+    "OnlyNameSurvives": {
+      "text": "Only the name of “{name}” survives: {reasons}",
+      "args": { "name": "name", "reasons": "msg" },
+      "role": "error",
+      "note": "{reasons}: why nothing else of the deleted file can come back, one or more sentences with their periods.",
+      "safety": true
+    },
+    "ImageWithoutChangeToken": {
+      "text": "This disk image is on a filesystem without a usable change token. Move it to a filesystem with change tracking, then open it again before recovering deleted content.",
+      "role": "error",
+      "note": "“Change token”: a value that the file system gives a file and changes whenever the file changes."
+    },
+    "VolumeNotOnSourceAnyMore": {
+      "text": "This volume is not on the source any more.",
+      "role": "error",
+      "note": "“The source”: the disk or the disk image that is read."
+    },
+    "ImageNoLongerExists": {
+      "text": "The disk image no longer exists.",
+      "role": "error"
+    },
+    "ImageChangedWhileScanned": {
+      "text": "The disk image changed while it was being scanned. Open it again.",
+      "role": "error"
+    },
+    "DeviceChangedWhileListed": {
+      "text": "The selected device changed or was removed while its deleted items were listed. Select it again.",
+      "role": "error"
+    },
+    "DeviceScannedOnlyWhenAsked": {
+      "text": "A drive's deleted files are scanned only when you ask for it: right-click the drive or disk and choose Find deleted files, so that FileCat can first check that it may.",
+      "role": "error",
+      "note": "“Find deleted files”: a command in the context menu of a drive."
+    },
+    "ReadingDrivesNotAvailable": {
+      "text": "Reading drives directly is not available here: make an image of the drive on another drive, then open the image.",
+      "role": "error",
+      "safety": true
+    },
+    "ImageChangedBeforeOpened": {
+      "text": "The disk image changed before it could be opened. Open it again.",
+      "role": "error"
+    },
+    "DeviceHasOtherSize": {
+      "text": "{device} is not the disk that was chosen: it now holds {actual}, not {expected}. A disk plugged in meanwhile can take another one's place: choose it again from the list of drives.",
+      "args": { "device": { "type": "name", "example": "Samsung SSD (E:)" }, "actual": { "type": "size", "style": "exact" }, "expected": "number" },
+      "role": "error",
+      "note": "{actual}: the size of the disk that is there now, in bytes. {expected}: the size of the disk that was chosen, in bytes, without the word."
+    },
+    "DeviceIdentityChanged": {
+      "text": "{device} is not the disk that was chosen: its device identity changed or could not be verified. Choose it again from the list of drives.",
+      "args": { "device": { "type": "name", "example": "Samsung SSD (E:)" } },
+      "role": "error"
+    },
+    "ImageChangedWhileContentRead": {
+      "text": "The disk image changed while its deleted content was being read. Open it again.",
+      "role": "error"
+    },
+    "ImagePathNotVerified": {
+      "text": "The disk image's path identity cannot be verified while reading it.",
+      "role": "error"
+    },
+    "ImagePathNamesAnother": {
+      "text": "The disk image no longer names the source being read. Open it again.",
+      "role": "error",
+      "note": "The path of the disk image now belongs to another file."
+    },
+    "DeviceHeldExclusively": {
+      "text": "FileCat holds this device exclusively while it reads it: no file system on it can be mounted, so no FileCat and no other program writes files to it meanwhile. A program that writes to the raw device itself still could. Recover to another disk.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "DriveInUseSnapshot": {
+      "text": "This drive is in use while FileCat reads it: the operating system and other programs can change it at any moment, so this is a snapshot, and deleted files can be overwritten while you work. Recover to another disk, and write nothing to this one meanwhile.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "SearchProgress": {
+      "text": {
+        "disk": "Searching for deleted partitions: {percent} ({done} of {total})",
+        "freeSpace": "Searching free space: {percent} ({done} of {total})"
+      },
+      "args": {
+        "search": { "type": "enum", "of": "FileCat.Recovery.RecoverySearchKind", "members": ["disk", "freeSpace"] },
+        "percent": "percent",
+        "done": { "type": "size", "style": "binary" },
+        "total": { "type": "size", "style": "binary" }
+      },
+      "select": "search",
+      "role": "status",
+      "note": "The progress of a search. {done}, {total}: how much of the space was searched, and how much there is."
+    },
+    "SearchProgressSeconds": {
+      "text": {
+        "disk": {
+          "one": "Searching for deleted partitions: {percent} ({done} of {total}), about {count} second left",
+          "other": "Searching for deleted partitions: {percent} ({done} of {total}), about {count} seconds left"
+        },
+        "freeSpace": {
+          "one": "Searching free space: {percent} ({done} of {total}), about {count} second left",
+          "other": "Searching free space: {percent} ({done} of {total}), about {count} seconds left"
+        }
+      },
+      "args": {
+        "search": { "type": "enum", "of": "FileCat.Recovery.RecoverySearchKind", "members": ["disk", "freeSpace"] },
+        "percent": "percent",
+        "done": { "type": "size", "style": "binary" },
+        "total": { "type": "size", "style": "binary" },
+        "count": "count"
+      },
+      "plural": "count",
+      "select": "search",
+      "role": "status",
+      "note": "The progress of a search. {done}, {total}: how much of the space was searched, and how much there is. {count}: the time that is left."
+    },
+    "SearchProgressMinutes": {
+      "text": {
+        "disk": {
+          "one": "Searching for deleted partitions: {percent} ({done} of {total}), about {count} minute left",
+          "other": "Searching for deleted partitions: {percent} ({done} of {total}), about {count} minutes left"
+        },
+        "freeSpace": {
+          "one": "Searching free space: {percent} ({done} of {total}), about {count} minute left",
+          "other": "Searching free space: {percent} ({done} of {total}), about {count} minutes left"
+        }
+      },
+      "args": {
+        "search": { "type": "enum", "of": "FileCat.Recovery.RecoverySearchKind", "members": ["disk", "freeSpace"] },
+        "percent": "percent",
+        "done": { "type": "size", "style": "binary" },
+        "total": { "type": "size", "style": "binary" },
+        "count": "count"
+      },
+      "plural": "count",
+      "select": "search",
+      "role": "status",
+      "note": "The progress of a search. {done}, {total}: how much of the space was searched, and how much there is. {count}: the time that is left."
+    }
+  }
+}

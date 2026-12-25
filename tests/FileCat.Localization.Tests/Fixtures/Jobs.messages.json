@@ -1,0 +1,52 @@
+{
+  "component": "FileCat.Core",
+  "area": "Jobs",
+  "messages": {
+    "SearchCommands": { "text": "Search commands", "role": "placeholderText", "note": "In the empty search box." },
+    "DeletedItem": {
+      "text": "Deleted “{name}”.",
+      "args": { "name": "name" },
+      "role": "status",
+      "note": "After a file was deleted.",
+      "deferred": true
+    },
+    "RemovedFromResultSet": {
+      "text": {
+        "one": "Removed {count} item from the result set. Nothing was deleted.",
+        "other": "Removed {count} items from the result set. Nothing was deleted."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status"
+    },
+    "DeleteDescription": {
+      "text": {
+        "recycleBin": "Moves the marked items (or the one under the cursor) to the Recycle Bin; {permanent} deletes permanently.",
+        "macTrash": "Moves the marked items (or the one under the cursor) to the Bin; {permanent} deletes permanently.",
+        "trash": "Moves the marked items (or the one under the cursor) to the Trash; {permanent} deletes permanently."
+      },
+      "args": {
+        "bin": { "type": "enum", "of": "FileCat.Core.Jobs.BinKind", "members": ["recycleBin", "macTrash", "trash"] },
+        "permanent": { "type": "key", "chord": "Shift+Delete" }
+      },
+      "select": "bin",
+      "role": "help"
+    },
+    "CopiedPart": {
+      "text": "Copied {size} of “{name}” ({percent}).",
+      "args": {
+        "size": { "type": "size", "style": "exact" },
+        "name": { "type": "name", "max": 40 },
+        "percent": "percent"
+      },
+      "role": "status",
+      "note": "A copy that was stopped."
+    },
+    "StayClearBack": {
+      "fit": ["{key} Back", "{key}"],
+      "args": { "key": { "type": "key", "chord": "F7" } },
+      "role": "hint",
+      "note": "The key that goes back, in a row of keys."
+    }
+  }
+}

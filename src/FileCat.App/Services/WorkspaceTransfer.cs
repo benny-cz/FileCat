@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using FileCat.App.Messages;
 using FileCat.App.ViewModels;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 using FileCat.Platform.Windows.Shell;
@@ -17,6 +19,7 @@ internal sealed record WorkspaceTransfer(WorkspaceTransfer.Panel[] Panels, Works
     internal const int MaxCharacters = 64 * 1024;
     private const int MaxTabs = 512;
     private const int MaxColumnsPerProfile = 64;
+    [Technical]
     private const string Header = "FileCat-Workspace-";
     private const string Prefix = Header + "1 ";
     private const string ColumnsPrefix = Header + "2 ";
@@ -37,7 +40,7 @@ internal sealed record WorkspaceTransfer(WorkspaceTransfer.Panel[] Panels, Works
     {
         var panels = workspace.Panels;
         ColumnProfile[]? profiles = columns?.ToSettings().ToArray();
-        if (panels.Count == 0) throw new IOException("There are no panels to copy.");
+        if (panels.Count == 0) throw Fault.New<IOException>(ServicesMsg.NoPanelsToCopyText);
         var ids = panels.Select((p, i) => (p.Id, i)).ToDictionary(x => x.Id, x => x.i, StringComparer.Ordinal);
         var layout = PanelLayout.Matches(workspace.LayoutTree, ids.Keys)
             ? workspace.LayoutTree : PanelLayout.Default(panels.Select(p => p.Id).ToArray());
@@ -60,9 +63,9 @@ internal sealed record WorkspaceTransfer(WorkspaceTransfer.Panel[] Panels, Works
 
     internal string Encode()
     {
-        if (!IsValid()) throw new IOException($"Copying a workspace supports up to {MaxTabs} local-folder tabs.");
+        if (!IsValid()) throw Fault.New<IOException>(ServicesMsg.WorkspaceTransferTabLimitText(MaxTabs));
         string text = (ColumnProfiles is null ? Prefix : ColumnsPrefix) + JsonSerializer.Serialize(this, Json.WorkspaceTransfer);
-        if (text.Length > MaxCharacters) throw new IOException("This workspace is too large to copy. Close some tabs and try again.");
+        if (text.Length > MaxCharacters) throw Fault.New<IOException>(ServicesMsg.WorkspaceTooLargeToCopyText);
         return text;
     }
 

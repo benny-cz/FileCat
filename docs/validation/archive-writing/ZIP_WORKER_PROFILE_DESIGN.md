@@ -63,6 +63,16 @@ runtime's ZIP reader, which browsing and extraction use, to list the same member
 it is given the central directory and end records from memory, so the source is still fetched once (the parent allows an
 assessment four source lengths of reads).
 
+Member content can form a second possible end record: bytes the content determines (stored data, the verbatim bytes of a
+Deflate stored block, a data descriptor's CRC) can hold an end signature whose comment length, read across the writer's
+own data descriptor or central directory, reaches the physical end exactly. Readers could take either end record, so
+fresh verification refuses such a stage like any other ambiguous ZIP, and nothing is published. No layout of the profile
+avoids every such content: another admitted layout dodges one decoy, but content can carry one for each, there are no
+padding extra fields, and the archive comment is the user's. Only crafted content does it; the user sees the operation
+refused. The `zip-archives` fuzz oracle treats this refusal, confirmed from the raw bytes independently of the catalog, as
+a refused input (finding of 4 December 2026,
+`ArchiveZipPipelineTests.Stored_content_that_forms_a_second_end_record_is_refused_by_fresh_verification`).
+
 ## Compared with the existing ZIP route
 
 | Behavior | Existing route | Worker profile |

@@ -137,7 +137,7 @@ public sealed class ArchiveMemberCommandUiTests
         f.Services.Providers.Register(new Listing(f.Services.Archives));
         return ArchiveProvider.ForFile(path);
     }
-    private sealed record Revision(string? ArchiveRevision, int Ordinal = 0) : IArchiveMemberRevision { public string? ArchiveMutationProblem => null; }
+    private sealed record Revision(string? ArchiveRevision, int Ordinal = 0) : IArchiveMemberRevision { public Core.Localization.LocalizedText? ArchiveMutationProblem => null; }
     private sealed class Listing(ArchiveProvider capabilities) : ResourceProvider
     {
         public override string Scheme => Schemes.Archive;

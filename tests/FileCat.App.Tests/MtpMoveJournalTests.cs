@@ -1,4 +1,5 @@
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Mtp;
 
 namespace FileCat.App.Tests;
@@ -18,7 +19,7 @@ public sealed class MtpMoveJournalTests : IDisposable
 
     private JobJournal NewJournal(string folder) =>
         JobJournal.Create(Directory.CreateDirectory(Path.Combine(_dir, folder)).FullName,
-            new Job(new JobRequest { Kind = JobKind.Move }, "Move to a phone", "test", [], []));
+            new Job(new JobRequest { Kind = JobKind.Move }, LocalizedText.Rendered("Move to a phone"), "test", [], []));
 
     [Fact]
     public void A_move_killed_while_its_source_is_held_gets_the_source_back()

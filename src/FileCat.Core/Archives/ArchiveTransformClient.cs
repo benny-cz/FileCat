@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -30,20 +31,20 @@ public sealed class ArchiveTransformClient
             var request = invocation.Request; ArchiveWorkerSecretWire.RequireProfileGrant(request.Profile, password, protocolVersion);
             string binding = ArchiveTransformWire.RequestDigest(request, ct); long originalLength = request.Source?.SourceLength ?? 0;
             long inputLength = request.Inputs.Values.Sum(i => i.Length);
-            long sourcePasses = request.Profile.Format switch { ArchiveWriteFormat.Tar => 3, ArchiveWriteFormat.SevenZip => 6, _ => 4 };
-            long inputPasses = request.Profile.Format == ArchiveWriteFormat.Rar5 ? 2 : request.Profile.SevenZip?.Filter == ArchiveSevenZipFilter.Bcj2 ? 4 : 1;
+            long sourcePasses = ArchiveWorkerPasses.TransformSource(request.Profile.Format);
+            long inputPasses = ArchiveWorkerPasses.TransformInput(request.Profile.Format, request.Profile.SevenZip?.Filter);
             long sourceIo = checked(sourcePasses * originalLength + inputPasses * inputLength + (request.Profile.Format == ArchiveWriteFormat.SevenZip ? 32 : 0));
             long wireBytes = checked(sourceIo + 4 * request.OutputLengthBound + ArchiveWritePolicy.MaxMetadataBytes);
             if (wireBytes > ArchiveWritePolicy.MaxWorkerWireBytes) throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded,
-                "The complete transform exceeds its aggregate worker IO budget.");
+                ArchivesMsg.CompleteTransformExceedsItsAggregateWorkerText);
             // The parent's own expectation: every output member plus every edited source member costs work, not only bytes.
             TimeSpan cpu = ArchiveAssessmentClient.CpuAllowance(Math.Min(ArchiveWritePolicy.MaxPhysicalBytes, originalLength + inputLength),
-                checked(invocation.Expected.Members.Count + request.Edits.Count));
+                checked(invocation.Expected.Members.Count + request.Edits.Count), invocation.ExtraCpu);
             var result = await ArchiveWorkerSession.RunAsync(launch, queue, cpu, TimeSpan.FromSeconds(30), TimeSpan.FromHours(12), Conversation, ct).ConfigureAwait(false);
-            if (result.Refusal is { } reason) throw new ArchiveWriteException(reason, "The archive worker refused this transformation. The archive remains unchanged.");
+            if (result.Refusal is { } reason) throw new ArchiveWriteException(reason, ArchivesMsg.ArchiveWorkerRefusedThisTransformationArchiveText);
             var receipt = result.Receipt!;
             if (receipt.ManifestDigest != invocation.Expected.Digest || receipt.ContentDigest != invocation.Expected.ContentDigest || receipt.MetadataDigest != invocation.Expected.MetadataDigest)
-                throw new ArchiveWriteException(ArchiveWriteReason.VerificationFailed, "The transform receipt differs from the complete parent expectation. The stage remains unpublished.");
+                throw new ArchiveWriteException(ArchiveWriteReason.VerificationFailed, ArchivesMsg.TransformReceiptDiffersFromCompleteParentText);
             return receipt;
 
             (ArchiveTransformReceipt? Receipt, ArchiveWriteReason? Refusal) Conversation(Guid nonce, IArchiveWorkerProcess process, Action progress)
@@ -52,6 +53,7 @@ public sealed class ArchiveTransformClient
                 var incoming = new ArchiveWorkerRecords(receive, process.Output, writing: false); var outgoing = new ArchiveWorkerRecords(send, process.Input, writing: true);
                 var hello = receive.Read(process.Output);
                 if (hello.Kind != ArchiveWorkerMessage.Hello || !hello.Payload.AsSpan().SequenceEqual(ArchiveTransformWire.HelloFor(protocolVersion))) throw Fault();
+                progress(); // The worker has started: the idle allowance applies from here.
                 var stage = new ArchiveStageProxy(ownedEmptyStage, request.OutputLengthBound, 4 * request.OutputLengthBound);
                 var grants = request.Inputs.Values.Select(i => new ArchiveInputGrant(i.Id, i.Length)).ToList();
                 if (request.Source is not null) grants.Add(new(0, originalLength));
@@ -59,7 +61,7 @@ public sealed class ArchiveTransformClient
                 {
                     ct.ThrowIfCancellationRequested();
                     return id == 0 ? openPinnedOriginal() : openPinnedCapturedInput(invocation.CapturedInputIds[id]);
-                }, stage, sourceIo);
+                }, stage, sourceIo, ct);
                 ArchiveTransformWire.WriteRequest(outgoing, request, ct, progress); progress();
                 if (password is not null) { ArchiveWorkerSecretWire.WriteGrant(send, process.Input, ArchiveWorkerRole.Transform, binding, password, ct); progress(); }
                 ArchiveWorkerFrame frame;
@@ -90,5 +92,5 @@ public sealed class ArchiveTransformClient
         }
         finally { password?.Dispose(); }
     }
-    private static ArchiveWriteException Fault() => new(ArchiveWriteReason.ProtocolViolation, "The archive worker's transform conversation is invalid.");
+    private static ArchiveWriteException Fault() => new ArchiveWriteException(ArchiveWriteReason.ProtocolViolation, ArchivesMsg.ArchiveWorkersTransformConversationInvalidText);
 }

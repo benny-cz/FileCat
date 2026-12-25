@@ -215,7 +215,7 @@ try {
     $result.Text.Clipboard = ClipboardText 'one changed'
     $find = Await { Named $window 'Show or hide comparison Find bar' } 'Find toggle'
     Click $find
-    $search = Await { Named $window 'Find text in comparison (Ctrl+F)' } 'Find text field'
+    $search = Await { Named $window 'Find text in comparison (Control+F)' } 'Find text field'
     $search.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('changed')
     $next = Await { Named $window 'Next match' } 'Next match action'
     Await { if ($next.Current.IsEnabled) { $true } } 'enabled Next match' | Out-Null

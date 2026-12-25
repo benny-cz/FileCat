@@ -1,0 +1,1906 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "FileSystem",
+  "messages": {
+    "FolderHoldsNothing": {
+      "text": "nothing",
+      "role": "label",
+      "note": "What a folder holds, after “Holds: ” and in parentheses, in the place of “12 files and 3 folders, 4.5 MiB”.",
+      "deferred": true
+    },
+    "FoldersWithoutFiles": {
+      "text": { "one": "{count} folder with no files", "other": "{count} folders with no files" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "What a folder holds, after “Holds: ” and in parentheses, in the place of “12 files and 3 folders, 4.5 MiB”.",
+      "deferred": true
+    },
+    "FolderHoldsItems": {
+      "text": "{items}, {size}",
+      "args": { "items": { "type": "msg", "example": "12 files and 3 folders" }, "size": "msg" },
+      "role": "label",
+      "note": "What a folder holds: “12 files and 3 folders, 4.5 MiB”.",
+      "deferred": true
+    },
+    "FileCount": {
+      "text": { "one": "{count} file", "other": "{count} files" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "An item of the list “12 files and 3 folders”.",
+      "deferred": true
+    },
+    "FolderCount": {
+      "text": { "one": "{count} folder", "other": "{count} folders" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "An item of the list “12 files and 3 folders”.",
+      "deferred": true
+    },
+    "ItemNoLongerThere": {
+      "text": "The item is no longer there.",
+      "role": "error"
+    },
+    "AnotherObjectHasName": {
+      "text": "Another object now has this name.",
+      "role": "error"
+    },
+    "NameNowHoldsFolder": {
+      "text": "This name now holds a folder.",
+      "role": "error"
+    },
+    "ReviewedFolderLostName": {
+      "text": "The reviewed folder no longer has this name; nothing was removed.",
+      "role": "error",
+      "safety": true
+    },
+    "ReviewedFolderNotOpened": {
+      "text": "The reviewed folder could not be opened without following a link: {reason}",
+      "args": { "reason": { "type": "msg", "example": "Permission denied" } },
+      "role": "error",
+      "note": "{reason}: what the system says."
+    },
+    "ReviewedFolderChangedWhileOpened": {
+      "text": "The reviewed folder changed while it was opened; nothing was removed.",
+      "role": "error",
+      "safety": true
+    },
+    "SourceParentChanged": {
+      "text": "The reviewed source parent changed; nothing was moved.",
+      "role": "error",
+      "note": "The folder that holds the item to move is not the one that was reviewed.",
+      "safety": true
+    },
+    "DestinationParentChanged": {
+      "text": "The reviewed destination parent changed; nothing was moved.",
+      "role": "error",
+      "note": "The folder that the item moves into is not the one that was reviewed.",
+      "safety": true
+    },
+    "AnotherObjectHasSourceName": {
+      "text": "Another object now has the source name; nothing was moved.",
+      "role": "error",
+      "safety": true
+    },
+    "DestinationOnAnotherFileSystem": {
+      "text": "The destination is on another file system; nothing was moved.",
+      "role": "error",
+      "safety": true
+    },
+    "DestinationNameAppeared": {
+      "text": "An item with the destination name appeared; nothing was moved.",
+      "role": "error",
+      "safety": true
+    },
+    "SourceDisappeared": {
+      "text": "The source disappeared before it could be moved.",
+      "role": "error"
+    },
+    "ItemNotMovedErrno": {
+      "text": "The item could not be moved (errno {number})",
+      "args": { "number": { "type": "number", "style": "plain", "example": "13" } },
+      "role": "error",
+      "note": "{number}: the system's number for the error; “errno” stays as it is."
+    },
+    "SourceNameTakenPutBack": {
+      "text": "Another object took the source name during the move; it was put back and nothing was moved.",
+      "role": "error",
+      "safety": true
+    },
+    "SourceNameTakenAtDestination": {
+      "text": "Another object took the source name during the move and now has the destination name.",
+      "role": "error",
+      "safety": true
+    },
+    "TrashMovesNotAvailable": {
+      "text": "Identity-bound trash moves are not available on this platform.",
+      "role": "error",
+      "note": "FileCat cannot make sure here that it moves just the item that was reviewed."
+    },
+    "TrashFolderCannotBeUsed": {
+      "text": "The trash folder cannot be used: {reason}",
+      "args": { "reason": { "type": "msg", "example": "Permission denied" } },
+      "role": "error",
+      "note": "{reason}: what the system says."
+    },
+    "TrashFolderBelongsToSomeoneElse": {
+      "text": "The trash folder belongs to someone else; nothing was moved.",
+      "role": "error",
+      "safety": true
+    },
+    "TrashOnAnotherFileSystem": {
+      "text": "The trash is on another file system; nothing was moved.",
+      "role": "error",
+      "safety": true
+    },
+    "ItemNotMovedToTrashErrno": {
+      "text": "The item could not be moved to the trash (errno {number})",
+      "args": { "number": { "type": "number", "style": "plain", "example": "13" } },
+      "role": "error",
+      "note": "{number}: the system's number for the error; “errno” stays as it is.",
+      "safety": true
+    },
+    "NameTakenPutBackNotTrashed": {
+      "text": "Another object took this name during the move; it was put back and nothing was trashed.",
+      "role": "error",
+      "safety": true
+    },
+    "NameTakenNowInTrash": {
+      "text": "Another object took this name during the move and is now in the trash as {name}.",
+      "args": { "name": { "type": "name", "example": "report.txt" } },
+      "role": "error",
+      "safety": true
+    },
+    "TrashHoldsTooManyItemsWithName": {
+      "text": "The trash holds too many items with this name.",
+      "role": "error"
+    },
+    "TrashKeepsNoRecords": {
+      "text": "This trash keeps no records on macOS.",
+      "role": "error"
+    },
+    "TrashRecordNotCreatedErrno": {
+      "text": "The trash record could not be created (errno {number})",
+      "args": { "number": { "type": "number", "style": "plain", "example": "13" } },
+      "role": "error",
+      "note": "The record that says where an item in the trash came from. {number}: the system's number for the error; “errno” stays as it is."
+    },
+    "TrashRecordNotWritten": {
+      "text": "The trash record could not be written: {reason}",
+      "args": { "reason": { "type": "msg", "example": "No space left on device" } },
+      "role": "error",
+      "note": "The record that says where an item in the trash came from. {reason}: what the system says."
+    },
+    "TreeTooDeepToDelete": {
+      "text": "the folder tree exceeds the {depth}-level delete limit; the rest is kept.",
+      "args": { "depth": { "type": "number", "style": "plain", "example": "512" } },
+      "role": "label",
+      "note": "Follows the path of a folder and a colon.",
+      "safety": true,
+      "deferred": true
+    },
+    "FolderNotRead": {
+      "text": "the folder could not be read: {reason}",
+      "args": { "reason": { "type": "msg", "example": "Permission denied" } },
+      "role": "label",
+      "note": "Follows the path of the folder and a colon. {reason}: what the system says.",
+      "deferred": true
+    },
+    "EntryNameNotUtf8": {
+      "text": "an entry whose name is not valid UTF-8 is kept.",
+      "role": "label",
+      "note": "Follows the path of the folder that holds the entry and a colon.",
+      "safety": true,
+      "deferred": true
+    },
+    "OtherFileSystemMountedHere": {
+      "text": "another file system is mounted here; FileCat does not delete into it.",
+      "role": "label",
+      "note": "Follows the path of a folder and a colon.",
+      "safety": true,
+      "deferred": true
+    },
+    "FolderNotOpened": {
+      "text": "the folder could not be opened: {reason}",
+      "args": { "reason": { "type": "msg", "example": "Permission denied" } },
+      "role": "label",
+      "note": "Follows the path of the folder and a colon. {reason}: what the system says.",
+      "deferred": true
+    },
+    "FolderChangedWhileRemoved": {
+      "text": "the folder changed while it was being removed and is kept.",
+      "role": "label",
+      "note": "Follows the path of the folder and a colon.",
+      "safety": true,
+      "deferred": true
+    },
+    "WasReplacedKept": {
+      "text": "it was replaced and is kept.",
+      "role": "label",
+      "note": "Follows the path of an item and a colon, or stands beside the item: it was to be deleted.",
+      "safety": true,
+      "deferred": true
+    },
+    "DisappearedBeforeRemoval": {
+      "text": "it disappeared before it could be removed.",
+      "role": "label",
+      "note": "Follows the path of an item and a colon, or stands beside the item: it was to be deleted.",
+      "deferred": true
+    },
+    "NotSetAsideErrno": {
+      "text": "it could not be set aside for removal (errno {number})",
+      "args": { "number": { "type": "number", "style": "plain", "example": "13" } },
+      "role": "label",
+      "note": "Follows the path of an item and a colon, or stands beside the item. Before it deletes an item, FileCat gives it another name. {number}: the system's number for the error.",
+      "deferred": true
+    },
+    "NameTakenDuringRemoval": {
+      "text": "another object took its name during removal and is kept.",
+      "role": "label",
+      "note": "Follows the path of an item and a colon, or stands beside the item: it was to be deleted.",
+      "safety": true,
+      "deferred": true
+    },
+    "NameTakenDuringRemovalKeptAs": {
+      "text": "another object took its name during removal and is kept as {name}.",
+      "args": { "name": { "type": "name", "example": ".filecat-0123456789abcdef" } },
+      "role": "label",
+      "note": "Follows the path of an item and a colon, or stands beside the item: it was to be deleted.",
+      "safety": true,
+      "deferred": true
+    },
+    "NewItemsAppearedErrno": {
+      "text": "new items appeared in it, so it is kept (errno {number}).",
+      "args": { "number": { "type": "number", "style": "plain", "example": "39" } },
+      "role": "label",
+      "note": "Follows the path of a folder and a colon, or stands beside the folder: it was to be deleted. {number}: the system's number for the error.",
+      "safety": true,
+      "deferred": true
+    },
+    "NewItemsAppearedKeptAsErrno": {
+      "text": "new items appeared in it, so it is kept (errno {number}); it is kept as {name}.",
+      "args": {
+        "number": { "type": "number", "style": "plain", "example": "39" },
+        "name": { "type": "name", "example": ".filecat-0123456789abcdef" }
+      },
+      "role": "label",
+      "note": "Follows the path of a folder and a colon, or stands beside the folder: it was to be deleted. {number}: the system's number for the error.",
+      "safety": true,
+      "deferred": true
+    },
+    "NotRemovedErrno": {
+      "text": "it could not be removed (errno {number}).",
+      "args": { "number": { "type": "number", "style": "plain", "example": "13" } },
+      "role": "label",
+      "note": "Follows the path of an item and a colon, or stands beside the item: it was to be deleted. {number}: the system's number for the error.",
+      "safety": true,
+      "deferred": true
+    },
+    "NotRemovedKeptAsErrno": {
+      "text": "it could not be removed (errno {number}); it is kept as {name}.",
+      "args": {
+        "number": { "type": "number", "style": "plain", "example": "13" },
+        "name": { "type": "name", "example": ".filecat-0123456789abcdef" }
+      },
+      "role": "label",
+      "note": "Follows the path of an item and a colon, or stands beside the item: it was to be deleted. {number}: the system's number for the error.",
+      "safety": true,
+      "deferred": true
+    },
+    "RemovalNotAvailable": {
+      "text": "Identity-bound removal is not available on this platform.",
+      "role": "error",
+      "note": "FileCat cannot make sure here that it removes just the item that was reviewed."
+    },
+    "ItemFolderNotHeld": {
+      "text": "The item's folder could not be held: {reason}",
+      "args": { "reason": { "type": "msg", "example": "Permission denied" } },
+      "role": "error",
+      "note": "To hold a folder: to keep it open while something in it is changed. {reason}: what went wrong."
+    },
+    "FileSystemNotQualified": {
+      "text": "This file system is not a qualified route for reviewed changes (ext4, XFS, Btrfs, tmpfs or APFS); nothing was changed.",
+      "role": "error",
+      "safety": true
+    },
+    "AbsolutePathRequired": {
+      "text": "An absolute path is required.",
+      "role": "error"
+    },
+    "ItemHasNoRemovableName": {
+      "text": "The item has no removable name.",
+      "role": "error"
+    },
+    "ItemFolderNotAvailable": {
+      "text": "The item's folder is not available.",
+      "role": "error"
+    },
+    "ItemPathCannotBeUsed": {
+      "text": "The item's path cannot be used: {reason}",
+      "args": { "reason": { "type": "msg", "example": "The path is too long." } },
+      "role": "error",
+      "note": "{reason}: what is wrong with the path."
+    },
+    "RemovalNotOnNetworkPath": {
+      "text": "Identity-bound removal works on local drives; this item is on a network or device path.",
+      "role": "error",
+      "note": "FileCat cannot make sure there that it removes just the item that was reviewed."
+    },
+    "RemovalNotOnDriveOfKind": {
+      "text": {
+        "network": "Identity-bound removal works on local fixed and removable drives; this item is on a network drive.",
+        "cDRom": "Identity-bound removal works on local fixed and removable drives; this item is on an optical drive.",
+        "unknown": "Identity-bound removal works on local fixed and removable drives; this item is on a drive of unknown type."
+      },
+      "args": { "drive": { "type": "enum", "of": "System.IO.DriveType", "members": ["network", "cDRom", "unknown"] } },
+      "select": "drive",
+      "role": "error",
+      "note": "FileCat cannot make sure there that it removes just the item that was reviewed."
+    },
+    "ItemFolderReachedThroughLink": {
+      "text": "The item's folder is reached through a link or junction ({folder}); identity-bound removal does not follow it.",
+      "args": { "folder": { "type": "path", "example": "C:\\Data\\Link" } },
+      "role": "error"
+    },
+    "ItemFolderNotChecked": {
+      "text": "The item's folder could not be checked: {reason}",
+      "args": { "reason": { "type": "msg", "example": "Access is denied." } },
+      "role": "error",
+      "note": "{reason}: what went wrong."
+    },
+    "FolderNotReadErrno": {
+      "text": "The folder could not be read (errno {number})",
+      "args": { "number": { "type": "number", "style": "plain", "example": "13" } },
+      "role": "error",
+      "note": "{number}: the system's number for the error; “errno” stays as it is."
+    },
+    "FolderListingMalformed": {
+      "text": "The folder listing was malformed.",
+      "role": "error"
+    },
+    "CapturedItemUnavailable": {
+      "text": "The captured item is unavailable.",
+      "role": "error"
+    },
+    "ItemKindCannotUseFeature": {
+      "text": {
+        "ntfsCompression": "Select a file or folder. This item kind cannot use NTFS compression.",
+        "efsProtection": "Select a file or folder. This item kind cannot use EFS protection."
+      },
+      "args": { "feature": { "type": "enum", "of": "FileCat.Core.FileSystem.StorageFeature", "members": ["ntfsCompression", "efsProtection"] } },
+      "select": "feature",
+      "role": "error"
+    },
+    "ItemNotOrdinaryLocalOriginal": {
+      "text": {
+        "ntfsCompression": "This item is not an ordinary local filesystem original. Archive, remote and virtual items cannot use NTFS compression.",
+        "efsProtection": "This item is not an ordinary local filesystem original. Archive, remote and virtual items cannot use EFS protection."
+      },
+      "args": { "feature": { "type": "enum", "of": "FileCat.Core.FileSystem.StorageFeature", "members": ["ntfsCompression", "efsProtection"] } },
+      "select": "feature",
+      "role": "error",
+      "note": "“Original” is the item itself, as against an entry of an archive, an item on a server, or another view of it."
+    },
+    "CapturedNameHasPathSyntax": {
+      "text": "The captured name contains path or stream syntax that FileCat cannot use for storage changes.",
+      "role": "error",
+      "note": "“Storage changes” are the actions of the window for NTFS compression and EFS. “Stream” is an NTFS alternate data stream (name:stream)."
+    },
+    "LocationNotOrdinaryWindowsPath": {
+      "text": "The original location is not an ordinary local Windows path that FileCat can use for storage changes.",
+      "role": "error"
+    },
+    "StoragePathInvalidOrTooLong": {
+      "text": "The captured storage path is invalid or too long.",
+      "role": "error"
+    },
+    "MetadataWouldNeedDownload": {
+      "text": "This metadata would require downloading the item or resolving a dataless parent.",
+      "role": "error",
+      "note": "macOS: the item, or a folder above it, is kept in the cloud only (“dataless”). FileCat reads no metadata that would start a download."
+    },
+    "CouldNotDisableDownloads": {
+      "text": "FileCat could not disable downloads on this inspection thread.",
+      "role": "error"
+    },
+    "NoNonDownloadingPolicy": {
+      "text": "This system does not provide the non-downloading metadata policy.",
+      "role": "error"
+    },
+    "CouldNotRestorePolicy": {
+      "text": "FileCat could not restore the inspection thread's original policy.",
+      "role": "error"
+    },
+    "NameCannotBeEmpty": {
+      "text": "The name cannot be empty.",
+      "role": "error"
+    },
+    "DotNamesNotValid": {
+      "text": "\".\" and \"..\" are not valid names.",
+      "role": "error",
+      "note": "“.” and “..” are the names of the folder itself and of its parent; they stay as they are."
+    },
+    "NameCannotContainControlCharacters": {
+      "text": "The name cannot contain control characters.",
+      "role": "error"
+    },
+    "NameCannotContainCharacter": {
+      "text": "The name cannot contain “{character}”.",
+      "args": { "character": { "type": "code", "example": "?" } },
+      "role": "error",
+      "note": "{character}: one character that a file name cannot hold, such as ? or *."
+    },
+    "NameCannotEndWithSpaceOrDot": {
+      "text": "On Windows a name cannot end with a space or a dot.",
+      "role": "error"
+    },
+    "NameReservedOnWindows": {
+      "text": "“{name}” is a reserved device name on Windows.",
+      "args": { "name": "name" },
+      "role": "error"
+    },
+    "NameCannotContainSlashOrNul": {
+      "text": "The name cannot contain '/' or NUL.",
+      "role": "error",
+      "note": "NUL is the character with the number zero; its name stays as it is."
+    },
+    "NameWithReplacementCharacter": {
+      "text": "A name containing U+FFFD cannot be used safely here because invalid UTF-8 filename bytes can have the same displayed spelling.",
+      "role": "error"
+    },
+    "NameTooLong": {
+      "text": "The name is too long.",
+      "role": "error"
+    },
+    "NoUsableGroupId": {
+      "text": "The file system did not provide a usable group ID.",
+      "role": "error"
+    },
+    "NoUsableOwnerId": {
+      "text": "The file system did not provide a usable owner ID.",
+      "role": "error"
+    },
+    "BinRecordTooShort": {
+      "text": "too short for a record ({length})",
+      "args": { "length": { "type": "size", "style": "exact" } },
+      "role": "label",
+      "note": "What is wrong with a record of the Windows Recycle Bin; it follows the record's name and a colon.",
+      "deferred": true
+    },
+    "BinRecordVersion1Length": {
+      "text": "a version 1 record holds {expected}, this one {length}",
+      "args": { "expected": { "type": "size", "style": "exact" }, "length": { "type": "size", "style": "exact" } },
+      "role": "label",
+      "note": "What is wrong with a record of the Windows Recycle Bin; it follows the record's name and a colon. Both values are sizes in bytes.",
+      "deferred": true
+    },
+    "BinRecordTooShortForVersion2": {
+      "text": "too short for a version 2 record ({length})",
+      "args": { "length": { "type": "size", "style": "exact" } },
+      "role": "label",
+      "note": "What is wrong with a record of the Windows Recycle Bin; it follows the record's name and a colon.",
+      "deferred": true
+    },
+    "BinRecordPathLength": {
+      "text": {
+        "one": "its path length ({characters} character) does not fit the record ({length})",
+        "other": "its path length ({characters} characters) does not fit the record ({length})"
+      },
+      "args": { "characters": "count", "length": { "type": "size", "style": "exact" } },
+      "plural": "characters",
+      "role": "label",
+      "note": "What is wrong with a record of the Windows Recycle Bin; it follows the record's name and a colon.",
+      "deferred": true
+    },
+    "BinRecordVersionUnknown": {
+      "text": "unknown record version {version}",
+      "args": { "version": { "type": "number", "style": "plain" } },
+      "role": "label",
+      "note": "What is wrong with a record of the Windows Recycle Bin; it follows the record's name and a colon.",
+      "deferred": true
+    },
+    "BinRecordNegativeSize": {
+      "text": "a negative size",
+      "role": "label",
+      "note": "What is wrong with a record of the Windows Recycle Bin; it follows the record's name and a colon.",
+      "deferred": true
+    },
+    "BinRecordNoDeletionTime": {
+      "text": "no deletion time",
+      "role": "label",
+      "note": "What is wrong with a record of the Windows Recycle Bin; it follows the record's name and a colon.",
+      "deferred": true
+    },
+    "BinRecordNoOriginalPath": {
+      "text": "no full original path",
+      "role": "label",
+      "note": "What is wrong with a record of the Windows Recycle Bin; it follows the record's name and a colon.",
+      "deferred": true
+    },
+    "CloudDescription": {
+      "text": "Pin policy: {policy}; local content: {content}; synchronization: {synchronization}",
+      "args": { "policy": "msg", "content": "msg", "synchronization": "msg" },
+      "role": "label",
+      "note": "What the cloud provider's marks say about a file. {policy}, {content} and {synchronization} are short phrases such as “keep locally”, “not established” and “not inspected”.",
+      "deferred": true
+    },
+    "PinPolicyExcluded": {
+      "text": "excluded",
+      "role": "label",
+      "note": "Value of “Pin policy”: the cloud provider does not synchronize the item at all.",
+      "deferred": true
+    },
+    "PinPolicyKeepLocally": {
+      "text": "keep locally",
+      "role": "label",
+      "note": "Value of “Pin policy”: the item's contents always stay on this computer. The opposite is “allow removal”.",
+      "deferred": true
+    },
+    "PinPolicyAllowRemoval": {
+      "text": "allow removal",
+      "role": "label",
+      "note": "Value of “Pin policy”: the item's local contents may be removed; they stay in the cloud. The opposite is “keep locally”.",
+      "deferred": true
+    },
+    "PinPolicyUnspecified": {
+      "text": "unspecified",
+      "role": "label",
+      "note": "Value of “Pin policy”: nobody chose one.",
+      "deferred": true
+    },
+    "LocalContentNotFullyPresent": {
+      "text": "not fully present",
+      "role": "label",
+      "note": "Value of “Local content”: a part of the file is only in the cloud.",
+      "deferred": true
+    },
+    "LocalContentNotEstablished": {
+      "text": "not established",
+      "role": "label",
+      "note": "Value of “Local content”: FileCat does not know whether the file's contents are on this computer.",
+      "deferred": true
+    },
+    "SynchronizationNotInspected": {
+      "text": "not inspected",
+      "role": "label",
+      "note": "Value of “Synchronization”: FileCat did not ask the cloud provider.",
+      "deferred": true
+    },
+    "AmbiguousNamesLeftOut": {
+      "text": {
+        "one": "{count} name not listed: not valid UTF-8 (or U+FFFD), so FileCat cannot address it exactly; rename it with a byte-preserving tool such as convmv to see it.",
+        "other": "{count} names not listed: not valid UTF-8 (or U+FFFD), so FileCat cannot address them exactly; rename them with a byte-preserving tool such as convmv to see them."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "error",
+      "note": "“convmv” is the name of a program and stays as it is."
+    },
+    "DriveListName": {
+      "text": { "windows": "This PC", "macOS": "Computer", "linux": "Computer" },
+      "args": { "host": { "type": "enum", "of": "FileCat.Core.Localization.HostSystem", "members": ["windows", "macOS", "linux"] } },
+      "select": "host",
+      "role": "label",
+      "note": "The name of the list of all drives and mounted volumes. On Windows it is the name that Windows itself uses in its Explorer (“This PC”).",
+      "deferred": true
+    },
+    "ReparseTag": {
+      "text": "Tag {tag}",
+      "args": { "tag": { "type": "code", "example": "0xA000000C" } },
+      "role": "label",
+      "note": "{tag}: the number of a reparse point's type in the Windows file system (NTFS), in hexadecimal digits. The number's official name can follow after “ · ”.",
+      "deferred": true
+    },
+    "ReparseTagMicrosoft": {
+      "text": "A Microsoft tag",
+      "role": "label",
+      "note": "About a number that marks a reparse point's type: Microsoft assigned it. The opposite is “A third-party tag”.",
+      "deferred": true
+    },
+    "ReparseTagThirdParty": {
+      "text": "A third-party tag",
+      "role": "label",
+      "note": "About a number that marks a reparse point's type: a company other than Microsoft uses it. The opposite is “A Microsoft tag”.",
+      "deferred": true
+    },
+    "ReparseTagNameSurrogate": {
+      "text": "name surrogate: it stands for another item",
+      "role": "label",
+      "note": "About a number that marks a reparse point's type, after “ · ”. “Name surrogate” is Microsoft's term for a link-like item.",
+      "deferred": true
+    },
+    "ReparseTagFolderContents": {
+      "text": "a folder with this tag can have contents",
+      "role": "label",
+      "note": "About a number that marks a reparse point's type, after “ · ”.",
+      "deferred": true
+    },
+    "DrivesNotDeletedFromHereOpen": {
+      "text": "Drives are not deleted from here: open a drive (Enter) to delete what is on it.",
+      "role": "error"
+    },
+    "DrivesNameItsLabelWhichIts": {
+      "text": "A drive's name is its label, which its properties change ({altEnter}).",
+      "args": { "altEnter": { "type": "key", "chord": "Alt+Enter" } },
+      "role": "error"
+    },
+    "DrivesCannotMovedOpenDriveEnter": {
+      "text": "Drives cannot be moved: open a drive (Enter) to move what is on it.",
+      "role": "error"
+    },
+    "OpenDriveEnterToCreateFolders": {
+      "text": "Open a drive (Enter) to create folders and files on it.",
+      "role": "error"
+    },
+    "OpenDriveEnterToCopyMove": {
+      "text": "Open a drive (Enter) to copy or move items onto it.",
+      "role": "error"
+    },
+    "ExistingFileBlocksDestinationFolder": {
+      "text": "An existing file blocks the destination folder.",
+      "role": "error"
+    },
+    "DestinationsLinuxMountIdentityUnavailable": {
+      "text": "The destination's Linux mount identity is unavailable.",
+      "role": "error"
+    },
+    "DestinationFolderChangedDuringReview": {
+      "text": "The destination folder changed during review.",
+      "role": "error"
+    },
+    "DestinationHasNoAccessibleExistingParent": {
+      "text": "The destination has no accessible existing parent folder.",
+      "role": "error"
+    },
+    "SourcePathContainsLinkItNot": {
+      "text": "The source path contains a link; it was not added to the archive.",
+      "role": "error"
+    },
+    "SourceFolderNotRegularFile": {
+      "text": "The source is a folder, not a regular file.",
+      "role": "error"
+    },
+    "DestinationFolderPathContainsLinkNothing": {
+      "text": "The destination folder path contains a link; nothing was written there.",
+      "role": "error",
+      "safety": true
+    },
+    "DestinationNotFolder": {
+      "text": "The destination is not a folder.",
+      "role": "error"
+    },
+    "PathHasNoRoot": {
+      "text": "The path has no root.",
+      "role": "error"
+    },
+    "BoundCopySourcesRequireLinux": {
+      "text": "Bound copy sources require Linux.",
+      "role": "error"
+    },
+    "DownloadOriginCouldNotCopiedThrough": {
+      "text": "The download origin could not be copied through the held file handles.",
+      "role": "error",
+      "safety": true
+    },
+    "OpenedSourceNoLongerMatchesCopy": {
+      "text": "The opened source no longer matches the copy review.",
+      "role": "error"
+    },
+    "DirectoriesMergedItemByItemNever": {
+      "text": "Directories are merged item by item, never replaced wholesale.",
+      "role": "error",
+      "safety": true
+    },
+    "ItemNamedNameAlreadyExists": {
+      "text": "An item named “{name}” already exists.",
+      "args": { "name": "name" },
+      "role": "error"
+    },
+    "ItemNotLink": {
+      "text": "The item is not a link.",
+      "role": "error",
+      "deferred": true
+    },
+    "NoTrashAvailableThisLocation": {
+      "text": "No trash is available for this location.",
+      "role": "error",
+      "safety": true
+    },
+    "ItemAlreadyExistsAtOriginalLocation": {
+      "text": "An item already exists at the original location.",
+      "role": "error",
+      "deferred": true
+    },
+    "ItemNoLongerTrash": {
+      "text": "The item is no longer in the trash.",
+      "role": "error",
+      "deferred": true
+    },
+    "JunctionsExistOnlyWindowsCreateSymbolic": {
+      "text": "Junctions exist only on Windows; create a symbolic link instead.",
+      "role": "error"
+    },
+    "FileLengthChangedBeforeVerification": {
+      "text": "The file length changed before verification.",
+      "role": "error"
+    },
+    "FileLengthChangedDuringVerification": {
+      "text": "The file length changed during verification.",
+      "role": "error"
+    },
+    "ContentExceededItsVerificationLengthReturned": {
+      "text": "The content exceeded its verification length or returned an invalid read count.",
+      "role": "error"
+    },
+    "ContentEndedBeforeItsVerificationLength": {
+      "text": "The content ended before its verification length.",
+      "role": "error"
+    },
+    "HeldContentPinAvailableLinuxMacOS": {
+      "text": "A held content pin is available on Linux, macOS and Windows.",
+      "role": "error"
+    },
+    "ThisContentPinRequiresMacOS": {
+      "text": "This content pin requires macOS.",
+      "role": "error"
+    },
+    "SelectedContentPathNotAbsoluteOrdinary": {
+      "text": "The selected content path is not an absolute ordinary file name.",
+      "role": "error"
+    },
+    "SelectedFilesFolderUnavailable": {
+      "text": "The selected file's folder is unavailable.",
+      "role": "error"
+    },
+    "SelectedContentNotOrdinaryFile": {
+      "text": "The selected content is not an ordinary file.",
+      "role": "error"
+    },
+    "SelectedFileCannotOpenedWithoutFollowing": {
+      "text": "The selected file cannot be opened without following links.",
+      "role": "error"
+    },
+    "SelectedFileChangedWhileItsRead": {
+      "text": "The selected file changed while its read handle was opened.",
+      "role": "error"
+    },
+    "HeldFilesRevisionUnavailable": {
+      "text": "The held file's revision is unavailable.",
+      "role": "error"
+    },
+    "ScratchDirectoryMustAbsoluteNormalized": {
+      "text": "The scratch directory must be absolute and normalized.",
+      "role": "error"
+    },
+    "SourceEvidenceScratchNotStablePrivate": {
+      "text": "The source-evidence scratch is not a stable private Linux ext4 or Btrfs directory.",
+      "role": "error"
+    },
+    "ThisScratchDirectoryCannotHoldUnnamed": {
+      "text": "This scratch directory cannot hold unnamed source evidence.",
+      "role": "error"
+    },
+    "UnnamedSourceEvidenceFileCouldNot": {
+      "text": "The unnamed source-evidence file could not be identified.",
+      "role": "error"
+    },
+    "NormalizedAbsoluteLinuxStateFolderRequired": {
+      "text": "A normalized absolute Linux state folder is required.",
+      "role": "error"
+    },
+    "LinuxStateFolderPathContainsLink": {
+      "text": "A Linux state folder path contains a link or non-directory.",
+      "role": "error"
+    },
+    "CompetingLinuxStateFolderNotPrivate": {
+      "text": "A competing Linux state folder is not private.",
+      "role": "error"
+    },
+    "LinuxStateFolderNotOwnedBy": {
+      "text": "The Linux state folder is not owned by this account.",
+      "role": "error"
+    },
+    "LinuxStateFolderCouldNotMade": {
+      "text": "The Linux state folder could not be made private.",
+      "role": "error"
+    },
+    "LinuxStateFolderDidNotRetain": {
+      "text": "The Linux state folder did not retain private permissions.",
+      "role": "error"
+    },
+    "GuardedLinuxStateFolderRequiresLocal": {
+      "text": "The guarded Linux state folder requires local ext4 or Btrfs storage.",
+      "role": "error"
+    },
+    "LinuxStateFolderMovedDuringStartup": {
+      "text": "The Linux state folder moved during startup.",
+      "role": "error"
+    },
+    "ThisContentPinRequiresLinux": {
+      "text": "This content pin requires Linux.",
+      "role": "error"
+    },
+    "SelectedFilesParentCannotPinned": {
+      "text": "The selected file's parent cannot be pinned.",
+      "role": "error"
+    },
+    "SelectedFilesParentMountUnavailable": {
+      "text": "The selected file's parent mount is unavailable.",
+      "role": "error"
+    },
+    "SelectedFilesMountUnavailable": {
+      "text": "The selected file's mount is unavailable.",
+      "role": "error"
+    },
+    "HeldFileCannotReopenedThroughVerified": {
+      "text": "The held file cannot be reopened through verified procfs.",
+      "role": "error"
+    },
+    "SelectedFileCannotRead": {
+      "text": "The selected file cannot be read.",
+      "role": "error"
+    },
+    "SelectedPathChangedWhileItsContent": {
+      "text": "The selected path changed while its content was opened.",
+      "role": "error"
+    },
+    "LinuxFileOpenFlagsRequireX64": {
+      "text": "Linux file-open flags require x64 or ARM64.",
+      "role": "error"
+    },
+    "ListingScratchDirectoryMustAbsoluteNormalized": {
+      "text": "The listing scratch directory must be absolute and normalized.",
+      "role": "error"
+    },
+    "ListingScratchNotStablePrivateLinux": {
+      "text": "The listing scratch is not a stable private Linux ext4 or Btrfs directory.",
+      "role": "error"
+    },
+    "ListingScratchLostItsVerifiedBtrfs": {
+      "text": "The listing scratch lost its verified Btrfs binding.",
+      "role": "error"
+    },
+    "ListingScratchParentLeafMustNormalized": {
+      "text": "The listing scratch parent and leaf must be normalized local paths.",
+      "role": "error"
+    },
+    "ListingScratchParentNotStablePrivate": {
+      "text": "The listing scratch parent is not a stable private Linux ext4 or Btrfs directory.",
+      "role": "error"
+    },
+    "CreatedListingScratchNoLongerNamed": {
+      "text": "The created listing scratch is no longer named under its held parent.",
+      "role": "error"
+    },
+    "ListingScratchCrossedBtrfsSubvolumeBoundary": {
+      "text": "The listing scratch crossed a Btrfs subvolume boundary.",
+      "role": "error"
+    },
+    "ListingScratchPathNoLongerNames": {
+      "text": "The listing scratch path no longer names its held private directory.",
+      "role": "error"
+    },
+    "ListingScratchNotEmptyRetained": {
+      "text": "The listing scratch is not empty and was retained.",
+      "role": "error",
+      "safety": true
+    },
+    "ListingScratchChangedBeforeRetirement": {
+      "text": "The listing scratch changed before retirement.",
+      "role": "error"
+    },
+    "ListingScratchCouldNotSetAside": {
+      "text": "The listing scratch could not be set aside without replacement.",
+      "role": "error"
+    },
+    "SourceFoldersIdentityCouldNotRead": {
+      "text": "The source folder's identity could not be read.",
+      "role": "error"
+    },
+    "SourceFilesIdentityCouldNotRead": {
+      "text": "The source file's identity could not be read.",
+      "role": "error"
+    },
+    "CopiedFilesIdentityCouldNotRead": {
+      "text": "The copied file's identity could not be read.",
+      "role": "error"
+    },
+    "SourceFilesAclChangedWhileIt": {
+      "text": "The source file's ACL changed while it was copied; the incomplete copy was discarded.",
+      "role": "error",
+      "safety": true
+    },
+    "CopiedFilesPosixAclDidNot": {
+      "text": "The copied file's POSIX ACL did not match the source; the incomplete copy was discarded.",
+      "role": "error",
+      "safety": true
+    },
+    "FolderItsAclChangedBeforeIts": {
+      "text": "The folder or its ACL changed before its metadata could be copied.",
+      "role": "error"
+    },
+    "CopiedFoldersPosixAclDidNot": {
+      "text": "The copied folder's POSIX ACL did not match the source.",
+      "role": "error"
+    },
+    "PathNoLongerNamesFolder": {
+      "text": "The path no longer names a folder.",
+      "role": "error"
+    },
+    "PosixAclOutsideSupportedSize": {
+      "text": "The POSIX ACL is outside the supported size.",
+      "role": "error"
+    },
+    "ChooseAbsoluteNormalizedOutputPath": {
+      "text": "Choose an absolute, normalized output path.",
+      "role": "error"
+    },
+    "OutputPathHasNoParentDirectory": {
+      "text": "The output path has no parent directory.",
+      "role": "error"
+    },
+    "ReviewedOutputDirectoryChangedReviewSave": {
+      "text": "The reviewed output directory changed. Review Save As again.",
+      "role": "error",
+      "quotes": ["App.HexEditor.SaveAsButton"]
+    },
+    "SavingThisOutputRequiresLocalLinux": {
+      "text": "Saving this output requires a local Linux ext4 directory.",
+      "role": "error"
+    },
+    "OutputDirectoryHasNoStableNative": {
+      "text": "The output directory has no stable native identity.",
+      "role": "error"
+    },
+    "OutputDirectoryHasNoLinuxMount": {
+      "text": "The output directory has no Linux mount identity.",
+      "role": "error"
+    },
+    "SelectedOutputDirectoryChangedDuringSave": {
+      "text": "The selected output directory changed during the save.",
+      "role": "error"
+    },
+    "ThisDirectoryCannotHoldUnnamedOutput": {
+      "text": "This directory cannot hold an unnamed output stage.",
+      "role": "error"
+    },
+    "UnnamedOutputStageCouldNotIdentified": {
+      "text": "The unnamed output stage could not be identified.",
+      "role": "error"
+    },
+    "FileAlreadyOccupiesSelectedOutputName": {
+      "text": "A file already occupies the selected output name. Choose a new name.",
+      "role": "error"
+    },
+    "OutputCouldNotClaimSelectedName": {
+      "text": "The output could not claim the selected name without replacement.",
+      "role": "error"
+    },
+    "PublishedOutputNameChangedInspectDestination": {
+      "text": "The published output name changed; inspect the destination before retrying.",
+      "role": "error",
+      "safety": true
+    },
+    "PublishedOutputChangedInspectDestinationBefore": {
+      "text": "The published output changed; inspect the destination before retrying.",
+      "role": "error",
+      "safety": true
+    },
+    "NameNotValidUnicodeSoIt": {
+      "text": "The name is not valid Unicode, so it cannot be written as it is.",
+      "role": "error",
+      "deferred": true
+    },
+    "FolderCouldNotOpened": {
+      "text": "The folder could not be opened.",
+      "role": "error"
+    },
+    "FoldersFileSystemCouldNotRead": {
+      "text": "The folder's file system could not be read.",
+      "role": "error"
+    },
+    "FolderCouldNotOpenedLookups": {
+      "text": "The folder could not be opened for lookups.",
+      "role": "error"
+    },
+    "NotSingleName": {
+      "text": "Not a single name.",
+      "role": "error",
+      "deferred": true
+    },
+    "FolderIdentityCouldNotRead": {
+      "text": "The folder identity could not be read.",
+      "role": "error"
+    },
+    "FoldersExtendedAttributesCouldNotListed": {
+      "text": "The folder's extended attributes could not be listed (errno {error}).",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error"
+    },
+    "FolderChangedBeforeItsMetadataCould": {
+      "text": "The folder changed before its metadata could be copied.",
+      "role": "error"
+    },
+    "DestinationFolderChangedWhileItsMetadata": {
+      "text": "The destination folder changed while its metadata was copied.",
+      "role": "error"
+    },
+    "FolderCouldNotOpenedWithoutFollowing": {
+      "text": "The folder could not be opened without following a link (errno {error}).",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error"
+    },
+    "MacOSCouldNotCopyFilesExtended": {
+      "text": "macOS could not copy the file's extended attributes and ACL (errno {error}).",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "{error}: the number of the error in the system’s own list. “macOS” keeps its small first letter in every language."
+    },
+    "MacOSDidNotRetainResourceFork": {
+      "text": "macOS did not retain the resource fork; the incomplete copy was discarded.",
+      "role": "error",
+      "note": "“macOS” keeps its small first letter in every language.",
+      "safety": true
+    },
+    "MacOSDidNotRetainFilesAcl": {
+      "text": "macOS did not retain the file's ACL; the incomplete copy was discarded.",
+      "role": "error",
+      "note": "“macOS” keeps its small first letter in every language.",
+      "safety": true
+    },
+    "MacOSMetadataCopyingUnavailableIncompleteCopy": {
+      "text": "macOS metadata copying is unavailable; the incomplete copy was discarded.",
+      "role": "error",
+      "note": "“macOS” keeps its small first letter in every language.",
+      "safety": true
+    },
+    "MacOSCouldNotInspectResourceFork": {
+      "text": "macOS could not inspect the resource fork (errno {error}).",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "{error}: the number of the error in the system’s own list. “macOS” keeps its small first letter in every language."
+    },
+    "MacOSCouldNotInspectFilesAcl": {
+      "text": "macOS could not inspect the file's ACL (errno {error}).",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "{error}: the number of the error in the system’s own list. “macOS” keeps its small first letter in every language."
+    },
+    "MacOSCouldNotReadFilesAcl": {
+      "text": "macOS could not read the file's ACL (errno {error}).",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "{error}: the number of the error in the system’s own list. “macOS” keeps its small first letter in every language."
+    },
+    "FilesAclTextOutsideSupportedSize": {
+      "text": "The file's ACL text is outside the supported size.",
+      "role": "error"
+    },
+    "ChangingFinderHiddenRequiresMacOSArm64": {
+      "text": "Changing Finder Hidden requires the macOS arm64 flag route.",
+      "role": "error"
+    },
+    "FinderHiddenCanChangedFilesFolders": {
+      "text": "Finder Hidden can be changed on files and folders.",
+      "role": "error"
+    },
+    "ObjectChangedBeforeFinderHiddenCould": {
+      "text": "The object changed before Finder Hidden could be set.",
+      "role": "error"
+    },
+    "NativeFinderHiddenSetterUnavailable": {
+      "text": "The native Finder Hidden setter is unavailable.",
+      "role": "error"
+    },
+    "FinderHiddenCouldNotVerifiedAfter": {
+      "text": "Finder Hidden could not be verified after the call.",
+      "role": "error"
+    },
+    "ObjectModeFlagsChangedDuringFinder": {
+      "text": "The object, mode or flags changed during the Finder Hidden call. Inspect its current state.",
+      "role": "error",
+      "safety": true
+    },
+    "FinderHiddenRequiresExactOriginalFile": {
+      "text": "Finder Hidden requires an exact original file or folder name.",
+      "role": "error"
+    },
+    "OriginalFinderHiddenItemUnavailable": {
+      "text": "The original Finder Hidden item is unavailable.",
+      "role": "error"
+    },
+    "OriginalFinderHiddenFlagsCouldNot": {
+      "text": "The original Finder Hidden flags could not be corroborated.",
+      "role": "error"
+    },
+    "SourceChangedItsOpenFileIdentity": {
+      "text": "The source changed or its open-file identity could not be checked. Open it again.",
+      "role": "error"
+    },
+    "InvalidSid": {
+      "text": "Invalid SID.",
+      "role": "error",
+      "note": "“SID” is the security identifier of a Windows account."
+    },
+    "ExpectedPrincipal": {
+      "text": "Expected a principal.",
+      "role": "error",
+      "note": "A fault inside FileCat: a user or a group was expected, and something else was given."
+    },
+    "OwnershipNotAvailableThisPlatform": {
+      "text": "Ownership is not available on this platform.",
+      "role": "status",
+      "deferred": true
+    },
+    "AccountLookupNotAvailableThisPlatform": {
+      "text": "Account lookup is not available on this platform.",
+      "role": "status",
+      "deferred": true
+    },
+    "ExpectedOwnershipKey": {
+      "text": "Expected an ownership key.",
+      "role": "error"
+    },
+    "LocalNameContainsUfffdWhichMay": {
+      "text": "A local name contains U+FFFD, which may stand for invalid UTF-8 filename bytes. FileCat cannot identify the exact item safely; use a byte-preserving tool to rename it before opening or changing it here.",
+      "role": "error"
+    },
+    "CouldNotGenerateUniqueName": {
+      "text": "Could not generate a unique name.",
+      "role": "error"
+    },
+    "AccountLookupUnavailableJustNow": {
+      "text": "Account lookup is unavailable just now.",
+      "role": "status",
+      "deferred": true
+    },
+    "AccountLookupDidNotReturnName": {
+      "text": "Account lookup did not return a name promptly. It can be retried later.",
+      "role": "status",
+      "deferred": true
+    },
+    "AccountLookupAnswerExceededSupportedLimit": {
+      "text": "The account lookup answer exceeded the supported limit.",
+      "role": "status",
+      "deferred": true
+    },
+    "ReparsePointTypeUnavailable": {
+      "text": "Reparse point · type unavailable",
+      "role": "inspectorLabel",
+      "deferred": true
+    },
+    "SymbolicLink": {
+      "text": "Symbolic link",
+      "role": "label",
+      "note": "The kind of an item that Windows or a program handles in a way of its own (a “reparse point”), in the lists and tooltips of a file panel.",
+      "deferred": true
+    },
+    "JunctionVolumeMount": {
+      "text": "Junction or volume mount",
+      "role": "inspectorLabel",
+      "deferred": true
+    },
+    "WslSymbolicLink": {
+      "text": "WSL symbolic link",
+      "role": "label",
+      "note": "The kind of an item that Windows or a program handles in a way of its own (a “reparse point”), in the lists and tooltips of a file panel.",
+      "deferred": true
+    },
+    "AppExecutionAlias": {
+      "text": "App execution alias",
+      "role": "label",
+      "note": "The kind of an item that Windows or a program handles in a way of its own (a “reparse point”), in the lists and tooltips of a file panel.",
+      "deferred": true
+    },
+    "WofBackedFile": {
+      "text": "WOF-backed file",
+      "role": "label",
+      "note": "The kind of an item that Windows or a program handles in a way of its own (a “reparse point”), in the lists and tooltips of a file panel.",
+      "deferred": true
+    },
+    "CloudManagedItem": {
+      "text": "Cloud-managed item",
+      "role": "label",
+      "note": "The kind of an item that Windows or a program handles in a way of its own (a “reparse point”), in the lists and tooltips of a file panel.",
+      "deferred": true
+    },
+    "UnixDomainSocket": {
+      "text": "Unix-domain socket",
+      "role": "label",
+      "note": "The kind of an item that Windows or a program handles in a way of its own (a “reparse point”), in the lists and tooltips of a file panel.",
+      "deferred": true
+    },
+    "WslFifo": {
+      "text": "WSL FIFO",
+      "role": "label",
+      "note": "The kind of an item that Windows or a program handles in a way of its own (a “reparse point”), in the lists and tooltips of a file panel.",
+      "deferred": true
+    },
+    "WslCharacterDevice": {
+      "text": "WSL character device",
+      "role": "label",
+      "note": "The kind of an item that Windows or a program handles in a way of its own (a “reparse point”), in the lists and tooltips of a file panel.",
+      "deferred": true
+    },
+    "WslBlockDevice": {
+      "text": "WSL block device",
+      "role": "label",
+      "note": "The kind of an item that Windows or a program handles in a way of its own (a “reparse point”), in the lists and tooltips of a file panel.",
+      "deferred": true
+    },
+    "HierarchicalStorageReparsePoint": {
+      "text": "Hierarchical storage reparse point",
+      "role": "inspectorLabel",
+      "deferred": true
+    },
+    "SingleInstanceStorage": {
+      "text": "Single-instance storage",
+      "role": "label",
+      "note": "The kind of an item that Windows or a program handles in a way of its own (a “reparse point”), in the lists and tooltips of a file panel.",
+      "deferred": true
+    },
+    "WimImageMount": {
+      "text": "WIM image mount",
+      "role": "label",
+      "note": "The kind of an item that Windows or a program handles in a way of its own (a “reparse point”), in the lists and tooltips of a file panel.",
+      "deferred": true
+    },
+    "ClusterSharedVolume": {
+      "text": "Cluster shared volume",
+      "role": "label",
+      "note": "The kind of an item that Windows or a program handles in a way of its own (a “reparse point”), in the lists and tooltips of a file panel.",
+      "deferred": true
+    },
+    "DfsReparsePoint": {
+      "text": "DFS reparse point",
+      "role": "label",
+      "note": "The kind of an item that Windows or a program handles in a way of its own (a “reparse point”), in the lists and tooltips of a file panel.",
+      "deferred": true
+    },
+    "DataDeduplication": {
+      "text": "Data Deduplication",
+      "role": "label",
+      "note": "The kind of an item that Windows or a program handles in a way of its own (a “reparse point”), in the lists and tooltips of a file panel.",
+      "deferred": true
+    },
+    "NfsReparsePoint": {
+      "text": "NFS reparse point",
+      "role": "label",
+      "note": "The kind of an item that Windows or a program handles in a way of its own (a “reparse point”), in the lists and tooltips of a file panel.",
+      "deferred": true
+    },
+    "ProviderPlaceholder": {
+      "text": "Provider placeholder",
+      "role": "label",
+      "note": "The kind of an item that Windows or a program handles in a way of its own (a “reparse point”), in the lists and tooltips of a file panel.",
+      "deferred": true
+    },
+    "WindowsContainerIsolation": {
+      "text": "Windows Container Isolation",
+      "role": "label",
+      "note": "The kind of an item that Windows or a program handles in a way of its own (a “reparse point”), in the lists and tooltips of a file panel.",
+      "deferred": true
+    },
+    "GlobalReparsePoint": {
+      "text": "Global reparse point",
+      "role": "label",
+      "note": "The kind of an item that Windows or a program handles in a way of its own (a “reparse point”), in the lists and tooltips of a file panel.",
+      "deferred": true
+    },
+    "ProjectedFileSystemReparsePoint": {
+      "text": "Projected File System reparse point",
+      "role": "inspectorLabel",
+      "deferred": true
+    },
+    "AzureFileSync": {
+      "text": "Azure File Sync",
+      "role": "label",
+      "note": "The kind of an item that Windows or a program handles in a way of its own (a “reparse point”), in the lists and tooltips of a file panel.",
+      "deferred": true
+    },
+    "UnhandledReparsePoint": {
+      "text": "Unhandled reparse point",
+      "role": "label",
+      "note": "The kind of an item that Windows or a program handles in a way of its own (a “reparse point”), in the lists and tooltips of a file panel.",
+      "deferred": true
+    },
+    "DatalessCim": {
+      "text": "Dataless CIM",
+      "role": "label",
+      "note": "The kind of an item that Windows or a program handles in a way of its own (a “reparse point”), in the lists and tooltips of a file panel.",
+      "deferred": true
+    },
+    "DriveExtender": {
+      "text": "Drive Extender",
+      "role": "label",
+      "note": "The kind of an item that Windows or a program handles in a way of its own (a “reparse point”), in the lists and tooltips of a file panel.",
+      "deferred": true
+    },
+    "FilterManagerTestTag": {
+      "text": "Filter Manager test tag",
+      "role": "inspectorLabel",
+      "deferred": true
+    },
+    "IisCache": {
+      "text": "IIS cache",
+      "role": "label",
+      "note": "The kind of an item that Windows or a program handles in a way of its own (a “reparse point”), in the lists and tooltips of a file panel.",
+      "deferred": true
+    },
+    "UnusedAppXStreamTag": {
+      "text": "Unused AppX stream tag",
+      "role": "inspectorLabel",
+      "deferred": true
+    },
+    "DynamicFileFilter": {
+      "text": "Dynamic File filter",
+      "role": "label",
+      "note": "The kind of an item that Windows or a program handles in a way of its own (a “reparse point”), in the lists and tooltips of a file panel.",
+      "deferred": true
+    },
+    "ReparsePointUnknownType": {
+      "text": "Reparse point · unknown type",
+      "role": "inspectorLabel",
+      "deferred": true
+    },
+    "SourcesChangeTokenCannotReadNow": {
+      "text": "The source's change token cannot be read now.",
+      "role": "error"
+    },
+    "SourcesChangeTokenCannotComparedNow": {
+      "text": "The source's change token cannot be compared now.",
+      "role": "error"
+    },
+    "SourceChangedWhileItsPathBeing": {
+      "text": "The source changed while its path was being reviewed; select it again.",
+      "role": "error"
+    },
+    "SourceFolderChangedWhileItsPath": {
+      "text": "The source folder changed while its path was being reviewed; select it again.",
+      "role": "error"
+    },
+    "PinnedRootReinspectionUnavailableThisAdapter": {
+      "text": "Pinned-root reinspection is unavailable on this adapter.",
+      "role": "error"
+    },
+    "NtfsStorageChangesNotEnabledThis": {
+      "text": "NTFS storage changes are not enabled in this build while qualification is unfinished.",
+      "role": "error"
+    },
+    "NtfsCompressionRequiresQualifiedWindowsNtfs": {
+      "text": "NTFS compression requires a qualified Windows NTFS volume.",
+      "role": "error"
+    },
+    "StorageTransformationsUnsupportedThisPlatform": {
+      "text": "Storage transformations are unsupported on this platform.",
+      "role": "error"
+    },
+    "SelectBetween164Roots": {
+      "text": "Select between 1 and 64 roots.",
+      "role": "error"
+    },
+    "CapturedStoragePathInvalid": {
+      "text": "The captured storage path is invalid.",
+      "role": "error"
+    },
+    "SavedCopyMustPublishedFromIts": {
+      "text": "The saved copy must be published from its destination folder.",
+      "role": "error"
+    },
+    "OriginAttributeNameCouldNotRead": {
+      "text": "The origin attribute “{name}” could not be read (errno {error}).",
+      "args": { "name": "name", "error": { "type": "number", "style": "plain" } },
+      "role": "error"
+    },
+    "OriginAttributeNameEmptyExceedsSize": {
+      "text": "The origin attribute “{name}” is empty or exceeds {size}.",
+      "args": { "name": "name", "size": { "type": "size", "style": "exact" } },
+      "role": "error"
+    },
+    "OriginAttributeNameChangedWhileIt": {
+      "text": "The origin attribute “{name}” changed while it was read.",
+      "args": { "name": "name" },
+      "role": "error"
+    },
+    "OriginAttributeNameNotValidUtf": {
+      "text": "The origin attribute “{name}” is not valid UTF-8.",
+      "args": { "name": "name" },
+      "role": "error"
+    },
+    "OriginAttributeNameEmpty": {
+      "text": "The origin attribute “{name}” is empty.",
+      "args": { "name": "name" },
+      "role": "error"
+    },
+    "OriginAttributeNameCannotReadThis": {
+      "text": "The origin attribute “{name}” cannot be read on this system.",
+      "args": { "name": "name" },
+      "role": "error"
+    },
+    "SingleUnixLeafRequired": {
+      "text": "A single Unix leaf is required.",
+      "role": "error"
+    },
+    "InputNotRegularFile": {
+      "text": "The input is not a regular file.",
+      "role": "error"
+    },
+    "AnotherObjectNowHasThisName": {
+      "text": "Another object now has this name; nothing was moved.",
+      "role": "error",
+      "safety": true
+    },
+    "NativeOwnershipValidationPendingThisPlatform": {
+      "text": "Native ownership validation is pending for this platform.",
+      "role": "error"
+    },
+    "GuardedOwnershipWorkerRequiredMacOS": {
+      "text": "A guarded ownership worker is required on macOS.",
+      "role": "error"
+    },
+    "NonMaterializingOwnershipPolicyCouldNot": {
+      "text": "The non-materializing ownership policy could not be established.",
+      "role": "error"
+    },
+    "OwnershipThreadPolicyCouldNotRestored": {
+      "text": "The ownership thread policy could not be restored; its worker was retired.",
+      "role": "error"
+    },
+    "ThisSystemDoesNotProvideRequired": {
+      "text": "This system does not provide the required ownership operation.",
+      "role": "error"
+    },
+    "NoLongerThere": {
+      "text": "No longer there.",
+      "role": "error",
+      "note": "Why the owner of a file or folder cannot be shown: the item was deleted or moved.",
+      "deferred": true
+    },
+    "ThisSystemDidNotAllowReading": {
+      "text": "This system did not allow reading this item's ownership.",
+      "role": "status",
+      "deferred": true
+    },
+    "OwnershipNotReadBecauseItWould": {
+      "text": "Ownership was not read because it would require materializing a dataless item or parent folder.",
+      "role": "error"
+    },
+    "ThisFileSystemDoesNotSupport": {
+      "text": "This file system does not support the required ownership operation.",
+      "role": "error"
+    },
+    "ThisSystemCannotNameThatIdentity": {
+      "text": "This system cannot name that identity namespace.",
+      "role": "status",
+      "deferred": true
+    },
+    "AccountServiceReturnedUnusableName": {
+      "text": "The account service returned an unusable name.",
+      "role": "status",
+      "deferred": true
+    },
+    "AccountLookupUnavailableJustNowError": {
+      "text": "Account lookup is unavailable just now (error {error}).",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "status",
+      "deferred": true
+    },
+    "AccountLookupExceededItsBoundedBuffer": {
+      "text": "The account lookup exceeded its bounded buffer limit.",
+      "role": "status",
+      "deferred": true
+    },
+    "StickyDirectoryRestriction": {
+      "text": "The sticky bit additionally restricts deletion and rename to the entry owner, directory owner or an appropriately privileged process, subject to other access checks.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "SetIdSuppression": {
+      "text": "Mount options such as nosuid, process settings such as no_new_privs, and other execution rules can suppress privilege changes.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "SourceFileChangedSizeBeforeIts": {
+      "text": "The source file changed size before its copy began.",
+      "role": "error"
+    },
+    "SourceFilesReportedDataExtentsChanged": {
+      "text": "The source file's reported data extents changed during its copy.",
+      "role": "error"
+    },
+    "SourceFileEndedDuringItsCopy": {
+      "text": "The source file ended during its copy.",
+      "role": "error"
+    },
+    "SourceFileChangedSizeDuringIts": {
+      "text": "The source file changed size during its copy.",
+      "role": "error"
+    },
+    "SourceFilesAllocatedRangesCouldNot": {
+      "text": "The source file's allocated ranges could not be read (errno {error}).",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error"
+    },
+    "TrashFolderBelongsToSomeoneElseLink": {
+      "text": "The trash folder belongs to someone else or is a link, so FileCat does not use it.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisContentPinWindowsOnly": {
+      "text": "This content pin is Windows-only.",
+      "role": "error"
+    },
+    "SelectedItemFolderNotFile": {
+      "text": "The selected item is a folder, not a file.",
+      "role": "error"
+    },
+    "SelectedFileLinkAnotherReparsePoint": {
+      "text": "The selected file is a link or another reparse point; it is not read through.",
+      "role": "error"
+    },
+    "FilesAttributesUnavailable": {
+      "text": "The file's attributes are unavailable.",
+      "role": "error"
+    },
+    "FilesIdentityUnavailable": {
+      "text": "The file's identity is unavailable.",
+      "role": "error"
+    },
+    "SourceFilesChangeTokenUnavailableSparse": {
+      "text": "The source file's change token is unavailable for a sparse copy.",
+      "role": "error"
+    },
+    "SourceFilesAllocatedRangesCouldNotRead": {
+      "text": "The source file's allocated ranges could not be read (Windows error {error}).",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error"
+    },
+    "SourceFileReturnedMalformedAllocatedRanges": {
+      "text": "The source file returned malformed allocated ranges.",
+      "role": "error"
+    },
+    "SourceFileReturnedNoProgressWhile": {
+      "text": "The source file returned no progress while listing allocated ranges.",
+      "role": "error"
+    },
+    "DestinationCouldNotMarkedSparseWindows": {
+      "text": "The destination could not be marked sparse (Windows error {error}).",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error"
+    },
+    "SourceFileReturnedInvalidAllocatedRange": {
+      "text": "The source file returned an invalid allocated range.",
+      "role": "error"
+    },
+    "SourceFilesAllocatedRangeListingDid": {
+      "text": "The source file's allocated-range listing did not advance.",
+      "role": "error"
+    },
+    "SourceFilesAllocatedRangesChangedDuring": {
+      "text": "The source file's allocated ranges changed during its copy.",
+      "role": "error"
+    },
+    "SourceFileChangedDuringItsSparse": {
+      "text": "The source file changed during its sparse copy.",
+      "role": "error"
+    },
+    "SourceFilesAllocatedRangesCouldNotVerified": {
+      "text": "The source file's allocated ranges could not be verified (Windows error {error}).",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error"
+    },
+    "SourceFileReturnedMalformedAllocatedRangesDuring": {
+      "text": "The source file returned malformed allocated ranges during verification.",
+      "role": "error"
+    },
+    "SourceFileReturnedNoProgressWhileVerifying": {
+      "text": "The source file returned no progress while verifying allocated ranges.",
+      "role": "error"
+    },
+    "SourceFileReturnedInvalidAllocatedRangeDuring": {
+      "text": "The source file returned an invalid allocated range during verification.",
+      "role": "error"
+    },
+    "SourceFilesAllocatedRangeVerificationDid": {
+      "text": "The source file's allocated-range verification did not advance.",
+      "role": "error"
+    },
+    "DestinationTakenWhileSourceBeingRenamed": {
+      "text": "“{destination}” was taken while “{source}” was being renamed to it; the item is now named “{temporary}”.",
+      "args": { "destination": "name", "source": "name", "temporary": "name" },
+      "role": "error",
+      "safety": true
+    },
+    "RecycleBinNotAvailableHereNetwork": {
+      "text": {
+        "windows": "The Recycle Bin is not available here (network shares and most removable drives have none). Items can only be deleted permanently.",
+        "macOS": "Trash is not available here (some network and removable locations have none). Items can only be deleted permanently.",
+        "linux": "Trash is not available here (some network and removable locations have none). Items can only be deleted permanently."
+      },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.Localization.HostSystem", "members": ["windows", "macOS", "linux"] } },
+      "select": "kind",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ReparsePointWhoseTagCouldNot": {
+      "text": "A reparse point whose tag could not be read.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "SymbolicLinkWindowsFollowsPathStored": {
+      "text": "A symbolic link: Windows follows the path stored in it to another file or folder, which can be on another drive or computer.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "JunctionVolumeMountPointOpeningThis": {
+      "text": "A junction or volume mount point: opening this folder opens another folder, or another drive's root, in its place. The tag alone does not distinguish a junction from a volume mount; Link target shows the stored path.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "LinuxSymbolicLinkMadeWslLinux": {
+      "text": "A Linux symbolic link made in WSL: Linux programs follow it; Windows does not treat it as a Windows link.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "AppExecutionAliasRunningItStarts": {
+      "text": "An app execution alias: running it starts an app installed from a package (Microsoft Store or MSIX).",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "FileWhoseDataWindowsOverlayFilter": {
+      "text": "A file whose data the Windows Overlay Filter (WOF) supplies: compressed with compact.exe /EXE or CompactOS, or backed by a WIM image (WIMBoot).",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "CloudFilesItemThatSyncApp": {
+      "text": "A Cloud Files item that a sync app such as OneDrive manages: its data can stay online until it is opened.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "UnixDomainSocketAfunixAddressProgram": {
+      "text": "A Unix-domain socket (AF_UNIX): an address a program listens on, not stored file data.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "LinuxNamedPipeFifoMadeWsl": {
+      "text": "A Linux named pipe (FIFO) made in WSL.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "LinuxCharacterDeviceFileMadeWsl": {
+      "text": "A Linux character device file made in WSL.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "LinuxBlockDeviceFileMadeWsl": {
+      "text": "A Linux block device file made in WSL.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "HierarchicalStorageManagementObsoleteProductData": {
+      "text": "Hierarchical storage management, an obsolete product: data moved to slower storage and brought back when read.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "DriveExtenderFromWindowsHomeServer": {
+      "text": "Drive Extender, from Windows Home Server.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "SingleInstanceStorageSisIdenticalFiles": {
+      "text": "Single-instance storage (SIS): identical files kept as one stored copy.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "ItemWimImageMountedThroughWim": {
+      "text": "An item of a WIM image mounted through the WIM Mount filter (for example with DISM).",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "ClusterSharedVolumesVersion1From": {
+      "text": "Cluster Shared Volumes version 1, from Windows Server 2008 R2 (obsolete).",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "DfsNamespaceLinkClientsThatOpen": {
+      "text": "A DFS namespace link: clients that open it are referred to the shared folder it names.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "UsedByFilterManagerTestHarness": {
+      "text": "Used by the Filter Manager test harness.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "UsedByInternetInformationServicesIis": {
+      "text": "Used by the Internet Information Services (IIS) cache.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "UsedByDfsReplication": {
+      "text": "Used by DFS Replication.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "FileOptimizedByDataDeduplicationIts": {
+      "text": "A file optimized by Data Deduplication: its data is kept in the volume's chunk store.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "AppXStreamTagThatMicrosoftLists": {
+      "text": "An AppX stream tag that Microsoft lists as unused.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "UsedByWindowsNfsComponentExample": {
+      "text": "Used by the Windows NFS component, for example for a link or special file made over NFS.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "ObsoletePlaceholderFileFromWindows81s": {
+      "text": "An obsolete placeholder file from Windows 8.1's OneDrive integration.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "UsedByDynamicFileFilter": {
+      "text": "Used by the Dynamic File filter.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "UsedByWindowsContainerIsolationFiles": {
+      "text": "Used by Windows Container Isolation: files, links and tombstones of a Windows container's layered file system.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "NamedPipeLinkFromWindowsContainer": {
+      "text": "A named-pipe link from a Windows container (server silo) into the host.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "ProjectedFileSystemPlaceholderProviderApp": {
+      "text": "A Projected File System placeholder: a provider app (such as VFS for Git) supplies its contents when it is first used.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "ProjectedFileSystemTombstoneMarksProjected": {
+      "text": "A Projected File System tombstone: marks a projected item that was deleted here.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "AzureFileSyncFileWhoseData": {
+      "text": "Azure File Sync: a file whose data can be tiered to an Azure file share and recalled when read.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "AzureFileSyncFolder": {
+      "text": "Azure File Sync, on a folder.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "OneDriveTagThatMicrosoftListsAs": {
+      "text": "A OneDrive tag that Microsoft lists as unused.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "MicrosoftListsThisTagWindowsSdk": {
+      "text": "Microsoft lists this tag in the Windows SDK without describing its use.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "MicrosoftTagThatFileCatDoesNot": {
+      "text": "A Microsoft tag that FileCat does not know.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "TagThatFileCatDoesNotKnow": {
+      "text": "A tag that FileCat does not know, set by a third-party driver or app.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "User": {
+      "text": "User",
+      "role": "label",
+      "note": "The type of an account in the details of an owner, for example “User · 501”.",
+      "deferred": true
+    },
+    "Group": {
+      "text": "Group",
+      "role": "label",
+      "note": "The type of an account in the details of an owner, for example “Group · 20”.",
+      "deferred": true
+    },
+    "AclStepFailed": {
+      "text": {
+        "setFilePermissions": "Linux could not set the copied file's permissions (errno {number}).",
+        "setFolderPermissions": "Linux could not set the copied folder's permissions (errno {number}).",
+        "openFolder": "Linux could not open the folder without following a link (errno {number}).",
+        "readAcl": "Linux could not read the POSIX ACL (errno {number}).",
+        "readWholeAcl": "Linux could not read the complete POSIX ACL (errno {number}).",
+        "copyAcl": "Linux could not copy the POSIX ACL (errno {number}).",
+        "clearAcl": "Linux could not clear an inherited POSIX ACL (errno {number})."
+      },
+      "args": {
+        "step": {
+          "type": "enum",
+          "of": "FileCat.Core.FileSystem.AclStep",
+          "members": ["setFilePermissions", "setFolderPermissions", "openFolder", "readAcl", "readWholeAcl", "copyAcl", "clearAcl"]
+        },
+        "number": { "type": "number", "style": "plain" }
+      },
+      "select": "step",
+      "role": "error"
+    },
+    "FinderHiddenStepFailed": {
+      "text": {
+        "change": "Change Finder Hidden failed (errno {number}).",
+        "openParent": "Open the Finder Hidden parent failed (errno {number}).",
+        "readFlags": "Read Finder Hidden flags failed (errno {number})."
+      },
+      "args": {
+        "step": { "type": "enum", "of": "FileCat.Core.FileSystem.FinderHiddenStep", "members": ["change", "openParent", "readFlags"] },
+        "number": { "type": "number", "style": "plain" }
+      },
+      "select": "step",
+      "role": "error",
+      "note": "A step that failed on macOS. “Finder Hidden” is the mark that hides an item in the Finder."
+    },
+    "InputFilePermissionDenied": {
+      "text": "The input file could not be opened: permission denied.",
+      "role": "error"
+    },
+    "InputFileGone": {
+      "text": "The input file could not be opened: it no longer exists.",
+      "role": "error"
+    },
+    "InputFileIsLink": {
+      "text": "The input file could not be opened: it is a link, which is not followed.",
+      "role": "error"
+    },
+    "InputFileNotOpened": {
+      "text": "The input file could not be opened: error {number}.",
+      "args": { "number": { "type": "number", "style": "plain" } },
+      "role": "error"
+    },
+    "SelectedFileNotOpened": {
+      "text": "The selected file cannot be opened (Windows error {number}): {reason}",
+      "args": { "number": { "type": "number", "style": "plain" }, "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: what Windows says about the error."
+    },
+    "ChooseActualLocation": {
+      "text": "Choose the actual location of {path}. An administrator retry cannot go through a link or mount point.",
+      "args": { "path": "path" },
+      "role": "error"
+    },
+    "ListingScratchRetainedAs": {
+      "text": "The listing scratch changed during retirement; retained as {name}.",
+      "args": { "name": "name" },
+      "role": "error",
+      "safety": true
+    },
+    "LinkTargetCanBeListed": {
+      "text": "It is a link to {path}, which can be listed instead.",
+      "args": { "path": "path" },
+      "role": "error"
+    },
+    "HardLinkNotCreated": {
+      "text": "The hard link could not be created (error {number}).",
+      "args": { "number": { "type": "number", "style": "plain" } },
+      "role": "error"
+    },
+    "FlatpakCannotTellOwners": {
+      "text": "FileCat's Flatpak cannot tell which accounts own files: it sees every other account as nobody.",
+      "role": "error",
+      "note": "\"nobody\" is the name of an account that stands for every unknown one."
+    },
+    "FlatpakOfFileCat": {
+      "text": "FileCat's Flatpak",
+      "role": "label",
+      "note": "The name of the row \"/\" in the list of drives when FileCat runs as a Flatpak: this top folder belongs to the package, not to the computer."
+    }
+  }
+}

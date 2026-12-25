@@ -1,4 +1,6 @@
 using FileCat.Core.Diagnostics;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Threading;
 
@@ -36,7 +38,8 @@ public sealed class PagedReader : IDisposable
     private readonly Dictionary<(long Index, long Generation), TaskCompletionSource<Page?>> _readsInFlight = new();
     // Pages that could not be read, and when: views show the content as ending there (ReadError says why) instead of
     // asking for the page on every render, and try again after a pause, in case the cause was passing.
-    private readonly Dictionary<long, DateTime> _failed = new();
+    // Monotonic stamps (Stopwatch): after a wall-clock step back, a failed page would wait for as long as the step.
+    private readonly Dictionary<long, long> _failed = new();
     private static readonly TimeSpan RetryFailedAfter = TimeSpan.FromSeconds(2);
     private long _length;
     // Bumped whenever cached content is replaced; a load that started earlier must not insert its stale page.
@@ -113,7 +116,7 @@ public sealed class PagedReader : IDisposable
     }
 
     /// <summary>Why content could not be read (for example an archive member found damaged part way), or null.</summary>
-    public string? ReadError { get; private set; }
+    public LocalizedText? ReadError { get; private set; }
 
     /// <summary>Raised on a pool thread when a background page load finishes.</summary>
     public event Action? PageLoaded;
@@ -190,7 +193,7 @@ public sealed class PagedReader : IDisposable
     }
 
     private bool RecentlyFailedLocked(long index) =>
-        _failed.TryGetValue(index, out var when) && DateTime.UtcNow - when < RetryFailedAfter;
+        _failed.TryGetValue(index, out long when) && System.Diagnostics.Stopwatch.GetElapsedTime(when) < RetryFailedAfter;
 
     private void RequestPage(long index)
     {
@@ -322,8 +325,8 @@ public sealed class PagedReader : IDisposable
             {
                 if (!_disposed)
                 {
-                    if (ex is not ObjectDisposedException) ReadError = ex.Message;
-                    _failed[index] = DateTime.UtcNow;
+                    if (ex is not ObjectDisposedException) ReadError = ErrorText.ForPeople(ex);
+                    _failed[index] = System.Diagnostics.Stopwatch.GetTimestamp();
                 }
             }
             return null;
@@ -410,6 +413,21 @@ public sealed class PagedReader : IDisposable
                 Revision = rev;
             }
             return changed;
+        }
+    }
+
+    /// <summary>Retire cached bytes after a caller changes the baseline without changing its reported revision.</summary>
+    public void Invalidate()
+    {
+        lock (_lock)
+        {
+            if (_disposed) return;
+            _generation++;
+            _budget.Adjust(_account, -(long)_pages.Count * PageSize);
+            _pages.Clear();
+            _lru.Clear();
+            _failed.Clear();
+            ReadError = null;
         }
     }
 

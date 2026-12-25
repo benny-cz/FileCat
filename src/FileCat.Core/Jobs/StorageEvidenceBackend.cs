@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Jobs;
 
 internal sealed record StorageEvidenceObservation(string DirectoryIdentity, string Identity, long ByteLength);
@@ -18,13 +21,13 @@ internal abstract class StorageHistoryEvidence : IDisposable
     internal abstract string Identity { get; }
     internal abstract Stream Stream { get; }
     /// <summary>Charge an export output before its factory opens it, within this same evidence envelope.</summary>
-    internal virtual IDisposable ClaimExportOutput() => throw new NotSupportedException("Storage call export is unavailable on this evidence reader.");
+    internal virtual IDisposable ClaimExportOutput() => throw Fault.New<NotSupportedException>(JobsMsg.StorageCallExportUnavailableThisEvidenceText);
     internal virtual StorageEvidenceExport CreateExport(string destination, CancellationToken ct) =>
-        throw new NotSupportedException("Bound storage evidence publication is unavailable on this reader.");
+        throw Fault.New<NotSupportedException>(JobsMsg.BoundStorageEvidencePublicationUnavailableThisText);
     public abstract void Dispose();
 }
 
-public sealed record StorageExportResult(string Destination, string? Warning);
+public sealed record StorageExportResult(string Destination, LocalizedText? Warning);
 
 /// <summary>New output only. Owns staging and directory handles until same-object publication or cleanup.</summary>
 internal abstract class StorageEvidenceExport : IDisposable
@@ -47,7 +50,7 @@ internal abstract class StorageEvidenceCursor : IDisposable
         catch (FileNotFoundException) when (expectedIdentity is null) { yield break; }
         using (cursor)
         {
-            if (expectedIdentity is not null && cursor.DirectoryIdentity != expectedIdentity) throw new IOException("The evidence cursor opened a changed namespace.");
+            if (expectedIdentity is not null && cursor.DirectoryIdentity != expectedIdentity) throw Fault.New<IOException>(JobsMsg.EvidenceCursorOpenedChangedNamespaceText);
             while (true)
             {
                 ct.ThrowIfCancellationRequested();

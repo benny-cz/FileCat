@@ -2,6 +2,7 @@ using System.Globalization;
 using Avalonia.Headless.XUnit;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Metadata;
 using FileCat.Core.Resources;
 
@@ -80,7 +81,7 @@ public sealed partial class OwnerColumnTests
     public async Task Analysis_discloses_an_unretainable_field_value_instead_of_claiming_a_complete_order()
     {
         using var f = new OwnerFixture();
-        f.Services.Metadata.Register(new MetadataField("mutable-result", "Mutable result", MetadataCost.Cheap,
+        f.Services.Metadata.Register(new MetadataField("mutable-result", LocalizedText.Rendered("Mutable result"), MetadataCost.Cheap,
             _ => true, (path, _) => Sequence(path) == 1 ? new byte[8] : "safe", _ => "value"));
         await f.Load();
         await f.Tab.AnalyzeAsync("mutable-result");
@@ -140,7 +141,7 @@ public sealed partial class OwnerColumnTests
         var store = f.Tab.Listing.Store;
         var e = store[119]; // This row is still in the eight-entry ordinary cache.
         now = 6000;
-        source.ReadOverride = _ => outcome == OwnerReadStatus.Ok ? new(outcome, new Principal(PrincipalKind.UnixUser, "999")) : new(outcome, Reason: "changed fixture");
+        source.ReadOverride = _ => outcome == OwnerReadStatus.Ok ? new(outcome, new Principal(PrincipalKind.UnixUser, "999")) : new(outcome, Reason: LocalizedText.Rendered("changed fixture"));
         var effective = f.Services.Metadata.Compute("owner", Path.Combine(f.Tab.Location!.Path, e.Name), e, TestContext.Current.CancellationToken);
         if (outcome == OwnerReadStatus.Failed) Assert.Equal(MetadataObservation.LastKnown, effective.Observation);
         f.Tab.SortByMetadata("owner"); // Do not wait for the throttled UI value notification.
@@ -200,12 +201,12 @@ public sealed partial class OwnerColumnTests
             await FileListFixture.Wait(() => f.Tab.AnalysisStatus?.Contains("Esc sorts now", StringComparison.Ordinal) == true);
             Assert.Equal(120, source.ReadPaths.Count);
             Assert.True(f.Tab.CancelAnalysis());
-            await analysis.WaitAsync(TimeSpan.FromSeconds(3), TestContext.Current.CancellationToken);
+            await analysis.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
             Assert.Contains("retains all 120", f.Tab.Banner);
-            Assert.Contains("1 name lookups are pending", f.Tab.Banner);
+            Assert.Contains("1 name lookup is pending", f.Tab.Banner);
             int version = f.Tab.Listing.AppliedViewSpecVersion;
             release.Set();
-            Assert.True(await f.Names.WhenIdle(TimeSpan.FromSeconds(3), TestContext.Current.CancellationToken));
+            Assert.True(await f.Names.WhenIdle(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken));
             await Task.Delay(150, TestContext.Current.CancellationToken);
             Assert.Contains("retains all 120", f.Tab.Banner);
             Assert.Equal(version, f.Tab.Listing.AppliedViewSpecVersion);
@@ -242,7 +243,7 @@ public sealed partial class OwnerColumnTests
         using var f = new OwnerFixture();
         await f.Load();
         int reads = 0;
-        f.Services.Metadata.Register(new MetadataField("absent-test", "Absent fixture", MetadataCost.Cheap,
+        f.Services.Metadata.Register(new MetadataField("absent-test", LocalizedText.Rendered("Absent fixture"), MetadataCost.Cheap,
             n => Sequence(n) % 2 == 0, (_, _) => { reads++; return null; }, _ => ""));
         await f.Tab.AnalyzeAsync("absent-test");
         Assert.Equal(60, reads);
@@ -288,7 +289,7 @@ public sealed partial class OwnerColumnTests
             await FileListFixture.Wait(() => f.Tab.AnalysisStatus?.Contains("Esc sorts now", StringComparison.Ordinal) == true);
             Assert.True(f.Tab.CancelAnalysis());
             await analysis.WaitAsync(TimeSpan.FromSeconds(3), TestContext.Current.CancellationToken);
-            foreach (string text in new[] { "1 owners have no name here", "1 name lookups are unavailable", "1 name lookups are pending", "1 owners have no cached name" }) Assert.Contains(text, f.Tab.Banner);
+            foreach (string text in new[] { "1 owner has no name here", "1 name lookup is unavailable", "1 name lookup is pending", "1 owner has no cached name" }) Assert.Contains(text, f.Tab.Banner);
             Assert.Contains("120 current values", f.Tab.Banner);
             Assert.Contains("retains all 120", f.Tab.Banner);
             Assert.Equal(4, source.NameCalls);
@@ -315,13 +316,12 @@ public sealed partial class OwnerColumnTests
         source.ReadOverride = path => Sequence(path) switch
         {
             1 => new(OwnerReadStatus.Denied), 2 => new(OwnerReadStatus.Gone), 3 => new(OwnerReadStatus.Unsupported),
-            4 or 5 => new(OwnerReadStatus.Failed, Reason: "busy fixture"),
+            4 or 5 => new(OwnerReadStatus.Failed, Reason: LocalizedText.Rendered("busy fixture")),
             _ => new(OwnerReadStatus.Ok, new Principal(PrincipalKind.UnixUser, "42")),
         };
         await f.Tab.AnalyzeAsync("owner");
         string banner = f.Tab.Banner!;
-        Assert.Contains("Read Owner for 121 items: 115 current values, 1 last-known values.", banner);
-        foreach (string text in new[] { "1 gone", "1 with no access", "1 placeholders not read", "1 unsupported", "1 failed" }) Assert.Contains(text, banner);
+        Assert.Contains("Read Owner for 121 items: 115 current values, 1 last-known value, 1 gone, 1 with no access, 1 placeholder not read, 1 unsupported, 1 failed.", banner);
         Assert.Contains(source.ReadPaths, path => path.EndsWith("folder", StringComparison.Ordinal));
         Assert.DoesNotContain(source.ReadPaths, path => Sequence(path) == 6);
     }

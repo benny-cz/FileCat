@@ -9,6 +9,7 @@ using Avalonia.Input.Raw;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.Views;
 using FileCat.Core.State;
@@ -82,15 +83,15 @@ public sealed class WindowsSettingsTransferTests
         {
             var settings = SettingsDialog.ShowAsync(vm);
             Dispatcher.UIThread.RunJobs();
-            window.GetVisualDescendants().OfType<ComboBox>().Single(box => AutomationProperties.GetName(box) == "Theme")
+            window.GetVisualDescendants().OfType<ComboBox>().Single(box => AutomationProperties.GetName(box) == "Desktop theme")
                 .SelectedIndex = ThemeManager.Names.ToList().IndexOf("ClassicDark");
             Assert.Equal("ClassicDark", ThemeManager.RequestedName);
-            Click(window, AppearanceTransferDialog.ActionLabel);
+            Click(window, SettingsMsg.CopyBetweenSessions);
             Click(window, "Copy saved appearance for administrator");
             string text = window.GetVisualDescendants().OfType<TextBox>().Single(box =>
                 AutomationProperties.GetName(box) == "Appearance text to copy").Text!;
             var otherSession = new AppSettings();
-            Parse(text).ApplyTo(otherSession);
+            ParseAny(text).ApplyTo(otherSession);
             Assert.Equal("Terminal", otherSession.Theme);
             Assert.Null(otherSession.Editor);
             Click(window, "Close");
@@ -120,7 +121,7 @@ public sealed class WindowsSettingsTransferTests
         try
         {
             var settings = SettingsDialog.ShowAsync(vm);
-            Click(window, AppearanceTransferDialog.ActionLabel);
+            Click(window, SettingsMsg.CopyBetweenSessions);
             window.GetVisualDescendants().OfType<Expander>().Single(x => Equals(x.Header, "Copy back…")).IsExpanded = true;
             Click(window, "Review administrator appearance");
             window.GetVisualDescendants().OfType<TextBox>().Single(box =>
@@ -146,6 +147,44 @@ public sealed class WindowsSettingsTransferTests
     }
 
     [Fact]
+    public void Ordinary_windows_settings_merge_disjoint_session_edits_but_refuse_same_field_conflicts()
+    {
+        if (!OperatingSystem.IsWindows() || WindowsTokenAuthority.IsHighIntegrity) return;
+        string root = NewFixture();
+        try
+        {
+            var paths = AppPaths.Resolve(overrideRoot: root);
+            Seed(paths);
+            var first = new WindowsSettingsFile(paths.SettingsFile);
+            var second = new WindowsSettingsFile(paths.SettingsFile);
+            var firstLive = first.Load(out _);
+            var secondLive = second.Load(out _);
+            firstLive.ShowHidden = !firstLive.ShowHidden;
+            first.Save(firstLive);
+            secondLive.DateFormat = "yyyy/MM/dd";
+            second.Save(secondLive);
+
+            var merged = JsonNode.Parse(File.ReadAllText(paths.SettingsFile))!;
+            Assert.Equal(firstLive.ShowHidden, merged["ShowHidden"]!.GetValue<bool>());
+            Assert.Equal("yyyy/MM/dd", merged["DateFormat"]!.GetValue<string>());
+            Assert.True(merged["FutureSetting"]!["Preserve"]!.GetValue<bool>());
+            Assert.Equal("preserve", merged["Editor"]!["FutureToolField"]!.GetValue<string>());
+
+            var third = new WindowsSettingsFile(paths.SettingsFile);
+            var fourth = new WindowsSettingsFile(paths.SettingsFile);
+            var thirdLive = third.Load(out _);
+            var fourthLive = fourth.Load(out _);
+            thirdLive.Theme = "Terminal";
+            third.Save(thirdLive);
+            string committed = Hash(paths.SettingsFile);
+            fourthLive.Theme = "Classic";
+            Assert.Contains("Theme", Assert.Throws<IOException>(() => fourth.Save(fourthLive)).Message);
+            Assert.Equal(committed, Hash(paths.SettingsFile));
+        }
+        finally { FileCat.Tests.TestCleanup.DeleteTree(root); }
+    }
+
+    [Fact]
     public void Reverse_review_needs_explicit_commit_and_preserves_other_values_through_save_and_undo()
     {
         if (!OperatingSystem.IsWindows() || WindowsTokenAuthority.IsHighIntegrity) return;
@@ -160,7 +199,7 @@ public sealed class WindowsSettingsTransferTests
             var other = new WindowsSettingsFile(paths.SettingsFile);
             var stale = other.Load(out _);
             var review = store.ReviewReplacement(NewAppearance("Terminal"));
-            Assert.Contains(review.Changes, change => change.Contains("Psychedelic → Terminal"));
+            Assert.Contains(review.Changes, change => change.ToString().Contains("Psychedelic → Terminal"));
             store.Save(live); // Leaving the review uncommitted is the same as canceling it.
             Assert.Equal(original, Hashes(paths));
             Assert.Equal("Psychedelic", live.Theme);
@@ -185,6 +224,50 @@ public sealed class WindowsSettingsTransferTests
             Assert.Equal("'Custom date' yyyy-MM-dd", reopenedLive.DateFormat);
             Assert.Equal(live.ShowHidden, reopenedLive.ShowHidden);
             Assert.Empty(Directory.EnumerateFiles(paths.SettingsDirectory, "*.tmp"));
+        }
+        finally { FileCat.Tests.TestCleanup.DeleteTree(root); }
+    }
+
+    [Fact]
+    public void V2_reverse_review_replaces_and_undoes_fonts_themes_and_rules_as_one_checked_profile()
+    {
+        if (!OperatingSystem.IsWindows() || WindowsTokenAuthority.IsHighIntegrity) return;
+        string root = NewFixture();
+        try
+        {
+            var paths = AppPaths.Resolve(overrideRoot: root);
+            Seed(paths);
+            var original = Hashes(paths);
+            var store = new WindowsSettingsFile(paths.SettingsFile);
+            var live = store.Load(out _);
+            var incoming = new AppSettings { Theme = "Classic", FontFamily = "Consolas" };
+            incoming.Appearance.ListFontFamily = "Consolas";
+            incoming.Appearance.ContentFontFamily = "Cascadia Mono";
+            incoming.Appearance.PresetOverrides["Classic"] = new() { ["TextArchive"] = "#123456" };
+            incoming.Appearance.HighlightRules.Add(new PanelHighlightRule
+            {
+                Id = "rule-" + new string('a', 32), Name = "Reports", Glob = "*.log", NameColor = "#123456",
+            });
+            var review = store.ReviewReplacement(AppearanceTransferV2.Capture(incoming));
+            Assert.Contains(review.Changes, change => change.ToString().Contains("Interface font"));
+            Assert.Contains(review.Changes, change => change.ToString().Contains("TextArchive"));
+            Assert.Contains(review.Changes, change => change.ToString().Contains("Panel rule"));
+            string backup = store.ReplaceAppearance(review, live);
+            Assert.Equal(original.Primary, Hash(backup));
+            Assert.Equal("Consolas", live.FontFamily);
+            Assert.Equal("#123456", live.Appearance.PresetOverrides["Classic"]["TextArchive"]);
+            Assert.Equal("*.log", live.Appearance.HighlightRules.Single().Glob);
+            var saved = JsonNode.Parse(File.ReadAllText(paths.SettingsFile))!;
+            Assert.True(saved["FutureSetting"]!["Preserve"]!.GetValue<bool>());
+            Assert.Equal("#123456", saved["Appearance"]!["PresetOverrides"]!["Classic"]!["TextArchive"]!.GetValue<string>());
+            var reopened = new WindowsSettingsFile(paths.SettingsFile);
+            var reopenedLive = reopened.Load(out _);
+            reopened.ReplaceAppearance(reopened.ReviewUndo(), reopenedLive);
+            Assert.Equal("Psychedelic", reopenedLive.Theme);
+            Assert.Equal(string.Empty, reopenedLive.FontFamily);
+            Assert.Empty(reopenedLive.Appearance.PresetOverrides);
+            Assert.Empty(reopenedLive.Appearance.HighlightRules);
+            Assert.Null(JsonNode.Parse(File.ReadAllText(paths.SettingsFile))!["Appearance"]);
         }
         finally { FileCat.Tests.TestCleanup.DeleteTree(root); }
     }
@@ -282,7 +365,7 @@ public sealed class WindowsSettingsTransferTests
             Assert.Null(services.AdministratorTransfers);
             Assert.Throws<IOException>(() => new WindowsSettingsFile(paths.SettingsFile).ReadSaved());
             var settings = SettingsDialog.ShowAsync(vm);
-            Click(window, AppearanceTransferDialog.ActionLabel);
+            Click(window, SettingsMsg.CopyBetweenSessions);
             Click(window, "Use copied appearance for this session");
             var input = window.GetVisualDescendants().OfType<TextBox>().Single(box =>
                 AutomationProperties.GetName(box) == "Appearance text");
@@ -294,13 +377,13 @@ public sealed class WindowsSettingsTransferTests
             Assert.Equal("Terminal", ThemeManager.RequestedName);
             Assert.Equal(17, vm.ListFontSize);
             settings = SettingsDialog.ShowAsync(vm);
-            Click(window, AppearanceTransferDialog.ActionLabel);
+            Click(window, SettingsMsg.CopyBetweenSessions);
             window.GetVisualDescendants().OfType<Expander>().Single(x => Equals(x.Header, "Copy back…")).IsExpanded = true;
             Click(window, "Copy this session’s appearance");
             string copied = window.GetVisualDescendants().OfType<TextBox>().Single(box =>
                 AutomationProperties.GetName(box) == "Appearance text to copy").Text!;
             var imported = new AppSettings();
-            Parse(copied).ApplyTo(imported);
+            ParseAny(copied).ApplyTo(imported);
             Assert.Equal("Terminal", imported.Theme);
             Click(window, "Close");
             Click(window, "Close");
@@ -340,6 +423,12 @@ public sealed class WindowsSettingsTransferTests
     {
         Assert.True(AppearanceTransferV1.TryParse(text, ThemeManager.Names, out var transfer));
         return Assert.IsType<AppearanceTransferV1>(transfer);
+    }
+
+    private static AppearanceTransfer ParseAny(string text)
+    {
+        Assert.True(AppearanceTransfer.TryParse(text, ThemeManager.Names, out var transfer));
+        return Assert.IsAssignableFrom<AppearanceTransfer>(transfer);
     }
 
     private static void Click(Window window, string text)

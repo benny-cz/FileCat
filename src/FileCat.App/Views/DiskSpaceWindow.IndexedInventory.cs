@@ -1,6 +1,8 @@
 using System.Globalization;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
@@ -49,15 +51,15 @@ public sealed partial class DiskSpaceWindow
         AnalysisTableSort.FileSize => AnalysisHierarchySort.FileSize,
         AnalysisTableSort.FilePaths => AnalysisHierarchySort.Files,
         AnalysisTableSort.MeasurementState => AnalysisHierarchySort.MetadataState,
-        _ => throw new InvalidDataException("The saved table order is unsupported.")
+        _ => throw Fault.New<InvalidDataException>(DiskUsageWindowMsg.SavedTableOrderUnsupportedText)
     };
 
-    private static async Task<(ulong Scope, int Skipped, string? Notice)> RestoreIndexedScopeAsync(AnalysisDatasetLease source, string key, CancellationToken cancellation)
+    private static async Task<(ulong Scope, int Skipped, LocalizedText? Notice)> RestoreIndexedScopeAsync(AnalysisDatasetLease source, string key, CancellationToken cancellation)
     {
         int offset;
         try { var aggregate = AnalysisSavedCatalog.SplitAggregationScope(key); key = aggregate.Scope; offset = aggregate.Skipped; }
         catch (Exception error) when (error is InvalidDataException or OverflowException)
-        { return (0, 0, "The saved display scope is unavailable. Showing the captured top level."); }
+        { return (0, 0, DiskUsageMsg.SavedDisplayScopeUnavailableShowingCapturedText); }
         if (key == AnalysisTree.RootKey) return (0, offset, null);
         if (key.StartsWith("n:", StringComparison.Ordinal) && ulong.TryParse(key.AsSpan(2), NumberStyles.None, CultureInfo.InvariantCulture, out ulong id) &&
             id != 0 && key.AsSpan(2).SequenceEqual(id.ToString(CultureInfo.InvariantCulture)))
@@ -65,6 +67,6 @@ public sealed partial class DiskSpaceWindow
             try { if ((await source.ReadPathAsync(id, cancellation)).Kind == AnalysisKind.Directory) return (id, offset, null); }
             catch (ArgumentOutOfRangeException) { }
         }
-        return (0, 0, "The saved folder is absent or unavailable. Showing the top level.");
+        return (0, 0, DiskUsageWindowMsg.SavedFolderAbsentUnavailableShowingTopText);
     }
 }

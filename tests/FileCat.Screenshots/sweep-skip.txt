@@ -1,0 +1,21 @@
+# The commands that a sweep of FileCat.Screenshots does not run: they open another program's or the system's window,
+# use the real clipboard, need the network, or end the run. One line per command: its ID, a tab, and why, in at least
+# three words. SweepListTests checks the list; it holds at most 30 commands.
+file.open	Starts the program that opens the focused file.
+file.openWith	Shows the system's own window for choosing a program.
+file.openWithSystem	Starts the system's program for the focused file.
+file.edit	Starts an editor in a window of its own.
+file.properties	Shows the system's own window with the properties.
+file.reveal	Opens a window of the system's file manager.
+terminal.open	Opens a window of the system's terminal.
+net.connect	Shows the system's own window for network drives.
+net.disconnect	Shows the system's own window for network drives.
+clipboard.copy	Writes to the clipboard of the person at this computer.
+clipboard.cut	Writes to the clipboard of the person at this computer.
+clipboard.paste	Reads the clipboard of the person at this computer and would copy its files.
+clipboard.copyNames	Writes to the clipboard of the person at this computer.
+clipboard.copyPaths	Writes to the clipboard of the person at this computer.
+clipboard.copyUnc	Writes to the clipboard of the person at this computer.
+nav.home	Shows the names in a person's own folder.
+app.checkUpdates	Asks a server on the Internet.
+app.exit	Ends the window that is to be pictured.

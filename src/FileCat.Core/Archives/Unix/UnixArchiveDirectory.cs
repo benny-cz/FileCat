@@ -1,12 +1,24 @@
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.Archives.Unix;
 
 internal enum UnixArchiveArtifactKind { Stage, Manifest, Provenance }
-internal sealed class UnixArchiveArtifactCreationException(string retainedPath, Exception inner)
-    : IOException("The created private archive artifact requires review: " + retainedPath, inner)
-{ internal string RetainedPath { get; } = retainedPath; } // Evidence, never pathname cleanup authority.
+internal sealed class UnixArchiveArtifactCreationException : IOException
+{
+    internal UnixArchiveArtifactCreationException(string retainedPath, Exception inner)
+        : this(retainedPath, ArchivesMsg.ArtifactRequiresReviewText(PathValue.Local(retainedPath)), inner) { }
+    private UnixArchiveArtifactCreationException(string retainedPath, LocalizedText text, Exception inner) : base(text.ToString(), inner)
+    {
+        RetainedPath = retainedPath;
+        Fault.Attach(this, text);
+    }
+
+    internal string RetainedPath { get; } // Evidence, never pathname cleanup authority.
+}
 
 /// <summary>Unregistered parent storage. Held directory-relative children, private-at-create artifacts, no path deletion.</summary>
 internal sealed partial class UnixArchiveDirectory : IDisposable, IArchiveDestinationSpace
@@ -66,13 +78,13 @@ internal sealed partial class UnixArchiveDirectory : IDisposable, IArchiveDestin
     /// </summary>
     internal UnixArchiveDirectory CreatePrivateStageDirectory(Guid nonce, CancellationToken ct = default)
     {
-        if (nonce == Guid.Empty) throw new ArgumentException("A fresh stage-directory nonce is required.", nameof(nonce));
+        if (nonce == Guid.Empty) throw Fault.Attach(new ArgumentException(ArchivesMsg.FreshStageDirectoryNonceRequired, nameof(nonce)), ArchivesMsg.FreshStageDirectoryNonceRequiredText);
         lock (Gate)
         {
             RequireCapacity(); ct.ThrowIfCancellationRequested();
             if (UnixArchiveNative.RequireOrdinaryIdentity() != user) throw UnixArchiveNative.Unavailable();
             VerifyNamespace(); CheckCreationNamespace();
-            string leaf = ".filecat-archive-stage-" + nonce.ToString("N");
+            string leaf = ArchiveExchangeUpdateFacts.PrivateDirectoryPrefix + nonce.ToString("N");
             string path = Path.Combine(DisplayPath, leaf);
             UnixArchiveDirectory? stage = null;
             try
@@ -108,7 +120,7 @@ internal sealed partial class UnixArchiveDirectory : IDisposable, IArchiveDestin
         => CreateArtifact(ReserveArtifact(nonce, kind, maximumLength));
     internal ArchiveArtifactReservation ReserveArtifact(Guid nonce, UnixArchiveArtifactKind kind, long maximumLength)
     {
-        if (nonce == Guid.Empty || !Enum.IsDefined(kind)) throw new ArgumentException("Invalid Unix archive artifact scope.");
+        if (nonce == Guid.Empty || !Enum.IsDefined(kind)) throw Fault.New<ArgumentException>(ArchivesMsg.InvalidUnixArchiveArtifactScopeText);
         Limit(kind, maximumLength);
         lock (Gate)
         {
@@ -132,7 +144,7 @@ internal sealed partial class UnixArchiveDirectory : IDisposable, IArchiveDestin
     internal void CaptureSource(ArchiveCapturedInputs inputs, int id, string leaf, CancellationToken ct)
     { ArgumentNullException.ThrowIfNull(inputs); UnixArchiveNative.Leaf(leaf); inputs.Capture(id, () => OpenSource(leaf, ArchiveWritePolicy.MaxPayloadBytes), ct); }
     internal UnixArchiveFile OpenRecoveryArtifact(string leaf, FileIdentity expected, UnixArchiveArtifactKind kind, long maximumLength)
-    { if (!Enum.IsDefined(kind)) throw new ArgumentException("Invalid artifact kind."); Limit(kind, maximumLength); return OpenExisting(leaf, maximumLength, expected); }
+    { if (!Enum.IsDefined(kind)) throw Fault.New<ArgumentException>(ArchivesMsg.InvalidArtifactKindText); Limit(kind, maximumLength); return OpenExisting(leaf, maximumLength, expected); }
     private UnixArchiveFile OpenExisting(string leaf, long maximumLength, FileIdentity? expected)
     {
         UnixArchiveNative.Leaf(leaf); Limit(UnixArchiveArtifactKind.Stage, maximumLength);
@@ -149,9 +161,10 @@ internal sealed partial class UnixArchiveDirectory : IDisposable, IArchiveDestin
             var facts = UnixFiles.Stat(held) ?? throw UnixArchiveNative.Unavailable();
             if (!facts.IsRegular) throw UnixArchiveNative.Unavailable();
             if (facts.Size < 0 || facts.Size > maximumLength)
-                throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, "The Unix archive file exceeds its physical bound.");
+                throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, ArchivesMsg.UnixArchiveFileExceedsItsPhysicalText);
             if (expected is { } identity && facts.Identity != identity) throw UnixArchiveNative.Unavailable();
             if (artifact) UnixArchiveNative.RequirePrivate(held, user);
+            if (!Volume.Matches(held)) throw UnixArchiveNative.Unavailable();
             VerifyNamespace(); RequireName(leaf, facts.Identity);
             var file = new UnixArchiveFile(this, held, leaf, facts.Identity, maximumLength, artifact, writable, createdKind); children++; return file;
         }
@@ -160,15 +173,16 @@ internal sealed partial class UnixArchiveDirectory : IDisposable, IArchiveDestin
     internal void VerifyNamespace()
     {
         using var fresh = UnixArchiveNative.PinDirectory(DisplayPath);
-        if (UnixFiles.Stat(fresh)?.Identity != Identity || UnixFiles.Stat(directory)?.Identity != Identity)
-            throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "The archive destination directory changed; retain its artifacts.");
+        if (UnixFiles.Stat(fresh)?.Identity != Identity || UnixFiles.Stat(directory)?.Identity != Identity ||
+            !Volume.Matches(fresh))
+            throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.ArchiveDestinationDirectoryChangedRetainItsText);
         if (!Volume.Matches(directory)) throw UnixArchiveNative.Unavailable();
     }
     internal void RequireName(string leaf, FileIdentity identity)
     {
         using var named = UnixArchiveNative.Child(directory, leaf);
-        if (UnixFiles.Stat(named)?.Identity != identity)
-            throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "The archive name identifies a different object; retain both objects.");
+        if (UnixFiles.Stat(named)?.Identity != identity || !Volume.Matches(named))
+            throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.ArchiveNameIdentifiesDifferentObjectRetainText);
     }
     internal void CheckPrivate(SafeFileHandle held) => UnixArchiveNative.RequirePrivate(held, user);
     /// <summary>The reviewed archive folder of a creator-private stage folder; null for any other folder.</summary>
@@ -186,7 +200,8 @@ internal sealed partial class UnixArchiveDirectory : IDisposable, IArchiveDestin
             var held = UnixArchiveNative.Duplicate(stage);
             try
             {
-                if (UnixFiles.Stat(held) is not { IsRegular: true } facts || facts.Identity != identity) throw UnixArchiveNative.Unavailable();
+                if (UnixFiles.Stat(held) is not { IsRegular: true } facts || facts.Identity != identity ||
+                    !Volume.Matches(held)) throw UnixArchiveNative.Unavailable();
                 RequireName(leaf, identity);
                 var file = new UnixArchiveFile(this, held, leaf, identity, maximumLength, artifact: false, writable: false); children++; return file;
             }
@@ -201,7 +216,7 @@ internal sealed partial class UnixArchiveDirectory : IDisposable, IArchiveDestin
     /// links, a macOS entry that denies access) and the size it changes; null when it would not, or when nothing is there.
     /// Never follows a link; nothing is held afterwards.
     /// </summary>
-    internal string? ProbeExisting(string leaf)
+    internal LocalizedText? ProbeExisting(string leaf)
     {
         UnixArchiveNative.Leaf(leaf);
         lock (Gate)
@@ -213,7 +228,7 @@ internal sealed partial class UnixArchiveDirectory : IDisposable, IArchiveDestin
             using var held = UnixArchiveNative.Child(directory, leaf);
             var metadata = ArchiveUnixOuterMetadata.Capture(held);
             try { ArchiveUnixUpdateMetadata.RequireAdmissible(metadata, UnixArchiveNative.GetEuid()); }
-            catch (ArchiveWriteException error) when (error.Reason == ArchiveWriteReason.UnsupportedFeature) { return error.Message; }
+            catch (ArchiveWriteException error) when (error.Reason == ArchiveWriteReason.UnsupportedFeature) { return ErrorText.ForPeople(error); }
             if (!KeepsGroup(metadata.Native.Group)) return UnixArchiveFile.GroupNotKept;
             return UnixArchiveNative.Mac && UnixArchiveFile.MacAclHasDeny(UnixArchiveNative.Fd(held)) ? UnixArchiveFile.MacDenyAcl : null;
         }
@@ -233,7 +248,7 @@ internal sealed partial class UnixArchiveDirectory : IDisposable, IArchiveDestin
     {
         if (!ReferenceEquals(privateStageParent, publicParent) || Volume != publicParent.Volume || user != publicParent.user)
             throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest,
-                "The private stage directory is not a child of this reviewed archive destination.");
+                ArchivesMsg.PrivateStageDirectoryNotChildThisText);
         VerifyNamespace(); publicParent.VerifyNamespace();
         string leaf = Path.GetFileName(DisplayPath);
         if (Path.GetDirectoryName(DisplayPath) != publicParent.DisplayPath ||
@@ -242,13 +257,13 @@ internal sealed partial class UnixArchiveDirectory : IDisposable, IArchiveDestin
         using var named = UnixArchiveNative.ChildDirectory(publicParent.Handle, leaf);
         if (UnixFiles.Stat(named)?.Identity != Identity)
             throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview,
-                "The private archive stage directory changed; retain both namespaces.");
+                ArchivesMsg.PrivateArchiveStageDirectoryChangedRetainText);
         UnixArchiveNative.RequireEditDirectory(directory, user);
     }
     private void RequireCapacity()
     {
         ObjectDisposedException.ThrowIf(disposed, this);
-        if (children >= 16) throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, "Too many Unix archive file leases are open in this directory.");
+        if (children >= 16) throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, ArchivesMsg.TooManyUnixArchiveFileLeasesText);
     }
     private static void Limit(UnixArchiveArtifactKind kind, long maximum)
     {

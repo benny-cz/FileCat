@@ -38,7 +38,8 @@ public sealed unsafe partial class WindowsFileSystemProvider
                 if (error == 2) return ManagedEnumerate(location, sink, ct);
                 // A share that asks for a sign-in is no link to list through (and asking would reach its server again).
                 if (error == 5 && SignInRequired(location.Path, error) is null && ListableTargetOfRefusedLink(location.Path) is { } target)
-                    throw new LinkListingRefusedException(location.Path, target, new UnauthorizedAccessException(new Win32Exception(error).Message));
+                    // l10n: technical (the system's own message)
+                throw new LinkListingRefusedException(location.Path, target, new UnauthorizedAccessException(new Win32Exception(error).Message));
                 throw EnumerationError(location.Path, error);
             }
             var batch = new EntryData[512];
@@ -147,6 +148,7 @@ public sealed unsafe partial class WindowsFileSystemProvider
         catch (Exception ex) when (SignInRequired(location.Path, ex) is { } signIn) { throw signIn; }
     }
 
+    // l10n: technical (a path and the system's own message)
     private static Exception EnumerationError(string path, int error) => (Exception?)SignInRequired(path, error) ?? error switch
     {
         5 => new UnauthorizedAccessException($"{path}: {new Win32Exception(error).Message}"),

@@ -1,4 +1,6 @@
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 using FileCat.Core.Selection;
 
@@ -44,6 +46,11 @@ public enum JobKind
     Permissions,
 }
 
+public static class JobKindText
+{
+    public static LocalizedText DisplayName(this JobKind kind) => NamesMsg.JobKindNameText(kind);
+}
+
 public enum RegistryAction { SetValue, DeleteValue, CreateKey, RenameKey, DeleteKey, CopyValue, RenameValue, CopyKey }
 
 /// <summary>Exact type and bytes; null means the value must be absent. No expansion or decoding occurs in jobs.</summary>
@@ -79,12 +86,7 @@ public static class JobStateExtensions
 
     public static bool IsActive(this JobState s) => s is JobState.Running or JobState.AwaitingDecision or JobState.Pausing or JobState.Paused or JobState.Stopping;
 
-    public static string Describe(this JobState s) => s switch
-    {
-        JobState.AwaitingDecision => "Waiting for your decision",
-        JobState.CompletedWithIssues => "Completed with issues",
-        _ => s.ToString(),
-    };
+    public static LocalizedText Describe(this JobState s) => NamesMsg.JobStateNameText(s);
 }
 
 /// <summary>Per-step outcomes; processed work is not the same as successful work (plan §9.1).</summary>
@@ -97,6 +99,19 @@ public enum StepOutcome
     PartiallyApplied,
     Uncertain,
 }
+
+public static class IssueSeverityText
+{
+    public static LocalizedText DisplayName(this IssueSeverity severity) => NamesMsg.IssueSeverityNameText(severity);
+}
+
+public static class StepOutcomeText
+{
+    public static LocalizedText DisplayName(this StepOutcome outcome) => NamesMsg.StepOutcomeNameText(outcome);
+}
+
+/// <summary>Outcome recorded for one source root. Both receipts can exist when part of a root committed and part failed.</summary>
+public enum JobRootOutcome { Pending, Completed, Failed, CompletedAndFailed }
 
 public enum ConflictPolicy
 {
@@ -146,6 +161,8 @@ public sealed class JobRequest
 {
     /// <summary>In-process native edit authority; never reconstructed from a source pathname or persisted request.</summary>
     internal Edit.IRetainedEditUpload? EditUpload { get; init; }
+    /// <summary>An explicit missing-server-file decision tied to the retained edit snapshot; an existing name is skipped.</summary>
+    internal bool EditRecreateApproved { get; init; }
     /// <summary>The immutable captured inverse; ordinary callers obtain it through a Job Undo reservation.</summary>
     public UndoPlan? UndoPlan { get; init; }
     public required JobKind Kind { get; init; }
@@ -155,7 +172,9 @@ public sealed class JobRequest
     public string? NewName { get; init; }
     public TransferOptions Options { get; init; } = new();
     public QueueMode Mode { get; init; } = QueueMode.Start;
-    public string? Description { get; init; }
+    public LocalizedText? Description { get; init; }
+    /// <summary>It writes what was edited in an edit session back to where the file came from.</summary>
+    public bool IsEditSessionCommit { get; init; }
     /// <summary>For <see cref="JobKind.Attributes"/>.</summary>
     public AttributeChangeSet? Attributes { get; init; }
     /// <summary>Immutable approval facts. Native lifetime authority is held separately by JobManager.</summary>
@@ -176,6 +195,13 @@ public sealed class JobRequest
     /// </summary>
     public bool OnlyAsCompared { get; init; }
     /// <summary>
+    /// With <see cref="OnlyAsCompared"/>: for each item to remove, the names the same synchronization writes into its
+    /// folder that the folder may take for it (the same wide key, C-02). Before it goes, each is looked up there exactly;
+    /// one that resolves to it, or that cannot be looked up, keeps it: the copy into that name did not happen (its conflict
+    /// was answered Skip), or the folder resolves names now that it did not when compared.
+    /// </summary>
+    public IReadOnlyDictionary<ItemRef, IReadOnlyList<string>>? ResolvingNames { get; init; }
+    /// <summary>
     /// For copies that replace (Synchronize's replacements): the target file each source replaces, as the comparison saw
     /// it (size, modified UTC ticks), keyed by the source. A target that changed since is not replaced.
     /// </summary>
@@ -185,11 +211,33 @@ public sealed class JobRequest
     /// root mutation. This is a conservative path check, not a content or recursive snapshot or an atomic handle guard.
     /// </summary>
     public IReadOnlyDictionary<ItemRef, SourcePathReview>? ExpectedSources { get; init; }
+    /// <summary>Exact vacant names approved to keep an incoming copy beside an existing alias of its source.</summary>
+    public IReadOnlyDictionary<ItemRef, string>? ReviewedIncomingNames { get; init; }
+    internal string TransferTargetName(ItemRef root) => ReviewedIncomingNames?.GetValueOrDefault(root) ??
+        (Sources.Count == 1 && !string.IsNullOrEmpty(NewName) ? NewName : root.Name);
+    /// <summary>The destination folder or nearest existing ancestor approved for a local transfer.</summary>
+    public DestinationPathReview? ExpectedDestinationPath { get; init; }
+    /// <summary>The device folder object ID approved for an MTP mutation. The device worker rechecks its named ancestry before writing.</summary>
+    public string? ExpectedProviderDestinationIdentity { get; init; }
+    /// <summary>Existing result or merge folders approved below a reviewed copy destination, keyed by complete path.</summary>
+    public IReadOnlyDictionary<string, DestinationPathReview>? ExpectedDestinationChildren { get; init; }
+    /// <summary>Linux folder-copy targets whose name was free at review; a new occupant requires another review.</summary>
+    public IReadOnlySet<string>? ExpectedAbsentDestinationDirectories { get; init; }
+    /// <summary>Linux source folders mapped to the reviewed destination tree, including nested merge paths.</summary>
+    public IReadOnlyDictionary<string, SourcePathReview>? ExpectedSourceDirectories { get; init; }
+    /// <summary>Reviewed ordinary files and links below Linux folder roots, bound again before copy.</summary>
+    public IReadOnlyDictionary<string, SourcePathReview>? ExpectedSourceEntries { get; init; }
+    /// <summary>The exact child names of each reviewed Linux source folder, including skipped links.</summary>
+    public IReadOnlyDictionary<string, IReadOnlySet<string>>? ExpectedSourceChildren { get; init; }
     /// <summary>
     /// A local result-set transfer must still match the size, kind and timestamp displayed when its selection was
     /// captured. This catches stale Find/working-set rows; it is not a native identity or content guarantee.
     /// </summary>
     public bool RequireResultSourceMetadata { get; init; }
+    /// <summary>Recheck provider-owned selected roots against fresh listings before a reviewed transfer writes.</summary>
+    public bool RequireSourceListingRevision { get; init; }
+    /// <summary>For a reviewed server target, refuse a missing folder or any linked path component before upload.</summary>
+    public bool RequireRemoteDestinationDirectory { get; init; }
     /// <summary>
     /// A bounded interrupted copy/move review of complete ordinary-file bytes and descendant membership.
     /// Each tree must match before destination creation and before its root is processed. Links retain only
@@ -222,6 +270,8 @@ public sealed class JobRequest
     public IReadOnlyList<Tools.ApplyInvocation>? Invocations { get; init; }
     /// <summary>For <see cref="JobKind.ArchiveUpdate"/>: the archive and its changes.</summary>
     public Archives.ArchivePlan? Archive { get; init; }
+    /// <summary>An already identified Test source. Null leaves format selection to the file names.</summary>
+    public string? ArchiveTestProviderScheme { get; init; }
     /// <summary>For <see cref="JobKind.Elevated"/>: the plan the administrator broker displays and runs.</summary>
     public ElevationPlan? Elevation { get; init; }
     /// <summary>A reviewed file operation in the Windows administrator window. Refuse linked paths and cross-volume moves.</summary>
@@ -247,17 +297,28 @@ public enum IssueSeverity
     Error,
 }
 
-public sealed record JobIssue(IssueSeverity Severity, string Path, string Message, StepOutcome Outcome)
+public sealed record JobIssue(IssueSeverity Severity, string Path, LocalizedText Message, StepOutcome Outcome)
 {
+    internal string? ArchiveMemberPath { get; init; }
     public DateTime TimeUtc { get; } = DateTime.UtcNow;
+    /// <summary>How serious it is, as a word before the message in a row of the list.</summary>
+    [DisplayText]
+    public string SeverityName => Severity.DisplayName();
     /// <summary>A concise, complete label for an issue when it is selected with assistive technology.</summary>
-    public string AccessibleSummary => string.IsNullOrWhiteSpace(Path)
-        ? $"{Severity}: {Message}"
-        : $"{Severity}: {Message} Path: {Path}";
-    /// <summary>Error class from <see cref="ErrorText.Classify"/> ("access", "sharing", …) when known.</summary>
+    [DisplayText]
+    public string AccessibleSummary => AccessibleSummaryText.ToString();
+
+    /// <summary><see cref="AccessibleSummary"/> as a message, for a sentence that names it.</summary>
+    public LocalizedText AccessibleSummaryText => Fmt.Sentences(Fmt.LabelValue(NamesMsg.IssueSeverityNameText(Severity), Message),
+        string.IsNullOrWhiteSpace(Path) ? null : JobsMsg.IssuePathText(PathValue.Shown(Path)));
+    /// <summary>
+    /// Why, when known: the <see cref="ErrorClasses.Token">token</see> of an <see cref="ErrorClass"/>, or a cause that one kind
+    /// of job defines.
+    /// </summary>
+    [Technical]
     public string? Cause { get; init; }
     /// <summary>The technical detail behind a plain-language message, when they differ.</summary>
-    public string? Details { get; init; }
+    public LocalizedText? Details { get; init; }
     /// <summary>Explicit source and target identities, when the operation can establish them.</summary>
     public string? SourcePath { get; init; }
     public string? TargetPath { get; init; }
@@ -265,36 +326,30 @@ public sealed record JobIssue(IssueSeverity Severity, string Path, string Messag
     public bool? SourceIsLocal { get; init; }
     public bool? TargetIsLocal { get; init; }
     /// <summary>Recorded intent and effect. Null means this issue alone does not establish that fact.</summary>
-    public string? RequestedAction { get; init; }
-    public string? CommittedEffect { get; init; }
-    public string? SourceDisposition { get; init; }
-    public string? TargetDisposition { get; init; }
-    public string? Certainty { get; init; }
+    public LocalizedText? RequestedAction { get; init; }
+    public LocalizedText? CommittedEffect { get; init; }
+    public LocalizedText? SourceDisposition { get; init; }
+    public LocalizedText? TargetDisposition { get; init; }
+    public LocalizedText? Certainty { get; init; }
+
+    /// <summary>The message says which item it is about, so a summary need not.</summary>
+    internal bool MessageNamesPath => Message.NamesPath(Path);
 
     /// <summary>
     /// One line for a finished job's notice: its most serious issue (the first error, else the first warning), how many
     /// items share that message, and how many other issues there are. Null when there is nothing worse than information.
     /// </summary>
-    public static string? Summarize(IReadOnlyList<JobIssue> issues)
+    public static LocalizedText? Summarize(IReadOnlyList<JobIssue> issues)
     {
         var serious = issues.Where(i => i.Severity >= IssueSeverity.Warning).ToList();
         if (serious.Count == 0) return null;
         var worst = serious.FirstOrDefault(i => i.Severity == IssueSeverity.Error) ?? serious[0];
         int same = serious.Count(i => i.Message == worst.Message);
         int others = serious.Count - same;
-        var text = worst.Message.TrimEnd('.');
-        if (same > 1) text += $" ({same:N0} items)";
-        else if (worst.Path.Length > 0 && !worst.Message.Contains(worst.Path, StringComparison.Ordinal)) text += $" ({Leaf(worst.Path)})";
-        if (others > 0) text += $"; {others:N0} other {(others == 1 ? "issue" : "issues")}";
-        return text + ".";
-    }
-
-    /// <summary>The last part of a local or remote path ("C:\a\b.txt" and "/a/b.txt" both give "b.txt").</summary>
-    private static string Leaf(string path)
-    {
-        var trimmed = path.TrimEnd('/', '\\');
-        int cut = trimmed.LastIndexOfAny(['/', '\\']);
-        return cut >= 0 && cut < trimmed.Length - 1 ? trimmed[(cut + 1)..] : path;
+        var text = same > 1 ? JobsMsg.SameIssueItemsText(same, worst.Message)
+            : worst.Path.Length == 0 || worst.MessageNamesPath ? worst.Message
+            : Fmt.LabelValue(LocalizedText.Of(MessageArg.Name(PathUtil.LastPart(worst.Path))), worst.Message);
+        return Fmt.Sentences(text, others > 0 ? JobsMsg.OtherIssuesText(others) : null);
     }
 }
 
@@ -331,31 +386,46 @@ public sealed record Decision(DecisionAction Action, bool ApplyToAll = false)
     internal StorageEfsRecoverySelection? EfsRecovery { get; init; }
 }
 
-public abstract record DecisionRequest(string Title, string Message)
+/// <summary>A question of a running job. Its words live as long as the question does, so they are rendered when it is asked.</summary>
+public abstract record DecisionRequest([DisplayText] string Title, [DisplayText] string Message)
 {
     /// <summary>Key for "apply to all similar in this job".</summary>
+    [Technical]
     public abstract string ClassKey { get; }
 }
 
-public sealed record ConflictRequest(string Title, string Message, FileSystemItemInfo Incoming, FileSystemItemInfo Existing, string SourcePath, string DestinationPath,
+public sealed record ConflictRequest([DisplayText] string Title, [DisplayText] string Message, FileSystemItemInfo Incoming, FileSystemItemInfo Existing, string SourcePath, string DestinationPath,
     bool CanReplace, bool SameItem, bool TypeMismatch, bool IncomingIsNewer, string? SuggestedIncomingName, string? SuggestedExistingName) : DecisionRequest(Title, Message)
 {
     public override string ClassKey => TypeMismatch ? "conflict-type" : Incoming.IsDirectory ? "conflict-dir" : "conflict-file";
     public string? RenameBackupName { get; init; }
 }
 
-public sealed record ErrorRequest(string Title, string Message, string Path, bool CanRetry, string ErrorClass) : DecisionRequest(Title, Message)
+/// <param name="ErrorClass">
+/// The <see cref="ErrorClasses.Token">token</see> of an <see cref="Jobs.ErrorClass"/>, or a word that one kind of job defines:
+/// the errors that one answer covers.
+/// </param>
+public sealed record ErrorRequest([DisplayText] string Title, [DisplayText] string Message, string Path, bool CanRetry, [Technical] string ErrorClass)
+    : DecisionRequest(Title, Message)
 {
     public override string ClassKey => "error-" + ErrorClass;
 }
 
-public sealed record ConfirmRequest(string Title, string Message, string Path, string ConfirmClass, IReadOnlyList<DecisionAction> Actions) : DecisionRequest(Title, Message)
+public sealed record ConfirmRequest([DisplayText] string Title, [DisplayText] string Message, string Path, [Technical] string ConfirmClass, IReadOnlyList<DecisionAction> Actions) : DecisionRequest(Title, Message)
 {
     /// <summary>The initial keyboard action, independent of the display order. Unsupported choices fall back to Cancel.</summary>
     public DecisionAction InitialAction { get; init; } = DecisionAction.Skip;
 
     /// <summary>Button text for <see cref="DecisionAction.Proceed"/> (what proceeding does, in plain words).</summary>
+    [DisplayText]
     public string? ProceedLabel { get; init; }
+
+    /// <summary>
+    /// What a screen reader hears with the choice focused first, where the message is a list with examples: its facts as sentences and
+    /// the first example. Null where the message itself is said.
+    /// </summary>
+    [DisplayText]
+    public string? Spoken { get; init; }
 
     /// <summary>
     /// Whether the answer may apply to later questions of the same class in this operation. False for a question that
@@ -375,6 +445,8 @@ public sealed class PendingDecision(Job job, DecisionRequest request)
     public Task<Decision> Task => _tcs.Task;
 
     public void Resolve(Decision decision) => _tcs.TrySetResult(decision);
+    public bool TryResolve(Decision decision) =>
+        ReferenceEquals(Job.Decision, this) && !Job.IsCancellationRequested && _tcs.TrySetResult(decision);
 }
 
 // ---- Undo --------------------------------------------------------------------------------------------------
@@ -405,21 +477,33 @@ public enum UndoKind
 public sealed record UndoStep(UndoKind Kind, string From, string To, long Size, long ModifiedTicks, string? RecycledId = null,
     RegistryChange? Registry = null);
 
+/// <summary>Where a system keeps deleted items: Windows' Recycle Bin, macOS' Trash, or the trash of any other system.</summary>
+public enum BinKind { RecycleBin, MacTrash, Trash }
+
 /// <summary>Plain-language names and refusal reasons for the current system's recycle/trash service.</summary>
 public static class RecycleText
 {
-    public static string Destination => OperatingSystem.IsWindows() ? "the Recycle Bin" : "Trash";
-    public static string BareDestination => OperatingSystem.IsWindows() ? "Recycle Bin" : "Trash";
-    public static string FromDestination => OperatingSystem.IsWindows() ? "the Recycle Bin" : "Trash";
+    /// <summary>Which of them this system has: the selector of a text that names it.</summary>
+    public static BinKind Kind => KindOn(Loc.Host);
 
-    public static string Explain(FileSystem.RecycleClassification c) => c switch
+    internal static BinKind KindOn(HostSystem host) => host switch
     {
-        FileSystem.RecycleClassification.NoRecycleBin => OperatingSystem.IsWindows()
-            ? "this location has no Recycle Bin (network shares and most removable drives)."
-            : "this location has no usable Trash (some network and removable locations have none).",
-        FileSystem.RecycleClassification.TooLarge => $"the item is larger than {Destination} accepts.",
-        FileSystem.RecycleClassification.NameTooLong => $"the path is too long for {Destination}.",
-        _ => $"{Destination} cannot take it.",
+        HostSystem.Windows => BinKind.RecycleBin,
+        HostSystem.MacOS => BinKind.MacTrash,
+        _ => BinKind.Trash,
+    };
+
+    /// <summary>The name of the place that lists the items in Windows' Recycle Bin.</summary>
+    internal static LocalizedText RecycleBinName => JobsMsg.BinNameText(BinKind.RecycleBin);
+
+
+    /// <summary>Why an item cannot go there, as a sentence.</summary>
+    public static LocalizedText Refusal(FileSystem.RecycleClassification c) => c switch
+    {
+        FileSystem.RecycleClassification.NoRecycleBin => JobsMsg.NoBinHereText(Kind),
+        FileSystem.RecycleClassification.TooLarge => JobsMsg.TooLargeForBinText(Kind),
+        FileSystem.RecycleClassification.NameTooLong => JobsMsg.PathTooLongForBinText(Kind),
+        _ => JobsMsg.BinCannotTakeItemText(Kind),
     };
 }
 

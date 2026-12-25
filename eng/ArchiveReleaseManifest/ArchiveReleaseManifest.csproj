@@ -7,4 +7,33 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\FileCat.Core\FileCat.Core.csproj" />
   </ItemGroup>
+  <!-- The checkout's state when this project's assembly attributes were generated, beside the commit the informational
+       version names. That version names HEAD whatever the working tree held, so a tool built from uncommitted changes and
+       run after they were reverted would carry them under the clean commit's name. A manifest for a build that lists CAB
+       routes, or a pre-list one, needs "clean" here: git status reported nothing (ignored build outputs aside) at that
+       moment, just before this tool's own assembly was compiled. Anything else, including a git that did not answer, is
+       not clean. It says nothing about the tree FileCat.Core.dll was compiled from: a build that does not build its
+       project references (dotnet build's no-dependencies option, or BuildProjectReferences=false), or finds them up to
+       date, uses a FileCat.Core.dll compiled earlier, perhaps from a dirty tree, whose informational version still names
+       HEAD. Build the tool in the clean checkout in a build that compiles FileCat.Core too, as a fresh checkout's first
+       build does. -->
+  <Target Name="RecordFileCatSourceState" BeforeTargets="GetAssemblyAttributes">
+    <Exec Command="git status --porcelain=v1 --untracked-files=all" WorkingDirectory="$(MSBuildProjectDirectory)"
+          ConsoleToMSBuild="true" IgnoreExitCode="true" EchoOff="true" StandardOutputImportance="low"
+          StandardErrorImportance="low" IgnoreStandardErrorWarningFormat="true">
+      <Output TaskParameter="ConsoleOutput" ItemName="_FileCatSourceStatus" />
+      <Output TaskParameter="ExitCode" PropertyName="_FileCatSourceStatusExit" />
+    </Exec>
+    <PropertyGroup>
+      <_FileCatSourceState>unknown</_FileCatSourceState>
+      <_FileCatSourceState Condition="'$(_FileCatSourceStatusExit)' == '0' and '@(_FileCatSourceStatus)' == ''">clean</_FileCatSourceState>
+      <_FileCatSourceState Condition="'$(_FileCatSourceStatusExit)' == '0' and '@(_FileCatSourceStatus)' != ''">dirty</_FileCatSourceState>
+    </PropertyGroup>
+    <ItemGroup>
+      <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+        <_Parameter1>FileCatSourceState</_Parameter1>
+        <_Parameter2>$(_FileCatSourceState)</_Parameter2>
+      </AssemblyAttribute>
+    </ItemGroup>
+  </Target>
 </Project>

@@ -166,7 +166,7 @@ internal sealed class StrictSevenZipHeaderDecoder : Stream
         public override void Flush() { } public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
         public override void SetLength(long value) => throw new NotSupportedException(); public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
-    private static ArchiveWriteException Invalid() => new(ArchiveWriteReason.InvalidArchive, "The 7z encoded-header graph has invalid extents, properties or trailing data.");
-    private static ArchiveWriteException Unsupported() => new(ArchiveWriteReason.UnsupportedFeature, "This encoded-header graph or password requires further strict decoder qualification.");
-    private static ArchiveWriteException Limit() => new(ArchiveWriteReason.BudgetExceeded, "The 7z encoded-header decoder exceeds its resource budget.");
+    private static ArchiveWriteException Invalid() => new ArchiveWriteException(ArchiveWriteReason.InvalidArchive, WritingMsg.N7zEncodedHeaderGraphHasInvalidText);
+    private static ArchiveWriteException Unsupported() => new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, WritingMsg.ThisEncodedHeaderGraphPasswordRequiresText);
+    private static ArchiveWriteException Limit() => new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, WritingMsg.N7zEncodedHeaderDecoderExceedsItsText);
 }

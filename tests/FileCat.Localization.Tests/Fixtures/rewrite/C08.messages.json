@@ -1,0 +1,27 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "C08",
+  "messages": {
+    "PressEnterToOpenFolderEsc": {
+      "text": "Press {enter} to open the folder, or {esc} to go back.",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "label"
+    },
+    "EnterNameNewFolder": {
+      "text": "Enter a name for the new folder.",
+      "role": "label"
+    },
+    "CopyCopiesMarkedFilesCtrlF5Their": {
+      "text": "{copy} copies the marked files, and {ctrlF5} their names only.",
+      "args": { "copy": { "type": "command", "id": "file.copy" }, "ctrlF5": { "type": "key", "chord": "Ctrl+F5" } },
+      "role": "label",
+      "note": "Label in the window of rule C08. {copy}: the key of the command “Copy”. {ctrlF5}: a key."
+    },
+    "KeyUsedByAnotherCommand": {
+      "text": "{key} is used by another command.",
+      "args": { "key": "key" },
+      "role": "label"
+    }
+  }
+}

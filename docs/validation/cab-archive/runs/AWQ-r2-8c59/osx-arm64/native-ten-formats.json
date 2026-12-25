@@ -1,0 +1,105 @@
+{
+  "schema": "filecat-cab-evidence/1",
+  "caseId": "native-ten-formats",
+  "rid": "osx-arm64",
+  "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+  "testedTree": "3fd5a910bf5cb2b8fb7e4b5f3525cff62ccf0881",
+  "sourcePacketSha256": "d4778082565a04187068a548ee8ef254d10d29e986fffffc2b551a1b998d61a8",
+  "result": "passed",
+  "suites": [
+    {
+      "project": "FileCat.Core.Tests",
+      "selection": "shared-contract-regressions",
+      "passed": 54,
+      "skipped": 0
+    },
+    {
+      "project": "FileCat.App.Tests",
+      "selection": "native-ten-formats",
+      "passed": 38,
+      "skipped": 59
+    },
+    {
+      "project": "FileCat.App.Tests",
+      "selection": "installed-or-packaged-route",
+      "passed": 13,
+      "skipped": 0
+    }
+  ],
+  "formats": [
+    {
+      "format": "Zip",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveZipWorkerNativeUiTests.Actual_workers_create_change_and_edit_a_ZIP_where_a_ZIP_route_is_composed",
+      "trx": "osx-arm64-macos-package-route-8c59.trx"
+    },
+    {
+      "format": "Tar",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs(format: Tar, mode: 0)",
+      "trx": "osx-arm64-macos-package-route-8c59.trx"
+    },
+    {
+      "format": "TarGzip",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs(format: TarGzip, mode: 0)",
+      "trx": "osx-arm64-macos-package-route-8c59.trx"
+    },
+    {
+      "format": "TarBzip2",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs(format: TarBzip2, mode: 0)",
+      "trx": "osx-arm64-macos-package-route-8c59.trx"
+    },
+    {
+      "format": "TarZstd",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs(format: TarZstd, mode: 0)",
+      "trx": "osx-arm64-macos-package-route-8c59.trx"
+    },
+    {
+      "format": "SevenZip",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs(format: SevenZip, mode: 0)",
+      "trx": "osx-arm64-macos-package-route-8c59.trx"
+    },
+    {
+      "format": "Gzip",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveStandaloneUiTests.Actual_Unix_workers_compress_replace_and_commit_one_file(format: Gzip)",
+      "trx": "osx-arm64-app-ten-formats-8c59.trx"
+    },
+    {
+      "format": "Bzip2",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveStandaloneUiTests.Actual_Unix_workers_compress_replace_and_commit_one_file(format: Bzip2)",
+      "trx": "osx-arm64-app-ten-formats-8c59.trx"
+    },
+    {
+      "format": "Zstd",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveStandaloneUiTests.Actual_Unix_workers_compress_replace_and_commit_one_file(format: Zstd)",
+      "trx": "osx-arm64-app-ten-formats-8c59.trx"
+    },
+    {
+      "format": "Rar5",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs(format: Rar5, mode: 0)",
+      "trx": "osx-arm64-macos-package-route-8c59.trx"
+    }
+  ],
+  "sources": [
+    {
+      "file": "osx-arm64-core-ten-formats-8c59.trx",
+      "sha256": "8edc6be2d190fe4057a962b75b7ed30a23dade2cfe87d12b199a20329c68027b"
+    },
+    {
+      "file": "osx-arm64-app-ten-formats-8c59.trx",
+      "sha256": "c775018e524778b56451a55743d536e148064c950591b72d6e80f5e6b6b2ecd1"
+    },
+    {
+      "file": "osx-arm64-macos-package-route-8c59.trx",
+      "sha256": "c704e078260ea44ac265adff1160407c260243502b2f157612f7a740a956622f"
+    }
+  ]
+}

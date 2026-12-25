@@ -56,7 +56,7 @@ public sealed class ResumeLifetimeEvidenceTests(ITestOutputHelper output)
             Assert.Equal(accepted?new[]{0}:Array.Empty<int>(),job.CompletedRootIndices.ToArray());
             if(accepted)
             {
-                Assert.Equal(JobState.Completed,job.State);Assert.Contains(job.Issues,i=>i.Message.Contains(stage=="changed"?"copied again from the start":"resumed at",StringComparison.Ordinal));
+                Assert.Equal(JobState.Completed,job.State);Assert.Contains(job.Issues,i=>i.Message.ToString().Contains(stage=="changed"?"copied again from the start":"resumed at",StringComparison.Ordinal));
                 Assert.Equal(readBack?3:2,provider.Attempts);
             }
             else
@@ -65,9 +65,9 @@ public sealed class ResumeLifetimeEvidenceTests(ITestOutputHelper output)
                 if(exception is "io" or "denied" && stage is "revision" or "head-read" or "tail-read")
                 {
                     Assert.Contains(setup.DecisionMessages,m=>m.Contains(exception=="denied"?"access":"owned resumed failure",StringComparison.OrdinalIgnoreCase));
-                    Assert.Contains(job.Issues,i=>i.Message.Contains("owned controlled connection drop",StringComparison.Ordinal));
+                    Assert.Contains(job.Issues,i=>i.Message.ToString().Contains("owned controlled connection drop",StringComparison.Ordinal));
                 }
-                else if(exception!="cancel")Assert.Contains(job.Issues,i=>i.Message.Contains(exception=="denied"?"access":"owned resumed failure",StringComparison.OrdinalIgnoreCase));
+                else if(exception!="cancel")Assert.Contains(job.Issues,i=>i.Message.ToString().Contains(exception=="denied"?"access":"owned resumed failure",StringComparison.OrdinalIgnoreCase));
             }
         }
         finally { provider.CloseOwnedFixtureSources(); }

@@ -79,6 +79,33 @@ public sealed class CommandLineCompletionTests
     }
 
     [AvaloniaFact]
+    public async Task An_inserted_name_that_starts_with_a_dash_is_written_with_its_folder()
+    {
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow(prepareFiles: folder => File.WriteAllText(Path.Combine(folder, "-a b.txt"), "dash"));
+        try
+        {
+            var ct = TestContext.Current.CancellationToken;
+            var listing = vm.ActiveTab!.Listing;
+            for (int i = 0; i < 250 && listing.FindStoreIndex("-a b.txt") < 0; i++) await Task.Delay(20, ct);
+            listing.SetFocus(listing.GetVisibleIndex(listing.FindStoreIndex("-a b.txt")));
+            var line = window.GetVisualDescendants().OfType<Avalonia.Controls.TextBox>().Single(t => t.Name == "CommandLine");
+            line.Text = "rm";
+            vm.Execute(CommandIds.InsertName);
+            // A bare name that starts with '-' is written with its folder, added before quoting, so no program reads it as
+            // an option (H-19); quoted for cmd.exe under the default "auto" setting on Windows, for POSIX shells elsewhere.
+            Assert.Equal(OperatingSystem.IsWindows() ? "rm \".\\-a b.txt\" " : "rm './-a b.txt' ", line.Text);
+            // A full path never starts with '-' and stays as it is.
+            line.Text = "rm";
+            vm.Execute(CommandIds.InsertPath);
+            Assert.Equal("rm " + FileCat.Core.Tools.ShellQuoting.Quote(Path.Combine(root, "files", "-a b.txt"), services.Settings.Terminal.Shell) + " ", line.Text);
+        }
+        finally
+        {
+            AccessibilityTests.Close(services, window, root);
+        }
+    }
+
+    [AvaloniaFact]
     public async Task Ctrl_Enter_inserts_the_focused_name_at_the_caret_or_selection()
     {
         var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();

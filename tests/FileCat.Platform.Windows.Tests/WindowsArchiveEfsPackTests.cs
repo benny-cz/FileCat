@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Runtime.InteropServices;
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 using FileCat.Platform.Windows.Archives;
@@ -39,7 +40,7 @@ public sealed partial class WindowsArchiveEfsPackTests
             var plan = new ArchivePlan(target, null,
                 [new(direct ? ArchiveChangeKind.AddFile : ArchiveChangeKind.AddFolder, "selected", direct ? source : folder)],
                 Profile: native ? new ArchiveWriteProfile(ArchiveWriteFormat.Zip) : null);
-            var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = plan }, "EFS pack fixture", "", [], []);
+            var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = plan }, LocalizedText.Rendered("EFS pack fixture"), "", [], []);
             using var journal = JobJournal.Create(Path.Join(root, "journals"), job);
             var files = new WindowsFileOperations();
             var problem = Assert.Throws<ArchiveWriteException>(() =>
@@ -85,7 +86,7 @@ public sealed partial class WindowsArchiveEfsPackTests
                 Profile: native ? new ArchiveWriteProfile(ArchiveWriteFormat.Zip) : null) { MoveSources = move };
             var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = plan,
                 Sources = [ItemRef.ForFileSystemPath(source, EntryKind.File), ItemRef.ForFileSystemPath(ordinary, EntryKind.File)] },
-                "Sparse packing fixture", "", [], []);
+                LocalizedText.Rendered("Sparse packing fixture"), "", [], []);
             using var journal = JobJournal.Create(Path.Join(root, "journals"), job);
             var files = new WindowsFileOperations();
             if (native)
@@ -96,7 +97,7 @@ public sealed partial class WindowsArchiveEfsPackTests
             }
             else new ZipUpdateExecutor(job, files, journal).Execute();
 
-            var notice = Assert.Single(job.Issues, issue => issue.Message.Contains("Extracting them may use more disk space", StringComparison.Ordinal));
+            var notice = Assert.Single(job.Issues, issue => issue.Message.ToString().Contains("Extracting them may use more disk space", StringComparison.Ordinal));
             Assert.Equal(StepOutcome.Committed, notice.Outcome);
             Assert.Equal(target, notice.TargetPath);
             Assert.Equal(!move, File.Exists(source));
@@ -151,7 +152,7 @@ public sealed partial class WindowsArchiveEfsPackTests
             File.WriteAllText(source + ":Zone.Identifier", mark);
             var plan = new ArchivePlan(target, null, [new(ArchiveChangeKind.AddFile, "selected", source)]) { MoveSources = move };
             var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = plan,
-                Sources = [ItemRef.ForFileSystemPath(source, EntryKind.File)] }, "EFS packing drift fixture", "", [], []);
+                Sources = [ItemRef.ForFileSystemPath(source, EntryKind.File)] }, LocalizedText.Rendered("EFS packing drift fixture"), "", [], []);
             using var journal = JobJournal.Create(Path.Join(root, "journals"), job);
             var files = new EncryptDuringPack(source, beforeMark: move);
             var error = Assert.Throws<ArchiveWriteException>(() => new ZipUpdateExecutor(job, files, journal).Execute());
@@ -195,7 +196,7 @@ public sealed partial class WindowsArchiveEfsPackTests
             if (move) File.WriteAllText(source + ":Zone.Identifier", "[ZoneTransfer]\r\nZoneId=3\r\n");
             var plan = new ArchivePlan(target, null, [new(ArchiveChangeKind.AddFile, "selected", source)]) { MoveSources = move };
             var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = plan,
-                Sources = [ItemRef.ForFileSystemPath(source, EntryKind.File)] }, "Held EFS packing fixture", "", [], []);
+                Sources = [ItemRef.ForFileSystemPath(source, EntryKind.File)] }, LocalizedText.Rendered("Held EFS packing fixture"), "", [], []);
             using var journal = JobJournal.Create(Path.Join(root, "journals"), job);
             var files = new EncryptHeldPackingInput(source);
             new ZipUpdateExecutor(job, files, journal).Execute();

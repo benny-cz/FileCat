@@ -1,0 +1,1956 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Platform.Windows",
+  "area": "Windows2",
+  "messages": {
+    "AcquireEfsGuardAtComponent": {
+      "text": "Acquire EFS rename/deletion guard at component {component}: {reason}",
+      "args": { "component": "ordinal", "reason": { "type": "msg", "example": "Exact held-relative open: Access is denied." } },
+      "role": "error",
+      "note": "What FileCat was doing before it changes the encryption of a file: it holds every folder on the way, so that none can be renamed or deleted meanwhile. {component}: which folder on the way, counted from the drive. {reason}: what failed and the words of Windows.",
+      "deferred": true
+    },
+    "ExactHeldRelativeOpen": {
+      "text": "Exact held-relative open",
+      "role": "label",
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow.",
+      "deferred": true
+    },
+    "ExternallyBackedObject": {
+      "text": "Externally backed object (provider {provider}); supplementary values/actions are managed by the filesystem.",
+      "args": { "provider": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "{provider}: the number of the part of Windows that keeps the data of this file elsewhere."
+    },
+    "ExternalBackingUnknown": {
+      "text": "External-backing state is unavailable; supplementary acquisition is not qualified.",
+      "role": "error",
+      "note": "The reason follows as another sentence. External backing: the file system keeps the data of the file elsewhere, such as in a compressed image."
+    },
+    "EfsKeyNotReachable": {
+      "text": "Windows needs the EFS key of certificate {certificate} to decrypt {file}, and FileCat could not reach that key without asking: {reason}. If the key is on a smart card or security key, connect it and choose Retry. Decrypt anyway lets Windows wait for the key, which can take several minutes and may still fail. Skip leaves this file encrypted.",
+      "args": {
+        "certificate": { "type": "msg", "example": "Marek (12ABCDEF…)" },
+        "file": "name",
+        "reason": { "type": "msg", "example": "no smart card is inserted" }
+      },
+      "role": "error",
+      "note": "{certificate}: the name of its owner, or its number. {reason}: a fragment such as the example. “Retry”, “Decrypt anyway” and “Skip” are buttons of the question."
+    },
+    "CertificateOfOwner": {
+      "text": "{name} ({start}…)",
+      "args": { "name": "name", "start": { "type": "code", "example": "12ABCDEF" } },
+      "role": "label",
+      "note": "A certificate, named by its owner. {start}: the first characters of its number.",
+      "deferred": true
+    },
+    "EfsNoSmartCardReader": {
+      "text": "no smart card reader or security key is connected",
+      "role": "label",
+      "note": "Why FileCat cannot use an encryption key: follows “could not reach that key without asking: ”, and a full stop follows it.",
+      "deferred": true
+    },
+    "EfsNoSmartCard": {
+      "text": "no smart card is inserted",
+      "role": "label",
+      "note": "Why FileCat cannot use an encryption key: follows “could not reach that key without asking: ”, and a full stop follows it.",
+      "deferred": true
+    },
+    "EfsSmartCardRemoved": {
+      "text": "the smart card was removed",
+      "role": "label",
+      "note": "Why FileCat cannot use an encryption key: follows “could not reach that key without asking: ”, and a full stop follows it.",
+      "deferred": true
+    },
+    "EfsSmartCardServiceStopped": {
+      "text": "the Windows smart card service is not running",
+      "role": "label",
+      "note": "Why FileCat cannot use an encryption key: follows “could not reach that key without asking: ”, and a full stop follows it.",
+      "deferred": true
+    },
+    "EfsKeyNeedsInteraction": {
+      "text": "its key provider needs your interaction, such as a PIN",
+      "role": "label",
+      "note": "Why FileCat cannot use an encryption key: follows “could not reach that key without asking: ”, and a full stop follows it.",
+      "deferred": true
+    },
+    "EfsKeyOnAbsentCard": {
+      "text": "its key is on a smart card or security key that is not available now",
+      "role": "label",
+      "note": "Why FileCat cannot use an encryption key: follows “could not reach that key without asking: ”, and a full stop follows it.",
+      "deferred": true
+    },
+    "EfsKeyNotConfirmedByProvider": {
+      "text": "its key provider, {provider}, did not confirm the key without asking",
+      "args": { "provider": { "type": "name", "example": "Microsoft Software Key Storage Provider" } },
+      "role": "label",
+      "note": "Why FileCat cannot use an encryption key: follows “could not reach that key without asking: ”, and a full stop follows it. {provider}: the program that keeps the key.",
+      "deferred": true
+    },
+    "EfsKeyProviderSilentWithCode": {
+      "text": "its key provider did not answer ({error})",
+      "args": { "error": { "type": "code", "example": "0x80090016" } },
+      "role": "label",
+      "note": "Why FileCat cannot use an encryption key: follows “could not reach that key without asking: ”, and a full stop follows it. {error}: the number of a Windows error.",
+      "deferred": true
+    },
+    "EfsKeyProviderSilent": {
+      "text": "its key provider did not answer",
+      "role": "label",
+      "note": "Why FileCat cannot use an encryption key: follows “could not reach that key without asking: ”, and a full stop follows it.",
+      "deferred": true
+    },
+    "EfsAssociationNotConfirmed": {
+      "text": "The resulting association could not be confirmed against the reviewed key.",
+      "role": "error",
+      "note": "Association: which encryption keys can open the file.",
+      "safety": true
+    },
+    "EfsUnexpectedKey": {
+      "text": "Windows associated an unexpected key for this user ({certificate}).",
+      "args": { "certificate": { "type": "code", "example": "12ABCDEF90" } },
+      "role": "error",
+      "note": "{certificate}: the number of the certificate that belongs to the key.",
+      "safety": true
+    },
+    "EfsItemEncryptedReview": {
+      "text": "The item is encrypted. Review its recovery arrangement before starting further work. Reviewed key {certificate}.",
+      "args": { "certificate": { "type": "code", "example": "12ABCDEF90" } },
+      "role": "error",
+      "note": "{certificate}: the number of the certificate whose key was reviewed.",
+      "safety": true
+    },
+    "EfsStatusRefused": {
+      "text": "Windows EFS status {status} does not admit this change; no EFS call was attempted.",
+      "args": { "status": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "{status}: the number with which Windows says whether and why a file can or cannot be encrypted.",
+      "safety": true
+    },
+    "EfsDesiredStateNotEstablished": {
+      "text": "Windows did not establish the requested held EFS state (error {error}).",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "{error}: the number of a Windows error."
+    },
+    "EfsSuccessWithoutState": {
+      "text": "Windows returned success without the requested held EFS state. Another item might have changed; stop and inspect the scope.",
+      "role": "error",
+      "safety": true
+    },
+    "EfsPostconditionNotVerified": {
+      "text": "The complete postcondition of the EFS call could not be verified: {cause}",
+      "args": { "cause": { "type": "msg", "example": "Access is denied." } },
+      "role": "error",
+      "note": "Postcondition: the state in which the call should have left the file. {cause}: why, a sentence of its own.",
+      "safety": true
+    },
+    "EfsCallNotAttempted": {
+      "text": "No EFS call was attempted: {cause}",
+      "args": { "cause": { "type": "msg", "example": "Access is denied." } },
+      "role": "error",
+      "note": "{cause}: why, a sentence of its own.",
+      "safety": true
+    },
+    "EfsChildNotAdmitted": {
+      "text": "The discovered EFS child could not be admitted.",
+      "role": "error",
+      "note": "Child: an item inside the folder that is being encrypted or decrypted. The reason may follow as another sentence."
+    },
+    "SetUpEfsTitle": {
+      "text": "Set up EFS",
+      "role": "title",
+      "note": "The title of a question. EFS: the Encrypting File System of Windows.",
+      "safety": true
+    },
+    "SetUpEfsQuestion": {
+      "text": "Windows account {account} ({sid})\n\nWindows may create or enroll an encryption key. That key remains if you cancel later. Setup uses a private empty file and leaves your selected items alone.",
+      "args": { "account": "name", "sid": { "type": "code", "example": "S-1-5-21-1111111111-2222222222-3333333333-1001" } },
+      "role": "dialogBody",
+      "note": "{sid}: the number by which Windows knows the account.",
+      "safety": true
+    },
+    "SetUpEfsButton": {
+      "text": "Set up EFS…",
+      "role": "button",
+      "note": "The button that goes on with the question “Set up EFS”.",
+      "safety": true
+    },
+    "EfsSetupArtifact": {
+      "text": "EFS setup artifact",
+      "role": "label",
+      "note": "Stands where a problem names the item it is about, when the path of the empty file that setup made is not known."
+    },
+    "EfsKeySetup": {
+      "text": "EFS key setup",
+      "role": "label",
+      "note": "What was requested, in the details of a problem.",
+      "deferred": true
+    },
+    "EfsSetupArtifactRetained": {
+      "text": "Owned setup artifact retained for review",
+      "role": "label",
+      "note": "What was changed, in the details of a problem: the empty file that setup made is still there.",
+      "deferred": true,
+      "safety": true
+    },
+    "EfsSetupChangedNoItem": {
+      "text": "No selected item changed by this setup attempt",
+      "role": "label",
+      "note": "What became of the selected files, in the details of a problem.",
+      "deferred": true,
+      "safety": true
+    },
+    "EfsSetupIdentityCaptured": {
+      "text": "Captured setup identity: {identity}. Verify it before cleanup.",
+      "args": { "identity": { "type": "code", "example": "1A2B3C4D:0005000000012345" } },
+      "role": "status",
+      "note": "{identity}: the number by which the file system knows the empty file that setup made.",
+      "deferred": true,
+      "safety": true
+    },
+    "EfsSetupIdentityLost": {
+      "text": "The setup identity could not be retained. Verify the artifact before cleanup.",
+      "role": "status",
+      "note": "Artifact: the empty file that setup made.",
+      "deferred": true,
+      "safety": true
+    },
+    "EfsKeyAccessNotVerified": {
+      "text": "Windows could not verify access to this EFS key.",
+      "role": "status",
+      "deferred": true,
+      "safety": true
+    },
+    "EfsBackupCanceled": {
+      "text": "Windows canceled the backup. You can retry or declare an existing recovery arrangement.",
+      "role": "status",
+      "note": "Recovery arrangement: another way in which the user can open the encrypted files if the key is lost.",
+      "deferred": true,
+      "safety": true
+    },
+    "MetadataOnlyInventoryPathNotQualified": {
+      "text": "The metadata-only inventory path is not qualified for reparse/offline/provider objects.",
+      "role": "error"
+    },
+    "HeldObjectMainStreamExcluded": {
+      "text": "held object; main stream excluded",
+      "role": "label",
+      "note": "How FileCat looked for named streams, in parentheses. Held object: the file that FileCat keeps open. Main stream: the ordinary content of the file.",
+      "deferred": true
+    },
+    "HeldObjectNativeEaBufferIncludes": {
+      "text": "held object; native EA buffer includes values",
+      "role": "label",
+      "note": "How FileCat looked for extended attributes, in parentheses. EA: extended attribute. Held object: the file that FileCat keeps open.",
+      "deferred": true
+    },
+    "InventorySource": {
+      "text": "FileStreamInfo / NtQueryEaFile on one no-follow metadata handle",
+      "role": "label",
+      "deferred": true,
+      "note": "Where the list of streams and extended attributes comes from: two queries of Windows on one handle that follows no link."
+    },
+    "EaQueryReturnsNamesValues": {
+      "text": "EA query returns names and values",
+      "role": "label",
+      "deferred": true,
+      "note": "How FileCat could look for extended attributes, in parentheses. EA: extended attribute."
+    },
+    "WindowsCouldNotReportSizeExtended": {
+      "text": "Windows could not report the size of the extended attributes.",
+      "role": "status",
+      "deferred": true
+    },
+    "HeldObjectFileEaInformationReportsNone": {
+      "text": "held object; FileEaInformation reports none",
+      "role": "label",
+      "note": "How FileCat looked for extended attributes, in parentheses. FileEaInformation: a query of Windows. None: no extended attributes.",
+      "deferred": true
+    },
+    "HeldObjectFileEaInformationSizeOnly": {
+      "text": "held object; FileEaInformation size only",
+      "role": "label",
+      "note": "How FileCat looked for extended attributes, in parentheses. FileEaInformation: a query of Windows, which told only their size.",
+      "deferred": true
+    },
+    "FileEaInformationReportsSizeExtendedAttributes": {
+      "text": "FileEaInformation reports {size} of extended attributes.",
+      "args": { "size": { "type": "size", "style": "exact" } },
+      "role": "status",
+      "deferred": true
+    },
+    "CombinedMetadataLimitReached": {
+      "text": "The combined {limit}-entry/{size} metadata limit was reached.",
+      "args": { "limit": { "type": "number", "style": "integer" }, "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "status",
+      "note": "{limit}: the greatest number of streams and extended attributes together. {size}: their greatest size.",
+      "deferred": true
+    },
+    "MalformedStreamMetadataRecord": {
+      "text": "Malformed stream metadata record.",
+      "role": "error"
+    },
+    "UnnamedDefaultStreamCannotAppearWith": {
+      "text": "An unnamed default stream cannot appear with other stream records.",
+      "role": "error"
+    },
+    "StreamNameNotValidUtf16": {
+      "text": "Stream name is not valid UTF-16; actions are unavailable.",
+      "role": "error"
+    },
+    "UnqualifiedStreamRecordSize": {
+      "text": "Unqualified stream record or size.",
+      "role": "error"
+    },
+    "AmbiguousRepeatedInvalidStreamName": {
+      "text": "Ambiguous, repeated or invalid stream name.",
+      "role": "error"
+    },
+    "LimitEntrySizeNamesLimitReached": {
+      "text": "The {limit}-entry/{size} names limit was reached.",
+      "args": { "limit": "count", "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "error"
+    },
+    "TruncatedStreamMetadata": {
+      "text": "Truncated stream metadata.",
+      "role": "error",
+      "note": "The list of a file's streams, as Windows returned it, ends too early."
+    },
+    "EaQueryMadeNoProgressReached": {
+      "text": "EA query made no progress or reached its {size} acquisition limit.",
+      "args": { "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "error"
+    },
+    "EaEnumerationRepeatedNameItemMay": {
+      "text": "EA enumeration repeated a name; the item may have changed.",
+      "role": "error"
+    },
+    "LimitEntryLimitReached": {
+      "text": "The {limit}-entry limit was reached.",
+      "args": { "limit": "count" },
+      "role": "error"
+    },
+    "BoundedEaContinuationLimitReached": {
+      "text": "The bounded EA continuation limit was reached.",
+      "role": "error"
+    },
+    "MalformedTruncatedEaMetadataRecord": {
+      "text": "Malformed or truncated EA metadata record.",
+      "role": "error"
+    },
+    "EaEnumerationRepeatedNativeName": {
+      "text": "EA enumeration repeated a native name.",
+      "role": "error"
+    },
+    "EaEntryLimitReached": {
+      "text": "The EA entry limit was reached.",
+      "role": "error"
+    },
+    "TruncatedEaMetadataHeader": {
+      "text": "Truncated EA metadata header.",
+      "role": "error"
+    },
+    "ThisSupplementaryCategoryDoesNotBelong": {
+      "text": "This supplementary category does not belong to the Windows adapter.",
+      "role": "error"
+    },
+    "SupplementaryValueBelongsToDifferentFile": {
+      "text": "The supplementary value belongs to a different file. Refresh the inventory and try again.",
+      "role": "error"
+    },
+    "EaCategoryCouldNotCompletelyResolved": {
+      "text": "The EA category could not be completely resolved; refresh required.",
+      "role": "error"
+    },
+    "ExactEaMissingRefreshRequired": {
+      "text": "The exact EA is missing; refresh required.",
+      "role": "error"
+    },
+    "WindowsProcessCensusWindowsOnly": {
+      "text": "The Windows process census is Windows-only.",
+      "role": "error"
+    },
+    "ThisAccountsSecurityIdentifierUnavailable": {
+      "text": "This account's security identifier is unavailable.",
+      "role": "error"
+    },
+    "WindowsProcessCensusNeeds64Bit": {
+      "text": "The Windows process census needs a 64-bit process.",
+      "role": "error"
+    },
+    "WindowsProcessListTooLargeTo": {
+      "text": "The Windows process list is too large to read.",
+      "role": "error"
+    },
+    "WindowsProcessListCouldNotRead": {
+      "text": "The Windows process list could not be read (NTSTATUS {status}).",
+      "args": { "status": "code" },
+      "role": "error",
+      "note": "NTSTATUS: the name of a kind of Windows error number. {status}: that number, such as 0xC0000022."
+    },
+    "WindowsProcessListMalformed": {
+      "text": "The Windows process list is malformed.",
+      "role": "error"
+    },
+    "NoReplaceReportMustUseAtomic": {
+      "text": "A no-replace report must use atomic output.",
+      "role": "error"
+    },
+    "ChooseNormalFilePathThisReport": {
+      "text": "Choose a normal file path for this report.",
+      "role": "error"
+    },
+    "ChooseNewFileNameThisNetwork": {
+      "text": "Choose a new file name for this network report destination.",
+      "role": "error"
+    },
+    "CreateReportFile": {
+      "text": "Create the report file",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "FileAlreadyOccupiesSelectedReportName": {
+      "text": "A file already occupies the selected report name. Choose a new name.",
+      "role": "error"
+    },
+    "InspectExistingReportDestination": {
+      "text": "Inspect the existing report destination",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "HoldExistingReportDestination": {
+      "text": "Hold the existing report destination",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "CouldNotConfirmReportReplacementCheck": {
+      "text": "Could not confirm the report replacement. Check the destination before retrying.",
+      "role": "error",
+      "safety": true
+    },
+    "WindowsCommittedReportReplacementFileCatCould": {
+      "text": "Windows committed the report replacement. FileCat could not verify the destination. Check it before retrying.",
+      "role": "status",
+      "deferred": true,
+      "safety": true
+    },
+    "RecheckReportDestination": {
+      "text": "Recheck the report destination",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "OpenExistingReportDestinationWriting": {
+      "text": "Open the existing report destination for writing",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "ReportStageMustSeparateFileDestination": {
+      "text": "The report stage must be a separate file in the destination folder.",
+      "role": "error"
+    },
+    "InspectReportDestination": {
+      "text": "Inspect the report destination",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "ChooseDifferentNameExistingFileUses": {
+      "text": "Choose a different name. The existing file uses EFS protection.",
+      "role": "error"
+    },
+    "ChooseOrdinaryFileReport": {
+      "text": "Choose an ordinary file for the report.",
+      "role": "error"
+    },
+    "ReportDestinationChangedWhileItBeing": {
+      "text": "The report destination changed while it was being opened. Choose the file again.",
+      "role": "error"
+    },
+    "ExternalBackingMetadataReturnedInvalidLength": {
+      "text": "External-backing metadata returned an invalid length.",
+      "role": "error"
+    },
+    "CloudFilesQueryWorkerAlreadyInstalled": {
+      "text": "A Cloud Files query worker is already installed.",
+      "role": "error"
+    },
+    "WindowsDidNotStartCloudFiles": {
+      "text": "Windows did not start the Cloud Files query worker.",
+      "role": "error"
+    },
+    "CloudFilesQueryWorkerDidNot": {
+      "text": "The Cloud Files query worker did not exit.",
+      "role": "error"
+    },
+    "EnumerateHeldStorageDirectory": {
+      "text": "Enumerate the held storage directory",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "StorageCursorReturnedInvalidByteCount": {
+      "text": "The storage cursor returned an invalid byte count or made no progress.",
+      "role": "error"
+    },
+    "StorageCursorBatchLengthInvalid": {
+      "text": "The storage cursor batch length is invalid.",
+      "role": "error"
+    },
+    "StorageCursorEntryTruncated": {
+      "text": "The storage cursor entry is truncated.",
+      "role": "error"
+    },
+    "StorageCursorNameInvalid": {
+      "text": "The storage cursor name is invalid.",
+      "role": "error"
+    },
+    "StorageCursorOffsetInvalid": {
+      "text": "The storage cursor offset is invalid.",
+      "role": "error"
+    },
+    "StorageCursorHasUnboundedTerminalTail": {
+      "text": "The storage cursor has an unbounded terminal tail.",
+      "role": "error"
+    },
+    "StorageCursorNameMalformedUtf16": {
+      "text": "The storage cursor name is malformed UTF-16.",
+      "role": "error"
+    },
+    "StorageCursorNameNotOneUnique": {
+      "text": "The storage cursor name is not one unique exact component.",
+      "role": "error"
+    },
+    "StorageCursorReturnedNegativeFileLength": {
+      "text": "The storage cursor returned a negative file length.",
+      "role": "error"
+    },
+    "EfsEditionReason": {
+      "text": "Changing EFS protection in FileCat is qualified on Windows 11 Pro, Enterprise and Education; this Windows edition is not.",
+      "role": "error"
+    },
+    "EfsTargetDoesNotMatchIts": {
+      "text": "The EFS target does not match its captured original path.",
+      "role": "error"
+    },
+    "SelectedItemsKindChangedInspectSelection": {
+      "text": "The selected item's kind changed; inspect the selection again.",
+      "role": "error"
+    },
+    "EfsNeedsFreshActionScopeRevision": {
+      "text": "EFS needs fresh action/scope/revision-bound acknowledgment of concurrent link changes and, for encryption, all-stream decompression.",
+      "role": "error",
+      "safety": true
+    },
+    "EfsNeedsSeparateIdentityBoundAcknowledgment": {
+      "text": "EFS needs separate identity-bound acknowledgment of the concurrent link-change boundary and, for encryption, all-stream decompression.",
+      "role": "error",
+      "safety": true
+    },
+    "InvokingEfsUserChangedCreateNew": {
+      "text": "The invoking EFS user changed; create a new review.",
+      "role": "error"
+    },
+    "EfsRecoveryArrangementBelongsToDifferent": {
+      "text": "The EFS recovery arrangement belongs to a different invoking user or review.",
+      "role": "error"
+    },
+    "CapturedEfsPathNoLongerNames": {
+      "text": "The captured EFS path no longer names its live reviewed object.",
+      "role": "error"
+    },
+    "InspectEfsAssociationsThroughThisAdapters": {
+      "text": "Inspect EFS associations through this adapter's live held binding.",
+      "role": "error"
+    },
+    "ChooseEfsAction": {
+      "text": "Choose an EFS action.",
+      "role": "error"
+    },
+    "RunEfsAsNormalInvokingUser": {
+      "text": "Run EFS as the normal invoking user; elevated or unestablished tokens are refused.",
+      "role": "error"
+    },
+    "InvokingEfsUsersSidCouldNot": {
+      "text": "The invoking EFS user's SID could not be established.",
+      "role": "error"
+    },
+    "HeldItemNotKnownToEfs": {
+      "text": "The held item is not known to be EFS encrypted.",
+      "role": "error"
+    },
+    "HeldEncryptedItemChangedDuringIts": {
+      "text": "The held encrypted item changed during its certificate query.",
+      "role": "error"
+    },
+    "EfsPathRequiresItsOriginalLive": {
+      "text": "The EFS path requires its original live review pin and native owner.",
+      "role": "error"
+    },
+    "InvokingEfsUserChanged": {
+      "text": "The invoking EFS user changed.",
+      "role": "error"
+    },
+    "PrepareSameEfsObjectBeforeDurable": {
+      "text": "Prepare the same EFS object before durable intent and atomic call admission.",
+      "role": "error"
+    },
+    "EfsStateChangedAfterNoOp": {
+      "text": "The EFS state changed after no-op preparation; no native call was attempted.",
+      "role": "error",
+      "safety": true
+    },
+    "ObservedSparseStreamLayoutsChangedAfter": {
+      "text": "The observed sparse stream layouts changed after preparation. No EFS call was attempted.",
+      "role": "error",
+      "safety": true
+    },
+    "HeldEfsEffectCouldNotEstablished": {
+      "text": "The held EFS effect could not be established.",
+      "role": "error"
+    },
+    "SparseStreamsStateLengthReportedHole": {
+      "text": "A sparse stream's state, length or reported hole ranges changed. Review the file before continuing.",
+      "role": "error",
+      "safety": true
+    },
+    "DesiredHeldEfsStateObservedAfter": {
+      "text": "The desired held EFS state was observed after a failed native return.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisEfsBindingBelongsToOne": {
+      "text": "This EFS binding belongs to one acknowledged action.",
+      "role": "error"
+    },
+    "ReviewActualEfsSetupKeyChoose": {
+      "text": "Review the actual EFS setup key and choose its recovery arrangement before encrypting an item.",
+      "role": "error",
+      "safety": true
+    },
+    "ReviewedEfsCertificatesExactPrivateKey": {
+      "text": "The reviewed EFS certificate's exact private key could not be matched for this user. A recovery declaration cannot replace that check.",
+      "role": "error",
+      "safety": true
+    },
+    "InspectEfsNativeStatus": {
+      "text": "Inspect EFS native status",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "WindowsCouldNotDetermineEfsStatus": {
+      "text": "Windows could not determine the EFS status for this path. No EFS call was attempted.",
+      "role": "error",
+      "safety": true
+    },
+    "HeldEfsItemAncestorChangedIdentity": {
+      "text": "A held EFS item or ancestor changed identity, case mode, links or storage backing; stop and review the scope.",
+      "role": "error",
+      "safety": true
+    },
+    "CapturedEfsSpellingCouldNotReopened": {
+      "text": "The captured EFS spelling could not be reopened without following links.",
+      "role": "error"
+    },
+    "PhysicalEfsPathnameExceedsQualifiedBound": {
+      "text": "The physical EFS pathname exceeds the qualified bound.",
+      "role": "error"
+    },
+    "HeldPhysicalEfsVolumeRootCould": {
+      "text": "The held physical EFS volume root could not be established.",
+      "role": "error"
+    },
+    "HeldEfsDeviceRootOutsideQualified": {
+      "text": "The held EFS device root is outside the qualified physical-volume grammar.",
+      "role": "error"
+    },
+    "SelectBetween164FilesEfs": {
+      "text": "Select between 1 and 64 files for EFS backup.",
+      "role": "error"
+    },
+    "SelectionHasMoreThan256Efs": {
+      "text": "The selection has more than 256 EFS certificates for this account. Review fewer files at a time.",
+      "role": "error"
+    },
+    "SelectedFileHasNoEfsCertificate": {
+      "text": "The selected file has no EFS certificate association for this Windows account.",
+      "role": "error"
+    },
+    "ChooseAvailableCertificateFromCurrentSelection": {
+      "text": "Choose an available certificate from the current selection review for this Windows account.",
+      "role": "error"
+    },
+    "NoneOriginallyReviewedFilesCouldStill": {
+      "text": "None of the originally reviewed files could still be associated with the selected key. Inspect the selection again.",
+      "role": "error"
+    },
+    "WindowsReportedThatExportCompletedRemaining": {
+      "text": "Windows reported that the export completed. The remaining selected files could not be checked before stopping.",
+      "role": "error"
+    },
+    "SelectIndividualEncryptedFilesToReview": {
+      "text": "Select individual encrypted files to review their EFS keys.",
+      "role": "error"
+    },
+    "SelectedFileNoLongerNamesOriginally": {
+      "text": "The selected file no longer names the originally reviewed object.",
+      "role": "error"
+    },
+    "HeldItemNoLongerKnownTo": {
+      "text": "The held item is no longer known to be an EFS-encrypted file.",
+      "role": "error"
+    },
+    "SelectedFileItsCertificateEvidenceCould": {
+      "text": "The selected file or its certificate evidence could not be accessed under this Windows account.",
+      "role": "error"
+    },
+    "SelectedFilesCertificateEvidenceCouldNot": {
+      "text": "The selected file's certificate evidence could not be checked.",
+      "role": "error"
+    },
+    "ChooseExplicitEfsScope": {
+      "text": "Choose an explicit EFS scope.",
+      "role": "error"
+    },
+    "OpenNewReviewToSwitchBetween": {
+      "text": "Open a new review to switch between EFS and compression.",
+      "role": "error"
+    },
+    "CapturedEfsPathNoLongerNamesIts": {
+      "text": "The captured EFS path no longer names its original reviewed object.",
+      "role": "error"
+    },
+    "DirectoryDoesNotBelongToThis": {
+      "text": "The directory does not belong to this EFS traversal.",
+      "role": "error"
+    },
+    "ReviewedEfsScopeCoversSelectedItems": {
+      "text": "The reviewed EFS scope covers selected items only.",
+      "role": "error"
+    },
+    "HeldEfsPathReached64Level": {
+      "text": "The held EFS path reached the 64-level limit. Additional contents were not discovered.",
+      "role": "error"
+    },
+    "ThisHeldEfsDirectoryCursorAlready": {
+      "text": "This held EFS directory cursor is already being consumed.",
+      "role": "error"
+    },
+    "OnlyHeldEfsDirectoryCanEnumerate": {
+      "text": "Only a held EFS directory can enumerate children.",
+      "role": "error"
+    },
+    "DiscoveredEfsPathExceedsQualifiedLength": {
+      "text": "A discovered EFS path exceeds the qualified length.",
+      "role": "error"
+    },
+    "InvokingEfsUserChangedBeforeSetup": {
+      "text": "The invoking EFS user changed before setup.",
+      "role": "error"
+    },
+    "WindowsDidNotEstablishActualSetup": {
+      "text": "Windows did not establish the actual setup key association.",
+      "role": "error"
+    },
+    "ActualSetupKeyCouldNotMatched": {
+      "text": "The actual setup key could not be matched to an accessible private key for this account.",
+      "role": "error"
+    },
+    "ChooseCertificateFromThisJobsActual": {
+      "text": "Choose a certificate from this job's actual EFS setup association.",
+      "role": "error"
+    },
+    "VerifyAccessToThisEfsKey": {
+      "text": "Verify access to this EFS key before choosing a recovery arrangement.",
+      "role": "error",
+      "safety": true
+    },
+    "ChooseRecoveryDeclarationRequestWindowsBackup": {
+      "text": "Choose a recovery declaration or request the Windows backup wizard.",
+      "role": "error"
+    },
+    "StorageChangesRequireOrdinaryLocalUnnamed": {
+      "text": "Storage changes require an ordinary local unnamed-stream path.",
+      "role": "error"
+    },
+    "StoragePathExceeds64LevelAncestor": {
+      "text": "The storage path exceeds the 64-level ancestor/depth limit.",
+      "role": "error"
+    },
+    "VolumeRootCannotStorageChangeTarget": {
+      "text": "The volume root cannot be a storage-change target.",
+      "role": "error"
+    },
+    "PathAncestorReparseBackedCloudManaged": {
+      "text": "A path ancestor is reparse-backed, cloud-managed or unavailable for this storage change.",
+      "role": "error"
+    },
+    "PathAncestorChangedDuringBindingInspect": {
+      "text": "A path ancestor changed during binding; inspect this selection again.",
+      "role": "error"
+    },
+    "RelativeStorageOpenMustNameOne": {
+      "text": "A relative storage open must name one exact component.",
+      "role": "error"
+    },
+    "OpenExactStorageEntry": {
+      "text": "Open the exact storage entry",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "HeldObjectDifferentVolumeFromIts": {
+      "text": "The held object is on a different volume from its admitted ancestor.",
+      "role": "error"
+    },
+    "NativeEntryKindChangedDuringInspection": {
+      "text": "The native entry kind changed during inspection.",
+      "role": "error"
+    },
+    "DirectoryCaseModeOutsideQualifiedBinding": {
+      "text": "The directory case mode is outside the qualified binding protocol.",
+      "role": "error"
+    },
+    "ReadHeldStorageMetadata": {
+      "text": "Read held storage metadata",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "FileCatChangesCompressionEfsProtectionOnly": {
+      "text": "FileCat changes compression and EFS protection only on local drives; this drive is remote.",
+      "role": "error"
+    },
+    "ReadActualStorageVolume": {
+      "text": "Read the actual storage volume",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "ThisChangeRequiresLocalNtfsVolume": {
+      "text": "This change requires a local NTFS volume.",
+      "role": "error"
+    },
+    "DrivesConnectionTypeCouldNotEstablished": {
+      "text": "The drive's connection type could not be established; storage changes are unavailable.",
+      "role": "error"
+    },
+    "DriveAliasItsActualVolumeRoot": {
+      "text": "The drive is an alias or its actual volume-root binding is unknown; select its ordinary volume path.",
+      "role": "error"
+    },
+    "BindHeldObjectsActualVolume": {
+      "text": "Bind the held object's actual volume",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "HeldObjectsVolumeBindingExceededBounded": {
+      "text": "The held object's volume binding exceeded the bounded name query.",
+      "role": "error"
+    },
+    "ReadHeldObjectsVolume": {
+      "text": "Read the held object's volume",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "NativeVolumeQueryReturnedIncompleteMetadata": {
+      "text": "The native volume query returned incomplete metadata.",
+      "role": "error"
+    },
+    "ThisItemInsideRegisteredCloudSync": {
+      "text": "This item is inside a registered cloud sync root, including hydrated or pinned content.",
+      "role": "error"
+    },
+    "CloudSyncRootMembershipCouldNot": {
+      "text": "Cloud sync-root membership could not be ruled out; storage changes are unavailable.",
+      "role": "error"
+    },
+    "WindowsCloudFilesDidNotAnswer": {
+      "text": "Windows Cloud Files did not answer for this drive and its registered sync roots could not be read; storage changes are unavailable.",
+      "role": "error"
+    },
+    "CloudSyncRootRegisteredThisDrive": {
+      "text": "A cloud sync root is registered on this drive, but Windows Cloud Files did not answer for this item; storage changes are unavailable.",
+      "role": "error"
+    },
+    "CountExplicitActionScope": {
+      "text": "Count an explicit action and scope.",
+      "role": "error"
+    },
+    "ReviewedRootNoLongerPresentCounting": {
+      "text": "A reviewed root is no longer present for counting.",
+      "role": "error"
+    },
+    "EfsSetupMayCreateEnrollKey": {
+      "text": "EFS setup may create or enroll a key only after an explicit setup choice.",
+      "role": "error",
+      "safety": true
+    },
+    "DecryptionAlreadySatisfiedWorkDoNot": {
+      "text": "Decryption and already-satisfied work do not provision an EFS key.",
+      "role": "error",
+      "safety": true
+    },
+    "InvokingEfsIdentityChangedBeforeSetup": {
+      "text": "The invoking EFS identity changed before setup.",
+      "role": "error"
+    },
+    "SetupRequiresBoundedOrdinaryApplicationDirectory": {
+      "text": "Setup requires a bounded ordinary application directory below the volume root.",
+      "role": "error"
+    },
+    "CompleteSetupPathnameExceedsBoundedNative": {
+      "text": "The complete setup pathname exceeds the bounded native query path.",
+      "role": "error"
+    },
+    "CreateExplicitZeroByteEncryptedSetup": {
+      "text": "Create the explicit zero-byte encrypted setup file",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "ActualSetupFileHasNoFreshly": {
+      "text": "The actual setup file has no freshly matched accessible key for the invoking user. A recovery declaration cannot replace that check.",
+      "role": "error",
+      "safety": true
+    },
+    "SetupStoppedWindowsCreatedKeysRetained": {
+      "text": "Setup stopped. Windows-created keys are retained; no selected user item was encrypted by this setup phase.",
+      "role": "error",
+      "safety": true
+    },
+    "CreatedSetupObjectNoLongerVerified": {
+      "text": "The created setup object is no longer a verified zero-byte single-link file.",
+      "role": "error"
+    },
+    "CreatedSetupFileGainedAnotherStream": {
+      "text": "The created setup file gained another stream or data; it was retained for review.",
+      "role": "error",
+      "safety": true
+    },
+    "InvokingIdentityChangedDuringSetup": {
+      "text": "The invoking identity changed during setup.",
+      "role": "error"
+    },
+    "SetupFileNoLongerOrdinaryEncrypted": {
+      "text": "The setup file is no longer the ordinary encrypted zero-byte object that was created.",
+      "role": "error"
+    },
+    "CapturedSetupSpellingNoLongerNames": {
+      "text": "The captured setup spelling no longer names the created held file.",
+      "role": "error"
+    },
+    "SetupFileGainedAnotherStreamData": {
+      "text": "The setup file gained another stream or data; no association is accepted.",
+      "role": "error"
+    },
+    "OpenVerifiedSetupApplicationNamespace": {
+      "text": "Open the verified setup application namespace",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "SetupApplicationDirectoryChanged": {
+      "text": "The setup application directory changed.",
+      "role": "error"
+    },
+    "OpenPrivateEfsSetupDirectory": {
+      "text": "Open the private EFS setup directory",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "PrivateSetupNamespaceNotDirectory": {
+      "text": "The private setup namespace is not a directory.",
+      "role": "error"
+    },
+    "SetupDirectorySpellingCouldNotReopened": {
+      "text": "The setup directory spelling could not be reopened.",
+      "role": "error"
+    },
+    "SetupNamespaceCloudManagedUnavailable": {
+      "text": "The setup namespace is cloud-managed or unavailable.",
+      "role": "error"
+    },
+    "SetupApplicationNamespaceNotOwnedBy": {
+      "text": "The setup application namespace is not owned by the invoking user.",
+      "role": "error"
+    },
+    "SetupNamespacePermissionsUnqualified": {
+      "text": "The setup namespace permissions are unqualified.",
+      "role": "error"
+    },
+    "AnotherIdentityCanChangeSetupApplication": {
+      "text": "Another identity can change the setup application namespace.",
+      "role": "error"
+    },
+    "HeldSparseStreamReturnedInvalidLength": {
+      "text": "The held sparse stream returned an invalid length or allocation size.",
+      "role": "error"
+    },
+    "HeldSparseStreamChangedDuringIts": {
+      "text": "The held sparse stream changed during its allocation query.",
+      "role": "error"
+    },
+    "QueryHeldSparseStreamsAllocatedRanges": {
+      "text": "Query the held sparse stream's allocated ranges",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "WindowsReturnedInvalidAllocatedRangeRecord": {
+      "text": "Windows returned an invalid allocated-range record length.",
+      "role": "error"
+    },
+    "WindowsReturnedInvalidOverlappingAllocatedRange": {
+      "text": "Windows returned an invalid or overlapping allocated range.",
+      "role": "error"
+    },
+    "NativeCallsResultRemainsUncertain": {
+      "text": "The native call's result remains uncertain.",
+      "role": "error"
+    },
+    "DesiredStateObservedAfterFailedNative": {
+      "text": "The desired state was observed after a failed native return.",
+      "role": "error"
+    },
+    "DriveRanOutFreeSpaceWhile": {
+      "text": "The drive ran out of free space while Windows tried to change NTFS compression (error 112).",
+      "role": "error"
+    },
+    "ReviewedLifetimePinReleasedDuringTraversal": {
+      "text": "The reviewed lifetime pin was released during traversal.",
+      "role": "error"
+    },
+    "TraversalRequiresItsOriginalOwnedNative": {
+      "text": "The traversal requires its original owned native allowance.",
+      "role": "error"
+    },
+    "DiscoveredChildCouldNotAdmitted": {
+      "text": "The discovered child could not be admitted.",
+      "role": "error"
+    },
+    "DirectoryDoesNotBelongToThisTraversal": {
+      "text": "The directory does not belong to this traversal.",
+      "role": "error"
+    },
+    "StorageTraversalReached64LevelAncestor": {
+      "text": "The storage traversal reached the 64-level ancestor/depth limit; additional contents were not discovered.",
+      "role": "error"
+    },
+    "ThisHeldDirectoryCursorAlreadyBeing": {
+      "text": "This held directory cursor is already being consumed.",
+      "role": "error"
+    },
+    "DiscoveredStoragePathExceedsQualifiedPath": {
+      "text": "A discovered storage path exceeds the qualified path bound.",
+      "role": "error"
+    },
+    "HeldAncestorHasNoCapturedVolume": {
+      "text": "The held ancestor has no captured volume binding.",
+      "role": "error"
+    },
+    "HeldStorageAncestorChangedItsRemaining": {
+      "text": "A held storage ancestor changed; its remaining subtree is not processed.",
+      "role": "error"
+    },
+    "ActionDoesNotMatchThisReviewed": {
+      "text": "The action does not match this reviewed traversal.",
+      "role": "error"
+    },
+    "PrepareSameHeldObjectBeforeDurable": {
+      "text": "Prepare the same held object before durable intent and call admission.",
+      "role": "error"
+    },
+    "StorageStateChangedAfterPreparationNo": {
+      "text": "The storage state changed after preparation; no native call was attempted.",
+      "role": "error"
+    },
+    "SparseLayoutChangedAfterPreparationNo": {
+      "text": "The sparse layout changed after preparation. No native call was attempted.",
+      "role": "error"
+    },
+    "SparseStateLengthReportedHoleRanges": {
+      "text": "Sparse state, length or the reported hole ranges changed. Review the file before continuing.",
+      "role": "error",
+      "safety": true
+    },
+    "OnlyHeldDirectoryHasChildren": {
+      "text": "Only a held directory has children.",
+      "role": "error"
+    },
+    "DirectoryDefaultChangedBeforeDescentNew": {
+      "text": "The directory default changed before descent; a new prepared call is required.",
+      "role": "error"
+    },
+    "DirectoryChangedAfterEnumerationBeganIts": {
+      "text": "A directory changed after enumeration began; its remaining subtree is not processed.",
+      "role": "error"
+    },
+    "AcquireHeldStorageMutationListingHandle": {
+      "text": "Acquire the held storage mutation/listing handle",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "DiscoveredReparseStateChangedItWill": {
+      "text": "The discovered reparse state changed; it will not be changed.",
+      "role": "error"
+    },
+    "DiscoveredNameNoLongerHasIts": {
+      "text": "The discovered name no longer has its cursor identity and kind; it will not be changed.",
+      "role": "error"
+    },
+    "NtfsCompressionChangesFileCatRequireWindows": {
+      "text": "NTFS compression changes in FileCat require Windows 11 (not Windows Server or Windows 10).",
+      "role": "error"
+    },
+    "WindowsArmNtfsCompressionChangesNeed": {
+      "text": "On Windows on Arm, NTFS compression changes need the Arm64 build of FileCat; this copy runs emulated.",
+      "role": "error"
+    },
+    "OpenFileCatAsYourUsualWindows": {
+      "text": "Open FileCat as your usual Windows user to change NTFS compression; an administrator window does not change it.",
+      "role": "error"
+    },
+    "NtfsCompressionChangesNotQualifiedThis": {
+      "text": "NTFS compression changes are not qualified on this system.",
+      "role": "error"
+    },
+    "WindowsArmEfsChangesNeedArm64": {
+      "text": "On Windows on Arm, EFS changes need the Arm64 build of FileCat; this copy runs emulated.",
+      "role": "error"
+    },
+    "EfsChangesFileCatRequireWindows11": {
+      "text": "EFS changes in FileCat require Windows 11 Pro, Enterprise or Education (not Windows Server or Windows 10).",
+      "role": "error"
+    },
+    "OpenFileCatAsYourUsualWindowsUser": {
+      "text": "Open FileCat as your usual Windows user to review EFS protection and keys.",
+      "role": "error"
+    },
+    "EfsChangesNotQualifiedThisSystem": {
+      "text": "EFS changes are not qualified on this system.",
+      "role": "error"
+    },
+    "ChooseExplicitStorageAction": {
+      "text": "Choose an explicit storage action.",
+      "role": "error"
+    },
+    "EfsRequiresItsQualifiedIdentityKey": {
+      "text": "EFS requires its qualified identity, key and output protocol.",
+      "role": "error"
+    },
+    "ThisStorageAdapterRequiresQualifiedWindows": {
+      "text": "This storage adapter requires a qualified Windows 11 x64 target.",
+      "role": "error"
+    },
+    "StorageTargetDoesNotMatchIts": {
+      "text": "The storage target does not match its captured original path.",
+      "role": "error"
+    },
+    "CapturedPathNoLongerNamesLive": {
+      "text": "The captured path no longer names the live reviewed object. Close this review and select it again.",
+      "role": "error"
+    },
+    "ThisReviewNoLongerOwnsIts": {
+      "text": "This review no longer owns its original live pin. Close it and select the item again.",
+      "role": "error"
+    },
+    "ThisStorageReviewNoLongerOwns": {
+      "text": "This storage review no longer owns a live pin from this adapter.",
+      "role": "error"
+    },
+    "ReviewedTargetSpellingInvalid": {
+      "text": "The reviewed target spelling is invalid.",
+      "role": "error"
+    },
+    "CapturedPathNoLongerNamesLiveReviewed": {
+      "text": "The captured path no longer names the live reviewed object; inspect it again.",
+      "role": "error"
+    },
+    "ActiveWindowsDirectoryNotOrdinaryBound": {
+      "text": "The active Windows directory is not an ordinary bound directory.",
+      "role": "error"
+    },
+    "ActiveWindowsDirectoryCouldNotBound": {
+      "text": "The active Windows directory could not be bound; storage changes are unavailable for this inspection.",
+      "role": "error"
+    },
+    "ThisItemEncryptedWithEfsCompression": {
+      "text": "This item is encrypted with EFS. Compression cannot remove that protection.",
+      "role": "error",
+      "safety": true
+    },
+    "FileReadOnlyItsAttributesWill": {
+      "text": "The file is read-only; its attributes will not be cleared.",
+      "role": "error"
+    },
+    "ThisFileExceedsFileCatsQualifiedLimit": {
+      "text": "This file exceeds FileCat's qualified {limit}-byte compression-enable limit.",
+      "args": { "limit": { "type": "number", "style": "integer" } },
+      "role": "error"
+    },
+    "WindowsCanAllocateSpaceSparseHoles": {
+      "text": "Windows can allocate space in sparse holes when removing compression. FileCat does not remove compression from sparse files larger than {size}.",
+      "args": { "size": { "type": "size", "style": "exact" } },
+      "role": "error"
+    },
+    "MainDataCompressionFormatCouldNot": {
+      "text": "The main-data compression format could not be established.",
+      "role": "error"
+    },
+    "BothCompressionEfsObservedAutomaticConversion": {
+      "text": "Both compression and EFS were observed; automatic conversion is refused.",
+      "role": "error",
+      "safety": true
+    },
+    "HeldEntryChangedBeingDeleted": {
+      "text": "The held entry changed or is being deleted.",
+      "role": "error"
+    },
+    "StorageChangesUnavailableWithinActiveWindows": {
+      "text": "Storage changes are unavailable within the active Windows directory tree.",
+      "role": "error"
+    },
+    "StorageChangesUnavailableEntryWithSystem": {
+      "text": "Storage changes are unavailable for an entry with the System attribute.",
+      "role": "error"
+    },
+    "ThisReparseStorageFormatNotSupported": {
+      "text": "This reparse storage format is not supported by this change.",
+      "role": "error"
+    },
+    "ThisItemCloudManagedMayNeed": {
+      "text": "This item is cloud-managed or may need downloading; its storage protection is not changed here.",
+      "role": "error",
+      "safety": true
+    },
+    "ThisFileHasOtherNamesThat": {
+      "text": "This file has other names that would also be affected, or its link count is unknown.",
+      "role": "error"
+    },
+    "ThisActionHasNotQualifiedObserved": {
+      "text": "This action has not been qualified for the observed sparse state.",
+      "role": "error"
+    },
+    "ThisDriveReadOnly": {
+      "text": "This drive is read-only.",
+      "role": "error"
+    },
+    "VolumesAllocationUnitCouldNotEstablished": {
+      "text": "The volume's allocation unit could not be established.",
+      "role": "error"
+    },
+    "CompressionChangesRequireAllocationUnitNo": {
+      "text": "Compression changes require an allocation unit no larger than 4096 bytes.",
+      "role": "error"
+    },
+    "ThisVolumeDoesNotAdvertisePer": {
+      "text": "This volume does not advertise per-file compression support.",
+      "role": "error"
+    },
+    "ThisVolumeDoesNotAdvertiseEfs": {
+      "text": "This volume does not advertise EFS support.",
+      "role": "error"
+    },
+    "NativeCallMayHaveChangedThis": {
+      "text": "A native call may have changed this item; its held postcondition could not be established: {cause}",
+      "args": { "cause": "msg" },
+      "role": "error",
+      "note": "{cause}: what went wrong, a sentence of its own."
+    },
+    "HeldPrecallObservationFailedNoNative": {
+      "text": "The held precall observation failed; no native call was attempted: {cause}",
+      "args": { "cause": "msg" },
+      "role": "error",
+      "note": "{cause}: what went wrong, a sentence of its own."
+    },
+    "HeldSparseStreamHasMoreThan": {
+      "text": {
+        "one": "The held sparse stream has more than {count} allocated-range records.",
+        "other": "The held sparse stream has more than {count} allocated-range records."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "error"
+    },
+    "OwnedSetupArtifactRetainedItsLast": {
+      "text": "The owned setup artifact was retained; its last captured spelling and identity need review: {cause}",
+      "args": { "cause": "msg" },
+      "role": "error",
+      "note": "{cause}: what went wrong, a sentence of its own.",
+      "safety": true
+    },
+    "WindowsReturnedSuccessButRequestedCompression": {
+      "text": "Windows returned success but the requested compression state was not observed.",
+      "role": "error"
+    },
+    "WindowsCouldNotEstablishRequestedCompression": {
+      "text": "Windows could not establish the requested compression state (error {error}).",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error"
+    },
+    "DiscoveredChildNotAdmitted": {
+      "text": "A discovered child could not be admitted: {cause}",
+      "args": { "cause": "msg" },
+      "role": "error",
+      "note": "{cause}: what went wrong, a sentence of its own."
+    },
+    "ThisFileUsesExternalStorageBacking": {
+      "text": "This file uses external storage backing, which this workflow does not change.",
+      "role": "error"
+    },
+    "ExternalStorageBackingCouldNotRuled": {
+      "text": "External storage backing could not be ruled out; storage changes are unavailable.",
+      "role": "error"
+    },
+    "StreamMetadataOverAllowance": {
+      "text": "Stream metadata exceeded the bounded resize allowance.",
+      "role": "error"
+    },
+    "NetworkDiscoveryUnfinished": {
+      "text": "Network discovery could not finish. Previously reached servers remain available.",
+      "role": "error",
+      "note": "Network discovery: asking all computers of the local network to name themselves."
+    },
+    "NoServerAnswered": {
+      "text": "No computer or file server answered on this network. Type \\\\server in the path to open one by its name: some devices do not announce themselves.",
+      "role": "error",
+      "note": "“\\\\server” is an example of what the user types: two backslashes and the name of a server."
+    },
+    "ServerRequiresCredentials": {
+      "text": "{server} requires credentials. Press {enter} to sign in. {cause}",
+      "args": {
+        "server": { "type": "name", "example": "\\\\nas" },
+        "cause": { "type": "msg", "example": "The user name or password is incorrect." },
+        "enter": { "type": "key", "chord": "Enter" }
+      },
+      "role": "error",
+      "note": "{cause}: the words of Windows, a sentence of its own."
+    },
+    "ServerNotFound": {
+      "text": "The server {server} was not found or is not reachable.",
+      "args": { "server": { "type": "name", "example": "\\\\nas" } },
+      "role": "error"
+    },
+    "SignInCanceled": {
+      "text": "Sign-in was canceled.",
+      "role": "error",
+      "note": "The person closed the Windows window that asks for the user name and password of a network place."
+    },
+    "RegistryViewLabel": {
+      "text": { "default": "default view", "bits32": "32-bit", "bits64": "64-bit" },
+      "args": { "view": { "type": "enum", "of": "FileCat.Platform.Windows.RegistryViewKind", "members": ["default", "bits32", "bits64"] } },
+      "select": "view",
+      "role": "label",
+      "note": "Which part of the Registry is shown: Windows keeps some keys twice, for 32-bit and for 64-bit programs. Stands alone, or in parentheses after “Registry”.",
+      "deferred": true
+    },
+    "RegistryPlace": {
+      "text": { "default": "Registry", "bits32": "Registry (32-bit view)", "bits64": "Registry (64-bit view)" },
+      "args": { "view": { "type": "enum", "of": "FileCat.Platform.Windows.RegistryViewKind", "members": ["default", "bits32", "bits64"] } },
+      "select": "view",
+      "role": "title",
+      "note": "Where the panel is: the list of the Registry's roots. View: Windows keeps some keys twice, for 32-bit and for 64-bit programs."
+    },
+    "RegistryKeyPlace": {
+      "text": { "default": "Registry › {path}", "bits32": "Registry (32-bit view) › {path}", "bits64": "Registry (64-bit view) › {path}" },
+      "args": {
+        "view": { "type": "enum", "of": "FileCat.Platform.Windows.RegistryViewKind", "members": ["default", "bits32", "bits64"] },
+        "path": { "type": "path", "max": 32000 }
+      },
+      "select": "view",
+      "role": "title",
+      "note": "Where the panel is: a key of the Registry, by its path. View: Windows keeps some keys twice, for 32-bit and for 64-bit programs."
+    },
+    "RegistryRootNeeded": {
+      "text": "Choose a Registry root such as {user} or {machine} first.",
+      "args": { "user": { "type": "code", "example": "HKCU" }, "machine": { "type": "code", "example": "HKLM" } },
+      "role": "error",
+      "note": "{user} and {machine}: the names of two roots of the Registry, HKCU and HKLM."
+    },
+    "RegistryDataTyped": {
+      "text": "Registry data is typed; use its Registry commands rather than file operations.",
+      "role": "error"
+    },
+    "RegistryRoot": {
+      "text": "Root",
+      "role": "label",
+      "note": "The kind of an entry in the list of the Registry: one of its five highest keys, such as HKCU.",
+      "deferred": true
+    },
+    "RegistryKey": {
+      "text": "Key",
+      "role": "label",
+      "note": "The kind of an entry in the list of the Registry: a key, which holds values and other keys, as a folder does.",
+      "deferred": true
+    },
+    "RegistryLink": {
+      "text": "Link",
+      "role": "label",
+      "note": "The kind of an entry in the list of the Registry: a key that stands for another one.",
+      "deferred": true
+    },
+    "RegistryAliasRoot": {
+      "text": "Alias or merged view; write through an explicit target.",
+      "role": "label",
+      "note": "Details of a root of the Registry whose content is another part of the Registry, shown in another way.",
+      "deferred": true
+    },
+    "RegistryListingOverLimit": {
+      "text": {
+        "one": "This key has more than {limit} entry. The listing is incomplete; use Registry search to narrow it.",
+        "other": "This key has more than {limit} entries. The listing is incomplete; use Registry search to narrow it."
+      },
+      "args": { "limit": "count" },
+      "plural": "limit",
+      "role": "error"
+    },
+    "RegistryListingStopped": {
+      "text": {
+        "one": "Listing stopped at {limit} entry; use Registry search to narrow it.",
+        "other": "Listing stopped at {limit} entries; use Registry search to narrow it."
+      },
+      "args": { "limit": "count" },
+      "plural": "limit",
+      "role": "error"
+    },
+    "RegistryKeyDetailsUnknown": {
+      "text": "Cannot inspect link or access rights",
+      "role": "label",
+      "note": "Details of a key in the list of the Registry that could not be opened.",
+      "deferred": true
+    },
+    "RegistryKeyNotListed": {
+      "text": "Cannot inspect Registry key “{name}”: {cause}",
+      "args": { "name": "name", "cause": { "type": "msg", "example": "Access is denied." } },
+      "role": "error",
+      "note": "{cause}: why, a sentence of Windows."
+    },
+    "RegistryValueNotListed": {
+      "text": "Cannot read Registry value “{name}”: {cause}",
+      "args": { "name": "name", "cause": { "type": "msg", "example": "Access is denied." } },
+      "role": "error",
+      "note": "{cause}: why, a sentence of Windows."
+    },
+    "RegistryDefaultValueNotListed": {
+      "text": "Cannot read Registry value “(Default)”: {cause}",
+      "args": { "cause": { "type": "msg", "example": "Access is denied." } },
+      "role": "error",
+      "note": "“(Default)” is what Windows' Registry Editor shows for the value of a key that has no name. {cause}: why, a sentence of Windows."
+    },
+    "RegistryValueNotShown": {
+      "text": "{size} (open to inspect)",
+      "args": { "size": { "type": "size", "style": "exact" } },
+      "role": "inspectorValue",
+      "note": "Stands for the data of a value of the Registry that is too large for the list.",
+      "deferred": true
+    },
+    "RegistryMalformedText": {
+      "text": "Malformed UTF-16 data",
+      "role": "inspectorValue",
+      "note": "Stands for the data of a value of the Registry that should be a text but is none.",
+      "deferred": true
+    },
+    "RegistryValueEmpty": {
+      "text": "(empty)",
+      "role": "inspectorValue",
+      "note": "Stands for the data of a value of the Registry that has none.",
+      "deferred": true
+    },
+    "RegistryLinkNotFollowed": {
+      "text": "Registry link; open its target explicitly: {target}",
+      "args": { "target": "path" },
+      "role": "error",
+      "note": "{target}: the path of the key for which the link stands."
+    },
+    "RegistryRootRequired": {
+      "text": "A Registry root is required.",
+      "role": "error"
+    },
+    "ThisMergedAliasRootReadOnly": {
+      "text": "This merged or alias root is read-only here. Choose an explicit HKCU or HKLM target.",
+      "role": "error"
+    },
+    "UnsupportedRegistryView": {
+      "text": "Unsupported Registry view.",
+      "role": "error",
+      "note": "View: the part of the Registry for 32-bit or for 64-bit programs."
+    },
+    "EmptyRegistryPathComponent": {
+      "text": "Empty Registry path component.",
+      "role": "error"
+    },
+    "CurrentUsersRegistryCannotFound": {
+      "text": "The current user's Registry cannot be found.",
+      "role": "error"
+    },
+    "ThisRegistryValueExceedsSupportedSize": {
+      "text": "This Registry value exceeds the supported size.",
+      "role": "error"
+    },
+    "TerminalSplitsFolder": {
+      "text": "Windows Terminal would read the ';' in the folder “{folder}” as the start of another command.",
+      "args": { "folder": "path" },
+      "role": "error",
+      "note": "Why a command line is not started. “';'” is the character itself."
+    },
+    "TerminalSplitsLine": {
+      "text": "Windows Terminal would split the line at ';' and run the rest as another command.",
+      "role": "error",
+      "note": "Why a command line is not started. “';'” is the character itself."
+    },
+    "TerminalOpensOtherFolder": {
+      "text": "Windows Terminal would not open the folder “{folder}” as it is named.",
+      "args": { "folder": "path" },
+      "role": "error"
+    },
+    "TerminalReadsEscapedSemicolon": {
+      "text": "Windows Terminal would read \\; as ;.",
+      "role": "error",
+      "note": "Why a command line is not started. “\\;” and “;” are characters of the line that was typed."
+    },
+    "TerminalQuotesLine": {
+      "text": "Windows Terminal would quote the line differently.",
+      "role": "error",
+      "note": "Why a command line is not started: quotation marks would be put in other places."
+    },
+    "TerminalExpandsVariables": {
+      "text": "Windows Terminal would expand its %variables% itself before cmd.exe reads it.",
+      "role": "error",
+      "note": "Why a command line is not started. “%variables%”: names between percent signs, such as %OS%, which are replaced by their values."
+    },
+    "TerminalCannotOpenFolder": {
+      "text": "Windows Terminal reads ';' as the start of another command, so it cannot open “{folder}”.",
+      "args": { "folder": "path" },
+      "role": "error",
+      "note": "“';'” is the character itself."
+    },
+    "TerminalChooseForLine": {
+      "text": "Choose \"auto\" or \"cmd\" as the terminal in Settings to run the line in cmd.exe directly.",
+      "role": "error",
+      "note": "Follows a sentence that says why Windows Terminal does not start the line. \"auto\" and \"cmd\" are the values of the setting; they stay in English."
+    },
+    "TerminalChooseForFolder": {
+      "text": "Choose cmd, powershell or pwsh as the terminal in Settings to open it.",
+      "role": "error",
+      "note": "Follows a sentence that says why Windows Terminal cannot open the folder. cmd, powershell and pwsh are the values of the setting; they stay in English."
+    },
+    "CommandProcessorFolderRefused": {
+      "text": "cmd.exe does not run in a network (UNC) or \\\\?\\ folder such as “{folder}”: it would run in C:\\Windows instead. Use a mapped network drive, or choose powershell or pwsh as the terminal in Settings.",
+      "args": { "folder": "path" },
+      "role": "error",
+      "note": "powershell and pwsh are values of the setting; they stay in English. UNC: a path that begins with the name of a server. “\\\\?\\” is the beginning of a path."
+    },
+    "ProgramNotFound": {
+      "text": "{name} ({file}) was not found on this computer.",
+      "args": { "name": { "type": "code", "example": "PowerShell 7" }, "file": { "type": "code", "example": "pwsh.exe" } },
+      "role": "error",
+      "note": "{name}: a program's own name, such as PowerShell 7; {file}: the name of its file, such as pwsh.exe."
+    },
+    "PowerShellDisappeared": {
+      "text": "The system PowerShell 7 installation disappeared.",
+      "role": "error",
+      "note": "It was found a moment ago."
+    },
+    "TerminalPackageDisappeared": {
+      "text": "The registered Windows Terminal package disappeared.",
+      "role": "error",
+      "note": "It was found a moment ago."
+    },
+    "NativeOwnershipValidationPendingThisWindows": {
+      "text": "Native ownership validation is pending for this Windows architecture.",
+      "role": "status",
+      "deferred": true
+    },
+    "OwnershipRequiresAbsoluteDriveUncFile": {
+      "text": "Ownership requires an absolute drive or UNC file-system path.",
+      "role": "status",
+      "deferred": true
+    },
+    "ItemsSecurityDescriptorNamesNoOwner": {
+      "text": "The item's security descriptor names no owner.",
+      "role": "status",
+      "deferred": true
+    },
+    "OwnerReportedByOperatingSystemPersistent": {
+      "text": "Owner reported by the operating system; persistent storage of ownership was not verified.",
+      "role": "status",
+      "deferred": true
+    },
+    "GroupColumnNotProvidedWindowsFile": {
+      "text": "A Group column is not provided for Windows file-system entries.",
+      "role": "status",
+      "deferred": true
+    },
+    "ThisComputerCannotNameThatIdentity": {
+      "text": "This computer cannot name that identity namespace.",
+      "role": "status",
+      "deferred": true
+    },
+    "WindowsReturnedUnusableAccountName": {
+      "text": "Windows returned an unusable account name.",
+      "role": "status",
+      "deferred": true
+    },
+    "UserAccount": {
+      "text": "User account",
+      "role": "label",
+      "note": "What an account of Windows is; shown beside its name.",
+      "deferred": true
+    },
+    "Group": {
+      "text": "Group",
+      "role": "label",
+      "note": "What an account of Windows is: a group of users; shown beside its name.",
+      "deferred": true
+    },
+    "LocalGroup": {
+      "text": "Local group",
+      "role": "label",
+      "note": "What an account of Windows is: a group that exists only on this computer; shown beside its name.",
+      "deferred": true
+    },
+    "BuiltInIdentity": {
+      "text": "Built-in identity",
+      "role": "label",
+      "note": "What an account of Windows is: one that every Windows has, such as SYSTEM; shown beside its name.",
+      "deferred": true
+    },
+    "WindowsReportsDeletedAccount": {
+      "text": "Windows reports a deleted account",
+      "role": "label",
+      "deferred": true,
+      "note": "What an account of Windows is; shown beside its name."
+    },
+    "ComputerAccount": {
+      "text": "Computer account",
+      "role": "label",
+      "note": "What an account of Windows is: the one that stands for a whole computer; shown beside its name.",
+      "deferred": true
+    },
+    "AccountLookupExceededItsBoundedBuffer": {
+      "text": "The account lookup exceeded its bounded buffer limit.",
+      "role": "status",
+      "deferred": true
+    },
+    "AccountLookupCouldNotFitIts": {
+      "text": "The account lookup could not fit its bounded buffers.",
+      "role": "status",
+      "deferred": true
+    },
+    "NoLongerThere": {
+      "text": "No longer there.",
+      "role": "status",
+      "note": "Said of a file or folder whose owner was to be read.",
+      "deferred": true
+    },
+    "WindowsDidNotAllowReadingThis": {
+      "text": "Windows did not allow reading this item's security information. The item has an owner; FileCat may not see it.",
+      "role": "status",
+      "deferred": true
+    },
+    "TemporarilyUseBySystemAnotherProgram": {
+      "text": "Temporarily in use by the system or another program. FileCat retries while the row is shown.",
+      "role": "status",
+      "deferred": true
+    },
+    "ThisFileSystemDidNotProvide": {
+      "text": "This file system did not provide usable ownership information.",
+      "role": "status",
+      "deferred": true
+    },
+    "SystemFileAssociationsUnavailableWhileFileCat": {
+      "text": "System file associations are unavailable while FileCat runs as administrator. Reopen it without elevation.",
+      "role": "error"
+    },
+    "TerminalsUnavailableWhileFileCatRunsAs": {
+      "text": "Terminals are unavailable while FileCat runs as administrator. Reopen it without elevation.",
+      "role": "error"
+    },
+    "WindowsCouldNotSplitCommandLine": {
+      "text": "Windows could not split the command line.",
+      "role": "error"
+    },
+    "ExportFolderRulesUnreadable": {
+      "text": "The export folder's case-sensitivity rules could not be read.",
+      "role": "error",
+      "note": "Whether names in the folder that differ only in upper and lower case are different names."
+    },
+    "ExportFolderNotFlushed": {
+      "text": "The export was published, but its folder flush failed: {cause}",
+      "args": { "cause": { "type": "msg", "example": "Access is denied." } },
+      "role": "error",
+      "note": "Published: the file has its final name. Flush: to write the folder's changes to the disk. {cause}: a sentence of Windows."
+    },
+    "UnfinishedExportKept": {
+      "text": "The unfinished export was kept as {path}: {cause}",
+      "args": { "path": { "type": "path", "max": 4096 }, "cause": { "type": "msg", "example": "Access is denied." } },
+      "role": "error",
+      "note": "{cause}: why it could not be removed, a sentence of Windows.",
+      "safety": true
+    },
+    "ReleaseNativeObservationOwnershipBeforeOpening": {
+      "text": "Release native observation ownership before opening evidence discovery.",
+      "role": "error"
+    },
+    "OpenHeldStorageArtifactCursor": {
+      "text": "Open held storage artifact cursor",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "ExportsInvokingIdentityChanged": {
+      "text": "The export's invoking identity changed.",
+      "role": "error"
+    },
+    "ChooseOrdinaryLocalOutputFileWithout": {
+      "text": "Choose an ordinary local output file without stream syntax.",
+      "role": "error"
+    },
+    "ChooseOutputFolder": {
+      "text": "Choose an output folder.",
+      "role": "error"
+    },
+    "ItemWithThisNameAlreadyExists": {
+      "text": "An item with this name already exists. Choose a new output filename.",
+      "role": "error"
+    },
+    "InspectStorageExportDestination": {
+      "text": "Inspect storage export destination",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "CreateNewStorageEvidenceExport": {
+      "text": "Create new storage evidence export",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "OutputPathExceeds64LevelDirectory": {
+      "text": "The output path exceeds the 64-level directory bound.",
+      "role": "error"
+    },
+    "OutputAncestorsNameRulesChanged": {
+      "text": "An output ancestor's name rules changed.",
+      "role": "error"
+    },
+    "OutputPathCrossedItsHeldVolume": {
+      "text": "The output path crossed its held volume.",
+      "role": "error"
+    },
+    "ChooseExportLocationOutsideFileCatsPrivate": {
+      "text": "Choose an export location outside FileCat's private evidence directory.",
+      "role": "error"
+    },
+    "BindStorageExportFolder": {
+      "text": "Bind storage export folder",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "ExportFolderOfflineManagedByRecall": {
+      "text": "The export folder is offline or managed by a recall provider.",
+      "role": "error"
+    },
+    "ThisStorageEvidenceExportAlreadyPublished": {
+      "text": "This storage evidence export was already published.",
+      "role": "error"
+    },
+    "ReleaseNativeObservationOwnershipBeforeReading": {
+      "text": "Release native observation ownership before reading storage history.",
+      "role": "error"
+    },
+    "OnlyStorageJournalsBelongToThis": {
+      "text": "Only storage journals belong to this history reader.",
+      "role": "error"
+    },
+    "ReadBoundStorageHistory": {
+      "text": "Read bound storage history",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "ThisNamespaceOwnerDoesNotOwn": {
+      "text": "This namespace owner does not own an inactive journal.",
+      "role": "error"
+    },
+    "ReleaseNativeObservationOwnershipBeforeOpening2": {
+      "text": "Release native observation ownership before opening retained evidence.",
+      "role": "error"
+    },
+    "ReleaseNativeStorageObservationOwnershipBefore": {
+      "text": "Release native storage observation ownership before opening independent review evidence.",
+      "role": "error"
+    },
+    "OnlyStorageJournalsBelongToThisEvidence": {
+      "text": "Only storage journals belong to this evidence authority.",
+      "role": "error"
+    },
+    "ReleaseNativeObservationOwnershipBefore": {
+      "text": "Release native observation ownership before independent evidence accounting.",
+      "role": "error"
+    },
+    "NewStorageJournalNeedsItsRecognizable": {
+      "text": "A new storage journal needs its recognizable exact name.",
+      "role": "error"
+    },
+    "AssociatedStorageArtifactNotKnownOrdinary": {
+      "text": "An associated storage artifact is not a known ordinary object; it was retained.",
+      "role": "error",
+      "safety": true
+    },
+    "AssociatedStorageArtifactChangedDuringIts": {
+      "text": "An associated storage artifact changed during its bounded inventory.",
+      "role": "error"
+    },
+    "StorageReviewDirectoryMissing": {
+      "text": "The storage review directory is missing.",
+      "role": "error"
+    },
+    "NamedStorageArtifactChangedSinceIts": {
+      "text": "The named storage artifact changed since its inventory.",
+      "role": "error"
+    },
+    "NewStorageArtifactsNeedPrivateTemporary": {
+      "text": "New storage artifacts need a private temporary name.",
+      "role": "error"
+    },
+    "StoragePublicationNamesDoNotDescribe": {
+      "text": "The storage publication names do not describe the same owned artifact.",
+      "role": "error"
+    },
+    "PrivateArtifactChangedBeforeExactObject": {
+      "text": "The private artifact changed before exact-object retirement.",
+      "role": "error"
+    },
+    "JournalChangedBeforePruning": {
+      "text": "The journal changed before pruning.",
+      "role": "error"
+    },
+    "ThisEvidenceOwnerDoesNotOwn": {
+      "text": "This evidence owner does not own that live artifact.",
+      "role": "error"
+    },
+    "StorageJournalDirectoryReplaced": {
+      "text": "The storage journal directory was replaced.",
+      "role": "error"
+    },
+    "OpenPrivateStorageReviewDirectory": {
+      "text": "Open private storage review directory",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "StorageReviewDirectoryReplaced": {
+      "text": "The storage review directory was replaced.",
+      "role": "error"
+    },
+    "StorageEvidenceRequiresBoundedDirectoryBelow": {
+      "text": "Storage evidence requires a bounded directory below the volume root.",
+      "role": "error"
+    },
+    "OpenNoFollowStorageEvidenceDirectory": {
+      "text": "Open no-follow storage evidence directory",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "OpenPrivateStorageEvidenceFile": {
+      "text": "Open private storage evidence file",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "ObservePrivateStorageArtifactMetadata": {
+      "text": "Observe private storage artifact metadata",
+      "role": "error"
+    },
+    "StorageEvidenceCannotUseEncryptedCloud": {
+      "text": "Storage evidence cannot use an encrypted, cloud-managed or unavailable directory.",
+      "role": "error"
+    },
+    "StorageEvidenceDirectoryNotInvokingUser": {
+      "text": "The storage evidence directory is not an invoking-user namespace.",
+      "role": "error"
+    },
+    "StorageDirectoryPermissionsUnqualified": {
+      "text": "Storage directory permissions are unqualified.",
+      "role": "error"
+    },
+    "OtherIdentitiesCanChangeStorageEvidence": {
+      "text": "Other identities can change the storage evidence namespace.",
+      "role": "error"
+    },
+    "ManagedUnavailableStorageEvidenceNotRead": {
+      "text": "Managed or unavailable storage evidence is not read or changed.",
+      "role": "error"
+    },
+    "StorageEvidenceCrossedItsHeldVolume": {
+      "text": "Storage evidence crossed its held volume binding.",
+      "role": "error"
+    },
+    "StorageEvidenceNeedsOrdinaryLocalDirectory": {
+      "text": "Storage evidence needs an ordinary local directory path.",
+      "role": "error"
+    },
+    "StorageEvidenceRequiresNormalUserWindows": {
+      "text": "Storage evidence requires a normal-user Windows 11 process.",
+      "role": "error"
+    },
+    "InvokingStorageEvidenceIdentityUnavailable": {
+      "text": "The invoking storage evidence identity is unavailable.",
+      "role": "error"
+    },
+    "ArtifactMustBelongToPrivateStorage": {
+      "text": "An artifact must belong to the private storage review namespace.",
+      "role": "error"
+    },
+    "EvidenceNameMustOneBoundedExact": {
+      "text": "An evidence name must be one bounded exact component.",
+      "role": "error"
+    },
+    "PrivateArtifactsDirectoryOwnerDetached": {
+      "text": "The private artifact's directory owner is detached.",
+      "role": "error"
+    },
+    "RetainedReportCanReferOnlyTo": {
+      "text": "A retained report can refer only to its private storage journal name.",
+      "role": "error"
+    },
+    "RetainedArtifactRetirementRequiresFreshJournal": {
+      "text": "Retained artifact retirement requires a fresh journal-absence check.",
+      "role": "error"
+    },
+    "StorageJournalStillDependsThisRetained": {
+      "text": "A storage journal still depends on this retained review.",
+      "role": "error",
+      "safety": true
+    },
+    "RetainedReviewDirectoryDisappeared": {
+      "text": "The retained review directory disappeared.",
+      "role": "error"
+    },
+    "RegistryRootUnknown": {
+      "text": "Unknown Registry root.",
+      "role": "error",
+      "note": "The first part of a Registry path is none of the roots that Windows has."
+    },
+    "ExtendedAttributes": {
+      "text": "Extended attributes",
+      "role": "label",
+      "note": "What FileCat read when Windows refused it; a colon and the words of Windows follow.",
+      "deferred": true
+    }
+  }
+}

@@ -1,0 +1,489 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Tools",
+  "messages": {
+    "RegistryRootTitle": {
+      "text": "Search Registry root",
+      "role": "title",
+      "note": "Title of a list of the parts of the Windows Registry, such as HKCU: the search begins in the chosen one."
+    },
+    "SearchRunning": {
+      "text": "{search} — still searching ({esc} in the Find window stops it)",
+      "args": { "search": { "type": "msg", "example": "Search *.log in C:\\Work" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "label",
+      "note": "Line above the results of a search. {search}: what is searched for and where."
+    },
+    "SearchComplete": {
+      "text": "{search} — complete",
+      "args": { "search": { "type": "msg", "example": "Search *.log in C:\\Work" } },
+      "role": "label",
+      "note": "Line above the results of a search. {search}: what was searched for and where.",
+      "deferred": true
+    },
+    "SearchIncomplete": {
+      "text": "{search} — incomplete",
+      "args": { "search": { "type": "msg", "example": "Search *.log in C:\\Work" } },
+      "role": "label",
+      "note": "Line above the results of a search that did not cover everything. {search}: what was searched for and where.",
+      "deferred": true
+    },
+    "LocationsNotSearched": {
+      "text": { "one": "{count} location could not be searched", "other": "{count} locations could not be searched" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Follows the line above the results of a search, after a semicolon.",
+      "deferred": true
+    },
+    "FlatViewNeedsFolder": {
+      "text": "Flat view works for file-system folders.",
+      "role": "notification",
+      "note": "Flat view: all files of a folder and its subfolders in one list."
+    },
+    "FlatTitle": {
+      "text": "Flat: {folder}",
+      "args": { "folder": { "type": "name", "example": "Work" } },
+      "role": "title",
+      "note": "Name of a tab with all files of a folder and its subfolders in one list."
+    },
+    "FlatScope": {
+      "text": "All files below {folder}",
+      "args": { "folder": { "type": "path", "max": 32000, "example": "C:\\Work" } },
+      "role": "label",
+      "note": "Names a list that holds the files of a folder and of all folders in it. {folder}: the path of the folder."
+    },
+    "TooManyToCompare": {
+      "text": "More than two files are marked: mark the two to compare, or one here and one in the other panel.",
+      "role": "notification"
+    },
+    "CompareNeedsFiles": {
+      "text": "Compare files compares files: focus a file, or mark two. Compare directories ({key}) compares folders.",
+      "args": { "key": { "type": "command", "id": "compare.dirs" } },
+      "role": "notification",
+      "note": "{key}: a key, such as Ctrl+F10. “Compare files” and “Compare directories” are names of commands."
+    },
+    "FocusFileToCompare": {
+      "text": "Focus a file to compare it with the file of the same name in the other panel, or mark two files.",
+      "role": "notification"
+    },
+    "CompareNeedsSecondPanel": {
+      "text": "Mark two files to compare them, or show the file to compare with in a second panel.",
+      "role": "notification"
+    },
+    "OtherPanelHasMarks": {
+      "text": "The other panel has several marked files: mark one there, or none to compare “{name}” with its namesake.",
+      "args": { "name": "name" },
+      "role": "notification",
+      "note": "Namesake: the file of the same name."
+    },
+    "OtherPanelStillReading": {
+      "text": "The other panel is still reading its folder: try again when it is complete.",
+      "role": "notification"
+    },
+    "SameFolderInBothPanels": {
+      "text": "Both panels show the same folder: mark the two files to compare.",
+      "role": "notification"
+    },
+    "NoNamesake": {
+      "text": "There is no “{name}” in {folder}. Focus the file to compare it with there, or mark one file in each panel.",
+      "args": { "name": "name", "folder": { "type": "path", "example": "D:\\Copy" } },
+      "role": "notification"
+    },
+    "NoContentToCompare": {
+      "text": "“{name}” has no content to compare.",
+      "args": { "name": "name" },
+      "role": "error"
+    },
+    "CompareCanceled": {
+      "text": "Cannot compare: canceled.",
+      "role": "notification",
+      "note": "The person canceled before the comparison of two files or folders began."
+    },
+    "CannotCompare": {
+      "text": "Cannot compare: {detail}",
+      "args": { "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences that say what went wrong."
+    },
+    "CompareNeedsTarget": {
+      "text": "Compare needs a target panel with a folder.",
+      "role": "notification"
+    },
+    "CompareNeedsCompleteListings": {
+      "text": "Compare needs two complete listings without read errors. Reread both folders first.",
+      "role": "notification"
+    },
+    "CompareSize": {
+      "text": "Size",
+      "role": "choice",
+      "note": "Check box: the files are compared by their size."
+    },
+    "CompareTime": {
+      "text": "Modification time",
+      "role": "choice",
+      "note": "Check box: the files are compared by the time of their last change."
+    },
+    "CompareContent": {
+      "text": "Content (reads both files; slower)",
+      "role": "choice",
+      "note": "Check box: the files are compared byte by byte."
+    },
+    "CompareSubfolders": {
+      "text": "Include subfolders: a preview of every difference below, marking nothing",
+      "role": "choice"
+    },
+    "CompareFolders": {
+      "text": "Compare {left}\nwith {right}",
+      "args": { "left": { "type": "path", "max": 32000, "example": "C:\\Work" }, "right": { "type": "path", "max": 32000, "example": "D:\\Copy" } },
+      "role": "dialogBody",
+      "note": "{left} and {right}: the paths of the two folders whose contents are compared."
+    },
+    "CompareRules": {
+      "text": "Names always match; folders compare by presence. Without subfolders, items that differ or exist on one side only are marked in both panels.",
+      "role": "dialogBody"
+    },
+    "CompareTitle": {
+      "text": "Compare directories",
+      "role": "title",
+      "note": "Title of the window in which the person chooses how two folders are compared."
+    },
+    "Compare": {
+      "text": "Compare",
+      "role": "button",
+      "note": "Button that starts the comparison of two folders. The other button is Cancel."
+    },
+    "ComparingContents": {
+      "text": "Comparing contents…",
+      "role": "notification",
+      "note": "Shown while the files of two folders are read and compared byte by byte."
+    },
+    "CheckingNames": {
+      "text": "Checking names: {done} of {total}",
+      "args": { "done": "count", "total": "count" },
+      "role": "status",
+      "note": "Progress of a comparison of two folders."
+    },
+    "FoldersMatch": {
+      "text": "The folders match.",
+      "role": "notification",
+      "note": "Result of the comparison of two folders: no difference was found."
+    },
+    "ByName": {
+      "text": "name",
+      "role": "label",
+      "note": "Item of a list after “Compared by”.",
+      "deferred": true
+    },
+    "BySize": {
+      "text": "size",
+      "role": "label",
+      "note": "Item of a list after “Compared by”.",
+      "deferred": true
+    },
+    "ByTime": {
+      "text": "time ±{tolerance}",
+      "args": { "tolerance": "duration" },
+      "role": "label",
+      "note": "Item of a list after “Compared by”: times that differ by at most {tolerance} count as equal.",
+      "deferred": true
+    },
+    "ByContent": {
+      "text": "content",
+      "role": "label",
+      "note": "Item of a list after “Compared by”.",
+      "deferred": true
+    },
+    "PathsNotVerified": {
+      "text": "The final paths of both folders could not be verified; their overlap is unknown.",
+      "role": "label",
+      "note": "Overlap: one of the two folders is inside the other.",
+      "safety": true,
+      "deferred": true
+    },
+    "ComparedBy": {
+      "text": "Compared by {criteria}; folders on one side are listed once; links to folders are not followed.",
+      "args": { "criteria": { "type": "msg", "example": "name, size, time ±2 s" } },
+      "role": "label",
+      "note": "{criteria}: a list of the words “name”, “size”, “time ±…” and “content”.",
+      "deferred": true
+    },
+    "SynchronizeNotOffered": {
+      "text": "Synchronize is not offered.",
+      "role": "label",
+      "note": "The reason follows as a sentence of its own. “Synchronize” is the name of a button.",
+      "safety": true,
+      "deferred": true
+    },
+    "LeftDifferences": {
+      "text": "Left differences: {folder}",
+      "args": { "folder": { "type": "name", "example": "Work" } },
+      "role": "title",
+      "note": "Name of a tab with the items of the left folder that differ from the right one."
+    },
+    "RightDifferences": {
+      "text": "Right differences: {folder}",
+      "args": { "folder": { "type": "name", "example": "Copy" } },
+      "role": "title",
+      "note": "Name of a tab with the items of the right folder that differ from the left one."
+    },
+    "DifferencesBetween": {
+      "text": "Items that differ between {left} and {right}",
+      "args": { "left": { "type": "path", "max": 32000, "example": "C:\\Work" }, "right": { "type": "path", "max": 32000, "example": "D:\\Copy" } },
+      "role": "label"
+    },
+    "NothingToSynchronize": {
+      "text": "Nothing to synchronize.",
+      "role": "notification",
+      "note": "Two folders were compared for synchronizing, and no file has to be copied or deleted."
+    },
+    "Synchronizing": {
+      "text": "Synchronizing {source} → {target}: {plan}. {operations} shows the plan, its steps and Stop this synchronization.",
+      "args": {
+        "source": { "type": "path", "example": "C:\\Work" },
+        "target": { "type": "path", "example": "D:\\Copy" },
+        "plan": { "type": "msg", "example": "3 files copied, 1 file removed" },
+        "operations": { "type": "command", "id": "app.operations" }
+      },
+      "role": "notification",
+      "note": "{operations}: a key, such as Ctrl+J. “Stop this synchronization” is a button of the window that it shows.",
+      "quotes": ["App.MainWindow.StopSync"],
+      "safety": true
+    },
+    "UnpackTitle": {
+      "text": "Unpack",
+      "role": "title",
+      "note": "Title of a dialog: takes the files out of archives into the folder of the other panel."
+    },
+    "ExtractTitle": {
+      "text": "Extract to…",
+      "role": "title",
+      "note": "Title of a dialog: takes the files out of archives into a folder that a person chooses."
+    },
+    "UnpackPrompt": {
+      "text": { "one": "Unpack {count} archive to:", "other": "Unpack {count} archives to:" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Above a text box for a folder.",
+      "deferred": true
+    },
+    "ExtractPrompt": {
+      "text": { "one": "Extract {count} archive to:", "other": "Extract {count} archives to:" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Above a text box for a folder.",
+      "deferred": true
+    },
+    "NonArchivesExcluded": {
+      "text": { "one": "{count} marked nonarchive item will be excluded.", "other": "{count} marked nonarchive items will be excluded." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "Nonarchive item: a file or folder that is no archive.",
+      "deferred": true
+    },
+    "SeparateFolders": {
+      "text": "Separate folder for each archive (named after it)",
+      "role": "choice",
+      "note": "Check box."
+    },
+    "Unpack": {
+      "text": "Unpack",
+      "role": "button",
+      "note": "Button that starts taking the files out of the archives. The other button is Cancel."
+    },
+    "Extract": {
+      "text": "Extract",
+      "role": "button",
+      "note": "Button that starts taking the files out of the archives. The other button is Cancel."
+    },
+    "ChooseFullPath": {
+      "text": "Choose a full local destination path.",
+      "role": "error"
+    },
+    "DestinationUnavailable": {
+      "text": "This destination is unavailable: {detail}",
+      "args": { "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "error",
+      "note": "{detail}: one or more whole sentences that say why."
+    },
+    "ExtractResult": {
+      "text": "Result: {folders}",
+      "args": { "folders": { "type": "msg", "example": "C:\\Work\\photos, C:\\Work\\notes" } },
+      "role": "label",
+      "note": "Below a text box: the folders that the files will go to.",
+      "deferred": true
+    },
+    "ArchiveChanged": {
+      "text": "An archive or its panel folder changed. Open Extract to… again.",
+      "role": "notification",
+      "note": "“Extract to…” is the name of the menu entry.",
+      "quotes": ["App.Tools.ExtractTitle", "App.MainWindow.ExtractTo"]
+    },
+    "DestinationChanged": {
+      "text": "The extraction destination changed or is unavailable. Open Extract to… again.",
+      "role": "notification",
+      "note": "“Extract to…” is the name of the menu entry.",
+      "safety": true,
+      "quotes": ["App.Tools.ExtractTitle", "App.MainWindow.ExtractTo"]
+    },
+    "ArchiveOrDestinationChanged": {
+      "text": "The archive or destination changed. Open Extract to… again.",
+      "role": "notification",
+      "note": "“Extract to…” is the name of the menu entry.",
+      "safety": true,
+      "quotes": ["App.Tools.ExtractTitle", "App.MainWindow.ExtractTo"]
+    },
+    "ChangedDuringReview": {
+      "text": "The archive or destination changed during review. Open Extract to… again.",
+      "role": "notification",
+      "note": "“Extract to…” is the name of the menu entry.",
+      "safety": true,
+      "quotes": ["App.Tools.ExtractTitle", "App.MainWindow.ExtractTo"]
+    },
+    "NotReadableAsArchive": {
+      "text": "“{name}” cannot be read as an archive: {detail}",
+      "args": { "name": { "type": "name", "example": "photos.7z" }, "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences that say what went wrong."
+    },
+    "NotReadableAsZip": {
+      "text": "“{name}” cannot be read as a ZIP archive: {detail}",
+      "args": { "name": { "type": "name", "example": "photos.zip" }, "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences that say what went wrong."
+    },
+    "NoMembers": {
+      "text": "“{name}” has no members to extract.",
+      "args": { "name": { "type": "name", "example": "photos.zip" } },
+      "role": "notification",
+      "note": "Member: a file or folder in an archive."
+    },
+    "ArchiveWarningsTitle": {
+      "text": "Archive warnings",
+      "role": "title",
+      "safety": true,
+      "note": "Title of a window that lists what FileCat noticed when it read an archive."
+    },
+    "ArchiveWarnings": {
+      "text": "“{name}” reported these warnings:",
+      "args": { "name": { "type": "name", "example": "photos.zip" } },
+      "role": "dialogBody",
+      "note": "A list of warnings follows.",
+      "safety": true,
+      "deferred": true
+    },
+    "OnlyListedMembers": {
+      "text": "Extraction can only use the listed members.",
+      "role": "dialogBody",
+      "note": "Member: a file or folder in an archive.",
+      "safety": true,
+      "deferred": true
+    },
+    "ExtractAnywayQuestion": {
+      "text": "Extract them anyway?",
+      "role": "question",
+      "note": "Them: the listed members of an archive that reported warnings.",
+      "safety": true,
+      "deferred": true
+    },
+    "ExtractListed": {
+      "text": "Extract listed members",
+      "role": "button",
+      "note": "Button that extracts what the archive lists in spite of warnings. The other button is Cancel.",
+      "safety": true
+    },
+    "UnpackJob": {
+      "text": "Unpack “{name}” to {folder}",
+      "args": { "name": { "type": "name", "example": "photos.zip" }, "folder": { "type": "path", "example": "C:\\Work" } },
+      "role": "title",
+      "note": "Name of an operation in a list.",
+      "deferred": true
+    },
+    "ExtractListedJob": {
+      "text": "Extract listed members of “{name}” to {folder}",
+      "args": { "name": { "type": "name", "example": "photos.zip" }, "folder": { "type": "path", "example": "C:\\Work" } },
+      "role": "title",
+      "note": "Name of an operation in a list.",
+      "deferred": true
+    },
+    "QuickViewNeedsTarget": {
+      "text": "Quick view shows the focused item in the target panel; there is no target panel.",
+      "role": "notification"
+    },
+    "ReadOnly": {
+      "text": "Read-only",
+      "role": "choice",
+      "note": "Attribute of a file. Check box."
+    },
+    "Hidden": {
+      "text": "Hidden",
+      "role": "choice",
+      "note": "Attribute of a file. Check box."
+    },
+    "System": {
+      "text": "System",
+      "role": "choice",
+      "note": "Attribute of a file. Check box."
+    },
+    "Archive": {
+      "text": "Archive",
+      "role": "choice",
+      "note": "Attribute of a file on Windows: changed since the last backup. Check box."
+    },
+    "UnchangedPattern": {
+      "text": "unchanged ({pattern})",
+      "args": { "pattern": { "type": "code", "example": "yyyy-MM-dd HH:mm:ss" } },
+      "role": "placeholderText",
+      "note": "In an empty text box for a date and time. {pattern}: how it is written."
+    },
+    "Unchanged": {
+      "text": "unchanged",
+      "role": "placeholderText",
+      "note": "In an empty text box for a date and time: the files keep theirs."
+    },
+    "Modified": {
+      "text": "Modified",
+      "role": "accessibleName",
+      "note": "Name of a text box: the time of the last change of a file."
+    },
+    "Created": {
+      "text": "Created",
+      "role": "accessibleName",
+      "note": "Name of a text box: the time when a file was created."
+    },
+    "ApplyInside": {
+      "text": "Also apply to everything inside the marked folders (links are not followed)",
+      "role": "choice",
+      "note": "Check box: attributes and times.",
+      "safety": true
+    },
+    "BoxRules": {
+      "text": "A filled box sets, an empty box clears, a mixed box leaves the attribute unchanged.",
+      "role": "dialogBody",
+      "note": "Box: a check box."
+    },
+    "ModifiedLabel": {
+      "text": "Modified:",
+      "role": "label",
+      "note": "Above a text box: the time of the last change of a file."
+    },
+    "CreatedLabel": {
+      "text": "Created:",
+      "role": "label",
+      "note": "Above a text box: the time when a file was created."
+    },
+    "AttributesTitle": {
+      "text": "Attributes and times",
+      "role": "title",
+      "note": "Title of the window in which the attributes and the times of files are changed."
+    },
+    "NothingToChange": {
+      "text": "Nothing to change.",
+      "role": "notification",
+      "note": "The person confirmed the window for attributes and times without choosing a change."
+    }
+  }
+}

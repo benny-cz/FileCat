@@ -22,7 +22,7 @@ public sealed class ComparisonReviewBudgetTests
         var providers = new ProviderRegistry();
         providers.Register(new LocalFileSystemProvider());
         var result = TreeCompare.Compare(providers, Location.FileSystem(Path.Combine(root.Path, "L")), Location.FileSystem(Path.Combine(root.Path, "R")),
-            CompareCriteria.Size | CompareCriteria.Time, TimeSpan.FromSeconds(2), OperatingSystem.IsWindows(), TestContext.Current.CancellationToken);
+            CompareCriteria.Size | CompareCriteria.Time, TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
         Assert.Equal(4200, result.Count(TreeDiffKind.LeftOnly));
         Assert.NotNull(Assert.Single(result.Entries, e => e.Kind == TreeDiffKind.RightOnly).RemovalReview);
     }

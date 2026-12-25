@@ -1,6 +1,9 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.State;
 
 namespace FileCat.Core.Tools;
@@ -12,7 +15,9 @@ namespace FileCat.Core.Tools;
 public static class ToolTextGrammar
 {
     public const int MaximumTextLength = 1024 * 1024;
+    [Technical]
     private const string JsonPrefix = "@json:";
+    [Technical]
     private const string DefinitionsPrefix = "@tools:";
     private static readonly JsonSerializerOptions DefinitionJson = new()
     {
@@ -24,7 +29,7 @@ public static class ToolTextGrammar
     // repeated submenu names, or a group's optional metadata). Use an explicit lossless form only
     // when the concise representation would change a value or ordering.
     internal static string PreserveDefinitions(IReadOnlyList<ToolDefinition> original, string concise,
-        IReadOnlyList<ToolDefinition> parsed, string? error)
+        IReadOnlyList<ToolDefinition> parsed, LocalizedText? error)
     {
         string json = JsonSerializer.Serialize(original, DefinitionJson);
         return error is null && json == JsonSerializer.Serialize(parsed, DefinitionJson)
@@ -39,28 +44,31 @@ public static class ToolTextGrammar
         try
         {
             definitions = JsonSerializer.Deserialize<List<ToolDefinition>>(trimmed[DefinitionsPrefix.Length..], DefinitionJson)
-                ?? throw new FormatException("The @tools: value must be an array of tool definitions.");
+                ?? throw Fault.New<FormatException>(ToolsMsg.ToolsValueMustArrayToolDefinitionsText);
             Validate(definitions, 0);
             return true;
         }
         catch (JsonException ex)
         {
-            throw new FormatException($"Invalid @tools: definitions at JSON line {(ex.LineNumber ?? 0) + 1}, column {(ex.BytePositionInLine ?? 0) + 1}.");
+            throw Fault.New<FormatException>(ToolsMsg.InvalidToolsDefinitionsAtJsonLineText((ex.LineNumber ?? 0) + 1, (ex.BytePositionInLine ?? 0) + 1));
         }
 
         static void Validate(IEnumerable<ToolDefinition> tools, int depth)
         {
-            if (depth > 31) throw new FormatException("Use at most 31 submenu levels.");
+            if (depth > 31) throw Fault.New<FormatException>(ToolsMsg.UseAtMost31SubmenuLevelsText);
             foreach (var tool in tools)
             {
                 if (tool is null || string.IsNullOrEmpty(tool.Name) || tool.Executable is null || tool.WorkingDirectory is null ||
                     tool.Arguments is null || tool.Arguments.Any(a => a is null))
-                    throw new FormatException("Each tool needs a name, string program and working directory, and an array of string arguments.");
+                    throw Fault.New<FormatException>(ToolsMsg.EachToolNeedsNameStringProgramText);
                 if (tool.Children is { } children) Validate(children, depth + 1);
-                else if (string.IsNullOrWhiteSpace(tool.Executable)) throw new FormatException($"The program is missing for '{tool.Name}'.");
+                else if (string.IsNullOrWhiteSpace(tool.Executable)) throw Fault.New<FormatException>(ToolsMsg.ProgramMissingDetailText(tool.Name));
             }
         }
     }
+
+    /// <summary>An option of a tool as Parse reads it: a word of its own, or a name and its value.</summary>
+    internal static string Option([Technical] string name, string? value = null) => value is null ? name : name + "=" + value;
 
     public static string FormatArguments(IEnumerable<string> arguments)
     {
@@ -68,16 +76,16 @@ public static class ToolTextGrammar
         return values.Any(HasLineBreak) ? JsonPrefix + JsonSerializer.Serialize(values) : string.Join(" ", values.Select(QuoteArgument));
     }
 
-    public static bool TryParseArguments(string? text, out List<string> arguments, out string? error)
+    public static bool TryParseArguments(string? text, out List<string> arguments, out LocalizedText? error)
     {
         try { arguments = ParseArguments(text ?? ""); error = null; return true; }
-        catch (FormatException ex) { arguments = []; error = ex.Message; return false; }
+        catch (FormatException ex) { arguments = []; error = ErrorText.ForPeople(ex); return false; }
     }
 
-    public static bool TryParseField(string? text, out string value, out string? error)
+    public static bool TryParseField(string? text, out string value, out LocalizedText? error)
     {
         try { CheckLength(text ?? ""); value = Field(text ?? ""); error = null; return true; }
-        catch (FormatException ex) { value = ""; error = ex.Message; return false; }
+        catch (FormatException ex) { value = ""; error = ErrorText.ForPeople(ex); return false; }
     }
 
     public static string QuoteField(string value, bool name = false)
@@ -95,7 +103,7 @@ public static class ToolTextGrammar
 
     public static void CheckLength(string text)
     {
-        if (text.Length > MaximumTextLength) throw new FormatException($"The field exceeds its {MaximumTextLength:N0}-character editing limit.");
+        if (text.Length > MaximumTextLength) throw Fault.New<FormatException>(ToolsMsg.FieldExceedsItsCountCharacterEditingText(MaximumTextLength));
     }
 
     internal static List<string> SplitFields(string text, char separator)
@@ -122,7 +130,7 @@ public static class ToolTextGrammar
                 json = text.AsSpan(start).TrimStart().StartsWith(JsonPrefix, StringComparison.Ordinal);
             }
         }
-        if (quoted) throw new FormatException($"Column {quoteStart + 1}: unmatched double quote.");
+        if (quoted) throw Fault.New<FormatException>(ToolsMsg.ColumnColumnUnmatchedDoubleQuoteText(quoteStart + 1));
         fields.Add(text[start..]);
         return fields;
     }
@@ -132,14 +140,14 @@ public static class ToolTextGrammar
         string value = text.Trim();
         if (value.StartsWith(JsonPrefix, StringComparison.Ordinal))
         {
-            try { return JsonSerializer.Deserialize<string>(value[JsonPrefix.Length..]) ?? throw new FormatException("A field must be a string, not null."); }
-            catch (JsonException) { throw new FormatException("Invalid @json: string field."); }
+            try { return JsonSerializer.Deserialize<string>(value[JsonPrefix.Length..]) ?? throw Fault.New<FormatException>(ToolsMsg.FieldMustStringNotNullText); }
+            catch (JsonException) { throw Fault.New<FormatException>(ToolsMsg.InvalidJsonStringFieldText); }
         }
         if (!value.Contains('"')) return value;
         if (value.Length < 2 || value[0] != '"' || value[^1] != '"')
-            throw new FormatException("Quote the entire field; use doubled quotes for a literal quote.");
+            throw Fault.New<FormatException>(ToolsMsg.QuoteEntireFieldUseDoubledQuotesText);
         var tokens = ParseArguments(value);
-        if (tokens.Count != 1) throw new FormatException("Expected one quoted field.");
+        if (tokens.Count != 1) throw Fault.New<FormatException>(ToolsMsg.ExpectedOneQuotedFieldText);
         return tokens[0];
     }
 
@@ -152,10 +160,10 @@ public static class ToolTextGrammar
             try
             {
                 var values = JsonSerializer.Deserialize<List<string>>(trimmed[JsonPrefix.Length..]);
-                if (values is null || values.Any(v => v is null)) throw new FormatException("An @json: argument array must contain strings only.");
+                if (values is null || values.Any(v => v is null)) throw Fault.New<FormatException>(ToolsMsg.JsonArgumentArrayMustContainStringsText);
                 return values;
             }
-            catch (JsonException) { throw new FormatException("Invalid @json: argument array; supply a JSON array of strings."); }
+            catch (JsonException) { throw Fault.New<FormatException>(ToolsMsg.InvalidJsonArgumentArraySupplyJsonText); }
         }
         var tokens = new List<string>();
         var current = new StringBuilder();
@@ -178,7 +186,7 @@ public static class ToolTextGrammar
             }
             else { current.Append(c); present = true; }
         }
-        if (quoted) throw new FormatException($"Column {quoteStart + 1}: unmatched double quote.");
+        if (quoted) throw Fault.New<FormatException>(ToolsMsg.ColumnColumnUnmatchedDoubleQuoteText(quoteStart + 1));
         if (present) tokens.Add(current.ToString());
         return tokens;
     }

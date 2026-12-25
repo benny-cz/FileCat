@@ -1,0 +1,13 @@
+﻿{
+    "NativeVolumeLabel":  "CABNTFS",
+    "NativeVolumeSizeBytes":  2146365440,
+    "OSBuildNumber":  "26100",
+    "OSName":  "Microsoft Windows 11 Enterprise Insider Preview",
+    "OSVersion":  "10.0.26100",
+    "NativeVolume":  "T:",
+    "OSArchitecture":  "64-bit",
+    "InstalledWorkerPath":  "C:\\Program Files\\FileCat\\FileCat.exe",
+    "ProcessArchitecture":  "X64",
+    "NativeVolumeFileSystem":  "NTFS",
+    "InstalledWorkerSha256":  "0d9faf3203688ab62036e496ad15fbe5ae725906becabd25b5d21b9d9c679189"
+}

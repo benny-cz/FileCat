@@ -1,0 +1,259 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "CommandKeyBar",
+  "messages": {
+    "View": {
+      "text": "View",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “View”.",
+      "cells": 9,
+      "deferred": true
+    },
+    "ViewAlternate": {
+      "text": "Hex",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “View as hex / alternate viewer”.",
+      "cells": 9,
+      "deferred": true
+    },
+    "Edit": {
+      "text": "Edit",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “Edit”.",
+      "cells": 9,
+      "deferred": true
+    },
+    "EditNew": {
+      "text": "New file",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “Edit new file…”.",
+      "cells": 9,
+      "deferred": true
+    },
+    "Copy": {
+      "text": "Copy",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “Copy…”.",
+      "cells": 9,
+      "deferred": true
+    },
+    "Duplicate": {
+      "text": "Duplicate",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “Duplicate here…”.",
+      "cells": 9,
+      "deferred": true
+    },
+    "Move": {
+      "text": "Move",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “Move / rename…”.",
+      "cells": 9,
+      "deferred": true
+    },
+    "Rename": {
+      "text": "Rename",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “Rename in place”.",
+      "cells": 9,
+      "deferred": true
+    },
+    "MakeDirectory": {
+      "text": "MkDir",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “Create folder…”.",
+      "cells": 9,
+      "deferred": true
+    },
+    "Delete": {
+      "text": "Delete",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “Delete…”.",
+      "cells": 9,
+      "deferred": true
+    },
+    "DeletePermanent": {
+      "text": "Delete!",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “Delete permanently…”.",
+      "cells": 9,
+      "deferred": true
+    },
+    "ContextMenu": {
+      "text": "Context",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “Context menu”.",
+      "cells": 9,
+      "deferred": true
+    },
+    "Reveal": {
+      "text": "Reveal",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “Reveal in Explorer”.",
+      "cells": 9,
+      "deferred": true
+    },
+    "Pack": {
+      "text": "Pack",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “Pack into archive…”.",
+      "cells": 9,
+      "deferred": true
+    },
+    "Unpack": {
+      "text": "Unpack",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “Unpack…”.",
+      "cells": 9,
+      "deferred": true
+    },
+    "GoTo": {
+      "text": "Go to",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “Go to path…”.",
+      "cells": 9,
+      "deferred": true
+    },
+    "LocationMenuSource": {
+      "text": "Source",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “Change source location…”.",
+      "cells": 9,
+      "deferred": true
+    },
+    "LocationMenuTarget": {
+      "text": "Target",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “Change target location…”.",
+      "cells": 9,
+      "deferred": true
+    },
+    "FindFolder": {
+      "text": "Find dir",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “Find folder…”.",
+      "cells": 9,
+      "deferred": true
+    },
+    "FileHistory": {
+      "text": "File hist",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “File history…”.",
+      "cells": 9,
+      "deferred": true
+    },
+    "FolderHistory": {
+      "text": "Dir hist",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “Folder history…”.",
+      "cells": 9,
+      "deferred": true
+    },
+    "FocusPanelPicker": {
+      "text": "Panels",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “Focus panel…”.",
+      "cells": 9,
+      "deferred": true
+    },
+    "ChooseTarget": {
+      "text": "Target",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “Choose target panel…”.",
+      "cells": 9,
+      "deferred": true
+    },
+    "MaximizePanel": {
+      "text": "Maximize",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “Maximize or restore panel”.",
+      "cells": 9,
+      "deferred": true
+    },
+    "SortName": {
+      "text": "Name",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “Sort by name”.",
+      "cells": 9,
+      "deferred": true
+    },
+    "SortExtension": {
+      "text": "Ext",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “Sort by extension”.",
+      "cells": 9,
+      "deferred": true
+    },
+    "SortTime": {
+      "text": "Time",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “Sort by time”.",
+      "cells": 9,
+      "deferred": true
+    },
+    "SortSize": {
+      "text": "Size",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “Sort by size”.",
+      "cells": 9,
+      "deferred": true
+    },
+    "SortNone": {
+      "text": "Unsorted",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “Unsorted”.",
+      "cells": 9,
+      "deferred": true
+    },
+    "FindFiles": {
+      "text": "Find",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “Find files…”.",
+      "cells": 9,
+      "deferred": true
+    },
+    "CompareDirectories": {
+      "text": "Compare",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “Compare directories…”.",
+      "cells": 9,
+      "deferred": true
+    },
+    "CommandHistory": {
+      "text": "Cmd hist",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “Command history…”.",
+      "cells": 9,
+      "deferred": true
+    },
+    "UserMenu": {
+      "text": "User",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “User commands…”.",
+      "cells": 9,
+      "deferred": true
+    },
+    "Menu": {
+      "text": "Menu",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “Menu bar”.",
+      "cells": 9,
+      "deferred": true
+    },
+    "Help": {
+      "text": "Help",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “Keyboard reference”.",
+      "cells": 9,
+      "deferred": true
+    },
+    "Exit": {
+      "text": "Quit",
+      "role": "keyBar",
+      "note": "Label of a function key in the key bar at the bottom of the window, for the command “Exit”.",
+      "cells": 9,
+      "deferred": true
+    }
+  }
+}

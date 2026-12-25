@@ -1,0 +1,24 @@
+using Avalonia.Controls;
+
+namespace FileCat.App.Rules;
+
+internal enum C17Metric { Size, Count, Age }
+
+static class C17
+{
+    static readonly string[] s_orders = ["Largest first", "Newest first"];
+
+    static string Name(C17Metric metric) => metric switch
+    {
+        C17Metric.Size => "Size on the drive",
+        C17Metric.Count => "Number of files",
+        _ => "Age of the newest file",
+    };
+
+    static void Show(TextBlock block, C17Metric metric)
+    {
+        block.Text = Name(metric);
+        block.Text = $"{metric switch { C17Metric.Size => "The largest", C17Metric.Count => "The fullest", _ => "The oldest" }} folder comes first.";
+        block.Text = s_orders[0];
+    }
+}

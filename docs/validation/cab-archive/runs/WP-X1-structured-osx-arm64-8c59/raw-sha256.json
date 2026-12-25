@@ -1,0 +1,42 @@
+[
+  {
+    "file": "cab-structured-8c59-mac-cab-read-evidence.tar.gz",
+    "sha256": "d875dd5f775fed827dc555b372e7e8269396919225bbec161ebb67aa099b62a6"
+  },
+  {
+    "file": "cab-structured-8c59-mac-cab-embedded-evidence.tar.gz",
+    "sha256": "03dec57d268cdd46827870142d13e3353544fb9574a31d5231bc299e99884f5b"
+  },
+  {
+    "file": "cab-structured-8c59-mac-cab-trust-evidence.tar.gz",
+    "sha256": "bfbb10a0978f2d5bc21f4d2072cc5770cba1517e4bc77ba92131248581625ced"
+  },
+  {
+    "file": "cab-structured-8c59-mac-zip-evidence.tar.gz",
+    "sha256": "3867bbed5fceb3996c30d774d2b059616866d389bb726e6f987f7f1bddcdf702"
+  },
+  {
+    "file": "cab-structured-8c59-mac-cab-write-evidence.tar.gz",
+    "sha256": "466d0f3efd76d0b32fc970f526c7f215a6afe1b8e04c95e5b0a19c90a5959054"
+  },
+  {
+    "file": "cab-structured-8c59-mac-shared-evidence.tar.gz",
+    "sha256": "985c1407d61cefd94bf5d187ae6a709224f99bcb281679d9ea4081ac270ac06e"
+  },
+  {
+    "file": "cab-structured-8c59-mac-tar-evidence.tar.gz",
+    "sha256": "7edf080e11f13360ab77eca0732695892e10c7c2e931a871a0cb711436c8ca62"
+  },
+  {
+    "file": "cab-structured-8c59-mac-compressed-evidence.tar.gz",
+    "sha256": "6e7f98bfdf5b812e0b76aaa8270ce198d06bb6a4f3c775d2d88c144f68eb2483"
+  },
+  {
+    "file": "cab-structured-8c59-mac-sevenzip-evidence.tar.gz",
+    "sha256": "51e61ef594eb0d37eac90c0edf63ee3574400d632414c2e50fa35fe51ccf30e4"
+  },
+  {
+    "file": "cab-structured-8c59-mac-rar5-evidence.tar.gz",
+    "sha256": "61815b30ccb8bfe40c0fba3477508abee3251cbe7ab1d9bfbd6cf982e9004b66"
+  }
+]

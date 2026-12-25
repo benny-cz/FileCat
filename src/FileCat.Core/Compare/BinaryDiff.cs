@@ -1,3 +1,5 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Compare;
@@ -39,7 +41,7 @@ public static class BinaryDiff
             int na = ReadFull(left, offset, ba.AsSpan(0, wantA));
             int nb = ReadFull(right, offset, bb.AsSpan(0, wantB));
             if ((expectedLeft >= 0 && na != wantA) || (expectedRight >= 0 && nb != wantB))
-                throw new IOException("Comparison content ended before its reported length.");
+                throw Fault.New<IOException>(CompareMsg.ComparisonContentEndedBeforeItsReportedText);
             int common = Math.Min(na, nb);
             var sa = ba.AsSpan(0, common);
             var sb = bb.AsSpan(0, common);
@@ -64,7 +66,7 @@ public static class BinaryDiff
                 long leftLength = offset + na + (na == Chunk ? Remaining(left, offset + na, expectedLeft, ct) : 0);
                 long rightLength = offset + nb + (nb == Chunk ? Remaining(right, offset + nb, expectedRight, ct) : 0);
                 if ((expectedLeft >= 0 && left.Length != expectedLeft) || (expectedRight >= 0 && right.Length != expectedRight))
-                    throw new IOException("Comparison content changed length while it was being read.");
+                    throw Fault.New<IOException>(CompareMsg.ComparisonContentChangedLengthWhileItText);
                 if (leftLength != rightLength)
                 {
                     long from = Math.Min(leftLength, rightLength);
@@ -86,7 +88,7 @@ public static class BinaryDiff
     public static (long Offset, long Length)? NextDifference(IContentSource left, IContentSource right, long leftLength, long rightLength, long from, CancellationToken ct)
     {
         if ((left.Length >= 0 && left.Length != leftLength) || (right.Length >= 0 && right.Length != rightLength))
-            throw new IOException("Comparison content changed length since it was compared.");
+            throw Fault.New<IOException>(CompareMsg.ComparisonContentChangedLengthSinceItText);
         long common = Math.Min(leftLength, rightLength);
         var ba = new byte[Chunk];
         var bb = new byte[Chunk];
@@ -96,7 +98,7 @@ public static class BinaryDiff
             ct.ThrowIfCancellationRequested();
             int want = (int)Math.Min(Chunk, common - offset);
             int na = ReadFull(left, offset, ba.AsSpan(0, want)), nb = ReadFull(right, offset, bb.AsSpan(0, want));
-            if (na != want || nb != want) throw new IOException("Comparison content ended before its reported length.");
+            if (na != want || nb != want) throw Fault.New<IOException>(CompareMsg.ComparisonContentEndedBeforeItsReportedText);
             int n = want;
             var sa = ba.AsSpan(0, n);
             var sb = bb.AsSpan(0, n);
@@ -123,7 +125,7 @@ public static class BinaryDiff
     public static (long Offset, long Length)? PreviousDifference(IContentSource left, IContentSource right, long leftLength, long rightLength, long before, CancellationToken ct)
     {
         if ((left.Length >= 0 && left.Length != leftLength) || (right.Length >= 0 && right.Length != rightLength))
-            throw new IOException("Comparison content changed length since it was compared.");
+            throw Fault.New<IOException>(CompareMsg.ComparisonContentChangedLengthSinceItText);
         long common = Math.Min(leftLength, rightLength);
         // Past the shorter end, the rest is one run.
         if (leftLength != rightLength && before > common) return (common, Math.Abs(leftLength - rightLength));
@@ -136,7 +138,7 @@ public static class BinaryDiff
             int want = (int)Math.Min(Chunk, end);
             long start = end - want;
             if (ReadFull(left, start, ba.AsSpan(0, want)) < want || ReadFull(right, start, bb.AsSpan(0, want)) < want)
-                throw new IOException("Comparison content ended before its reported length.");
+                throw Fault.New<IOException>(CompareMsg.ComparisonContentEndedBeforeItsReportedText);
             int i = want - 1;
             if (runEnd < 0)
             {
@@ -175,7 +177,7 @@ public static class BinaryDiff
             int want = expectedLength < 0 ? buffer.Length : (int)Math.Min(buffer.Length, expectedLength - offset - total);
             int n = ReadFull(source, offset + total, buffer.AsSpan(0, want));
             if (n < want && expectedLength >= 0)
-                throw new IOException("Comparison content ended before its reported length.");
+                throw Fault.New<IOException>(CompareMsg.ComparisonContentEndedBeforeItsReportedText);
             if (n == 0) break;
             total += n;
         }

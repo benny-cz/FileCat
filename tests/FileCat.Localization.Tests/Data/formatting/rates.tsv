@@ -1,0 +1,62 @@
+# FORMATTING.md §5: rate or average, language, regional format, bytes per second, text.
+rate	en	en-US	800.4	800 bytes/s
+rate	en	en-US	1572864	1.5 MB/s
+average	en	en-US	512.5	512.5 bytes/s
+average	en	en-US	1536	1.5 KB/s
+rate	cs	cs-CZ	800.4	800{00A0}bajtů/s
+rate	cs	cs-CZ	1572864	1,5{00A0}MB/s
+average	cs	cs-CZ	512.5	512,5{00A0}B/s
+average	cs	cs-CZ	1536	1,5{00A0}kB/s
+rate	de	de-DE	800.4	800{00A0}Bytes/s
+rate	de	de-DE	1572864	1,5{00A0}MB/s
+average	de	de-DE	512.5	512,5{00A0}B/s
+average	de	de-DE	1536	1,5{00A0}KB/s
+rate	es	es-ES	800.4	800{00A0}bytes/s
+rate	es	es-ES	1572864	1,5{00A0}MB/s
+average	es	es-ES	512.5	512,5{00A0}B/s
+average	es	es-ES	1536	1,5{00A0}KB/s
+rate	fr	fr-FR	800.4	800{00A0}octets/s
+rate	fr	fr-FR	1572864	1,5{00A0}Mo/s
+average	fr	fr-FR	512.5	512,5{00A0}o/s
+average	fr	fr-FR	1536	1,5{00A0}Ko/s
+rate	pl	pl-PL	800.4	800{00A0}bajtów/s
+rate	pl	pl-PL	1572864	1,5{00A0}MB/s
+average	pl	pl-PL	512.5	512,5{00A0}B/s
+average	pl	pl-PL	1536	1,5{00A0}KB/s
+rate	pt-BR	pt-BR	800.4	800{00A0}bytes/s
+rate	pt-BR	pt-BR	1572864	1,5{00A0}MB/s
+average	pt-BR	pt-BR	512.5	512,5{00A0}B/s
+average	pt-BR	pt-BR	1536	1,5{00A0}KB/s
+rate	sk	sk-SK	800.4	800{00A0}bajtov/s
+rate	sk	sk-SK	1572864	1,5{00A0}MB/s
+average	sk	sk-SK	512.5	512,5{00A0}B/s
+average	sk	sk-SK	1536	1,5{00A0}kB/s
+rate	ru	ru-RU	800.4	800{00A0}байт/с
+rate	ru	ru-RU	1572864	1,5{00A0}МБ/с
+average	ru	ru-RU	512.5	512,5{00A0}Б/с
+average	ru	ru-RU	1536	1,5{00A0}КБ/с
+rate	uk	uk-UA	800.4	800{00A0}байтів/с
+rate	uk	uk-UA	1572864	1,5{00A0}МБ/с
+average	uk	uk-UA	512.5	512,5{00A0}Б/с
+average	uk	uk-UA	1536	1,5{00A0}КБ/с
+rate	he	he-IL	800.4	800{00A0}בייטים/שנ׳
+rate	he	he-IL	1572864	1.5{00A0}MB/שנ׳
+average	he	he-IL	512.5	512.5{00A0}B/שנ׳
+average	he	he-IL	1536	1.5{00A0}KB/שנ׳
+rate	zh-Hans	zh-CN	800.4	800{00A0}字节/秒
+rate	zh-Hans	zh-CN	1572864	1.5{00A0}MB/秒
+average	zh-Hans	zh-CN	512.5	512.5{00A0}B/秒
+average	zh-Hans	zh-CN	1536	1.5{00A0}KB/秒
+rate	en	en-US	0	0 bytes/s
+rate	en	en-US	-1	0 bytes/s
+rate	en	en-US	NaN	0 bytes/s
+rate	en	en-US	Infinity	0 bytes/s
+rate	en	en-US	0.5	<1 byte/s
+rate	en	en-US	1	1 byte/s
+rate	en	en-US	1023.6	1 KB/s
+rate	en	en-US	1E+30	8.0 EB/s
+average	en	en-US	0	0 bytes/s
+average	en	en-US	0.5	<1 byte/s
+average	en	en-US	1	1 bytes/s
+average	en	en-US	1023.96	1024 bytes/s
+average	en	en-US	1024	1 KB/s

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
 using FileCat.Core.Resources;
@@ -51,10 +52,10 @@ public sealed class TruthfulOutcomeTests : IDisposable
             Sources = files.Select(f => ItemRef.ForFileSystemPath(f, EntryKind.File)).ToList(),
             Destination = Location.FileSystem(dest),
         });
-        var deadline = DateTime.UtcNow.AddSeconds(30);
+        var elapsed = Stopwatch.StartNew();
         while (!job.State.IsFinished())
         {
-            if (DateTime.UtcNow > deadline) throw new TimeoutException(job.State.ToString());
+            if (elapsed.Elapsed > TimeSpan.FromSeconds(30)) throw new TimeoutException(job.State.ToString());
             await Task.Delay(10, TestContext.Current.CancellationToken);
         }
         return (job, asked);
@@ -189,8 +190,8 @@ public sealed class TruthfulOutcomeTests : IDisposable
         Assert.Equal(JobState.CompletedWithIssues, job.State);
         Assert.True(File.Exists(Path.Combine(dst, "photo.jpg")));
         var warnings = job.Issues.Where(i => i.Severity == IssueSeverity.Warning).Select(i => i.Message).ToList();
-        Assert.Contains(warnings, m => m.Contains("2 alternate data streams (thumbnail, author)", StringComparison.Ordinal) && m.Contains("exFAT", StringComparison.Ordinal));
-        Assert.Contains(warnings, m => m.Contains("Mark of the Web", StringComparison.Ordinal));
+        Assert.Contains(warnings, m => m.ToString().Contains("2 alternate data streams (thumbnail, author)", StringComparison.Ordinal) && m.ToString().Contains("exFAT", StringComparison.Ordinal));
+        Assert.Contains(warnings, m => m.ToString().Contains("Mark of the Web", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -243,9 +244,9 @@ public sealed class TruthfulOutcomeTests : IDisposable
         Assert.Contains("The network share cannot store its download origin (Mark of the Web)", question.Message);
         Assert.DoesNotContain("NTFS", question.Message);
         var warnings = move.Issues.Where(i => i.Severity == IssueSeverity.Warning).Select(i => i.Message).ToList();
-        Assert.Contains(warnings, m => m.Contains("cannot be stored on the network share", StringComparison.Ordinal));
-        Assert.Contains(warnings, m => m.Contains("(thumbnail, author); the network share cannot store them", StringComparison.Ordinal));
-        Assert.DoesNotContain(warnings, m => m.Contains("NTFS", StringComparison.Ordinal));
+        Assert.Contains(warnings, m => m.ToString().Contains("cannot be stored on the network share", StringComparison.Ordinal));
+        Assert.Contains(warnings, m => m.ToString().Contains("(thumbnail, author); the network share cannot store them", StringComparison.Ordinal));
+        Assert.DoesNotContain(warnings, m => m.ToString().Contains("NTFS", StringComparison.Ordinal));
     }
 
     /// <summary>
@@ -280,7 +281,7 @@ public sealed class TruthfulOutcomeTests : IDisposable
         Assert.True(job.State.IsFinished());
         Assert.False(File.Exists(Path.Combine(dst, "report.txt")));
         Assert.Equal("the only copy", File.ReadAllText(file));
-        var issue = Assert.Single(job.Issues, i => i.Message.Contains("is no longer at the destination", StringComparison.Ordinal));
+        var issue = Assert.Single(job.Issues, i => i.Message.ToString().Contains("is no longer at the destination", StringComparison.Ordinal));
         Assert.Equal(StepOutcome.PartiallyApplied, issue.Outcome);
         Assert.Equal(file, issue.SourcePath);
         Assert.Equal(Path.Combine(dst, "report.txt"), issue.TargetPath);
@@ -338,7 +339,7 @@ public sealed class TruthfulOutcomeTests : IDisposable
         var (job, asked) = await CopyAsync(new EncryptedSource(), [file], dst, DecisionAction.Proceed);
         Assert.Equal("confirm-decrypt", Assert.Single(asked).ClassKey);
         Assert.True(File.Exists(Path.Combine(dst, "secret.txt")));
-        Assert.Contains(job.Issues, i => i.Message.Contains("Copied decrypted", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, i => i.Message.ToString().Contains("Copied decrypted", StringComparison.Ordinal));
         var dst2 = _dir.Dir("dst2");
         var (skipped, _) = await CopyAsync(new EncryptedSource(), [file], dst2, DecisionAction.Skip);
         Assert.False(File.Exists(Path.Combine(dst2, "secret.txt")));

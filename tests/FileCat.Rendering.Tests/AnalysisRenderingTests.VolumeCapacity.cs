@@ -83,10 +83,10 @@ public sealed partial class AnalysisRenderingTests
             AssertCapacityFigure(window, "Reported used", DiskSpaceViewModel.Bytes(sample.UsedBytes));
             Assert.Contains(text, line => line?.Contains("Volume ID " + sample.VolumeIdentity, StringComparison.Ordinal) == true &&
                 line.StartsWith("File totals describe the scanned scope. Capacity describes the containing filesystem.", StringComparison.Ordinal));
-            Assert.DoesNotContain(text, line => line?.Contains("Difference from reported used space", StringComparison.Ordinal) == true);
+            Assert.DoesNotContain(text, line => line?.Contains("Reported used minus observed", StringComparison.Ordinal) == true);
             if (sample.MayShareCapacity)
                 Assert.Contains(text, line => line?.Contains("may share capacity with other volumes", StringComparison.Ordinal) == true);
-            Click(window, "Close capacity");
+            Click(window, "Close");
             Frame(window);
         }
     }
@@ -125,13 +125,13 @@ public sealed partial class AnalysisRenderingTests
             Assert.InRange(sample.TotalBytes, (UInt128)1, (UInt128)(512L * 1024 * 1024));
             Assert.Contains(model.Tree!.Snapshot.Nodes, node => node.Name == Path.GetFileName(anchor));
             string difference = DiskSpaceWindow.VolumeDifference(sample.UsedBytes, model.Tree.Projection.Totals.Known);
-            AssertCapacityFigure(window, "Difference from reported used space", difference);
-            Click(window, "Close capacity");
+            AssertCapacityFigure(window, "Reported used minus observed", difference);
+            Click(window, "Close");
 
             model.Query = "name:filecat-capacity-fixture";
             await model.RebuildAsync(true);
-            Assert.DoesNotContain(DialogText(), line => line?.Contains("Difference from reported used space", StringComparison.Ordinal) == true);
-            Click(window, "Close capacity");
+            Assert.DoesNotContain(DialogText(), line => line?.Contains("Reported used minus observed", StringComparison.Ordinal) == true);
+            Click(window, "Close");
             Assert.Equal("FileCat whole-volume capacity fixture", File.ReadAllText(anchor));
         }
         finally
@@ -191,8 +191,8 @@ public sealed partial class AnalysisRenderingTests
             var text = window.GetVisualDescendants().OfType<TextBlock>().Where(block => block.IsEffectivelyVisible).Select(block => block.Text).ToArray();
             Assert.All(samples, sample => Assert.Single(text, line => line?.Contains("Volume ID " + sample.VolumeIdentity, StringComparison.Ordinal) == true));
             Assert.Equal(2, text.Count(line => line?.Contains("may share capacity with other volumes", StringComparison.Ordinal) == true));
-            Assert.DoesNotContain(text, line => line?.Contains("Difference from reported used space", StringComparison.Ordinal) == true);
-            Click(window, "Close capacity");
+            Assert.DoesNotContain(text, line => line?.Contains("Reported used minus observed", StringComparison.Ordinal) == true);
+            Click(window, "Close");
             Assert.All(anchors, anchor => Assert.Equal("FileCat APFS capacity fixture", File.ReadAllText(anchor)));
         }
         finally

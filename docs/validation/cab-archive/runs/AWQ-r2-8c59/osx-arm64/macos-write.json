@@ -1,0 +1,4924 @@
+{
+  "schema": "filecat-cab-interop/1",
+  "machine": "macos-test",
+  "sourceMachine": "macos-test",
+  "mode": "write",
+  "os": "macOS 27.2.1",
+  "commit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+  "tools": [
+    {
+      "name": "expand",
+      "executable": null,
+      "present": false,
+      "version": null,
+      "sha256": null
+    },
+    {
+      "name": "extrac32",
+      "executable": null,
+      "present": false,
+      "version": null,
+      "sha256": null
+    },
+    {
+      "name": "explorer",
+      "executable": null,
+      "present": false,
+      "version": null,
+      "sha256": null
+    },
+    {
+      "name": "bsdtar",
+      "executable": "/usr/bin/bsdtar",
+      "present": true,
+      "version": "bsdtar 3.5.3 - libarchive 3.7.4 zlib/1.2.12 liblzma/5.4.3 bz2lib/1.0.8",
+      "sha256": "640f174362e1c0bd27450d0cbf77583d1811f8011a6de54de81c3118b7be0863"
+    },
+    {
+      "name": "7z",
+      "executable": "/opt/homebrew/bin/7z",
+      "present": true,
+      "version": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28",
+      "sha256": "983978cf9df7c6a1d7f2a4c0bf7bbb9751c3d7704e0ce38c94929ebd53a4edd7"
+    }
+  ],
+  "cabinets": [
+    {
+      "id": "W-01",
+      "file": "W-01-stored.cab",
+      "bytes": 674999,
+      "sha256": "55fb2e2a7c3e17b83cbb80c9ef163bb730047ca36cf618c54eac5cea592942b7",
+      "tablesSha256": "ede367ae8a13bfb587cee5b0220f092197dc5f20d9ca83e98cd7639787dd5d5f",
+      "members": [
+        {
+          "name": "text.txt",
+          "bytes": 200000,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "name": "small.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "name": "bin/code.bin",
+          "bytes": 131072,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "name": "bin/random.bin",
+          "bytes": 65536,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "name": "deep/d1/d2/d3/keep.txt",
+          "bytes": 100000,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "name": "sparse.bin",
+          "bytes": 100000,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "name": "empty.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "exact.bin",
+          "bytes": 32768,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "name": "odd.bin",
+          "bytes": 45113,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 9,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 9,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 9,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 9,
+          "membersEqual": 9,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 9,
+          "membersEqual": 9,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 674999 bytes (660 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-01-stored.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-01-stored.cab\nType = Cab\nPhysical Size = 674999\nMethod = None\nBlocks = 1\nVolumes = 1\nVolume Index = 0\nID = 50924\n\nEverything is Ok\n\nFiles: 9\nSize:       674534\nCompressed: 674999"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-02",
+      "file": "W-02-mszip-1.cab",
+      "bytes": 291507,
+      "sha256": "1d3d6f18e112a8ca83d030bb4c1e92540f7db61295d5448462798e5a45e8ffcd",
+      "tablesSha256": "cd12149eedab64030beebee799e70bc23a162207473b4e054369a15df652594a",
+      "members": [
+        {
+          "name": "text.txt",
+          "bytes": 200000,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "name": "small.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "name": "bin/code.bin",
+          "bytes": 131072,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "name": "bin/random.bin",
+          "bytes": 65536,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "name": "deep/d1/d2/d3/keep.txt",
+          "bytes": 100000,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "name": "sparse.bin",
+          "bytes": 100000,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "name": "empty.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "exact.bin",
+          "bytes": 32768,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "name": "odd.bin",
+          "bytes": 45113,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 9,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 9,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 9,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 9,
+          "membersEqual": 9,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 9,
+          "membersEqual": 9,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 291507 bytes (285 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-02-mszip-1.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-02-mszip-1.cab\nType = Cab\nPhysical Size = 291507\nMethod = MSZip\nBlocks = 1\nVolumes = 1\nVolume Index = 0\nID = 42813\n\nEverything is Ok\n\nFiles: 9\nSize:       674534\nCompressed: 291507"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-02",
+      "file": "W-02-mszip-2.cab",
+      "bytes": 212254,
+      "sha256": "d901919f28cee866e2ded11a288223da1dede5b065bf51fc71702c6e9ff5334c",
+      "tablesSha256": "c504b98cc0ad914130e8439343b61a81d3590acb6c7c894ccc19356a757287db",
+      "members": [
+        {
+          "name": "text.txt",
+          "bytes": 200000,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "name": "small.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "name": "bin/code.bin",
+          "bytes": 131072,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "name": "bin/random.bin",
+          "bytes": 65536,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "name": "deep/d1/d2/d3/keep.txt",
+          "bytes": 100000,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "name": "sparse.bin",
+          "bytes": 100000,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "name": "empty.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "exact.bin",
+          "bytes": 32768,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "name": "odd.bin",
+          "bytes": 45113,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 9,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 9,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 9,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 9,
+          "membersEqual": 9,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 9,
+          "membersEqual": 9,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 212254 bytes (208 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-02-mszip-2.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-02-mszip-2.cab\nType = Cab\nPhysical Size = 212254\nMethod = MSZip\nBlocks = 1\nVolumes = 1\nVolume Index = 0\nID = 42414\n\nEverything is Ok\n\nFiles: 9\nSize:       674534\nCompressed: 212254"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-02",
+      "file": "W-02-mszip-3.cab",
+      "bytes": 222977,
+      "sha256": "58e36a08efb4fed1687bd0f92c5e84f26101217be0dead54114ddf758679eb37",
+      "tablesSha256": "d10c2854fbd096ef97d2394b21ef34ebf6c30d5f701cfd023d015cee4de4c9d7",
+      "members": [
+        {
+          "name": "text.txt",
+          "bytes": 200000,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "name": "small.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "name": "bin/code.bin",
+          "bytes": 131072,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "name": "bin/random.bin",
+          "bytes": 65536,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "name": "deep/d1/d2/d3/keep.txt",
+          "bytes": 100000,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "name": "sparse.bin",
+          "bytes": 100000,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "name": "empty.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "exact.bin",
+          "bytes": 32768,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "name": "odd.bin",
+          "bytes": 45113,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 9,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 9,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 9,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 9,
+          "membersEqual": 9,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 9,
+          "membersEqual": 9,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 222977 bytes (218 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-02-mszip-3.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-02-mszip-3.cab\nType = Cab\nPhysical Size = 222977\nMethod = MSZip\nBlocks = 1\nVolumes = 1\nVolume Index = 0\nID = 23658\n\nEverything is Ok\n\nFiles: 9\nSize:       674534\nCompressed: 222977"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-03",
+      "file": "W-03-lzx-15-2.cab",
+      "bytes": 263868,
+      "sha256": "0cf57f967a35294f6c12ecf7f04db0ae650fc9fba82087db9007c473f51e2f2c",
+      "tablesSha256": "a3590e2f5f5498c0b3640b9992bf6b21286be39d95c3e52ff936154a5a21660f",
+      "members": [
+        {
+          "name": "text.txt",
+          "bytes": 200000,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "name": "small.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "name": "bin/code.bin",
+          "bytes": 131072,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "name": "bin/random.bin",
+          "bytes": 65536,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "name": "deep/d1/d2/d3/keep.txt",
+          "bytes": 100000,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "name": "sparse.bin",
+          "bytes": 100000,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "name": "empty.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "exact.bin",
+          "bytes": 32768,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "name": "odd.bin",
+          "bytes": 45113,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        },
+        {
+          "name": "ladder.bin",
+          "bytes": 3149824,
+          "sha256": "2fdc6be94ce09ad8384fc15511fd1935b4eb84d7fa159655058dee992c925acc"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 263868 bytes (258 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-03-lzx-15-2.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-03-lzx-15-2.cab\nType = Cab\nPhysical Size = 263868\nMethod = LZX:15\nBlocks = 1\nVolumes = 1\nVolume Index = 0\nID = 41405\n\nEverything is Ok\n\nFiles: 10\nSize:       3824358\nCompressed: 263868"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-04",
+      "file": "W-04-lzx-15-3.cab",
+      "bytes": 263126,
+      "sha256": "7858d18408717e25a137f9b4b603bc4e02a467c07ec5976226083580d39fa8c2",
+      "tablesSha256": "41c2f16e8e832aedca3917171fec43b3fd391946d1898fe25cec3396399dddf5",
+      "members": [
+        {
+          "name": "text.txt",
+          "bytes": 200000,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "name": "small.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "name": "bin/code.bin",
+          "bytes": 131072,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "name": "bin/random.bin",
+          "bytes": 65536,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "name": "deep/d1/d2/d3/keep.txt",
+          "bytes": 100000,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "name": "sparse.bin",
+          "bytes": 100000,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "name": "empty.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "exact.bin",
+          "bytes": 32768,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "name": "odd.bin",
+          "bytes": 45113,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        },
+        {
+          "name": "ladder.bin",
+          "bytes": 3149824,
+          "sha256": "2fdc6be94ce09ad8384fc15511fd1935b4eb84d7fa159655058dee992c925acc"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 263126 bytes (257 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-04-lzx-15-3.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-04-lzx-15-3.cab\nType = Cab\nPhysical Size = 263126\nMethod = LZX:15\nBlocks = 1\nVolumes = 1\nVolume Index = 0\nID = 26564\n\nEverything is Ok\n\nFiles: 10\nSize:       3824358\nCompressed: 263126"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-03",
+      "file": "W-03-lzx-16-2.cab",
+      "bytes": 259834,
+      "sha256": "04281e26cfe0ca0b5f73a5802d34737e4704d48fb647d856fa6b17030e0fc89e",
+      "tablesSha256": "179861c18f467acf2e4cb5d869b61d227dac34c0cd5968a724853a450080bd64",
+      "members": [
+        {
+          "name": "text.txt",
+          "bytes": 200000,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "name": "small.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "name": "bin/code.bin",
+          "bytes": 131072,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "name": "bin/random.bin",
+          "bytes": 65536,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "name": "deep/d1/d2/d3/keep.txt",
+          "bytes": 100000,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "name": "sparse.bin",
+          "bytes": 100000,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "name": "empty.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "exact.bin",
+          "bytes": 32768,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "name": "odd.bin",
+          "bytes": 45113,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        },
+        {
+          "name": "ladder.bin",
+          "bytes": 3149824,
+          "sha256": "2fdc6be94ce09ad8384fc15511fd1935b4eb84d7fa159655058dee992c925acc"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 259834 bytes (254 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-03-lzx-16-2.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-03-lzx-16-2.cab\nType = Cab\nPhysical Size = 259834\nMethod = LZX:16\nBlocks = 1\nVolumes = 1\nVolume Index = 0\nID = 50939\n\nEverything is Ok\n\nFiles: 10\nSize:       3824358\nCompressed: 259834"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-04",
+      "file": "W-04-lzx-16-3.cab",
+      "bytes": 259052,
+      "sha256": "c1eb72daaee4900694225c0ad79b4ca7da3d30ba882d8ccc2c6c692a7567dbb9",
+      "tablesSha256": "120280dcaf7d8545e4079cf5915ef7f14d366a3e71e7754fd6fc55a00a315eb2",
+      "members": [
+        {
+          "name": "text.txt",
+          "bytes": 200000,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "name": "small.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "name": "bin/code.bin",
+          "bytes": 131072,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "name": "bin/random.bin",
+          "bytes": 65536,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "name": "deep/d1/d2/d3/keep.txt",
+          "bytes": 100000,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "name": "sparse.bin",
+          "bytes": 100000,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "name": "empty.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "exact.bin",
+          "bytes": 32768,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "name": "odd.bin",
+          "bytes": 45113,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        },
+        {
+          "name": "ladder.bin",
+          "bytes": 3149824,
+          "sha256": "2fdc6be94ce09ad8384fc15511fd1935b4eb84d7fa159655058dee992c925acc"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 259052 bytes (253 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-04-lzx-16-3.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-04-lzx-16-3.cab\nType = Cab\nPhysical Size = 259052\nMethod = LZX:16\nBlocks = 1\nVolumes = 1\nVolume Index = 0\nID = 41080\n\nEverything is Ok\n\nFiles: 10\nSize:       3824358\nCompressed: 259052"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-03",
+      "file": "W-03-lzx-17-2.cab",
+      "bytes": 255960,
+      "sha256": "e3c1d14d0cad39556341346ac6d67a41f01cf4b0acbd482297caeb55944b2ec2",
+      "tablesSha256": "72e79c4485b1b4df6f8fc1d3007279241de91592e3b0ae8d2c23c876e7601cc6",
+      "members": [
+        {
+          "name": "text.txt",
+          "bytes": 200000,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "name": "small.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "name": "bin/code.bin",
+          "bytes": 131072,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "name": "bin/random.bin",
+          "bytes": 65536,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "name": "deep/d1/d2/d3/keep.txt",
+          "bytes": 100000,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "name": "sparse.bin",
+          "bytes": 100000,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "name": "empty.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "exact.bin",
+          "bytes": 32768,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "name": "odd.bin",
+          "bytes": 45113,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        },
+        {
+          "name": "ladder.bin",
+          "bytes": 3149824,
+          "sha256": "2fdc6be94ce09ad8384fc15511fd1935b4eb84d7fa159655058dee992c925acc"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 255960 bytes (250 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-03-lzx-17-2.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-03-lzx-17-2.cab\nType = Cab\nPhysical Size = 255960\nMethod = LZX:17\nBlocks = 1\nVolumes = 1\nVolume Index = 0\nID = 64631\n\nEverything is Ok\n\nFiles: 10\nSize:       3824358\nCompressed: 255960"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-04",
+      "file": "W-04-lzx-17-3.cab",
+      "bytes": 255830,
+      "sha256": "cc7adb3955cbf5ea69b63ed564bdbf361a67e281cef5c49a071134eab3f22697",
+      "tablesSha256": "fc9b37d140f13428f3ba29dc018ce90b9d1c95dbbffe1dde5c4e1e899dd1303f",
+      "members": [
+        {
+          "name": "text.txt",
+          "bytes": 200000,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "name": "small.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "name": "bin/code.bin",
+          "bytes": 131072,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "name": "bin/random.bin",
+          "bytes": 65536,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "name": "deep/d1/d2/d3/keep.txt",
+          "bytes": 100000,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "name": "sparse.bin",
+          "bytes": 100000,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "name": "empty.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "exact.bin",
+          "bytes": 32768,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "name": "odd.bin",
+          "bytes": 45113,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        },
+        {
+          "name": "ladder.bin",
+          "bytes": 3149824,
+          "sha256": "2fdc6be94ce09ad8384fc15511fd1935b4eb84d7fa159655058dee992c925acc"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 255830 bytes (250 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-04-lzx-17-3.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-04-lzx-17-3.cab\nType = Cab\nPhysical Size = 255830\nMethod = LZX:17\nBlocks = 1\nVolumes = 1\nVolume Index = 0\nID = 23111\n\nEverything is Ok\n\nFiles: 10\nSize:       3824358\nCompressed: 255830"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-03",
+      "file": "W-03-lzx-18-2.cab",
+      "bytes": 251826,
+      "sha256": "091d6617c6d8f95bcfd2bac1b93a2b8d7405f711201b985835c617111796f310",
+      "tablesSha256": "a3966312ecfc7ab6f94fda5c59ff26d7a64c03267ad7577c36e4013fdf5b4a9b",
+      "members": [
+        {
+          "name": "text.txt",
+          "bytes": 200000,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "name": "small.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "name": "bin/code.bin",
+          "bytes": 131072,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "name": "bin/random.bin",
+          "bytes": 65536,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "name": "deep/d1/d2/d3/keep.txt",
+          "bytes": 100000,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "name": "sparse.bin",
+          "bytes": 100000,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "name": "empty.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "exact.bin",
+          "bytes": 32768,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "name": "odd.bin",
+          "bytes": 45113,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        },
+        {
+          "name": "ladder.bin",
+          "bytes": 3149824,
+          "sha256": "2fdc6be94ce09ad8384fc15511fd1935b4eb84d7fa159655058dee992c925acc"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 251826 bytes (246 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-03-lzx-18-2.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-03-lzx-18-2.cab\nType = Cab\nPhysical Size = 251826\nMethod = LZX:18\nBlocks = 1\nVolumes = 1\nVolume Index = 0\nID = 7744\n\nEverything is Ok\n\nFiles: 10\nSize:       3824358\nCompressed: 251826"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-04",
+      "file": "W-04-lzx-18-3.cab",
+      "bytes": 249732,
+      "sha256": "e9c85f8a10ec358fbed1266cdebd72efbc0b54fe3fed9e86413662cca695c217",
+      "tablesSha256": "8c1e0bf3d899bfc37581914b72644012258c4eb9450dee39cd1913d61afaf2c0",
+      "members": [
+        {
+          "name": "text.txt",
+          "bytes": 200000,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "name": "small.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "name": "bin/code.bin",
+          "bytes": 131072,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "name": "bin/random.bin",
+          "bytes": 65536,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "name": "deep/d1/d2/d3/keep.txt",
+          "bytes": 100000,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "name": "sparse.bin",
+          "bytes": 100000,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "name": "empty.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "exact.bin",
+          "bytes": 32768,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "name": "odd.bin",
+          "bytes": 45113,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        },
+        {
+          "name": "ladder.bin",
+          "bytes": 3149824,
+          "sha256": "2fdc6be94ce09ad8384fc15511fd1935b4eb84d7fa159655058dee992c925acc"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 249732 bytes (244 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-04-lzx-18-3.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-04-lzx-18-3.cab\nType = Cab\nPhysical Size = 249732\nMethod = LZX:18\nBlocks = 1\nVolumes = 1\nVolume Index = 0\nID = 48104\n\nEverything is Ok\n\nFiles: 10\nSize:       3824358\nCompressed: 249732"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-03",
+      "file": "W-03-lzx-19-2.cab",
+      "bytes": 247686,
+      "sha256": "1505dd6c8b4fb2427dc90dfae624995213fe8b241dd366a72a8ec496e51a740a",
+      "tablesSha256": "4ec21c9080902e47b40f96244b5183e6853a2cc6133dcb324242ce40c99e6c78",
+      "members": [
+        {
+          "name": "text.txt",
+          "bytes": 200000,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "name": "small.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "name": "bin/code.bin",
+          "bytes": 131072,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "name": "bin/random.bin",
+          "bytes": 65536,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "name": "deep/d1/d2/d3/keep.txt",
+          "bytes": 100000,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "name": "sparse.bin",
+          "bytes": 100000,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "name": "empty.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "exact.bin",
+          "bytes": 32768,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "name": "odd.bin",
+          "bytes": 45113,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        },
+        {
+          "name": "ladder.bin",
+          "bytes": 3149824,
+          "sha256": "2fdc6be94ce09ad8384fc15511fd1935b4eb84d7fa159655058dee992c925acc"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 247686 bytes (242 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-03-lzx-19-2.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-03-lzx-19-2.cab\nType = Cab\nPhysical Size = 247686\nMethod = LZX:19\nBlocks = 1\nVolumes = 1\nVolume Index = 0\nID = 60107\n\nEverything is Ok\n\nFiles: 10\nSize:       3824358\nCompressed: 247686"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-04",
+      "file": "W-04-lzx-19-3.cab",
+      "bytes": 245576,
+      "sha256": "cb3bd3a9a49c439a0b87270531da5f6aa9f51a855c303468d58f4488c3a791b9",
+      "tablesSha256": "2a2b96b31599298f582d5b3ebc827b78ffd3868432afb3babdf12680aefbc27e",
+      "members": [
+        {
+          "name": "text.txt",
+          "bytes": 200000,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "name": "small.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "name": "bin/code.bin",
+          "bytes": 131072,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "name": "bin/random.bin",
+          "bytes": 65536,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "name": "deep/d1/d2/d3/keep.txt",
+          "bytes": 100000,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "name": "sparse.bin",
+          "bytes": 100000,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "name": "empty.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "exact.bin",
+          "bytes": 32768,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "name": "odd.bin",
+          "bytes": 45113,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        },
+        {
+          "name": "ladder.bin",
+          "bytes": 3149824,
+          "sha256": "2fdc6be94ce09ad8384fc15511fd1935b4eb84d7fa159655058dee992c925acc"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 245576 bytes (240 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-04-lzx-19-3.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-04-lzx-19-3.cab\nType = Cab\nPhysical Size = 245576\nMethod = LZX:19\nBlocks = 1\nVolumes = 1\nVolume Index = 0\nID = 47149\n\nEverything is Ok\n\nFiles: 10\nSize:       3824358\nCompressed: 245576"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-03",
+      "file": "W-03-lzx-20-2.cab",
+      "bytes": 243558,
+      "sha256": "069bd6473297852438fbc7de2a123550bb4f9764ee2dabcc321289c82393a9d7",
+      "tablesSha256": "64c6d7fcc10f604d7640f7cb5da8673382b84a3a9d3313293b38f776f5ba7daf",
+      "members": [
+        {
+          "name": "text.txt",
+          "bytes": 200000,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "name": "small.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "name": "bin/code.bin",
+          "bytes": 131072,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "name": "bin/random.bin",
+          "bytes": 65536,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "name": "deep/d1/d2/d3/keep.txt",
+          "bytes": 100000,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "name": "sparse.bin",
+          "bytes": 100000,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "name": "empty.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "exact.bin",
+          "bytes": 32768,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "name": "odd.bin",
+          "bytes": 45113,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        },
+        {
+          "name": "ladder.bin",
+          "bytes": 3149824,
+          "sha256": "2fdc6be94ce09ad8384fc15511fd1935b4eb84d7fa159655058dee992c925acc"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 243558 bytes (238 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-03-lzx-20-2.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-03-lzx-20-2.cab\nType = Cab\nPhysical Size = 243558\nMethod = LZX:20\nBlocks = 1\nVolumes = 1\nVolume Index = 0\nID = 16296\n\nEverything is Ok\n\nFiles: 10\nSize:       3824358\nCompressed: 243558"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-04",
+      "file": "W-04-lzx-20-3.cab",
+      "bytes": 241478,
+      "sha256": "68405dd6558112885777fcfcab12957e30d91ff6e2ff21f7ea0efe6692c41fe1",
+      "tablesSha256": "0c91193774d33c213c789727dd0680deeba16f0dc5370a62d225ff107a7b504d",
+      "members": [
+        {
+          "name": "text.txt",
+          "bytes": 200000,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "name": "small.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "name": "bin/code.bin",
+          "bytes": 131072,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "name": "bin/random.bin",
+          "bytes": 65536,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "name": "deep/d1/d2/d3/keep.txt",
+          "bytes": 100000,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "name": "sparse.bin",
+          "bytes": 100000,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "name": "empty.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "exact.bin",
+          "bytes": 32768,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "name": "odd.bin",
+          "bytes": 45113,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        },
+        {
+          "name": "ladder.bin",
+          "bytes": 3149824,
+          "sha256": "2fdc6be94ce09ad8384fc15511fd1935b4eb84d7fa159655058dee992c925acc"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 241478 bytes (236 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-04-lzx-20-3.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-04-lzx-20-3.cab\nType = Cab\nPhysical Size = 241478\nMethod = LZX:20\nBlocks = 1\nVolumes = 1\nVolume Index = 0\nID = 28838\n\nEverything is Ok\n\nFiles: 10\nSize:       3824358\nCompressed: 241478"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-03",
+      "file": "W-03-lzx-21-2.cab",
+      "bytes": 237738,
+      "sha256": "2b9d0cfb4ce4ea0981aa8eb847b7eda409baffe22bab87592fd761532eb5ebfc",
+      "tablesSha256": "88e1b6b75c78054b9cf86122facbe83ed9e29ff6b4af2e3826091fbc80400b94",
+      "members": [
+        {
+          "name": "text.txt",
+          "bytes": 200000,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "name": "small.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "name": "bin/code.bin",
+          "bytes": 131072,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "name": "bin/random.bin",
+          "bytes": 65536,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "name": "deep/d1/d2/d3/keep.txt",
+          "bytes": 100000,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "name": "sparse.bin",
+          "bytes": 100000,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "name": "empty.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "exact.bin",
+          "bytes": 32768,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "name": "odd.bin",
+          "bytes": 45113,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        },
+        {
+          "name": "ladder.bin",
+          "bytes": 3149824,
+          "sha256": "2fdc6be94ce09ad8384fc15511fd1935b4eb84d7fa159655058dee992c925acc"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 237738 bytes (233 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-03-lzx-21-2.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-03-lzx-21-2.cab\nType = Cab\nPhysical Size = 237738\nMethod = LZX:21\nBlocks = 1\nVolumes = 1\nVolume Index = 0\nID = 4652\n\nEverything is Ok\n\nFiles: 10\nSize:       3824358\nCompressed: 237738"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-04",
+      "file": "W-04-lzx-21-3.cab",
+      "bytes": 235570,
+      "sha256": "8623e62ae1e48df35a0e193a5a6e29392b6011ae886e74ea6c0f73478a304c97",
+      "tablesSha256": "38b0ac85c49dcf8d8cecef938f9e64079db0fa59273ac6d4b3ff91d324b90504",
+      "members": [
+        {
+          "name": "text.txt",
+          "bytes": 200000,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "name": "small.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "name": "bin/code.bin",
+          "bytes": 131072,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "name": "bin/random.bin",
+          "bytes": 65536,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "name": "deep/d1/d2/d3/keep.txt",
+          "bytes": 100000,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "name": "sparse.bin",
+          "bytes": 100000,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "name": "empty.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "exact.bin",
+          "bytes": 32768,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "name": "odd.bin",
+          "bytes": 45113,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        },
+        {
+          "name": "ladder.bin",
+          "bytes": 3149824,
+          "sha256": "2fdc6be94ce09ad8384fc15511fd1935b4eb84d7fa159655058dee992c925acc"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 235570 bytes (231 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-04-lzx-21-3.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-04-lzx-21-3.cab\nType = Cab\nPhysical Size = 235570\nMethod = LZX:21\nBlocks = 1\nVolumes = 1\nVolume Index = 0\nID = 62721\n\nEverything is Ok\n\nFiles: 10\nSize:       3824358\nCompressed: 235570"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-05",
+      "file": "W-05-empty.cab",
+      "bytes": 104,
+      "sha256": "649c6e1d5184f6b5e19c305c3103c0a8da4c9acdd7af1a85af758d9b2a30096d",
+      "tablesSha256": "649c6e1d5184f6b5e19c305c3103c0a8da4c9acdd7af1a85af758d9b2a30096d",
+      "members": [
+        {
+          "name": "empty-one.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "empty-two.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 2,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 2,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 2,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 2,
+          "membersEqual": 2,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 2,
+          "membersEqual": 2,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 104 bytes (1 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-05-empty.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-05-empty.cab\nType = Cab\nPhysical Size = 104\nMethod = None\nBlocks = 1\nVolumes = 1\nVolume Index = 0\nID = 38151\n\nEverything is Ok\n\nFiles: 2\nSize:       0\nCompressed: 104"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-06",
+      "file": "W-06-names.cab",
+      "bytes": 537,
+      "sha256": "b8b63e1cafb503256f3b94973ca3fe5c9d109e756882c865f3ad7f035861575e",
+      "tablesSha256": "42005868e5593fe53e2df05dd6ef5077cf11cc56e1af515355c3788e6892d7fc",
+      "members": [
+        {
+          "name": "ascii/folder/file.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "name": "café.txt",
+          "bytes": 9,
+          "sha256": "e2b71191bc8f82674d6319026cfb2a05f95317331600f6244c8b63f5d8129bd2"
+        },
+        {
+          "name": "řeč-日本.txt",
+          "bytes": 12,
+          "sha256": "4314e2873a3701ca9f073cfaad6eb99a5081091e33b3f39e0277e24064da4544"
+        },
+        {
+          "name": "smile-😀.txt",
+          "bytes": 10,
+          "sha256": "f1848748f60960b2c2cf64521318503b5535faeb91de8be55404f527b01234f7"
+        },
+        {
+          "name": "😀nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.txt",
+          "bytes": 9,
+          "sha256": "0055a3076477f1d7ce5579de658181e36851f5d4d9d82dfdd498de2c273c9b6e"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 5,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 5,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 5,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 5,
+          "membersEqual": 5,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 5,
+          "membersEqual": 5,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 537 bytes (1 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-06-names.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-06-names.cab\nType = Cab\nPhysical Size = 537\nMethod = None\nBlocks = 1\nVolumes = 1\nVolume Index = 0\nID = 62976\n\nEverything is Ok\n\nFiles: 5\nSize:       85\nCompressed: 537"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-07",
+      "file": "W-07-attributes.cab",
+      "bytes": 126,
+      "sha256": "ca00c0eee5f3164bf1c0548c98cd28bf018126c850d17b72a312f9f153931470",
+      "tablesSha256": "257f797125a8599fc0c6df30085cade6c2fc79259eebe11ae1b994e14e4c4157",
+      "members": [
+        {
+          "name": "no-write.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 1,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 1,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 1,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 1,
+          "membersEqual": 1,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 1,
+          "membersEqual": 1,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 126 bytes (1 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-07-attributes.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-07-attributes.cab\nType = Cab\nPhysical Size = 126\nMethod = None\nBlocks = 1\nVolumes = 1\nVolume Index = 0\nID = 16919\n\nEverything is Ok\n\nSize:       45\nCompressed: 126"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-08",
+      "file": "W-08-add-stored.cab",
+      "bytes": 675102,
+      "sha256": "e296b14501f6b9a0dc4852205dc7d2fa6a1cd510d35353b6490738c9912e9983",
+      "tablesSha256": "48deb9bed9e2329b6a99a7e1aa00d4cfca014b10c6f13baec346a7b565b4f677",
+      "members": [
+        {
+          "name": "text.txt",
+          "bytes": 200000,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "name": "small.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "name": "bin/code.bin",
+          "bytes": 131072,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "name": "bin/random.bin",
+          "bytes": 65536,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "name": "deep/d1/d2/d3/keep.txt",
+          "bytes": 100000,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "name": "sparse.bin",
+          "bytes": 100000,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "name": "empty.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "exact.bin",
+          "bytes": 32768,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "name": "odd.bin",
+          "bytes": 45113,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        },
+        {
+          "name": "added.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 675102 bytes (660 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-08-add-stored.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-08-add-stored.cab\nType = Cab\nPhysical Size = 675102\nMethod = None\nBlocks = 3\nVolumes = 1\nVolume Index = 0\nID = 9949\n\nEverything is Ok\n\nFiles: 10\nSize:       674579\nCompressed: 675102"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-08",
+      "file": "W-08-add-mszip.cab",
+      "bytes": 219548,
+      "sha256": "47926d73e83896992b03d570fa0478d56c3ceb9c0dc4d6cfe7b433ecf64fe875",
+      "tablesSha256": "dbde85c48bf66a0cb7ae0ab46bc677e89a7574388885959904fa4a134920184b",
+      "members": [
+        {
+          "name": "text.txt",
+          "bytes": 200000,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "name": "small.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "name": "bin/code.bin",
+          "bytes": 131072,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "name": "bin/random.bin",
+          "bytes": 65536,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "name": "deep/d1/d2/d3/keep.txt",
+          "bytes": 100000,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "name": "sparse.bin",
+          "bytes": 100000,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "name": "empty.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "exact.bin",
+          "bytes": 32768,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "name": "odd.bin",
+          "bytes": 45113,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        },
+        {
+          "name": "added.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 219548 bytes (215 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-08-add-mszip.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-08-add-mszip.cab\nType = Cab\nPhysical Size = 219548\nMethod = MSZip\nBlocks = 3\nVolumes = 1\nVolume Index = 0\nID = 9949\n\nEverything is Ok\n\nFiles: 10\nSize:       674579\nCompressed: 219548"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-08",
+      "file": "W-08-add-lzx16.cab",
+      "bytes": 269110,
+      "sha256": "1eeb1bb11fd0a29ab836ed1df7dbdc12b000736bef53b951647a38e8f40fd8a9",
+      "tablesSha256": "0d7fd61baa5646dbd6d79badcff86afd8980c787221c6257f99fd87ff3bb2fc3",
+      "members": [
+        {
+          "name": "text.txt",
+          "bytes": 200000,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "name": "small.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "name": "bin/code.bin",
+          "bytes": 131072,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "name": "bin/random.bin",
+          "bytes": 65536,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "name": "deep/d1/d2/d3/keep.txt",
+          "bytes": 100000,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "name": "sparse.bin",
+          "bytes": 100000,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "name": "empty.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "exact.bin",
+          "bytes": 32768,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "name": "odd.bin",
+          "bytes": 45113,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        },
+        {
+          "name": "ladder.bin",
+          "bytes": 3149824,
+          "sha256": "2fdc6be94ce09ad8384fc15511fd1935b4eb84d7fa159655058dee992c925acc"
+        },
+        {
+          "name": "added.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 11,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 11,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 11,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 11,
+          "membersEqual": 11,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 11,
+          "membersEqual": 11,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 269110 bytes (263 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-08-add-lzx16.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-08-add-lzx16.cab\nType = Cab\nPhysical Size = 269110\nMethod = LZX:16\nBlocks = 4\nVolumes = 1\nVolume Index = 0\nID = 10928\n\nEverything is Ok\n\nFiles: 11\nSize:       3824403\nCompressed: 269110"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-09",
+      "file": "W-09-replace-lzx-15.cab",
+      "bytes": 231080,
+      "sha256": "eaab4f394028b04807e149ea77ca9890df7056b8c1b336e90c4c498e2142523b",
+      "tablesSha256": "fda0ad7035ca42975170ebb53ecef4ae42d54771fac46820ec09f7aa24f6d582",
+      "members": [
+        {
+          "name": "text.txt",
+          "bytes": 200000,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "name": "small.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "name": "bin/code.bin",
+          "bytes": 131072,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "name": "bin/random.bin",
+          "bytes": 65536,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "name": "deep/d1/d2/d3/keep.txt",
+          "bytes": 100000,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "name": "sparse.bin",
+          "bytes": 100000,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "name": "empty.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "exact.bin",
+          "bytes": 32768,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "name": "odd.bin",
+          "bytes": 45113,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        },
+        {
+          "name": "ladder.bin",
+          "bytes": 80000,
+          "sha256": "f1f0d22823bf6bc94425d094459c2f5239f15b206df7d56fefd09db9e5232eac"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 231080 bytes (226 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-09-replace-lzx-15.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-09-replace-lzx-15.cab\nType = Cab\nPhysical Size = 231080\nMethod = LZX:15\nBlocks = 3\nVolumes = 1\nVolume Index = 0\nID = 10928\n\nEverything is Ok\n\nFiles: 10\nSize:       754534\nCompressed: 231080"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-09",
+      "file": "W-09-replace-lzx-18.cab",
+      "bytes": 230668,
+      "sha256": "5942e71b3deba0fd7c8343916e34ce9c4f49480a2b3b4be8ebc98faa0632db15",
+      "tablesSha256": "efcfd4ebaac5ad3efdba0b077dd0cf9d23966ee97b4a006d941f978071bc879a",
+      "members": [
+        {
+          "name": "text.txt",
+          "bytes": 200000,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "name": "small.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "name": "bin/code.bin",
+          "bytes": 131072,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "name": "bin/random.bin",
+          "bytes": 65536,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "name": "deep/d1/d2/d3/keep.txt",
+          "bytes": 100000,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "name": "sparse.bin",
+          "bytes": 100000,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "name": "empty.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "exact.bin",
+          "bytes": 32768,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "name": "odd.bin",
+          "bytes": 45113,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        },
+        {
+          "name": "ladder.bin",
+          "bytes": 80000,
+          "sha256": "f1f0d22823bf6bc94425d094459c2f5239f15b206df7d56fefd09db9e5232eac"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 230668 bytes (226 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-09-replace-lzx-18.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-09-replace-lzx-18.cab\nType = Cab\nPhysical Size = 230668\nMethod = LZX:18\nBlocks = 3\nVolumes = 1\nVolume Index = 0\nID = 10928\n\nEverything is Ok\n\nFiles: 10\nSize:       754534\nCompressed: 230668"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-09",
+      "file": "W-09-replace-lzx-21.cab",
+      "bytes": 230682,
+      "sha256": "4ddf2dcef89c6da761f1a259d37d0c84e49ac7abdd26cfd573f401968adc8eed",
+      "tablesSha256": "d84c1f4d440f650be442d84bf66490ed3e9ca099bc351fd31b23483a855e59a0",
+      "members": [
+        {
+          "name": "text.txt",
+          "bytes": 200000,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "name": "small.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "name": "bin/code.bin",
+          "bytes": 131072,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "name": "bin/random.bin",
+          "bytes": 65536,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "name": "deep/d1/d2/d3/keep.txt",
+          "bytes": 100000,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "name": "sparse.bin",
+          "bytes": 100000,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "name": "empty.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "exact.bin",
+          "bytes": 32768,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "name": "odd.bin",
+          "bytes": 45113,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        },
+        {
+          "name": "ladder.bin",
+          "bytes": 80000,
+          "sha256": "f1f0d22823bf6bc94425d094459c2f5239f15b206df7d56fefd09db9e5232eac"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 230682 bytes (226 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-09-replace-lzx-21.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-09-replace-lzx-21.cab\nType = Cab\nPhysical Size = 230682\nMethod = LZX:21\nBlocks = 3\nVolumes = 1\nVolume Index = 0\nID = 10928\n\nEverything is Ok\n\nFiles: 10\nSize:       754534\nCompressed: 230682"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-10",
+      "file": "W-10-delete-file.cab",
+      "bytes": 223369,
+      "sha256": "722c02842340d629c76707d3798604caa114c21817b083305a1aaea42c19f693",
+      "tablesSha256": "b6531dc5b82b694b1c0318811ae690af95aac4e80e9434811a0614ed0905b75b",
+      "members": [
+        {
+          "name": "text.txt",
+          "bytes": 200000,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "name": "bin/code.bin",
+          "bytes": 131072,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "name": "bin/random.bin",
+          "bytes": 65536,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "name": "deep/d1/d2/d3/keep.txt",
+          "bytes": 100000,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "name": "sparse.bin",
+          "bytes": 100000,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "name": "empty.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "exact.bin",
+          "bytes": 32768,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "name": "odd.bin",
+          "bytes": 45113,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 8,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 8,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 8,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 8,
+          "membersEqual": 8,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 8,
+          "membersEqual": 8,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 223369 bytes (219 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-10-delete-file.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-10-delete-file.cab\nType = Cab\nPhysical Size = 223369\nMethod = MSZip\nBlocks = 2\nVolumes = 1\nVolume Index = 0\nID = 9949\n\nEverything is Ok\n\nFiles: 8\nSize:       674489\nCompressed: 223369"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-10",
+      "file": "W-10-delete-folder.cab",
+      "bytes": 396912,
+      "sha256": "222b928311b4c8a4439bcaee00c4b4cd5fc97609a8c218b991890b5922ea11ac",
+      "tablesSha256": "1d0d6a16bbc0809a702e972210f8949ecb5a1784b72648c2795b3f01e169c6e8",
+      "members": [
+        {
+          "name": "text.txt",
+          "bytes": 200000,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "name": "small.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "name": "bin/code.bin",
+          "bytes": 131072,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "name": "bin/random.bin",
+          "bytes": 65536,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 4,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 4,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 4,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 4,
+          "membersEqual": 4,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 4,
+          "membersEqual": 4,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 396912 bytes (388 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-10-delete-folder.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-10-delete-folder.cab\nType = Cab\nPhysical Size = 396912\nMethod = None\nBlocks = 1\nVolumes = 1\nVolume Index = 0\nID = 9949\n\nEverything is Ok\n\nFiles: 4\nSize:       396653\nCompressed: 396912"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-10",
+      "file": "W-10-one-file.cab",
+      "bytes": 200125,
+      "sha256": "1ab647aac3329b92def6b02ecc080b70d9876935c1828acbc4dce68581df68a8",
+      "tablesSha256": "d046be5cc065fa9ef8393c214b72b8114d068bf66b94d31e514587ac5a1ea5de",
+      "members": [
+        {
+          "name": "text.txt",
+          "bytes": 200000,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 1,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 1,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 1,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 1,
+          "membersEqual": 1,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 1,
+          "membersEqual": 1,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 200125 bytes (196 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-10-one-file.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-10-one-file.cab\nType = Cab\nPhysical Size = 200125\nMethod = None\nBlocks = 1\nVolumes = 1\nVolume Index = 0\nID = 9949\n\nEverything is Ok\n\nSize:       200000\nCompressed: 200125"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-10",
+      "file": "W-10-no-files.cab",
+      "bytes": 36,
+      "sha256": "a9e0e9e3f48b73d7431e5bfb0b89051b6de86cb54955214ea15f8c381bb4aa03",
+      "tablesSha256": "a9e0e9e3f48b73d7431e5bfb0b89051b6de86cb54955214ea15f8c381bb4aa03",
+      "members": [],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 0,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 0,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 0,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": "EX6-2",
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 1,
+          "membersExpected": 0,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "expected difference",
+          "detail": "bsdtar: Truncated CAB header\nbsdtar: Error exit delayed from previous errors."
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 0,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 36 bytes (1 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-10-no-files.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-10-no-files.cab\nType = Cab\nPhysical Size = 36\nBlocks = 0\nVolumes = 1\nVolume Index = 0\nID = 9949\n\n\nNo files to process\nEverything is Ok\n\nFiles: 0\nSize:       0\nCompressed: 36"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-11",
+      "file": "W-11-rename.cab",
+      "bytes": 261338,
+      "sha256": "de6500ce37c85b8463d9c0102287ae0c523408bca6f651b0a7684250358d3f66",
+      "tablesSha256": "dd962c0fa64bfbb6835499ad9d5ac0ecaed5b8e5b4ac5175d1541b73fe931aec",
+      "members": [
+        {
+          "name": "text.txt",
+          "bytes": 200000,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "name": "small-renamed.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "name": "renamed/code.bin",
+          "bytes": 131072,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "name": "renamed/random.bin",
+          "bytes": 65536,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "name": "deep/d1/d2/d3/keep.txt",
+          "bytes": 100000,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "name": "sparse.bin",
+          "bytes": 100000,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "name": "empty.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "exact.bin",
+          "bytes": 32768,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "name": "odd.bin",
+          "bytes": 45113,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        },
+        {
+          "name": "ladder.bin",
+          "bytes": 3149824,
+          "sha256": "2fdc6be94ce09ad8384fc15511fd1935b4eb84d7fa159655058dee992c925acc"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 261338 bytes (256 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-11-rename.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-11-rename.cab\nType = Cab\nPhysical Size = 261338\nMethod = LZX:18\nBlocks = 3\nVolumes = 1\nVolume Index = 0\nID = 10928\n\nEverything is Ok\n\nFiles: 10\nSize:       3824358\nCompressed: 261338"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-12",
+      "file": "W-12-reserve-header.cab",
+      "bytes": 40240,
+      "sha256": "3185ae42260ed46cc486bd54af90b5721b21255cd12d7b4aa5535ab175bb501c",
+      "tablesSha256": "2fc07c45f628d6831cc1d6c5c6971e1e28f8044bf730942c5830a0b63f5b2e45",
+      "members": [
+        {
+          "name": "a.txt",
+          "bytes": 40000,
+          "sha256": "623df603d554ac312b557685868134f10e9a2d3c084a1c6e8237cccf2ad0be73"
+        },
+        {
+          "name": "b.txt",
+          "bytes": 5,
+          "sha256": "f144a6907dc4284d1f9fe6a7d9b9ff53c02c1d07ba68f24d413d7ff7f757a782"
+        },
+        {
+          "name": "added.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 3,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 3,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 3,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 3,
+          "membersEqual": 3,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 3,
+          "membersEqual": 3,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 40240 bytes (40 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-12-reserve-header.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-12-reserve-header.cab\nType = Cab\nPhysical Size = 40240\nMethod = None\nBlocks = 2\nVolumes = 1\nVolume Index = 0\nID = 0\n\nEverything is Ok\n\nFiles: 3\nSize:       40050\nCompressed: 40240"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-13",
+      "file": "W-13-rename.cab",
+      "bytes": 49389,
+      "sha256": "af5c98fae16f4b5bba4d6c94e08974bfe7f0233713129d8101cb63e09aece02a",
+      "tablesSha256": "40c59e3bd52c2f619ed39c38c7bcd46cc0c943e839e6487dd8c3a8a2eeeabdc1",
+      "members": [
+        {
+          "name": "text.txt",
+          "bytes": 200000,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "name": "one-renamed.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "name": "a.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "name": "b.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 4,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 4,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 4,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 4,
+          "membersEqual": 4,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 4,
+          "membersEqual": 4,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 49389 bytes (49 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-13-rename.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-13-rename.cab\nType = Cab\nPhysical Size = 49389\nMethod = MSZip\nBlocks = 2\nVolumes = 1\nVolume Index = 0\nID = 2562\n\nEverything is Ok\n\nFiles: 4\nSize:       200135\nCompressed: 49389"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-13",
+      "file": "W-13-add-empty.cab",
+      "bytes": 49413,
+      "sha256": "90ecf280d79d052a77576b97aa029a0bfba80be9df57de2c2eb91d4d6b69377a",
+      "tablesSha256": "7bc3733b8fa04370a8a78824f1da954b763aa81f209805ddf18bbb70448c5be3",
+      "members": [
+        {
+          "name": "text.txt",
+          "bytes": 200000,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "name": "one.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "name": "a.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "name": "b.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "name": "added-empty.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 5,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 5,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 5,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 5,
+          "membersEqual": 5,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 5,
+          "membersEqual": 5,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 49413 bytes (49 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-13-add-empty.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-13-add-empty.cab\nType = Cab\nPhysical Size = 49413\nMethod = MSZip\nBlocks = 2\nVolumes = 1\nVolume Index = 0\nID = 2562\n\nEverything is Ok\n\nFiles: 5\nSize:       200135\nCompressed: 49413"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-14",
+      "file": "W-14-signed-change.cab",
+      "bytes": 40196,
+      "sha256": "603c91b5a33942759a5d5e82e35c60264fa0e144fe0a44e92381488b9bd3f78f",
+      "tablesSha256": "cb0c3a27dc337438e07d79f4fb4a476bbd5d8b262d7a405c1c4dbf824f2a2519",
+      "members": [
+        {
+          "name": "a.txt",
+          "bytes": 40000,
+          "sha256": "623df603d554ac312b557685868134f10e9a2d3c084a1c6e8237cccf2ad0be73"
+        },
+        {
+          "name": "b.txt",
+          "bytes": 5,
+          "sha256": "f144a6907dc4284d1f9fe6a7d9b9ff53c02c1d07ba68f24d413d7ff7f757a782"
+        },
+        {
+          "name": "added.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 3,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 3,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 3,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 3,
+          "membersEqual": 3,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 3,
+          "membersEqual": 3,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 40196 bytes (40 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-14-signed-change.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-14-signed-change.cab\nType = Cab\nPhysical Size = 40196\nMethod = None\nBlocks = 2\nVolumes = 1\nVolume Index = 0\nID = 0\n\nEverything is Ok\n\nFiles: 3\nSize:       40050\nCompressed: 40196"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-15",
+      "file": "W-15-rename-empty-folder.cab",
+      "bytes": 49306,
+      "sha256": "a6b1a630cda2ae2cc5843b436884da06460213e80d70e5a9bf50a796e927bcee",
+      "tablesSha256": "e30f9adab6540da8507a37cdffaa8f466453b40350393c0868998772d2ba9ca5",
+      "members": [
+        {
+          "name": "text.txt",
+          "bytes": 200000,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "name": "only-empty/e1.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "only-empty/e2.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "after-renamed.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 4,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 4,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 4,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": "EX5-15",
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 1,
+          "membersExpected": 4,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "expected difference",
+          "detail": "bsdtar: Invalid CAB header\nbsdtar: Error exit delayed from previous errors."
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 4,
+          "membersEqual": 4,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 49306 bytes (49 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-15-rename-empty-folder.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-15-rename-empty-folder.cab\nType = Cab\nPhysical Size = 49306\nMethod = MSZip\nBlocks = 3\nVolumes = 1\nVolume Index = 0\nID = 5168\n\nEverything is Ok\n\nFiles: 4\nSize:       200045\nCompressed: 49306"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-15",
+      "file": "W-15-only-empty-folder.cab",
+      "bytes": 112,
+      "sha256": "d4973ff8c4db34cade46e71b06fa426ec38eedd6b758a396528af5d71816062b",
+      "tablesSha256": "d4973ff8c4db34cade46e71b06fa426ec38eedd6b758a396528af5d71816062b",
+      "members": [
+        {
+          "name": "only-empty/e1.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "only-empty/e2.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 2,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 2,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 2,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 2,
+          "membersEqual": 2,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 2,
+          "membersEqual": 2,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 112 bytes (1 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-15-only-empty-folder.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-15-only-empty-folder.cab\nType = Cab\nPhysical Size = 112\nMethod = MSZip\nBlocks = 1\nVolumes = 1\nVolume Index = 0\nID = 5168\n\nEverything is Ok\n\nFiles: 2\nSize:       0\nCompressed: 112"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-15",
+      "file": "W-15-empties.cab",
+      "bytes": 126321,
+      "sha256": "4e30894781d63465ac198ea6111fa69944bf21be868ffa3f7ca5934ffc810d25",
+      "tablesSha256": "c38eccc646dc14090befcaef0f480fffb884393a8d8e2c1e73173f7944ea5db0",
+      "members": [
+        {
+          "name": "m/one.txt",
+          "bytes": 50000,
+          "sha256": "7ebd7602ce9f6eddea213611f79aa821a5040aa2f2233e92ec2377271515e477"
+        },
+        {
+          "name": "m/two.txt",
+          "bytes": 10,
+          "sha256": "0de2d0d8fc53d14f99d4c08575646b09638e85a948450c4303762a4b05891422"
+        },
+        {
+          "name": "m/three.txt",
+          "bytes": 20000,
+          "sha256": "c09a39ef3162b42dbe5990ca95094a98de2f98085ae367997c1ae17ef1651023"
+        },
+        {
+          "name": "l/one.bin",
+          "bytes": 70000,
+          "sha256": "d4a6da1e90bde4830689702084013dcfeeb26b354c60fd4a597af63e8f6f6265"
+        },
+        {
+          "name": "l/two.bin",
+          "bytes": 5,
+          "sha256": "659936335000ea5d1698a4f86a9e75f518b2542e3f309fd0d51f77bec86bcec7"
+        },
+        {
+          "name": "s/one.txt",
+          "bytes": 5,
+          "sha256": "659936335000ea5d1698a4f86a9e75f518b2542e3f309fd0d51f77bec86bcec7"
+        },
+        {
+          "name": "s/two.txt",
+          "bytes": 40000,
+          "sha256": "8c1431ca4e970d7bd487430b58b8710b5f42764d134eb0e249f7f857c06ecd70"
+        },
+        {
+          "name": "e/zero1.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "e/zero2.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 9,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 9,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 9,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 9,
+          "membersEqual": 9,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 9,
+          "membersEqual": 9,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 126321 bytes (124 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-15-empties.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-15-empties.cab\nType = Cab\nPhysical Size = 126321\nMethod = None MSZip LZX:16\nBlocks = 3\nVolumes = 1\nVolume Index = 0\nID = 0\n\nEverything is Ok\n\nFiles: 9\nSize:       180020\nCompressed: 126321"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-15",
+      "file": "W-15-no-file-one-folder.cab",
+      "bytes": 44,
+      "sha256": "247f14450597e150d334ddb185ca7372971b6f9bce93ce39a07c9990b94eac1b",
+      "tablesSha256": "247f14450597e150d334ddb185ca7372971b6f9bce93ce39a07c9990b94eac1b",
+      "members": [],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 0,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 0,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 0,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": "EX6-3",
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 1,
+          "membersExpected": 0,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "expected difference",
+          "detail": "bsdtar: Invalid CAB header\nbsdtar: Error exit delayed from previous errors."
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 0,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 44 bytes (1 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-15-no-file-one-folder.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-15-no-file-one-folder.cab\nType = Cab\nPhysical Size = 44\nMethod = MSZip\nBlocks = 1\nVolumes = 1\nVolume Index = 0\nID = 957\n\n\nNo files to process\nEverything is Ok\n\nFiles: 0\nSize:       0\nCompressed: 44"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-17",
+      "file": "W-17-edited.cab",
+      "bytes": 233142,
+      "sha256": "ffafb29e9a530cf6dbd4c5f71193ae4f55a214e535f1f40625ed091e44332f7e",
+      "tablesSha256": "f0ec9d138c282b268ebdcda60e8b510b9970959c2590fef375335942c1d1393e",
+      "members": [
+        {
+          "name": "text.txt",
+          "bytes": 200000,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "name": "small.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "name": "bin/code.bin",
+          "bytes": 131072,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "name": "bin/random.bin",
+          "bytes": 65536,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "name": "deep/d1/d2/d3/keep.txt",
+          "bytes": 100000,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "name": "sparse.bin",
+          "bytes": 100000,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "name": "empty.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "exact.bin",
+          "bytes": 32768,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "name": "odd.bin",
+          "bytes": 45113,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        },
+        {
+          "name": "ladder.bin",
+          "bytes": 90000,
+          "sha256": "a2a677b726c06448725befbd6642c362da9d2080738bb528b27324df35447afd"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": null,
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 10,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "The extractor is absent on this machine."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "bsdtar -xf <cabinet> -C <folder>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": ""
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": true,
+          "rule": null,
+          "command": "7z x -y -o<folder> <cabinet>",
+          "exitCode": 0,
+          "membersExpected": 10,
+          "membersEqual": 10,
+          "unexpectedFiles": 0,
+          "result": "passed",
+          "detail": "7-Zip [64] 17.05 : Copyright (c) 1999-2021 Igor Pavlov : 2017-08-28\np7zip Version 17.05 (locale=utf8,Utf16=on,HugeFiles=on,64 bits,8 CPUs LE)\n\nScanning the drive for archives:\n1 file, 233142 bytes (228 KiB)\n\nExtracting archive: {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-17-edited.cab\n--\nPath = {validation}/archive-writing-42829297/cab-interop-8c59-mac-write/work/W-17-edited.cab\nType = Cab\nPhysical Size = 233142\nMethod = LZX:21\nBlocks = 3\nVolumes = 1\nVolume Index = 0\nID = 10928\n\nEverything is Ok\n\nFiles: 10\nSize:       764534\nCompressed: 233142"
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-18",
+      "file": "W-18-largest-stored.cab",
+      "bytes": 2147483615,
+      "sha256": "10c2967a925d31c1fb709944efdf0ec52a15742dbded790f3b878c2614c87f21",
+      "tablesSha256": null,
+      "members": [
+        {
+          "name": "big.bin",
+          "bytes": 2146959315,
+          "sha256": "1c8d15d1bf4fd3f1e4fc478e1d3b11c06cfee5898d065e2edac45558e0ad8cde"
+        },
+        {
+          "name": "marker.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": "W-18",
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 2,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "W-18 extraction is qualified on the Windows writer's copies."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": "W-18",
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 2,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "W-18 extraction is qualified on the Windows writer's copies."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": "W-18",
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 2,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "W-18 extraction is qualified on the Windows writer's copies."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": false,
+          "rule": "W-18",
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 2,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "W-18 extraction is qualified on the Windows writer's copies."
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": false,
+          "rule": "W-18",
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 2,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "W-18 extraction is qualified on the Windows writer's copies."
+        }
+      ],
+      "result": "passed"
+    },
+    {
+      "id": "W-18",
+      "file": "W-18-largest-raw-mszip.cab",
+      "bytes": 148174799,
+      "sha256": "545f1bc80fddea45292b77c50c9c8c1fdef48b7c7627e1eeba4844e52ddfd714",
+      "tablesSha256": null,
+      "members": [
+        {
+          "name": "marker.txt",
+          "bytes": 45,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "name": "renamed-big.bin",
+          "bytes": 2147450880,
+          "sha256": "d343154b613c6bf62eaed9b92722caaec0e7f5d7310a4be7bbd2ef8b5ac710bc"
+        }
+      ],
+      "extractions": [
+        {
+          "tool": "expand",
+          "present": false,
+          "applicable": false,
+          "rule": "W-18",
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 2,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "W-18 extraction is qualified on the Windows writer's copies."
+        },
+        {
+          "tool": "extrac32",
+          "present": false,
+          "applicable": false,
+          "rule": "W-18",
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 2,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "W-18 extraction is qualified on the Windows writer's copies."
+        },
+        {
+          "tool": "explorer",
+          "present": false,
+          "applicable": false,
+          "rule": "W-18",
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 2,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "W-18 extraction is qualified on the Windows writer's copies."
+        },
+        {
+          "tool": "bsdtar",
+          "present": true,
+          "applicable": false,
+          "rule": "W-18",
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 2,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "W-18 extraction is qualified on the Windows writer's copies."
+        },
+        {
+          "tool": "7z",
+          "present": true,
+          "applicable": false,
+          "rule": "W-18",
+          "command": "",
+          "exitCode": null,
+          "membersExpected": 2,
+          "membersEqual": 0,
+          "unexpectedFiles": 0,
+          "result": "not applicable",
+          "detail": "W-18 extraction is qualified on the Windows writer's copies."
+        }
+      ],
+      "result": "passed"
+    }
+  ],
+  "summary": {
+    "cabinetsPassed": 43,
+    "cabinetsFailed": 0,
+    "extractionsPassed": 79,
+    "extractionsFailed": 0,
+    "expectedDifferences": 3,
+    "notApplicable": 133
+  }
+}

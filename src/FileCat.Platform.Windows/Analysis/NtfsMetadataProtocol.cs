@@ -6,6 +6,8 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows.Analysis;
 
@@ -187,5 +189,5 @@ internal static class NtfsMetadataProtocol
         return Enum.TryParse(name, ignoreCase: false, out result) && Enum.IsDefined(result) && name == result.ToString();
     }
 
-    internal static InvalidDataException InvalidFrame() => new("The NTFS metadata session contained an invalid frame.");
+    internal static InvalidDataException InvalidFrame() => Fault.New<InvalidDataException>(AnalysisMsg.NtfsMetadataSessionContainedInvalidFrameText);
 }

@@ -173,7 +173,7 @@ public sealed partial class WindowsEfsCopyTests
             Assert.True(File.GetAttributes(deny).HasFlag(FileAttributes.Encrypted));
             Assert.Equal(new byte[] { 1, 2, 3, 4 }, File.ReadAllBytes(deny));
             Assert.Equal(kind == JobKind.Copy, File.Exists(approve));
-            Assert.Single(job.Issues, i => i.Message.Contains("Copied decrypted with approval", StringComparison.Ordinal));
+            Assert.Single(job.Issues, i => i.Message.ToString().Contains("Copied decrypted with approval", StringComparison.Ordinal));
         }
         finally
         {
@@ -237,7 +237,7 @@ public sealed partial class WindowsEfsCopyTests
             Assert.True(File.GetAttributes(source).HasFlag(FileAttributes.Encrypted));
             Assert.False(File.GetAttributes(target).HasFlag(FileAttributes.Encrypted));
             Assert.Equal(File.ReadAllBytes(source), File.ReadAllBytes(target));
-            var refusal = Assert.Single(job.Issues, issue => issue.Message.Contains("could not be verified as EFS-encrypted", StringComparison.Ordinal));
+            var refusal = Assert.Single(job.Issues, issue => issue.Message.ToString().Contains("could not be verified as EFS-encrypted", StringComparison.Ordinal));
             Assert.Equal(StepOutcome.PartiallyApplied, refusal.Outcome);
         }
         finally { Directory.Delete(root, recursive: true); }

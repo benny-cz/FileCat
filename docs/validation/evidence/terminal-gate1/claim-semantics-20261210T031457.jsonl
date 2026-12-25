@@ -1,0 +1,21 @@
+{"err": "", "rc": 0, "step": "sfdisk"}
+{"back": "/home/benny/fc-gate1/probe/claim-probe.img", "loop": "/dev/loop11", "ours": true, "step": "attached"}
+{"part": "/dev/loop11p1", "present": true, "step": "partition"}
+{"rc": 0, "step": "mkfs"}
+{"error": null, "ok": true, "step": "whole-excl-unmounted"}
+{"rc": 32, "stderr": "mount: /home/benny/fc-gate1/probe/mnt: /dev/loop11p1 already mounted or mount point busy.\n       dmesg(1) may have more information after failed mount system call.", "step": "mount-part-while-whole-claimed"}
+{"error": "EBUSY", "ok": false, "step": "part-excl-while-whole-claimed"}
+{"error": null, "ok": true, "step": "plain-open-while-claimed"}
+{"rc": 0, "stderr": "", "step": "mount-part-after-release"}
+{"error": "EBUSY", "ok": false, "step": "whole-excl-while-part-mounted"}
+{"error": "EBUSY", "ok": false, "step": "part-excl-while-mounted"}
+{"error": "EBUSY", "ok": false, "step": "whole-excl-after-lazy-umount-busy"}
+{"error": null, "ok": true, "step": "whole-excl-after-lazy-umount-released"}
+{"step": "udisks-version", "version": "2.10.1"}
+{"ok": true, "step": "udisks-open-excl"}
+{"rc": 32, "stderr": "mount: /home/benny/fc-gate1/probe/mnt: /dev/loop11p1 already mounted or mount point busy.\n       dmesg(1) may have more information after failed mount system call.", "step": "mount-part-while-udisks-claimed"}
+{"rc": 1, "stderr": "Error mounting /dev/loop11p1: GDBus.Error:org.freedesktop.UDisks2.Error.Failed: Error mounting /dev/loop11p1 at /media/root/GATE1: /dev/loop11p1 already mounted or mount point busy", "step": "udisksctl-mount-while-udisks-claimed"}
+{"error": "GDBus.Error:org.freedesktop.UDisks2.Error.Failed: Error opening device /dev/loop11: Device or resource busy", "ok": false, "step": "udisks-second-excl"}
+{"rc": 0, "stderr": "", "step": "mount-part-after-udisks-release"}
+{"code": 36, "domain": "g-io-error-quark", "error": "GDBus.Error:org.freedesktop.UDisks2.Error.Failed: Error opening device /dev/loop11: Device or resource busy", "ok": false, "step": "udisks-excl-while-mounted"}
+{"loop": "/dev/loop11", "step": "detached"}

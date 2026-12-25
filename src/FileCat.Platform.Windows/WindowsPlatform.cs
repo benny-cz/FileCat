@@ -1,4 +1,5 @@
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Platform;
 using FileCat.Core.Resources;
 
@@ -20,8 +21,7 @@ public sealed class WindowsPlatform : PortablePlatform
         Core.Jobs.Junctions.CreateHandler = Junction.Create;
         Core.Jobs.JobExecutors.ExtraExecutors[Core.Jobs.JobKind.Elevated] =
             (job, _, _, journal) => new Elevation.ElevatedJobExecutor(job, journal);
-        Core.Jobs.JobExecutors.ExtraExecutors[Core.Jobs.JobKind.Registry] =
-            (job, _, _, journal) => new RegistryExecutor(job, journal);
+        WindowsRegistryJobs.Register();
         // Opening an EFS file whose key is on a smart card can wait for the person's PIN (I685).
         SystemPrompts.ContentMayAsk = WindowsEfsPrompts.MayAsk;
     }
@@ -33,19 +33,23 @@ public sealed class WindowsPlatform : PortablePlatform
     /// "Windows 11 (build 26220, x64)": Windows 11 still reports version 10.0, which read as Windows 10. An x64 FileCat on
     /// an ARM64 computer says it runs emulated there, where the ARM64 package runs natively (D-48).
     /// </summary>
+    [Technical]
     public override string Name
     {
         get
         {
             var v = Environment.OSVersion.Version;
+            // l10n: technical (the system's own name and version, for records and reports)
             string product = v.Major == 10 ? v.Build >= 22000 ? "Windows 11" : "Windows 10" : $"Windows {v.Major}.{v.Minor}";
             var process = System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture;
             var os = System.Runtime.InteropServices.RuntimeInformation.OSArchitecture;
+            // l10n: technical (the system's own name and version, for records and reports)
             string architecture = process == os ? Architecture(process) : $"{Architecture(process)} emulated on {Architecture(os)}";
             return $"{product} (build {v.Build}, {architecture})";
         }
     }
 
+    [return: Technical]
     private static string Architecture(System.Runtime.InteropServices.Architecture architecture) => architecture switch
     {
         System.Runtime.InteropServices.Architecture.X64 => "x64",

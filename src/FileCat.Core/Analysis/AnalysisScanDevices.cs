@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Analysis;
 
 /// <summary>One full traversal per device. Only globally admitted scans can enter this bounded registry.</summary>
@@ -9,13 +12,13 @@ internal static class AnalysisScanDevices
 
     public static async Task<IDisposable> AcquireAsync(string key, CancellationToken cancellation)
     {
-        if (string.IsNullOrWhiteSpace(key) || key.Length > 1024) throw new ArgumentException("A bounded scan device key is required.", nameof(key));
+        if (string.IsNullOrWhiteSpace(key) || key.Length > 1024) throw Fault.Attach(new ArgumentException(AnalysisMsg.BoundedScanDeviceKeyRequired, nameof(key)), AnalysisMsg.BoundedScanDeviceKeyRequiredText);
         Device device;
         lock (Sync)
         {
             if (!Devices.TryGetValue(key, out device!))
             {
-                if (Devices.Count >= AnalysisLimits.ActiveScans) throw new InvalidOperationException("The active scan device budget was reached.");
+                if (Devices.Count >= AnalysisLimits.ActiveScans) throw Fault.New<InvalidOperationException>(AnalysisMsg.ActiveScanDeviceBudgetReachedText);
                 Devices.Add(key, device = new());
             }
             device.References++;

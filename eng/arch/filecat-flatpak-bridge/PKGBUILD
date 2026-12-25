@@ -1,0 +1,21 @@
+# Maintainer: FileCat contributors
+# The launch service of FileCat's Flatpak, from the .deb of its release. ../build-package.sh fills in the version and hash.
+
+pkgname=filecat-flatpak-bridge
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc="Launch locks for FileCat's Flatpak"
+arch=('any')
+url='https://www.filecat.eu/'
+license=('MIT')
+depends=('python>=3.10' 'systemd>=252')
+install=$pkgname.install
+source=("${url}releases/$pkgver/${pkgname}_${pkgver}_all.deb")
+sha256sums=('@SHA256@')
+
+package() {
+    # makepkg has unpacked the .deb itself: its files are in data.tar, in the format dpkg-deb chose.
+    bsdtar -xf "$srcdir"/data.tar.* -C "$pkgdir"
+    install -d "$pkgdir/usr/share/licenses/$pkgname"
+    mv "$pkgdir/usr/share/doc/$pkgname/copyright" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

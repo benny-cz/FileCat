@@ -131,7 +131,7 @@ public sealed partial class PageViewTests
             var source = new FileContentSource(path);
             var view = new WebView2Page(parent, data);
             var page = new RepeatPage(kind, parent, source, view, HtmlPage.ForMarkdown(source, path));
-            view.Loaded += page.Report;
+            view.Loaded += (ok, why) => page.Report(ok, why);
             view.SetSize(900, 1000);
             view.Show(page.Page);
             return page;

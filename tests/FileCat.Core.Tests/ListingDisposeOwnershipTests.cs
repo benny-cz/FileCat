@@ -120,7 +120,8 @@ public sealed class ListingDisposeOwnershipTests(ITestOutputHelper output)
             // the pipeline need not publish its final count until enumeration completes.
             var captured = await ui.InvokeAsync(() => Capture(model, model.VisibleCount));
             await ui.InvokeAsync(model.Dispose); rows.Release();
-            await ui.WaitUntilAsync(() => budget.ReservedBytes == 0);
+            await model.Retirement.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+            Assert.Equal(0, budget.ReservedBytes);
             await ui.InvokeAsync(() => { }); await Collect();
             var alive = captured.Values.Select(v => v.IsAlive).ToArray();
             output.WriteLine("LISTING_DISPOSE_STREAM " + JsonSerializer.Serialize(new

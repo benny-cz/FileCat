@@ -1,0 +1,32 @@
+{
+  "schema": "filecat-cab-test-run/1",
+  "lane": "WP-S1-SANDBOX",
+  "rid": "win-x64",
+  "testedCommit": "31033975d9ba2aea687d47a1c9a14b153301e632",
+  "testedTree": "df9c0a75e3bd78d516bf9cb1c1c32d0b6d12cbaa",
+  "sourcePacketSha256": "81e3615c41600d370bd20771e8ed6342b1b138e396eb77cffe8f52475a0b38d0",
+  "inventorySha256": "9fead1543121b615bb99b1e60d5b6530206a9952b371f086ebc424dfde891b87",
+  "suites": [
+    {
+      "project": "FileCat.Platform.Windows.Tests",
+      "selection": "wp-s1-sandbox-win",
+      "assemblySha256": "622a18675e3c5d79a896d9cf5aae101df753d2deb5bcdba09053dd8f13c07288",
+      "trxSha256": "f144c501de280eb7847487a74e7709c8a1bdd5b95c8a947561edc591a2b2b8cc",
+      "exitCode": 0,
+      "total": 2,
+      "passed": 2,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-S1-CABINETTRUSTVERIFIERTESTS-A-CABINET-REACHED-THROUGH-A-LINK-TO-A-NETWORK-FOLDER-IS-NOT-LOCAL",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-FATDRIVERECORDTESTS-A-SIGNED-CABINET-ON-FAT32-IS-NOT-CHECKED-AND-SAYS-WHY",
+          "outcome": "Passed"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+using System;
+using Avalonia.Controls;
+using FileCat.App.Messages;
+
+namespace FileCat.App.Rules;
+
+static class C02
+{
+    internal static string TooManyFiles(long count) =>
+        C02Msg.TooManyFiles(65_535, count);
+
+    static void Show(TextBlock block, int row, string name)
+    {
+        block.Text = C02Msg.NameNameUsedRowRow(name, row);
+        block.Text = C02Msg.RowRowEmpty(row);
+        block.Text = C02Msg.Windows10Version1607LaterNeeded;
+        block.Text = C02Msg.RowRowNotFile(row);
+    }
+}

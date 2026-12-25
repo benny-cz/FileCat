@@ -1,0 +1,41 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Terminal",
+  "area": "C15",
+  "messages": {
+    "EnterEditReviewCommitF4Editor": {
+      "fit": [
+        "{enter} Edit/Review Commit   {f4} Editor   {f8} Discard   {esc} Keep edit",
+        "{enter} Commit   {f8} Discard   {esc} Keep",
+        "{f8} Discard   {esc} Keep"
+      ],
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "f4": { "type": "key", "chord": "F4" },
+        "f8": { "type": "key", "chord": "F8" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Row of keys in the window of rule C15. {enter}: a key. {f4}: a key. {f8}: a key. {esc}: a key.",
+      "cells": 59
+    },
+    "ArchiveCheckedBeforeItReplaced": {
+      "fit": ["The archive is checked before it is replaced.", "The archive is checked first."],
+      "role": "status"
+    },
+    "EnterFinishEscBack": {
+      "text": "{enter} Finish   {esc} Back",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Row of keys in the window of rule C15. {enter}: a key. {esc}: a key.",
+      "cells": 59
+    },
+    "EnterNextEscBack": {
+      "text": "{enter} Next   {esc} Back",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Row of keys in the window of rule C15. {enter}: a key. {esc}: a key.",
+      "cells": 59
+    }
+  }
+}

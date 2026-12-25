@@ -1,0 +1,1758 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "Inspect2",
+  "messages": {
+    "DosExecutableReport": {
+      "text": "DOS executable (MZ)",
+      "role": "inspectorValue",
+      "note": "The first line of the report about a program for MS-DOS. MZ is the name of the format.",
+      "deferred": true
+    },
+    "PeImageReport": {
+      "text": "PE image",
+      "role": "inspectorValue",
+      "note": "The first line of the report about a Windows program whose header is damaged. PE is the name of the format; image: a program file as it is loaded into memory.",
+      "deferred": true
+    },
+    "PeDllReport": {
+      "text": "{format} DLL · {machine}",
+      "args": { "format": { "type": "code", "example": "PE32+" }, "machine": "msg" },
+      "role": "inspectorValue",
+      "note": "The first line of the report about a Windows library. {machine}: the kind of processor, for example “x64”.",
+      "deferred": true
+    },
+    "PeExecutableReport": {
+      "text": "{format} executable · {machine}",
+      "args": { "format": { "type": "code", "example": "PE32+" }, "machine": "msg" },
+      "role": "inspectorValue",
+      "note": "The first line of the report about a Windows program. {machine}: the kind of processor, for example “x64”.",
+      "deferred": true
+    },
+    "PeHeaderOffsetOutsideFile": {
+      "text": "The PE header offset points outside the file: this is a DOS program or a damaged file.",
+      "role": "error"
+    },
+    "NoPeSignature": {
+      "text": "No PE signature: a DOS program, or another executable format such as NE or LE.",
+      "role": "error"
+    },
+    "OptionalHeaderMissing": {
+      "text": "The optional header is missing or of an unknown kind.",
+      "role": "error"
+    },
+    "SectionTableCutOff": {
+      "text": "The section table is cut off by the end of the file.",
+      "role": "error"
+    },
+    "SectionExtendsPastEndFile": {
+      "text": "Section {section} extends past the end of the file.",
+      "args": { "section": "name" },
+      "role": "error"
+    },
+    "SectionWritableAndExecutable": {
+      "text": "Section {section} is both writable and executable.",
+      "args": { "section": "name" },
+      "role": "error"
+    },
+    "EntryPointOutsideSections": {
+      "text": "The entry point is outside every section.",
+      "role": "error"
+    },
+    "EntryPointInSectionNotExecutable": {
+      "text": "The entry point is in section {section}, which is not marked executable (packers do this).",
+      "args": { "section": "name" },
+      "role": "error"
+    },
+    "SectionExecutableNearlyRandom": {
+      "text": "Section {section} is executable and nearly random (entropy {entropy}): compressed or encrypted code, as packers leave it.",
+      "args": { "section": "name", "entropy": { "type": "number", "style": "fixed2" } },
+      "role": "error"
+    },
+    "FileHeader": {
+      "text": "File header",
+      "role": "inspectorLabel",
+      "note": "The title of a section of the report about a Windows program. It is a name of the format, like “Optional header”.",
+      "deferred": true
+    },
+    "NumberOfSections": {
+      "text": "Number of sections",
+      "role": "inspectorLabel",
+      "note": "A field's name in the file header of a Windows program.",
+      "deferred": true
+    },
+    "PointerToSymbolTable": {
+      "text": "Pointer to symbol table",
+      "role": "inspectorLabel",
+      "note": "A field's name in the file header of a Windows program: where in the file the names of its functions begin.",
+      "deferred": true
+    },
+    "NumberOfSymbols": {
+      "text": "Number of symbols",
+      "role": "inspectorLabel",
+      "note": "A field's name in the file header of a Windows program: how many names of functions it holds.",
+      "deferred": true
+    },
+    "SizeOfOptionalHeader": {
+      "text": "Size of optional header",
+      "role": "inspectorLabel",
+      "note": "A field's name in the file header of a Windows program. Optional header is a name of the format.",
+      "deferred": true
+    },
+    "Characteristics": {
+      "text": "Characteristics",
+      "role": "inspectorLabel",
+      "note": "A field's name and the heading of a column: the properties of a program or of a section, as a number and in words.",
+      "deferred": true
+    },
+    "Architecture": {
+      "text": "Architecture",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a Windows program: the kind of processor that it is for.",
+      "deferred": true
+    },
+    "DllKind": {
+      "text": "Dynamic-link library (DLL)",
+      "role": "inspectorValue",
+      "note": "The value of “Kind” in the report about a Windows program.",
+      "deferred": true
+    },
+    "ExecutableKind": {
+      "text": "Executable",
+      "role": "inspectorValue",
+      "note": "The value of “Kind” in the report about a Windows program: a program that can be started.",
+      "deferred": true
+    },
+    "ObjectOrDamagedImage": {
+      "text": "Object or damaged image",
+      "role": "inspectorValue",
+      "note": "The value of “Kind” in the report about a Windows program: a part of a program that a compiler made, or a damaged program.",
+      "deferred": true
+    },
+    "TimestampField": {
+      "text": "Timestamp field",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a Windows program: when it was made, as the file says it.",
+      "deferred": true
+    },
+    "ReproducibleBuildsStoreHash": {
+      "text": "reproducible builds store a hash here instead",
+      "role": "inspectorValue",
+      "note": "Stands in parentheses after a date. Reproducible build: the same source always gives the same file. Hash: a checksum.",
+      "deferred": true
+    },
+    "NotPlausibleDate": {
+      "text": "not a plausible date: a reproducible-build hash",
+      "role": "inspectorValue",
+      "note": "Stands in parentheses after a number. Reproducible build: the same source always gives the same file. Hash: a checksum.",
+      "deferred": true
+    },
+    "LargeAddressAware": {
+      "text": "Large address aware",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a Windows program: whether a 32-bit program can use more than 2 GB of memory. The value is “yes”.",
+      "deferred": true
+    },
+    "Subsystem": {
+      "text": "Subsystem",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a Windows program: what runs it, for example “Windows console”.",
+      "deferred": true
+    },
+    "EntryPointRva": {
+      "text": "Entry point (RVA)",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a Windows program: where its first instruction is. RVA: relative virtual address.",
+      "deferred": true
+    },
+    "ImageBase": {
+      "text": "Image base",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a Windows program: the address at which it would like to be loaded.",
+      "deferred": true
+    },
+    "ImageSize": {
+      "text": "Image size",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a Windows program: how much memory it takes.",
+      "deferred": true
+    },
+    "OsVersionRequired": {
+      "text": "OS version required",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a Windows program: the oldest version of Windows that runs it, for example “6.0”.",
+      "deferred": true
+    },
+    "FromRichHeader": {
+      "text": "from the Rich header",
+      "role": "inspectorValue",
+      "note": "Stands in parentheses after the name of a version of Visual Studio: where FileCat read it. Rich is the name of a part of the file.",
+      "deferred": true
+    },
+    "PackedOrProtected": {
+      "text": "Packed or protected",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a Windows program; its value is the name of the tool that compressed or protected the program.",
+      "deferred": true
+    },
+    "FromSectionNames": {
+      "text": "from the section names",
+      "role": "inspectorValue",
+      "note": "Stands in parentheses after the name of a tool: FileCat recognized it by the names of the program's sections.",
+      "deferred": true
+    },
+    "AppendedDataOverlay": {
+      "text": "Appended data (overlay)",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a Windows program: data after its end, for example the files of an installer.",
+      "deferred": true
+    },
+    "SignatureUnreadable": {
+      "text": "unreadable",
+      "role": "inspectorValue",
+      "note": "The value of “Kind” in the section “Signature”: the file is damaged there.",
+      "deferred": true
+    },
+    "HashNotComputed": {
+      "text": "not computed (the file is over {limit})",
+      "args": { "limit": { "type": "size", "style": "unit" } },
+      "role": "inspectorValue",
+      "note": "The answer to “Signed hash matches the file”: FileCat does not read a file this large whole.",
+      "deferred": true
+    },
+    "FileIsAsSigned": {
+      "text": "yes: the file is as it was signed",
+      "role": "inspectorValue",
+      "note": "The answer to “Signed hash matches the file”.",
+      "deferred": true
+    },
+    "FileChangedAfterSigning": {
+      "text": "no: the file changed after it was signed",
+      "role": "inspectorValue",
+      "note": "The answer to “Signed hash matches the file”.",
+      "deferred": true
+    },
+    "NoEmbeddedSignature": {
+      "text": "No embedded signature (a catalog signature may still apply)",
+      "role": "inspectorValue",
+      "note": "The value of “Status” in the section “Signature” of a Windows program. Catalog: a list of files that Windows trusts.",
+      "deferred": true
+    },
+    "DataDirectories": {
+      "text": "Data directories",
+      "role": "inspectorLabel",
+      "note": "The title of a table in the report about a Windows program: where its imports, exports, resources and other tables are.",
+      "deferred": true
+    },
+    "Directory": {
+      "text": "Directory",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: the name of a table inside a program file, for example “Import table”. Not a folder.",
+      "deferred": true
+    },
+    "InSection": {
+      "text": "In section",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: the name of the section that holds a table.",
+      "deferred": true
+    },
+    "NoneShown": {
+      "text": "(none)",
+      "role": "inspectorValue",
+      "note": "In the column “In section”: no section holds the table.",
+      "deferred": true
+    },
+    "PeDirectoryName": {
+      "text": {
+        "exportTable": "Export table",
+        "importTable": "Import table",
+        "resourceTable": "Resource table",
+        "exceptionTable": "Exception table",
+        "certificateTable": "Certificate table (file offset)",
+        "baseRelocationTable": "Base relocation table",
+        "debug": "Debug",
+        "architecture": "Architecture",
+        "globalPointer": "Global pointer",
+        "threadLocalStorage": "Thread-local storage (TLS)",
+        "loadConfiguration": "Load configuration",
+        "boundImport": "Bound import",
+        "importAddressTable": "Import address table (IAT)",
+        "delayLoadImport": "Delay-load import",
+        "dotNetRuntimeHeader": ".NET runtime header",
+        "reserved": "Reserved"
+      },
+      "args": {
+        "directory": {
+          "type": "enum",
+          "of": "FileCat.Core.Inspect.PeDirectory",
+          "members": [
+            "exportTable",
+            "importTable",
+            "resourceTable",
+            "exceptionTable",
+            "certificateTable",
+            "baseRelocationTable",
+            "debug",
+            "architecture",
+            "globalPointer",
+            "threadLocalStorage",
+            "loadConfiguration",
+            "boundImport",
+            "importAddressTable",
+            "delayLoadImport",
+            "dotNetRuntimeHeader",
+            "reserved"
+          ]
+        }
+      },
+      "select": "directory",
+      "role": "inspectorValue",
+      "note": "In the column “Directory”: a table inside a Windows program. Export table: the functions it offers. Import table: the functions it needs. Thread-local storage: data that each thread has for itself. Global pointer: a register of older processors.",
+      "deferred": true
+    },
+    "VirtualSize": {
+      "text": "Virtual size",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: how many bytes a section takes in memory.",
+      "deferred": true
+    },
+    "Access": {
+      "text": "Access",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: what a program may do with a section. Its values are for example “R-X code”: R read, W write, X execute.",
+      "deferred": true
+    },
+    "Entropy": {
+      "text": "Entropy",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: how random the bytes of a section are, from 0 to 8. Compressed or encrypted data is near 8.",
+      "deferred": true
+    },
+    "AccessAndContent": {
+      "text": { "code": "{access} code", "data": "{access} data", "zeros": "{access} bss" },
+      "args": {
+        "content": { "type": "enum", "of": "FileCat.Core.Inspect.PeSectionContent", "members": ["code", "data", "zeros"] },
+        "access": { "type": "code", "example": "R-X" }
+      },
+      "select": "content",
+      "role": "inspectorValue",
+      "note": "In the column “Access”: what a program may do with a section, and what the section holds. {access}: three letters, for example “R-X”. bss is the format's name for memory that starts as zeros.",
+      "deferred": true
+    },
+    "FlagsAndNames": {
+      "text": "{flags} {names}",
+      "args": { "flags": { "type": "code", "example": "0x42000040" }, "names": "msg" },
+      "role": "inspectorValue",
+      "note": "In the column “Characteristics”. {names}: a list of properties, for example “discardable, shared”.",
+      "deferred": true
+    },
+    "PeSectionFlagName": {
+      "text": { "discardable": "discardable", "shared": "shared", "notCached": "not cached", "notPaged": "not paged", "comments": "comments" },
+      "args": {
+        "flag": {
+          "type": "enum",
+          "of": "FileCat.Core.Inspect.PeSectionFlag",
+          "members": ["discardable", "shared", "notCached", "notPaged", "comments"]
+        }
+      },
+      "select": "flag",
+      "role": "inspectorValue",
+      "note": "In the column “Characteristics”: a property of a section of a Windows program. Discardable: Windows may drop it from memory after the start. Shared: all copies of the running program use the same memory.",
+      "deferred": true
+    },
+    "OptionalHeader": {
+      "text": "Optional header",
+      "role": "inspectorLabel",
+      "note": "The title of a section of the report about a Windows program. It is a name of the format; every program has this header.",
+      "deferred": true
+    },
+    "LinkerVersion": {
+      "text": "Linker version",
+      "role": "inspectorLabel",
+      "note": "A field's name in the optional header of a Windows program. Linker: the tool that puts a program together.",
+      "deferred": true
+    },
+    "SizeOfCode": {
+      "text": "Size of code",
+      "role": "inspectorLabel",
+      "note": "A field's name in the optional header of a Windows program.",
+      "deferred": true
+    },
+    "SizeOfInitializedData": {
+      "text": "Size of initialized data",
+      "role": "inspectorLabel",
+      "note": "A field's name in the optional header of a Windows program: data whose first values are in the file.",
+      "deferred": true
+    },
+    "SizeOfUninitializedData": {
+      "text": "Size of uninitialized data",
+      "role": "inspectorLabel",
+      "note": "A field's name in the optional header of a Windows program: data that starts as zeros.",
+      "deferred": true
+    },
+    "AddressOfEntryPoint": {
+      "text": "Address of entry point",
+      "role": "inspectorLabel",
+      "note": "A field's name in the optional header of a Windows program: where its first instruction is.",
+      "deferred": true
+    },
+    "BaseOfCode": {
+      "text": "Base of code",
+      "role": "inspectorLabel",
+      "note": "A field's name in the optional header of a Windows program: where its code begins.",
+      "deferred": true
+    },
+    "BaseOfData": {
+      "text": "Base of data",
+      "role": "inspectorLabel",
+      "note": "A field's name in the optional header of a Windows program: where its data begins.",
+      "deferred": true
+    },
+    "SectionAlignment": {
+      "text": "Section alignment",
+      "role": "inspectorLabel",
+      "note": "A field's name in the optional header of a Windows program: the number that the address of a section in memory is a multiple of.",
+      "deferred": true
+    },
+    "FileAlignment": {
+      "text": "File alignment",
+      "role": "inspectorLabel",
+      "note": "A field's name in the optional header of a Windows program: the number that the place of a section in the file is a multiple of.",
+      "deferred": true
+    },
+    "OperatingSystemVersion": {
+      "text": "Operating system version",
+      "role": "inspectorLabel",
+      "note": "A field's name in the optional header of a Windows program: the oldest version of Windows that runs it.",
+      "deferred": true
+    },
+    "ImageVersion": {
+      "text": "Image version",
+      "role": "inspectorLabel",
+      "note": "A field's name in the optional header of a Windows program: a version that its author chose.",
+      "deferred": true
+    },
+    "SubsystemVersion": {
+      "text": "Subsystem version",
+      "role": "inspectorLabel",
+      "note": "A field's name in the optional header of a Windows program.",
+      "deferred": true
+    },
+    "Win32VersionValue": {
+      "text": "Win32 version value",
+      "role": "inspectorLabel",
+      "note": "A field's name in the optional header of a Windows program.",
+      "deferred": true
+    },
+    "SizeOfImage": {
+      "text": "Size of image",
+      "role": "inspectorLabel",
+      "note": "A field's name in the optional header of a Windows program: how much memory it takes.",
+      "deferred": true
+    },
+    "SizeOfHeaders": {
+      "text": "Size of headers",
+      "role": "inspectorLabel",
+      "note": "A field's name in the optional header of a Windows program.",
+      "deferred": true
+    },
+    "DllCharacteristics": {
+      "text": "DLL characteristics",
+      "role": "inspectorLabel",
+      "note": "A field's name in the optional header of a Windows program: its properties, as a number and in words. Programs have them too, not only libraries (DLL).",
+      "deferred": true
+    },
+    "SizeOfStackReserve": {
+      "text": "Size of stack reserve",
+      "role": "inspectorLabel",
+      "note": "A field's name in the optional header of a Windows program: how much memory its stack may take.",
+      "deferred": true
+    },
+    "SizeOfStackCommit": {
+      "text": "Size of stack commit",
+      "role": "inspectorLabel",
+      "note": "A field's name in the optional header of a Windows program: how much memory its stack gets at the start.",
+      "deferred": true
+    },
+    "SizeOfHeapReserve": {
+      "text": "Size of heap reserve",
+      "role": "inspectorLabel",
+      "note": "A field's name in the optional header of a Windows program: how much memory its heap may take.",
+      "deferred": true
+    },
+    "SizeOfHeapCommit": {
+      "text": "Size of heap commit",
+      "role": "inspectorLabel",
+      "note": "A field's name in the optional header of a Windows program: how much memory its heap gets at the start.",
+      "deferred": true
+    },
+    "LoaderFlags": {
+      "text": "Loader flags",
+      "role": "inspectorLabel",
+      "note": "A field's name in the optional header of a Windows program.",
+      "deferred": true
+    },
+    "NumberOfDataDirectories": {
+      "text": "Number of data directories",
+      "role": "inspectorLabel",
+      "note": "A field's name in the optional header of a Windows program: how many tables it lists.",
+      "deferred": true
+    },
+    "NotSet": {
+      "text": "not set",
+      "role": "inspectorValue",
+      "note": "Stands in parentheses after 0, the value of “Checksum”: the file holds no checksum.",
+      "deferred": true
+    },
+    "NotSetFileWouldBe": {
+      "text": "not set; the file's would be {checksum}",
+      "args": { "checksum": { "type": "code", "example": "0x0001A2B3" } },
+      "role": "inspectorValue",
+      "note": "Stands in parentheses after 0, the value of “Checksum”: the file holds no checksum. {checksum}: the right one.",
+      "deferred": true
+    },
+    "MatchesFile": {
+      "text": "matches the file",
+      "role": "inspectorValue",
+      "note": "Stands in parentheses after the value of “Checksum”: it is the right one.",
+      "deferred": true
+    },
+    "ChangedAfterLinking": {
+      "text": "the file's is {checksum}: changed after linking",
+      "args": { "checksum": { "type": "code", "example": "0x0001A2B3" } },
+      "role": "inspectorValue",
+      "note": "Stands in parentheses after the value of “Checksum”. {checksum}: the right one for the file as it is now. Linking: the last step of making a program.",
+      "deferred": true
+    },
+    "UnknownBits": {
+      "text": "{bits} unknown",
+      "args": { "bits": { "type": "code", "example": "0x40" } },
+      "role": "inspectorValue",
+      "note": "The last item of a list of a program's properties: the bits that FileCat does not know.",
+      "deferred": true
+    },
+    "PeFileFlagName": {
+      "text": {
+        "relocationsStripped": "relocations stripped",
+        "executableImage": "executable image",
+        "lineNumbersStripped": "line numbers stripped",
+        "localSymbolsStripped": "local symbols stripped",
+        "aggressiveWorkingSetTrim": "aggressive working-set trim",
+        "largeAddressAware": "large address aware",
+        "bytesReversedLow": "bytes reversed (low)",
+        "machine32Bit": "32-bit machine",
+        "debugInformationStripped": "debug information stripped",
+        "runFromSwapWhenRemovable": "run from swap when removable",
+        "runFromSwapWhenOnNetwork": "run from swap when on the network",
+        "systemFile": "system file",
+        "dll": "DLL",
+        "uniprocessorOnly": "uniprocessor only",
+        "bytesReversedHigh": "bytes reversed (high)"
+      },
+      "args": {
+        "flag": {
+          "type": "enum",
+          "of": "FileCat.Core.Inspect.PeFileFlag",
+          "members": [
+            "relocationsStripped",
+            "executableImage",
+            "lineNumbersStripped",
+            "localSymbolsStripped",
+            "aggressiveWorkingSetTrim",
+            "largeAddressAware",
+            "bytesReversedLow",
+            "machine32Bit",
+            "debugInformationStripped",
+            "runFromSwapWhenRemovable",
+            "runFromSwapWhenOnNetwork",
+            "systemFile",
+            "dll",
+            "uniprocessorOnly",
+            "bytesReversedHigh"
+          ]
+        }
+      },
+      "select": "flag",
+      "role": "inspectorValue",
+      "note": "One of the properties of a Windows program, in a list after a number: “0x0022 (executable image, large address aware)”. Stripped: taken out. Working-set trim: Windows takes memory away from the program early. Swap: the file to which Windows moves memory.",
+      "deferred": true
+    },
+    "PeDllFlagName": {
+      "text": {
+        "highEntropyAslr": "high-entropy ASLR",
+        "dynamicBase": "dynamic base (ASLR)",
+        "forceIntegrity": "force integrity",
+        "nxCompatible": "NX compatible",
+        "noIsolation": "no isolation",
+        "noSeh": "no SEH",
+        "noBind": "no bind",
+        "appContainer": "app container",
+        "wdmDriver": "WDM driver",
+        "controlFlowGuard": "control flow guard",
+        "terminalServerAware": "terminal server aware"
+      },
+      "args": {
+        "flag": {
+          "type": "enum",
+          "of": "FileCat.Core.Inspect.PeDllFlag",
+          "members": [
+            "highEntropyAslr",
+            "dynamicBase",
+            "forceIntegrity",
+            "nxCompatible",
+            "noIsolation",
+            "noSeh",
+            "noBind",
+            "appContainer",
+            "wdmDriver",
+            "controlFlowGuard",
+            "terminalServerAware"
+          ]
+        }
+      },
+      "select": "flag",
+      "role": "inspectorValue",
+      "note": "One of the properties of a Windows program, in a list after a number: “0x8160 (dynamic base (ASLR), NX compatible)”. ASLR: each start puts the program at another address. NX: data is never run as code. SEH and WDM are names of Windows techniques.",
+      "deferred": true
+    },
+    "BoundStamp": {
+      "text": "bound",
+      "role": "inspectorValue",
+      "note": "Stands in parentheses after a number in place of a date: the program has already looked up the functions of this library. From the verb “bind”.",
+      "deferred": true
+    },
+    "NotDateReproducibleBuildHash": {
+      "text": "not a date: a reproducible-build hash",
+      "role": "inspectorValue",
+      "note": "Stands in parentheses after a number. Reproducible build: the same source always gives the same file. Hash: a checksum.",
+      "deferred": true
+    },
+    "AddressSpaceRandomizationAslr": {
+      "text": "Address space randomization (ASLR)",
+      "role": "inspectorLabel",
+      "note": "A field's name: a protection that puts a program at another address at each start.",
+      "deferred": true
+    },
+    "DataExecutionPreventionNx": {
+      "text": "Data execution prevention (NX)",
+      "role": "inspectorLabel",
+      "note": "A field's name: a protection that keeps data from being run as code.",
+      "deferred": true
+    },
+    "ControlFlowGuard": {
+      "text": "Control flow guard",
+      "role": "inspectorLabel",
+      "note": "A field's name: a protection of Windows that checks where a program jumps to.",
+      "deferred": true
+    },
+    "HighEntropyAslr": {
+      "text": "High-entropy ASLR",
+      "role": "inspectorLabel",
+      "note": "A field's name: a stronger form of address space randomization (ASLR) for 64-bit programs.",
+      "deferred": true
+    },
+    "SafeExceptionHandlersSafeSeh": {
+      "text": "Safe exception handlers (SafeSEH)",
+      "role": "inspectorLabel",
+      "note": "A field's name: a protection of 32-bit programs against false error handlers.",
+      "deferred": true
+    },
+    "NotNeededNoExceptionHandlers": {
+      "text": "not needed (no exception handlers)",
+      "role": "inspectorValue",
+      "note": "The answer to “Safe exception handlers (SafeSEH)”: the program has no error handlers.",
+      "deferred": true
+    },
+    "ExceptionHandlers": {
+      "text": "Exception handlers",
+      "role": "inspectorLabel",
+      "note": "A field's name in the list of a program's protections: functions that run when an error happens.",
+      "deferred": true
+    },
+    "AppContainer": {
+      "text": "App container",
+      "role": "inspectorLabel",
+      "note": "A field's name in the list of a program's protections: Windows runs the program closed off from the rest of the computer. The value is “yes”.",
+      "deferred": true
+    },
+    "IntegrityCheck": {
+      "text": "Integrity check",
+      "role": "inspectorLabel",
+      "note": "A field's name in the list of a program's protections.",
+      "deferred": true
+    },
+    "LoaderChecksSignature": {
+      "text": "the loader checks the signature",
+      "role": "inspectorValue",
+      "note": "The value of “Integrity check”. Loader: the part of Windows that starts programs.",
+      "deferred": true
+    },
+    "ImportTableOutsideSections": {
+      "text": "The import table points outside every section.",
+      "role": "error"
+    },
+    "DelayLoadImportTableOutsideSections": {
+      "text": "The delay-load import table points outside every section.",
+      "role": "error"
+    },
+    "ExportTableOutsideSections": {
+      "text": "The export table points outside every section.",
+      "role": "error"
+    },
+    "MoreImportedLibraries": {
+      "text": "More than {max} imported libraries; the rest are not listed.",
+      "args": { "max": { "type": "number", "style": "integer" } },
+      "role": "error"
+    },
+    "Imports": {
+      "text": "Imports",
+      "role": "inspectorLabel",
+      "note": "The title of a section of the report about a Windows program: the libraries whose functions it uses.",
+      "deferred": true
+    },
+    "ImportsFromLibraries": {
+      "text": { "one": "Imports ({count} library)", "other": "Imports ({count} libraries)" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorLabel",
+      "note": "The title of a section of the report about a Windows program: the libraries whose functions it uses.",
+      "deferred": true
+    },
+    "DelayLoadImports": {
+      "text": "Delay-load imports",
+      "role": "inspectorLabel",
+      "note": "The title of a section of the report about a Windows program: libraries that it loads only when it first uses them.",
+      "deferred": true
+    },
+    "DelayLoadImportsFromLibraries": {
+      "text": { "one": "Delay-load imports ({count} library)", "other": "Delay-load imports ({count} libraries)" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorLabel",
+      "note": "The title of a section of the report about a Windows program: libraries that it loads only when it first uses them.",
+      "deferred": true
+    },
+    "Functions": {
+      "text": { "one": "{count} function", "other": "{count} functions" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "How many functions of a library a program uses, or how many a table holds.",
+      "deferred": true
+    },
+    "FunctionsOrMore": {
+      "text": { "one": "{count}+ functions", "other": "{count}+ functions" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "How many functions of a library a program uses; FileCat stopped counting there. “+”: or more.",
+      "deferred": true
+    },
+    "ImportNameTableInt": {
+      "text": "Import name table (INT)",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a Windows program: where the names of the functions are that it uses.",
+      "deferred": true
+    },
+    "ImportAddressTableIat": {
+      "text": "Import address table (IAT)",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a Windows program: where Windows writes the addresses of the functions that it uses.",
+      "deferred": true
+    },
+    "NotBound": {
+      "text": "not bound",
+      "role": "inspectorValue",
+      "note": "Stands in parentheses after 0 in place of a date: the functions of this library are looked up when the program starts. From the verb “bind”.",
+      "deferred": true
+    },
+    "ForwarderChain": {
+      "text": "Forwarder chain",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a Windows program: the first function that a library takes from another library.",
+      "deferred": true
+    },
+    "ModuleHandle": {
+      "text": "Module handle",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a Windows program: where Windows notes that it has loaded a library.",
+      "deferred": true
+    },
+    "Hint": {
+      "text": "Hint",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: a number that helps Windows find a function faster.",
+      "deferred": true
+    },
+    "Function": {
+      "text": "Function",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: the name of a function of a library.",
+      "deferred": true
+    },
+    "MoreFunctionsNotListed": {
+      "text": { "one": "{count} more function is not listed", "other": "{count} more functions are not listed" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "The line under a table that shows only its first rows. {count}: the number of rows that are not shown.",
+      "deferred": true
+    },
+    "OrdinalNumber": {
+      "text": "ordinal {number}",
+      "args": { "number": { "type": "number", "style": "plain" } },
+      "role": "inspectorValue",
+      "note": "In the column “Function”: a function that is named only by its number.",
+      "deferred": true
+    },
+    "Exports": {
+      "text": "Exports",
+      "role": "inspectorLabel",
+      "note": "The title of a section of the report about a Windows program: the functions that it offers to other programs.",
+      "deferred": true
+    },
+    "FunctionsLabel": {
+      "text": "Functions",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “Exports”: how many functions a library offers.",
+      "deferred": true
+    },
+    "WithNames": {
+      "text": { "one": "{count} with names", "other": "{count} with names" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "Stands in parentheses after a number of functions: how many of them have a name; the others have only a number.",
+      "deferred": true
+    },
+    "OrdinalBase": {
+      "text": "Ordinal base",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “Exports”: the number of the first function.",
+      "deferred": true
+    },
+    "Ordinal": {
+      "text": "Ordinal",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: the number of a function of a library.",
+      "deferred": true
+    },
+    "ForwardedTo": {
+      "text": "Forwarded to",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: the function of another library that stands in for this one.",
+      "deferred": true
+    },
+    "Resources": {
+      "text": "Resources ({count})",
+      "args": { "count": "count" },
+      "role": "inspectorLabel",
+      "note": "The title of a section of the report about a Windows program: its icons, texts, dialogs and other parts that are not code.",
+      "deferred": true
+    },
+    "ResourceTableOutsideSections": {
+      "text": "The resource table points outside every section.",
+      "role": "error"
+    },
+    "MoreResources": {
+      "text": "More than {max} resources; the rest are not listed.",
+      "args": { "max": { "type": "number", "style": "integer" } },
+      "role": "error"
+    },
+    "ResourceTreeExceedsBudget": {
+      "text": "The resource tree exceeds its aggregate entry or name budget; the rest is not listed.",
+      "role": "error"
+    },
+    "BudgetExceeded": {
+      "text": "(budget exceeded)",
+      "role": "inspectorValue",
+      "note": "Stands in place of a name that FileCat did not read, because the names in the file are too many or too long.",
+      "deferred": true
+    },
+    "QuotedName": {
+      "text": "“{name}”",
+      "args": { "name": "text" },
+      "role": "inspectorValue",
+      "note": "The name of a resource of a Windows program. The marks tell a name from a number.",
+      "deferred": true
+    },
+    "OutsideFile": {
+      "text": "(outside the file)",
+      "role": "inspectorValue",
+      "note": "In the column “File offset”: the file is damaged, the resource would lie after its end.",
+      "deferred": true
+    },
+    "PeResourceTypeName": {
+      "text": {
+        "cursor": "Cursor",
+        "bitmap": "Bitmap",
+        "icon": "Icon",
+        "menu": "Menu",
+        "dialog": "Dialog",
+        "stringTable": "String table",
+        "fontDirectory": "Font directory",
+        "font": "Font",
+        "accelerators": "Accelerators",
+        "rawData": "Raw data",
+        "messageTable": "Message table",
+        "cursorGroup": "Cursor group",
+        "iconGroup": "Icon group",
+        "version": "Version",
+        "dialogInclude": "Dialog include",
+        "plugAndPlay": "Plug and play",
+        "virtualDevice": "VxD",
+        "animatedCursor": "Animated cursor",
+        "animatedIcon": "Animated icon",
+        "html": "HTML",
+        "manifest": "Manifest"
+      },
+      "args": {
+        "type": {
+          "type": "enum",
+          "of": "FileCat.Core.Inspect.PeResourceType",
+          "members": [
+            "cursor",
+            "bitmap",
+            "icon",
+            "menu",
+            "dialog",
+            "stringTable",
+            "fontDirectory",
+            "font",
+            "accelerators",
+            "rawData",
+            "messageTable",
+            "cursorGroup",
+            "iconGroup",
+            "version",
+            "dialogInclude",
+            "plugAndPlay",
+            "virtualDevice",
+            "animatedCursor",
+            "animatedIcon",
+            "html",
+            "manifest"
+          ]
+        }
+      },
+      "select": "type",
+      "role": "inspectorValue",
+      "note": "In the column “Type” of the table of resources of a Windows program. String table: its texts. Accelerators: its keyboard shortcuts. Cursor: a shape of the mouse pointer. VxD and HTML are names. Dialog include: a note for a programmer's tool.",
+      "deferred": true
+    },
+    "NeutralLanguage": {
+      "text": "neutral",
+      "role": "inspectorValue",
+      "note": "The language of a part of a Windows program or of a .NET library: it is meant for every language.",
+      "deferred": true
+    },
+    "VersionInformation": {
+      "text": "Version information",
+      "role": "inspectorLabel",
+      "note": "The title of a section of the report about a Windows program: its version, company and copyright, as its author wrote them.",
+      "deferred": true
+    },
+    "FileVersion": {
+      "text": "File version",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a Windows program.",
+      "deferred": true
+    },
+    "ProductVersion": {
+      "text": "Product version",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a Windows program: the version of the product that it belongs to.",
+      "deferred": true
+    },
+    "FileFlags": {
+      "text": "File flags",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a Windows program: a number and its meaning, for example “prerelease”.",
+      "deferred": true
+    },
+    "PeVersionFlagName": {
+      "text": {
+        "debug": "debug",
+        "prerelease": "prerelease",
+        "patched": "patched",
+        "privateBuild": "private build",
+        "informationInferred": "information inferred",
+        "specialBuild": "special build"
+      },
+      "args": {
+        "flag": {
+          "type": "enum",
+          "of": "FileCat.Core.Inspect.PeVersionFlag",
+          "members": ["debug", "prerelease", "patched", "privateBuild", "informationInferred", "specialBuild"]
+        }
+      },
+      "select": "flag",
+      "role": "inspectorValue",
+      "note": "One of the properties in the version information of a Windows program, in a list after a number. Private build: not made in the usual way. Special build: a variant of a normal one. Information inferred: some of these data are missing or wrong.",
+      "deferred": true
+    },
+    "FileOs": {
+      "text": "File OS",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a Windows program: the operating system that it was made for.",
+      "deferred": true
+    },
+    "PeFileOsName": {
+      "text": {
+        "windowsNt32": "Windows NT (32-bit Windows)",
+        "windows32": "32-bit Windows",
+        "windowsNt": "Windows NT",
+        "dos32": "MS-DOS, 32-bit Windows",
+        "dos16": "MS-DOS, 16-bit Windows",
+        "windows16": "16-bit Windows",
+        "dos": "MS-DOS"
+      },
+      "args": {
+        "system": {
+          "type": "enum",
+          "of": "FileCat.Core.Inspect.PeFileOs",
+          "members": ["windowsNt32", "windows32", "windowsNt", "dos32", "dos16", "windows16", "dos"]
+        }
+      },
+      "select": "system",
+      "role": "inspectorValue",
+      "note": "The value of “File OS” in the report about a Windows program. Windows NT and MS-DOS are names.",
+      "deferred": true
+    },
+    "ApplicationFile": {
+      "text": "Application",
+      "role": "inspectorValue",
+      "note": "The value of “File type” in the version information of a Windows program.",
+      "deferred": true
+    },
+    "DllFile": {
+      "text": "Dynamic-link library",
+      "role": "inspectorValue",
+      "note": "The value of “File type” in the version information of a Windows program.",
+      "deferred": true
+    },
+    "VirtualDeviceFile": {
+      "text": "Virtual device",
+      "role": "inspectorValue",
+      "note": "The value of “File type” in the version information of a Windows program.",
+      "deferred": true
+    },
+    "StaticLibraryFile": {
+      "text": "Static library",
+      "role": "inspectorValue",
+      "note": "The value of “File type” in the version information of a Windows program.",
+      "deferred": true
+    },
+    "DriverFile": {
+      "text": {
+        "unspecified": "Driver",
+        "printer": "Driver (printer)",
+        "keyboard": "Driver (keyboard)",
+        "language": "Driver (language)",
+        "display": "Driver (display)",
+        "mouse": "Driver (mouse)",
+        "network": "Driver (network)",
+        "system": "Driver (system)",
+        "installable": "Driver (installable)",
+        "sound": "Driver (sound)",
+        "communications": "Driver (communications)",
+        "versionedPrinter": "Driver (versioned printer)"
+      },
+      "args": {
+        "kind": {
+          "type": "enum",
+          "of": "FileCat.Core.Inspect.PeDriverKind",
+          "members": [
+            "unspecified",
+            "printer",
+            "keyboard",
+            "language",
+            "display",
+            "mouse",
+            "network",
+            "system",
+            "installable",
+            "sound",
+            "communications",
+            "versionedPrinter"
+          ]
+        }
+      },
+      "select": "kind",
+      "role": "inspectorValue",
+      "note": "The value of “File type” in the version information of a Windows program: a driver, and what it is for. Installable: a driver that a program can load by itself.",
+      "deferred": true
+    },
+    "FontFile": {
+      "text": { "unspecified": "Font", "raster": "Font (raster)", "vector": "Font (vector)", "trueType": "Font (TrueType)" },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.Inspect.PeFontKind", "members": ["unspecified", "raster", "vector", "trueType"] } },
+      "select": "kind",
+      "role": "inspectorValue",
+      "note": "The value of “File type” in the version information of a Windows program: a file with a font. Raster: made of pixels. Vector: made of lines. TrueType is a name.",
+      "deferred": true
+    },
+    "FileDate": {
+      "text": "File date",
+      "role": "inspectorLabel",
+      "note": "A field's name in the version information of a Windows program.",
+      "deferred": true
+    },
+    "LanguageOfStrings": {
+      "text": "Language of the strings",
+      "role": "inspectorLabel",
+      "note": "A field's name in the version information of a Windows program: the language in which its description is written. String: a text.",
+      "deferred": true
+    },
+    "StringsInLanguage": {
+      "text": "Strings, {language}",
+      "args": { "language": "msg" },
+      "role": "inspectorLabel",
+      "note": "The title of a section of the report about a Windows program: its description in another language. {language}: for example “040704B0 (de-DE, Unicode)”.",
+      "deferred": true
+    },
+    "Translations": {
+      "text": "Translations",
+      "role": "inspectorLabel",
+      "note": "A field's name in the version information of a Windows program: the languages of its description.",
+      "deferred": true
+    },
+    "NoCodePage": {
+      "text": "no code page",
+      "role": "inspectorValue",
+      "note": "The last part of a list in parentheses: “neutral, no code page”. Code page: a table of letters for one group of languages.",
+      "deferred": true
+    },
+    "CodePage": {
+      "text": "code page {number}",
+      "args": { "number": { "type": "number", "style": "plain" } },
+      "role": "inspectorValue",
+      "note": "The last part of a list in parentheses: “en-US, code page 1252”. Code page: a table of letters for one group of languages.",
+      "deferred": true
+    },
+    "UnknownLanguage": {
+      "text": "language {id}",
+      "args": { "id": { "type": "code", "example": "0C1A" } },
+      "role": "inspectorValue",
+      "note": "The first part of a list in parentheses, in place of a language that Windows does not know. {id}: its number.",
+      "deferred": true
+    },
+    "Manifest": {
+      "text": "Manifest",
+      "role": "inspectorLabel",
+      "note": "The title of a section of the report about a Windows program: a text in the file that tells Windows how to run it.",
+      "deferred": true
+    },
+    "RequestedExecutionLevel": {
+      "text": "Requested execution level",
+      "role": "inspectorLabel",
+      "note": "A field's name in the manifest of a Windows program: the rights with which it wants to run, for example “requireAdministrator”.",
+      "deferred": true
+    },
+    "NotStatedRunsAsInvoker": {
+      "text": "not stated (runs as the invoker)",
+      "role": "inspectorValue",
+      "note": "The value of “Requested execution level”: the program runs with the rights of the person who starts it.",
+      "deferred": true
+    },
+    "RuntimeHeader": {
+      "text": "Runtime header",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “.NET”: the version of the header.",
+      "deferred": true
+    },
+    "IlOnly": {
+      "text": "IL only",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “.NET”: whether the program has only code for .NET. IL is the name of this code.",
+      "deferred": true
+    },
+    "NoContainsNativeCode": {
+      "text": "no (contains native code)",
+      "role": "inspectorValue",
+      "note": "The value of “IL only”: the program also has code for the processor itself.",
+      "deferred": true
+    },
+    "ThirtyTwoBit": {
+      "text": "32-bit",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “.NET”: whether the program must run as a 32-bit program. Its values are “required”, “preferred” and “not required”.",
+      "deferred": true
+    },
+    "Required": {
+      "text": "required",
+      "role": "inspectorValue",
+      "note": "The value of “32-bit” in the section “.NET”.",
+      "deferred": true
+    },
+    "Preferred": {
+      "text": "preferred",
+      "role": "inspectorValue",
+      "note": "The value of “32-bit” in the section “.NET”.",
+      "deferred": true
+    },
+    "NotRequired": {
+      "text": "not required",
+      "role": "inspectorValue",
+      "note": "The value of “32-bit” in the section “.NET”.",
+      "deferred": true
+    },
+    "StrongNameSigned": {
+      "text": "Strong-name signed",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “.NET”: whether the program has a kind of signature of .NET that is called a strong name.",
+      "deferred": true
+    },
+    "FlagSetNotVerified": {
+      "text": "flag set (not verified)",
+      "role": "inspectorValue",
+      "note": "The value of “Strong-name signed”: the file says so, and FileCat did not check it.",
+      "deferred": true
+    },
+    "PrecompiledReadyToRun": {
+      "text": "Precompiled (ReadyToRun)",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “.NET”. ReadyToRun is the name of a format.",
+      "deferred": true
+    },
+    "YesNativeCodeIncluded": {
+      "text": "yes: native code for this runtime is included",
+      "role": "inspectorValue",
+      "note": "The value of “Precompiled (ReadyToRun)”: the program also has code for the processor itself, so it starts faster.",
+      "deferred": true
+    },
+    "NativeEntryPoint": {
+      "text": "native, at {address}",
+      "args": { "address": { "type": "code", "example": "0x00001000" } },
+      "role": "inspectorValue",
+      "note": "The value of “Entry point” in the section “.NET”: the program starts with code for the processor itself.",
+      "deferred": true
+    },
+    "MetadataVersion": {
+      "text": "Metadata version",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “.NET”: the version of the .NET format, for example “v4.0.30319”.",
+      "deferred": true
+    },
+    "Assembly": {
+      "text": "Assembly",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “.NET”: the full name of the program. An assembly is a program or a library of .NET.",
+      "deferred": true
+    },
+    "TargetFramework": {
+      "text": "Target framework",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “.NET”: the version of .NET that the program was made for.",
+      "deferred": true
+    },
+    "Module": {
+      "text": "Module",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “.NET”: the name of the file as the compiler wrote it.",
+      "deferred": true
+    },
+    "ModuleVersionIdMvid": {
+      "text": "Module version ID (MVID)",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “.NET”: a number that is different in every build.",
+      "deferred": true
+    },
+    "Types": {
+      "text": "Types",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “.NET”: how many classes and other types the program defines.",
+      "deferred": true
+    },
+    "Methods": {
+      "text": { "one": "{count} method", "other": "{count} methods" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "A part of a list in parentheses: “120 (900 methods, 400 fields)”. Method: a function of a class.",
+      "deferred": true
+    },
+    "Fields": {
+      "text": { "one": "{count} field", "other": "{count} fields" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "A part of a list in parentheses: “120 (900 methods, 400 fields)”. Field: a variable of a class.",
+      "deferred": true
+    },
+    "AssemblyAttributes": {
+      "text": "Assembly attributes",
+      "role": "inspectorLabel",
+      "note": "The title of a section of the report about a .NET program: what its author says about it, for example the company.",
+      "deferred": true
+    },
+    "ReferencedAssemblies": {
+      "text": "Referenced assemblies ({count})",
+      "args": { "count": "count" },
+      "role": "inspectorLabel",
+      "note": "The title of a table: the .NET libraries that a program uses.",
+      "deferred": true
+    },
+    "Culture": {
+      "text": "Culture",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: the language of a .NET library, for example “en-US”, or “neutral”.",
+      "deferred": true
+    },
+    "PublicKeyToken": {
+      "text": "Public key token",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: a short number by which the maker of a .NET library is recognized.",
+      "deferred": true
+    },
+    "Visibility": {
+      "text": "Visibility",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: who may use a file inside a .NET program. Its values are “public” and “private”.",
+      "deferred": true
+    },
+    "PublicResource": {
+      "text": "public",
+      "role": "inspectorValue",
+      "note": "In the column “Visibility”: every program may use the file.",
+      "deferred": true
+    },
+    "PrivateResource": {
+      "text": "private",
+      "role": "inspectorValue",
+      "note": "In the column “Visibility”: only the program itself may use the file.",
+      "deferred": true
+    },
+    "Where": {
+      "text": "Where",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: whether a file is inside a .NET program or in another file.",
+      "deferred": true
+    },
+    "EmbeddedResource": {
+      "text": "embedded",
+      "role": "inspectorValue",
+      "note": "In the column “Where”: the file is inside the .NET program itself.",
+      "deferred": true
+    },
+    "ResourceInFile": {
+      "text": "file {name}",
+      "args": { "name": "name" },
+      "role": "inspectorValue",
+      "note": "In the column “Where”: the data is in another file. {name}: its name.",
+      "deferred": true
+    },
+    "ResourceInAssembly": {
+      "text": "assembly {name}",
+      "args": { "name": "name" },
+      "role": "inspectorValue",
+      "note": "In the column “Where”: the data is in another .NET library. {name}: its name.",
+      "deferred": true
+    },
+    "NativeLibrariesCalled": {
+      "text": "Native libraries called ({count})",
+      "args": { "count": "count" },
+      "role": "inspectorLabel",
+      "note": "The title of a section of the report about a .NET program: libraries with code for the processor itself that it uses.",
+      "deferred": true
+    },
+    "DotNetMetadataDamaged": {
+      "text": "The .NET metadata is damaged: {problem}",
+      "args": { "problem": "msg" },
+      "role": "error",
+      "note": "{problem}: what is wrong, a whole sentence."
+    },
+    "DebugDirectoryOutsideSections": {
+      "text": "The debug directory points outside every section.",
+      "role": "error"
+    },
+    "Debug": {
+      "text": "Debug",
+      "role": "inspectorLabel",
+      "note": "The title of a section of the report about a Windows program: data for finding faults in it.",
+      "deferred": true
+    },
+    "PeDebugTypeName": {
+      "text": {
+        "misc": "Misc",
+        "exception": "Exception",
+        "fixup": "Fixup",
+        "omapToSource": "OMAP to source",
+        "omapFromSource": "OMAP from source",
+        "vcFeature": "VC feature",
+        "pogo": "POGO (profile-guided)",
+        "reproducible": "Reproducible",
+        "embeddedPortablePdb": "Embedded portable PDB",
+        "pdbChecksum": "PDB checksum",
+        "extendedDllCharacteristics": "Extended DLL characteristics"
+      },
+      "args": {
+        "type": {
+          "type": "enum",
+          "of": "FileCat.Core.Inspect.PeDebugType",
+          "members": [
+            "misc",
+            "exception",
+            "fixup",
+            "omapToSource",
+            "omapFromSource",
+            "vcFeature",
+            "pogo",
+            "reproducible",
+            "embeddedPortablePdb",
+            "pdbChecksum",
+            "extendedDllCharacteristics"
+          ]
+        }
+      },
+      "select": "type",
+      "role": "inspectorValue",
+      "note": "In the column “Type” of the table of debug data of a Windows program. Misc: miscellaneous. Fixup: a change that a tool made to an address. OMAP, POGO, PDB and VC are names. Reproducible: the same source always gives the same file.",
+      "deferred": true
+    },
+    "SymbolsFile": {
+      "text": "Symbols file",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “Debug”: the file with the names of a program's functions.",
+      "deferred": true
+    },
+    "SymbolsFileId": {
+      "text": "Symbols file ID",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “Debug”: the number by which the right symbols file is found.",
+      "deferred": true
+    },
+    "SymbolsFileIdAndAge": {
+      "text": "{id}, age {age}",
+      "args": { "id": { "type": "code", "example": "1B4F6C2A-…" }, "age": { "type": "number", "style": "plain" } },
+      "role": "inspectorValue",
+      "note": "The value of “Symbols file ID”. {id}: a long number in braces. Age: how many times the symbols file was written.",
+      "deferred": true
+    },
+    "ReproducibleBuild": {
+      "text": "Reproducible build",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “Debug”: whether the same source always gives the same file.",
+      "deferred": true
+    },
+    "YesWithHash": {
+      "text": "yes, hash {hash}",
+      "args": { "hash": { "type": "code", "example": "9f86d081" } },
+      "role": "inspectorValue",
+      "note": "The value of “Reproducible build”. {hash}: a checksum.",
+      "deferred": true
+    },
+    "EmbeddedPortablePdb": {
+      "text": "Embedded portable PDB",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “Debug”: the symbols file is inside the program. PDB is the name of its format.",
+      "deferred": true
+    },
+    "CompilerFeaturesObjects": {
+      "text": "Compiler features (objects)",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “Debug”: how many parts of the program (object files) were built with which protection.",
+      "deferred": true
+    },
+    "FeatureAndObjects": {
+      "text": "{feature} {objects}",
+      "args": { "feature": { "type": "code", "example": "/GS" }, "objects": { "type": "number", "style": "integer" } },
+      "role": "inspectorValue",
+      "note": "An item of the list that is the value of “Compiler features (objects)”. {feature}: an option of the compiler or a language. {objects}: how many object files were built with it.",
+      "deferred": true
+    },
+    "BeforeVisualCpp11": {
+      "text": "before VC++ 11 {objects}",
+      "args": { "objects": { "type": "number", "style": "integer" } },
+      "role": "inspectorValue",
+      "note": "The last item of the list that is the value of “Compiler features (objects)”: how many object files an older compiler made. VC++ 11 is the name of a version of the compiler.",
+      "deferred": true
+    },
+    "ShadowStackCet": {
+      "text": "Shadow stack (CET)",
+      "role": "inspectorLabel",
+      "note": "A field's name: a protection of the processor that keeps a second list of return addresses. CET is its name.",
+      "deferred": true
+    },
+    "ExtendedDllCharacteristics": {
+      "text": "Extended DLL characteristics",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “Debug”: more properties of a Windows program, as a number and in words.",
+      "deferred": true
+    },
+    "PeExtendedDllFlagName": {
+      "text": {
+        "cetCompatible": "CET compatible",
+        "cetStrict": "CET strict",
+        "cetRelaxedValidation": "CET relaxed context IP validation",
+        "cetDynamicApisInProcess": "CET dynamic APIs in process only",
+        "forwardCfiCompatible": "forward CFI compatible",
+        "hotPatchCompatible": "hot patch compatible"
+      },
+      "args": {
+        "flag": {
+          "type": "enum",
+          "of": "FileCat.Core.Inspect.PeExtendedDllFlag",
+          "members": ["cetCompatible", "cetStrict", "cetRelaxedValidation", "cetDynamicApisInProcess", "forwardCfiCompatible", "hotPatchCompatible"]
+        }
+      },
+      "select": "flag",
+      "role": "inspectorValue",
+      "note": "One of the properties of a Windows program, in a list after a number. CET and CFI are names of protections, IP is a processor register, API: the functions that Windows offers. Hot patch: a change to a running program.",
+      "deferred": true
+    },
+    "LinkerSectionContributions": {
+      "text": "Linker's section contributions (POGO, {kind})",
+      "args": { "kind": "text" },
+      "role": "inspectorLabel",
+      "note": "The title of a table: what the linker put into each section of a program. POGO: optimization by a record of how the program ran. {kind}: a name of the format, for example “LTCG”.",
+      "deferred": true
+    },
+    "Contribution": {
+      "text": "Contribution",
+      "role": "inspectorLabel",
+      "note": "The heading of a column: the name of a part that went into a section of a program.",
+      "deferred": true
+    },
+    "LoadConfiguration": {
+      "text": "Load configuration",
+      "role": "inspectorLabel",
+      "note": "The title of a section of the report about a Windows program: settings for the part of Windows that loads it.",
+      "deferred": true
+    },
+    "SecurityCookie": {
+      "text": "Security cookie",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “Load configuration”: where the number is that protects the stack.",
+      "deferred": true
+    },
+    "SafeExceptionHandlers": {
+      "text": "Safe exception handlers",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “Load configuration”: how many error handlers the program names as its own.",
+      "deferred": true
+    },
+    "Handlers": {
+      "text": { "one": "{count} handler", "other": "{count} handlers" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "How many functions for errors a program has.",
+      "deferred": true
+    },
+    "GuardCheckFunctionPointer": {
+      "text": "Guard check function pointer",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “Load configuration”: where the function is that checks jumps (control flow guard).",
+      "deferred": true
+    },
+    "GuardFunctionTable": {
+      "text": "Guard function table",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “Load configuration”: how many functions may be jumped to (control flow guard).",
+      "deferred": true
+    },
+    "GuardFlags": {
+      "text": "Guard flags",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “Load configuration”: the properties of control flow guard, as a number and in words.",
+      "deferred": true
+    },
+    "PeGuardFlagName": {
+      "text": {
+        "cfInstrumented": "CF instrumented",
+        "cfWriteInstrumented": "CF write instrumented",
+        "cfFunctionTable": "CF function table",
+        "securityCookieUnused": "security cookie unused",
+        "protectedDelayLoadIat": "protected delay-load IAT",
+        "delayLoadIatInOwnSection": "delay-load IAT in its own section",
+        "exportSuppressionInfo": "export suppression info",
+        "exportSuppression": "export suppression",
+        "longJumpTable": "long jump table",
+        "returnFlowInstrumented": "return flow instrumented",
+        "returnFlow": "return flow",
+        "returnFlowStrict": "return flow strict",
+        "retpoline": "retpoline",
+        "ehContinuationTable": "EH continuation table",
+        "xfg": "XFG",
+        "castGuard": "CastGuard",
+        "memcpyGuard": "memcpy guard"
+      },
+      "args": {
+        "flag": {
+          "type": "enum",
+          "of": "FileCat.Core.Inspect.PeGuardFlag",
+          "members": [
+            "cfInstrumented",
+            "cfWriteInstrumented",
+            "cfFunctionTable",
+            "securityCookieUnused",
+            "protectedDelayLoadIat",
+            "delayLoadIatInOwnSection",
+            "exportSuppressionInfo",
+            "exportSuppression",
+            "longJumpTable",
+            "returnFlowInstrumented",
+            "returnFlow",
+            "returnFlowStrict",
+            "retpoline",
+            "ehContinuationTable",
+            "xfg",
+            "castGuard",
+            "memcpyGuard"
+          ]
+        }
+      },
+      "select": "flag",
+      "role": "inspectorValue",
+      "note": "One of the properties of control flow guard (CF), in a list after a number. IAT: import address table. EH: exception handling. XFG, CastGuard and retpoline are names of protections. Instrumented: checks were added to the code.",
+      "deferred": true
+    },
+    "EhContinuationTargets": {
+      "text": "EH continuation targets",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “Load configuration”: how many places a program may go on from after an error. EH: exception handling.",
+      "deferred": true
+    },
+    "HybridChpeMetadata": {
+      "text": "Hybrid (CHPE) metadata",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “Load configuration”: where the data is about a program that holds code for two kinds of processors.",
+      "deferred": true
+    },
+    "ThreadLocalStorageTls": {
+      "text": "Thread-local storage (TLS)",
+      "role": "inspectorLabel",
+      "note": "The title of a section of the report about a Windows program: data that each thread has for itself.",
+      "deferred": true
+    },
+    "RawData": {
+      "text": "Raw data",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “Thread-local storage”: where the first values are.",
+      "deferred": true
+    },
+    "AddressRangeAndSize": {
+      "text": "{from} to {to} ({size})",
+      "args": {
+        "from": { "type": "code", "example": "0x140001000" },
+        "to": { "type": "code", "example": "0x140001020" },
+        "size": { "type": "size", "style": "exact" }
+      },
+      "role": "inspectorValue",
+      "note": "The value of “Raw data”: the first and the last address in memory, and how many bytes lie between them.",
+      "deferred": true
+    },
+    "IndexAddress": {
+      "text": "Index address",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “Thread-local storage”: where Windows writes the number of this storage.",
+      "deferred": true
+    },
+    "Callbacks": {
+      "text": "Callbacks",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “Thread-local storage”: functions that Windows calls when a thread starts or ends.",
+      "deferred": true
+    },
+    "CallbacksBeforeEntryPoint": {
+      "text": { "one": "{count} (they run before the entry point)", "other": "{count} (they run before the entry point)" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "The value of “Callbacks”: how many functions run before the program itself starts.",
+      "deferred": true
+    },
+    "CallbacksOrMoreBeforeEntryPoint": {
+      "text": { "one": "{count}+ (they run before the entry point)", "other": "{count}+ (they run before the entry point)" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "The value of “Callbacks”: how many functions run before the program itself starts; FileCat stopped counting there. “+”: or more.",
+      "deferred": true
+    },
+    "SizeOfZeroFill": {
+      "text": "Size of zero fill",
+      "role": "inspectorLabel",
+      "note": "A field's name in the section “Thread-local storage”: how many bytes start as zeros.",
+      "deferred": true
+    },
+    "RelocationsAndUnwinding": {
+      "text": "Relocations and unwinding",
+      "role": "inspectorLabel",
+      "note": "The title of a section of the report about a Windows program. Relocations: addresses that change with the place in memory. Unwinding: going back through the calls after an error.",
+      "deferred": true
+    },
+    "BaseRelocations": {
+      "text": "Base relocations",
+      "role": "inspectorLabel",
+      "note": "A field's name: addresses in a program that change when it is loaded at another place in memory.",
+      "deferred": true
+    },
+    "RelocationsInPages": {
+      "text": { "one": "{entries} in {count} page", "other": "{entries} in {count} pages" },
+      "args": { "entries": { "type": "number", "style": "integer" }, "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "The value of “Base relocations”: how many addresses change, and in how many blocks of memory (pages) they lie.",
+      "deferred": true
+    },
+    "FunctionsWithUnwindInformation": {
+      "text": "Functions with unwind information",
+      "role": "inspectorLabel",
+      "note": "A field's name in the report about a Windows program: how many functions say how to go back from them after an error.",
+      "deferred": true
+    },
+    "EfiByteCode": {
+      "text": "EFI byte code",
+      "role": "inspectorValue",
+      "note": "The kind of processor that a program is for: none, its code is for the firmware that starts a computer (EFI).",
+      "deferred": true
+    },
+    "AnyMachine": {
+      "text": "any (unknown)",
+      "role": "inspectorValue",
+      "note": "The kind of processor that a program is for: the file does not name one.",
+      "deferred": true
+    },
+    "PeSubsystemName": {
+      "text": {
+        "native": "Native (driver or kernel)",
+        "windowsGui": "Windows GUI",
+        "windowsConsole": "Windows console",
+        "os2Console": "OS/2 console",
+        "posixConsole": "POSIX console",
+        "windowsCe": "Windows CE",
+        "efiApplication": "EFI application",
+        "efiBootDriver": "EFI boot driver",
+        "efiRuntimeDriver": "EFI runtime driver",
+        "efiRom": "EFI ROM",
+        "xbox": "Xbox",
+        "windowsBootApplication": "Windows boot application"
+      },
+      "args": {
+        "subsystem": {
+          "type": "enum",
+          "of": "FileCat.Core.Inspect.PeSubsystem",
+          "members": [
+            "native",
+            "windowsGui",
+            "windowsConsole",
+            "os2Console",
+            "posixConsole",
+            "windowsCe",
+            "efiApplication",
+            "efiBootDriver",
+            "efiRuntimeDriver",
+            "efiRom",
+            "xbox",
+            "windowsBootApplication"
+          ]
+        }
+      },
+      "select": "subsystem",
+      "role": "inspectorValue",
+      "note": "The value of “Subsystem” in the report about a Windows program: what runs it. GUI: a program with windows. Native: a program that runs without the rest of Windows. EFI: the program that starts a computer. Windows, OS/2, POSIX and Xbox are names.",
+      "deferred": true
+    }
+  }
+}

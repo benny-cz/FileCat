@@ -2,6 +2,8 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Controls;
 
@@ -52,7 +54,7 @@ internal sealed class CellText : IDisposable
 
     public static CellText Formatted(string s, IBrush brush, Typeface typeface, double emSize, double maxWidth)
     {
-        var ft = new FormattedText(s, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, typeface, emSize, brush)
+        var ft = new FormattedText(s, Loc.Language.Culture, FlowDirection.LeftToRight, typeface, emSize, brush)
         {
             MaxTextWidth = Math.Max(1, maxWidth),
             MaxLineCount = 1,
@@ -61,7 +63,7 @@ internal sealed class CellText : IDisposable
         // The displayed layout is bounded. Inspect at most 1K untrimmed characters; a longer value is
         // conservatively inspectable without shaping an unbounded provider string a second time.
         string probe = s.Length > 1024 ? s[..1024] : s;
-        var full = new FormattedText(probe, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, typeface, emSize, brush);
+        var full = new FormattedText(probe, Loc.Language.Culture, FlowDirection.LeftToRight, typeface, emSize, brush);
         bool clipped = probe.Length < s.Length || full.WidthIncludingTrailingWhitespace > maxWidth + 0.1;
         return new CellText(null, ft, brush, s, clipped, ft.Width, ft.Height, Math.Max(1, maxWidth));
     }
@@ -113,6 +115,7 @@ internal sealed class SimpleGlyphs
         {
             var face = typeface.GlyphTypeface;
             if (face.Metrics.DesignEmHeight <= 0) return null;
+            // l10n: technical (a sample that measures the font)
             var sample = new FormattedText("Ag", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, typeface, emSize, Brushes.Black);
             return new SimpleGlyphs(face, emSize, sample.Height, sample.Baseline);
         }

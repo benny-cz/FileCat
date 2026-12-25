@@ -1,3 +1,5 @@
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Archives;
 
 /// <summary>Derives creation provenance only after every sealed record matches the frozen native capture.</summary>
@@ -35,7 +37,7 @@ internal static class ArchiveCreationOrigin
         }
         if (!reader.IsComplete || reader.VerifiedInfo != evidence || count != scope.Sources || expected.MoveNext()) throw Invalid();
         if (conflictingUnixMarks) throw new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable,
-            "The selected files have different origin marks that cannot be combined into one archive mark.");
+            ArchivesMsg.SelectedFilesHaveDifferentOriginMarksText);
         return format == ArchiveOriginFormat.WindowsZoneIdentifier
             ? marked ? ArchiveWindowsOriginZone.ZoneOnly(maximum) : ArchiveOriginSnapshot.Absent(format)
             : unixMark ?? ArchiveOriginSnapshot.Absent(format);
@@ -48,7 +50,7 @@ internal static class ArchiveCreationOrigin
             ArchiveWindowsOriginZone.Parse(origin).DeclaredZone is { } zone && ArchiveWindowsOriginZone.ZoneOnly(zone).Digest == origin.Digest) return;
         if (origin.Format is ArchiveOriginFormat.MacQuarantine or ArchiveOriginFormat.LinuxOriginUrl &&
             origin.State == ArchiveOriginState.Present) return;
-        throw new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable, "The new archive origin policy cannot represent this mark.");
+        throw new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable, ArchivesMsg.NewArchiveOriginPolicyCannotRepresentText);
     }
-    private static ArchiveWriteException Invalid() => new(ArchiveWriteReason.NeedsReview, "The complete origin evidence does not match the captured archive inputs.");
+    private static ArchiveWriteException Invalid() => new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.CompleteOriginEvidenceDoesNotMatchText);
 }

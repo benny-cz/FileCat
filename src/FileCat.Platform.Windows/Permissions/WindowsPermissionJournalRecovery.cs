@@ -1,0 +1,67 @@
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Permissions;
+using FileCat.Core.Resources;
+using FileCat.Platform.Windows.Messages;
+
+namespace FileCat.Platform.Windows.Permissions;
+
+/// <summary>Read-only NTFS permission journal discovery and fresh current-object inspection for the terminal.</summary>
+public static class WindowsPermissionJournalRecovery
+{
+    public static IReadOnlyList<InterruptedJob> Scan(string journalDirectory, CancellationToken cancellation = default)
+    {
+        if (!OperatingSystem.IsWindows()) throw Fault.New<PlatformNotSupportedException>(PermissionsMsg.NtfsPermissionHistoryRequiresWindowsText);
+        string path = Path.Join(journalDirectory, PermissionJournalNames.Directory);
+        if (!Directory.Exists(path)) return [];
+        using var directory = new WindowsAnalysisPrivateDirectory(journalDirectory, PermissionJournalNames.Directory);
+        return PermissionJournalRecovery.Scan(directory, path, cancellation, pruneFinished: false);
+    }
+
+    public static PermissionCurrentObservation InspectCurrent(InterruptedJob job, int sourceIndex,
+        CancellationToken cancellation = default)
+    {
+        if (!OperatingSystem.IsWindows()) throw Fault.New<PlatformNotSupportedException>(PermissionsMsg.CurrentNtfsAclInspectionRequiresWindowsText);
+        if (!job.IsPermissions || job.PermissionReview is not { ServerPath: false } review ||
+            sourceIndex < 0 || sourceIndex >= job.Sources.Count)
+            throw Fault.Attach(new ArgumentException(PermissionsMsg.SelectRetainedLocalPermissionsSource, nameof(job)), PermissionsMsg.SelectRetainedLocalPermissionsSourceText);
+        string path = job.Sources[sourceIndex];
+        var subject = new PermissionSubject(Location.FileSystem(path), path, path,
+            new PermissionAuthority(PermissionAuthorityKind.Local, "local", 0), PermissionObjectKind.Unknown,
+            PermissionLinkPolicy.NoFollow);
+        using var inspection = new WindowsPermissionService().Inspect(subject,
+            WindowsPermissionService.DiscretionarySections, cancellation);
+        var snapshot = inspection.Snapshot;
+        var access = snapshot.Access;
+        var acl = access.Value?.Acl as WindowsDacl;
+        if (snapshot.Binding is not { } binding)
+            return new(path, null, null, null,
+                snapshot.BindingProblem ?? access.Reason ?? PermissionsMsg.CurrentNtfsPathCouldNotBoundText)
+            {
+                AccessStatus = access.Status,
+                WindowsAclForm = acl?.Form,
+                WindowsAccessEntries = acl?.Entries ?? [],
+                OwnerId = snapshot.Owner.Value?.Id,
+            };
+        var calls = review.Calls.Where(call => call.Target == sourceIndex).OrderBy(call => call.Step).ToArray();
+        string[] retained = calls.Select(call => call.IdentityDigest).Distinct(StringComparer.Ordinal).ToArray();
+        bool? same = retained.Length == 1 ? retained[0] == PermissionJournalNames.IdentityDigest(binding.Identity) : null;
+        string? relation = null;
+        if (same == true && calls.LastOrDefault(call => call.Section == PermissionSections.Access) is { } security)
+        {
+            string? digest;
+            try { digest = PermissionRevision.Read(snapshot, WindowsPermissionService.DiscretionarySections)?.Digest; }
+            catch (Exception ex) when (ex is InvalidDataException or NotSupportedException) { digest = null; }
+            relation = PermissionJournalRecovery.RevisionRelation(digest, security);
+        }
+        return new(path, null, binding.Identity, same,
+            PermissionJournalRecovery.RetainedProblem(retained))
+        {
+            AccessStatus = access.Status,
+            WindowsAclForm = acl?.Form,
+            WindowsAccessEntries = acl?.Entries ?? [],
+            OwnerId = snapshot.Owner.Value?.Id,
+            SecurityRevisionRelation = relation,
+        };
+    }
+}

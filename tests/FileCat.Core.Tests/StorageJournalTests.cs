@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -62,7 +63,7 @@ public sealed class StorageJournalTests
         var call = uncertainWriter.FlushIntent(0, @"C:\source\file", Before);
         Assert.True(call.TryAdmit());
         uncertainWriter.FlushResult(call, new(Before, null, StorageEffect.Uncertain,
-            new(StorageReasonKind.Unknown, "unknown", "Postcondition unreadable.", true)) { NativeCallAttempted = true });
+            new(StorageReasonKind.Unknown, "unknown", LocalizedText.Rendered("Postcondition unreadable."), true)) { NativeCallAttempted = true });
         uncertainWriter.Finish(Summary(header, new(Uncertain: 1), uncertain: true) with { Canceled = true });
         read = Read(uncertain); Assert.True(read.Collector.ReviewPending); Assert.True(read.Collector.EffectUncertain); Assert.False(read.Collector.Ended);
         Assert.Equal(JobState.Failed, read.Collector.ToSnapshot(read.Collector.Summary!).FinalState());
@@ -243,7 +244,7 @@ public sealed class StorageJournalTests
         Assert.True(Interrupted(Journal((writer, h) =>
         {
             var call = writer.FlushIntent(0, @"C:\source\file", Before); Assert.True(call.TryAdmit());
-            writer.FlushResult(call, new(Before, null, StorageEffect.Uncertain, new(StorageReasonKind.Unknown, "unknown", "Postcondition unreadable.", true)) { NativeCallAttempted = true });
+            writer.FlushResult(call, new(Before, null, StorageEffect.Uncertain, new(StorageReasonKind.Unknown, "unknown", LocalizedText.Rendered("Postcondition unreadable."), true)) { NativeCallAttempted = true });
             writer.Finish(Summary(h, new(Uncertain: 1), uncertain: true) with { Canceled = true }); // durable summary, deliberately no end
         }, h => StorageTransformJournalWriter.Encode("storage-end", 5, h.JobId, new StorageJournalTerminal(JobState.Canceled)))));
         // A failed result flush followed by a refused Finish(Failed) stays pending even when every byte later becomes readable.
@@ -257,7 +258,7 @@ public sealed class StorageJournalTests
         Assert.True(Interrupted(Journal(Pending, _ => End("Completed"), leaf: $"job-19700101000000-{Guid.NewGuid():N}"[..27] + ".fcj"), "Copy"));
 
         // Controls: clean collector-validated Failed and Canceled terminal sequences are not interrupted...
-        var failed = new StorageMutationResult(Before, Before, StorageEffect.Failed, new(StorageReasonKind.PermissionOrPolicy, "denied", "Refused; unchanged.", true)) { NativeCallAttempted = true };
+        var failed = new StorageMutationResult(Before, Before, StorageEffect.Failed, new(StorageReasonKind.PermissionOrPolicy, "denied", LocalizedText.Rendered("Refused; unchanged."), true)) { NativeCallAttempted = true };
         string cleanFailed = Journal((writer, h) =>
         {
             var call = writer.FlushIntent(0, @"C:\source\file", Before); Assert.True(call.TryAdmit()); writer.FlushResult(call, failed);
@@ -284,7 +285,7 @@ public sealed class StorageJournalTests
         var job = new InterruptedJob(path, "Copy", "Untrusted historical kind", DateTime.UnixEpoch, [@"C:\source\file"], null,
             [new(1, JobJournal.RenameViaOp, @"C:\source\file", @"C:\other", @"C:\stage")], [temp.Path], 0, 1);
         byte[] original = File.ReadAllBytes(path);
-        Assert.False(JournalRecovery.TryClose(job, "must not close")); Assert.Equal(original, File.ReadAllBytes(path));
+        Assert.False(JournalRecovery.TryClose(job, LocalizedText.Rendered("must not close"))); Assert.Equal(original, File.ReadAllBytes(path));
         Assert.Empty(JournalRecovery.FindStagedLeftovers(job)); Assert.Empty(JournalRecovery.FindRenameLeftovers(job));
         Assert.Null(JournalRecovery.LoadSources(job)); Assert.False(job.CanContinueTransfer);
         _ = JournalRecovery.Scan(temp.Path); Assert.True(File.Exists(path)); Assert.Equal(original, File.ReadAllBytes(path));

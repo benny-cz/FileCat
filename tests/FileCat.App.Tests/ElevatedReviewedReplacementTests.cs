@@ -81,7 +81,7 @@ public sealed class ElevatedReviewedReplacementTests
         Assert.Equal(b, File.ReadAllBytes(target));
         Assert.Equal(a, File.ReadAllBytes(retired));
         Assert.Equal(incoming, File.ReadAllBytes(source));
-        Assert.Contains(job.Issues, i => i.Message.Contains("Not replaced", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, i => i.Message.ToString().Contains("Not replaced", StringComparison.Ordinal));
         File.WriteAllText(Path.Combine(root, "ac31-result.txt"),
             $"HighIntegrity={WindowsTokenAuthority.IsHighIntegrity}\n{writerEvidence}\nJobState={job.State}\nTargetFirstByte={File.ReadAllBytes(target)[0]}\nRetiredFirstByte={File.ReadAllBytes(retired)[0]}\nSourceFirstByte={File.ReadAllBytes(source)[0]}\nIssues={string.Join(" | ", job.Issues.Select(i => i.Message))}\n");
     }

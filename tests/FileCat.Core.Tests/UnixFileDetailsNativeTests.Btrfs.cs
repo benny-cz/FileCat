@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using FileCat.Core.HiddenData;
 using FileCat.Core.Records;
+using FileCat.Tests;
 
 namespace FileCat.Core.Tests;
 
@@ -57,10 +58,10 @@ public sealed partial class UnixFileDetailsNativeTests
             var full = reader.ReadFull(path, FileDetailsPolicy.MetadataOnly, ct);
             Assert.Equal(summary.Identity.Value, full.Summary.Identity.Value);
             var section = Assert.Single(full.Technical.Sections, s => s.Title == "Btrfs properties");
-            Assert.Contains(("Containing subvolume ID", test.Subvolume), section.Fields);
-            Assert.Contains(("Compression policy", test.Policy), section.Fields);
-            Assert.Contains(("Policy scope", test.Scope), section.Fields);
-            Assert.Contains(section.Lines, line => line.Contains("Existing extent compression", StringComparison.Ordinal));
+            Assert.Contains(("Containing subvolume ID", test.Subvolume), section.Fields.Shown());
+            Assert.Contains(("Compression policy", test.Policy), section.Fields.Shown());
+            Assert.Contains(("Policy scope", test.Scope), section.Fields.Shown());
+            Assert.Contains(section.Lines, line => line.ToString().Contains("Existing extent compression", StringComparison.Ordinal));
             Assert.Equal(ReportContentKind.MetadataOnly, full.ContentKind);
             Assert.DoesNotContain("btrfs-payload-sentinel", full.ToText());
         }
@@ -113,9 +114,9 @@ public sealed partial class UnixFileDetailsNativeTests
             Assert.Equal(ReportContentKind.MetadataOnly, full.ContentKind);
             Assert.Equal(summary.Identity.Value, full.Summary.Identity.Value);
             var section = Assert.Single(full.Technical.Sections, s => s.Title == "Main-stream extent records");
-            Assert.Contains(("Inventory", "Complete"), section.Fields);
+            Assert.Contains(("Inventory", "Complete"), section.Fields.Shown());
             string sharing = name is "source" or "clone" ? "Shared extents reported" : "No returned record reports sharing";
-            Assert.Contains(("Extent sharing", sharing), section.Fields);
+            Assert.Contains(("Extent sharing", sharing), section.Fields.Shown());
             var rows = Assert.IsType<FileCat.Core.Inspect.InspectionTable>(section.Table).Rows;
             Assert.NotEmpty(rows);
             if (name == "compressed")

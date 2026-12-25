@@ -12,6 +12,7 @@ using FileCat.Core.Archives;
 using FileCat.Core.Commands;
 using FileCat.Core.Jobs;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using Backend = FileCat.App.Tests.ArchiveTargetUpdateUiTests.Backend;
 using Fixture = FileCat.App.Tests.ArchiveCreationWorkflowTests.Fixture;
 using Location = FileCat.Core.Resources.Location;
@@ -93,7 +94,7 @@ public sealed class ArchiveZipWorkerRouteTests
         Assert.Equal(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(zip.Container!.Path))),
             f.Services.Zip.ResolveListingRevision(row.ArchiveRevision!, TestContext.Current.CancellationToken));
         var command = f.Vm.ExecuteAsync(CommandIds.DeletePermanent); await Wait(() => f.Button("Remove") is not null);
-        Assert.Contains("1 stored entries", f.Text()); f.Click("Remove"); await f.Complete(command);
+        Assert.Contains("1 stored entry", f.Text()); f.Click("Remove"); await f.Complete(command);
         await Finished(f);
         var change = Assert.Single(backend.Plan!.Changes); Assert.Equal(ArchiveChangeKind.Delete, change.Kind); Assert.Equal("kept", change.MemberPath);
         Assert.Equal(ArchiveWriteFormat.Zip, backend.Plan.Profile!.Format); Assert.Equal(0, backend.ActiveLeases);
@@ -217,7 +218,7 @@ public sealed class ArchiveZipWorkerRouteTests
     private sealed class Unavailable(ArchiveWriteFormat format, string reason) : IArchiveJobBackend
     {
         public ArchiveWriteFormat Format => format;
-        public ArchiveJobAvailability Availability(ArchivePlan plan) => new(false, reason);
+        public ArchiveJobAvailability Availability(ArchivePlan plan) => new(false, LocalizedText.Rendered(reason));
         public void Execute(ArchiveJobExecution execution) => throw new InvalidOperationException("An unavailable backend never runs.");
     }
 

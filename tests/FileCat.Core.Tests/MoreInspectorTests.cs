@@ -4,6 +4,7 @@ using System.IO.Compression;
 using System.Text;
 using FileCat.Core.Inspect;
 using FileCat.Core.Resources;
+using FileCat.Tests;
 
 namespace FileCat.Core.Tests;
 
@@ -13,7 +14,7 @@ public sealed class MoreInspectorTests
     private static InspectionReport? Inspect(byte[] bytes) => Inspectors.Inspect(new MemoryContentSource("x", bytes), TestContext.Current.CancellationToken);
 
     private static Dictionary<string, string> Fields(InspectionReport report, string section) =>
-        report.Sections.First(s => s.Title.Contains(section, StringComparison.Ordinal)).Fields.GroupBy(f => f.Name).ToDictionary(g => g.Key, g => g.First().Value);
+        report.Sections.First(s => s.Title.ToString().Contains(section, StringComparison.Ordinal)).Fields.Shown().GroupBy(f => f.Name).ToDictionary(g => g.Key, g => g.First().Value);
 
     private sealed class Writer
     {
@@ -31,7 +32,8 @@ public sealed class MoreInspectorTests
 
     // ---- ELF ---------------------------------------------------------------------------------------------------
 
-    internal static byte[] Elf()
+    /// <param name="soname">A library's DT_SONAME ("libc.so.6") in place of its second DT_NEEDED.</param>
+    internal static byte[] Elf(bool soname = false)
     {
         const ulong Base = 0x400000;
         var w = new Writer();
@@ -46,7 +48,7 @@ public sealed class MoreInspectorTests
         Ph(0x6474E552, 4, 0x280, 0x60); // PT_GNU_RELRO
         w.At(0x200).Ascii("/lib64/ld-linux-x86-64.so.2\0");
         w.At(0x240).Ascii("\0libc.so.6\0libm.so.6\0");
-        w.At(0x280).U64(1).U64(1).U64(1).U64(11).U64(5).U64(Base + 0x240).U64(10).U64(0x20).U64(0x6FFFFFFB).U64(1).U64(0).U64(0);
+        w.At(0x280).U64(1).U64(1).U64(soname ? 14UL : 1UL).U64(soname ? 1UL : 11UL).U64(5).U64(Base + 0x240).U64(10).U64(0x20).U64(0x6FFFFFFB).U64(1).U64(0).U64(0);
         w.At(0x300).Ascii("\0.text\0.shstrtab\0");
         w.At(0x340).Bytes(new byte[64]);
         w.U32(1).U32(1).U64(6).U64(Base + 0x1000).U64(0x1000).U64(0x100).Bytes(new byte[24]); // .text
@@ -55,20 +57,59 @@ public sealed class MoreInspectorTests
         return w.ToArray();
     }
 
+    /// <summary>
+    /// A report's lines make its text exactly and say what each is: a narrow terminal keeps table rows whole and moves a
+    /// field's value, so it needs to know which is which (the thirteenth terminal review found tables wrapped as prose).
+    /// </summary>
+    [Fact]
+    public void A_reports_lines_make_its_text_and_say_which_are_table_rows()
+    {
+        var report = Inspect(Elf())!;
+        var lines = report.ToLines();
+        Assert.Equal(report.ToText(), string.Concat(lines.Select(line => line.Text + Environment.NewLine)));
+        Assert.Equal(InspectionLineKind.Format, lines[0].Kind);
+        Assert.Contains(lines, line => line.Kind == InspectionLineKind.TableHeader && line.Text.Contains("Name", StringComparison.Ordinal));
+        Assert.Contains(lines, line => line.Kind == InspectionLineKind.TableRule);
+        Assert.Contains(lines, line => line.Kind == InspectionLineKind.TableRow && line.Text.Contains(".text", StringComparison.Ordinal));
+        var field = lines.First(line => line.Kind == InspectionLineKind.Field &&
+            line.Text.TrimStart().StartsWith("Interpreter", StringComparison.Ordinal));
+        Assert.Equal("/lib64/ld-linux-x86-64.so.2", field.Text[field.ValueColumn..]);
+        Assert.All(lines.Where(line => line.Kind != InspectionLineKind.Field), line => Assert.Equal(-1, line.ValueColumn));
+    }
+
+    /// <summary>
+    /// glibc's libc.so.6 has an interpreter (it runs) and a soname, and no DF_1_PIE: readelf and file(1) call it a shared
+    /// object, and so does FileCat (the fourteenth terminal review found it called a PIE executable).
+    /// </summary>
+    [Fact]
+    public void A_runnable_library_with_a_soname_stays_a_shared_object()
+    {
+        var report = Inspect(Elf(soname: true))!;
+        Assert.Equal("ELF 64-bit shared object · x86-64", report.Format);
+        Assert.Equal("Shared object, runnable (has an interpreter)", Fields(report, "Header")["Type"]);
+        Assert.Equal("3 (Shared object)", Fields(report, "ELF header")["Type"]);
+        Assert.Equal("shared object", Fields(report, "Security")["Position independent (PIE)"]);
+        Assert.Equal("libc.so.6", Fields(report, "Dynamic linking")["Library name (soname)"]);
+    }
+
     [Fact]
     public void An_ELF_library_shows_its_interpreter_libraries_and_hardening()
     {
         var report = Inspect(Elf())!;
-        Assert.Equal("ELF 64-bit shared object · x86-64", report.Format);
+        // DYN with an interpreter is a PIE executable, as readelf and file(1) say, not a shared object.
+        Assert.Equal("ELF 64-bit PIE executable · x86-64", report.Format);
+        Assert.Equal("Position-independent executable (PIE)", Fields(report, "Header")["Type"]);
+        Assert.Equal("3 (DYN, position-independent executable)", Fields(report, "ELF header")["Type"]);
+        Assert.Equal("Dynamic linking (2 libraries)", report.Sections.First(s => s.Title.ToString().StartsWith("Dynamic", StringComparison.Ordinal)).Title);
         Assert.Equal("/lib64/ld-linux-x86-64.so.2", Fields(report, "Header")["Interpreter"]);
-        var libs = report.Sections.First(s => s.Title.StartsWith("Dynamic", StringComparison.Ordinal)).Fields;
-        Assert.Equal(["libc.so.6", "libm.so.6"], libs.Where(f => f.Name == "Needs").Select(f => f.Value));
+        var libs = report.Sections.First(s => s.Title.ToString().StartsWith("Dynamic", StringComparison.Ordinal)).Fields;
+        Assert.Equal(["libc.so.6", "libm.so.6"], libs.Where(f => f.Name == "Needs").Select(f => f.Value.ToString()));
         var security = Fields(report, "Security");
         Assert.Equal(("yes", "yes", "full (with BIND_NOW)"), (security["Position independent (PIE)"], security["Non-executable stack"], security["RELRO"]));
-        Assert.Contains(report.Sections.First(s => s.Title.StartsWith("Sections", StringComparison.Ordinal)).Table!.Rows, row => row[1] == ".text" && row[2] == "PROGBITS" && row[6] == "AX");
+        Assert.Contains(report.Sections.First(s => s.Title.ToString().StartsWith("Sections", StringComparison.Ordinal)).Table!.Rows, row => row[1] == ".text" && row[2] == "PROGBITS" && row[6] == "AX");
         // readelf's tables: program headers and the dynamic section, decoded.
-        Assert.Equal(["INTERP", "LOAD", "DYNAMIC", "GNU_STACK", "GNU_RELRO"], report.Sections.First(s => s.Title.StartsWith("Program headers", StringComparison.Ordinal)).Table!.Rows.Select(r => r[0]));
-        var dynamic = report.Sections.First(s => s.Title.StartsWith("Dynamic section", StringComparison.Ordinal)).Table!.Rows;
+        Assert.Equal(["INTERP", "LOAD", "DYNAMIC", "GNU_STACK", "GNU_RELRO"], report.Sections.First(s => s.Title.ToString().StartsWith("Program headers", StringComparison.Ordinal)).Table!.Rows.Select(r => r[0].ToString()));
+        var dynamic = report.Sections.First(s => s.Title.ToString().StartsWith("Dynamic section", StringComparison.Ordinal)).Table!.Rows;
         Assert.Contains(dynamic, row => row[0] == "NEEDED" && row[1] == "libm.so.6");
         Assert.Contains(dynamic, row => row[0] == "FLAGS_1" && row[1] == "0x1 (NOW)");
         Assert.Contains("ELF header", report.ToText(), StringComparison.Ordinal);
@@ -124,10 +165,10 @@ public sealed class MoreInspectorTests
     {
         var report = Inspect(ElfWithSymbols())!;
         Assert.Equal("deadbeef01020304", Fields(report, "Header")["Build ID"]);
-        var imports = report.Sections.First(s => s.Title.StartsWith("Imported symbols", StringComparison.Ordinal)).Table!.Rows;
-        Assert.Equal([["puts", "GLIBC_2.2.5", "function", "global"], ["__stack_chk_fail", "GLIBC_2.4", "function", "global"]], imports);
-        var exports = report.Sections.First(s => s.Title.StartsWith("Exported symbols", StringComparison.Ordinal)).Table!.Rows;
-        Assert.Equal([["my_export", "", "function", "0x1234", "42"]], exports);
+        var imports = report.Sections.First(s => s.Title.ToString().StartsWith("Imported symbols", StringComparison.Ordinal)).Table!.Rows;
+        Assert.Equal([["puts", "GLIBC_2.2.5", "function", "global"], ["__stack_chk_fail", "GLIBC_2.4", "function", "global"]], imports.Shown());
+        var exports = report.Sections.First(s => s.Title.ToString().StartsWith("Exported symbols", StringComparison.Ordinal)).Table!.Rows;
+        Assert.Equal([["my_export", "", "function", "0x1234", "42"]], exports.Shown());
         // The newest glibc the imports need: the oldest system the file runs on.
         Assert.Equal("GLIBC_2.4", Fields(report, "Dynamic linking")["Newest glibc version needed"]);
         var security = Fields(report, "Security");
@@ -135,8 +176,8 @@ public sealed class MoreInspectorTests
         Assert.Equal("IBT, SHSTK", Fields(report, "Notes")["x86 features"]);
         // The full symbol table of a file that is not stripped.
         Assert.Equal("4 (not stripped)", Fields(report, "Header")["Symbols"]);
-        var symbols = report.Sections.First(s => s.Title.StartsWith("Symbol table", StringComparison.Ordinal)).Table!.Rows;
-        Assert.Contains(symbols, row => row.SequenceEqual(new[] { "my_export", "function", "global", ".dynsym", "0x1234", "42" }));
+        var symbols = report.Sections.First(s => s.Title.ToString().StartsWith("Symbol table", StringComparison.Ordinal)).Table!.Rows;
+        Assert.Contains(symbols, row => row.Shown().SequenceEqual(new[] { "my_export", "function", "global", ".dynsym", "0x1234", "42" }));
         Assert.Contains(symbols, row => row[0] == "puts" && row[3] == "undefined");
     }
 
@@ -172,14 +213,14 @@ public sealed class MoreInspectorTests
         long before = GC.GetAllocatedBytesForCurrentThread();
         var report = ElfInspector.Inspect(new MemoryContentSource("owned.elf", bytes), TestContext.Current.CancellationToken)!;
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-        Assert.DoesNotContain(report.Warnings, w => w.Contains("aggregate record", StringComparison.Ordinal));
+        Assert.DoesNotContain(report.Warnings, w => w.ToString().Contains("aggregate record", StringComparison.Ordinal));
         Assert.InRange(allocated, 0, 50_000_000);
 
         // Three distinct bounded views of the same bytes exceed the global record budget.
         BinaryPrimitives.WriteUInt64LittleEndian(bytes.AsSpan(tableAt + 8 * 64 + 32), versionBytes - 1);
         BinaryPrimitives.WriteUInt64LittleEndian(bytes.AsSpan(tableAt + 9 * 64 + 32), versionBytes - 2);
         report = ElfInspector.Inspect(new MemoryContentSource("owned.elf", bytes), TestContext.Current.CancellationToken)!;
-        Assert.Contains(report.Warnings, w => w.Contains("aggregate record", StringComparison.Ordinal));
+        Assert.Contains(report.Warnings, w => w.ToString().Contains("aggregate record", StringComparison.Ordinal));
     }
 
     // ---- Mach-O and Java class ---------------------------------------------------------------------------------------
@@ -205,7 +246,7 @@ public sealed class MoreInspectorTests
         var header = Fields(thin, "Header");
         Assert.Equal(("Executable", "yes"), (header["Type"], header["Position independent (PIE)"]));
         Assert.Equal(("macOS", "14.0", "15.2"), (Fields(thin, "Build")["Platform"], Fields(thin, "Build")["Minimum OS"], Fields(thin, "Build")["SDK"]));
-        Assert.Equal(["load", "1.0", "1.0", "/usr/lib/libSystem.B.dylib"], thin.Sections.First(s => s.Title.StartsWith("Libraries", StringComparison.Ordinal)).Table!.Rows.Single());
+        Assert.Equal(["load", "1.0", "1.0", "/usr/lib/libSystem.B.dylib"], thin.Sections.First(s => s.Title.ToString().StartsWith("Libraries", StringComparison.Ordinal)).Table!.Rows.Single().Shown());
         Assert.StartsWith("Present, not verified", Fields(thin, "Signature")["Status"]);
 
         var x64 = MachO(0x01000007);
@@ -216,7 +257,7 @@ public sealed class MoreInspectorTests
             .At(4096).Bytes(x64).At(8192).Bytes(arm).ToArray();
         var universal = Inspect(fat)!;
         Assert.Equal("Mach-O universal binary · x86-64, ARM64", universal.Format);
-        Assert.Contains(universal.Sections, s => s.Title.StartsWith("x86-64: Header", StringComparison.Ordinal));
+        Assert.Contains(universal.Sections, s => s.Title.ToString().StartsWith("x86-64: Header", StringComparison.Ordinal));
 
         var java = Inspect(new Writer().U32(0xCAFEBABE, big: true).U16(0, big: true).U16(61, big: true).Bytes(new byte[40]).ToArray())!;
         Assert.Equal("Java class file · Java 17", java.Format);
@@ -296,12 +337,12 @@ public sealed class MoreInspectorTests
         Assert.Equal(("com.example.tool", "ABCDE12345"), (signature["Identifier"], signature["Team ID"]));
         Assert.Contains("hardened runtime", signature["Code signing flags"]);
         Assert.Equal("yes", Fields(report, "Security")["Hardened runtime"]);
-        Assert.Contains(report.Sections.First(s => s.Title == "Signature").Children.Single(c => c.Title == "Entitlements").Lines, l => l.Contains("app-sandbox", StringComparison.Ordinal));
-        Assert.Equal([["_puts", "/usr/lib/libSystem.B.dylib"]], report.Sections.First(s => s.Title.StartsWith("Imported symbols", StringComparison.Ordinal)).Table!.Rows);
-        Assert.Equal([["_main", "0x100000400"]], report.Sections.First(s => s.Title.StartsWith("Exported symbols", StringComparison.Ordinal)).Table!.Rows);
-        Assert.Contains(report.Sections.First(s => s.Title.StartsWith("Sections", StringComparison.Ordinal)).Table!.Rows, row => row[0] == "__TEXT" && row[1] == "__text" && row[6] == "regular");
-        Assert.Equal(["load", "1304.0", "1.0", "/usr/lib/libSystem.B.dylib"], report.Sections.First(s => s.Title.StartsWith("Libraries", StringComparison.Ordinal)).Table!.Rows.Single());
-        Assert.Contains(report.Sections.First(s => s.Title.StartsWith("Load commands", StringComparison.Ordinal)).Table!.Rows, row => row[1] == "LC_CODE_SIGNATURE");
+        Assert.Contains(report.Sections.First(s => s.Title == "Signature").Children.Single(c => c.Title == "Entitlements").Lines, l => l.ToString().Contains("app-sandbox", StringComparison.Ordinal));
+        Assert.Equal([["_puts", "/usr/lib/libSystem.B.dylib"]], report.Sections.First(s => s.Title.ToString().StartsWith("Imported symbols", StringComparison.Ordinal)).Table!.Rows.Shown());
+        Assert.Equal([["_main", "0x100000400"]], report.Sections.First(s => s.Title.ToString().StartsWith("Exported symbols", StringComparison.Ordinal)).Table!.Rows.Shown());
+        Assert.Contains(report.Sections.First(s => s.Title.ToString().StartsWith("Sections", StringComparison.Ordinal)).Table!.Rows, row => row[0] == "__TEXT" && row[1] == "__text" && row[6] == "regular");
+        Assert.Equal(["load", "1304.0", "1.0", "/usr/lib/libSystem.B.dylib"], report.Sections.First(s => s.Title.ToString().StartsWith("Libraries", StringComparison.Ordinal)).Table!.Rows.Single().Shown());
+        Assert.Contains(report.Sections.First(s => s.Title.ToString().StartsWith("Load commands", StringComparison.Ordinal)).Table!.Rows, row => row[1] == "LC_CODE_SIGNATURE");
     }
 
     [Fact]
@@ -331,11 +372,11 @@ public sealed class MoreInspectorTests
         long before = GC.GetAllocatedBytesForCurrentThread();
         var report = MachOInspector.Inspect(new MemoryContentSource("owned.macho", bytes), TestContext.Current.CancellationToken)!;
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-        Assert.Contains(report.Warnings, w => w.Contains("character budget", StringComparison.Ordinal));
+        Assert.Contains(report.Warnings, w => w.ToString().Contains("character budget", StringComparison.Ordinal));
         // Only 8,192 names of 512 characters fit the 4 Mi-character budget.
         var imports = Assert.Single(report.Sections, s => s.Title == $"Imported symbols ({8_192:N0})");
         Assert.Equal(5_000, imports.Table!.Rows.Count);
-        Assert.All(imports.Table.Rows, row => Assert.Equal(512, row[0].Length));
+        Assert.All(imports.Table.Rows, row => Assert.Equal(512, row[0].ToString().Length));
         Assert.InRange(allocated, 0, 80_000_000);
     }
 
@@ -388,7 +429,7 @@ public sealed class MoreInspectorTests
         long before = GC.GetAllocatedBytesForCurrentThread();
         var report = PeInspector.Inspect(new MemoryContentSource("owned.exe", bytes), TestContext.Current.CancellationToken)!;
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-        Assert.Contains(report.Warnings, w => w.Contains("aggregate entry or name budget", StringComparison.Ordinal));
+        Assert.Contains(report.Warnings, w => w.ToString().Contains("aggregate entry or name budget", StringComparison.Ordinal));
         Assert.InRange(allocated, 0, 40_000_000);
     }
 
@@ -485,7 +526,7 @@ public sealed class MoreInspectorTests
         var package = Fields(report, "Package");
         Assert.Equal(("com.example.app", "1.2.3 (code 12)", "24 (Android 7)", "34 (Android 14)", "yes: a debug build"),
             (package["Package"], package["Version"], package["Minimum SDK"], package["Target SDK"], package["Debuggable"]));
-        Assert.Equal("android.permission.INTERNET", Assert.Single(report.Sections.First(s => s.Title.StartsWith("Permissions", StringComparison.Ordinal)).Fields).Name);
+        Assert.Equal("android.permission.INTERNET", Assert.Single(report.Sections.First(s => s.Title.ToString().StartsWith("Permissions", StringComparison.Ordinal)).Fields).Name);
         Assert.Equal("1 (1 exported)", Fields(report, "Components")["activity"]);
         Assert.Equal(("2", "arm64-v8a, x86_64"), (Fields(report, "Contents")["Dex files"], Fields(report, "Contents")["Native code"]));
         Assert.Equal("JAR (v1)", Fields(report, "Signature")["Schemes"]);
@@ -521,7 +562,7 @@ public sealed class MoreInspectorTests
         before = GC.GetAllocatedBytesForCurrentThread();
         var refused = ApkInspector.Inspect(new MemoryContentSource("owned.apk", overBudget), TestContext.Current.CancellationToken)!;
         allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-        Assert.Contains(refused.Warnings, w => w.Contains("decoded-text budget", StringComparison.Ordinal));
+        Assert.Contains(refused.Warnings, w => w.ToString().Contains("decoded-text budget", StringComparison.Ordinal));
         Assert.InRange(allocated, 0, 50_000_000);
     }
 
@@ -535,7 +576,7 @@ public sealed class MoreInspectorTests
         var report = ApkInspector.Inspect(new MemoryContentSource("owned.aab", bundle), TestContext.Current.CancellationToken)!;
         long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         Assert.Equal("Android App Bundle (AAB)", report.Format);
-        Assert.Contains(report.Warnings, w => w.Contains("parsed-byte budget", StringComparison.Ordinal));
+        Assert.Contains(report.Warnings, w => w.ToString().Contains("parsed-byte budget", StringComparison.Ordinal));
         Assert.InRange(allocated, 0, 16_000_000);
     }
 
@@ -607,13 +648,7 @@ public sealed class MoreInspectorTests
     [Fact]
     public async Task Matroska_nesting_is_bounded_without_a_process_stack_overflow()
     {
-        var path = new DirectoryInfo(AppContext.BaseDirectory);
-        while (path is not null && !File.Exists(Path.Combine(path.FullName, "FileCat.slnx"))) path = path.Parent;
-        Assert.NotNull(path);
-        var configuration = new DirectoryInfo(AppContext.BaseDirectory).Parent?.Name;
-        Assert.True(configuration is "Release" or "Debug");
-        string harness = Path.Combine(path.FullName, "tests", "FileCat.CoreCrashHarness", "bin", configuration, "net10.0", "FileCat.CoreCrashHarness.dll");
-        Assert.True(File.Exists(harness));
+        string harness = ProjectOutput.CrashHarness;
         var start = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true };
         start.ArgumentList.Add(harness);
         start.ArgumentList.Add("--matroska-depth");
@@ -649,14 +684,15 @@ public sealed class MoreInspectorTests
 
         var mp4 = Inspect(Mp4())!;
         Assert.Equal("0:05.0", Fields(mp4, "General")["Duration"]);
-        var tracks = mp4.Sections.First(s => s.Title.StartsWith("Tracks", StringComparison.Ordinal)).Fields;
-        Assert.Equal(("Video", "H.264 (avc1), 1280 × 720"), tracks[0]);
+        var tracks = mp4.Sections.First(s => s.Title.ToString().StartsWith("Tracks", StringComparison.Ordinal)).Fields;
+        Assert.Equal(("Video", "H.264 (avc1), 1280 × 720"), (tracks[0].Name, tracks[0].Value));
         Assert.Equal("Audio", tracks[1].Name);
         Assert.StartsWith("AAC (mp4a), 2 channels", tracks[1].Value);
 
         var webm = Inspect(Webm())!;
         Assert.Equal(("WebM video", "0:03.0", "FileCatMux"), (webm.Format, Fields(webm, "General")["Duration"], Fields(webm, "General")["Muxing application"]));
-        Assert.Equal(("Video", "V_VP9, 640 × 360"), webm.Sections.First(s => s.Title.StartsWith("Tracks", StringComparison.Ordinal)).Fields[0]);
+        var picture = webm.Sections.First(s => s.Title.ToString().StartsWith("Tracks", StringComparison.Ordinal)).Fields[0];
+        Assert.Equal(("Video", "V_VP9, 640 × 360"), (picture.Name, picture.Value));
     }
 
     // ---- HTML --------------------------------------------------------------------------------------------------------
@@ -682,7 +718,7 @@ public sealed class MoreInspectorTests
         Assert.Equal(("1 external, 1 inline", "1", "1", "1"), (contents["Scripts"], contents["Stylesheets"], contents["Forms"], contents["Frames"]));
         // Links load nothing; resources do.
         Assert.Equal(["cdn.example.com", "fonts.example.com", "frames.example.com", "images.example.org"],
-            html.Sections.First(s => s.Title.StartsWith("Loads from", StringComparison.Ordinal)).Fields.Select(f => f.Name));
+            html.Sections.First(s => s.Title.ToString().StartsWith("Loads from", StringComparison.Ordinal)).Fields.Select(f => f.Name.ToString()));
         Assert.Null(Inspect("just text, no markup"u8.ToArray()));
     }
 

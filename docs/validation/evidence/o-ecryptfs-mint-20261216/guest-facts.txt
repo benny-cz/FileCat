@@ -1,0 +1,18 @@
+host-key=ssh-ed25519 SHA256:gfWeL9sW1ytwf9gW5FmCO711PuXh5oUZ/DS/V+kS9PM
+guest=filecat-mint-qa
+kernel=6.14.0-37-generic
+arch=x86_64
+user=uid=1000(fcqa) gid=1000(fcqa) groups=1000(fcqa),4(adm),24(cdrom),27(sudo),30(dip),46(plugdev),100(users),105(lpadmin),125(sambashare)
+mint=DESCRIPTION="Linux Mint 22.3 Zena"
+package=filecat	1.1.1
+207afc0505186412311ba23476d6fda94d9fd5af6e789320ff1d60dcb847783a  /tmp/filecat_1.1.1_amd64.deb
+c0ccfd2a33436d6a420f35a0556260f52954442631b7863dc1b694207d9aaf82  /tmp/filecat-dev-mint-fixed.tar.gz
+051d2613628e57802803ad2d8bbcf80cd35962066f665fe88b0d4d6b9ba829ba  /tmp/filecat-dev-mint-fixed/FileCat.Core.dll
+585 ecryptfs /home/fcqa/.Private /home/fcqa
+33 ext4   /dev/sda2 /
+585 33 0:60 / /home/fcqa rw,nosuid,nodev,relatime shared:562 - ecryptfs /home/fcqa/.Private rw,ecryptfs_fnek_sig=21482b143ef0d338,ecryptfs_sig=6352bc2cd675618c,ecryptfs_cipher=aes,ecryptfs_key_bytes=16,ecryptfs_unlink_sigs
+fcqa 700 1572873 /home/fcqa
+fcqa 700 1572873 /home/.ecryptfs/fcqa/.Private
+ef31677dcb867feec1ed8339ab13d3b8dba0d63c31c96061f697526c0f302730  /home/fcqa/.config-filecat-dev-fixed/FileCat/settings.json
+8b9d64e69744bc52796b7ec108ffdf6bb4ceb9cf125b06ce4fd321e0114ccd52  /home/fcqa/.config-filecat-dev-fixed/FileCat/workspace.json
+            "p": "/tmp/FileCatMintEcryptfsSentinel20261216"

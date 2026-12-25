@@ -1,0 +1,60 @@
+{
+  "schema": "filecat-fuzz-mixed-candidate/1",
+  "candidate": "1e2ee6931d7314a8bdc4a80a62b36a68013a2b4c",
+  "runs": [
+    {
+      "image": "cab-fuzz-0be",
+      "run": "cab-plan-assessment-long-0be-1",
+      "target": "cab-plan-assessment",
+      "minimum_cpu_seconds": 7200,
+      "testedCommit": "0be46958ddc9293314582c3b67edd1fbab4a460b",
+      "changedBuildInputs": [
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/CabReadTargets.cs",
+          "testedBlob": "6a5f06d126ba8c85072c5e9400ee0887d708443f",
+          "candidateBlob": "1762cdabd306463ab6daf157afaa63cb0a17627b",
+          "reason": "The changed CAB read target and its seeds are not invoked by CabWriteTargets planner or writer dispatch."
+        },
+        {
+          "path": "src/FileCat.Core/Inspect/PeInspector.Extras.cs",
+          "testedBlob": "c52c518eaaf2b5bb94bba31574579c274d83687f",
+          "candidateBlob": "522566d10a027ce6094b33422d1dd05d1810339b",
+          "reason": "The changed PE Authenticode table reader is not invoked by CAB planning or writing fuzz targets."
+        },
+        {
+          "path": "src/FileCat.Core/State/StateModels.cs",
+          "testedBlob": "09ff2f976330c6d0371aed746746c6032d477f3e",
+          "candidateBlob": "616c9bddad7b7d64ed6a4386035d58be55a8b970",
+          "reason": "The only change is XML documentation for AppSettings.Theme; compiled behavior is unchanged."
+        }
+      ]
+    },
+    {
+      "image": "cab-fuzz-0be",
+      "run": "cab-writer-long-0be-1",
+      "target": "cab-writer",
+      "minimum_cpu_seconds": 7200,
+      "testedCommit": "0be46958ddc9293314582c3b67edd1fbab4a460b",
+      "changedBuildInputs": [
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/CabReadTargets.cs",
+          "testedBlob": "6a5f06d126ba8c85072c5e9400ee0887d708443f",
+          "candidateBlob": "1762cdabd306463ab6daf157afaa63cb0a17627b",
+          "reason": "The changed CAB read target and its seeds are not invoked by CabWriteTargets planner or writer dispatch."
+        },
+        {
+          "path": "src/FileCat.Core/Inspect/PeInspector.Extras.cs",
+          "testedBlob": "c52c518eaaf2b5bb94bba31574579c274d83687f",
+          "candidateBlob": "522566d10a027ce6094b33422d1dd05d1810339b",
+          "reason": "The changed PE Authenticode table reader is not invoked by CAB planning or writing fuzz targets."
+        },
+        {
+          "path": "src/FileCat.Core/State/StateModels.cs",
+          "testedBlob": "09ff2f976330c6d0371aed746746c6032d477f3e",
+          "candidateBlob": "616c9bddad7b7d64ed6a4386035d58be55a8b970",
+          "reason": "The only change is XML documentation for AppSettings.Theme; compiled behavior is unchanged."
+        }
+      ]
+    }
+  ]
+}

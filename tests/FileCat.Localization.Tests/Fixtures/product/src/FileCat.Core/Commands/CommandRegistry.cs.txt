@@ -1,0 +1,23 @@
+// The table of commands, as far as the tool reads it.
+#pragma warning disable
+namespace FileCat.Core.Commands;
+
+public enum CommandContext { Global, Panel, Viewer }
+
+public static class CommandIds
+{
+    public const string Copy = "file.copy", View = "file.view";
+}
+
+public sealed class CommandRegistry
+{
+    public static CommandRegistry CreateDefault()
+    {
+        var registry = new CommandRegistry();
+        Add(CommandIds.Copy, "Copy", CommandContext.Panel, "F5");
+        Add(CommandIds.View, "View", CommandContext.Panel, "F3");
+        return registry;
+
+        void Add(string id, string title, CommandContext ctx, params string[] gestures) { }
+    }
+}

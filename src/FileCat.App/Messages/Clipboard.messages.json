@@ -1,0 +1,96 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Clipboard",
+  "messages": {
+    "NotPlaced": {
+      "text": "Could not place the selected files on the clipboard: {detail}",
+      "args": { "detail": { "type": "msg", "example": "The clipboard is in use." } },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences that say what went wrong."
+    },
+    "SelectionChanged": {
+      "text": "The selection changed while the Windows menu was open. Copy or Cut it again.",
+      "role": "notification",
+      "note": "“Copy” and “Cut” are entries of the menu that Windows shows for files."
+    },
+    "OutsideFileSystem": {
+      "text": "The selection includes items outside the file system. Nothing was placed on the clipboard; copy or extract the complete selection to a folder first.",
+      "role": "notification"
+    },
+    "ItemNotPlaced": {
+      "text": "“{path}” could not be placed on the clipboard. Nothing was copied or cut; the previous clipboard was kept.",
+      "args": { "path": { "type": "path", "example": "C:\\Data\\report.txt" } },
+      "role": "notification",
+      "safety": true
+    },
+    "CopiedInsteadOfCut": {
+      "text": {
+        "one": "Copied {count} item. This clipboard cannot preserve Cut safely; use Move ({move}) to move files.",
+        "other": "Copied {count} items. This clipboard cannot preserve Cut safely; use Move ({move}) to move files."
+      },
+      "args": { "count": "count", "move": { "type": "command", "id": "file.move" } },
+      "plural": "count",
+      "role": "notification",
+      "note": "The person chose Cut, but only a copy could be put on the clipboard. “Move” is a command; {move}: its key, such as F6.",
+      "quotes": ["Core.CommandKeyBar.Move"]
+    },
+    "Cut": {
+      "text": {
+        "one": "Cut {count} item. Paste into FileCat to move them; moving through another application's clipboard is not supported.",
+        "other": "Cut {count} items. Paste into FileCat to move them; moving through another application's clipboard is not supported."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "notification"
+    },
+    "Copied": {
+      "text": { "one": "Copied {count} item to the clipboard.", "other": "Copied {count} items to the clipboard." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "notification"
+    },
+    "DestinationTabClosed": {
+      "text": "Paste was canceled because its destination tab was closed.",
+      "role": "notification"
+    },
+    "OnlyIntoFolders": {
+      "text": "Items can be pasted only into a file-system folder.",
+      "role": "notification"
+    },
+    "CannotPasteThere": {
+      "text": "Paste could not start in its original destination: {reason}",
+      "args": { "reason": { "type": "msg", "example": "This archive is read-only." } },
+      "role": "notification",
+      "note": "{reason}: one or more whole sentences."
+    },
+    "DestinationGone": {
+      "text": "Paste could not start: the original destination “{folder}” is no longer available.",
+      "args": { "folder": { "type": "path", "example": "D:\\Backup" } },
+      "role": "notification"
+    },
+    "NothingToPaste": {
+      "text": "The clipboard holds no files or location.",
+      "role": "notification",
+      "note": "A location is the path or the address of a folder, which can be pasted to go there."
+    },
+    "CutItemsNeedReview": {
+      "text": {
+        "one": "Move fully completed {done} of {total} cut item. Open Operations ({operations}) to review or retry; select the remaining originals and Cut again to choose a new destination.",
+        "other": "Move fully completed {done} of {total} cut items. Open Operations ({operations}) to review or retry; select the remaining originals and Cut again to choose a new destination."
+      },
+      "args": { "done": "number", "total": "count", "operations": { "type": "command", "id": "app.operations" } },
+      "plural": "total",
+      "role": "notification",
+      "note": "“Operations” is the pane that lists the running and finished operations; {operations}: its key, such as Ctrl+J.",
+      "safety": true,
+      "quotes": ["Core.CommandTitles.Operations"]
+    },
+    "PrivateCopyRemains": {
+      "text": "The private clipboard copy remains staged because another FileCat session owns cleanup. It will be retried by the next owned stale-temp sweep.",
+      "role": "notification",
+      "note": "FileCat kept a copy of files from the clipboard in its own temporary folder. Another FileCat window will remove it later.",
+      "safety": true
+    }
+  }
+}

@@ -2,6 +2,7 @@ using System.Formats.Tar;
 using System.Security.Cryptography;
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Archives;
 using FileCat.Platform.Windows.Shell;
 
@@ -155,7 +156,7 @@ public sealed partial class ArchiveAppContainerTests
                 var outcome = cleanup.ResumeCleanup(ct);
                 Assert.Equal(ArchiveContentRecoveryTarget.RestoredIntact, outcome.TargetState);
                 Assert.Equal(2, outcome.RecordVersion); Assert.NotNull(outcome.RestorationSha256);
-                cleanup.Finish("restored archive freshly matched; retained source artifacts were explicitly cleaned");
+                cleanup.Finish(LocalizedText.Rendered("restored archive freshly matched; retained source artifacts were explicitly cleaned"));
             }
             Assert.False(JournalRecovery.ReadArchiveTransactions(journalPath).RequiresReview);
             Assert.False(JournalRecovery.ReadArchiveTransactions(newJournalPath).RequiresReview);
@@ -164,7 +165,7 @@ public sealed partial class ArchiveAppContainerTests
             Assert.Equal(5, workers.Count); Assert.Equal(5, workers.Select(worker => worker.ProcessId).Distinct().Count());
             Assert.All(workers, worker => { Assert.True(worker.HasExited); Assert.Equal(0u, worker.ExitCode); });
             JobJournal NewJournal(string title) => JobJournal.Create(journals, new Job(new JobRequest { Kind = JobKind.ArchiveUpdate,
-                Archive = new(path, null, [], Profile: profile) }, title, "owned", [], []));
+                Archive = new(path, null, [], Profile: profile) }, LocalizedText.Rendered(title), "owned", [], []));
         }
         finally { Directory.Delete(root, recursive: true); }
         ArchiveAppContainer Start(string role, Guid nonce, TimeSpan cpu)

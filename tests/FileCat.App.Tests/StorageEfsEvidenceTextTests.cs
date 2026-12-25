@@ -1,6 +1,7 @@
 using FileCat.App.Services;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Tests;
 
@@ -15,7 +16,7 @@ public sealed class StorageEfsEvidenceTextTests
         var before = new StorageObservation(StorageObservationState.Disabled, StorageObservationState.Disabled, identity, false, null);
         string reviewed = new('B', 40), observed = new('C', 40);
         var result = new StorageMutationResult(before, before with { Efs = StorageObservationState.Enabled }, StorageEffect.Uncertain,
-            new(StorageReasonKind.PermissionOrPolicy, "efs-recovery-review-required", "Windows associated an unexpected key.", true))
+            new(StorageReasonKind.PermissionOrPolicy, "efs-recovery-review-required", LocalizedText.Rendered("Windows associated an unexpected key."), true))
         {
             NativeCallAttempted = true,
             EfsKeys = new(true, [new(observed, StorageEfsKeyState.MatchedAvailable)]),
@@ -27,7 +28,7 @@ public sealed class StorageEfsEvidenceTextTests
         { Action = StorageAction.EncryptEfs, Scope = StorageScope.SelectedItems, ReviewRevision = Guid.NewGuid() };
         string text = StorageCallEvidenceText.Format(page, false);
         Assert.Contains("Reviewed EFS certificate \"" + reviewed + "\"", text);
-        Assert.Contains("Observed EFS certificate \"" + observed + "\" [MatchedAvailable]", text);
+        Assert.Contains("Observed EFS certificate \"" + observed + "\" [Matched available]", text);
         Assert.Contains(choice == StorageEfsRecoveryChoice.WindowsReportedExport
             ? "Windows reported private-key export completed." : "Recovery arrangement acknowledged by the user.", text);
         Assert.Contains("observed effect: Uncertain", text);

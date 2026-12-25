@@ -1,5 +1,6 @@
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Threading;
 
@@ -27,7 +28,7 @@ public sealed class StorageSelectionReviewTests
         public Action<StorageTarget>? Entered;
         public StorageProblem? Unavailable(StorageAction action) => null;
         private StorageObservation Observe(Pin pin, StorageAction? action) => pin.Observation with
-        { Ineligible = ReadOnly && action == StorageAction.Compress ? new(StorageReasonKind.PermissionOrPolicy, "read-only-file", "Read-only fixture", true) : null };
+        { Ineligible = ReadOnly && action == StorageAction.Compress ? new(StorageReasonKind.PermissionOrPolicy, "read-only-file", LocalizedText.Rendered("Read-only fixture"), true) : null };
         public IStorageReviewLease InspectRoot(StorageTarget target, StorageAction? action, CancellationToken ct)
         {
             Initial++; Entered?.Invoke(target);
@@ -43,7 +44,7 @@ public sealed class StorageSelectionReviewTests
         public StorageObservation InspectPinnedRoot(IStorageReviewLease root, StorageAction? action, CancellationToken ct)
         {
             Refreshed++; var pin = Assert.IsType<Pin>(root); Entered?.Invoke(pin.Target);
-            if (pin.Target.Source.Name == Changed) throw new StorageInspectionException(new(StorageReasonKind.IdentityChanged, "review-stale", "Close and select again.", true));
+            if (pin.Target.Source.Name == Changed) throw new StorageInspectionException(new(StorageReasonKind.IdentityChanged, "review-stale", LocalizedText.Rendered("Close and select again."), true));
             return pin.Observation = Observe(pin, action);
         }
         public IStorageTraversal OpenReviewedRoot(IStorageReviewLease root, StorageAction action, CancellationToken ct) => throw new NotSupportedException();

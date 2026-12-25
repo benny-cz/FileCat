@@ -3,6 +3,8 @@ using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
 using Avalonia.Input;
 using Avalonia.Threading;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Services;
 
@@ -33,7 +35,7 @@ internal static partial class WindowsFileDrag
         }
         catch (Exception ex) when (ex is COMException or Win32Exception)
         {
-            throw new IOException(ex.Message, ex);
+            throw Fault.New<IOException>(ErrorText.ForPeople(ex), ex);
         }
     }
 

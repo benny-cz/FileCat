@@ -45,6 +45,8 @@ internal sealed partial class HarnessApp
         var manager = _services!.DiskSpace;
         if (manager.Window is not null)
             throw new InvalidOperationException("The shell measurement requires its own window manager.");
+        // M-09: from a panel folder Disk usage scans at once; this measures the setup form, so options are shown first.
+        _services.Settings.AnalysisPreferences = _services.Settings.AnalysisPreferences with { AlwaysShowOptions = true };
         var samples = new double[21];
         for (int i = 0; i < samples.Length; i++)
         {

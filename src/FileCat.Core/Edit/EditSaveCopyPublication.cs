@@ -1,4 +1,6 @@
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Edit;
 
@@ -15,7 +17,7 @@ internal abstract class EditSaveCopyNameReview(object issuer,ArchiveFileObservat
     internal ArchiveFileObservation Stage { get; }=stage;
     internal string TargetLeaf { get; }=targetLeaf;
     internal void RequireIssuer(object expected)
-    {if(!ReferenceEquals(issuer,expected))throw new IOException("The saved-copy name review belongs to another native stage.");}
+    {if(!ReferenceEquals(issuer,expected))throw Fault.New<IOException>(EditMsg.SavedCopyNameReviewBelongsToText);}
 }
 
 /// <summary>Positive publication facts survive later evidence failure. Disposal closes receipts, never deletes files.</summary>
@@ -44,8 +46,8 @@ internal static class EditSaveCopyPublication
         ArgumentNullException.ThrowIfNull(reserve);ArgumentNullException.ThrowIfNull(create);EditSaveCopyNames.Validate(targetLeaf);
         void Check(){ct.ThrowIfCancellationRequested();check?.Invoke();}
         Check();prepared.Review(ct);
-        if(prepared.Output.File is not IEditSaveCopyPublicationStage stage)throw new IOException("Native saved-copy publication is unavailable.");
-        if(targetLeaf==prepared.Output.Reviewed.LeafName)throw new IOException("Choose a public filename distinct from the private stage.");
+        if(prepared.Output.File is not IEditSaveCopyPublicationStage stage)throw Fault.New<IOException>(EditMsg.NativeSavedCopyPublicationUnavailableText);
+        if(targetLeaf==prepared.Output.Reviewed.LeafName)throw Fault.New<IOException>(EditMsg.ChoosePublicFilenameDistinctFromPrivateText);
         prepared.ClaimPublication();
         var estimate=new ArchiveSpaceEstimate(0,2L*EditSaveCopyRecord.MaximumBytes,0,0);
         var capacity=destination.ReviewSpace(prepared.Output.Reviewed.ParentIdentity,estimate,ct);
@@ -53,7 +55,7 @@ internal static class EditSaveCopyPublication
         capacity.RequireAvailable();
         var review=stage.ReviewSaveCopy(prepared.Output.Reviewed,targetLeaf,ct);
         if(!review.Stage.Matches(prepared.Output.Reviewed)||review.TargetLeaf!=targetLeaf)throw Changed();
-        if(operationNonce==Guid.Empty)throw new IOException("The saved-copy attempt needs a nonempty operation nonce.");
+        if(operationNonce==Guid.Empty)throw Fault.New<IOException>(EditMsg.SavedCopyAttemptNeedsNonemptyOperationText);
         var ready=EditSaveCopyRecord.Prepared(operationNonce??Guid.NewGuid(),prepared,targetLeaf);
         var receipts=new List<EditSaveCopyReceipt>(2);bool transferred=false;
         try
@@ -99,5 +101,5 @@ internal static class EditSaveCopyPublication
             return EditSaveCopyReceipt.Write(record,reservation,create,prepared.Output.Reviewed.Version.Identity,cancellation);
         }
     }
-    private static IOException Changed()=>new("The saved-copy publication scope changed; keep the private edit and destination evidence for review.");
+    private static IOException Changed()=>Fault.New<IOException>(EditMsg.SavedCopyPublicationScopeChangedKeepText);
 }

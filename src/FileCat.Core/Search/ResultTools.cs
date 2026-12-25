@@ -1,5 +1,7 @@
 using System.Security.Cryptography;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Search;
@@ -78,7 +80,7 @@ public static class DuplicateFinder
 
     public static DuplicateResult Find(IEnumerable<ItemRef> items, DuplicateCriteria criteria, CancellationToken ct, Func<string, string?>? identityOf = null)
     {
-        if (criteria == DuplicateCriteria.None) throw new ArgumentException("Choose at least one of name, size, and content.", nameof(criteria));
+        if (criteria == DuplicateCriteria.None) throw Fault.Attach(new ArgumentException(SearchMsg.ChooseAtLeastOneNameSize, nameof(criteria)), SearchMsg.ChooseAtLeastOneNameSizeText);
         bool byName = (criteria & DuplicateCriteria.Name) != 0;
         bool byContent = (criteria & DuplicateCriteria.Content) != 0;
         bool bySize = byContent || (criteria & DuplicateCriteria.Size) != 0;
@@ -182,7 +184,12 @@ public static class DuplicateFinder
         ct.ThrowIfCancellationRequested();
         try
         {
-            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 81920, FileOptions.SequentialScan);
+            using var stream = SearchContentFile.Open(path, 81920);
+            if (stream is null)
+            {
+                lock (unreadable) unreadable.Add(path);
+                return null;
+            }
             using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             var buffer = new byte[81920];
             long left = limit;

@@ -1,0 +1,308 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Archives",
+  "area": "Rar",
+  "messages": {
+    "Rar20DataUnknownSize": {
+      "text": "RAR 2.0 data of unknown size",
+      "role": "label",
+      "note": "Stands after the colon of “FileCat cannot decompress this RAR data: …”: the archive does not say how large the unpacked data is.",
+      "deferred": true
+    },
+    "AudioChannelCount": {
+      "text": "audio channel count",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: a block of compressed sound states a wrong number of channels.",
+      "deferred": true
+    },
+    "MatchPastEndMember": {
+      "text": "match past the end of the member",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: a match (a copy of data that was unpacked before) would write behind the end of the member (a file in the archive).",
+      "deferred": true
+    },
+    "MatchLengthSlot": {
+      "text": "match length slot",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: the number of a class of lengths is not possible; a match is a copy of data that was unpacked before.",
+      "deferred": true
+    },
+    "MatchDistanceSlot": {
+      "text": "match distance slot",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: the number of a class of distances is not possible; a match is a copy of data that was unpacked before.",
+      "deferred": true
+    },
+    "OldDistanceIndex": {
+      "text": "old distance index",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: the number of a distance that was used before is not possible.",
+      "deferred": true
+    },
+    "ShortDistanceSlot": {
+      "text": "short distance slot",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: the number of a class of short distances is not possible.",
+      "deferred": true
+    },
+    "SolidMemberAfterUncleanEnd": {
+      "text": "a solid member whose predecessor's data did not end cleanly",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: in a solid archive a member (a file) is compressed together with the members before it; the data of the one before did not end as it should.",
+      "deferred": true
+    },
+    "DataAfterEarlierError": {
+      "text": "data after an earlier error",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: this data follows data that could not be unpacked.",
+      "deferred": true
+    },
+    "Rar3FilterRecordSize": {
+      "text": "RAR 3 filter record size",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: the record that describes a filter (a step that changes a block of unpacked data) has a wrong size.",
+      "deferred": true
+    },
+    "Rar3FilterNumber": {
+      "text": "RAR 3 filter number",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: the number that names an earlier filter (a step that changes a block of unpacked data) is not possible.",
+      "deferred": true
+    },
+    "Rar3FilterDataSize": {
+      "text": "RAR 3 filter data size",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: the data that belongs to a filter (a step that changes a block of unpacked data) has a wrong size.",
+      "deferred": true
+    },
+    "Rar3FilterProgramSize": {
+      "text": "RAR 3 filter program size",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: the program of a filter (a step that changes a block of unpacked data) has a wrong size.",
+      "deferred": true
+    },
+    "Rar3FilterProgramChecksum": {
+      "text": "RAR 3 filter program checksum",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: the checksum of a filter's program is wrong; a filter is a step that changes a block of unpacked data.",
+      "deferred": true
+    },
+    "Rar3FilterNotStandard": {
+      "text": "a RAR 3 filter that is not one of RAR's standard filters",
+      "role": "label",
+      "note": "Stands after the colon of “FileCat cannot decompress this RAR data: …”: a filter is a step that changes a block of unpacked data.",
+      "deferred": true
+    },
+    "PpmdBlockContinuesModelNeverSetUp": {
+      "text": "a PPMd block continues a model that was never set up",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: PPMd is a compression method that predicts the next character with a model; no block before this one made that model.",
+      "deferred": true
+    },
+    "PpmdModelOrder": {
+      "text": "PPMd model order",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: PPMd is a compression method; the order of its model (how many characters it looks back) is not possible.",
+      "deferred": true
+    },
+    "PpmdModelSize": {
+      "text": "PPMd model size",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: PPMd is a compression method; the memory that its model asks for is not possible.",
+      "deferred": true
+    },
+    "PpmdModel": {
+      "text": "PPMd model",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: PPMd is a compression method that predicts the next character with a model; the model cannot be made from this data.",
+      "deferred": true
+    },
+    "PpmdData": {
+      "text": "PPMd data",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: PPMd is a compression method; the data compressed with it is wrong.",
+      "deferred": true
+    },
+    "RarArchiveHeaderSize": {
+      "text": "RAR archive header size",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: the header (record) that describes the whole archive has a wrong size.",
+      "deferred": true
+    },
+    "RarHeaderSize": {
+      "text": "RAR header size",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: a header (a record that describes a file or the archive) states a wrong size.",
+      "deferred": true
+    },
+    "HeaderPastEndVolume": {
+      "text": "header past the end of the volume",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: a header (a record that describes a file or the archive) would reach behind the end of this file of the archive.",
+      "deferred": true
+    },
+    "MemberDataPastEndVolume": {
+      "text": "member data past the end of the volume",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: the data of a member (a file in the archive) would reach behind the end of this file of the archive.",
+      "deferred": true
+    },
+    "BlockDataPastEndVolume": {
+      "text": "block data past the end of the volume",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: the data of a block would reach behind the end of this file of the archive.",
+      "deferred": true
+    },
+    "MemberSize": {
+      "text": "member size",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: the size that the archive states for a member (a file in the archive) is not possible.",
+      "deferred": true
+    },
+    "CompressionMethod": {
+      "text": "compression method",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: the archive names a compression method that does not exist.",
+      "deferred": true
+    },
+    "Rar5HeaderSize": {
+      "text": "RAR 5 header size",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: a header (a record that describes a file or the archive) states a wrong size.",
+      "deferred": true
+    },
+    "Rar5ExtraArea": {
+      "text": "RAR 5 extra area",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: the extra area is a part of a header with further properties; its size is not possible.",
+      "deferred": true
+    },
+    "NestedRarEncryptionHeaders": {
+      "text": "nested RAR encryption headers",
+      "role": "label",
+      "note": "Stands after the colon of “FileCat cannot decompress this RAR data: …”: the archive says inside its encrypted part once more that it is encrypted.",
+      "deferred": true
+    },
+    "TimeRecord": {
+      "text": "time record",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: the record with a file's dates and times is wrong.",
+      "deferred": true
+    },
+    "StoredMemberSizesDiffer": {
+      "text": "stored member sizes differ",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: a member (a file in the archive) that is stored without compression has two different sizes.",
+      "deferred": true
+    },
+    "MemberWithoutRecordedSize": {
+      "text": "a member whose size the archive does not record",
+      "role": "label",
+      "note": "Stands after the colon of “FileCat cannot decompress this RAR data: …”: a member is a file in the archive.",
+      "deferred": true
+    },
+    "FilterBlockWindowCannotComplete": {
+      "text": "a filter block the window cannot complete",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: the memory for unpacked data (the window) is too small for the block that a filter is to change.",
+      "deferred": true
+    },
+    "MoreDataThanMembersSize": {
+      "text": "more data than the member's size",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: a member (a file in the archive) unpacks to more bytes than the archive states.",
+      "deferred": true
+    },
+    "SolidRunChangesCompressionVersion": {
+      "text": "a solid run that changes compression version",
+      "role": "label",
+      "note": "Stands after the colon of “FileCat cannot decompress this RAR data: …”: a solid run is a row of files that are compressed together; not all of them use one version of RAR's compression.",
+      "deferred": true
+    },
+    "Rar15MemberWithoutRecordedSize": {
+      "text": "a RAR 1.5 member whose size the archive does not record",
+      "role": "label",
+      "note": "Stands after the colon of “FileCat cannot decompress this RAR data: …”: a member is a file in the archive.",
+      "deferred": true
+    },
+    "EncryptedListMessage": {
+      "text": "The archive's file list is encrypted. Refresh or reopen the archive to enter its password.",
+      "role": "error"
+    },
+    "ThisNotRarArchive": {
+      "text": "This is not a RAR archive.",
+      "role": "error"
+    },
+    "VolumeNotPartRarArchive": {
+      "text": "Volume {volume} is not part of a RAR archive; it is ignored.",
+      "args": { "volume": "ordinal" },
+      "role": "error",
+      "note": "An archive can be split into several files, its volumes. {volume}: the position of the file in the set.",
+      "deferred": true
+    },
+    "VolumesThisArchiveMixRarFormats": {
+      "text": "The volumes of this archive mix RAR formats.",
+      "role": "error",
+      "note": "The volumes are the files into which the archive is split; some have the format of RAR 5, others an older one."
+    },
+    "ArchiveDamagedAfterItsFirstMembers": {
+      "text": "The archive is damaged after its first members: {problem}",
+      "args": { "problem": "msg" },
+      "role": "error",
+      "note": "The members are the files in the archive; those found before the damage are listed. {problem}: a complete sentence that says what is wrong.",
+      "deferred": true
+    },
+    "ArchiveHasTooManyMembersToList": {
+      "text": "The archive has too many members to list.",
+      "role": "error"
+    },
+    "RarVolumes": {
+      "text": { "one": "RAR ({count} volume)", "other": "RAR ({count} volumes)" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "The format of an archive that is split into several files, its volumes.",
+      "deferred": true
+    },
+    "PasswordReadingThisOlderRarEncryption": {
+      "text": "Password reading for this older RAR encryption format is not implemented.",
+      "role": "error",
+      "note": "FileCat reads encrypted files of the RAR 5 format with their password; it cannot do so for the older formats."
+    },
+    "ThisMemberContinuesVolumeThatMissing": {
+      "text": "This member continues in a volume that is missing.",
+      "role": "error",
+      "note": "The volumes are the files into which the archive is split; one that holds a part of this member (a file in the archive) is not there."
+    },
+    "EarlierMemberThisSolidArchiveCannot": {
+      "text": "An earlier member of this solid archive cannot be decoded, so this one cannot either.",
+      "role": "error",
+      "note": "In a solid archive the files are packed as one: a file can only be unpacked after all files before it."
+    },
+    "CompressionVersion": {
+      "text": "compression version {version}",
+      "args": { "version": { "type": "number", "style": "plain" } },
+      "role": "label",
+      "note": "Stands after the colon of “FileCat cannot decompress this RAR data: …”. {version}: the number of the packing method that the archive states, for example 36.",
+      "deferred": true
+    },
+    "WindowStillHoldsEarlierMembersOutput": {
+      "text": "The window still holds an earlier member's output.",
+      "role": "error",
+      "note": "An internal fault of FileCat. The window is the memory that holds the data unpacked last."
+    },
+    "MembersChecksumDoesNotMatchItsData": {
+      "text": "The member's checksum does not match its data: the archive is damaged.",
+      "role": "error"
+    },
+    "MembersBlake2spHashDoesNotMatch": {
+      "text": "The member's BLAKE2sp hash does not match its data: the archive is damaged.",
+      "role": "error",
+      "note": "BLAKE2sp is the name of a hash function; do not translate it."
+    },
+    "CompressedDataDamaged": {
+      "text": "The archive's compressed data is damaged.",
+      "role": "error"
+    }
+  }
+}

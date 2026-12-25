@@ -8,6 +8,7 @@ using FileCat.App.Services;
 using FileCat.App.Views;
 using FileCat.Core.Analysis;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows;
 
 namespace FileCat.Rendering.Tests;
@@ -145,7 +146,7 @@ public sealed partial class AnalysisRenderingTests
     public async Task ExternalExportReviewsKeepPreservingDefaultsAndDeclareFullSensitiveScope(bool accept)
     {
         using var styles = new ProductStyles(); using var ui = new HistoryDialogFixture(480, 620, 20); var token = TestContext.Current.CancellationToken;
-        var pending = DiskSpaceWindow.ReviewExternalExportAsync(ui.Dialogs, "chosen/\u202Eoutput", "Partial observations remain partial.", "review.fcdsa", token);
+        var pending = DiskSpaceWindow.ReviewExternalExportAsync(ui.Dialogs, "chosen/\u202Eoutput", LocalizedText.Rendered("Partial observations remain partial."), "review.fcdsa", token);
         await Until(() => ui.Dialogs.IsOpen); Frame(ui.Window);
         Assert.True(ui.Find("Cancel").IsDefault); Assert.False(ui.Find("Export new inventory").IsDefault);
         Assert.Contains(ui.Window.GetVisualDescendants().OfType<TextBlock>(), text => text.Text?.Contains("Display filters, selected rows and the current chart do not limit this export", StringComparison.Ordinal) == true);

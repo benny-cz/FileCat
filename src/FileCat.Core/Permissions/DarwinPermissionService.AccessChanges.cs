@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Permissions;
 
@@ -9,12 +11,12 @@ internal sealed unsafe partial class DarwinPermissionService
     internal static PermissionChangePlan PreviewAccessChanges(PermissionSnapshot original, PermissionDraft draft,
         DarwinGroupAuthority? authority = null)
     {
-        if (ModeRefusal(original) is { } refusal) throw new NotSupportedException(refusal);
+        if (ModeRefusal(original) is { } refusal) throw Fault.New<NotSupportedException>(refusal);
         if (draft.Scope != PermissionScope.Objects || draft.Changes.IsDefaultOrEmpty || draft.Changes.Length > 4 ||
             draft.Changes.Select(change => change.Section).Distinct().Count() != draft.Changes.Length ||
             draft.Changes.Any(change => change is not (AssignPermissionPrincipal { IsOwner: false } or DarwinAclDelta or
                 ChangePermissionMode { Bits: <= PermissionBits, TouchedBits: <= PermissionBits } or ChangePermissionFlags)))
-            throw new NotSupportedException("Review the original Darwin ACL, group, mode and file protection.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.ReviewOriginalDarwinAclGroupModeText);
 
         var assignment = draft.Changes.OfType<AssignPermissionPrincipal>().SingleOrDefault();
         var acl = draft.Changes.OfType<DarwinAclDelta>().SingleOrDefault();
@@ -67,7 +69,7 @@ internal sealed unsafe partial class DarwinPermissionService
             {
                 Group = expected.Group with { Value = assignment!.Principal },
                 Mode = expected.Mode with { Value = (ushort)(expected.Mode.Value!.Value & ~SetId) }
-            }, descriptor ? "fchown group (retained descriptor)" : "fchownat group (checked parent and name)");
+            }, NativeCallText.Darwin(descriptor, "fchown", "fchownat", PermissionsMsg.WorkGroupText));
             activeGroup = newGroup;
         }
 
@@ -88,7 +90,7 @@ internal sealed unsafe partial class DarwinPermissionService
             FlagStep(change);
 
         if (checkedDirectory && stages.Take(stages.Count - 1).Any(stage => OpensDirectory(stage.Expected)))
-            throw new NotSupportedException("This checked-parent review must open directory access in its last write. Review the directory grants separately.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.ThisCheckedParentReviewMustOpenText);
         return new(expected, stages.ToImmutable(), needsConsent);
 
         void ModeStep(ushort bits)
@@ -97,7 +99,7 @@ internal sealed unsafe partial class DarwinPermissionService
             var change = new ChangePermissionMode(bits, PermissionBits);
             var projected = ProjectMode(expected, change, acceptSetIdClear: true,
                 groupMember: assignment is null ? null : authority!.Includes(activeGroup));
-            AddStage(change, projected, descriptor ? "fchmod (retained descriptor)" : "fchmodat (checked parent and name)");
+            AddStage(change, projected, NativeCallText.Darwin(descriptor, "fchmod", "fchmodat"));
         }
 
         void AclStep(DarwinAclDelta change) => AddStage(change, ProjectAcl(expected, change).Snapshot, DescribeAclCall(change, descriptor));
@@ -108,7 +110,7 @@ internal sealed unsafe partial class DarwinPermissionService
             if (projected.Flags.Value != expected.Flags.Value) AddStage(change, projected, DescribeFlagCall(change, descriptor));
         }
 
-        void AddStage(PermissionDelta change, PermissionSnapshot projected, string call)
+        void AddStage(PermissionDelta change, PermissionSnapshot projected, LocalizedText call)
         {
             needsConsent |= (expected.Mode.Value!.Value & SetId & ~projected.Mode.Value!.Value) != 0;
             stages.Add(new(change, projected, call));

@@ -1,5 +1,6 @@
 using System.Security.Principal;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Elevation;
 using FileCat.PrivilegedHost;
 using BrokerProgram = FileCat.PrivilegedHost.Program;
@@ -44,8 +45,8 @@ public sealed class BrokerRecoveryCensusTests
             var services = new BrokerProgram.RunServices(
                 () => now, (_, _) => null, (_, _) => true,
                 (_, _, _, _) => { asks++; return true; },
-                refusals.Add,
-                (_, _, _, _) => { reads++; return "Owned read callback; no device opened."; },
+                refusal => refusals.Add(refusal),
+                (_, _, _, _) => { reads++; return LocalizedText.Rendered("Owned read callback; no device opened."); },
                 ProcessCensus: (requester, directory) =>
                 {
                     censuses++;

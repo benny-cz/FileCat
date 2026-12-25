@@ -5,6 +5,7 @@ using System.Text.Json;
 using FileCat.Core.Compare;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -36,8 +37,8 @@ public sealed class SyncLinkPublicationTests(ITestOutputHelper output)
         using var rig = new Rig(change, phase, nested, left);
         var criteria = mode == SyncMode.Update ? CompareCriteria.Size | CompareCriteria.Time : CompareCriteria.Size;
         var comparison = TreeCompare.Compare(rig.Providers, Location.FileSystem(rig.Left), Location.FileSystem(rig.Right),
-            criteria, TimeSpan.FromSeconds(2), OperatingSystem.IsWindows(), TestContext.Current.CancellationToken);
-        var item = Assert.Single(SyncPlanner.Propose(comparison, left, mode, OperatingSystem.IsWindows()),
+            criteria, TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
+        var item = Assert.Single(SyncPlanner.Propose(comparison, left, mode),
             i => i.Entry.RelativePath == (nested ? "nested/notes.txt" : "notes.txt"));
         Assert.Equal(mode == SyncMode.Update ? SyncAction.ReplaceOlder : SyncAction.Replace, item.Action);
         Assert.True((left ? item.Entry.Left : item.Entry.Right)!.Value.Has(EntryFlags.Link));
@@ -82,7 +83,7 @@ public sealed class SyncLinkPublicationTests(ITestOutputHelper output)
         else
         {
             Assert.Equal(rig.During, after);
-            Assert.Contains(job.Issues, i => i.Message.StartsWith("Not replaced: the file here changed after the comparison", StringComparison.Ordinal));
+            Assert.Contains(job.Issues, i => i.Message.ToString().StartsWith("Not replaced: the file here changed after the comparison", StringComparison.Ordinal));
             Assert.Equal(phase == "retry-publication" ? 1 : 0, rig.Decisions);
             Assert.Equal(phase == "retry-publication" ? 1 : 0, calls.Count(c => c.Operation == "Move"));
         }
@@ -159,7 +160,7 @@ public sealed class SyncLinkPublicationTests(ITestOutputHelper output)
                 }
                 return result;
             }
-            public override bool TryCopyLink(string source, string destination, bool isDirectory, out string? error)
+            public override bool TryCopyLink(string source, string destination, bool isDirectory, out LocalizedText? error)
             {
                 rig.Calls.Enqueue(new("CreateLink", destination, source));
                 bool copied = base.TryCopyLink(source, destination, isDirectory, out error);

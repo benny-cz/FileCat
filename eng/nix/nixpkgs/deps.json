@@ -1,0 +1,192 @@
+[
+  {
+    "pname": "BouncyCastle.Cryptography",
+    "version": "2.7.0",
+    "hash": "sha256-8JH/zKtNA5k+Zgus4ndlmnne4JcvVNfx9L1G1oCWYkE="
+  },
+  {
+    "pname": "ColorHelper",
+    "version": "1.8.1",
+    "hash": "sha256-yVVZF+jbT/oVzmnhlyNkSAi9BjruDjjamXFe7Ykdkfg="
+  },
+  {
+    "pname": "FluentFTP",
+    "version": "55.0.0",
+    "hash": "sha256-LzEnojgBxaQzbxU3FLZtYhNwHK3mPYdKjpVYUz/Mcgo="
+  },
+  {
+    "pname": "JetBrains.Annotations",
+    "version": "2026.2.0",
+    "hash": "sha256-409CskrdaICXUplGs9sNplfTJfYElllVwIQwoDWfdmk="
+  },
+  {
+    "pname": "LTRData.DiscUtils.Core",
+    "version": "1.0.89",
+    "hash": "sha256-Ux6gmSqylTun5NKKVBs0zShEGxuaWkGxgFJdQLFpe40="
+  },
+  {
+    "pname": "LTRData.DiscUtils.Iso9660",
+    "version": "1.0.89",
+    "hash": "sha256-+cVyPRcGCwwtJN4Ehj07x6aSRb8qgB2u558gOfZaS4k="
+  },
+  {
+    "pname": "LTRData.DiscUtils.Streams",
+    "version": "1.0.89",
+    "hash": "sha256-2OJ+J22Gqz5QMNy9rEFc93R6YEc1bYF1jqw+XFG/VDU="
+  },
+  {
+    "pname": "LTRData.DiscUtils.Udf",
+    "version": "1.0.89",
+    "hash": "sha256-hqK/9ftjKxZXS13xWnYicN4zeBCKvuhxmCzGjkou8tE="
+  },
+  {
+    "pname": "LTRData.Extensions",
+    "version": "1.0.23",
+    "hash": "sha256-dSx4zCpphDmaQThuy+WpDb/0cVPv7gwkt+yM2j1Zmbs="
+  },
+  {
+    "pname": "Markdig",
+    "version": "1.4.2",
+    "hash": "sha256-SxNzvROEvNgkA4cFW/GcJpQ9hZ3ev+Ci19Z+jMtOshs="
+  },
+  {
+    "pname": "Microsoft.Extensions.Configuration",
+    "version": "11.0.0",
+    "hash": "sha256-671tFJZwfnbsh+9TZh1lQW6T0VK7rwr9xuEluQVu6i8="
+  },
+  {
+    "pname": "Microsoft.Extensions.Configuration.Abstractions",
+    "version": "11.0.0",
+    "hash": "sha256-QI6W7Q7AGcnKVO8rMMesnekebcBmKMVoHSqXYcGL2Fs="
+  },
+  {
+    "pname": "Microsoft.Extensions.Configuration.Binder",
+    "version": "11.0.0",
+    "hash": "sha256-JkEtdLlcdP1W95Zp1G+UGFg0X0yvGrmx24pCpraMLck="
+  },
+  {
+    "pname": "Microsoft.Extensions.Configuration.FileExtensions",
+    "version": "11.0.0",
+    "hash": "sha256-ZNtNNv3NOzdlEWuSLrKeX6zg9bDoPfuTqOonreX9xPg="
+  },
+  {
+    "pname": "Microsoft.Extensions.Configuration.Json",
+    "version": "11.0.0",
+    "hash": "sha256-b42q3Ku4qqvpBBYwMqoKzKcA+gnyVQbqZFFOqN1SlAY="
+  },
+  {
+    "pname": "Microsoft.Extensions.DependencyInjection.Abstractions",
+    "version": "11.0.0",
+    "hash": "sha256-K7m6RKsAPGR7Mj4simMrLi7VTXNTRjQOHqd4fq838nA="
+  },
+  {
+    "pname": "Microsoft.Extensions.FileProviders.Abstractions",
+    "version": "11.0.0",
+    "hash": "sha256-1ZoOQy8EWgSpHWMhnFps+aFcLmj2ClOjWpfSDLxFi4Q="
+  },
+  {
+    "pname": "Microsoft.Extensions.FileProviders.Physical",
+    "version": "11.0.0",
+    "hash": "sha256-3ep3iK+se6WHMLH8kI87ut6jgLFp57HCmujXtiTxqZY="
+  },
+  {
+    "pname": "Microsoft.Extensions.FileSystemGlobbing",
+    "version": "11.0.0",
+    "hash": "sha256-MLzCIE2cJ3VmYgWOlAxuZl1H6GtG3syqWthEeR/t5Ug="
+  },
+  {
+    "pname": "Microsoft.Extensions.Logging.Abstractions",
+    "version": "11.0.0",
+    "hash": "sha256-i/LiRISAIagVAuNC164oL2DwTJ1XqMTi6lIZKTlB/HE="
+  },
+  {
+    "pname": "Microsoft.Extensions.Options",
+    "version": "11.0.0",
+    "hash": "sha256-vzIRLnhnaLpu0H9KhN7SzoHZ0xbjwPVqSU9PdeH2GKU="
+  },
+  {
+    "pname": "Microsoft.Extensions.Primitives",
+    "version": "11.0.0",
+    "hash": "sha256-mlDTa1dSIt73IcNrq66s4rCvb2AHZx+uDskAilraORM="
+  },
+  {
+    "pname": "Microsoft.Web.WebView2",
+    "version": "1.0.3179.45",
+    "hash": "sha256-cL04HF1n+XpqgClAAc3hJatbJLbTYJitkB2OFe/XUtA="
+  },
+  {
+    "pname": "Onigwrap",
+    "version": "1.0.11",
+    "hash": "sha256-GiBbZ8LCbe4Rk5xwJESKT86AZa3o+F4U+NrkudY0+AM="
+  },
+  {
+    "pname": "System.CodeDom",
+    "version": "10.0.0",
+    "hash": "sha256-ffMXe35XVE49Gd6bbz2QRmTkCDeTuSnGYfKTZ6/MtS8="
+  },
+  {
+    "pname": "System.Diagnostics.DiagnosticSource",
+    "version": "11.0.0",
+    "hash": "sha256-FuaU6DqW2p4n4VA4sQwKN6h2BUMyh8tGT8TR+eRZdkc="
+  },
+  {
+    "pname": "System.IO.Abstractions",
+    "version": "23.0.1",
+    "hash": "sha256-f2u5Mdtoao5r6UzobEHCrzvWom898K2RUPYPvUM6aXQ="
+  },
+  {
+    "pname": "System.IO.Pipelines",
+    "version": "11.0.1",
+    "hash": "sha256-5RbA4bMe36gqoFbsEllBufSYHU6gcPcgVUJ8luluvVI="
+  },
+  {
+    "pname": "System.Management",
+    "version": "10.0.0",
+    "hash": "sha256-Nh3KOlsv6AxGkrWiHhuuTbRuIi2tp13NrbBwgQgKuSg="
+  },
+  {
+    "pname": "System.Text.Encodings.Web",
+    "version": "11.0.1",
+    "hash": "sha256-KzYZWrNBJK7eTdOKo5SMraGSJfjixqyRvRIX+HHzJEw="
+  },
+  {
+    "pname": "System.Text.Json",
+    "version": "11.0.1",
+    "hash": "sha256-PNinyFe8qRWNXDly6EN4hyhFeSbfXQcOxNS6p2ssQRY="
+  },
+  {
+    "pname": "Terminal.Gui",
+    "version": "2.6.0",
+    "hash": "sha256-o3GGLZkxCSyWANiZ0fWg6xV1E4sdEuoH7NxBvhi57+Q="
+  },
+  {
+    "pname": "TestableIO.System.IO.Abstractions",
+    "version": "23.0.1",
+    "hash": "sha256-AY7HDA1iTrX0Xo8LKC6zYMt/mHJlPj/sSNXJLsuVN90="
+  },
+  {
+    "pname": "TestableIO.System.IO.Abstractions.Wrappers",
+    "version": "23.0.1",
+    "hash": "sha256-+3x6qkuSWwr4lQW+O9+Ofmfj8IWwIU8Gt2pmMQslEh8="
+  },
+  {
+    "pname": "Testably.Abstractions.FileSystem.Interface",
+    "version": "11.0.0",
+    "hash": "sha256-GQ8L3gA1piqIoT4xZp5scJloptdG+3oejbKX8r6mPaE="
+  },
+  {
+    "pname": "TextMateSharp",
+    "version": "2.0.5",
+    "hash": "sha256-3mOG3KfLwSoTVVNJzPo/3utr4ZoUY4ypBdwhIW3mI6E="
+  },
+  {
+    "pname": "TextMateSharp.Grammars",
+    "version": "2.0.5",
+    "hash": "sha256-cNhTkeDegUvgnmBiXOe0Ouff9lm7SEWPwZTm7cliutg="
+  },
+  {
+    "pname": "Wcwidth",
+    "version": "5.0.2",
+    "hash": "sha256-hUWVNcEORBtbiFurrunE9ezBVTJlL0PPx7LbHvaG+tc="
+  }
+]

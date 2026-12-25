@@ -1,0 +1,129 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "ArchiveRecovery",
+  "messages": {
+    "PermanentlyRemoveRetainedFiles": {
+      "text": { "one": "Permanently remove {count} retained file:", "other": "Permanently remove {count} retained files:" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "Heading of a list of paths. Retained file: a file that FileCat kept beside an archive when it changed the archive, such as the archive as it was before.",
+      "safety": true,
+      "deferred": true
+    },
+    "RetainedFilesAbsent": {
+      "text": {
+        "one": "{count} retained file was already absent; its absence will be recorded.",
+        "other": "{count} retained files were already absent; their absence will be recorded."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "RemoveRetainedFiles": {
+      "text": { "one": "Remove {count} retained file", "other": "Remove {count} retained files" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "One of the key points that a person approves. Retained file: a file that FileCat kept beside an archive when it changed the archive.",
+      "safety": true,
+      "deferred": true
+    },
+    "ClosureConfirmed": {
+      "text": "Recovery tracking closure confirmed.",
+      "role": "report",
+      "note": "The last line of the report about a cleanup: FileCat no longer lists the operation as interrupted.",
+      "deferred": true,
+      "safety": true
+    },
+    "ReportNotUpdated": {
+      "text": "Archive cleanup finished and tracking is closed. The saved report could not be updated: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: the cause, one or more whole sentences.",
+      "safety": true
+    },
+    "CleanupStopped": {
+      "text": "Archive cleanup stopped. Recorded changes are kept; review remains available.",
+      "role": "notification",
+      "safety": true
+    },
+    "CleanupNotFinished": {
+      "text": "Archive cleanup could not finish: {detail} Retained recovery records remain available.",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: the cause, one or more whole sentences.",
+      "safety": true
+    },
+    "CleanupCompleted": {
+      "text": "User-approved exact cleanup completed.",
+      "role": "report",
+      "note": "The outcome in the report about a cleanup. Exact: only the files that the person saw in the review were removed.",
+      "safety": true,
+      "deferred": true
+    },
+    "CleanupCompletedNotClosed": {
+      "text": "User-approved exact cleanup completed; tracking closure has not yet been confirmed.",
+      "role": "report",
+      "note": "The outcome in the report about a cleanup. Exact: only the files that the person saw in the review were removed. Tracking: FileCat still lists the operation as interrupted.",
+      "safety": true,
+      "deferred": true
+    },
+    "CleanupStoppedOrFailed": {
+      "text": "Cleanup stopped or failed. Recorded outcomes below are retained; an unrecorded unlink may require fresh review.",
+      "role": "report",
+      "note": "The outcome in the report about a cleanup. Unlink: the removal of a file; the report may lack the last one.",
+      "safety": true,
+      "deferred": true
+    },
+    "RemovalIncludesBackup": {
+      "text": "Removal includes the backup from before this operation. You will no longer be able to restore from that backup.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "ReviewingArchiveItsRetainedFiles": {
+      "text": "Reviewing the archive and its retained files…",
+      "role": "status"
+    },
+    "NativeArchiveCleanupReviewDidNot": {
+      "text": "The native archive cleanup review did not open.",
+      "role": "error"
+    },
+    "AwaitingApprovalToKeepArchiveRemove": {
+      "text": "Awaiting approval to keep the archive and remove retained files…",
+      "role": "status",
+      "safety": true
+    },
+    "CleanupSummary": {
+      "text": "Cleanup summary",
+      "role": "label",
+      "note": "Heading of the lines that say what a cleanup removed and kept."
+    },
+    "ReviewedRetainedFiles": {
+      "text": "Reviewed retained files",
+      "role": "label",
+      "note": "Heading of a list of files that an interrupted change of an archive left behind."
+    },
+    "CleaningUpReviewedRetainedFilesArchive": {
+      "text": "Cleaning up reviewed retained files; the archive is kept…",
+      "role": "status",
+      "safety": true
+    },
+    "ArchiveCleanupFinishedReviewReportRetained": {
+      "text": "Archive cleanup finished; the review report is retained.",
+      "role": "status",
+      "safety": true
+    },
+    "RecoveryRecordRemainsAvailableButIts": {
+      "text": "The recovery record remains available, but its cleanup report could not be saved: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: what went wrong, a sentence of its own.",
+      "safety": true
+    }
+  }
+}

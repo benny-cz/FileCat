@@ -1,0 +1,817 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Platform.Windows",
+  "area": "Mtp",
+  "messages": {
+    "PhonesAndCameras": {
+      "text": "Phones and cameras",
+      "role": "label",
+      "note": "The name of the list of connected devices: phones, cameras and players.",
+      "deferred": true
+    },
+    "PortableDevice": {
+      "text": "Portable device",
+      "role": "label",
+      "note": "The kind of a row in the list of connected phones and cameras; also the name of a device that gives none.",
+      "deferred": true
+    },
+    "CouldNotOpenDevice": {
+      "text": "Could not open the device",
+      "role": "title",
+      "note": "The title of a question; in a report the reason follows after a colon.",
+      "deferred": true
+    },
+    "CouldNotListFolder": {
+      "text": "Could not list the folder",
+      "role": "title",
+      "note": "The title of a question; in a report the reason follows after a colon.",
+      "deferred": true
+    },
+    "CouldNotReadProperties": {
+      "text": "Could not read the item's properties",
+      "role": "title",
+      "note": "The title of a question; in a report the reason follows after a colon.",
+      "deferred": true
+    },
+    "CouldNotReadFile": {
+      "text": "Could not read the file",
+      "role": "title",
+      "note": "The title of a question; in a report the reason follows after a colon.",
+      "deferred": true
+    },
+    "CouldNotCreateFolder": {
+      "text": "Could not create the folder",
+      "role": "title",
+      "note": "The title of a question; in a report the reason follows after a colon.",
+      "deferred": true
+    },
+    "CouldNotCreateFile": {
+      "text": "Could not create the file",
+      "role": "title",
+      "note": "The title of a question; in a report the reason follows after a colon.",
+      "deferred": true
+    },
+    "CouldNotDeleteItem": {
+      "text": "Could not delete the item",
+      "role": "title",
+      "note": "The title of a question; in a report the reason follows after a colon.",
+      "deferred": true
+    },
+    "CouldNotRenameItem": {
+      "text": "Could not rename the item",
+      "role": "title",
+      "note": "The title of a question; in a report the reason follows after a colon.",
+      "deferred": true
+    },
+    "CouldNotWriteFile": {
+      "text": "Could not write the file",
+      "role": "title",
+      "note": "The title of a question; in a report the reason follows after a colon.",
+      "deferred": true
+    },
+    "CouldNotFinishFile": {
+      "text": "Could not finish writing the file",
+      "role": "title",
+      "note": "The title of a question; in a report the reason follows after a colon.",
+      "deferred": true
+    },
+    "CouldNotReadDeviceFolder": {
+      "text": "Could not read the device folder",
+      "role": "title",
+      "note": "The title of a question; in a report the reason follows after a colon.",
+      "deferred": true
+    },
+    "CouldNotCreateReviewedFolder": {
+      "text": "Could not create the reviewed device folder",
+      "role": "title",
+      "note": "The title of a question; in a report the reason follows after a colon.",
+      "deferred": true
+    },
+    "CouldNotCopyReviewedFile": {
+      "text": "Could not copy the reviewed file to the device",
+      "role": "title",
+      "note": "The title of a question; in a report the reason follows after a colon.",
+      "deferred": true
+    },
+    "CouldNotRemoveMovedFolder": {
+      "text": "Could not remove the moved folder",
+      "role": "title",
+      "note": "The title of a question; in a report the reason follows after a colon.",
+      "deferred": true
+    },
+    "CouldNotVerifyDeviceFile": {
+      "text": "Could not verify the final device file",
+      "role": "title",
+      "note": "The title of a question; in a report the reason follows after a colon.",
+      "deferred": true
+    },
+    "CouldNotRemoveMovedFile": {
+      "text": "Could not remove the moved file",
+      "role": "title",
+      "note": "The title of a question; in a report the reason follows after a colon.",
+      "deferred": true
+    },
+    "CouldNotCopyFile": {
+      "text": "Could not copy the file to the device",
+      "role": "title",
+      "note": "The title of a question; in a report the reason follows after a colon.",
+      "deferred": true
+    },
+    "CouldNotRemoveOldCopy": {
+      "text": "Could not remove the old copy",
+      "role": "title",
+      "note": "The title of a question; in a report the reason follows after a colon.",
+      "deferred": true
+    },
+    "CouldNotFindItem": {
+      "text": "Could not find the item",
+      "role": "title",
+      "note": "The title of a question; in a report the reason follows after a colon.",
+      "deferred": true
+    },
+    "ItemGoneReason": {
+      "text": "the item is no longer on the device.",
+      "role": "label",
+      "note": "Why something did not work on a phone or camera. It follows a colon, after words such as “Could not read the file”.",
+      "deferred": true
+    },
+    "DeviceBusyReason": {
+      "text": "the device is busy with another transfer.",
+      "role": "label",
+      "note": "Why something did not work on a phone or camera. It follows a colon, after words such as “Could not read the file”.",
+      "deferred": true
+    },
+    "NotSupportedReason": {
+      "text": "the device does not support it.",
+      "role": "label",
+      "note": "Why something did not work on a phone or camera. It follows a colon, after words such as “Could not read the file”.",
+      "deferred": true
+    },
+    "DisconnectedReason": {
+      "text": "the device was disconnected. Connect it again and unlock it, then try again.",
+      "role": "label",
+      "note": "Why something did not work on a phone or camera. It follows a colon, after words such as “Could not read the file”.",
+      "deferred": true
+    },
+    "UnexpectedAnswerReason": {
+      "text": "the device answered unexpectedly.",
+      "role": "label",
+      "note": "Why something did not work on a phone or camera. It follows a colon, after words such as “Could not read the file”.",
+      "deferred": true
+    },
+    "MessageAndCode": {
+      "text": "{message} ({code})",
+      "args": { "message": { "type": "msg", "example": "The parameter is incorrect." }, "code": { "type": "code", "example": "0x80070057" } },
+      "role": "label",
+      "note": "{message}: a sentence of Windows. {code}: the number of the error.",
+      "deferred": true
+    },
+    "DeviceRefusedAccess": {
+      "text": "The device refused access. Unlock it and allow this computer (Trust on an iPhone, File transfer in an Android phone's USB options), then try again.",
+      "role": "error",
+      "note": "“Trust” and “File transfer” are what these phones show; use the words of the phones in your language."
+    },
+    "ListingFailed": {
+      "text": "The device's listing failed.",
+      "role": "error"
+    },
+    "NameTakenReason": {
+      "text": "an item named “{name}” is already there.",
+      "args": { "name": "name" },
+      "role": "label",
+      "note": "It follows a colon, after “Not created”, “Not renamed” or “Not copied”.",
+      "deferred": true
+    },
+    "NameTakenInOtherCaseReason": {
+      "text": "“{name}” is already there, and the device's storage does not tell names apart by letter case.",
+      "args": { "name": "name" },
+      "role": "label",
+      "note": "It follows a colon, after “Not created”, “Not renamed” or “Not copied”. {name}: the name of the item that is there; the wanted name differs from it only in capital and small letters.",
+      "deferred": true
+    },
+    "NameEmpty": {
+      "text": "The name is empty.",
+      "role": "label",
+      "note": "It follows a colon, after “Not created”, “Not renamed” or “Not copied”.",
+      "deferred": true
+    },
+    "NameHasSlash": {
+      "text": "The name contains a slash.",
+      "role": "label",
+      "note": "It follows a colon, after “Not created”, “Not renamed” or “Not copied”. Slash: the character /.",
+      "deferred": true
+    },
+    "NoReviewedBytesReason": {
+      "text": "the file has no reviewed bytes.",
+      "role": "label",
+      "note": "It follows “Not copied:”. Reviewed: what the person looked at and approved before the copying began.",
+      "deferred": true
+    },
+    "ObjectChangedReason": {
+      "text": "the selected device object changed after review.",
+      "role": "label",
+      "note": "It follows “Not renamed:”. Review: the page on which the person looked at the change and approved it.",
+      "deferred": true
+    },
+    "NotCopied": {
+      "text": "Not copied",
+      "role": "label",
+      "note": "What became of an item; the reason follows after a colon.",
+      "deferred": true
+    },
+    "NotCreated": {
+      "text": "Not created",
+      "role": "label",
+      "note": "What became of an item; the reason follows after a colon.",
+      "deferred": true
+    },
+    "NotRenamed": {
+      "text": "Not renamed",
+      "role": "label",
+      "note": "What became of an item; the reason follows after a colon.",
+      "deferred": true
+    },
+    "NotDeleted": {
+      "text": "Not deleted",
+      "role": "label",
+      "note": "What became of an item; the reason follows after a colon.",
+      "deferred": true,
+      "safety": true
+    },
+    "ConflictNameInOtherCase": {
+      "text": "“{name}” is on the device: its name differs only in letter case, which the device's storage ignores",
+      "args": { "name": "name" },
+      "role": "title",
+      "note": "The title of a question: what to do with an item whose name is taken. {name}: the name of the item that is on the device.",
+      "safety": true
+    },
+    "ConflictFolder": {
+      "text": "A folder on the device has this name",
+      "role": "title",
+      "note": "The title of a question: what to do with an item whose name is taken.",
+      "safety": true
+    },
+    "ConflictItem": {
+      "text": "An item with this name is on the device",
+      "role": "title",
+      "note": "The title of a question: what to do with an item whose name is taken.",
+      "safety": true
+    },
+    "StorageReadOnlyReason": {
+      "text": "the device offers this storage read-only, so nothing on it can be added, renamed or deleted; copy files off it with {copy}.",
+      "args": { "copy": { "type": "command", "id": "file.copy" } },
+      "role": "label",
+      "note": "Why FileCat does not offer a command on a phone or camera. It follows a colon, after words such as “Not copied”. Storage: the memory of the device, or a card in it.",
+      "deferred": true
+    },
+    "StorageAllowsDeletingReason": {
+      "text": "the device offers this storage read-only apart from deleting, so nothing can be added to it or renamed; copy files off it with {copy}.",
+      "args": { "copy": { "type": "command", "id": "file.copy" } },
+      "role": "label",
+      "note": "Why FileCat does not offer a command on a phone or camera. It follows a colon, after words such as “Not copied”. Storage: the memory of the device, or a card in it.",
+      "deferred": true
+    },
+    "DeviceRefusesReason": {
+      "text": {
+        "deleteFiles": "the device does not let a computer delete its files.",
+        "createFolders": "the device does not let a computer create folders on it.",
+        "addFiles": "the device does not let a computer add files to it.",
+        "renameFiles": "the device does not let a computer rename its files.",
+        "changeFiles": "the device does not let a computer change its files."
+      },
+      "args": {
+        "change": {
+          "type": "enum",
+          "of": "FileCat.Platform.Windows.Mtp.DeviceChange",
+          "members": ["deleteFiles", "createFolders", "addFiles", "renameFiles", "changeFiles"]
+        }
+      },
+      "select": "change",
+      "role": "label",
+      "note": "Why FileCat does not offer a command on a phone or camera. It follows a colon, after words such as “Not copied”.",
+      "deferred": true
+    },
+    "DeviceAllowsCopyAndDeleteReason": {
+      "text": {
+        "deleteFiles": "the device does not let a computer delete its files; it offers its files to copy off and to delete, as iPhones do.",
+        "createFolders": "the device does not let a computer create folders on it; it offers its files to copy off and to delete, as iPhones do.",
+        "addFiles": "the device does not let a computer add files to it; it offers its files to copy off and to delete, as iPhones do.",
+        "renameFiles": "the device does not let a computer rename its files; it offers its files to copy off and to delete, as iPhones do.",
+        "changeFiles": "the device does not let a computer change its files; it offers its files to copy off and to delete, as iPhones do."
+      },
+      "args": {
+        "change": {
+          "type": "enum",
+          "of": "FileCat.Platform.Windows.Mtp.DeviceChange",
+          "members": ["deleteFiles", "createFolders", "addFiles", "renameFiles", "changeFiles"]
+        }
+      },
+      "select": "change",
+      "role": "label",
+      "note": "Why FileCat does not offer a command on a phone or camera. It follows a colon, after words such as “Not copied”.",
+      "deferred": true
+    },
+    "DeviceAllowsCopyReason": {
+      "text": {
+        "deleteFiles": "the device does not let a computer delete its files; it offers its files to copy off only.",
+        "createFolders": "the device does not let a computer create folders on it; it offers its files to copy off only.",
+        "addFiles": "the device does not let a computer add files to it; it offers its files to copy off only.",
+        "renameFiles": "the device does not let a computer rename its files; it offers its files to copy off only.",
+        "changeFiles": "the device does not let a computer change its files; it offers its files to copy off only."
+      },
+      "args": {
+        "change": {
+          "type": "enum",
+          "of": "FileCat.Platform.Windows.Mtp.DeviceChange",
+          "members": ["deleteFiles", "createFolders", "addFiles", "renameFiles", "changeFiles"]
+        }
+      },
+      "select": "change",
+      "role": "label",
+      "note": "Why FileCat does not offer a command on a phone or camera. It follows a colon, after words such as “Not copied”.",
+      "deferred": true
+    },
+    "StorageReadOnly": {
+      "text": "The device offers this storage read-only, so nothing on it can be added, renamed or deleted; copy files off it with {copy}.",
+      "args": { "copy": { "type": "command", "id": "file.copy" } },
+      "role": "status",
+      "note": "Why FileCat does not offer a command on a phone or camera. Storage: the memory of the device, or a card in it.",
+      "deferred": true
+    },
+    "StorageAllowsDeleting": {
+      "text": "The device offers this storage read-only apart from deleting, so nothing can be added to it or renamed; copy files off it with {copy}.",
+      "args": { "copy": { "type": "command", "id": "file.copy" } },
+      "role": "status",
+      "note": "Why FileCat does not offer a command on a phone or camera. Storage: the memory of the device, or a card in it.",
+      "deferred": true
+    },
+    "DeviceRefuses": {
+      "text": {
+        "deleteFiles": "The device does not let a computer delete its files.",
+        "createFolders": "The device does not let a computer create folders on it.",
+        "addFiles": "The device does not let a computer add files to it.",
+        "renameFiles": "The device does not let a computer rename its files.",
+        "changeFiles": "The device does not let a computer change its files."
+      },
+      "args": {
+        "change": {
+          "type": "enum",
+          "of": "FileCat.Platform.Windows.Mtp.DeviceChange",
+          "members": ["deleteFiles", "createFolders", "addFiles", "renameFiles", "changeFiles"]
+        }
+      },
+      "select": "change",
+      "role": "status",
+      "note": "Why FileCat does not offer a command on a phone or camera.",
+      "deferred": true
+    },
+    "DeviceAllowsCopyAndDelete": {
+      "text": {
+        "deleteFiles": "The device does not let a computer delete its files; it offers its files to copy off and to delete, as iPhones do.",
+        "createFolders": "The device does not let a computer create folders on it; it offers its files to copy off and to delete, as iPhones do.",
+        "addFiles": "The device does not let a computer add files to it; it offers its files to copy off and to delete, as iPhones do.",
+        "renameFiles": "The device does not let a computer rename its files; it offers its files to copy off and to delete, as iPhones do.",
+        "changeFiles": "The device does not let a computer change its files; it offers its files to copy off and to delete, as iPhones do."
+      },
+      "args": {
+        "change": {
+          "type": "enum",
+          "of": "FileCat.Platform.Windows.Mtp.DeviceChange",
+          "members": ["deleteFiles", "createFolders", "addFiles", "renameFiles", "changeFiles"]
+        }
+      },
+      "select": "change",
+      "role": "status",
+      "note": "Why FileCat does not offer a command on a phone or camera.",
+      "deferred": true
+    },
+    "DeviceAllowsCopy": {
+      "text": {
+        "deleteFiles": "The device does not let a computer delete its files; it offers its files to copy off only.",
+        "createFolders": "The device does not let a computer create folders on it; it offers its files to copy off only.",
+        "addFiles": "The device does not let a computer add files to it; it offers its files to copy off only.",
+        "renameFiles": "The device does not let a computer rename its files; it offers its files to copy off only.",
+        "changeFiles": "The device does not let a computer change its files; it offers its files to copy off only."
+      },
+      "args": {
+        "change": {
+          "type": "enum",
+          "of": "FileCat.Platform.Windows.Mtp.DeviceChange",
+          "members": ["deleteFiles", "createFolders", "addFiles", "renameFiles", "changeFiles"]
+        }
+      },
+      "select": "change",
+      "role": "status",
+      "note": "Why FileCat does not offer a command on a phone or camera.",
+      "deferred": true
+    },
+    "SeveralItemsInOtherCase": {
+      "text": "Several items on the device are named “{name}” in different letter case; FileCat cannot tell which one is meant.",
+      "args": { "name": "name" },
+      "role": "error"
+    },
+    "NotCopiedReviewChanged": {
+      "text": "Not copied: the reviewed source or device folder changed, or this route would replace an existing name.",
+      "role": "error"
+    },
+    "NotCopiedLocalFileChanged": {
+      "text": "Not copied: the local file changed after review. Refresh and review it again.",
+      "role": "error"
+    },
+    "NotCopiedDestinationChanged": {
+      "text": "Not copied: the destination device folder changed after review.",
+      "role": "error"
+    },
+    "NotCopiedReviewedTreeChanged": {
+      "text": "Not copied: the reviewed source tree or device folder changed, or this route would replace an existing name.",
+      "role": "error"
+    },
+    "NotCopiedLocalTreeChanged": {
+      "text": "Not copied: the reviewed local tree or device folder changed. Refresh and review it again.",
+      "role": "error"
+    },
+    "SeveralItemsMatchName": {
+      "text": "Several device items match “{name}” by letter case; refresh and review again.",
+      "args": { "name": "name" },
+      "role": "error"
+    },
+    "NotCopiedFolderChangedBeforeUpload": {
+      "text": "Not copied: a reviewed source folder or device parent changed before upload.",
+      "role": "error"
+    },
+    "FileHasFolderNameTreeNotCopied": {
+      "text": "A file on the device has this folder's name; the reviewed tree was not copied into it.",
+      "role": "error",
+      "safety": true
+    },
+    "ReviewedFolderOrNameChanged": {
+      "text": "The reviewed folder or device name changed; no new folder can be approved.",
+      "role": "error",
+      "note": "Approved: allowed by the person who reviewed the copying."
+    },
+    "NewFolderNotConfirmed": {
+      "text": "The device did not confirm the new folder's identity.",
+      "role": "error"
+    },
+    "NewFolderMayRemain": {
+      "text": "The device may have retained a new folder. Its job journal needs review before another upload.",
+      "role": "error",
+      "safety": true
+    },
+    "FolderChangedBeforeContents": {
+      "text": "The device folder changed before its contents could be copied.",
+      "role": "error"
+    },
+    "FolderChangedDuringUpload": {
+      "text": "The source or device folder changed during upload. Inspect the partial result before retrying.",
+      "role": "error"
+    },
+    "ReviewedFileTooLarge": {
+      "text": "The reviewed file exceeds this device tree route's byte limit.",
+      "role": "error",
+      "note": "Route: this way of copying a folder to a device, which takes files only up to a fixed size."
+    },
+    "LocalFileChangedAfterReview": {
+      "text": "The local file changed after review.",
+      "role": "error"
+    },
+    "ReviewedFileEndedEarly": {
+      "text": "The reviewed local file ended before its expected length.",
+      "role": "error"
+    },
+    "LocalFileBytesChanged": {
+      "text": "The local file bytes changed after review.",
+      "role": "error"
+    },
+    "ReviewedFolderChangedBeforeFile": {
+      "text": "The reviewed device folder changed before this file was sent.",
+      "role": "error"
+    },
+    "FolderHasFileName": {
+      "text": "A folder on the device has this file's name; it was not replaced.",
+      "role": "error",
+      "safety": true
+    },
+    "SkippedNameExists": {
+      "text": "Skipped: an item with this name is on the device.",
+      "role": "error"
+    },
+    "FolderOrNameChangedBeforeUpload": {
+      "text": "The device folder or file name changed before upload.",
+      "role": "error"
+    },
+    "CreatedFileOutsideFolder": {
+      "text": "The created device file is outside the reviewed folder.",
+      "role": "error"
+    },
+    "UnverifiedFileMayRemain": {
+      "text": "The device may hold an unverified file. Its job journal needs review before another upload.",
+      "role": "error",
+      "safety": true
+    },
+    "SourceGone": {
+      "text": "The item no longer exists; nothing was copied.",
+      "role": "error",
+      "safety": true
+    },
+    "LinksNotCopied": {
+      "text": "Links are not copied to devices.",
+      "role": "error"
+    },
+    "FileHasFolderNameNothingCopied": {
+      "text": "A file on the device has this folder's name; nothing was copied into it.",
+      "role": "error",
+      "safety": true
+    },
+    "FolderHasThisName": {
+      "text": "A folder on the device has this name; it was not replaced.",
+      "role": "error",
+      "safety": true
+    },
+    "NotCopiedChangedBeforeUpload": {
+      "text": "Not copied: the reviewed source or device destination changed before upload.",
+      "role": "error"
+    },
+    "UploadedSourceHasNoDigest": {
+      "text": "The uploaded source has no byte digest.",
+      "role": "error",
+      "note": "Digest: a number calculated from all bytes of the file."
+    },
+    "CopiedOriginalNotRemoved": {
+      "text": "Copied to the device, but the original could not be removed.",
+      "role": "error",
+      "safety": true
+    },
+    "LocalFileChangedNothingSent": {
+      "text": "The local file changed after review; no bytes were sent to the device.",
+      "role": "error",
+      "safety": true
+    },
+    "DeviceFolderChangedNothingSent": {
+      "text": "The device folder changed after review; no bytes were sent.",
+      "role": "error",
+      "safety": true
+    },
+    "NewCopyGone": {
+      "text": "The new copy is no longer on the device.",
+      "role": "error"
+    },
+    "NoFreeNameFound": {
+      "text": "No free name was found.",
+      "role": "error",
+      "note": "FileCat looked for a name such as “photo (2).jpg” that no item on the device has yet."
+    },
+    "NotDeletedOneFileOnly": {
+      "text": "Not deleted: this reviewed route accepts one bound device file only.",
+      "role": "error",
+      "safety": true
+    },
+    "NotDeletedAccessChanged": {
+      "text": "Not deleted: the selected device file, parent folder or delete access changed after review.",
+      "role": "error",
+      "safety": true
+    },
+    "NotDeletedObjectChanged": {
+      "text": "Not deleted: the selected device object changed after review.",
+      "role": "error",
+      "safety": true
+    },
+    "ItemAlreadyGone": {
+      "text": "It was already gone.",
+      "role": "error",
+      "note": "What became of an item that was to be deleted from a phone or camera."
+    },
+    "ObjectOrParentChangedNotDeleted": {
+      "text": "The selected device object or its parent changed since review; nothing was deleted.",
+      "role": "error",
+      "safety": true
+    },
+    "ObjectChangedNotDeleted": {
+      "text": "The selected device object changed since listing; nothing was deleted.",
+      "role": "error",
+      "safety": true
+    },
+    "NotRenamedAccessChanged": {
+      "text": "Not renamed: the selected device item, parent folder or write access changed after review.",
+      "role": "error"
+    },
+    "ObjectOrParentChangedNotRenamed": {
+      "text": "The selected device object or its parent changed since review; nothing was renamed.",
+      "role": "error",
+      "safety": true
+    },
+    "ObjectChangedNotRenamed": {
+      "text": "The selected device object changed since listing; nothing was renamed.",
+      "role": "error",
+      "safety": true
+    },
+    "NameTakenNotRenamed": {
+      "text": "The proposed device name became occupied since review; nothing was renamed.",
+      "role": "error",
+      "safety": true
+    },
+    "NotCreatedAccessChanged": {
+      "text": "Not created: the device folder or its write access changed after review. Refresh and review it again.",
+      "role": "error"
+    },
+    "NotCreatedDestinationChanged": {
+      "text": "Not created: the destination device folder changed after review.",
+      "role": "error"
+    },
+    "DestinationChangedNoFolder": {
+      "text": "The destination device folder changed since review; no folder was created.",
+      "role": "error",
+      "safety": true
+    },
+    "SourceBecameLink": {
+      "text": "The source changed to a link before Move could retire it.",
+      "role": "error",
+      "note": "Retire: delete the original after its copy on the device was checked."
+    },
+    "SourceNotHeld": {
+      "text": "The moved source could not be held for verification.",
+      "role": "error",
+      "note": "Held: kept open by FileCat, so that no other program can change the file while its bytes are compared with the copy on the device."
+    },
+    "UploadedSourceHasNoIdentity": {
+      "text": "The uploaded source has no file identity.",
+      "role": "error",
+      "note": "File identity: the number by which Windows knows the file, whatever its name is."
+    },
+    "HeldSourceIdentityUnreadable": {
+      "text": "The held source's file identity could not be read.",
+      "role": "error",
+      "note": "File identity: the number by which Windows knows the file, whatever its name is. Held source: the original, which FileCat gave another name before it would have deleted it."
+    },
+    "SourceObjectChanged": {
+      "text": "The source file object changed after upload; the replacement was retained.",
+      "role": "error",
+      "safety": true
+    },
+    "SourcePathChanged": {
+      "text": "The source pathname changed after upload; the replacement was retained.",
+      "role": "error",
+      "safety": true
+    },
+    "SourceNotRetired": {
+      "text": "The verified source could not be retired.",
+      "role": "error",
+      "note": "Retired: deleted after its copy on the device was checked."
+    },
+    "CreatedFileNotIdentified": {
+      "text": "The device did not identify the created file; its bytes cannot be verified.",
+      "role": "error"
+    },
+    "CopyIncomplete": {
+      "text": "The device holds {held} of {size}, so the copy is incomplete.",
+      "args": { "held": "count", "size": { "type": "size", "style": "exact" } },
+      "role": "error",
+      "note": "{held}: the number of bytes that the device holds; {size}: the size that the file should have."
+    },
+    "CreatedFileHasOtherName": {
+      "text": "The created device object has an unexpected name.",
+      "role": "error"
+    },
+    "MoreBytesReturned": {
+      "text": "The device returned more bytes than were uploaded.",
+      "role": "error"
+    },
+    "ReadbackDiffers": {
+      "text": "The device readback differs from the uploaded source; the local source was retained.",
+      "role": "error",
+      "note": "Readback: the bytes that FileCat read back from the device after the copying.",
+      "safety": true
+    },
+    "DeviceServiceUnavailable": {
+      "text": "The portable device service is unavailable.",
+      "role": "error",
+      "note": "The part of Windows that talks to phones and cameras."
+    },
+    "RenamingNotAllowed": {
+      "text": "The device does not allow renaming this item.",
+      "role": "error"
+    },
+    "DeviceTookOnlyPart": {
+      "text": "The device accepted only part of the data.",
+      "role": "error"
+    },
+    "DeviceListOpensDevices": {
+      "text": "This is the list of phones and cameras: {enter} opens a device.",
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "status",
+      "deferred": true
+    },
+    "DeviceNeedsStorage": {
+      "text": "Open a storage (internal memory or a card) to work with files.",
+      "role": "status",
+      "note": "Storage: the memory of a phone or camera, or a card in it. FileCat says this in the list of a device's storages.",
+      "deferred": true
+    },
+    "DevicesHaveNoRecycleBin": {
+      "text": "Phones and cameras have no Recycle Bin; items are deleted permanently after you confirm.",
+      "role": "status",
+      "deferred": true,
+      "safety": true
+    },
+    "DevicesDoNotReportChanges": {
+      "text": "Devices do not report changes; press {refresh} to refresh.",
+      "args": { "refresh": { "type": "command", "id": "nav.refresh" } },
+      "role": "status",
+      "deferred": true
+    },
+    "CreateFileOnDiskFirst": {
+      "text": "Create the file in a folder on disk, then copy it to the device with {copy}.",
+      "args": { "copy": { "type": "command", "id": "file.copy" } },
+      "role": "status",
+      "deferred": true
+    },
+    "MovingOffDeviceUnsupported": {
+      "text": "Moving off a device is not supported: copy with {copy}, then delete with {delete}.",
+      "args": { "copy": { "type": "command", "id": "file.copy" }, "delete": { "type": "command", "id": "file.delete" } },
+      "role": "status",
+      "deferred": true,
+      "safety": true
+    },
+    "EditOnDisk": {
+      "text": "Copy the file to a folder on disk to edit it, then copy it back.",
+      "role": "status",
+      "deferred": true
+    },
+    "DeviceShowsNoStorage": {
+      "text": "The device shows no storage. Unlock it and allow this computer (Trust on an iPhone, File transfer in an Android phone's USB options), then press {refresh}.",
+      "args": { "refresh": { "type": "command", "id": "nav.refresh" } },
+      "role": "error",
+      "note": "“Trust” and “File transfer” are what these phones show; use the words of the phones in your language. Storage: the memory of the device, or a card in it."
+    },
+    "SomeItemsShareName": {
+      "text": "Some items share a name with another item here; FileCat shows them but does not act on them.",
+      "role": "error"
+    },
+    "NoDevice": {
+      "text": "No device.",
+      "role": "error",
+      "note": "A place in FileCat that names no phone or camera. It should never be seen."
+    },
+    "DeviceFolderGone": {
+      "text": "“{name}” is no longer on the device.",
+      "args": { "name": "name" },
+      "role": "error"
+    },
+    "SeveralItemsNamed": {
+      "text": "Several items on the device are named “{name}”; FileCat cannot tell them apart.",
+      "args": { "name": "name" },
+      "role": "error"
+    },
+    "DeviceNeedsStorageForChange": {
+      "text": "Open a storage or a folder inside it before changing the device.",
+      "role": "error",
+      "note": "Storage: the memory of a phone or camera, or a card in it."
+    },
+    "DevicePathIncomplete": {
+      "text": "The device folder path is incomplete.",
+      "role": "error"
+    },
+    "DeviceFolderChanged": {
+      "text": "The device folder “{name}” changed or cannot be distinguished. Refresh and review it again.",
+      "args": { "name": "name" },
+      "role": "error"
+    },
+    "DeviceFolderChangedInReview": {
+      "text": "The device folder changed while it was being reviewed. Refresh and review it again.",
+      "role": "error"
+    },
+    "DeviceFileGone": {
+      "text": "The file is no longer on the device.",
+      "role": "error"
+    },
+    "DeviceItemIsFolder": {
+      "text": "This is a folder.",
+      "role": "error",
+      "note": "Why the bytes of an item on a phone or camera cannot be read."
+    },
+    "DeviceFileChanged": {
+      "text": "The selected device file changed. Refresh the device panel and review it again.",
+      "role": "error"
+    },
+    "RenamingNotAllowedCopyKept": {
+      "text": "The device does not allow renaming, and writing the new copy under its own name failed: it is on the device as “{name}”.",
+      "args": { "name": "name" },
+      "role": "error",
+      "safety": true
+    },
+    "HeldSourceRemainsNameTaken": {
+      "text": "The held source remains at {path} because the original name is occupied; review it before deleting anything.",
+      "args": { "path": "path" },
+      "role": "error",
+      "note": "Held source: the original of a file that was moved to a device. FileCat gave it another name at {path} before it would have deleted it.",
+      "safety": true
+    },
+    "HeldSourceRemains": {
+      "text": "The held source remains at {path}; review it before deleting anything.",
+      "args": { "path": "path" },
+      "role": "error",
+      "note": "Held source: the original of a file that was moved to a device. FileCat gave it another name at {path} before it would have deleted it.",
+      "safety": true
+    }
+  }
+}

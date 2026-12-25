@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows;
 
 namespace FileCat.App.Services;
@@ -12,23 +14,23 @@ internal sealed partial class AnalysisIndexedAcquisition
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_close is not null, this);
-            if (_session is not null || _importStarted) throw new InvalidOperationException("This preparation already owns an acquisition or inventory operation.");
-            if (AnalysisAdmission.Refusal() is { } refusal) throw new InvalidOperationException(refusal);
+            if (_session is not null || _importStarted) throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.ThisPreparationAlreadyOwnsAcquisitionInventoryText);
+            if (AnalysisAdmission.Refusal() is { } refusal) throw Fault.New<InvalidOperationException>(refusal);
             if (MemoryPreparationNotice is not null || _profile == Guid.Empty || Profile is null || scratch && !_indexedStorage)
-                throw new NotSupportedException("Secure private profile storage and scratch capacity are required for this comparison operation.");
+                throw Fault.New<NotSupportedException>(DiskUsageServicesMsg.SecurePrivateProfileStorageScratchCapacityText);
             var actual = _imports.Enter(); _importStarted = true; return actual;
         }
     }
     private AnalysisPrivateDirectory OpenComparisonDirectory(CancellationToken cancellation)
     {
         CheckPreparation(0, cancellation); var directory = OpenDirectory(_privatePaths[0]);
-        try { RequireSamePrivateRoot(directory, _protection[0] ?? throw new IOException("The prepared private profile is unavailable.")); return directory; }
+        try { RequireSamePrivateRoot(directory, _protection[0] ?? throw Fault.New<IOException>(DiskUsageServicesMsg.PreparedPrivateProfileUnavailableText)); return directory; }
         catch { DisposePreparedOnWorker(directory); throw; }
     }
     private AnalysisPrivateDirectory TakeComparisonScratch(CancellationToken cancellation)
     {
         CheckPreparation(0, cancellation); CheckPreparation(1, cancellation);
-        return Interlocked.Exchange(ref _scratch, null) ?? throw new IOException("Private scratch ownership has already transferred.");
+        return Interlocked.Exchange(ref _scratch, null) ?? throw Fault.New<IOException>(DiskUsageServicesMsg.PrivateScratchOwnershipHasAlreadyTransferredText);
     }
     internal async Task<AnalysisComparisonReceipt> SaveComparisonAsync(AnalysisCapturedIndexedComparisonBundle captured,
         string name, CancellationToken cancellation)

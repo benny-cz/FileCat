@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Security.Cryptography.X509Certificates;
 using System.Security.Principal;
+using FileCat.Core.Localization;
 
 namespace FileCat.Platform.Windows.Tests;
 
@@ -91,7 +92,7 @@ public sealed partial class WindowsFileRecordsTests
             // A user with all three; an entry with an invalid SID (revision 9) and an overlong hash; an empty entry.
             byte[] invalid = (byte[])sid.Clone();
             invalid[0] = 9;
-            var problems = new List<string>();
+            var problems = new List<LocalizedText>();
             var entries = WindowsFileRecords.ReadEfsList(HashList(3,
                 Entry(Bytes(sid), Blob(20, Bytes(hash)), Text("admin(admin@HOST)" + (char)7)),
                 Entry(Bytes(invalid), Blob(200, Bytes(new byte[200])), 0),
@@ -99,7 +100,7 @@ public sealed partial class WindowsFileRecordsTests
             Assert.Equal(2, entries.Count);
             Assert.Equal(new WindowsFileRecords.EfsEntry("S-1-5-32-544", Convert.ToHexString(hash), "admin(admin@HOST)?"), entries[0]);
             Assert.Equal(new WindowsFileRecords.EfsEntry(null, "", null), entries[1]);
-            Assert.Equal(["1 of its entries are empty.", "1 of its entries name a SID that is not valid.", "1 of its entries have no certificate hash, or one longer than 64 bytes."], problems);
+            Assert.Equal(["1 of its entries is empty.", "1 of its entries names a SID that is not valid.", "1 of its entries has no certificate hash, or one longer than 64 bytes."], problems.Select(problem => problem.ToString()));
 
             // The API's declared entry length must cover the pointer fields before any are inspected.
             problems.Clear();
@@ -188,7 +189,7 @@ public sealed partial class WindowsFileRecordsTests
                 var efsRow = Assert.Single(record.Table!.Rows, r => r[1] == "$LOGGED_UTILITY_STREAM" && r[2] == "$EFS");
                 if (efsRow[3] != "resident")
                     Assert.Contains(record.Children.Single(c => c.Title == "Runs of its non-resident attributes").Children,
-                        c => c.Title.StartsWith("$LOGGED_UTILITY_STREAM:$EFS (", StringComparison.Ordinal));
+                        c => c.Title.ToString().StartsWith("$LOGGED_UTILITY_STREAM:$EFS (", StringComparison.Ordinal));
             }
         }
         finally { Directory.Delete(dir, recursive: true); }

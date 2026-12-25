@@ -1,0 +1,34 @@
+{
+  "replay": "docs/validation/cab-archive/runs/G-EMB-fuzz-913-20261201/macos-replay.tar.gz",
+  "image": "cab-fuzz-913",
+  "targets": 3,
+  "skipped": [],
+  "files": 5551,
+  "failures": 0,
+  "rows": [
+    {
+      "target": "cab-host-reader",
+      "files": 2033,
+      "accepted": 653,
+      "refused": 1380,
+      "rid": "osx-arm64",
+      "cpu_seconds": 0.2
+    },
+    {
+      "target": "cfb-msi",
+      "files": 696,
+      "accepted": 485,
+      "refused": 211,
+      "rid": "osx-arm64",
+      "cpu_seconds": 0.1
+    },
+    {
+      "target": "pe-cabinet-locator",
+      "files": 2822,
+      "accepted": 2822,
+      "refused": 0,
+      "rid": "osx-arm64",
+      "cpu_seconds": 3.6
+    }
+  ]
+}

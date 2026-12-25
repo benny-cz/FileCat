@@ -1,6 +1,6 @@
 ; FileCat per-machine installer (plan §19.3, ADR-15), for x64 or ARM64 Windows (D-48).
 ; Build: run eng/publish.ps1 first (with -Runtime win-arm64 for ARM64), then eng/Compile-WindowsInstaller.ps1, which
-; checks the payload against its setup SBOM and passes PayloadDir and the output folder; by hand:
+; checks the payload against its setup SBOM and passes PayloadDir, TextDir and the output folder; by hand:
 ;   iscc /DAppVersion=0.1.0 eng\installer\FileCat.iss               (x64)
 ;   iscc /DAppVersion=0.1.0 /DArch=arm64 eng\installer\FileCat.iss  (ARM64)
 ; The pinned Inno Setup tool builds the shipped installer engine/loader/uninstaller (modified BSD license).
@@ -15,22 +15,35 @@
 #ifndef PayloadDir
   #define PayloadDir "..\..\artifacts\publish\win-" + Arch
 #endif
+; The texts of this script, which "filecat-l10n setup" writes when the payload is built.
+#ifndef TextDir
+  #define TextDir "..\..\artifacts\publish\setup-text-desktop"
+#endif
 #define Windows11Build 22000
-#define Server2016Build 14393
+; Windows 10 version 1607 and Windows Server 2016.
+#define Windows10v1607Build 14393
 
 [Setup]
 AppId={{6F3C2B5E-9A41-4E57-8C5E-1F2A3B4C5D6E}
 AppName=FileCat
 AppVersion={#AppVersion}
+AppVerName=FileCat version {#AppVersion}
 VersionInfoVersion={#AppVersion}
 AppPublisher=Marek Střihavka
-AppPublisherURL=https://github.com/benny-cz/FileCat
-AppSupportURL=https://github.com/benny-cz/FileCat/issues
+AppPublisherURL=https://www.filecat.eu/
+AppSupportURL=https://www.filecat.eu/
 DefaultDirName={autopf}\FileCat
 DefaultGroupName=FileCat
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
-; The x64 package also installs on ARM64 Windows 11 (which runs it emulated); the ARM64 package only there, natively.
+; Setup speaks the language of the installation that it finds, or else that of Windows (/LANG=<name> chooses another one), and
+; asks only when it has neither. AppVerName, the name in Windows' list of installed apps that winget reads, is the same in all.
+ShowLanguageDialog=auto
+LanguageDetectionMethod=uilanguage
+UsePreviousLanguage=yes
+; The x64 package installs on Windows 10 version 1607 or later (D-58), Windows Server 2016 or later and Windows 11, and on
+; ARM64 Windows 11, which runs it emulated (Windows 10 on ARM cannot run x64 programs, and x64compatible refuses it).
+; The ARM64 package installs only on Windows 11, natively.
 #if Arch == "arm64"
 ArchitecturesAllowed=arm64
 ArchitecturesInstallIn64BitMode=arm64
@@ -38,8 +51,7 @@ MinVersion=10.0.{#Windows11Build}
 #else
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-; Let Server 2016 reach the edition check below. Windows 10 shares this build number.
-MinVersion=10.0.{#Server2016Build}
+MinVersion=10.0.{#Windows10v1607Build}
 #endif
 LicenseFile=..\..\LICENSE
 OutputDir=..\..\artifacts
@@ -61,42 +73,86 @@ SignedUninstaller=yes
 SignedUninstallerDir={#SignedUninstallerDir}
 #endif
 
+; [Languages], each with FileCat's own texts in that language.
+#include AddBackslash(TextDir) + "Languages.iss"
+
 [Tasks]
-Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"; Flags: unchecked
+Name: "desktopicon"; Description: "{cm:CreateDesktopShortcut}"; GroupDescription: "{cm:ShortcutsGroup}"; Flags: unchecked
 
 [Files]
+; For CheckInstalledFiles in [Code], which Setup runs from its own temporary folder. First, as Setup unpacks the files in
+; this order.
+Source: "{#PayloadDir}\FileCat.AdminLauncher.exe"; Flags: dontcopy
 ; The whole checked payload, which includes FileCat.AdminLauncher.exe beside FileCat.exe: FileCat opens its administrator
 ; window only through that launcher (release issue I644).
 Source: "{#PayloadDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "licenses\InnoSetup-6.7.1.txt"; DestDir: "{app}\licenses"; Flags: ignoreversion
 
 [Icons]
+; l10n: technical (the product's name alone)
 Name: "{autoprograms}\FileCat"; Filename: "{app}\FileCat.exe"
+; l10n: technical (the product's name alone)
 Name: "{autodesktop}\FileCat"; Filename: "{app}\FileCat.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\FileCat.exe"; Description: "Start FileCat"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\FileCat.exe"; Description: "{cm:StartFileCat}"; Flags: nowait postinstall skipifsilent
 
 ; No [UninstallDelete]: the uninstaller removes exactly the files this installer placed, then the folder once it is
 ; empty. The folder may be one the user chose that already held other files, and those must survive (release issue
 ; I15). FileCat writes nothing into its installation folder; settings, history, and journals live in the user profile
 ; and are intentionally kept.
 
+; [Messages]: what Setup says when Windows is older than MinVersion.
+#include AddBackslash(TextDir) + "DesktopMessages.iss"
+
 [Code]
-#if Arch == "x64"
-function InitializeSetup: Boolean;
+// Windows' code integrity check holds each program file that is new to the PC when it is first loaded, one after another:
+// the first start after a fresh installation took half a minute or more. So before Setup's last page, FileCat's own
+// launcher has every installed file checked, sixteen at a time and for two minutes at most (AdministratorLauncher.cpp;
+// it starts nothing and changes no setting). Setup goes on whatever the result: FileCat then only starts more slowly.
+// Setup runs as administrator, and ordinary accounts may write to an installation folder outside Program Files: so the
+// launcher runs from Setup's temporary folder, not from there.
+procedure CheckInstalledFiles;
 var
-  Version: TWindowsVersion;
+  Status, FileName: String;
+  Style: TNewProgressBarStyle;
+  Started: Boolean;
+  ResultCode: Integer;
 begin
-  GetWindowsVersionEx(Version);
-  Result := (GetWindowsVersion >= $0A000000 + {#Windows11Build}) or
-    ((Version.Build = {#Server2016Build}) and
-     ((Version.ProductType = VER_NT_SERVER) or (Version.ProductType = VER_NT_DOMAIN_CONTROLLER)));
-  if not Result then
-    SuppressibleMsgBox('FileCat Setup requires Windows 11 or Windows Server 2016 (x64).',
-      mbCriticalError, MB_OK, IDOK);
+  Status := WizardForm.StatusLabel.Caption;
+  FileName := WizardForm.FilenameLabel.Caption;
+  Style := WizardForm.ProgressGauge.Style;
+  WizardForm.StatusLabel.Caption := CustomMessage('WindowsCheckingFileCatsFilesSoThat');
+  WizardForm.FilenameLabel.Caption := '';
+  WizardForm.ProgressGauge.Style := npbstMarquee;
+  try
+    try
+      ExtractTemporaryFile('FileCat.AdminLauncher.exe');
+      // l10n: technical (an argument of FileCat's launcher)
+      Started := Exec(ExpandConstant('{tmp}\FileCat.AdminLauncher.exe'), ExpandConstant('--check-files "{app}"'),
+        ExpandConstant('{sys}'), SW_HIDE, ewWaitUntilTerminated, ResultCode);
+      if Started then
+        // l10n: technical (a line of Setup's log)
+        Log('Checked the installed files; result ' + IntToStr(ResultCode) + ' (0: all).')
+      else
+        // l10n: technical (a line of Setup's log)
+        Log('Could not have the installed files checked: ' + SysErrorMessage(ResultCode));
+    except
+      // l10n: technical (a line of Setup's log)
+      Log('Could not have the installed files checked: ' + GetExceptionMessage);
+    end;
+  finally
+    WizardForm.ProgressGauge.Style := Style;
+    WizardForm.StatusLabel.Caption := Status;
+    WizardForm.FilenameLabel.Caption := FileName;
+  end;
 end;
-#endif
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+    CheckInstalledFiles;
+end;
 
 // I680: with FileCat open, the uninstaller removed the uninstall entry, yet FileCat kept running and every file it had
 // loaded stayed in the folder. Before removing files, the uninstaller therefore closes the FileCat processes that run
@@ -121,6 +177,7 @@ begin
   try
     Locator := CreateOleObject('WbemScripting.SWbemLocator');
     Service := Locator.ConnectServer('.', 'root\CIMV2');
+    // l10n: technical (a query for Windows Management Instrumentation)
     Processes := Service.ExecQuery('SELECT ProcessId, ExecutablePath FROM Win32_Process WHERE Name LIKE ''FileCat%.exe''');
     Count := Processes.Count;
     for I := 0 to Count - 1 do
@@ -139,6 +196,7 @@ begin
       end;
     end;
   except
+    // l10n: technical (a line of Setup's log)
     Log('Could not list the running FileCat processes: ' + GetExceptionMessage);
     Result := '';
   end;
@@ -173,10 +231,11 @@ begin
   if not Silent then
   begin
     Status := UninstallProgressForm.StatusLabel.Caption;
-    UninstallProgressForm.StatusLabel.Caption := 'Closing FileCat...';
+    UninstallProgressForm.StatusLabel.Caption := CustomMessage('ClosingFileCat');
   end;
   try
     TaskKill := ExpandConstant('{sys}\taskkill.exe');
+    // l10n: technical (a line of Setup's log)
     Log('FileCat is running from this folder (' + Pids + '); asking it to close.');
     // Without /F, taskkill asks each window to close. The windowless helpers end when FileCat does.
     Exec(TaskKill, Pids, '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
@@ -188,22 +247,25 @@ begin
       if Silent then
         Break;
       // (No line may start with #13#10: the preprocessor would read it as a directive.)
-      if TaskDialogMsgBox('FileCat is still running',
-        'It may be asking about running operations or unsaved changes. Answer it in FileCat, then choose Check again.' + #13#10#13#10 +
-        'End FileCat stops its running operations at once, and unsaved changes are lost.',
-        mbInformation, MB_YESNO, ['Check again', 'End FileCat'], 0) <> IDYES then
+      if TaskDialogMsgBox(CustomMessage('FileCatStillRunning'),
+        CustomMessage('ItMayAskingAboutRunningOperations') + #13#10#13#10 +
+        CustomMessage('EndFileCatStopsItsRunningOperations'),
+        mbInformation, MB_YESNO, [CustomMessage('CheckAgain'), CustomMessage('EndFileCat')], 0) <> IDYES then
         Break;
       Pids := WaitForFileCatToEnd(FileCatCloseWaitMs);
     end;
     if Pids <> '' then
     begin
+      // l10n: technical (a line of Setup's log)
       Log('Ending FileCat (' + Pids + ').');
       Exec(TaskKill, '/F ' + Pids, '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
       Pids := WaitForFileCatToEnd(5000);
     end;
     if Pids = '' then
+      // l10n: technical (a line of Setup's log)
       Log('FileCat is closed.')
     else
+      // l10n: technical (a line of Setup's log)
       Log('FileCat is still running (' + Pids + '); the files it uses stay in the folder.');
   finally
     if not Silent then

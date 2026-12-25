@@ -9,6 +9,7 @@ using FileCat.Core.Commands;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 using FileCat.Recovery;
@@ -56,6 +57,8 @@ public sealed class RecoveryWriteTraceTests
             return open(device, name, token);
         };
         var vm = new ViewModels.MainViewModel(services);
+        // Linux reads a live device only under a machine scan (terminal gate 1); this harness has no launch admission.
+        services.EnterDeviceScan = (out LocalizedText? refusal) => { refusal = null; return new NoHold(); };
         var window = new MainWindow(vm, null) { Width = 1200, Height = 800 };
         vm.Initialize(null);
         window.Show();
@@ -68,19 +71,19 @@ public sealed class RecoveryWriteTraceTests
             if (!windows)
             {
                 var device = FileCat.Recovery.Unix.UnixDisks.List().Single(d => d.Device == unix);
-                Log($"{device.Device}: {device.Model}, {device.Bus}, {device.Length:N0} bytes; mounted at {string.Join(", ", device.MountPoints)}");
+                Log($"{device.Device}: {device.Model}, {device.BusText}, {device.Length:N0} bytes; mounted at {string.Join(", ", device.MountPoints)}");
                 flow = vm.FindDeletedOnUnixDeviceAsync(panel, device, null);
             }
             else if (disk is not null)
             {
                 var chosen = FileCat.Platform.Windows.Recovery.DeviceTopology.Disks().Single(d => d.Number == int.Parse(disk, System.Globalization.CultureInfo.InvariantCulture));
-                Log($"disk {chosen.Number}: {chosen.Model}, {chosen.Bus}, {chosen.Length:N0} bytes");
+                Log($"disk {chosen.Number}: {chosen.Model}, {chosen.BusText}, {chosen.Length:N0} bytes");
                 flow = vm.FindDeletedOnDiskAsync(panel, chosen);
             }
             else
             {
                 var info = new DriveInfo(drive!);
-                flow = vm.FindDeletedOnDriveAsync(panel, new DriveTag(info.RootDirectory.FullName, info.VolumeLabel, info.DriveType.ToString(), info.DriveFormat,
+                flow = vm.FindDeletedOnDriveAsync(panel, new DriveTag(info.RootDirectory.FullName, info.VolumeLabel, ComputerProvider.KindOf(info.DriveType), info.DriveFormat,
                     info.AvailableFreeSpace, info.TotalSize, info.IsReady), null);
             }
             for (int i = 0; i < 1500 && !dialogs.IsOpen && !flow.IsCompleted; i++) await Task.Delay(20, ct);
@@ -184,5 +187,10 @@ public sealed class RecoveryWriteTraceTests
             services.Dispose();
             Log($"closed; devices opened: {opened}");
         }
+    }
+
+    private sealed class NoHold : IDisposable
+    {
+        public void Dispose() { }
     }
 }

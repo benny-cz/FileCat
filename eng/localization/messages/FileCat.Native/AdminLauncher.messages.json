@@ -1,0 +1,46 @@
+{
+  "$schema": "../../messages.schema.json",
+  "component": "FileCat.Native",
+  "area": "AdminLauncher",
+  "messages": {
+    "FileCatAdministratorWindow": {
+      "text": "FileCat — administrator window",
+      "role": "native",
+      "note": "The title of the message box in which FileCat's launcher says why the administrator window does not open."
+    },
+    "FileCatCouldNotLimitWhereIts": {
+      "text": "FileCat could not limit where its administrator launcher loads code from. Nothing was started.",
+      "role": "native",
+      "note": "The launcher allows Windows to load libraries from the system folder alone; here Windows has refused that setting.",
+      "safety": true
+    },
+    "FileCatsAdministratorLauncherCouldNotFind": {
+      "text": "FileCat's administrator launcher could not find its own folder. Nothing was started.",
+      "role": "native",
+      "safety": true
+    },
+    "FileCatsAdministratorLauncherCouldNotUse": {
+      "text": "FileCat's administrator launcher could not use the Windows system folder. Nothing was started.",
+      "role": "native",
+      "safety": true
+    },
+    "FileCatsAdministratorLauncherCouldNotRemove": {
+      "text": "FileCat's administrator launcher could not remove the .NET runtime settings from its environment. Nothing was started.",
+      "role": "native",
+      "note": "The environment is the list of environment variables that a program gets. Settings in it could make .NET load foreign code as administrator.",
+      "safety": true
+    },
+    "FileCatCouldNotStartPathAs": {
+      "text": "FileCat could not start {path} as administrator (Windows error {error}). Reinstall FileCat if the file is missing.",
+      "args": { "path": "path", "error": { "type": "number", "style": "plain" } },
+      "role": "native",
+      "note": "{path}: the program FileCat.exe with its folder. {error}: the number that Windows gives the reason.",
+      "safety": true
+    },
+    "FileCatsAdministratorLauncherCouldNotStart": {
+      "text": "FileCat's administrator launcher could not start FileCat. Nothing was run.",
+      "role": "native",
+      "safety": true
+    }
+  }
+}

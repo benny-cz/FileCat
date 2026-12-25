@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using FileCat.Core.Archives;
 using FileCat.Core.Archives.Unix;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 // Test-only actual update process for the Unix two-directory exchange. It runs the real reviewed plan, Unix job scope,
 // preparation and coordinator; only the journal stream is wrapped so the process can stop immediately before or after one
@@ -24,7 +25,7 @@ internal static class ArchiveUnixExchangeCrash
         var verifier = new ArchiveVerificationClient((nonce, _) => Start(nonce, "archive-verify-v2"), protocolVersion: 2);
         var reviewed = await new ArchiveTargetReviewer(UnixArchiveTargetReadLease.Open, assessor).ReviewAsync(target, profile, null, ct);
         var request = reviewed.CreatePlan([new(ArchiveChangeKind.AddFile, "added.bin", added)]);
-        var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = request }, "owned unix exchange crash", "owned", [], []);
+        var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = request }, LocalizedText.Rendered("owned unix exchange crash"), "owned", [], []);
         using var journal = JobJournal.Create(Path.Combine(root, "journals"), job);
         CheckpointStream.Install(journal, stop);
         var planning = new ArchiveJobPlanning(request, ct);

@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Services;
 
@@ -20,9 +21,9 @@ internal static class ReadabilityPolicy
         string.Equals(density, "Comfortable", StringComparison.Ordinal);
 
     /// <summary>Replace one small app-wide token set so every open window and popup updates together.</summary>
-    public static void ApplyDensity(string? density)
+    public static void ApplyDensity([Technical] string? density)
     {
-        var app = Application.Current;
+        var app = Avalonia.Application.Current;
         if (app is null) return;
         bool comfortable = Comfortable(density);
         if (s_resources is null || !app.Resources.MergedDictionaries.Contains(s_resources))

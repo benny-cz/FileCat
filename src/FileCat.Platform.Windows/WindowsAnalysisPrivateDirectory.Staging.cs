@@ -1,5 +1,7 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows;
 
@@ -12,7 +14,7 @@ public sealed unsafe partial class WindowsAnalysisPrivateDirectory
         // https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntddk/ns-ntddk-_file_disposition_information_ex
         uint flags = 8;
         if (!SetStagingDisposition(file, 21, &flags, sizeof(uint)))
-            throw new IOException("The published inventory's cleanup state could not be confirmed.", new Win32Exception(Marshal.GetLastPInvokeError()));
+            throw Fault.New<IOException>(WindowsMsg.PublishedInventorysCleanupStateCouldNotText, new Win32Exception(Marshal.GetLastPInvokeError()));
     }
     [LibraryImport("kernel32.dll", EntryPoint = "SetFileInformationByHandle", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]

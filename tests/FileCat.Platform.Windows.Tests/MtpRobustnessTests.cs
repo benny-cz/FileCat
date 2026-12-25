@@ -1,4 +1,5 @@
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Platform.Windows.Mtp;
 
@@ -61,7 +62,7 @@ public sealed class MtpRobustnessTests : IDisposable
     private sealed class Sink(List<EntryData> list) : IEnumerationSink
     {
         public void AddBatch(ReadOnlySpan<EntryData> entries) => list.AddRange(entries.ToArray());
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 
     private Rig? Open()

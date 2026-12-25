@@ -1,4 +1,5 @@
 using System.Text;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 using FileCat.Remote.Sftp;
@@ -19,6 +20,8 @@ public sealed class SftpProviderTests : IDisposable
     public SftpProviderTests()
     {
         Directory.CreateDirectory(_dir);
+        if (!OperatingSystem.IsWindows())
+            File.SetUnixFileMode(_dir, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         _connections = new SftpConnections(id => _profiles.FirstOrDefault(p => p.Id == id), new FakeConnector(_server),
             new HostKeyTrust(Path.Combine(_dir, "known_hosts"), []), _secrets, _ui);
         _provider = new SftpProvider(_connections, () => _profiles.Where(p => !p.Temporary).ToList(), p =>
@@ -52,7 +55,7 @@ public sealed class SftpProviderTests : IDisposable
         public List<EntryData> Entries { get; } = [];
         public List<string> Issues { get; } = [];
         public void AddBatch(ReadOnlySpan<EntryData> entries) => Entries.AddRange(entries.ToArray());
-        public void ReportIssue(string message) => Issues.Add(message);
+        public void ReportIssue(LocalizedText message) => Issues.Add(message);
     }
 
     private async Task<Sink> ListAsync(Location location)
@@ -119,6 +122,21 @@ public sealed class SftpProviderTests : IDisposable
         _ui.HostKeyAnswer = HostKeyDecision.Reject;
         await Assert.ThrowsAsync<HostKeyRejectedException>(() => ListAsync(SftpProvider.At(_profile)));
         Assert.Equal(HostKeyStatus.Changed, _ui.HostKeyQuestions[^1].Status);
+    }
+
+    [Theory]
+    [InlineData(HostKeyDecision.AcceptOnce)]
+    [InlineData(HostKeyDecision.AcceptAndRemember)]
+    public async Task A_peer_pin_change_during_consent_refuses_before_credentials(HostKeyDecision decision)
+    {
+        string own = Path.Combine(_dir, "known_hosts");
+        _ui.HostKeyAnswer = decision;
+        _ui.BeforeHostKeyAnswer = _ => new HostKeyTrust(own, []).Remember(
+            _profile.Host, _profile.Port, FakeSftpServer.KeyBlob("ssh-ed25519", 44));
+        await Assert.ThrowsAsync<HostKeyRejectedException>(() => ListAsync(SftpProvider.At(_profile)));
+        Assert.Empty(_ui.SecretQuestions);
+        Assert.Contains(_ui.Informed, message => message.Contains("trust changed", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(HostKeyStatus.Changed, new HostKeyTrust(own, []).Check(_profile.Host, _profile.Port, _server.HostKey).Status);
     }
 
     [Fact]

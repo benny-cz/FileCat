@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Analysis;
 
 internal enum AnalysisNtfsOutcome { Finished, Partial, Canceled, AuthorizationDeclined }
@@ -31,7 +34,7 @@ public sealed partial class AnalysisCoordinator
         if (storage.MemoryOnly || scan.RootId == 0 || source.Root.Assurance != IdentityAssurance.Verified ||
             source.Root.NameRules != AnalysisNameRules.Windows || source.RootEntry.Kind != AnalysisKind.Directory ||
             source.RootEntry.Cloud == true || source.RootEntry.Identity is null)
-            throw new InvalidOperationException("Fast NTFS analysis requires a held volume and verified private scratch. Standard analysis is available separately.");
+            throw Fault.New<InvalidOperationException>(AnalysisMsg.FastNtfsAnalysisRequiresHeldVolumeText);
         return new(io, [source], progress, _profileIdentity, components, storage, ntfs: scan);
     }
 }
@@ -103,7 +106,7 @@ public sealed partial class AnalysisSession
         await PauseBoundaryAsync().ConfigureAwait(false);
         await AnalysisIo.Run(_io, scan.Source.IoDeviceKey, token => { scan.ValidateVolume(token); return true; }, token).ConfigureAwait(false);
         ulong rootPath = await AppendObservationAsync(scan.Source.RootEntry, 0, root.Id, scan.Source.Basis).ConfigureAwait(false)
-            ?? throw new IOException("The private analysis store could not record the approved NTFS root.");
+            ?? throw Fault.New<IOException>(AnalysisMsg.PrivateAnalysisStoreCouldNotRecordText);
         await using var catalog = await OnStorageDeviceAsync(() => _writer!.CreateNtfsDiscoveryAsync(scan.RootId, token)).ConfigureAwait(false);
         AnalysisNtfsOutcome capture;
         var control = new AnalysisNtfsControl(NtfsPauseRequested, ReportNtfsPaused, ReportNtfsDiscovery);
@@ -178,7 +181,7 @@ public sealed partial class AnalysisSession
             AnalysisEntry?[] measured = parent.Directory.CanMeasure && candidates.Count != 0
                 ? await AnalysisIo.Run(_io, scan.Source.IoDeviceKey, ct => scan.Measure(ancestry, candidates, detailed, ct), token).ConfigureAwait(false)
                 : new AnalysisEntry?[candidates.Count];
-            if (measured.Length != candidates.Count) throw new InvalidDataException("The ordinary NTFS observation batch could not be correlated.");
+            if (measured.Length != candidates.Count) throw Fault.New<InvalidDataException>(AnalysisMsg.OrdinaryNtfsObservationBatchCouldNotText);
             var now = DateTimeOffset.UtcNow;
             var entries = new AnalysisEntry[candidates.Count];
             for (int i = 0; i < entries.Length; i++)
@@ -189,7 +192,7 @@ public sealed partial class AnalysisSession
             var ids = await AppendCapturedBatchAsync(entries, parent.Directory.Path, root.Id, scan.Source.Basis).ConfigureAwait(false);
             for (int i = 0; i < ids.Length; i++)
             {
-                var entry = entries[i];
+                var entry = entries[i]; CountObserved(entry);
                 if (entry.IssueCode is { } reason) Issue(reason, ids[i], entry.MetadataState, root.Id);
                 if (entry.ExtraAllocation?.Measurement.State == MeasurementState.Changed)
                     Issue("extra-data-changed-during-observation", ids[i], MeasurementState.Changed, root.Id);
@@ -205,7 +208,7 @@ public sealed partial class AnalysisSession
             if (limit) { Issue("memory-or-observation-limit", rootPath, MeasurementState.Unsupported, root.Id); return; }
             if (elapsed.ElapsedMilliseconds >= 250) { Report(); elapsed.Restart(); }
         }
-        if (inspected > total) throw new InvalidDataException("The NTFS discovery tree accounted for a record more than once.");
+        if (inspected > total) throw Fault.New<InvalidDataException>(AnalysisMsg.NtfsDiscoveryTreeAccountedRecordMoreText);
         if (inspected != total) Issue("ntfs-discovery-unreachable-or-excluded", rootPath, MeasurementState.Unsupported, root.Id);
         if (unmeasured) Issue("ntfs-discovery-ordinary-measurement-unavailable", rootPath, MeasurementState.Unsupported, root.Id);
     }

@@ -1,0 +1,118 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="c16c1385-df57-4415-9307-565e409320e2" name="@Mareks-MacBook-Pro 2026-12-15 08:59:18" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-15T08:59:18.5748260+01:00" queuing="2026-12-15T08:59:18.5748260+01:00" start="2026-12-15T08:59:16.1092730+01:00" finish="2026-12-15T08:59:18.6336340+01:00" />
+  <TestSettings name="default" id="3b4f9a9e-52e6-4464-af4d-60adf8311310">
+    <Deployment runDeploymentRoot="_Mareks-MacBook-Pro_2026-12-15_08_59_18" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="203bc5a4-5c5c-4b77-9b1b-82e8d26359e4" testId="9ec0f9a2-0bd3-9394-375f-9a2998821cbb" testName="FileCat.App.Tests.WorkspaceSchemaTests.A_nonprivate_linux_state_directory_stays_paused_until_it_is_repaired" computerName="Mareks-MacBook-Pro" duration="00:00:00.0010000" startTime="2026-12-15T08:59:18.4308710+01:00" endTime="2026-12-15T08:59:18.4318880+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="NotExecuted" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="203bc5a4-5c5c-4b77-9b1b-82e8d26359e4">
+      <Output>
+        <ErrorInfo>
+          <Message>The private Unix mode check is a Linux route.</Message>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="5c08b5fd-2700-4f82-ad01-d50da322d8db" testId="172488b3-e843-b9db-ff56-aff2b97596ad" testName="FileCat.App.Tests.StateSaveFailureTests.Refused_volume_probes_only_once_at_the_retry_boundary_under_concurrent_saves" computerName="Mareks-MacBook-Pro" duration="00:00:00.0022845" startTime="2026-12-15T08:59:18.5479480+01:00" endTime="2026-12-15T08:59:18.5502650+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5c08b5fd-2700-4f82-ad01-d50da322d8db" />
+    <UnitTestResult executionId="5a3bfb23-087f-48c8-b391-93da11fcdc9f" testId="73241950-ad74-d253-9e28-b5c0cd547c23" testName="FileCat.App.Tests.StateSaveFailureTests.Refused_volume_defers_full_retries_but_saves_the_latest_in_memory_change_after_recovery" computerName="Mareks-MacBook-Pro" duration="00:00:00.0006316" startTime="2026-12-15T08:59:18.5313750+01:00" endTime="2026-12-15T08:59:18.5320500+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5a3bfb23-087f-48c8-b391-93da11fcdc9f" />
+    <UnitTestResult executionId="77d9bd67-fec8-4a59-b864-b647fef4815a" testId="5c5ce85a-9012-dbea-2353-9ac528eecf87" testName="FileCat.App.Tests.StateSaveFailureTests.A_recovered_save_can_log_a_later_failure_with_the_same_cause" computerName="Mareks-MacBook-Pro" duration="00:00:00.0193663" startTime="2026-12-15T08:59:18.5097970+01:00" endTime="2026-12-15T08:59:18.5292000+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="77d9bd67-fec8-4a59-b864-b647fef4815a" />
+    <UnitTestResult executionId="e9dc355b-32f3-4053-a4fd-639c9001d52c" testId="f97297e6-07b9-2f06-b627-ef6de00e2868" testName="FileCat.App.Tests.WorkspaceSchemaTests.A_paused_workspace_claim_retries_once_due_and_saves_after_recovery" computerName="Mareks-MacBook-Pro" duration="00:00:00.0268209" startTime="2026-12-15T08:59:18.4036680+01:00" endTime="2026-12-15T08:59:18.4305460+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e9dc355b-32f3-4053-a4fd-639c9001d52c" />
+    <UnitTestResult executionId="6a53f907-e837-465f-a225-d33ed50a72fe" testId="b55744ae-0c9f-f543-eae2-54095fc2d6f1" testName="FileCat.App.Tests.StateSaveFailureTests.A_refused_linux_state_volume_explains_the_selected_path_and_privacy_of_a_workaround" computerName="Mareks-MacBook-Pro" duration="00:00:00.0010000" startTime="2026-12-15T08:59:18.5090210+01:00" endTime="2026-12-15T08:59:18.5095500+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="NotExecuted" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6a53f907-e837-465f-a225-d33ed50a72fe">
+      <Output>
+        <ErrorInfo>
+          <Message>The local volume advice is specific to Linux.</Message>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="fa0c40ef-1f44-4825-b856-0ef265c7b523" testId="046e7881-4d5e-503e-7ef3-63268b3e2491" testName="FileCat.App.Tests.WorkspaceSchemaTests.A_second_desktop_session_autosaves_to_a_named_workspace" computerName="Mareks-MacBook-Pro" duration="00:00:00.2025480" startTime="2026-12-15T08:59:18.1884350+01:00" endTime="2026-12-15T08:59:18.3952070+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="fa0c40ef-1f44-4825-b856-0ef265c7b523" />
+    <UnitTestResult executionId="5c99e6c4-37f0-4ca6-b59b-172003faf1ab" testId="41cca33f-2838-6bc3-27a5-4a93031402cd" testName="FileCat.App.Tests.WorkspaceSchemaTests.A_layout_saved_by_a_newer_FileCat_is_not_saved_over" computerName="Mareks-MacBook-Pro" duration="00:00:00.0298371" startTime="2026-12-15T08:59:18.4320860+01:00" endTime="2026-12-15T08:59:18.4619460+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5c99e6c4-37f0-4ca6-b59b-172003faf1ab" />
+    <UnitTestResult executionId="9b2b1a00-32bc-41e9-8757-8876d584005c" testId="6409b192-2991-d67d-89f1-aee406be5224" testName="FileCat.App.Tests.StateSaveFailureTests.A_failed_save_is_told_once_and_tried_again" computerName="Mareks-MacBook-Pro" duration="00:00:00.0154426" startTime="2026-12-15T08:59:18.5322880+01:00" endTime="2026-12-15T08:59:18.5477510+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9b2b1a00-32bc-41e9-8757-8876d584005c" />
+    <UnitTestResult executionId="fa0e3fdb-dcff-4600-adde-7adb29eba338" testId="a9a13f2a-f90f-83b8-f8e2-9eb669d280c6" testName="FileCat.App.Tests.WorkspaceSchemaTests.A_recovered_workspace_slot_does_not_replace_state_written_while_it_was_paused" computerName="Mareks-MacBook-Pro" duration="00:00:00.0427083" startTime="2026-12-15T08:59:18.4622980+01:00" endTime="2026-12-15T08:59:18.5050320+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="fa0e3fdb-dcff-4600-adde-7adb29eba338" />
+    <UnitTestResult executionId="2c2eaa34-2782-4242-b646-5eea834756e9" testId="b7847035-81d6-6ff3-d1d8-f206df419c92" testName="FileCat.App.Tests.StateSaveFailureTests.Oversized_settings_and_history_are_loaded_read_only_and_never_saved_over" computerName="Mareks-MacBook-Pro" duration="00:00:00.0479501" startTime="2026-12-15T08:59:18.5506470+01:00" endTime="2026-12-15T08:59:18.5986340+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2c2eaa34-2782-4242-b646-5eea834756e9" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="FileCat.App.Tests.StateSaveFailureTests.Refused_volume_defers_full_retries_but_saves_the_latest_in_memory_change_after_recovery" storage="/private/tmp/filecat-retry-build-20261215/source/tests/filecat.app.tests/bin/debug/net10.0/filecat.app.tests.dll" id="73241950-ad74-d253-9e28-b5c0cd547c23">
+      <Execution id="5a3bfb23-087f-48c8-b391-93da11fcdc9f" />
+      <TestMethod codeBase="/private/tmp/filecat-retry-build-20261215/source/tests/FileCat.App.Tests/bin/Debug/net10.0/FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.StateSaveFailureTests" name="Refused_volume_defers_full_retries_but_saves_the_latest_in_memory_change_after_recovery" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.StateSaveFailureTests.A_failed_save_is_told_once_and_tried_again" storage="/private/tmp/filecat-retry-build-20261215/source/tests/filecat.app.tests/bin/debug/net10.0/filecat.app.tests.dll" id="6409b192-2991-d67d-89f1-aee406be5224">
+      <Execution id="9b2b1a00-32bc-41e9-8757-8876d584005c" />
+      <TestMethod codeBase="/private/tmp/filecat-retry-build-20261215/source/tests/FileCat.App.Tests/bin/Debug/net10.0/FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.StateSaveFailureTests" name="A_failed_save_is_told_once_and_tried_again" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.WorkspaceSchemaTests.A_nonprivate_linux_state_directory_stays_paused_until_it_is_repaired" storage="/private/tmp/filecat-retry-build-20261215/source/tests/filecat.app.tests/bin/debug/net10.0/filecat.app.tests.dll" id="9ec0f9a2-0bd3-9394-375f-9a2998821cbb">
+      <Execution id="203bc5a4-5c5c-4b77-9b1b-82e8d26359e4" />
+      <TestMethod codeBase="/private/tmp/filecat-retry-build-20261215/source/tests/FileCat.App.Tests/bin/Debug/net10.0/FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.WorkspaceSchemaTests" name="A_nonprivate_linux_state_directory_stays_paused_until_it_is_repaired" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.StateSaveFailureTests.A_recovered_save_can_log_a_later_failure_with_the_same_cause" storage="/private/tmp/filecat-retry-build-20261215/source/tests/filecat.app.tests/bin/debug/net10.0/filecat.app.tests.dll" id="5c5ce85a-9012-dbea-2353-9ac528eecf87">
+      <Execution id="77d9bd67-fec8-4a59-b864-b647fef4815a" />
+      <TestMethod codeBase="/private/tmp/filecat-retry-build-20261215/source/tests/FileCat.App.Tests/bin/Debug/net10.0/FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.StateSaveFailureTests" name="A_recovered_save_can_log_a_later_failure_with_the_same_cause" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.StateSaveFailureTests.A_refused_linux_state_volume_explains_the_selected_path_and_privacy_of_a_workaround" storage="/private/tmp/filecat-retry-build-20261215/source/tests/filecat.app.tests/bin/debug/net10.0/filecat.app.tests.dll" id="b55744ae-0c9f-f543-eae2-54095fc2d6f1">
+      <Execution id="6a53f907-e837-465f-a225-d33ed50a72fe" />
+      <TestMethod codeBase="/private/tmp/filecat-retry-build-20261215/source/tests/FileCat.App.Tests/bin/Debug/net10.0/FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.StateSaveFailureTests" name="A_refused_linux_state_volume_explains_the_selected_path_and_privacy_of_a_workaround" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.StateSaveFailureTests.Oversized_settings_and_history_are_loaded_read_only_and_never_saved_over" storage="/private/tmp/filecat-retry-build-20261215/source/tests/filecat.app.tests/bin/debug/net10.0/filecat.app.tests.dll" id="b7847035-81d6-6ff3-d1d8-f206df419c92">
+      <Execution id="2c2eaa34-2782-4242-b646-5eea834756e9" />
+      <TestMethod codeBase="/private/tmp/filecat-retry-build-20261215/source/tests/FileCat.App.Tests/bin/Debug/net10.0/FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.StateSaveFailureTests" name="Oversized_settings_and_history_are_loaded_read_only_and_never_saved_over" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.StateSaveFailureTests.Refused_volume_probes_only_once_at_the_retry_boundary_under_concurrent_saves" storage="/private/tmp/filecat-retry-build-20261215/source/tests/filecat.app.tests/bin/debug/net10.0/filecat.app.tests.dll" id="172488b3-e843-b9db-ff56-aff2b97596ad">
+      <Execution id="5c08b5fd-2700-4f82-ad01-d50da322d8db" />
+      <TestMethod codeBase="/private/tmp/filecat-retry-build-20261215/source/tests/FileCat.App.Tests/bin/Debug/net10.0/FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.StateSaveFailureTests" name="Refused_volume_probes_only_once_at_the_retry_boundary_under_concurrent_saves" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.WorkspaceSchemaTests.A_paused_workspace_claim_retries_once_due_and_saves_after_recovery" storage="/private/tmp/filecat-retry-build-20261215/source/tests/filecat.app.tests/bin/debug/net10.0/filecat.app.tests.dll" id="f97297e6-07b9-2f06-b627-ef6de00e2868">
+      <Execution id="e9dc355b-32f3-4053-a4fd-639c9001d52c" />
+      <TestMethod codeBase="/private/tmp/filecat-retry-build-20261215/source/tests/FileCat.App.Tests/bin/Debug/net10.0/FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.WorkspaceSchemaTests" name="A_paused_workspace_claim_retries_once_due_and_saves_after_recovery" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.WorkspaceSchemaTests.A_layout_saved_by_a_newer_FileCat_is_not_saved_over" storage="/private/tmp/filecat-retry-build-20261215/source/tests/filecat.app.tests/bin/debug/net10.0/filecat.app.tests.dll" id="41cca33f-2838-6bc3-27a5-4a93031402cd">
+      <Execution id="5c99e6c4-37f0-4ca6-b59b-172003faf1ab" />
+      <TestMethod codeBase="/private/tmp/filecat-retry-build-20261215/source/tests/FileCat.App.Tests/bin/Debug/net10.0/FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.WorkspaceSchemaTests" name="A_layout_saved_by_a_newer_FileCat_is_not_saved_over" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.WorkspaceSchemaTests.A_recovered_workspace_slot_does_not_replace_state_written_while_it_was_paused" storage="/private/tmp/filecat-retry-build-20261215/source/tests/filecat.app.tests/bin/debug/net10.0/filecat.app.tests.dll" id="a9a13f2a-f90f-83b8-f8e2-9eb669d280c6">
+      <Execution id="fa0e3fdb-dcff-4600-adde-7adb29eba338" />
+      <TestMethod codeBase="/private/tmp/filecat-retry-build-20261215/source/tests/FileCat.App.Tests/bin/Debug/net10.0/FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.WorkspaceSchemaTests" name="A_recovered_workspace_slot_does_not_replace_state_written_while_it_was_paused" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.WorkspaceSchemaTests.A_second_desktop_session_autosaves_to_a_named_workspace" storage="/private/tmp/filecat-retry-build-20261215/source/tests/filecat.app.tests/bin/debug/net10.0/filecat.app.tests.dll" id="046e7881-4d5e-503e-7ef3-63268b3e2491">
+      <Execution id="fa0c40ef-1f44-4825-b856-0ef265c7b523" />
+      <TestMethod codeBase="/private/tmp/filecat-retry-build-20261215/source/tests/FileCat.App.Tests/bin/Debug/net10.0/FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.WorkspaceSchemaTests" name="A_second_desktop_session_autosaves_to_a_named_workspace" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="9ec0f9a2-0bd3-9394-375f-9a2998821cbb" executionId="203bc5a4-5c5c-4b77-9b1b-82e8d26359e4" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="172488b3-e843-b9db-ff56-aff2b97596ad" executionId="5c08b5fd-2700-4f82-ad01-d50da322d8db" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="73241950-ad74-d253-9e28-b5c0cd547c23" executionId="5a3bfb23-087f-48c8-b391-93da11fcdc9f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5c5ce85a-9012-dbea-2353-9ac528eecf87" executionId="77d9bd67-fec8-4a59-b864-b647fef4815a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f97297e6-07b9-2f06-b627-ef6de00e2868" executionId="e9dc355b-32f3-4053-a4fd-639c9001d52c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b55744ae-0c9f-f543-eae2-54095fc2d6f1" executionId="6a53f907-e837-465f-a225-d33ed50a72fe" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="046e7881-4d5e-503e-7ef3-63268b3e2491" executionId="fa0c40ef-1f44-4825-b856-0ef265c7b523" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="41cca33f-2838-6bc3-27a5-4a93031402cd" executionId="5c99e6c4-37f0-4ca6-b59b-172003faf1ab" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6409b192-2991-d67d-89f1-aee406be5224" executionId="9b2b1a00-32bc-41e9-8757-8876d584005c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a9a13f2a-f90f-83b8-f8e2-9eb669d280c6" executionId="fa0e3fdb-dcff-4600-adde-7adb29eba338" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="b7847035-81d6-6ff3-d1d8-f206df419c92" executionId="2c2eaa34-2782-4242-b646-5eea834756e9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="11" executed="9" passed="9" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.5+1b188a7b0a (64-bit .NET 10.0.12)
+[xUnit.net 00:00:00.58]   Discovering: FileCat.App.Tests
+[xUnit.net 00:00:01.58]   Discovered:  FileCat.App.Tests
+[xUnit.net 00:00:01.72]   Starting:    FileCat.App.Tests
+[xUnit.net 00:00:02.07]       The private Unix mode check is a Linux route.
+[xUnit.net 00:00:02.14]       The local volume advice is specific to Linux.
+Test 'FileCat.App.Tests.WorkspaceSchemaTests.A_nonprivate_linux_state_directory_stays_paused_until_it_is_repaired' was skipped in the test run.
+Test 'FileCat.App.Tests.StateSaveFailureTests.A_refused_linux_state_volume_explains_the_selected_path_and_privacy_of_a_workaround' was skipped in the test run.
+[xUnit.net 00:00:02.24]   Finished:    FileCat.App.Tests (ID = '90186d77cc323fcbd81fee49db223000f65da1d24543c999d730fc3143d38903')
+</StdOut>
+    </Output>
+    <RunInfos>
+      <RunInfo computerName="Mareks-MacBook-Pro" outcome="Warning" timestamp="2026-12-15T08:59:18.4330370+01:00">
+        <Text>[xUnit.net 00:00:02.07]     FileCat.App.Tests.WorkspaceSchemaTests.A_nonprivate_linux_state_directory_stays_paused_until_it_is_repaired [SKIP]</Text>
+      </RunInfo>
+      <RunInfo computerName="Mareks-MacBook-Pro" outcome="Warning" timestamp="2026-12-15T08:59:18.5099980+01:00">
+        <Text>[xUnit.net 00:00:02.14]     FileCat.App.Tests.StateSaveFailureTests.A_refused_linux_state_volume_explains_the_selected_path_and_privacy_of_a_workaround [SKIP]</Text>
+      </RunInfo>
+    </RunInfos>
+  </ResultSummary>
+</TestRun>

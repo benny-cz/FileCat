@@ -2,6 +2,8 @@ using System.Collections.Concurrent;
 using System.Runtime.ExceptionServices;
 using System.Security.Cryptography;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -17,6 +19,7 @@ public sealed class AnalysisProfileQuota : IDisposable
     private readonly object _gate = new();
     private readonly BlockingCollection<Action> _commands = new(1);
     private readonly Thread _thread;
+    [Technical]
     private readonly string _name;
     private readonly AnalysisNativeMutex?[] _held = new AnalysisNativeMutex?[Slots];
     private readonly Exception?[] _retireFailures = new Exception?[Slots];
@@ -35,22 +38,22 @@ public sealed class AnalysisProfileQuota : IDisposable
     // prepared private profile, never the imported inventory's historical profile.
     internal static AnalysisProfileQuota Open(Guid privateProfileId)
     {
-        if (privateProfileId == Guid.Empty) throw new ArgumentException("A private profile ID is required.", nameof(privateProfileId));
-        if (AnalysisAdmission.Refusal() is { } reason) throw new InvalidOperationException(reason);
+        if (privateProfileId == Guid.Empty) throw Fault.Attach(new ArgumentException(AnalysisMsg.PrivateProfileIdRequired, nameof(privateProfileId)), AnalysisMsg.PrivateProfileIdRequiredText);
+        if (AnalysisAdmission.Refusal() is { } reason) throw Fault.New<InvalidOperationException>(reason);
         return new(privateProfileId, null);
     }
     /// <summary>Owns the trusted native profile directory on success. Its immutable capacity files coordinate across IPC namespaces.</summary>
     public static AnalysisProfileQuota Open(Guid privateProfileId, AnalysisPrivateDirectory directory)
     {
         ArgumentNullException.ThrowIfNull(directory);
-        if (privateProfileId == Guid.Empty) throw new ArgumentException("A private profile ID is required.", nameof(privateProfileId));
-        if (AnalysisAdmission.Refusal() is { } reason) throw new InvalidOperationException(reason);
+        if (privateProfileId == Guid.Empty) throw Fault.Attach(new ArgumentException(AnalysisMsg.PrivateProfileIdRequired, nameof(privateProfileId)), AnalysisMsg.PrivateProfileIdRequiredText);
+        if (AnalysisAdmission.Refusal() is { } reason) throw Fault.New<InvalidOperationException>(reason);
         return new(privateProfileId, directory);
     }
     internal static AnalysisProfileQuota Open(Guid profile, Func<string, AnalysisNativeMutex> mutexFactory)
     {
-        if (profile == Guid.Empty) throw new ArgumentException("A private profile ID is required.", nameof(profile));
-        if (AnalysisAdmission.Refusal() is { } reason) throw new InvalidOperationException(reason);
+        if (profile == Guid.Empty) throw Fault.Attach(new ArgumentException(AnalysisMsg.PrivateProfileIdRequired, nameof(profile)), AnalysisMsg.PrivateProfileIdRequiredText);
+        if (AnalysisAdmission.Refusal() is { } reason) throw Fault.New<InvalidOperationException>(reason);
         return new(profile, null, mutexFactory);
     }
     private AnalysisProfileQuota(Guid profile, AnalysisPrivateDirectory? directory, Func<string, AnalysisNativeMutex>? mutexFactory = null)
@@ -60,7 +63,7 @@ public sealed class AnalysisProfileQuota : IDisposable
         _name = "FileCat.AnalysisQuota.v1." + Convert.ToHexStringLower(SHA256.HashData(Encoding.ASCII.GetBytes(profile.ToString("N"))));
         int workers = Interlocked.Increment(ref s_workers);
         if (workers > AnalysisLimits.Sessions)
-        { Interlocked.Decrement(ref s_workers); _commands.Dispose(); throw new IOException("Eight profile quota owners are still active. Wait for an analysis to close."); }
+        { Interlocked.Decrement(ref s_workers); _commands.Dispose(); throw Fault.New<IOException>(AnalysisMsg.EightProfileQuotaOwnersStillActiveText); }
         try
         {
             _thread = new Thread(Work) { IsBackground = true, Name = "FileCat analysis quota" };
@@ -77,7 +80,7 @@ public sealed class AnalysisProfileQuota : IDisposable
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_ownerClosed, this);
-            if (_references >= AnalysisLimits.Sessions + 1) throw new IOException("The profile quota retention limit was reached.");
+            if (_references >= AnalysisLimits.Sessions + 1) throw Fault.New<IOException>(AnalysisMsg.ProfileQuotaRetentionLimitReachedText);
             var retained = new Retention(this); _references++; return retained;
         }
     }
@@ -101,12 +104,12 @@ public sealed class AnalysisProfileQuota : IDisposable
                 if (_directory is not null) _failure ??= error;
                 // Kernel object names contain a private profile digest. Surface a finite operational
                 // reason without copying runtime messages/names into UI or default diagnostics.
-                throw new IOException("Private profile capacity coordination is unavailable.", error.HResult);
+                throw Fault.Attach(new IOException(AnalysisMsg.PrivateProfileCapacityCoordinationUnavailable, error.HResult), AnalysisMsg.PrivateProfileCapacityCoordinationUnavailableText);
             }
             catch (Exception error) when (_directory is not null)
             {
                 _failure ??= error;
-                throw new IOException("Private profile capacity coordination is unavailable. Existing data was preserved.", error.HResult);
+                throw Fault.Attach(new IOException(AnalysisMsg.ProfileCapacityCoordinationUnavailableDataKept, error.HResult), AnalysisMsg.ProfileCapacityCoordinationUnavailableDataKeptText);
             }
             if (acquired) _bytes = next;
             return acquired;
@@ -117,7 +120,7 @@ public sealed class AnalysisProfileQuota : IDisposable
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (bytes < 0 || bytes > _bytes) throw new InvalidOperationException("The capacity reservation does not belong to this profile owner.");
+            if (bytes < 0 || bytes > _bytes) throw Fault.New<InvalidOperationException>(AnalysisMsg.CapacityReservationDoesNotBelongToText);
             long next = _bytes - bytes;
             try { Invoke(() => { Shrink(Units(next)); return true; }); }
             catch (Exception error) { _failure ??= error; throw; }
@@ -127,8 +130,8 @@ public sealed class AnalysisProfileQuota : IDisposable
     private static int Units(long bytes) => checked((int)((bytes + QuantumBytes - 1) / QuantumBytes));
     private bool Grow(int required)
     {
-        if (AnalysisAdmission.Refusal() is { } reason) throw new InvalidOperationException(reason);
-        if (_failure is not null) throw new IOException("Profile capacity ownership could not be verified.", _failure);
+        if (AnalysisAdmission.Refusal() is { } reason) throw Fault.New<InvalidOperationException>(reason);
+        if (_failure is not null) throw Fault.New<IOException>(AnalysisMsg.ProfileCapacityOwnershipCouldNotVerifiedText, _failure);
         if (_directory is not null)
         { _files ??= new(_directory, _profile); return _files.SetUnits(required); }
         if (!OperatingSystem.IsWindows())
@@ -168,12 +171,12 @@ public sealed class AnalysisProfileQuota : IDisposable
     {
         if (_directory is not null)
         {
-            try { if (_files is not null && !_files.SetUnits(required)) throw new IOException("Private profile capacity release was refused."); }
+            try { if (_files is not null && !_files.SetUnits(required)) throw Fault.New<IOException>(AnalysisMsg.PrivateProfileCapacityReleaseRefusedText); }
             catch (Exception failure) { _failure ??= failure; throw; }
             return;
         }
         if (!OperatingSystem.IsWindows())
-        { if (_unix is not null && !_unix.SetUnits(required)) throw new IOException("Profile capacity release was refused."); return; }
+        { if (_unix is not null && !_unix.SetUnits(required)) throw Fault.New<IOException>(AnalysisMsg.ProfileCapacityReleaseRefusedText); return; }
         int current = _held.Count(item => item is not null);
         Exception? error = null;
         for (int slot = Slots - 1; slot >= 0 && current > required; slot--)

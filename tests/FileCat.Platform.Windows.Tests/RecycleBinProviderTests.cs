@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Text;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Platform.Windows.Tests;
@@ -73,7 +74,7 @@ public sealed class RecycleBinProviderTests : IDisposable
 
         public void AddBatch(ReadOnlySpan<EntryData> entries) => Entries.AddRange(entries.ToArray());
 
-        public void ReportIssue(string message) => Issues.Add(message);
+        public void ReportIssue(LocalizedText message) => Issues.Add(message);
     }
 
     private async Task<Sink> List(Location location)
@@ -234,7 +235,7 @@ public sealed class RecycleBinProviderTests : IDisposable
         {
             Assert.Equal(LocationCapabilities.Enumerate | LocationCapabilities.ReadContent, _bin.GetCapabilities(location));
             foreach (var change in new[] { LocationCapabilities.Delete, LocationCapabilities.Recycle, LocationCapabilities.Rename, LocationCapabilities.TransferTarget, LocationCapabilities.CreateDirectory, LocationCapabilities.MoveSource })
-                Assert.Contains("Windows' Recycle Bin", _bin.ExplainUnavailable(location, change));
+                Assert.Contains("Windows' Recycle Bin", _bin.ExplainUnavailable(location, change).ToString());
         }
     }
 

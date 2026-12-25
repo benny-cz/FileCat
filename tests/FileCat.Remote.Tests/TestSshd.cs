@@ -9,8 +9,8 @@ namespace FileCat.Remote.Tests;
 
 /// <summary>
 /// A user-mode OpenSSH sshd on a free loopback port with generated host and client keys, serving this machine's files
-/// to this user (Linux and macOS; CI installs openssh-server). FILECAT_SSHD names another sshd binary. Tests skip
-/// where no sshd exists, such as on Windows.
+/// to this user (Linux and macOS; CI installs openssh-server). FILECAT_SSHD names another sshd binary and
+/// FILECAT_SFTP_SERVER names its separate SFTP subsystem binary. Tests skip where no sshd exists, such as on Windows.
 /// </summary>
 internal sealed class TestSshd : IDisposable
 {
@@ -37,7 +37,7 @@ internal sealed class TestSshd : IDisposable
         KeyFile = Path.Combine(Directory, "client"),
     };
 
-    /// <param name="sftpDescriptors">The SFTP server process may hold this many descriptors (the system's sftp-server is
+    /// <param name="sftpDescriptors">The SFTP server process may hold this many descriptors (an external sftp-server is
     /// then used, not sshd's own): every folder it has open holds one. Null where no sftp-server is found.</param>
     /// <param name="deniedRequests">SFTP requests the server refuses (sftp-server's -P, e.g. "fsetstat,setstat").</param>
     /// <summary>The first port tried, as if another fixture had just taken it (this test flow only; I679).</summary>
@@ -51,17 +51,31 @@ internal sealed class TestSshd : IDisposable
             : new[] { "/usr/sbin/sshd", "/usr/local/sbin/sshd", "/opt/homebrew/sbin/sshd" }.FirstOrDefault(File.Exists);
         if (sshd is null) return null;
         string sftp = "internal-sftp";
-        const string python = "/usr/bin/python3", ubuntuSftp = "/usr/lib/openssh/sftp-server";
-        if ((dropGroupReply || swapOnLSetStat) && (privateReviewRoot is null || !File.Exists(python) || !File.Exists(ubuntuSftp))) return null;
+        const string python = "/usr/bin/python3";
+        string? externalSftp;
+        if (Environment.GetEnvironmentVariable("FILECAT_SFTP_SERVER") is { Length: > 0 } configuredSftp)
+        {
+            // The unquoted Subsystem line below also uses a shell for descriptor limits. Reject config/shell punctuation.
+            if (!Path.IsPathFullyQualified(configuredSftp) ||
+                !configuredSftp.All(ch => char.IsLetterOrDigit(ch) || ch is '/' or '.' or '-' or '_') ||
+                !File.Exists(configuredSftp))
+                throw new InvalidOperationException("FILECAT_SFTP_SERVER must name an existing absolute path without shell or sshd_config punctuation.");
+            externalSftp = configuredSftp;
+        }
+        else
+            externalSftp = new[] { "/usr/lib/openssh/sftp-server", "/usr/libexec/openssh/sftp-server", "/usr/libexec/sftp-server" }
+                .FirstOrDefault(File.Exists);
+        if ((dropGroupReply || swapOnLSetStat) && (privateReviewRoot is null || !File.Exists(python) || externalSftp is null)) return null;
         if (sftpDescriptors is { } descriptors)
         {
-            if (new[] { "/usr/lib/openssh/sftp-server", "/usr/libexec/openssh/sftp-server", "/usr/libexec/sftp-server" }
-                    .FirstOrDefault(File.Exists) is not { } server) return null;
-            sftp = $"ulimit -n {descriptors}; exec {server}";
+            if (externalSftp is null) return null;
+            sftp = $"ulimit -n {descriptors}; exec {externalSftp}";
         }
         if (disableLSetStat || deniedRequests is not null)
             sftp += " -P " + string.Join(',', new[] { disableLSetStat ? "lsetstat" : null, deniedRequests }.OfType<string>());
-        string dir = Path.Combine(privateReviewRoot ?? Path.GetTempPath(), "filecat-sshd-" + Guid.NewGuid().ToString("N")[..8]);
+        // Without links: an edit commit reviews every server folder above the file and refuses a link (RemoteEditRevision),
+        // and macOS's temporary folder lies below the /var link.
+        string dir = Path.Combine(privateReviewRoot ?? WithoutLinks(Path.GetTempPath()), "filecat-sshd-" + Guid.NewGuid().ToString("N")[..8]);
         System.IO.Directory.CreateDirectory(dir, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         if (privateReviewRoot is not null)
         {
@@ -76,7 +90,7 @@ internal sealed class TestSshd : IDisposable
             File.WriteAllText(fixture, DropGroupReplyFixture);
             // Creating the trace after review would change the observed ancestor directory.
             File.WriteAllText(trace, "");
-            sftp = $"{python} {fixture} {ubuntuSftp} {dir}/files {trace}";
+            sftp = $"{python} {fixture} {externalSftp} {dir}/files {trace}";
         }
         if (swapOnLSetStat)
         {
@@ -84,7 +98,7 @@ internal sealed class TestSshd : IDisposable
             string trace = Path.Combine(dir, "swap.trace");
             File.WriteAllText(fixture, SwapOnLSetStatFixture);
             File.WriteAllText(trace, "");
-            sftp = $"{python} {fixture} {ubuntuSftp} {dir}/files {trace}";
+            sftp = $"{python} {fixture} {externalSftp} {dir}/files {trace}";
         }
         Run("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", Path.Combine(dir, "host"));
         Run("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", Path.Combine(dir, "client"));
@@ -245,6 +259,18 @@ internal sealed class TestSshd : IDisposable
                 sys.stdout.buffer.write(reply)
                 sys.stdout.buffer.flush()
         """;
+
+    /// <summary>The path with every link above its end resolved (Unix).</summary>
+    private static string WithoutLinks(string path)
+    {
+        string current = "/";
+        foreach (string part in path.Split('/', StringSplitOptions.RemoveEmptyEntries))
+        {
+            current = Path.Combine(current, part);
+            if (System.IO.Directory.ResolveLinkTarget(current, returnFinalTarget: true) is { } target) current = target.FullName;
+        }
+        return current;
+    }
 
     private static void Run(string program, params string[] args)
     {

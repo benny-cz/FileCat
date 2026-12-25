@@ -1,0 +1,1386 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Registry",
+  "messages": {
+    "DefaultValueOf": {
+      "text": "{key}\\(Default)",
+      "args": { "key": { "type": "path", "max": 32000, "example": "HKCU\\Software\\Contoso" } },
+      "role": "label",
+      "note": "The value of a key of the Registry that has no name, as a path. “(Default)” is what Windows' Registry Editor shows for it.",
+      "deferred": true
+    },
+    "CurrentKeyAndSubtree": {
+      "text": "Current key and subtree",
+      "role": "choice",
+      "note": "What to export: the key that the panel shows, with everything beneath it."
+    },
+    "SelectedValue": {
+      "text": "Selected value",
+      "role": "choice",
+      "note": "What to export: one value of the Registry."
+    },
+    "SelectedKeyAndSubtree": {
+      "text": "Selected key and subtree",
+      "role": "choice",
+      "note": "What to export: the key under the cursor, with everything beneath it."
+    },
+    "ExportTitle": {
+      "text": "Export Registry",
+      "role": "title",
+      "note": "Title of a list of what can be exported."
+    },
+    "ExportHint": {
+      "text": "Exports raw types and bytes. .reg files do not contain ACLs or the 32/64-bit view.",
+      "role": "hint",
+      "note": "ACL: the list of permissions of a key."
+    },
+    "Exporting": {
+      "text": "Exporting Registry selection…",
+      "role": "notification",
+      "note": "Shown while the marked keys and values are written into a file. The Registry is Windows’ database of settings."
+    },
+    "Exported": {
+      "text": "Exported {key} to {path}. Import must use the intended Registry view explicitly.",
+      "args": {
+        "key": { "type": "path", "example": "HKCU\\Software\\Contoso" },
+        "path": { "type": "path", "example": "C:\\Users\\Eva\\Contoso.reg" }
+      },
+      "role": "notification",
+      "note": "View: Windows keeps some keys twice, for 32-bit and for 64-bit programs."
+    },
+    "ExportFailed": {
+      "text": "Registry export failed: {detail}",
+      "args": { "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "notification",
+      "note": "{detail}: what went wrong, a sentence of its own."
+    },
+    "SaveRegTitle": {
+      "text": "Export Registry to .reg",
+      "role": "title"
+    },
+    "RegistryFiles": {
+      "text": "Registry files",
+      "role": "label",
+      "note": "Kind of file in the system's file dialog: files whose names end in .reg."
+    },
+    "ChooseLocalExport": {
+      "text": "Choose a local file path for Registry export.",
+      "role": "notification"
+    },
+    "ReplaceExportTitle": {
+      "text": "Replace export file?",
+      "role": "title",
+      "safety": true,
+      "note": "Title of the question whether an existing file is replaced by the exported Registry keys."
+    },
+    "ReplaceExportQuestion": {
+      "text": "Replace {path} with the export?",
+      "args": { "path": { "type": "path", "max": 32000, "example": "C:\\Users\\Eva\\Contoso.reg" } },
+      "role": "question",
+      "note": "{path}: a file that exists already.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReplaceFile": {
+      "text": "Replace file",
+      "role": "button",
+      "note": "Button: the export overwrites the file that exists already. The other button is Cancel.",
+      "safety": true
+    },
+    "ImportTitle": {
+      "text": "Import .reg within {key}",
+      "args": { "key": { "type": "path", "example": "HKCU\\Software\\Contoso" } },
+      "role": "title",
+      "note": "Title of the system's file dialog. {key}: the import changes nothing outside this key."
+    },
+    "ChooseLocalReg": {
+      "text": "Choose a local .reg file to import.",
+      "role": "notification"
+    },
+    "ReadingImport": {
+      "text": "Reading and checking Registry import…",
+      "role": "notification"
+    },
+    "CannotPreviewImport": {
+      "text": "Cannot preview Registry import: {detail}",
+      "args": { "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences that say what went wrong."
+    },
+    "ImportChangesNothing": {
+      "text": "This .reg file makes no changes within the selected Registry scope.",
+      "role": "notification"
+    },
+    "StepAddKey": {
+      "text": "+ key {key}",
+      "args": { "key": { "type": "path", "max": 32000, "example": "HKCU\\Software\\Contoso" } },
+      "role": "label",
+      "note": "Line of a review of an import: the key is created.",
+      "safety": true,
+      "deferred": true
+    },
+    "StepDeleteTree": {
+      "text": "− tree {key}",
+      "args": { "key": { "type": "path", "max": 32000, "example": "HKCU\\Software\\Contoso" } },
+      "role": "label",
+      "note": "Line of a review of an import: the key and everything beneath it is deleted.",
+      "safety": true,
+      "deferred": true
+    },
+    "StepDeleteValue": {
+      "text": "− value {value}",
+      "args": { "value": { "type": "msg", "example": "HKCU\\Software\\Contoso\\Version" } },
+      "role": "label",
+      "note": "Line of a review of an import: the value is deleted.",
+      "safety": true,
+      "deferred": true
+    },
+    "StepAddValue": {
+      "text": "+ value {value} · {type}, {size}",
+      "args": {
+        "value": { "type": "msg", "example": "HKCU\\Software\\Contoso\\Version" },
+        "type": { "type": "code", "example": "REG_SZ" },
+        "size": { "type": "size", "style": "exact", "example": "12" }
+      },
+      "role": "label",
+      "note": "Line of a review of an import: the value is created. {type}: the kind of the value.",
+      "safety": true,
+      "deferred": true
+    },
+    "StepSetValue": {
+      "text": "↻ value {value} · {type}, {size}",
+      "args": {
+        "value": { "type": "msg", "example": "HKCU\\Software\\Contoso\\Version" },
+        "type": { "type": "code", "example": "REG_SZ" },
+        "size": { "type": "size", "style": "exact", "example": "12" }
+      },
+      "role": "label",
+      "note": "Line of a review of an import: the data of the value is overwritten. {type}: the kind of the value.",
+      "safety": true,
+      "deferred": true
+    },
+    "MoreChanges": {
+      "text": { "one": "… {count} more change", "other": "… {count} more changes" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Last line of a review of an import: so many changes are not shown.",
+      "safety": true,
+      "deferred": true
+    },
+    "Scope": {
+      "text": "Scope: {key}",
+      "args": { "key": { "type": "path", "max": 32000, "example": "HKCU\\Software\\Contoso" } },
+      "role": "label",
+      "note": "The import changes nothing outside this key of the Registry.",
+      "safety": true,
+      "deferred": true
+    },
+    "File": {
+      "text": "File: {path}",
+      "args": { "path": { "type": "path", "max": 32000, "example": "C:\\Users\\Eva\\Contoso.reg" } },
+      "role": "label",
+      "note": "The file that is imported.",
+      "safety": true,
+      "deferred": true
+    },
+    "ImportAdds": {
+      "text": "Add: {items}.",
+      "args": { "items": { "type": "msg", "example": "2 keys, 5 values" } },
+      "role": "label",
+      "note": "{items}: how many keys and values an import creates.",
+      "safety": true,
+      "deferred": true
+    },
+    "ImportOverwrites": {
+      "text": "Overwrite: {items}.",
+      "args": { "items": { "type": "msg", "example": "3 values" } },
+      "role": "label",
+      "note": "{items}: how many values of the Registry an import overwrites.",
+      "safety": true,
+      "deferred": true
+    },
+    "ImportDeletes": {
+      "text": "Delete: {items}.",
+      "args": { "items": { "type": "msg", "example": "1 value, 2 subtrees" } },
+      "role": "label",
+      "note": "{items}: how many values and subtrees of the Registry an import deletes.",
+      "safety": true,
+      "deferred": true
+    },
+    "IncomingBytes": {
+      "text": "Incoming data: {size}.",
+      "args": { "size": { "type": "size", "style": "exact", "example": "1234" } },
+      "role": "label",
+      "note": "How much data the imported file holds.",
+      "deferred": true
+    },
+    "Keys": {
+      "text": { "one": "{count} key", "other": "{count} keys" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Keys of the Windows Registry. Item of a list.",
+      "deferred": true
+    },
+    "Values": {
+      "text": { "one": "{count} value", "other": "{count} values" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Values of the Windows Registry. Item of a list.",
+      "deferred": true
+    },
+    "Subtrees": {
+      "text": { "one": "{count} subtree", "other": "{count} subtrees" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Subtree: a key of the Windows Registry with everything beneath it. Item of a list.",
+      "deferred": true
+    },
+    "DataBytes": {
+      "text": "{size} of data",
+      "args": { "size": { "type": "size", "style": "exact", "example": "120" } },
+      "role": "label",
+      "note": "Item of a list, after the numbers of keys and values.",
+      "deferred": true
+    },
+    "ImportRules": {
+      "text": "The file's paths must stay inside this scope. The selected Registry view applies to every change. Import is not atomic: completed steps remain if a later step fails. Existing values and subtrees are checked again before mutation.",
+      "role": "dialogBody",
+      "note": "View: Windows keeps some keys twice, for 32-bit and for 64-bit programs.",
+      "safety": true
+    },
+    "ImportReviewTitle": {
+      "text": "Review Registry import",
+      "role": "title",
+      "safety": true,
+      "note": "Title of the window that shows what a .reg file would change, before anything is changed."
+    },
+    "ImportChanges": {
+      "text": "Import changes",
+      "role": "button",
+      "note": "Button that makes the changes of the shown list. The other button is Cancel.",
+      "safety": true
+    },
+    "ImportJob": {
+      "text": { "one": "Import {count} Registry change from {file}", "other": "Import {count} Registry changes from {file}" },
+      "args": { "count": "count", "file": { "type": "name", "example": "Contoso.reg" } },
+      "plural": "count",
+      "role": "title",
+      "note": "Name of an operation in a list.",
+      "safety": true,
+      "deferred": true
+    },
+    "InvalidName": {
+      "text": "Enter a valid Registry name (keys cannot contain \\).",
+      "role": "error"
+    },
+    "TooLargeToEdit": {
+      "text": "This value exceeds the {limit} edit limit.",
+      "args": { "limit": { "type": "size", "style": "binaryWhole", "example": "67108864" } },
+      "role": "error"
+    },
+    "CreateNeedsWritableKey": {
+      "text": "Select a writable Registry key. HKCR and HKCC are merged or alias views; choose an explicit HKCU or HKLM target.",
+      "role": "notification",
+      "note": "HKCR, HKCC, HKCU and HKLM: names of parts of the Windows Registry.",
+      "safety": true
+    },
+    "CreateTitle": {
+      "text": "Create in Registry",
+      "role": "title",
+      "note": "Title of a choice between a key and a value."
+    },
+    "KeyChoice": {
+      "text": "Key",
+      "role": "choice",
+      "note": "What to create in the Windows Registry: a key, which holds other keys and values, as a folder holds files."
+    },
+    "KeyChoiceDetail": {
+      "text": "A navigable subkey",
+      "role": "label",
+      "note": "Second line of the choice “Key” when a person creates something in the Registry. A key is like a folder: it can be opened and holds other keys and values."
+    },
+    "ValueChoice": {
+      "text": "Value",
+      "role": "choice",
+      "note": "What to create in the Windows Registry: a value, which holds data."
+    },
+    "ValueChoiceDetail": {
+      "text": "A typed value; an empty name means (Default)",
+      "role": "label",
+      "note": "“(Default)” is what Windows' Registry Editor shows for a value without a name."
+    },
+    "CreateHint": {
+      "text": "{create} creates a key or value in this location",
+      "args": { "create": { "type": "command", "id": "file.mkdir" } },
+      "role": "hint",
+      "note": "{create}: a key, such as F7."
+    },
+    "CreateKeyTitle": {
+      "text": "Create key",
+      "role": "title",
+      "note": "Title of a dialog that asks for the name of a new key of the Registry."
+    },
+    "CreateValueTitle": {
+      "text": "Create value",
+      "role": "title",
+      "note": "Title of a dialog that asks for the name of a new value of the Registry."
+    },
+    "NewKeyName": {
+      "text": "New key name:",
+      "role": "label",
+      "note": "Above a text box.",
+      "deferred": true
+    },
+    "ValueNamePrompt": {
+      "text": "Value name (empty for the default value):",
+      "role": "label"
+    },
+    "Next": {
+      "text": "Next",
+      "role": "button",
+      "note": "Button that goes on to the next question. The other button is Cancel."
+    },
+    "CreateKeyJob": {
+      "text": "Create Registry key {name}",
+      "args": { "name": { "type": "name", "example": "Contoso" } },
+      "role": "title",
+      "note": "Name of an operation in a list.",
+      "deferred": true
+    },
+    "ValueExists": {
+      "text": "That value already exists. Select it and use {edit} to edit it.",
+      "args": { "edit": { "type": "command", "id": "file.edit" } },
+      "role": "notification",
+      "note": "{edit}: a key, such as F4."
+    },
+    "CreateValueJob": {
+      "text": "Create Registry value {name}",
+      "args": { "name": { "type": "msg", "example": "Version" } },
+      "role": "title",
+      "note": "Name of an operation in a list.",
+      "deferred": true
+    },
+    "SaveValueTitle": {
+      "text": "Save Registry value",
+      "role": "title",
+      "note": "Title of a question.",
+      "safety": true
+    },
+    "WriteValueQuestion": {
+      "text": "Write {value} in {key}?",
+      "args": { "value": { "type": "msg", "example": "Version" }, "key": { "type": "path", "max": 32000, "example": "HKCU\\Software\\Contoso" } },
+      "role": "question",
+      "safety": true,
+      "note": "{value}: the name of a Registry value, in quotation marks or “(Default)”. {key}: the path of the key that holds it.",
+      "deferred": true
+    },
+    "ValueChange": {
+      "text": "{oldType} → {newType}; {oldSize} → {newSize}.",
+      "args": {
+        "oldType": { "type": "code", "example": "REG_SZ" },
+        "newType": { "type": "code", "example": "REG_EXPAND_SZ" },
+        "oldSize": { "type": "size", "style": "exact", "example": "120" },
+        "newSize": { "type": "size", "style": "exact", "example": "130" }
+      },
+      "role": "dialogBody",
+      "note": "The kind and the size of the data of a value, before and after an edit.",
+      "safety": true,
+      "deferred": true
+    },
+    "ValueChangeChecks": {
+      "text": "FileCat rereads the original before writing and verifies the result. Another program can still race this best-effort check.",
+      "role": "dialogBody",
+      "note": "Race: change the value at the same moment.",
+      "safety": true,
+      "deferred": true
+    },
+    "SaveValue": {
+      "text": "Save value",
+      "role": "button",
+      "note": "Button that writes the edited value to the Registry. The other button is Cancel.",
+      "safety": true
+    },
+    "EditValueJob": {
+      "text": "Edit Registry value {name}",
+      "args": { "name": { "type": "msg", "example": "Version" } },
+      "role": "title",
+      "note": "Name of an operation in a list.",
+      "deferred": true
+    },
+    "CannotEditValue": {
+      "text": "Cannot edit Registry value: {detail}",
+      "args": { "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences that say what went wrong."
+    },
+    "ValueType": {
+      "text": "Registry value type",
+      "role": "accessibleName",
+      "note": "Name of the box in which the type of a Registry value is chosen, for example REG_SZ."
+    },
+    "StoredData": {
+      "text": "Stored data",
+      "role": "placeholderText",
+      "note": "In an empty text box: the data of a value of the Registry."
+    },
+    "ValueData": {
+      "text": "Registry value data",
+      "role": "accessibleName",
+      "note": "Name of the box in which the data of a Registry value are typed."
+    },
+    "Reinterpret": {
+      "text": "Reinterpret original bytes as the selected type",
+      "role": "choice",
+      "note": "Check box: the bytes of the value stay as they are and only their kind changes.",
+      "safety": true
+    },
+    "EditorHint": {
+      "text": "{name} · choose a type and edit its stored data. Changes are not applied until you confirm.",
+      "args": { "name": { "type": "msg", "example": "Version" } },
+      "role": "dialogBody",
+      "note": "{name}: the name of the Registry value that is edited."
+    },
+    "KeyChangedMeanwhile": {
+      "text": "This Registry key changed while the editor was open. Your input is preserved; save will recheck the original and may report a conflict.",
+      "role": "error",
+      "safety": true
+    },
+    "WatchStopped": {
+      "text": "Change notifications stopped. Save will still recheck the original value.",
+      "role": "error",
+      "note": "FileCat no longer hears from Windows when the key changes."
+    },
+    "HexExample": {
+      "text": "Hex bytes, for example {example}",
+      "args": { "example": { "type": "code", "example": "00 FF 2A" } },
+      "role": "placeholderText",
+      "note": "In an empty text box. Hex bytes: bytes written as numbers of base 16."
+    },
+    "NumberExample": {
+      "text": "Unsigned decimal or 0x hexadecimal",
+      "role": "placeholderText",
+      "note": "In an empty text box: how a number is written."
+    },
+    "StringPerLine": {
+      "text": "One string per line",
+      "role": "placeholderText",
+      "note": "In an empty text box."
+    },
+    "StoredText": {
+      "text": "Stored text (not expanded)",
+      "role": "placeholderText",
+      "note": "In an empty text box: variables such as %PATH% are kept as they are written."
+    },
+    "Preview": {
+      "text": "Preview: {type} · {size} · {data}",
+      "args": {
+        "type": { "type": "code", "example": "REG_SZ" },
+        "size": { "type": "size", "style": "exact", "example": "12" },
+        "data": { "type": "msg", "example": "1.2.0" }
+      },
+      "role": "label",
+      "note": "How an edited value will look. {data}: its beginning."
+    },
+    "CreateRegistryValueTitle": {
+      "text": "Create Registry value",
+      "role": "title",
+      "note": "Title of the window in which a new Registry value is made. The opposite is editing one that exists."
+    },
+    "EditRegistryValueTitle": {
+      "text": "Edit Registry value",
+      "role": "title",
+      "note": "Title of the window in which an existing Registry value is changed."
+    },
+    "DeleteAtMost": {
+      "text": "Delete at most {max} Registry items at a time; narrow the selection or use a key's subtree.",
+      "args": { "max": "count" },
+      "role": "notification",
+      "safety": true
+    },
+    "CopyAtMost": {
+      "text": "Copy at most {max} Registry items at a time; narrow the selection or use a key's subtree.",
+      "args": { "max": "count" },
+      "role": "notification"
+    },
+    "RootsAreNoItems": {
+      "text": "Registry roots are not items you can delete or copy; open one and work inside it.",
+      "role": "notification",
+      "note": "Registry roots: HKCU, HKLM and the others.",
+      "safety": true
+    },
+    "InspectingBeforeDelete": {
+      "text": "Inspecting the Registry items before deletion…",
+      "role": "notification",
+      "safety": true
+    },
+    "CannotInspectDelete": {
+      "text": "Cannot inspect everything that would be deleted: {detail} Nothing was deleted.",
+      "args": { "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "notification",
+      "note": "{detail}: what went wrong, a sentence of its own.",
+      "safety": true
+    },
+    "DeleteKeyQuestion": {
+      "text": "Delete {key} and everything beneath it ({items}) permanently?",
+      "args": {
+        "key": { "type": "path", "max": 32000, "example": "HKCU\\Software\\Contoso" },
+        "items": { "type": "msg", "example": "2 keys, 5 values, 120 bytes of data" }
+      },
+      "role": "question",
+      "safety": true,
+      "note": "{key}: the path of a Registry key. {items}: a list of counts, for example “3 subkeys, 5 values, 2 KB of data”.",
+      "deferred": true
+    },
+    "DeleteValueQuestion": {
+      "text": "Delete {value} ({items}) permanently?",
+      "args": {
+        "value": { "type": "msg", "example": "HKCU\\Software\\Contoso\\Version" },
+        "items": { "type": "msg", "example": "12 bytes of data" }
+      },
+      "role": "question",
+      "safety": true,
+      "note": "{value}: the name of a Registry value. {items}: its type and size.",
+      "deferred": true
+    },
+    "DeleteItemsQuestion": {
+      "text": "Delete permanently: {items} ({data})?",
+      "args": { "items": { "type": "msg", "example": "3 values, 2 keys" }, "data": { "type": "msg", "example": "120 bytes of data" } },
+      "role": "question",
+      "safety": true,
+      "note": "{items}: a list of counts, for example “2 keys, 3 values”. {data}: the size of their data.",
+      "deferred": true
+    },
+    "BeneathTheKeys": {
+      "text": "Beneath the keys: {items}.",
+      "args": { "items": { "type": "msg", "example": "5 keys, 7 values" } },
+      "role": "dialogBody",
+      "note": "What is deleted together with the keys that a question names.",
+      "safety": true,
+      "deferred": true
+    },
+    "DeleteNotes": {
+      "text": "Registry data does not go to the Recycle Bin. Undo ({undo}) restores deleted values while nothing else changed them; deleted keys can be restored only from a backup. FileCat checks everything again right before deleting and stops at the first change it finds; deleting several items is not atomic.",
+      "args": { "undo": { "type": "command", "id": "file.undo" } },
+      "role": "dialogBody",
+      "note": "{undo}: a key, such as Ctrl+Z.",
+      "safety": true,
+      "deferred": true
+    },
+    "LinksDeleted": {
+      "text": {
+        "one": "{count} Registry link is deleted as a link; its target is kept.",
+        "other": "{count} Registry links are deleted as links; their targets are kept."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "BackupFirst": {
+      "text": "Save a .reg backup first (in {folder})",
+      "args": { "folder": { "type": "path", "max": 32000, "example": "C:\\Users\\Eva\\AppData\\Local\\FileCat\\registry-backups" } },
+      "role": "choice",
+      "note": "Check box in a question before a deletion.",
+      "safety": true
+    },
+    "NoBackupForLinks": {
+      "text": "No backup is offered: a .reg file cannot represent Registry links.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "DeleteTitle": {
+      "text": "Delete from the Registry",
+      "role": "title",
+      "safety": true
+    },
+    "BackupNeedsUser": {
+      "text": "A Registry backup cannot be saved in the user profile while FileCat runs as administrator. Cancel or explicitly turn off the backup before deleting.",
+      "role": "notification",
+      "safety": true
+    },
+    "SavingBackup": {
+      "text": "Saving the .reg backup…",
+      "role": "notification"
+    },
+    "BackupFailedTitle": {
+      "text": "Backup failed",
+      "role": "title",
+      "note": "Title of a question whether to delete without a backup.",
+      "safety": true
+    },
+    "BackupNotSaved": {
+      "text": "The .reg backup could not be saved: {detail}",
+      "args": { "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "dialogBody",
+      "note": "{detail}: what went wrong, a sentence of its own.",
+      "safety": true,
+      "deferred": true
+    },
+    "DeleteWithoutBackupQuestion": {
+      "text": "Delete without a backup?",
+      "role": "question",
+      "safety": true,
+      "deferred": true
+    },
+    "DeleteWithoutBackup": {
+      "text": "Delete without backup",
+      "role": "button",
+      "note": "Button. The other button is Cancel, which deletes nothing.",
+      "safety": true
+    },
+    "DeleteSubtreeJob": {
+      "text": "Delete Registry subtree {name}",
+      "args": { "name": { "type": "name", "example": "Contoso" } },
+      "role": "title",
+      "note": "Name of an operation in a list.",
+      "safety": true,
+      "deferred": true
+    },
+    "DeleteValueJob": {
+      "text": "Delete Registry value {name}",
+      "args": { "name": { "type": "msg", "example": "Version" } },
+      "role": "title",
+      "note": "Name of an operation in a list.",
+      "safety": true,
+      "deferred": true
+    },
+    "DeleteItemsJob": {
+      "text": { "one": "Delete {count} Registry item", "other": "Delete {count} Registry items" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "title",
+      "note": "Name of an operation in a list.",
+      "safety": true,
+      "deferred": true
+    },
+    "BackupSaved": {
+      "text": "Backup saved to {path}. To restore, open the parent key and use File → Import .reg.",
+      "args": { "path": { "type": "path", "example": "C:\\Users\\Eva\\AppData\\Local\\FileCat\\registry-backups\\20261224-101500 Contoso.reg" } },
+      "role": "notification",
+      "quotes": ["App.MainMenu.File"],
+      "safety": true
+    },
+    "RenameTitle": {
+      "text": "Rename Registry item",
+      "role": "title",
+      "note": "Title of the window in which a Registry key or value gets another name."
+    },
+    "NewNamePrompt": {
+      "text": "New name in this key:",
+      "role": "label"
+    },
+    "NameUnchanged": {
+      "text": "The name is unchanged.",
+      "role": "error"
+    },
+    "RenameKeyJob": {
+      "text": "Rename Registry key {name} to {target}",
+      "args": { "name": { "type": "name", "example": "Contoso" }, "target": { "type": "name", "example": "Fabrikam" } },
+      "role": "title",
+      "note": "Name of an operation in a list.",
+      "safety": true,
+      "deferred": true
+    },
+    "RenameValueTitle": {
+      "text": "Rename Registry value",
+      "role": "title",
+      "note": "Title of a question.",
+      "safety": true
+    },
+    "RenameValueRules": {
+      "text": "Value rename creates the new name and then deletes the old one. If deletion fails, both values remain; the operation report identifies that outcome.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "RenameValue": {
+      "text": "Rename value",
+      "role": "button",
+      "note": "Button. The other button is Cancel.",
+      "safety": true
+    },
+    "RenameValueJob": {
+      "text": "Rename Registry value {name} to {target}",
+      "args": { "name": { "type": "msg", "example": "Version" }, "target": { "type": "msg", "example": "Release" } },
+      "role": "title",
+      "note": "Name of an operation in a list.",
+      "safety": true,
+      "deferred": true
+    },
+    "ChooseTargetPanel": {
+      "text": "Choose a target panel for the Registry copy.",
+      "role": "notification",
+      "safety": true
+    },
+    "CopyAtMostKeysOrValues": {
+      "text": "Copy at most {max} Registry keys or values at a time.",
+      "args": { "max": "count" },
+      "role": "notification"
+    },
+    "ChooseKeyOrFolder": {
+      "text": "Choose a Registry key (or a folder, to export a .reg file) in the target panel.",
+      "role": "notification",
+      "safety": true
+    },
+    "OneViewPerFile": {
+      "text": "A .reg file holds one Registry view; export each view separately.",
+      "role": "notification",
+      "note": "View: Windows keeps some keys twice, for 32-bit and for 64-bit programs."
+    },
+    "ExportToFileTitle": {
+      "text": "Export to a .reg file",
+      "role": "title"
+    },
+    "ExportOnePrompt": {
+      "text": "Registry data is typed, so {copy} does not copy it into a folder. Export {name} as a .reg file in {folder}:",
+      "args": {
+        "copy": { "type": "command", "id": "file.copy" },
+        "name": { "type": "msg", "example": "Contoso" },
+        "folder": { "type": "path", "max": 32000, "example": "C:\\Users\\Eva" }
+      },
+      "role": "label",
+      "note": "Above a text box for the name of the file. {copy}: a key, such as F5."
+    },
+    "ExportManyPrompt": {
+      "text": {
+        "one": "Registry data is typed, so {copy} does not copy it into a folder. Export {count} item as a .reg file in {folder}:",
+        "other": "Registry data is typed, so {copy} does not copy it into a folder. Export {count} items as a .reg file in {folder}:"
+      },
+      "args": {
+        "copy": { "type": "command", "id": "file.copy" },
+        "count": "count",
+        "folder": { "type": "path", "max": 32000, "example": "C:\\Users\\Eva" }
+      },
+      "plural": "count",
+      "role": "label",
+      "note": "Above a text box for the name of the file. {copy}: a key, such as F5."
+    },
+    "RegistryFileName": {
+      "text": "registry{extension}",
+      "args": { "extension": { "type": "code", "example": ".reg" } },
+      "role": "proposedName",
+      "note": "File name that FileCat proposes for an export when the exported key gives none. {extension}: the end of the name."
+    },
+    "DefaultValueFileName": {
+      "text": "(Default){extension}",
+      "args": { "extension": { "type": "code", "example": ".reg" } },
+      "role": "proposedName",
+      "note": "File name that FileCat proposes for the value of a key that has no name; Windows' Registry Editor shows “(Default)” for it. {extension}: the end of the name."
+    },
+    "EnterRegName": {
+      "text": "Enter a file name ending in .reg.",
+      "role": "error"
+    },
+    "ExportingToReg": {
+      "text": "Exporting to .reg…",
+      "role": "notification",
+      "note": "Shown while a file of the type .reg is written."
+    },
+    "ExportedToFile": {
+      "text": "Exported to {path}. It holds raw types and data, not permissions or the 32/64-bit view.",
+      "args": { "path": { "type": "path", "example": "C:\\Users\\Eva\\Contoso.reg" } },
+      "role": "notification",
+      "safety": true
+    },
+    "InspectingBeforeCopy": {
+      "text": "Inspecting the Registry items before copying…",
+      "role": "notification"
+    },
+    "CannotInspectCopy": {
+      "text": "Cannot inspect everything that would be copied: {detail} Nothing was copied.",
+      "args": { "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "notification",
+      "note": "{detail}: what went wrong, a sentence of its own.",
+      "safety": true
+    },
+    "AllNamesExist": {
+      "text": "Every selected name already exists at the destination; nothing was copied.",
+      "role": "notification",
+      "safety": true
+    },
+    "OnlyLinksSelected": {
+      "text": "The selected keys contain Registry links, which FileCat does not copy or follow; nothing was copied.",
+      "role": "notification",
+      "safety": true
+    },
+    "NamesSkipped": {
+      "text": {
+        "one": "{count} name already exists at the destination and is skipped: {names}.",
+        "other": "{count} names already exist at the destination and are skipped: {names}."
+      },
+      "args": { "count": "count", "names": { "type": "msg", "example": "Contoso, Fabrikam" } },
+      "plural": "count",
+      "role": "dialogBody",
+      "safety": true,
+      "note": "{names}: a list of the names that are skipped.",
+      "deferred": true
+    },
+    "LinkKeysSkipped": {
+      "text": "Keys containing Registry links are skipped; links are never copied or followed.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "CopyItemsTitle": {
+      "text": "Copy Registry items",
+      "role": "title",
+      "safety": true,
+      "note": "Title of the question before Registry keys and values are copied to another key."
+    },
+    "CopyItemsQuestion": {
+      "text": "Copy to {key}: {items}?",
+      "args": { "key": { "type": "path", "max": 32000, "example": "HKCU\\Software\\Contoso" }, "items": { "type": "msg", "example": "2 items" } },
+      "role": "question",
+      "safety": true,
+      "note": "{key}: the path of the key that receives the copies. {items}: a list of counts, for example “2 keys, 3 values”.",
+      "deferred": true
+    },
+    "Items": {
+      "text": { "one": "{count} item", "other": "{count} items" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Keys and values of the Windows Registry. Item of a list.",
+      "deferred": true
+    },
+    "BeneathThem": {
+      "text": "Beneath them: {items}.",
+      "args": { "items": { "type": "msg", "example": "5 keys, 7 values" } },
+      "role": "dialogBody",
+      "note": "What is copied together with the keys that a question names.",
+      "safety": true,
+      "deferred": true
+    },
+    "CopiesInherit": {
+      "text": "The copies inherit the destination's permissions.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "CopyItemsJob": {
+      "text": { "one": "Copy {count} Registry item", "other": "Copy {count} Registry items" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "title",
+      "note": "Name of an operation in a list.",
+      "deferred": true
+    },
+    "InspectingSubtree": {
+      "text": "Inspecting the Registry subtree before copying…",
+      "role": "notification"
+    },
+    "CannotInspectSubtree": {
+      "text": "Cannot inspect the full key subtree: {detail} Nothing was copied.",
+      "args": { "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "notification",
+      "note": "{detail}: what went wrong, a sentence of its own.",
+      "safety": true
+    },
+    "SubtreeHasLinks": {
+      "text": {
+        "one": "This subtree contains {count} Registry link. FileCat will not copy links or follow their targets implicitly.",
+        "other": "This subtree contains {count} Registry links. FileCat will not copy links or follow their targets implicitly."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "notification",
+      "safety": true
+    },
+    "CopyKeyTitle": {
+      "text": "Copy Registry key",
+      "role": "title",
+      "note": "Title of the window in which the destination of a copied Registry key is typed."
+    },
+    "CopyKeyDestination": {
+      "text": "Destination: {key}",
+      "args": { "key": { "type": "path", "max": 32000, "example": "HKCU\\Software\\Contoso" } },
+      "role": "label",
+      "safety": true,
+      "note": "{key}: the path of the Registry key that is created.",
+      "deferred": true
+    },
+    "ReviewCopy": {
+      "text": "Review copy",
+      "role": "button",
+      "note": "Button that goes on to the last question before a key is copied. The other button is Cancel."
+    },
+    "CopySubtreeTitle": {
+      "text": "Copy Registry subtree",
+      "role": "title",
+      "safety": true,
+      "note": "Title of the question before a Registry key is copied with everything beneath it."
+    },
+    "CopySubtreeRules": {
+      "text": "The destination inherits its parent's permissions. Existing keys are not merged or overwritten. A partial copy remains visible if work stops.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "CopySubtree": {
+      "text": "Copy subtree",
+      "role": "button",
+      "note": "Button. The other button is Cancel.",
+      "safety": true
+    },
+    "CopySubtreeJob": {
+      "text": "Copy Registry subtree {name}",
+      "args": { "name": { "type": "name", "example": "Contoso" } },
+      "role": "title",
+      "note": "Name of an operation in a list.",
+      "deferred": true
+    },
+    "CopyValueTitle": {
+      "text": "Copy Registry value",
+      "role": "title",
+      "safety": true,
+      "note": "Title of the window in which the name of a copied Registry value is typed."
+    },
+    "NamePrompt": {
+      "text": "Name:",
+      "role": "label",
+      "note": "Above a text box: the name that a copied value gets.",
+      "deferred": true
+    },
+    "CopyValueQuestion": {
+      "text": "Copy {type} ({size}) to {value}?",
+      "args": {
+        "type": { "type": "code", "example": "REG_SZ" },
+        "size": { "type": "size", "style": "exact", "example": "12" },
+        "value": { "type": "msg", "example": "HKCU\\Software\\Contoso\\Version" }
+      },
+      "role": "question",
+      "note": "{type}: the kind of the value.",
+      "safety": true,
+      "deferred": true
+    },
+    "NoSilentOverwrite": {
+      "text": "Existing values are never overwritten silently.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "CopyValue": {
+      "text": "Copy value",
+      "role": "button",
+      "note": "Button. The other button is Cancel.",
+      "safety": true
+    },
+    "CopyValueJob": {
+      "text": "Copy Registry value {name}",
+      "args": { "name": { "type": "msg", "example": "Version" } },
+      "role": "title",
+      "note": "Name of an operation in a list.",
+      "deferred": true
+    },
+    "LinkTitle": {
+      "text": "Registry link",
+      "role": "title",
+      "note": "Title of a message about a key that is a link to another key."
+    },
+    "LinkTarget": {
+      "text": "Target: {target}",
+      "args": { "target": { "type": "path", "max": 32000, "example": "\\REGISTRY\\MACHINE\\SOFTWARE\\Classes" } },
+      "role": "label",
+      "note": "The key of the Registry that a link leads to.",
+      "deferred": true,
+      "safety": true
+    },
+    "LinkTargetUnavailable": {
+      "text": "Target: unavailable",
+      "role": "label",
+      "note": "A line about a Registry link, a key that leads to another key: where it leads cannot be read.",
+      "deferred": true,
+      "safety": true
+    },
+    "LinkOpenHint": {
+      "text": "Open the target explicitly with {open}. Subtree operations do not follow it.",
+      "args": { "open": { "type": "command", "id": "file.open" } },
+      "role": "dialogBody",
+      "note": "{open}: a key, such as Enter.",
+      "deferred": true,
+      "safety": true
+    },
+    "KeyTitle": {
+      "text": "Registry key · read only",
+      "role": "title",
+      "note": "Title of a message that shows what is known of a key."
+    },
+    "DirectSubkeys": {
+      "text": { "one": "{count} direct subkey", "other": "{count} direct subkeys" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "A line about a Registry key: how many keys are directly in it, not counting those that are deeper.",
+      "deferred": true
+    },
+    "DirectValues": {
+      "text": { "one": "{count} direct value", "other": "{count} direct values" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "A line about a Registry key: how many values are directly in it.",
+      "deferred": true
+    },
+    "OwnerSid": {
+      "text": "Owner SID: {sid}",
+      "args": { "sid": { "type": "msg", "example": "S-1-5-32-544" } },
+      "role": "label",
+      "note": "SID: the identifier that Windows gives an account.",
+      "deferred": true,
+      "safety": true
+    },
+    "GroupSid": {
+      "text": "Group SID: {sid}",
+      "args": { "sid": { "type": "msg", "example": "S-1-5-32-544" } },
+      "role": "label",
+      "note": "SID: the identifier that Windows gives an account.",
+      "deferred": true
+    },
+    "SidNotAvailable": {
+      "text": "not available",
+      "role": "label",
+      "note": "Stands after “Owner SID:” or “Group SID:” when Windows gave no identifier.",
+      "deferred": true
+    },
+    "AccessEntries": {
+      "text": { "one": "DACL: {count} access entry", "other": "DACL: {count} access entries" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "DACL: the list of who may do what with a key.",
+      "deferred": true
+    },
+    "Sddl": {
+      "text": "SDDL: {sddl}",
+      "args": { "sddl": { "type": "text", "max": 32000, "example": "O:BAG:SYD:P(A;;KA;;;SY)" } },
+      "role": "label",
+      "note": "SDDL: the notation of Windows for permissions.",
+      "deferred": true
+    },
+    "SystemAclNotRead": {
+      "text": "The system audit ACL is not read; it requires extra privilege. Key ACL editing is not available here.",
+      "role": "dialogBody",
+      "note": "ACL: a list of permissions or, for the audit ACL, of what Windows records.",
+      "deferred": true
+    },
+    "CannotInspectKey": {
+      "text": "Cannot inspect Registry key: {detail}",
+      "args": { "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences that say what went wrong."
+    },
+    "NoLongerALink": {
+      "text": "This Registry key is no longer a link. Refresh the results.",
+      "role": "notification"
+    },
+    "CannotInspectLink": {
+      "text": "Cannot inspect Registry link: {detail}",
+      "args": { "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences that say what went wrong. A Registry link is a key that leads to another key."
+    },
+    "CannotReadValue": {
+      "text": "Cannot read the value: {detail}",
+      "args": { "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences that say what went wrong."
+    },
+    "SaveDataTitle": {
+      "text": "Save the value's raw data",
+      "role": "title"
+    },
+    "SavedData": {
+      "text": "Saved {size} of {type} data to {path}. The file holds the stored bytes exactly; the value type is not part of it.",
+      "args": {
+        "size": { "type": "size", "style": "exact", "example": "120" },
+        "type": { "type": "code", "example": "REG_BINARY" },
+        "path": { "type": "path", "example": "C:\\Users\\Eva\\Version.bin" }
+      },
+      "role": "notification",
+      "note": "{type}: the type of the Registry value as Windows names it, for example REG_BINARY."
+    },
+    "CannotSaveData": {
+      "text": "Cannot save the value data: {detail}",
+      "args": { "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences that say what went wrong."
+    },
+    "LoadDataTitle": {
+      "text": "Load value data",
+      "role": "title",
+      "note": "Title of the dialogs that put the bytes of a file into a value of the Registry.",
+      "safety": true
+    },
+    "NewValuePrompt": {
+      "text": "Name of the new REG_BINARY value (empty for the default value):",
+      "role": "label"
+    },
+    "ChooseFile": {
+      "text": "Choose file",
+      "role": "button",
+      "note": "Button that goes on to the system's file dialog. The other button is Cancel."
+    },
+    "LoadFromFileTitle": {
+      "text": "Load value data from a file",
+      "role": "title"
+    },
+    "CannotReadFile": {
+      "text": "Cannot read the file: {detail}",
+      "args": { "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences that say what went wrong."
+    },
+    "StoreDataQuestion": {
+      "text": "Store the {size} of {file} as the data of {value} ({type}) in {key}?",
+      "args": {
+        "size": { "type": "size", "style": "exact", "example": "120" },
+        "file": { "type": "name", "max": 400, "example": "Version.bin" },
+        "value": { "type": "msg", "example": "Version" },
+        "type": { "type": "code", "example": "REG_BINARY" },
+        "key": { "type": "path", "max": 32000, "example": "HKCU\\Software\\Contoso" }
+      },
+      "role": "question",
+      "note": "{type}: the kind of the value.",
+      "safety": true,
+      "deferred": true
+    },
+    "NewValueCreated": {
+      "text": "A new value is created.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "DataReplaced": {
+      "text": "This replaces its {size}; FileCat checks they are unchanged first, and Undo restores them.",
+      "args": { "size": { "type": "size", "style": "exact", "example": "80" } },
+      "role": "dialogBody",
+      "note": "{size}: the bytes that the value holds now.",
+      "safety": true,
+      "deferred": true
+    },
+    "LargeValueWarning": {
+      "text": "Values over {size} slow down Windows; programs usually keep such data in files.",
+      "args": { "size": { "type": "size", "style": "binaryWhole", "example": "1048576" } },
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "CreateValue": {
+      "text": "Create value",
+      "role": "button",
+      "note": "Button that creates a value of the Registry from the bytes of a file. The other button is Cancel.",
+      "safety": true
+    },
+    "ReplaceData": {
+      "text": "Replace data",
+      "role": "button",
+      "note": "Button that overwrites the data of a value of the Registry with the bytes of a file. The other button is Cancel.",
+      "safety": true
+    },
+    "LoadDataJob": {
+      "text": "Load data into Registry value {name}",
+      "args": { "name": { "type": "msg", "example": "Version" } },
+      "role": "title",
+      "note": "Name of an operation in a list.",
+      "safety": true,
+      "deferred": true
+    },
+    "FileTooLarge": {
+      "text": "The file is {size}; Registry values are limited to {limit} here.",
+      "args": {
+        "size": { "type": "size", "style": "exact", "example": "70000000" },
+        "limit": { "type": "size", "style": "exact", "example": "67108864" }
+      },
+      "role": "error"
+    },
+    "FileGrew": {
+      "text": "The file grew beyond its initial {size} while being read. Save it and choose it again.",
+      "args": { "size": { "type": "size", "style": "exact", "example": "120" } },
+      "role": "error"
+    },
+    "CurrentView": {
+      "text": "{view} (current)",
+      "args": { "view": { "type": "msg", "example": "64-bit" } },
+      "role": "choice",
+      "note": "{view}: which part of the Registry is shown: “default view”, “32-bit” or “64-bit”."
+    },
+    "View64Detail": {
+      "text": "The 64-bit keys, as 64-bit programs see them.",
+      "role": "label"
+    },
+    "View32Detail": {
+      "text": "The 32-bit keys (WOW64), as 32-bit programs see them.",
+      "role": "label",
+      "note": "WOW64: the part of Windows that runs 32-bit programs."
+    },
+    "ViewDefaultDetail": {
+      "text": "The view of FileCat's own process.",
+      "role": "label"
+    },
+    "ViewTitle": {
+      "text": "Registry view",
+      "role": "title",
+      "note": "Title of a choice: Windows keeps some keys twice, for 32-bit and for 64-bit programs."
+    },
+    "ViewHint": {
+      "text": "Keys such as {example} differ between the 32-bit and 64-bit views; the view is shown in the path.",
+      "args": { "example": { "type": "code", "example": "HKLM\\SOFTWARE" } },
+      "role": "hint",
+      "note": "{example}: the path of a Registry key. 32-bit and 64-bit programs see different keys there."
+    },
+    "PathNotInView": {
+      "text": {
+        "default": "{path} does not exist in the default view; opened {existing} instead.",
+        "bits32": "{path} does not exist in the 32-bit view; opened {existing} instead.",
+        "bits64": "{path} does not exist in the 64-bit view; opened {existing} instead."
+      },
+      "args": {
+        "view": { "type": "enum", "of": "FileCat.Platform.Windows.RegistryViewKind", "members": ["default", "bits32", "bits64"] },
+        "path": { "type": "path", "example": "HKLM\\SOFTWARE\\Contoso" },
+        "existing": { "type": "path", "example": "HKLM\\SOFTWARE" }
+      },
+      "select": "view",
+      "role": "notification"
+    },
+    "CannotResolveKey": {
+      "text": "Cannot resolve the key behind {key}: {detail}",
+      "args": { "key": { "type": "path", "example": "HKCR\\.txt" }, "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "notification",
+      "note": "{key}: the path of a Registry key that stands for another key. {detail}: one or more whole sentences."
+    },
+    "AliasOutsideHives": {
+      "text": "This alias resolves outside the local machine and user hives, so FileCat does not open it for writing.",
+      "role": "notification",
+      "note": "Hive: a part of the Windows Registry with its own file."
+    },
+    "WritableTarget": {
+      "text": "{label} — {key}",
+      "args": {
+        "label": { "type": "msg", "example": "Current user" },
+        "key": { "type": "path", "max": 32000, "example": "HKCU\\Software\\Classes\\.txt" }
+      },
+      "role": "choice",
+      "note": "A key of the Registry that can be edited. {label}: whom it applies to."
+    },
+    "TargetExists": {
+      "text": "Exists.",
+      "role": "label",
+      "note": "The key of the Registry is there. A sentence about it follows.",
+      "deferred": true
+    },
+    "TargetNotYet": {
+      "text": "Does not exist yet.",
+      "role": "label",
+      "note": "The key of the Registry is not there. A sentence about it follows.",
+      "deferred": true
+    },
+    "WritableTitle": {
+      "text": "Open writable Registry location",
+      "role": "title"
+    },
+    "WritableHint": {
+      "text": "HKCR merges these keys; the per-user entry wins where both exist. Choose which one to edit.",
+      "role": "hint",
+      "safety": true
+    },
+    "OpenedTarget": {
+      "text": {
+        "user": "Opened {key}, the current user key behind the merged view.",
+        "machine": "Opened {key}, the all users key behind the merged view.",
+        "hardware": "Opened {key}, the current hardware profile key behind the merged view."
+      },
+      "args": {
+        "target": { "type": "enum", "of": "FileCat.Platform.Windows.RegistryTargetKind", "members": ["user", "machine", "hardware"] },
+        "key": { "type": "path", "example": "HKCU\\Software\\Classes\\.txt" }
+      },
+      "select": "target",
+      "role": "notification",
+      "note": "HKCR and HKCC show keys that are kept elsewhere. {key}: the key that is kept.",
+      "safety": true
+    },
+    "TargetMissing": {
+      "text": "{key} does not exist yet; opened {existing}. Create the missing keys with {create}.",
+      "args": {
+        "key": { "type": "path", "example": "HKCU\\Software\\Classes\\.txt" },
+        "existing": { "type": "path", "example": "HKCU\\Software\\Classes" },
+        "create": { "type": "command", "id": "file.mkdir" }
+      },
+      "role": "notification",
+      "note": "{create}: a key of the keyboard, such as F7."
+    },
+    "LinkNotLocal": {
+      "text": "This target cannot be opened as a local Registry location. No target was followed.",
+      "role": "dialogBody",
+      "deferred": true,
+      "safety": true
+    },
+    "FollowLinkTitle": {
+      "text": "Follow Registry link?",
+      "role": "title",
+      "note": "Title of the question whether FileCat goes to the key that a Registry link leads to."
+    },
+    "LinkTo": {
+      "text": "This key is a Registry link to:",
+      "role": "dialogBody",
+      "note": "The target of the link stands in the next line.",
+      "deferred": true
+    },
+    "OpenTargetQuestion": {
+      "text": "Open {key} explicitly?",
+      "args": { "key": { "type": "path", "max": 32000, "example": "HKLM\\SOFTWARE\\Classes" } },
+      "role": "question",
+      "note": "{key}: the path of the key that a Registry link leads to. “Explicitly”: because the person asked for it, not by itself.",
+      "deferred": true
+    },
+    "JobsNeverFollow": {
+      "text": "Subtree jobs never follow Registry links.",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "OpenTarget": {
+      "text": "Open target",
+      "role": "button",
+      "note": "Button that shows the key that a link leads to. The other button is Cancel."
+    },
+    "ValueTooLargeToView": {
+      "text": "This Registry value is {size}; the editor/viewer limit is {limit}.",
+      "args": {
+        "size": { "type": "size", "style": "exact", "example": "70000000" },
+        "limit": { "type": "size", "style": "exact", "example": "67108864" }
+      },
+      "role": "notification"
+    },
+    "ValueTitle": {
+      "text": "Registry value · read only",
+      "role": "title",
+      "note": "Title of a dialog that shows the data of a value."
+    },
+    "TypeAndSize": {
+      "text": "{type} · {size}",
+      "args": { "type": { "type": "code", "example": "REG_SZ" }, "size": { "type": "size", "style": "exact", "example": "12" } },
+      "role": "label",
+      "note": "The kind and the size of a value of the Registry.",
+      "deferred": true
+    },
+    "NotExpanded": {
+      "text": "Stored data is shown without expanding variables or executing it.",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "ViewRawBytes": {
+      "text": "View raw bytes",
+      "role": "button",
+      "note": "Button that opens the bytes of a value in the viewer. The other button is Close."
+    },
+    "CannotReadRegistryValue": {
+      "text": "Cannot read Registry value: {detail}",
+      "args": { "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences that say what went wrong."
+    }
+  }
+}

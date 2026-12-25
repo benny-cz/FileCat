@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Permissions;
@@ -16,7 +18,7 @@ internal sealed unsafe partial class LinuxPermissionService
         ChangePermissionMode change, bool exactExecute, bool acceptSetIdClear, CancellationToken ct, int retainedInspections = 0)
     {
         if (change is not { Bits: <= PermissionBits, TouchedBits: > 0 and <= PermissionBits })
-            throw new ArgumentException("Review at least one supported set or clear permission bit.", nameof(change));
+            throw Fault.Attach(new ArgumentException(PermissionsMsg.ReviewAtLeastOneSupportedSet, nameof(change)), PermissionsMsg.ReviewAtLeastOneSupportedSetText);
         return PrepareTree(selection, change, exactExecute, acceptSetIdClear, ct, retainedInspections);
     }
 
@@ -27,21 +29,21 @@ internal sealed unsafe partial class LinuxPermissionService
     private PermissionTreeReview PrepareTree(IEnumerable<(ItemRef Item, PermissionSubject Subject)> selection,
         ChangePermissionMode? change, bool exactExecute, bool acceptSetIdClear, CancellationToken ct, int retainedInspections)
     {
-        if (ReviewedPermissionOperation.ProcessRefusal() is { } refusal) throw new UnauthorizedAccessException(refusal);
+        if (ReviewedPermissionOperation.ProcessRefusal() is { } refusal) throw Fault.New<UnauthorizedAccessException>(refusal);
         bool reset = change is null;
         var scope = reset ? PermissionScope.ResetTree : PermissionScope.ReviewedTree;
         ArgumentOutOfRangeException.ThrowIfNegative(retainedInspections);
         int limit = Math.Max(0, ModeTreeTargetLimit - retainedInspections);
         var candidates = selection.Take(limit + 1).ToArray();
         if (candidates.Length == 0 || candidates.Length > limit)
-            throw new NotSupportedException("Review a smaller selection of files and directories.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.ReviewSmallerSelectionFilesDirectoriesText);
         var roots = new List<(ItemRef Item, PermissionSubject Subject)>();
         foreach (var candidate in candidates.OrderBy(candidate => candidate.Subject.RawLocator.Length))
         {
             var subject = candidate.Subject;
             if (!PermissionSnapshots.IsLocal(subject) || subject.LinkPolicy != PermissionLinkPolicy.NoFollow ||
                 subject.RawLocator != candidate.Item.FileSystemPath || !IsExactPath(subject.RawLocator))
-                throw new NotSupportedException("Reviewed trees require exact local paths with no resolved links.");
+                throw Fault.New<NotSupportedException>(PermissionsMsg.ReviewedTreesRequireExactLocalPathsText);
             if (!roots.Any(root => root.Subject.RawLocator == subject.RawLocator ||
                 root.Item.Kind == EntryKind.Directory && subject.RawLocator.StartsWith(root.Subject.RawLocator + "/", StringComparison.Ordinal)))
                 roots.Add(candidate);
@@ -59,13 +61,13 @@ internal sealed unsafe partial class LinuxPermissionService
             foreach (var root in roots)
             {
                 using var inspection = Inspect(root.Subject, PermissionSections.Ordinary, ct);
-                if (ModeReviewRefusal(inspection.Snapshot) is { } problem) throw new NotSupportedException(problem);
+                if (ModeReviewRefusal(inspection.Snapshot) is { } problem) throw Fault.New<NotSupportedException>(problem);
                 if (reset) CaptureTemplate(inspection);
                 else Visit(root.Item, inspection, -1, 0);
             }
             if (prepared.Count == 0)
-                throw reset ? new NotSupportedException("There are no eligible captured descendants to reset.")
-                    : new UnauthorizedAccessException(ClearProtectionFirst);
+                throw reset ? Fault.New<NotSupportedException>(PermissionsMsg.ThereNoEligibleCapturedDescendantsToResetText)
+                    : Fault.New<UnauthorizedAccessException>(ClearProtectionFirst);
             var manifest = PermissionTreeManifest.Capture(entries, inaccessible, ct, excluded, protectedEntries);
             var admitted = manifest.Entries.Where(entry => !reset || entry.ParentIndex >= 0)
                 .OrderByDescending(entry => entry.Depth).Select(entry => prepared[entry.Subject.RawLocator]).ToArray();
@@ -88,13 +90,13 @@ internal sealed unsafe partial class LinuxPermissionService
             var binding = snapshot.Binding!;
             if (binding.Identity.Kind != PermissionObjectKind.Directory || snapshot.Defaults is not
                 { Status: PermissionReadStatus.Present, Value.Acl: PosixAcl acl } || acl.Entries.IsEmpty)
-                throw new NotSupportedException("Select an ordinary folder with a readable POSIX default ACL to use as the reset template.");
+                throw Fault.New<NotSupportedException>(PermissionsMsg.SelectOrdinaryFolderWithReadablePosixText);
             var revision = RequireRevision(snapshot, PermissionSections.Defaults);
             template = acl;
             resetExact = new(false, acl.Entries);
             ushort withoutExecute = (ushort)(LinuxPermissionAcl.ProjectMode(acl, 0) & ~(ushort)UnixPermissions.AnyExecute);
             resetWithoutExecute = new(false, LinuxPermissionAcl.WithMode(acl, withoutExecute, snapshot.Subject.Authority.Id).Entries);
-            var pin = inspection.TransferLease<LinuxBoundPermission>() ?? throw new InvalidOperationException("The reset source binding was released.");
+            var pin = inspection.TransferLease<LinuxBoundPermission>() ?? throw Fault.New<InvalidOperationException>(PermissionsMsg.ResetSourceBindingReleasedText);
             templateSource = new(snapshot.Subject, binding, revision, pin);
             entries.Add(new(-1, 0, snapshot.Subject, binding, revision, new(scope, [])));
             VisitChildren(snapshot, pin, 0, 0);
@@ -104,7 +106,7 @@ internal sealed unsafe partial class LinuxPermissionService
         {
             ct.ThrowIfCancellationRequested();
             if (entries.Count == limit)
-                throw new NotSupportedException($"Review at most {limit} captured names in this batch.");
+                throw Fault.New<NotSupportedException>(PermissionsMsg.ReviewAtMostCountCapturedNamesText(limit));
             var snapshot = inspection.Snapshot;
             var binding = snapshot.Binding!;
             bool directory = binding.Identity.Kind == PermissionObjectKind.Directory;
@@ -122,7 +124,7 @@ internal sealed unsafe partial class LinuxPermissionService
             var access = snapshot.Access.Value?.Acl as PosixAcl;
             aclPreviewBytes += ((access?.Entries.Length ?? 0) + (delta is ChangePosixAcl aclChange ? aclChange.Entries.Length : 0)) * 256L;
             if (aclPreviewBytes > ModeTreeAclPreviewBytes)
-                throw new NotSupportedException("The ACL previews exceed the tree review limit. Review smaller batches.");
+                throw Fault.New<NotSupportedException>(PermissionsMsg.AclPreviewsExceedTreeReviewLimitText);
             var (target, expected) = PrepareTarget(inspection, item, new(PermissionScope.Objects, [delta]), acceptSetIdClear, ct);
             var row = new PermissionTreeRow(snapshot.Subject, before, expected.Mode.Value!.Value, binding.LinkCount, access);
             var mutation = (LinuxBoundPermission)target.Mutation;
@@ -136,7 +138,7 @@ internal sealed unsafe partial class LinuxPermissionService
             if (!prepared.TryAdd(snapshot.Subject.RawLocator, (target, row)))
             {
                 target.Mutation.Dispose();
-                throw new PermissionBindingConflictException("A directory entry appeared more than once during review.");
+                throw new PermissionBindingConflictException(PermissionsMsg.DirectoryEntryAppearedMoreThanOnceText);
             }
             if (templateSource?.Mutation is LinuxBoundPermission templatePin)
             {
@@ -162,7 +164,7 @@ internal sealed unsafe partial class LinuxPermissionService
                 listing = parent.EnumerateTree((name, inode) =>
                 {
                     if (++observedNames > ModeTreeListingLimit)
-                        throw new NotSupportedException("The tree exceeds the directory entry review limit. Review smaller batches.");
+                        throw Fault.New<NotSupportedException>(PermissionsMsg.TreeExceedsDirectoryEntryReviewLimitText);
                     children.Add((name, inode));
                 }, ct);
             }

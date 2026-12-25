@@ -1,6 +1,8 @@
 using System.Runtime.InteropServices;
 using System.Text;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.HiddenData;
@@ -12,6 +14,7 @@ namespace FileCat.Core.HiddenData;
 public sealed partial class UnixHiddenData : IHiddenData, IHiddenValueOutput, IHiddenValueDeletion
 {
     private const int MacNoFollow = 0x0001;
+    [Technical]
     private const string ResourceForkName = "com.apple.ResourceFork";
     private const int MaxValue = 16 << 20;
 
@@ -56,10 +59,10 @@ public sealed partial class UnixHiddenData : IHiddenData, IHiddenValueOutput, IH
             {
                 using var directory = OpenMacActionDirectory(path, default);
                 return new object();
-            }, (failure, reason) => throw new IOException(reason));
+            }, (failure, reason) => throw Fault.New<IOException>(reason));
             return;
         }
-        if (!OperatingSystem.IsLinux()) throw new NotSupportedException("A bound supplementary value adapter is unavailable on this system.");
+        if (!OperatingSystem.IsLinux()) throw Fault.New<NotSupportedException>(HiddenDataMsg.BoundSupplementaryValueAdapterUnavailableThisText);
         using var file = OpenInventoryFile(path, default);
     }
 
@@ -69,7 +72,7 @@ public sealed partial class UnixHiddenData : IHiddenData, IHiddenValueOutput, IH
             return new MemoryStream(ReadMacDirectoryValue(path, item, MaxValue, observation, reviewed), writable: false);
         using var file = OpenActionFile(path, item);
         if (reviewed is { } expected && UnixFiles.Stat(file)?.Identity != expected)
-            throw new IOException("The supplementary value belongs to a different file. Refresh the inventory and try again.");
+            throw Fault.New<IOException>(HiddenDataMsg.SupplementaryValueBelongsToDifferentFileText);
         observation.ObserveOpenedLinux(file);
         byte[] value = ReadAttribute(file, path, item, MaxValue);
         observation.ObserveOpenedLinux(file);
@@ -90,22 +93,22 @@ public sealed partial class UnixHiddenData : IHiddenData, IHiddenValueOutput, IH
         }
         using var file = OpenActionFile(path, item, ct);
         if (reviewed is { } expected && UnixFiles.Stat(file)?.Identity != expected)
-            throw new IOException("The supplementary value belongs to a different file. Refresh the inventory and try again.");
+            throw Fault.New<IOException>(HiddenDataMsg.SupplementaryValueBelongsToDifferentFileText);
         var inventory = CollectInventory(path, (buffer, size) => LinuxFdList(file, buffer, size), name => LinuxFdGet(file, name, null, 0), ct);
-        if (inventory.State != HiddenInventoryState.Complete) throw new IOException("The attribute category could not be completely resolved; refresh required.");
+        if (inventory.State != HiddenInventoryState.Complete) throw Fault.New<IOException>(HiddenDataMsg.AttributeCategoryNotResolvedText);
         var current = inventory.Items.SingleOrDefault(i => i.Kind == item.Kind && i.Name == item.Name)
-            ?? throw new FileNotFoundException("The exact attribute is missing; refresh required.");
-        if (HiddenMetadataRoles.DeleteRefusal(current) is { } reason) throw new NotSupportedException(reason);
+            ?? throw Fault.New<FileNotFoundException>(HiddenDataMsg.ExactAttributeMissingRefreshRequiredText);
+        if (HiddenMetadataRoles.DeleteRefusal(current) is { } reason) throw Fault.New<NotSupportedException>(reason);
         ct.ThrowIfCancellationRequested();
         if (LinuxFdRemove(file, current.Name) != 0) throw Error(path);
     }
 
     private static SafeFileHandle OpenActionFile(string path, HiddenItem item, CancellationToken ct = default)
     {
-        if (!OperatingSystem.IsLinux()) throw new NotSupportedException("A held-object attribute value/action adapter is not qualified on this platform.");
+        if (!OperatingSystem.IsLinux()) throw Fault.New<NotSupportedException>(HiddenDataMsg.HeldObjectAttributeValueActionAdapterText);
         if (item.Kind != HiddenKind.Attribute || item.Name.Length == 0 || item.Name.Contains('\0') ||
             !new UTF8Encoding(false, true).GetString(new UTF8Encoding(false, true).GetBytes(item.Name)).Equals(item.Name, StringComparison.Ordinal))
-            throw new NotSupportedException("The attribute category or native name is invalid; refresh required.");
+            throw Fault.New<NotSupportedException>(HiddenDataMsg.AttributeCategoryNativeNameInvalidRefreshText);
         return OpenInventoryFile(path, ct);
     }
 
@@ -121,7 +124,7 @@ public sealed partial class UnixHiddenData : IHiddenData, IHiddenValueOutput, IH
         {
             nint size = LinuxFdGet(file, item.Name, null, 0);
             if (size < 0) throw Error(path);
-            if (size > MaxValue) throw new NotSupportedException("The attribute exceeds the 16 MiB explicit-value acquisition limit.");
+            if (size > MaxValue) throw Fault.New<NotSupportedException>(HiddenDataMsg.AttributeExceedsSizeExplicitValueAcquisitionText(16L << 20));
             if (max == 0) return [];
             byte[] value = new byte[(int)size];
             try
@@ -129,12 +132,12 @@ public sealed partial class UnixHiddenData : IHiddenData, IHiddenValueOutput, IH
                 nint got = LinuxFdGet(file, item.Name, value, value.Length);
                 if (got < 0 && Marshal.GetLastPInvokeError() == 34 && attempt < 2) continue;
                 if (got < 0) throw Error(path);
-                if (got > value.Length) throw new IOException("The attribute query returned an invalid length.");
+                if (got > value.Length) throw Fault.New<IOException>(HiddenDataMsg.AttributeQueryReturnedInvalidLengthText);
                 return value.AsSpan(0, (int)Math.Min(got, max)).ToArray();
             }
             finally { System.Security.Cryptography.CryptographicOperations.ZeroMemory(value); }
         }
-        throw new IOException("The attribute kept growing beyond two retries; refresh required.");
+        throw Fault.New<IOException>(HiddenDataMsg.AttributeKeptGrowingBeyondTwoRetriesText);
     }
 
     private static nint ListNames(string path, byte[]? buffer, nint size) =>
@@ -147,6 +150,7 @@ public sealed partial class UnixHiddenData : IHiddenData, IHiddenValueOutput, IH
     {
         int errno = Marshal.GetLastPInvokeError();
         string message = Marshal.GetPInvokeErrorMessage(errno);
+        // l10n: technical (the system's own message)
         return errno switch
         {
             1 or 13 => new UnauthorizedAccessException($"{path}: {message}"),

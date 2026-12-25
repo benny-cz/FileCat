@@ -2,6 +2,8 @@ using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Text.Json;
 using System.Security.Cryptography;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -99,7 +101,7 @@ public static partial class AnalysisInventoryFormat
             build.Decoder!.Complete();
             data.SourceBytes = build.Frame!.BytesRead;
             data.SourceSha256 = Convert.ToHexStringLower(sourceHash.GetHashAndReset());
-            if (manifest is null || coverage is null) throw Invalid("Incomplete inventory.");
+            if (manifest is null || coverage is null) throw Invalid(AnalysisMsg.IncompleteInventoryText);
             await AnalysisIo.Run(io, devices, token =>
             {
                 token.ThrowIfCancellationRequested(); build.Input!.Verify(); build.Log!.Finish(token);
@@ -141,7 +143,7 @@ public static partial class AnalysisInventoryFormat
             cancellation.ThrowIfCancellationRequested(); ValidateJson(line);
             using var document = JsonDocument.Parse(line, new JsonDocumentOptions { MaxDepth = AnalysisLimits.JsonDepth });
             var r = document.RootElement;
-            if (String(r.GetProperty("kind"), 32) != Kinds[(int)kind]) throw Invalid("The staged record has the wrong kind.");
+            if (String(r.GetProperty("kind"), 32) != Kinds[(int)kind]) throw Invalid(AnalysisMsg.StagedRecordHasWrongKindText);
             return kind switch
             {
                 RecordKind.Object => new(kind, Object: ReadObject(r)), RecordKind.Path => new(kind, Path: ReadNode(r)),
@@ -149,7 +151,7 @@ public static partial class AnalysisInventoryFormat
             };
         }
         catch (Exception error) when (error is JsonException or FormatException or InvalidOperationException or KeyNotFoundException or OverflowException or ArgumentException)
-        { throw new InvalidDataException("Invalid staged inventory encoding or schema.", error); }
+        { throw Fault.New<InvalidDataException>(AnalysisMsg.InvalidStagedInventoryEncodingSchemaText, error); }
     }
     private sealed class StageLog(AnalysisScratchArena arena)
     {

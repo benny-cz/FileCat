@@ -3,9 +3,11 @@ using System.Security.Principal;
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
 using FileCat.Platform.Windows.Archives;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows;
@@ -42,7 +44,7 @@ internal sealed partial class WindowsStorageReviewEvidence : StorageReviewEviden
     {
         get { Check(); RequireFile(_journal!.Handle, _owner, _binding, CancellationToken.None); return Identity(_journal.Handle, _binding); }
     }
-    internal override Stream Journal => _stream ?? throw new IOException("This namespace owner does not own an inactive journal.");
+    internal override Stream Journal => _stream ?? throw Fault.New<IOException>(Windows2Msg.ThisNamespaceOwnerDoesNotOwnText);
     internal override StorageEvidenceExport CreateExport(string destination, CancellationToken ct)
     { Check(); return CreateBoundExport(_envelope, DirectoryIdentity, _owner, destination, ct, _qualifyNativeArm64); }
     internal override bool IsOwned => NamespaceOwned && !_deleted && _journal is not null && !_journal.Handle.IsClosed;
@@ -60,7 +62,7 @@ internal sealed partial class WindowsStorageReviewEvidence : StorageReviewEviden
 
     internal static StorageRetainedReviewEvidence OpenRetained(string directory, CancellationToken ct, bool qualifyNativeArm64 = false)
     {
-        if (StorageNativeAllowance.Current is not null) throw new IOException("Release native observation ownership before opening retained evidence.");
+        if (StorageNativeAllowance.Current is not null) throw Fault.New<IOException>(Windows2Msg.ReleaseNativeObservationOwnershipBeforeOpening2Text);
         var envelope = StorageEvidenceLanes.EnterEnvelope(ct);
         try
         {
@@ -76,13 +78,13 @@ internal sealed partial class WindowsStorageReviewEvidence : StorageReviewEviden
 
     internal static WindowsStorageReviewEvidence Open(string directory, string leaf, CancellationToken ct, bool qualifyNativeArm64 = false)
     {
-        if (StorageNativeAllowance.Current is not null) throw new IOException("Release native storage observation ownership before opening independent review evidence.");
+        if (StorageNativeAllowance.Current is not null) throw Fault.New<IOException>(Windows2Msg.ReleaseNativeStorageObservationOwnershipBeforeText);
         var envelope = StorageEvidenceLanes.EnterEnvelope(ct); NativeHandle? journal = null;
         try
         {
             string owner = OrdinaryOwner(envelope.Claim, qualifyNativeArm64);
             string full = FullDirectory(directory); Leaf(leaf);
-            if (!StorageJournalPolicy.IsCandidate(leaf)) throw new IOException("Only storage journals belong to this evidence authority.");
+            if (!StorageJournalPolicy.IsCandidate(leaf)) throw Fault.New<IOException>(Windows2Msg.OnlyStorageJournalsBelongToThisEvidenceText);
             using var root = Walk(full, envelope.Claim, writable: false, ct);
             RequireNamespace(root.Handle, owner, ct);
             string binding = WindowsStorageTransforms.ActualVolumeBinding(root.Handle, false, ct);
@@ -97,7 +99,7 @@ internal sealed partial class WindowsStorageReviewEvidence : StorageReviewEviden
 
     private static StorageEvidenceObservation ObserveJournal(string directory, string leaf, CancellationToken ct, bool qualifyNativeArm64)
     {
-        if (StorageNativeAllowance.Current is not null) throw new IOException("Release native observation ownership before independent evidence accounting.");
+        if (StorageNativeAllowance.Current is not null) throw Fault.New<IOException>(Windows2Msg.ReleaseNativeObservationOwnershipBeforeText);
         using var envelope = StorageEvidenceLanes.EnterEnvelope(ct);
         string owner = OrdinaryOwner(envelope.Claim, qualifyNativeArm64), full = FullDirectory(directory); Leaf(leaf);
         using var root = Walk(full, envelope.Claim, writable: false, ct); RequireNamespace(root.Handle, owner, ct);
@@ -122,7 +124,7 @@ internal sealed partial class WindowsStorageReviewEvidence : StorageReviewEviden
         var native = StorageNativeAllowance.RequireCurrent();
         string owner = OrdinaryOwner(native.ClaimScratch, qualifyNativeArm64);
         string full = FullDirectory(directory); Leaf(leaf);
-        if (!StorageJournalPolicy.TryJobId(leaf, out _)) throw new IOException("A new storage journal needs its recognizable exact name.");
+        if (!StorageJournalPolicy.TryJobId(leaf, out _)) throw Fault.New<IOException>(Windows2Msg.NewStorageJournalNeedsItsRecognizableText);
         using var root = Walk(full, native.ClaimScratch, writable: true, ct);
         RequireNamespace(root.Handle, owner, ct);
         string binding = WindowsStorageTransforms.ActualVolumeBinding(root.Handle, false, ct);
@@ -149,12 +151,12 @@ internal sealed partial class WindowsStorageReviewEvidence : StorageReviewEviden
             {
                 if (!Associated(entry.Name, association)) continue;
                 if (entry.IsDirectory || entry.ReparseTag != 0 || (entry.Attributes & (uint)FileAttributes.ReparsePoint) != 0 || entry.ObjectId is null)
-                    throw new IOException("An associated storage artifact is not a known ordinary object; it was retained.");
+                    throw Fault.New<IOException>(Windows2Msg.AssociatedStorageArtifactNotKnownOrdinaryText);
                 using var metadata = OpenMetadata(directory.Handle, entry.Name, _envelope.Claim, ct);
                 RequireFile(metadata.Handle, _owner, _binding, ct);
                 var identity = ProtectedHexFile.Identity(metadata.Handle);
                 if (identity.VolumeSerial != _serial || identity.FileId != entry.ObjectId || RandomAccess.GetLength(metadata.Handle) != entry.ByteLength)
-                    throw new IOException("An associated storage artifact changed during its bounded inventory.");
+                    throw Fault.New<IOException>(Windows2Msg.AssociatedStorageArtifactChangedDuringItsText);
                 entries.Add(new(entry.Name, Identity(metadata.Handle, _binding), entry.ByteLength));
                 if (entries.Count > maximum) return entries;
             }
@@ -166,13 +168,13 @@ internal sealed partial class WindowsStorageReviewEvidence : StorageReviewEviden
     internal override StorageReviewArtifact OpenArtifact(StorageReviewArtifactInfo expected, CancellationToken ct)
     {
         CheckNamespace(); ArtifactLeaf(expected.Leaf);
-        var directory = Reviewed(create: false, ct) ?? throw new FileNotFoundException("The storage review directory is missing.");
+        var directory = Reviewed(create: false, ct) ?? throw Fault.New<FileNotFoundException>(Windows2Msg.StorageReviewDirectoryMissingText);
         NativeHandle? file = null;
         try
         {
             file = OpenFile(directory.Handle, expected.Leaf, false, _owner, _binding, _envelope.Claim, exclusive: false, ct);
             if (Identity(file.Handle, _binding) != expected.Identity || RandomAccess.GetLength(file.Handle) != expected.ByteLength)
-                throw new IOException("The named storage artifact changed since its inventory.");
+                throw Fault.New<IOException>(Windows2Msg.NamedStorageArtifactChangedSinceItsText);
             var artifact = new Artifact(this, directory, file, expected.Leaf, writable: false); file = null; return artifact;
         }
         catch { file?.Dispose(); directory.Dispose(); throw; }
@@ -181,7 +183,7 @@ internal sealed partial class WindowsStorageReviewEvidence : StorageReviewEviden
     {
         Check(); ArtifactLeaf(temporaryLeaf);
         if (!StorageReviewNames.TryParse(temporaryLeaf, out _, out _, out _, out var temporary) || !temporary)
-            throw new IOException("New storage artifacts need a private temporary name.");
+            throw Fault.New<IOException>(Windows2Msg.NewStorageArtifactsNeedPrivateTemporaryText);
         var directory = Reviewed(create: true, ct)!; NativeHandle? file = null;
         try
         {
@@ -196,7 +198,7 @@ internal sealed partial class WindowsStorageReviewEvidence : StorageReviewEviden
         if (!StorageReviewNames.TryParse(owned.Leaf, out var association, out var kind, out var nonce, out var temporary) || !temporary ||
             !StorageReviewNames.TryParse(publishedLeaf, out var otherAssociation, out var otherKind, out var otherNonce, out var otherTemporary) ||
             otherTemporary || association != otherAssociation || kind != otherKind || nonce != otherNonce)
-            throw new IOException("The storage publication names do not describe the same owned artifact.");
+            throw Fault.New<IOException>(Windows2Msg.StoragePublicationNamesDoNotDescribeText);
         owned.FlushDurable(ct); ct.ThrowIfCancellationRequested();
         NtFile.Rename(owned.File.Handle, owned.Directory.Handle, publishedLeaf, replace: false);
         owned.Name = publishedLeaf; // visible even if the following durability boundary fails
@@ -207,7 +209,7 @@ internal sealed partial class WindowsStorageReviewEvidence : StorageReviewEviden
     {
         var owned = Own(artifact, ct);
         if (JournalRecovery.InspectStorageEvidence(owned.Stream, () => owned.Identity, ct) != expected)
-            throw new IOException("The private artifact changed before exact-object retirement.");
+            throw Fault.New<IOException>(Windows2Msg.PrivateArtifactChangedBeforeExactObjectText);
         NtFile.DeleteOpen(owned.File.Handle);
         owned.Deleted = true;
         WindowsArchiveNative.Flush(owned.Directory.Handle);
@@ -215,7 +217,7 @@ internal sealed partial class WindowsStorageReviewEvidence : StorageReviewEviden
     internal override void DeleteJournal(StorageEvidenceVersion expected, CancellationToken ct)
     {
         Check();
-        if (JournalRecovery.InspectStorageEvidence(_stream!, () => JournalIdentity, ct) != expected) throw new IOException("The journal changed before pruning.");
+        if (JournalRecovery.InspectStorageEvidence(_stream!, () => JournalIdentity, ct) != expected) throw Fault.New<IOException>(Windows2Msg.JournalChangedBeforePruningText);
         using var root = Root(writable: true, ct);
         RequireFile(_journal!.Handle, _owner, _binding, ct);
         NtFile.DeleteOpen(_journal.Handle); _deleted = true;
@@ -226,7 +228,7 @@ internal sealed partial class WindowsStorageReviewEvidence : StorageReviewEviden
     {
         CheckNamespace(); ct.ThrowIfCancellationRequested();
         if (artifact is not Artifact owned || !ReferenceEquals(owned.Owner, this) || owned.Closed || owned.Deleted)
-            throw new IOException("This evidence owner does not own that live artifact.");
+            throw Fault.New<IOException>(Windows2Msg.ThisEvidenceOwnerDoesNotOwnText);
         RequireNamespace(owned.Directory.Handle, _owner, ct); RequireFile(owned.File.Handle, _owner, _binding, ct); return owned;
     }
     private NativeHandle Root(bool writable, CancellationToken ct, bool listing = false)
@@ -236,7 +238,7 @@ internal sealed partial class WindowsStorageReviewEvidence : StorageReviewEviden
         {
             RequireNamespace(root.Handle, _owner, ct);
             if (WindowsStorageTransforms.ActualVolumeBinding(root.Handle, false, ct) != _binding || Identity(root.Handle, _binding) != DirectoryIdentity)
-                throw new IOException("The storage journal directory was replaced.");
+                throw Fault.New<IOException>(Windows2Msg.StorageJournalDirectoryReplacedText);
             return root;
         }
         catch { root.Dispose(); throw; }
@@ -257,10 +259,10 @@ internal sealed partial class WindowsStorageReviewEvidence : StorageReviewEviden
                     NtFile.Create, NtFile.DirectoryFile | NtFile.OpenReparsePoint, out file, (uint)FileAttributes.Directory,
                     Security(_owner, directory: true), caseSensitive: true);
             }
-            if (status < 0) throw NtFile.Error(status, "Open private storage review directory");
+            if (status < 0) throw NtFile.Error(status, Windows2Msg.OpenPrivateStorageReviewDirectoryText);
             RequireNamespace(file, _owner, ct);
             string identity = Identity(file, _binding);
-            if (_reviewedIdentity is not null && _reviewedIdentity != identity) throw new IOException("The storage review directory was replaced.");
+            if (_reviewedIdentity is not null && _reviewedIdentity != identity) throw Fault.New<IOException>(Windows2Msg.StorageReviewDirectoryReplacedText);
             _reviewedIdentity = identity;
             var held = new NativeHandle(file, charge); file = null; charge = null; return held;
         }
@@ -272,7 +274,7 @@ internal sealed partial class WindowsStorageReviewEvidence : StorageReviewEviden
         string raw = directory.StartsWith(@"\\?\", StringComparison.Ordinal) ? directory[4..] : directory;
         int prefix = raw.StartsWith("Volume{", StringComparison.OrdinalIgnoreCase) ? 45 : 3;
         string[] names = raw[prefix..].TrimEnd('\\').Split('\\', StringSplitOptions.RemoveEmptyEntries);
-        if (names.Length is 0 or > 63) throw new IOException("Storage evidence requires a bounded directory below the volume root.");
+        if (names.Length is 0 or > 63) throw Fault.New<IOException>(Windows2Msg.StorageEvidenceRequiresBoundedDirectoryBelowText);
         NativeHandle? current = OpenDirectory(null, @"\??\" + raw[..prefix], claim, writable: false, ct);
         try
         {
@@ -295,7 +297,7 @@ internal sealed partial class WindowsStorageReviewEvidence : StorageReviewEviden
         {
             int status = NtFile.TryOpen(parent, name, DirectoryRights(writable, listing), NtFile.ShareRead | NtFile.ShareWrite, NtFile.Open,
                 NtFile.DirectoryFile | NtFile.OpenReparsePoint, out file, caseSensitive: true);
-            if (status < 0) throw NtFile.Error(status, "Open no-follow storage evidence directory");
+            if (status < 0) throw NtFile.Error(status, Windows2Msg.OpenNoFollowStorageEvidenceDirectoryText);
             RequireDirectory(file, ct);
             var result = new NativeHandle(file, charge); file = null; charge = null; return result;
         }
@@ -311,7 +313,7 @@ internal sealed partial class WindowsStorageReviewEvidence : StorageReviewEviden
             int status = NtFile.TryOpen(parent, leaf, access, exclusive ? 0 : NtFile.ShareRead, create ? NtFile.Create : NtFile.Open,
                 NtFile.NonDirectoryFile | NtFile.OpenReparsePoint | NoRecall, out file, (uint)FileAttributes.Normal,
                 create ? Security(owner, directory: false) : [], caseSensitive: true);
-            if (status < 0) throw NtFile.Error(status, "Open private storage evidence file");
+            if (status < 0) throw NtFile.Error(status, Windows2Msg.OpenPrivateStorageEvidenceFileText);
             RequireFile(file, owner, binding, ct);
             var result = new NativeHandle(file, charge); file = null; charge = null; return result;
         }
@@ -324,7 +326,7 @@ internal sealed partial class WindowsStorageReviewEvidence : StorageReviewEviden
         {
             int status = NtFile.TryOpen(parent, leaf, NtFile.ReadAttributes | ReadControl | NtFile.Synchronize, NtFile.ShareAll,
                 NtFile.Open, NtFile.NonDirectoryFile | NtFile.OpenReparsePoint | NoRecall, out file, caseSensitive: true);
-            if (status < 0) throw NtFile.Error(status, "Observe private storage artifact metadata");
+            if (status < 0) throw NtFile.Error(status, Windows2Msg.ObservePrivateStorageArtifactMetadataText);
             var result = new NativeHandle(file, charge); file = null; charge = null; return result;
         }
         finally { file?.Dispose(); charge?.Dispose(); }
@@ -339,21 +341,23 @@ internal sealed partial class WindowsStorageReviewEvidence : StorageReviewEviden
         // reparse-backed, cloud-attributed and encrypted components before descending.
         if ((attributes & (0x1000u | 0x580000u | (uint)FileAttributes.Encrypted)) != 0 ||
             WindowsStorageTransforms.SyncRootProblemAfterHeldWalk(file, WindowsStorageTransforms.ActualVolumeBinding(file, ct).Identity, ct) is not null)
-            throw new IOException("Storage evidence cannot use an encrypted, cloud-managed or unavailable directory.");
+            throw Fault.New<IOException>(Windows2Msg.StorageEvidenceCannotUseEncryptedCloudText);
     }
+    /// <summary>
+    /// The journal folder is FileCat's ordinary state folder, made by whichever FileCat ran first: one started as
+    /// administrator leaves it owned by Administrators, which <see cref="WindowsUserNamespace"/> accepts.
+    /// </summary>
     private static void RequireNamespace(SafeFileHandle file, string owner, CancellationToken ct)
     {
         RequireDirectory(file, ct);
-        var security = new RawSecurityDescriptor(WindowsArchiveNative.ReadOwnerDaclSecurity(file), 0);
-        if (security.Owner?.Value != owner || security.DiscretionaryAcl is not { Count: > 0 } acl)
-            throw new UnauthorizedAccessException("The storage evidence directory is not an invoking-user namespace.");
-        foreach (var entry in acl)
+        switch (WindowsUserNamespace.Check(new RawSecurityDescriptor(WindowsArchiveNative.ReadOwnerDaclSecurity(file), 0), owner))
         {
-            if (entry is not QualifiedAce ace) throw new UnauthorizedAccessException("Storage directory permissions are unqualified.");
-            if (ace.AceQualifier != AceQualifier.AccessAllowed || (ace.AceFlags & AceFlags.InheritOnly) != 0) continue;
-            if (ace.SecurityIdentifier.Value is not ("S-1-5-18" or "S-1-5-32-544") && ace.SecurityIdentifier.Value != owner &&
-                (unchecked((uint)ace.AccessMask) & 0x500D0156u) != 0)
-                throw new UnauthorizedAccessException("Other identities can change the storage evidence namespace.");
+            case WindowsUserNamespace.Problem.NotUserNamespace:
+                throw Fault.New<UnauthorizedAccessException>(Windows2Msg.StorageEvidenceDirectoryNotInvokingUserText);
+            case WindowsUserNamespace.Problem.UnqualifiedEntry:
+                throw Fault.New<UnauthorizedAccessException>(Windows2Msg.StorageDirectoryPermissionsUnqualifiedText);
+            case WindowsUserNamespace.Problem.ForeignWriter:
+                throw Fault.New<UnauthorizedAccessException>(Windows2Msg.OtherIdentitiesCanChangeStorageEvidenceText);
         }
     }
     private static void RequireFile(SafeFileHandle file, string owner, string binding, CancellationToken ct)
@@ -362,36 +366,38 @@ internal sealed partial class WindowsStorageReviewEvidence : StorageReviewEviden
         WindowsArchiveNative.RequirePrivateSecurity(file, owner);
         if ((NtFile.GetBasic(file).FileAttributes & (0x1000u | 0x580000u | 0x40000u)) != 0 ||
             WindowsStorageTransforms.SyncRootProblemAfterHeldWalk(file, binding, ct) is not null)
-            throw new IOException("Managed or unavailable storage evidence is not read or changed.");
-        if (WindowsStorageTransforms.ActualVolumeBinding(file, false, ct) != binding) throw new IOException("Storage evidence crossed its held volume binding.");
+            throw Fault.New<IOException>(Windows2Msg.ManagedUnavailableStorageEvidenceNotReadText);
+        if (WindowsStorageTransforms.ActualVolumeBinding(file, false, ct) != binding) throw Fault.New<IOException>(Windows2Msg.StorageEvidenceCrossedItsHeldVolumeText);
         WindowsArchiveNative.RequireOnlyDataStream(file, RandomAccess.GetLength(file));
     }
     private static string Identity(SafeFileHandle file, string binding) => binding + ":" + ProtectedHexFile.Identity(file);
     private static string FullDirectory(string directory)
     {
         string full = Path.TrimEndingDirectorySeparator(Path.GetFullPath(directory));
-        if (!StoragePaths.IsOrdinaryLocalPath(full)) throw new IOException("Storage evidence needs an ordinary local directory path.");
+        if (!StoragePaths.IsOrdinaryLocalPath(full)) throw Fault.New<IOException>(Windows2Msg.StorageEvidenceNeedsOrdinaryLocalDirectoryText);
         return full;
     }
     private static string OrdinaryOwner(Func<IDisposable> claim, bool qualifyNativeArm64)
     {
         using var charge = claim();
         if (!WindowsStorageTransforms.SupportsHost(qualifyNativeArm64) || WindowsTokenAuthority.IsHighIntegrity)
-            throw new UnauthorizedAccessException("Storage evidence requires a normal-user Windows 11 process.");
-        using var identity = WindowsIdentity.GetCurrent(); return identity.User?.Value ?? throw new UnauthorizedAccessException("The invoking storage evidence identity is unavailable.");
+            throw Fault.New<UnauthorizedAccessException>(Windows2Msg.StorageEvidenceRequiresNormalUserWindowsText);
+        using var identity = WindowsIdentity.GetCurrent(); return identity.User?.Value ?? throw Fault.New<UnauthorizedAccessException>(Windows2Msg.InvokingStorageEvidenceIdentityUnavailableText);
     }
     private static byte[] Security(string owner, bool directory)
     {
+        // l10n: technical (flags of a security descriptor)
         string flags = directory ? "OICI;" : ";";
+        // l10n: technical (a security descriptor in its text form)
         var descriptor = new RawSecurityDescriptor($"O:{owner}D:P(A;{flags}FA;;;{owner})(A;{flags}FA;;;SY)");
         byte[] bytes = new byte[descriptor.BinaryLength]; descriptor.GetBinaryForm(bytes, 0); return bytes;
     }
     private static bool Associated(string leaf, Guid association) => leaf.StartsWith($"storage-{association:N}-", StringComparison.OrdinalIgnoreCase) ||
         leaf.StartsWith($".storage-{association:N}-", StringComparison.OrdinalIgnoreCase);
     private static void ArtifactLeaf(string leaf)
-    { Leaf(leaf); if (!StorageJournalPolicy.IsReviewArtifact(leaf)) throw new IOException("An artifact must belong to the private storage review namespace."); }
+    { Leaf(leaf); if (!StorageJournalPolicy.IsReviewArtifact(leaf)) throw Fault.New<IOException>(Windows2Msg.ArtifactMustBelongToPrivateStorageText); }
     private static void Leaf(string leaf)
-    { if (!StoragePaths.IsChildName(leaf) || leaf.Length > 255) throw new IOException("An evidence name must be one bounded exact component."); }
+    { if (!StoragePaths.IsChildName(leaf) || leaf.Length > 255) throw Fault.New<IOException>(Windows2Msg.EvidenceNameMustOneBoundedExactText); }
     private void Check() { if (!IsOwned) throw new ObjectDisposedException(nameof(WindowsStorageReviewEvidence)); }
     private void CheckNamespace() { if (!NamespaceOwned) throw new ObjectDisposedException(nameof(WindowsStorageReviewEvidence)); }
     public override void Dispose()
@@ -410,7 +416,7 @@ internal sealed partial class WindowsStorageReviewEvidence : StorageReviewEviden
     {
         private NativeHandle? _directory = directory;
         internal WindowsStorageReviewEvidence Owner => owner;
-        internal NativeHandle Directory => _directory ?? throw new IOException("The private artifact's directory owner is detached.");
+        internal NativeHandle Directory => _directory ?? throw Fault.New<IOException>(Windows2Msg.PrivateArtifactsDirectoryOwnerDetachedText);
         internal void DetachDirectory() { Interlocked.Exchange(ref _directory, null)?.Dispose(); }
         internal void AdoptDirectory(NativeHandle value) { if (_directory is not null) throw new InvalidOperationException(); _directory = value; }
         internal NativeHandle File => file;
@@ -439,7 +445,7 @@ internal sealed partial class WindowsStorageReviewEvidence : StorageReviewEviden
     private bool HasJournal(string historicalLeaf, Guid association, CancellationToken ct)
     {
         CheckNamespace(); Leaf(historicalLeaf);
-        if (!StorageJournalPolicy.IsCandidate(historicalLeaf)) throw new IOException("A retained report can refer only to its private storage journal name.");
+        if (!StorageJournalPolicy.IsCandidate(historicalLeaf)) throw Fault.New<IOException>(Windows2Msg.RetainedReportCanReferOnlyToText);
         using var root = Root(writable: false, ct, listing: true);
         using var cursor = new WindowsStorageDirectoryCursor(root.Handle);
         while (!cursor.IsComplete)
@@ -457,14 +463,14 @@ internal sealed partial class WindowsStorageReviewEvidence : StorageReviewEviden
         internal override StorageReviewArtifact OpenArtifact(StorageReviewArtifactInfo expected, CancellationToken ct) => store.OpenArtifact(expected, ct);
         internal override bool JournalExists(string historicalLeaf, Guid association, CancellationToken ct) => store.HasJournal(historicalLeaf, association, ct);
         internal override void DeleteArtifact(StorageReviewArtifact artifact, StorageEvidenceVersion expected, CancellationToken ct) =>
-            throw new IOException("Retained artifact retirement requires a fresh journal-absence check.");
+            throw Fault.New<IOException>(Windows2Msg.RetainedArtifactRetirementRequiresFreshJournalText);
         internal override void DeleteUnreferenced(StorageReviewArtifact artifact, StorageEvidenceVersion expected, string historicalLeaf, Guid association, CancellationToken ct)
         {
             var owned = store.Own(artifact, ct);
             // Keep the exact file held while temporarily releasing its directory, so the absence walk fits three slots.
             owned.DetachDirectory();
-            if (store.HasJournal(historicalLeaf, association, ct)) throw new IOException("A storage journal still depends on this retained review.");
-            owned.AdoptDirectory(store.Reviewed(create: false, ct) ?? throw new IOException("The retained review directory disappeared."));
+            if (store.HasJournal(historicalLeaf, association, ct)) throw Fault.New<IOException>(Windows2Msg.StorageJournalStillDependsThisRetainedText);
+            owned.AdoptDirectory(store.Reviewed(create: false, ct) ?? throw Fault.New<IOException>(Windows2Msg.RetainedReviewDirectoryDisappearedText));
             store.DeleteArtifact(owned, expected, ct);
         }
         public override void Dispose() => store.Dispose();

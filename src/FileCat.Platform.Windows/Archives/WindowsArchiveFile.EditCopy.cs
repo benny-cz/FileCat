@@ -1,5 +1,7 @@
 using FileCat.Core.Archives;
 using FileCat.Core.Edit;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows.Archives;
 
@@ -36,7 +38,7 @@ internal sealed partial class WindowsArchiveFile:IEditSaveCopyPublicationStage,I
             EnsureLive();ct.ThrowIfCancellationRequested();
             if(!artifact||!createdWritable||createdKind!=WindowsArchiveArtifactKind.Stage||!rebuildClaimed||evidenceClaimed||writable||namespaceChanged||!mayRename||
                 source.MemberModified is not {FitsTicks:true} modified)
-                throw new IOException("Saved-copy metadata requires this creator-owned sealed private stage and an exact timestamp.");
+                throw Fault.New<IOException>(ArchivesMsg.SavedCopyMetadataRequiresThisCreatorText);
             ((IArchiveRetainedFile)this).Review(copied,ct);var before=CaptureOuterMetadata(ct);
             WindowsArchiveNative.RequireOnlyDataStream(handle,copied.Version.Length);
             CopyOriginNoReplace(source.Origin,ct);
@@ -45,7 +47,7 @@ internal sealed partial class WindowsArchiveFile:IEditSaveCopyPublicationStage,I
             if(after.Identity!=before.Identity||after.CreationTime!=before.CreationTime||after.Attributes!=before.Attributes||
                 after.LinkCount!=before.LinkCount||!after.SecurityDescriptor.SequenceEqual(before.SecurityDescriptor)||
                 observed.Version!=copied.Version||observed.Origin.Digest!=source.Origin.Digest||observed.MemberModified!=modified)
-                throw new IOException("The private saved-copy metadata did not survive exact native review.");
+                throw Fault.New<IOException>(ArchivesMsg.PrivateSavedCopyMetadataDidNotText);
             WindowsArchiveNative.RequireSnapshotStreams(handle,observed.Version.Length,source.Origin);
             parent.CheckPrivate(handle);parent.VerifyNamespace();parent.RequireName(KnownName,Identity);return observed;
         }
@@ -90,5 +92,5 @@ internal sealed partial class WindowsArchiveFile:IEditSaveCopyPublicationStage,I
             return observed;
         }
     }
-    private static IOException SaveCopyChanged()=>new("The saved copy's native name, bytes or metadata changed; retain its files and receipts for review.");
+    private static IOException SaveCopyChanged()=>Fault.New<IOException>(ArchivesMsg.SavedCopysNativeNameBytesMetadataText);
 }

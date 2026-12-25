@@ -335,104 +335,104 @@
       "PackageArchiveSHA256": "361dca3a5b2fe80c4692b5a21e1bae4db46e222dada75dcdadb07081080ab928"
     },
     {
-      "Path": "runtime/microsoft.netcore.app.runtime.linux-arm64/10.0.14/LICENSE.TXT",
+      "Path": "runtime/microsoft.netcore.app.runtime.linux-arm64/10.0.16/LICENSE.TXT",
       "Bytes": 1116,
       "SHA256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
       "Source": "Exact published .NET runtime pack archive",
       "ArchiveMember": "LICENSE.TXT",
       "PackageID": "Microsoft.NETCore.App.Runtime.linux-arm64",
-      "PackageVersion": "10.0.14",
-      "PackageArchiveSHA256": "116dbc39c4be97ae85f44c301f9f853cc0d13053f5d84cbb7bdface970077482"
+      "PackageVersion": "10.0.16",
+      "PackageArchiveSHA256": "fc6144277ec7b2e475390ac193d67064a70367975a05f649d6ed82c603443f59"
     },
     {
-      "Path": "runtime/microsoft.netcore.app.runtime.linux-arm64/10.0.14/THIRD-PARTY-NOTICES.TXT",
-      "Bytes": 76623,
-      "SHA256": "66f1d4e44973185519bb4aa8a9718eb22fc7af2cc532e3ae9cfc4c127ee7fc54",
+      "Path": "runtime/microsoft.netcore.app.runtime.linux-arm64/10.0.16/THIRD-PARTY-NOTICES.TXT",
+      "Bytes": 81685,
+      "SHA256": "3f444ebe8821cd7f1ed6c574ac29fff8c5b13424da97f9b72894812b5c390d46",
       "Source": "Exact published .NET runtime pack archive",
       "ArchiveMember": "THIRD-PARTY-NOTICES.TXT",
       "PackageID": "Microsoft.NETCore.App.Runtime.linux-arm64",
-      "PackageVersion": "10.0.14",
-      "PackageArchiveSHA256": "116dbc39c4be97ae85f44c301f9f853cc0d13053f5d84cbb7bdface970077482"
+      "PackageVersion": "10.0.16",
+      "PackageArchiveSHA256": "fc6144277ec7b2e475390ac193d67064a70367975a05f649d6ed82c603443f59"
     },
     {
-      "Path": "runtime/microsoft.netcore.app.runtime.linux-x64/10.0.14/LICENSE.TXT",
+      "Path": "runtime/microsoft.netcore.app.runtime.linux-x64/10.0.16/LICENSE.TXT",
       "Bytes": 1116,
       "SHA256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
       "Source": "Exact published .NET runtime pack archive",
       "ArchiveMember": "LICENSE.TXT",
       "PackageID": "Microsoft.NETCore.App.Runtime.linux-x64",
-      "PackageVersion": "10.0.14",
-      "PackageArchiveSHA256": "bcd40d8b1259dc7b88a88b638aff1fa15b1563d2cf2377ea9f7650ebc4005d40"
+      "PackageVersion": "10.0.16",
+      "PackageArchiveSHA256": "6a811607ee89e2927046bf0786cf8c8d0acbb884dbd2a6606cac3ad6f0ba234d"
     },
     {
-      "Path": "runtime/microsoft.netcore.app.runtime.linux-x64/10.0.14/THIRD-PARTY-NOTICES.TXT",
-      "Bytes": 76623,
-      "SHA256": "66f1d4e44973185519bb4aa8a9718eb22fc7af2cc532e3ae9cfc4c127ee7fc54",
+      "Path": "runtime/microsoft.netcore.app.runtime.linux-x64/10.0.16/THIRD-PARTY-NOTICES.TXT",
+      "Bytes": 81685,
+      "SHA256": "3f444ebe8821cd7f1ed6c574ac29fff8c5b13424da97f9b72894812b5c390d46",
       "Source": "Exact published .NET runtime pack archive",
       "ArchiveMember": "THIRD-PARTY-NOTICES.TXT",
       "PackageID": "Microsoft.NETCore.App.Runtime.linux-x64",
-      "PackageVersion": "10.0.14",
-      "PackageArchiveSHA256": "bcd40d8b1259dc7b88a88b638aff1fa15b1563d2cf2377ea9f7650ebc4005d40"
+      "PackageVersion": "10.0.16",
+      "PackageArchiveSHA256": "6a811607ee89e2927046bf0786cf8c8d0acbb884dbd2a6606cac3ad6f0ba234d"
     },
     {
-      "Path": "runtime/microsoft.netcore.app.runtime.osx-arm64/10.0.14/LICENSE.TXT",
+      "Path": "runtime/microsoft.netcore.app.runtime.osx-arm64/10.0.16/LICENSE.TXT",
       "Bytes": 1116,
       "SHA256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
       "Source": "Exact published .NET runtime pack archive",
       "ArchiveMember": "LICENSE.TXT",
       "PackageID": "Microsoft.NETCore.App.Runtime.osx-arm64",
-      "PackageVersion": "10.0.14",
-      "PackageArchiveSHA256": "9c15146d70feb23de1b6d27074539380f87706cf293aac173190105a55bdaee7"
+      "PackageVersion": "10.0.16",
+      "PackageArchiveSHA256": "b5abaf56d9c784e9e07571b513cd2c5ad51cfb637c745320e915e4096805386f"
     },
     {
-      "Path": "runtime/microsoft.netcore.app.runtime.osx-arm64/10.0.14/THIRD-PARTY-NOTICES.TXT",
-      "Bytes": 76623,
-      "SHA256": "66f1d4e44973185519bb4aa8a9718eb22fc7af2cc532e3ae9cfc4c127ee7fc54",
+      "Path": "runtime/microsoft.netcore.app.runtime.osx-arm64/10.0.16/THIRD-PARTY-NOTICES.TXT",
+      "Bytes": 81685,
+      "SHA256": "3f444ebe8821cd7f1ed6c574ac29fff8c5b13424da97f9b72894812b5c390d46",
       "Source": "Exact published .NET runtime pack archive",
       "ArchiveMember": "THIRD-PARTY-NOTICES.TXT",
       "PackageID": "Microsoft.NETCore.App.Runtime.osx-arm64",
-      "PackageVersion": "10.0.14",
-      "PackageArchiveSHA256": "9c15146d70feb23de1b6d27074539380f87706cf293aac173190105a55bdaee7"
+      "PackageVersion": "10.0.16",
+      "PackageArchiveSHA256": "b5abaf56d9c784e9e07571b513cd2c5ad51cfb637c745320e915e4096805386f"
     },
     {
-      "Path": "runtime/microsoft.netcore.app.runtime.win-arm64/10.0.14/LICENSE.TXT",
+      "Path": "runtime/microsoft.netcore.app.runtime.win-arm64/10.0.16/LICENSE.TXT",
       "Bytes": 1139,
       "SHA256": "d7a68596ab69b06f51ca278a6545148e4269a9381c26d597c13df5d88e08cf5b",
       "Source": "Exact published .NET runtime pack archive",
       "ArchiveMember": "LICENSE.TXT",
       "PackageID": "Microsoft.NETCore.App.Runtime.win-arm64",
-      "PackageVersion": "10.0.14",
-      "PackageArchiveSHA256": "b939042d9e9a8c1fe7b7e8632a199e6809b630faad42a35e57e92c3d3c9eed51"
+      "PackageVersion": "10.0.16",
+      "PackageArchiveSHA256": "22b55ec8111f30081720602990045f55504da460c1447cfc905d34d1d65b0620"
     },
     {
-      "Path": "runtime/microsoft.netcore.app.runtime.win-arm64/10.0.14/THIRD-PARTY-NOTICES.TXT",
-      "Bytes": 78041,
-      "SHA256": "6d15e10a101c6bfff2ab4429ed061bf76c456fc4b23ad6b03e0d0f8377148a21",
+      "Path": "runtime/microsoft.netcore.app.runtime.win-arm64/10.0.16/THIRD-PARTY-NOTICES.TXT",
+      "Bytes": 83209,
+      "SHA256": "30223b42688d7bd349b4dcf0008ee14b4f2364a6a7fc504ee2e4276f873c7e20",
       "Source": "Exact published .NET runtime pack archive",
       "ArchiveMember": "THIRD-PARTY-NOTICES.TXT",
       "PackageID": "Microsoft.NETCore.App.Runtime.win-arm64",
-      "PackageVersion": "10.0.14",
-      "PackageArchiveSHA256": "b939042d9e9a8c1fe7b7e8632a199e6809b630faad42a35e57e92c3d3c9eed51"
+      "PackageVersion": "10.0.16",
+      "PackageArchiveSHA256": "22b55ec8111f30081720602990045f55504da460c1447cfc905d34d1d65b0620"
     },
     {
-      "Path": "runtime/microsoft.netcore.app.runtime.win-x64/10.0.14/LICENSE.TXT",
+      "Path": "runtime/microsoft.netcore.app.runtime.win-x64/10.0.16/LICENSE.TXT",
       "Bytes": 1139,
       "SHA256": "d7a68596ab69b06f51ca278a6545148e4269a9381c26d597c13df5d88e08cf5b",
       "Source": "Exact published .NET runtime pack archive",
       "ArchiveMember": "LICENSE.TXT",
       "PackageID": "Microsoft.NETCore.App.Runtime.win-x64",
-      "PackageVersion": "10.0.14",
-      "PackageArchiveSHA256": "a3ea61b4a2da6d28e562dd1cdacf80eb4dd6b9727b0a2b47f9d6aba90dbbcb1f"
+      "PackageVersion": "10.0.16",
+      "PackageArchiveSHA256": "e5ecd16b22cc7e7268a7974845e343f893749e17d60a0c5af3913401c534bcfc"
     },
     {
-      "Path": "runtime/microsoft.netcore.app.runtime.win-x64/10.0.14/THIRD-PARTY-NOTICES.TXT",
-      "Bytes": 78041,
-      "SHA256": "6d15e10a101c6bfff2ab4429ed061bf76c456fc4b23ad6b03e0d0f8377148a21",
+      "Path": "runtime/microsoft.netcore.app.runtime.win-x64/10.0.16/THIRD-PARTY-NOTICES.TXT",
+      "Bytes": 83209,
+      "SHA256": "30223b42688d7bd349b4dcf0008ee14b4f2364a6a7fc504ee2e4276f873c7e20",
       "Source": "Exact published .NET runtime pack archive",
       "ArchiveMember": "THIRD-PARTY-NOTICES.TXT",
       "PackageID": "Microsoft.NETCore.App.Runtime.win-x64",
-      "PackageVersion": "10.0.14",
-      "PackageArchiveSHA256": "a3ea61b4a2da6d28e562dd1cdacf80eb4dd6b9727b0a2b47f9d6aba90dbbcb1f"
+      "PackageVersion": "10.0.16",
+      "PackageArchiveSHA256": "e5ecd16b22cc7e7268a7974845e343f893749e17d60a0c5af3913401c534bcfc"
     },
     {
       "Path": "spdx/Apache-2.0/f715b3660bb164c3d0b81cba9ce94e3c558c4048/Apache-2.0.txt",
@@ -467,17 +467,6 @@
       "SourceURL": "https://github.com/AvaloniaUI/Avalonia.BuildServices/blob/777f975b0a0cecf0311273711d56697212c558c0/LICENSE"
     },
     {
-      "Path": "upstream/AvaloniaUI/Avalonia/2d79ba55fae1b1e71c69f93a668080c9029e6a31/licence.md",
-      "Bytes": 1096,
-      "SHA256": "213814d306090074d234d760239ff0f67eb9b8d20eefb4d5631bb39dbe0b769b",
-      "Source": "Package-declared upstream Git source",
-      "Repository": "AvaloniaUI/Avalonia",
-      "Revision": "2d79ba55fae1b1e71c69f93a668080c9029e6a31",
-      "SourcePath": "licence.md",
-      "GitBlobSHA1": "41951805ac6a5cdb91373db7725fbaa9c004d912",
-      "SourceURL": "https://github.com/AvaloniaUI/Avalonia/blob/2d79ba55fae1b1e71c69f93a668080c9029e6a31/licence.md"
-    },
-    {
       "Path": "upstream/AvaloniaUI/Avalonia/2d79ba55fae1b1e71c69f93a668080c9029e6a31/NOTICE.md",
       "Bytes": 16954,
       "SHA256": "dd6f80852d16320c865a2e403ffd1a8b07a0e34c5b37122c0bc2343639ff68e6",
@@ -489,15 +478,15 @@
       "SourceURL": "https://github.com/AvaloniaUI/Avalonia/blob/2d79ba55fae1b1e71c69f93a668080c9029e6a31/NOTICE.md"
     },
     {
-      "Path": "upstream/AvaloniaUI/Avalonia/e33eaed9c106846b200680751022385d9cc5dc6f/licence.md",
+      "Path": "upstream/AvaloniaUI/Avalonia/2d79ba55fae1b1e71c69f93a668080c9029e6a31/licence.md",
       "Bytes": 1096,
       "SHA256": "213814d306090074d234d760239ff0f67eb9b8d20eefb4d5631bb39dbe0b769b",
       "Source": "Package-declared upstream Git source",
       "Repository": "AvaloniaUI/Avalonia",
-      "Revision": "e33eaed9c106846b200680751022385d9cc5dc6f",
+      "Revision": "2d79ba55fae1b1e71c69f93a668080c9029e6a31",
       "SourcePath": "licence.md",
       "GitBlobSHA1": "41951805ac6a5cdb91373db7725fbaa9c004d912",
-      "SourceURL": "https://github.com/AvaloniaUI/Avalonia/blob/e33eaed9c106846b200680751022385d9cc5dc6f/licence.md"
+      "SourceURL": "https://github.com/AvaloniaUI/Avalonia/blob/2d79ba55fae1b1e71c69f93a668080c9029e6a31/licence.md"
     },
     {
       "Path": "upstream/AvaloniaUI/Avalonia/e33eaed9c106846b200680751022385d9cc5dc6f/NOTICE.md",
@@ -511,48 +500,15 @@
       "SourceURL": "https://github.com/AvaloniaUI/Avalonia/blob/e33eaed9c106846b200680751022385d9cc5dc6f/NOTICE.md"
     },
     {
-      "Path": "upstream/bblanchon/pdfium-binaries/9d8f70d3f4c0d37c0a479407805ceab4dd68d516/LICENSE",
-      "Bytes": 1068,
-      "SHA256": "493abc10084b58f97dce3fac1654624e1a25788f17180fe8925786c266cd2416",
+      "Path": "upstream/AvaloniaUI/Avalonia/e33eaed9c106846b200680751022385d9cc5dc6f/licence.md",
+      "Bytes": 1096,
+      "SHA256": "213814d306090074d234d760239ff0f67eb9b8d20eefb4d5631bb39dbe0b769b",
       "Source": "Package-declared upstream Git source",
-      "Repository": "bblanchon/pdfium-binaries",
-      "Revision": "9d8f70d3f4c0d37c0a479407805ceab4dd68d516",
-      "SourcePath": "LICENSE",
-      "GitBlobSHA1": "6c5b763ff1ae65dbf43b2fc4a9d7fca53ed93216",
-      "SourceURL": "https://github.com/bblanchon/pdfium-binaries/blob/9d8f70d3f4c0d37c0a479407805ceab4dd68d516/LICENSE"
-    },
-    {
-      "Path": "upstream/chromium/pdfium/a84323421e94f484faca52dd9d027934eba42ab8/LICENSE",
-      "Bytes": 12896,
-      "SHA256": "1fe9dea718fbd75cf149adaf4d8a22a4335604d964ddb76d1b45383dec8668c9",
-      "Source": "Independent upstream reference; native package build revision unverified",
-      "Repository": "chromium/pdfium",
-      "Revision": "a84323421e94f484faca52dd9d027934eba42ab8",
-      "SourcePath": "LICENSE",
-      "GitBlobSHA1": "161ca160d6fa51df6e3e594aeb2b1097b55e3866",
-      "SourceURL": "https://github.com/chromium/pdfium/blob/a84323421e94f484faca52dd9d027934eba42ab8/LICENSE"
-    },
-    {
-      "Path": "upstream/dotnet/dotnet/b0f34d51fccc69fd334253924abd8d6853fad7aa/LICENSE.TXT",
-      "Bytes": 1115,
-      "SHA256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
-      "Source": "Package-declared upstream Git source",
-      "Repository": "dotnet/dotnet",
-      "Revision": "b0f34d51fccc69fd334253924abd8d6853fad7aa",
-      "SourcePath": "LICENSE.TXT",
-      "GitBlobSHA1": "a616ed188dfce68ee308f674350ad242d8588c2b",
-      "SourceURL": "https://github.com/dotnet/dotnet/blob/b0f34d51fccc69fd334253924abd8d6853fad7aa/LICENSE.TXT"
-    },
-    {
-      "Path": "upstream/kekekeks/MicroCom/76785efcafd91b5902fd19dd11145f6dd655b7b4/LICENSE",
-      "Bytes": 1072,
-      "SHA256": "6ee769c9ac4dac9abb16b98b1341e9528ff9f4ab685481410d3376d14148f3a9",
-      "Source": "Package-declared upstream Git source",
-      "Repository": "kekekeks/MicroCom",
-      "Revision": "76785efcafd91b5902fd19dd11145f6dd655b7b4",
-      "SourcePath": "LICENSE",
-      "GitBlobSHA1": "6bcf96f0b4029b873c3d9b55d4c1117bbd157e28",
-      "SourceURL": "https://github.com/kekekeks/MicroCom/blob/76785efcafd91b5902fd19dd11145f6dd655b7b4/LICENSE"
+      "Repository": "AvaloniaUI/Avalonia",
+      "Revision": "e33eaed9c106846b200680751022385d9cc5dc6f",
+      "SourcePath": "licence.md",
+      "GitBlobSHA1": "41951805ac6a5cdb91373db7725fbaa9c004d912",
+      "SourceURL": "https://github.com/AvaloniaUI/Avalonia/blob/e33eaed9c106846b200680751022385d9cc5dc6f/licence.md"
     },
     {
       "Path": "upstream/LTRData/DiscUtils/745ca1993227864ceaf3095eda1efd1c761e56be/LICENSE.txt",
@@ -566,48 +522,15 @@
       "SourceURL": "https://github.com/LTRData/DiscUtils/blob/745ca1993227864ceaf3095eda1efd1c761e56be/LICENSE.txt"
     },
     {
-      "Path": "upstream/sshnet/SSH.NET/7b2fd3dbf2c86a80a7b06cea020aa5f821c9902e/LICENSE",
-      "Bytes": 1117,
-      "SHA256": "84c79a38515de2833a7c353395e04056c0cbd77545d450fe216d569e1570b78e",
+      "Path": "upstream/bblanchon/pdfium-binaries/9d8f70d3f4c0d37c0a479407805ceab4dd68d516/LICENSE",
+      "Bytes": 1068,
+      "SHA256": "493abc10084b58f97dce3fac1654624e1a25788f17180fe8925786c266cd2416",
       "Source": "Package-declared upstream Git source",
-      "Repository": "sshnet/SSH.NET",
-      "Revision": "7b2fd3dbf2c86a80a7b06cea020aa5f821c9902e",
+      "Repository": "bblanchon/pdfium-binaries",
+      "Revision": "9d8f70d3f4c0d37c0a479407805ceab4dd68d516",
       "SourcePath": "LICENSE",
-      "GitBlobSHA1": "f2aef4f38b516e48c51f0f5f77bead6a7ab69d3b",
-      "SourceURL": "https://github.com/sshnet/SSH.NET/blob/7b2fd3dbf2c86a80a7b06cea020aa5f821c9902e/LICENSE"
-    },
-    {
-      "Path": "upstream/sshnet/SSH.NET/7b2fd3dbf2c86a80a7b06cea020aa5f821c9902e/THIRD-PARTY-NOTICES.TXT",
-      "Bytes": 2179,
-      "SHA256": "9ce436c5811f18ba3deb9442dacdbad4fada7923cba5a582a4250a5e4b195426",
-      "Source": "Package-declared upstream Git source",
-      "Repository": "sshnet/SSH.NET",
-      "Revision": "7b2fd3dbf2c86a80a7b06cea020aa5f821c9902e",
-      "SourcePath": "THIRD-PARTY-NOTICES.TXT",
-      "GitBlobSHA1": "5f75d165089774209f52afebd2212796f3378b03",
-      "SourceURL": "https://github.com/sshnet/SSH.NET/blob/7b2fd3dbf2c86a80a7b06cea020aa5f821c9902e/THIRD-PARTY-NOTICES.TXT"
-    },
-    {
-      "Path": "upstream/sungaila/PDFtoImage/0eb81fdffb9bcd27ba34a4fa0bac63318844de1b/LICENSE",
-      "Bytes": 1076,
-      "SHA256": "96689e585089de537595e7c70ac6774155785e09f0290ab84c0357341f80e689",
-      "Source": "Package-declared upstream Git source",
-      "Repository": "sungaila/PDFtoImage",
-      "Revision": "0eb81fdffb9bcd27ba34a4fa0bac63318844de1b",
-      "SourcePath": "LICENSE",
-      "GitBlobSHA1": "1668897ed29cd4eb149c9bcd086f537e001383ce",
-      "SourceURL": "https://github.com/sungaila/PDFtoImage/blob/0eb81fdffb9bcd27ba34a4fa0bac63318844de1b/LICENSE"
-    },
-    {
-      "Path": "upstream/tmds/Tmds.DBus/b4a7fed0b878f74cb54f7cca84d2889af4e596ba/COPYING",
-      "Bytes": 1151,
-      "SHA256": "aca3b49277abcc7886ccb2f115603a9f5b15fc3f96019a10c00f2974098b210c",
-      "Source": "Package-declared upstream Git source",
-      "Repository": "tmds/Tmds.DBus",
-      "Revision": "b4a7fed0b878f74cb54f7cca84d2889af4e596ba",
-      "SourcePath": "COPYING",
-      "GitBlobSHA1": "d1060c2f634ad623ba500dff09ac3044c9747c82",
-      "SourceURL": "https://github.com/tmds/Tmds.DBus/blob/b4a7fed0b878f74cb54f7cca84d2889af4e596ba/COPYING"
+      "GitBlobSHA1": "6c5b763ff1ae65dbf43b2fc4a9d7fca53ed93216",
+      "SourceURL": "https://github.com/bblanchon/pdfium-binaries/blob/9d8f70d3f4c0d37c0a479407805ceab4dd68d516/LICENSE"
     },
     {
       "Path": "upstream/bblanchon/pdfium-binaries/release-chromium-7690/linux-x64/LICENSE",
@@ -1312,6 +1235,83 @@
       "AssetSHA256": "06ef95ac4f9b8897731224639ddf0f185693cb48bc9ee650f1e92f71e0d2a94e",
       "NativeBinarySHA256": "15df9dddd81eddc5a177946aa5e34cda821ebc46a51440ecb607f91e99644895",
       "ArchiveMember": "licenses/zlib.txt"
+    },
+    {
+      "Path": "upstream/chromium/pdfium/a84323421e94f484faca52dd9d027934eba42ab8/LICENSE",
+      "Bytes": 12896,
+      "SHA256": "1fe9dea718fbd75cf149adaf4d8a22a4335604d964ddb76d1b45383dec8668c9",
+      "Source": "Independent upstream reference; native package build revision unverified",
+      "Repository": "chromium/pdfium",
+      "Revision": "a84323421e94f484faca52dd9d027934eba42ab8",
+      "SourcePath": "LICENSE",
+      "GitBlobSHA1": "161ca160d6fa51df6e3e594aeb2b1097b55e3866",
+      "SourceURL": "https://github.com/chromium/pdfium/blob/a84323421e94f484faca52dd9d027934eba42ab8/LICENSE"
+    },
+    {
+      "Path": "upstream/dotnet/dotnet/b0f34d51fccc69fd334253924abd8d6853fad7aa/LICENSE.TXT",
+      "Bytes": 1115,
+      "SHA256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b",
+      "Source": "Package-declared upstream Git source",
+      "Repository": "dotnet/dotnet",
+      "Revision": "b0f34d51fccc69fd334253924abd8d6853fad7aa",
+      "SourcePath": "LICENSE.TXT",
+      "GitBlobSHA1": "a616ed188dfce68ee308f674350ad242d8588c2b",
+      "SourceURL": "https://github.com/dotnet/dotnet/blob/b0f34d51fccc69fd334253924abd8d6853fad7aa/LICENSE.TXT"
+    },
+    {
+      "Path": "upstream/kekekeks/MicroCom/76785efcafd91b5902fd19dd11145f6dd655b7b4/LICENSE",
+      "Bytes": 1072,
+      "SHA256": "6ee769c9ac4dac9abb16b98b1341e9528ff9f4ab685481410d3376d14148f3a9",
+      "Source": "Package-declared upstream Git source",
+      "Repository": "kekekeks/MicroCom",
+      "Revision": "76785efcafd91b5902fd19dd11145f6dd655b7b4",
+      "SourcePath": "LICENSE",
+      "GitBlobSHA1": "6bcf96f0b4029b873c3d9b55d4c1117bbd157e28",
+      "SourceURL": "https://github.com/kekekeks/MicroCom/blob/76785efcafd91b5902fd19dd11145f6dd655b7b4/LICENSE"
+    },
+    {
+      "Path": "upstream/sshnet/SSH.NET/7b2fd3dbf2c86a80a7b06cea020aa5f821c9902e/LICENSE",
+      "Bytes": 1117,
+      "SHA256": "84c79a38515de2833a7c353395e04056c0cbd77545d450fe216d569e1570b78e",
+      "Source": "Package-declared upstream Git source",
+      "Repository": "sshnet/SSH.NET",
+      "Revision": "7b2fd3dbf2c86a80a7b06cea020aa5f821c9902e",
+      "SourcePath": "LICENSE",
+      "GitBlobSHA1": "f2aef4f38b516e48c51f0f5f77bead6a7ab69d3b",
+      "SourceURL": "https://github.com/sshnet/SSH.NET/blob/7b2fd3dbf2c86a80a7b06cea020aa5f821c9902e/LICENSE"
+    },
+    {
+      "Path": "upstream/sshnet/SSH.NET/7b2fd3dbf2c86a80a7b06cea020aa5f821c9902e/THIRD-PARTY-NOTICES.TXT",
+      "Bytes": 2179,
+      "SHA256": "9ce436c5811f18ba3deb9442dacdbad4fada7923cba5a582a4250a5e4b195426",
+      "Source": "Package-declared upstream Git source",
+      "Repository": "sshnet/SSH.NET",
+      "Revision": "7b2fd3dbf2c86a80a7b06cea020aa5f821c9902e",
+      "SourcePath": "THIRD-PARTY-NOTICES.TXT",
+      "GitBlobSHA1": "5f75d165089774209f52afebd2212796f3378b03",
+      "SourceURL": "https://github.com/sshnet/SSH.NET/blob/7b2fd3dbf2c86a80a7b06cea020aa5f821c9902e/THIRD-PARTY-NOTICES.TXT"
+    },
+    {
+      "Path": "upstream/sungaila/PDFtoImage/0eb81fdffb9bcd27ba34a4fa0bac63318844de1b/LICENSE",
+      "Bytes": 1076,
+      "SHA256": "96689e585089de537595e7c70ac6774155785e09f0290ab84c0357341f80e689",
+      "Source": "Package-declared upstream Git source",
+      "Repository": "sungaila/PDFtoImage",
+      "Revision": "0eb81fdffb9bcd27ba34a4fa0bac63318844de1b",
+      "SourcePath": "LICENSE",
+      "GitBlobSHA1": "1668897ed29cd4eb149c9bcd086f537e001383ce",
+      "SourceURL": "https://github.com/sungaila/PDFtoImage/blob/0eb81fdffb9bcd27ba34a4fa0bac63318844de1b/LICENSE"
+    },
+    {
+      "Path": "upstream/tmds/Tmds.DBus/b4a7fed0b878f74cb54f7cca84d2889af4e596ba/COPYING",
+      "Bytes": 1151,
+      "SHA256": "aca3b49277abcc7886ccb2f115603a9f5b15fc3f96019a10c00f2974098b210c",
+      "Source": "Package-declared upstream Git source",
+      "Repository": "tmds/Tmds.DBus",
+      "Revision": "b4a7fed0b878f74cb54f7cca84d2889af4e596ba",
+      "SourcePath": "COPYING",
+      "GitBlobSHA1": "d1060c2f634ad623ba500dff09ac3044c9747c82",
+      "SourceURL": "https://github.com/tmds/Tmds.DBus/blob/b4a7fed0b878f74cb54f7cca84d2889af4e596ba/COPYING"
     }
   ],
   "Packages": [
@@ -2550,71 +2550,71 @@
   "RuntimePacks": [
     {
       "ID": "Microsoft.NETCore.App.Runtime.win-x64",
-      "Version": "10.0.14",
+      "Version": "10.0.16",
       "RID": "win-x64",
-      "NuGetContentHashFromMetadata": "mLWGagTP5n7nMfJQI2XpXRYgvPcnyYvAc8ZiDfum8ShM0UcrPDyfW4Lqo45UtlCHCucERUHQuMTI6ybVweCN9A==",
-      "PackageArchiveSHA256": "a3ea61b4a2da6d28e562dd1cdacf80eb4dd6b9727b0a2b47f9d6aba90dbbcb1f",
-      "RawArchiveSHA512": "mLWGagTP5n7nMfJQI2XpXRYgvPcnyYvAc8ZiDfum8ShM0UcrPDyfW4Lqo45UtlCHCucERUHQuMTI6ybVweCN9A==",
-      "OriginalPublishedDepsSHA256": "a1bf4704e01b877e07b88d22b0fec4d17d4c7ebb6d608d5dbc6391af0c64f3ac",
+      "NuGetContentHashFromMetadata": "gnVIqE78xDQTDYvgtPmXeD34YvMTOsNE31MFmnYTA3C+WtfW89ZOdaNaSsA44q5dKJwxEtxy1WKgVhJQmFxW9A==",
+      "PackageArchiveSHA256": "e5ecd16b22cc7e7268a7974845e343f893749e17d60a0c5af3913401c534bcfc",
+      "RawArchiveSHA512": "gnVIqE78xDQTDYvgtPmXeD34YvMTOsNE31MFmnYTA3C+WtfW89ZOdaNaSsA44q5dKJwxEtxy1WKgVhJQmFxW9A==",
+      "OriginalPublishedDepsSHA256": "4c3fcb79929f33aa5119353607884e2d405be2509f29d0c533799f94ca06fd0a",
       "RetainedNoticePaths": [
-        "runtime/microsoft.netcore.app.runtime.win-x64/10.0.14/LICENSE.TXT",
-        "runtime/microsoft.netcore.app.runtime.win-x64/10.0.14/THIRD-PARTY-NOTICES.TXT"
+        "runtime/microsoft.netcore.app.runtime.win-x64/10.0.16/LICENSE.TXT",
+        "runtime/microsoft.netcore.app.runtime.win-x64/10.0.16/THIRD-PARTY-NOTICES.TXT"
       ],
       "PackageSignatureAuthenticityQualified": true
     },
     {
       "ID": "Microsoft.NETCore.App.Runtime.win-arm64",
-      "Version": "10.0.14",
+      "Version": "10.0.16",
       "RID": "win-arm64",
-      "NuGetContentHashFromMetadata": "VX6JXS+AXtCL8brqXN5qvXmOzrlHOraG5T8dpdn3O1IL2knDcR1XwDNWZc2lLWuyg3u1Muu4zme2C5VnLOBoMQ==",
-      "PackageArchiveSHA256": "b939042d9e9a8c1fe7b7e8632a199e6809b630faad42a35e57e92c3d3c9eed51",
-      "RawArchiveSHA512": "VX6JXS+AXtCL8brqXN5qvXmOzrlHOraG5T8dpdn3O1IL2knDcR1XwDNWZc2lLWuyg3u1Muu4zme2C5VnLOBoMQ==",
-      "OriginalPublishedDepsSHA256": "6592b0ad448cf0aabdf155656c2ffb12a8d595aaf1c84ea71b19f89310735a98",
+      "NuGetContentHashFromMetadata": "BRPfBALf7C0/bu0KfVf9bDC5TSUcx+oLy3uBrSIKPQ7t6E7zAyUgEAysNI6M5xauTdqPqtTRRzHfDr1IxQsGxg==",
+      "PackageArchiveSHA256": "22b55ec8111f30081720602990045f55504da460c1447cfc905d34d1d65b0620",
+      "RawArchiveSHA512": "BRPfBALf7C0/bu0KfVf9bDC5TSUcx+oLy3uBrSIKPQ7t6E7zAyUgEAysNI6M5xauTdqPqtTRRzHfDr1IxQsGxg==",
+      "OriginalPublishedDepsSHA256": "6305af84e2d2c28a84f73fa7cf874aea07f5634532e6a201336cc428cf9c8d30",
       "RetainedNoticePaths": [
-        "runtime/microsoft.netcore.app.runtime.win-arm64/10.0.14/LICENSE.TXT",
-        "runtime/microsoft.netcore.app.runtime.win-arm64/10.0.14/THIRD-PARTY-NOTICES.TXT"
+        "runtime/microsoft.netcore.app.runtime.win-arm64/10.0.16/LICENSE.TXT",
+        "runtime/microsoft.netcore.app.runtime.win-arm64/10.0.16/THIRD-PARTY-NOTICES.TXT"
       ],
       "PackageSignatureAuthenticityQualified": true
     },
     {
       "ID": "Microsoft.NETCore.App.Runtime.linux-x64",
-      "Version": "10.0.14",
+      "Version": "10.0.16",
       "RID": "linux-x64",
-      "NuGetContentHashFromMetadata": "IfDwQKE3gcK9u7iU7C/bOaqLNfoRf6zvXzGLHsJAbsC7Shwn5ztRCRWjD1mKRk5XUrPO9VWSC1+q8oimXRDlsg==",
-      "PackageArchiveSHA256": "bcd40d8b1259dc7b88a88b638aff1fa15b1563d2cf2377ea9f7650ebc4005d40",
-      "RawArchiveSHA512": "IfDwQKE3gcK9u7iU7C/bOaqLNfoRf6zvXzGLHsJAbsC7Shwn5ztRCRWjD1mKRk5XUrPO9VWSC1+q8oimXRDlsg==",
-      "OriginalPublishedDepsSHA256": "1d9780f6ff4693874633763a8d2158d17e512439fc009bee8f5f05f147e539e4",
+      "NuGetContentHashFromMetadata": "tFgexTt0OITzUFtP2Ay4s6AMxQ5BU25M4p7iP5ZVd3ePo7qRx5IbOCSFeWKh37iQaWslmVBAG/+xYOp9eqfRMA==",
+      "PackageArchiveSHA256": "6a811607ee89e2927046bf0786cf8c8d0acbb884dbd2a6606cac3ad6f0ba234d",
+      "RawArchiveSHA512": "tFgexTt0OITzUFtP2Ay4s6AMxQ5BU25M4p7iP5ZVd3ePo7qRx5IbOCSFeWKh37iQaWslmVBAG/+xYOp9eqfRMA==",
+      "OriginalPublishedDepsSHA256": "70855f905cdbd376c7a5be785c81a3bc652e9a6607356698b300f505d821a8b1",
       "RetainedNoticePaths": [
-        "runtime/microsoft.netcore.app.runtime.linux-x64/10.0.14/LICENSE.TXT",
-        "runtime/microsoft.netcore.app.runtime.linux-x64/10.0.14/THIRD-PARTY-NOTICES.TXT"
+        "runtime/microsoft.netcore.app.runtime.linux-x64/10.0.16/LICENSE.TXT",
+        "runtime/microsoft.netcore.app.runtime.linux-x64/10.0.16/THIRD-PARTY-NOTICES.TXT"
       ],
       "PackageSignatureAuthenticityQualified": true
     },
     {
       "ID": "Microsoft.NETCore.App.Runtime.linux-arm64",
-      "Version": "10.0.14",
+      "Version": "10.0.16",
       "RID": "linux-arm64",
-      "NuGetContentHashFromMetadata": "XVcOnSgh4EnuySXtcnNRlAer7C6LtXvyT61deqzgHHt4fn0nnpgwiC2zaLkhb7vl1LT1cHeboGc/FGjB6FG5pg==",
-      "PackageArchiveSHA256": "116dbc39c4be97ae85f44c301f9f853cc0d13053f5d84cbb7bdface970077482",
-      "RawArchiveSHA512": "XVcOnSgh4EnuySXtcnNRlAer7C6LtXvyT61deqzgHHt4fn0nnpgwiC2zaLkhb7vl1LT1cHeboGc/FGjB6FG5pg==",
-      "OriginalPublishedDepsSHA256": "f890a9e45c91099d499cb3ddd36d005a18ca98cb45fdffaa809f7b351fad1a81",
+      "NuGetContentHashFromMetadata": "cgiZx57xAHt/kON/o+oMkTA3EmaOM2YUSFaE4ON8TSLtZSjgUPhj6WOHYxDVyICwWNv6e+4Og5rnqwvn8HJi+w==",
+      "PackageArchiveSHA256": "fc6144277ec7b2e475390ac193d67064a70367975a05f649d6ed82c603443f59",
+      "RawArchiveSHA512": "cgiZx57xAHt/kON/o+oMkTA3EmaOM2YUSFaE4ON8TSLtZSjgUPhj6WOHYxDVyICwWNv6e+4Og5rnqwvn8HJi+w==",
+      "OriginalPublishedDepsSHA256": "3bc4c9e0cd42f9076dcf89629739e71ac6d6cf33be7f1046d2d9bae6c0552601",
       "RetainedNoticePaths": [
-        "runtime/microsoft.netcore.app.runtime.linux-arm64/10.0.14/LICENSE.TXT",
-        "runtime/microsoft.netcore.app.runtime.linux-arm64/10.0.14/THIRD-PARTY-NOTICES.TXT"
+        "runtime/microsoft.netcore.app.runtime.linux-arm64/10.0.16/LICENSE.TXT",
+        "runtime/microsoft.netcore.app.runtime.linux-arm64/10.0.16/THIRD-PARTY-NOTICES.TXT"
       ],
       "PackageSignatureAuthenticityQualified": true
     },
     {
       "ID": "Microsoft.NETCore.App.Runtime.osx-arm64",
-      "Version": "10.0.14",
+      "Version": "10.0.16",
       "RID": "osx-arm64",
-      "NuGetContentHashFromMetadata": "aaaa/7gTMAMy7wlLle+AU0VZhYoMUBmImsZI9zcdrpSiZvb1GVVzsyQnwp4vEg+TvPRwm6qQuWisowO1q5AhKg==",
-      "PackageArchiveSHA256": "9c15146d70feb23de1b6d27074539380f87706cf293aac173190105a55bdaee7",
-      "RawArchiveSHA512": "aaaa/7gTMAMy7wlLle+AU0VZhYoMUBmImsZI9zcdrpSiZvb1GVVzsyQnwp4vEg+TvPRwm6qQuWisowO1q5AhKg==",
-      "OriginalPublishedDepsSHA256": "aa59e08d0239ae678fb01ed134270b8b352be72f55cd078777d00101c6844b5e",
+      "NuGetContentHashFromMetadata": "zdQgoEF81lBuXQgXSptvLOsRXzdI9PEutv8uFX42NzilKP/Yaug+r20uA1CbrECxwZ/wMwhi6UdZ171cyhlnMg==",
+      "PackageArchiveSHA256": "b5abaf56d9c784e9e07571b513cd2c5ad51cfb637c745320e915e4096805386f",
+      "RawArchiveSHA512": "zdQgoEF81lBuXQgXSptvLOsRXzdI9PEutv8uFX42NzilKP/Yaug+r20uA1CbrECxwZ/wMwhi6UdZ171cyhlnMg==",
+      "OriginalPublishedDepsSHA256": "eac1a56442f3e4460a4842fd07e00d453e140dc6ec74600c5df4300d3fb1e2c2",
       "RetainedNoticePaths": [
-        "runtime/microsoft.netcore.app.runtime.osx-arm64/10.0.14/LICENSE.TXT",
-        "runtime/microsoft.netcore.app.runtime.osx-arm64/10.0.14/THIRD-PARTY-NOTICES.TXT"
+        "runtime/microsoft.netcore.app.runtime.osx-arm64/10.0.16/LICENSE.TXT",
+        "runtime/microsoft.netcore.app.runtime.osx-arm64/10.0.16/THIRD-PARTY-NOTICES.TXT"
       ],
       "PackageSignatureAuthenticityQualified": true
     }
@@ -2623,16 +2623,16 @@
   "AppHostPacks": [
     {
       "ID": "Microsoft.NETCore.App.Host.win-x64",
-      "Version": "10.0.14",
+      "Version": "10.0.16",
       "RID": "win-x64",
-      "PackageArchiveSHA256": "2a4547b0e6cf0dd15e723531daa5450d99d4e151105aec0d31f2b0c7cfb286db",
-      "RawArchiveSHA512": "Kn602fS/n6hsgpCW8HzykOu31D/oNrxhETNlgoou5yj7Zvvw9KWX3GnG7hevtm9R3VKdP1kPEfQ0Y3eo83YafQ==",
+      "PackageArchiveSHA256": "d62e00bbc67dcf36519f938fc36cda246da8db8c06ac9df98f31bac9b3206555",
+      "RawArchiveSHA512": "FA8DSWVEJ9Skq8/aHvJjddf8/yeOthgNK0EO82vMq+y9vr7hlLAD8ZA3Nw6IQU0kyWF2aLfo2yt9eZL/U3IvZA==",
       "TemplatePath": "runtimes/win-x64/native/apphost.exe",
       "TemplateBytes": 160768,
-      "TemplateSHA256": "dbd60c6dca3629e09c1869806222878b6e7adb8ae4aecb64aaf38b7fc9e49b87",
+      "TemplateSHA256": "ae8f9f4deaf8ccbcac32d7513062d3847d14a7b46cbd883bd2edd6afa5d49796",
       "RetainedNoticePaths": [
-        "runtime/microsoft.netcore.app.runtime.win-x64/10.0.14/LICENSE.TXT",
-        "runtime/microsoft.netcore.app.runtime.win-x64/10.0.14/THIRD-PARTY-NOTICES.TXT"
+        "runtime/microsoft.netcore.app.runtime.win-x64/10.0.16/LICENSE.TXT",
+        "runtime/microsoft.netcore.app.runtime.win-x64/10.0.16/THIRD-PARTY-NOTICES.TXT"
       ],
       "RetainedNoticeSource": "The runtime pack's retained LICENSE.TXT and THIRD-PARTY-NOTICES.TXT, which equal this archive's members of the same names byte for byte",
       "AuthorCertificateSHA256": "9a1b131bee0605433056a4ea3815478a8e177961a968c6c0027c1093d1feb630",
@@ -2641,16 +2641,16 @@
     },
     {
       "ID": "Microsoft.NETCore.App.Host.win-arm64",
-      "Version": "10.0.14",
+      "Version": "10.0.16",
       "RID": "win-arm64",
-      "PackageArchiveSHA256": "57550b78a749ed9657e181ab03bd86f898de6ad0c6059d8308603f307cd31207",
-      "RawArchiveSHA512": "sFXQ5snIEdwGEn8umr0TxoLXIa2ubuQZFSzRogkLW/XQmVOLb2hwdmDPl7wBQYc0rb4Qo2eUEVsjD5elJFQx9g==",
+      "PackageArchiveSHA256": "da24cd8cb5c520621d65b97aa91ea2ac7cc25b36a39b88b0b3375c4e52ca9f51",
+      "RawArchiveSHA512": "egQ5BxaVWQ3Z6dl7CLnTL/+lewNA3YmHppdlNT/B9libMjglYB0dhTilwY8MCaBBPE3+5xMPCkNyB9DdigqLtg==",
       "TemplatePath": "runtimes/win-arm64/native/apphost.exe",
       "TemplateBytes": 138240,
-      "TemplateSHA256": "82b60e5f7410472823224564ab6955ed8c699e421c93f1f54a0a44d6115d0ff7",
+      "TemplateSHA256": "f1beed3efcdddafef9bb6b535f6844bebf3e0bbc61f90602ed1603e49788d33e",
       "RetainedNoticePaths": [
-        "runtime/microsoft.netcore.app.runtime.win-arm64/10.0.14/LICENSE.TXT",
-        "runtime/microsoft.netcore.app.runtime.win-arm64/10.0.14/THIRD-PARTY-NOTICES.TXT"
+        "runtime/microsoft.netcore.app.runtime.win-arm64/10.0.16/LICENSE.TXT",
+        "runtime/microsoft.netcore.app.runtime.win-arm64/10.0.16/THIRD-PARTY-NOTICES.TXT"
       ],
       "RetainedNoticeSource": "The runtime pack's retained LICENSE.TXT and THIRD-PARTY-NOTICES.TXT, which equal this archive's members of the same names byte for byte",
       "AuthorCertificateSHA256": "9a1b131bee0605433056a4ea3815478a8e177961a968c6c0027c1093d1feb630",
@@ -2659,16 +2659,16 @@
     },
     {
       "ID": "Microsoft.NETCore.App.Host.linux-x64",
-      "Version": "10.0.14",
+      "Version": "10.0.16",
       "RID": "linux-x64",
-      "PackageArchiveSHA256": "61cf559c5ac8d26b1d140945c40419886d6d288075c330ede9e1c1e79e0abd91",
-      "RawArchiveSHA512": "LqyCvEWkMshyGeeZ1y1KraQ6czMsISLmMB5VKDT4addsZysxjlMC7WbCryVokdAO7juS8htBOZ3+KaDY5FQ6FA==",
+      "PackageArchiveSHA256": "bd1b92d7bd13e9707eee02c8f28ab3be8ca106f58cafa6527f9f8f69c6a1b9f1",
+      "RawArchiveSHA512": "EvWqpeBho5XLXDrTkxNO4T1op5wJi/cYjbPAKzVOlmAajPOzBMfHOFjyH2dk30FmqO1axFeUmLWhRe6mSY+2wg==",
       "TemplatePath": "runtimes/linux-x64/native/apphost",
-      "TemplateBytes": 78192,
-      "TemplateSHA256": "b9e93e08175583f7fa0be753decf8ed0c54953cccb308bb27d0c3a11bdb5c5db",
+      "TemplateBytes": 78352,
+      "TemplateSHA256": "55a2e7b00a19e9aef77459c48dbf09414b4ef6324e8c613693d2870693e37a65",
       "RetainedNoticePaths": [
-        "runtime/microsoft.netcore.app.runtime.linux-x64/10.0.14/LICENSE.TXT",
-        "runtime/microsoft.netcore.app.runtime.linux-x64/10.0.14/THIRD-PARTY-NOTICES.TXT"
+        "runtime/microsoft.netcore.app.runtime.linux-x64/10.0.16/LICENSE.TXT",
+        "runtime/microsoft.netcore.app.runtime.linux-x64/10.0.16/THIRD-PARTY-NOTICES.TXT"
       ],
       "RetainedNoticeSource": "The runtime pack's retained LICENSE.TXT and THIRD-PARTY-NOTICES.TXT, which equal this archive's members of the same names byte for byte",
       "AuthorCertificateSHA256": "9a1b131bee0605433056a4ea3815478a8e177961a968c6c0027c1093d1feb630",
@@ -2677,16 +2677,16 @@
     },
     {
       "ID": "Microsoft.NETCore.App.Host.linux-arm64",
-      "Version": "10.0.14",
+      "Version": "10.0.16",
       "RID": "linux-arm64",
-      "PackageArchiveSHA256": "80f6d86761a27190c0b1ad70923d002bd0277f949731550f95c3ef86606d1f4f",
-      "RawArchiveSHA512": "MU2CWnkhpol8sJXzZ9IqxVQLjHy9cqHQahlI91BH9mbCoV6uRpN6q0Mj5pJLN9qT+LyAhrMhpari229D8QG5hQ==",
+      "PackageArchiveSHA256": "20d05a17590a16599edb39b2db14b3b2eff2c382d032db0b242ff0346fa7b64b",
+      "RawArchiveSHA512": "0NGDIEI+AAHlKlw244p1nUcI6rWLaFbglVZ9qqcKxv8i4Glbzx9ZtombY0l5QOdjk62Kc9F8ZEkGCv55grjcQw==",
       "TemplatePath": "runtimes/linux-arm64/native/apphost",
-      "TemplateBytes": 77480,
-      "TemplateSHA256": "a2c6d05f6c6bc2e099dcaab60164e073a41d8c7b4398dabe04f9b72943d1b6a0",
+      "TemplateBytes": 77648,
+      "TemplateSHA256": "fa59ef21ffde3b5ddcfc13ed6f79574c4c09b1744f3779d39d88bf6753cdf8a7",
       "RetainedNoticePaths": [
-        "runtime/microsoft.netcore.app.runtime.linux-arm64/10.0.14/LICENSE.TXT",
-        "runtime/microsoft.netcore.app.runtime.linux-arm64/10.0.14/THIRD-PARTY-NOTICES.TXT"
+        "runtime/microsoft.netcore.app.runtime.linux-arm64/10.0.16/LICENSE.TXT",
+        "runtime/microsoft.netcore.app.runtime.linux-arm64/10.0.16/THIRD-PARTY-NOTICES.TXT"
       ],
       "RetainedNoticeSource": "The runtime pack's retained LICENSE.TXT and THIRD-PARTY-NOTICES.TXT, which equal this archive's members of the same names byte for byte",
       "AuthorCertificateSHA256": "9a1b131bee0605433056a4ea3815478a8e177961a968c6c0027c1093d1feb630",
@@ -2695,16 +2695,16 @@
     },
     {
       "ID": "Microsoft.NETCore.App.Host.osx-arm64",
-      "Version": "10.0.14",
+      "Version": "10.0.16",
       "RID": "osx-arm64",
-      "PackageArchiveSHA256": "026be16e81c2190a764306d4d0e3e798a4d18d637230206a977ee0b404ebf4e1",
-      "RawArchiveSHA512": "seOrLS1kMyoJvCa1fWEmjYCiVGB+Qv6C6j4YndDtHrIb49wMEfH7I2JnMV5bUuPMTRJz7F6GyEmFSAShy93Eag==",
+      "PackageArchiveSHA256": "bad3891a677ec252e26ccfbc4813b843516b0d825e6848d6d7763d1371ac5203",
+      "RawArchiveSHA512": "xRj/fvYazGsnjnSfp9rx1xus/cL2rXuCofUZejklymOFftV9YzowWzmf3K/8i1LQqLY6DpIs6JnKNqwt93O3qg==",
       "TemplatePath": "runtimes/osx-arm64/native/apphost",
       "TemplateBytes": 158704,
-      "TemplateSHA256": "6255480c40c12f63363349197ab2e766239302d6a49f04d92826614a6313ff19",
+      "TemplateSHA256": "70b74b86efb0c1a62118c922fe53e4d4387689b5db1992b32ffa0a647f69b269",
       "RetainedNoticePaths": [
-        "runtime/microsoft.netcore.app.runtime.osx-arm64/10.0.14/LICENSE.TXT",
-        "runtime/microsoft.netcore.app.runtime.osx-arm64/10.0.14/THIRD-PARTY-NOTICES.TXT"
+        "runtime/microsoft.netcore.app.runtime.osx-arm64/10.0.16/LICENSE.TXT",
+        "runtime/microsoft.netcore.app.runtime.osx-arm64/10.0.16/THIRD-PARTY-NOTICES.TXT"
       ],
       "RetainedNoticeSource": "The runtime pack's retained LICENSE.TXT and THIRD-PARTY-NOTICES.TXT, which equal this archive's members of the same names byte for byte",
       "AuthorCertificateSHA256": "9a1b131bee0605433056a4ea3815478a8e177961a968c6c0027c1093d1feb630",

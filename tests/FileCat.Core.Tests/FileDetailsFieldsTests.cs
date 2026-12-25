@@ -1,6 +1,7 @@
 using FileCat.Core.FileSystem;
 using FileCat.Core.Inspect;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Metadata;
 using FileCat.Core.Records;
 using FileCat.Core.Resources;
@@ -29,10 +30,10 @@ public sealed class FileDetailsFieldsTests
             return new(path, DateTimeOffset.UtcNow, Guid.NewGuid())
             {
                 Kind = Kind,
-                Allocated = ObservedFact<long>.Known(Allocation, Kind == FileObjectKind.Directory ? FactScope.Entry : FactScope.AllForks, "fixture"),
-                LinkCount = ObservedFact<uint>.Known(7, FactScope.Entry, "fixture"),
-                ReparseTag = Reparse ? ObservedFact<uint>.Known(Tag, FactScope.Entry, "fixture")
-                    : ObservedFact<uint>.Unavailable(FactState.NotApplicable, FactScope.Entry, "fixture", "No observed reparse tag."),
+                Allocated = ObservedFact<long>.Known(Allocation, Kind == FileObjectKind.Directory ? FactScope.Entry : FactScope.AllForks, LocalizedText.Rendered("fixture")),
+                LinkCount = ObservedFact<uint>.Known(7, FactScope.Entry, LocalizedText.Rendered("fixture")),
+                ReparseTag = Reparse ? ObservedFact<uint>.Known(Tag, FactScope.Entry, LocalizedText.Rendered("fixture"))
+                    : ObservedFact<uint>.Unavailable(FactState.NotApplicable, FactScope.Entry, LocalizedText.Rendered("fixture"), LocalizedText.Rendered("No observed reparse tag.")),
             };
         }
     }
@@ -68,7 +69,7 @@ public sealed class FileDetailsFieldsTests
         string path = Path.Combine(Path.GetTempPath(), "column-subject");
         var value = metadata.Compute(FileDetailsFields.Allocated, path, new EntryData("column-subject", EntryKind.File), TestContext.Current.CancellationToken);
         var cell = Assert.IsType<FileDetailsFields.Cell>(value.Value);
-        Assert.Equal(SizeText.Compact(bytes), cell.Text);
+        Assert.Equal(Fmt.Size(bytes, SizeStyle.Compact), cell.Text);
         Assert.Equal(unit, cell.Text.EndsWith(" GB", StringComparison.Ordinal));
         Assert.StartsWith(bytes.ToString("N0", System.Globalization.CultureInfo.CurrentCulture) + " bytes\n", cell.Explanation);
         Assert.Equal(bytes, cell.Key);
@@ -139,10 +140,11 @@ public sealed class FileDetailsFieldsTests
         Assert.Equal(MetadataState.Available, none.State);
         Assert.Equal("none", type.Format(none.Value));
         Assert.True(type.Quiet!(none.Value));
-        Assert.True(type.DetailLines); // its explanation's lines are FileCat's own
-        Assert.Contains("No reparse point observed", type.Detail!(none.Value));
-        Assert.Contains("WOF compression (compact.exe /EXE, CompactOS) hides its tag", type.Detail!(none.Value));
-        Assert.Contains("Source: fixture", type.Detail!(none.Value));
+        Assert.Null(type.Detail); // its explanation comes in lines of FileCat's own
+        string Explained(object? value) => string.Join('\n', type.Lines!(value).Select(line => line.Text));
+        Assert.Contains("No reparse point observed", Explained(none.Value));
+        Assert.Contains("WOF compression (compact.exe /EXE, CompactOS) hides its tag", Explained(none.Value));
+        Assert.Contains("Source: fixture", Explained(none.Value));
         // It is definite, so it sorts before every type instead of with the unknown values (which sort last both ways).
         var noneKey = Assert.IsType<string>(type.CaptureKey(none));
         foreach (string label in new[] { "App execution alias", "Junction or volume mount", "Symbolic link", "WOF-backed file" })
@@ -153,7 +155,7 @@ public sealed class FileDetailsFieldsTests
         var link = metadata.Compute(type.Id, path, entry, TestContext.Current.CancellationToken);
         Assert.Equal("Symbolic link", type.Format(link.Value));
         Assert.False(type.Quiet!(link.Value));
-        string explained = type.Detail!(link.Value);
+        string explained = Explained(link.Value);
         Assert.Contains("follows the path stored in it", explained);
         Assert.Contains("Tag 0xA000000C", explained);
         Assert.Contains("IO_REPARSE_TAG_SYMLINK", explained);
@@ -172,7 +174,7 @@ public sealed class FileDetailsFieldsTests
     {
         var budget = new IndexMemoryBudget(1024 * 1024);
         using var snapshot = new MetadataOrderSnapshot(budget, maxChars: 1000);
-        var cell = new FileDetailsFields.Cell("2+", new string('q', 700), null, Partial: true);
+        var cell = new FileDetailsFields.Cell("2+", [new string('q', 700)], null, Partial: true);
         Assert.True(snapshot.TryAdd(0, new(MetadataState.Available, cell)));
         Assert.True(snapshot.ReservedBytes >= 1400); Assert.True(snapshot.RetainedCharacters >= 702);
         Assert.False(snapshot.TryAdd(1, new(MetadataState.Available, cell)));

@@ -1,3 +1,5 @@
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.State;
 
 /// <summary>
@@ -10,32 +12,17 @@ namespace FileCat.Core.State;
 /// </summary>
 public static class ProcessAuthority
 {
-    private static readonly AsyncLocal<bool?> Assumed = new();
+    // Only tests make one, so that no start of FileCat pays for it.
+    private static AsyncLocal<bool?>? s_assumed;
 
     /// <summary>True for a high-integrity token on Windows and for root (an effective user ID of 0) on Linux and macOS.</summary>
     public static bool IsElevatedOrRoot =>
-        Assumed.Value ?? (OperatingSystem.IsWindows() ? WindowsTokenAuthority.IsHighIntegrity : Environment.IsPrivilegedProcess);
+        s_assumed?.Value ?? (OperatingSystem.IsWindows() ? WindowsTokenAuthority.IsHighIntegrity : Environment.IsPrivilegedProcess);
 
-    /// <summary>How messages name such a process: "as administrator" on Windows, "as root" on Linux and macOS.</summary>
-    public static string RunningAs => RunningAsOn(OperatingSystem.IsWindows());
+    /// <summary>What such a process runs as on this system: the messages about it have a whole text for each.</summary>
+    public static ElevatedAccount Account => AccountOn(OperatingSystem.IsWindows());
 
-    /// <summary>
-    /// What to do instead, as a sentence without its full stop: "Reopen it without elevation" on Windows, "Start it as
-    /// your usual user" on Linux and macOS (an administrator window comes from an ordinary one; root from sudo).
-    /// </summary>
-    public static string UsualProcessAdvice => UsualProcessAdviceOn(OperatingSystem.IsWindows(), "it");
-
-    /// <summary><see cref="UsualProcessAdvice"/> naming what is reopened or started ("FileCat").</summary>
-    public static string UsualProcessAdviceFor(string subject) => UsualProcessAdviceOn(OperatingSystem.IsWindows(), subject);
-
-    internal static string RunningAsOn(bool windows) => windows ? "as administrator" : "as root";
-
-    internal static string UsualProcessAdviceOn(bool windows, string subject) =>
-        windows ? $"Reopen {subject} without elevation" : $"Start {subject} as your usual user";
-
-    /// <summary>The advice in the middle of a sentence ("…; reopen it without elevation to …").</summary>
-    internal static string LowerFirst(string sentence) =>
-        sentence.Length == 0 ? sentence : char.ToLowerInvariant(sentence[0]) + sentence[1..];
+    internal static ElevatedAccount AccountOn(bool windows) => windows ? ElevatedAccount.Administrator : ElevatedAccount.Root;
 
     /// <summary>
     /// Tests: within this asynchronous flow, until disposed, take the process to be elevated or root (or not) whatever its
@@ -43,12 +30,13 @@ public static class ProcessAuthority
     /// </summary>
     internal static IDisposable Assume(bool elevatedOrRoot)
     {
-        bool? previous = Assumed.Value;
-        Assumed.Value = elevatedOrRoot;
-        return new Restore(previous);
+        var assumed = LazyInitializer.EnsureInitialized(ref s_assumed, () => new AsyncLocal<bool?>());
+        bool? previous = assumed.Value;
+        assumed.Value = elevatedOrRoot;
+        return new Restore(assumed, previous);
     }
 
-    private sealed class Restore(bool? previous) : IDisposable
+    private sealed class Restore(AsyncLocal<bool?> assumed, bool? previous) : IDisposable
     {
         private bool _disposed;
 
@@ -56,7 +44,7 @@ public static class ProcessAuthority
         {
             if (_disposed) return;
             _disposed = true;
-            Assumed.Value = previous;
+            assumed.Value = previous;
         }
     }
 }

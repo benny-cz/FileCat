@@ -1,0 +1,36 @@
+-V 'Linux Mint 22.3 Cinnamon 64-bit'
+--modification-date='2026121615195600'
+-isohybrid-mbr --interval:local_fs:0s-15s:zero_mbrpt,zero_gpt,zero_apm:'/mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/.tmp/post-1-1-tests/mint-o-qa-20261216/filecat-mint-ecryptfs-qa.iso'
+-partition_cyl_align off
+-partition_offset 16
+-apm-block-size 2048
+-iso_mbr_part_type 0xcd
+-c '/isolinux/boot.cat'
+-b '/isolinux/isolinux.bin'
+-no-emul-boot
+-boot-load-size 4
+-boot-info-table
+-eltorito-alt-boot
+-e '/boot/grub/efi.img'
+-no-emul-boot
+-boot-load-size 10240
+-isohybrid-gpt-basdat
+-isohybrid-apm-hfsplus
+-V 'Linux Mint 22.3 Cinnamon 64-bit'
+--modification-date='2026121615195600'
+-isohybrid-mbr --interval:local_fs:0s-15s:zero_mbrpt,zero_gpt,zero_apm:'/mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/.tmp/post-1-1-tests/mint-o-qa-20261216/filecat-mint-ecryptfs-qa.iso'
+-partition_cyl_align off
+-partition_offset 16
+-apm-block-size 2048
+-iso_mbr_part_type 0xcd
+-c '/isolinux/boot.cat'
+-b '/isolinux/isolinux.bin'
+-no-emul-boot
+-boot-load-size 4
+-boot-info-table
+-eltorito-alt-boot
+-e '/boot/grub/efi.img'
+-no-emul-boot
+-boot-load-size 10240
+-isohybrid-gpt-basdat
+-isohybrid-apm-hfsplus

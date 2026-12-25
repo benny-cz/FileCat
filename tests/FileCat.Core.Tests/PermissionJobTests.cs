@@ -6,6 +6,7 @@ using FileCat.Core.Analysis;
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
 using FileCat.Core.Resources;
 
@@ -2056,7 +2057,7 @@ public sealed partial class PermissionJobTests
         var unread = snapshot with { Mode = snapshot.Mode with { Status = PermissionReadStatus.Denied, Value = null } };
         var receipt = new PermissionReadBack(unread, scope == PermissionSections.None ?
             PermissionVerification.Unavailable : PermissionVerification.SameObject, AttestedRevision: new PermissionRevision(scope, expected.Digest));
-        var component = new ReviewedPermissionComponent(new ChangePermissionMode(1, 1), before, expected, "fixture broker");
+        var component = new ReviewedPermissionComponent(new ChangePermissionMode(1, 1), before, expected, LocalizedText.Rendered("fixture broker"));
         bool intentWasFlushed = false;
         var mutation = new BrokerReceiptMutation(snapshot, receipt, refused, () =>
         {
@@ -2106,7 +2107,7 @@ public sealed partial class PermissionJobTests
         var expected = PermissionRevision.Read(edited, sections)!.Value;
         var addition = new AddWindowsAce(new WindowsAce(0, 3, WindowsAceKind.Allow, 1, principal, []));
         using var mutation = new UnchangedPropagationRoot(original);
-        var component = new ReviewedPermissionComponent(addition, before, expected, "Windows propagation fixture");
+        var component = new ReviewedPermissionComponent(addition, before, expected, LocalizedText.Rendered("Windows propagation fixture"));
         var target = new ReviewedPermissionTarget(item, subject, binding, [component], expected, mutation);
         Assert.Throws<NotSupportedException>(() => new ReviewedPermissionOperation(PermissionScope.NativePropagation,
             [target with { Components = [component with { Expected = before }], Final = before }]));
@@ -2218,7 +2219,7 @@ public sealed partial class PermissionJobTests
         {
             var components = ImmutableArray.CreateBuilder<ReviewedPermissionComponent>();
             for (int i = 1; i < expected.Length; i++)
-                components.Add(new(new ChangePermissionMode(expected[i], 0xfff), Revision(expected[i - 1]), Revision(expected[i]), "fixture-mode"));
+                components.Add(new(new ChangePermissionMode(expected[i], 0xfff), Revision(expected[i - 1]), Revision(expected[i]), LocalizedText.Rendered("fixture-mode")));
             return new(PermissionScope.Objects, [new(mutation.Item, mutation.Subject, mutation.Binding, components.ToImmutable(), Revision(expected[^1]), mutation)]);
             PermissionRevision Revision(ushort value) => PermissionRevision.Read(mutation.Snapshot(value), PermissionSections.Mode)!.Value;
         }

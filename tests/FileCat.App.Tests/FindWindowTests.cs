@@ -8,6 +8,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using FileCat.App.Controls;
 using FileCat.App.Services;
 using FileCat.App.Views;
 using FileCat.Core.Commands;
@@ -58,7 +59,7 @@ public sealed class FindWindowTests
     {
         string previous = ThemeManager.RequestedName;
         var styles = ThemeAudit.ProductStyles();
-        Application.Current!.Styles.Add(styles);
+        Avalonia.Application.Current!.Styles.Add(styles);
         var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
         try
         {
@@ -106,7 +107,7 @@ public sealed class FindWindowTests
         {
             CloseAll();
             AccessibilityTests.Close(services, window, root);
-            Application.Current.Styles.Remove(styles);
+            Avalonia.Application.Current.Styles.Remove(styles);
             ThemeManager.Apply(previous);
         }
     }
@@ -195,7 +196,7 @@ public sealed class FindWindowTests
             var findMenu = find.FindMenu.Items.OfType<MenuItem>().Single(item => item.Header as string == "F_ind");
             var remove = findMenu.ItemsSource!.Cast<Control>().OfType<MenuItem>()
                 .Single(item => item.Header as string == "Remove items found again");
-            Assert.Equal("Ctrl+Shift+S", remove.InputGesture?.ToString());
+            Assert.Equal("Ctrl+Shift+S", MenuKeyText.GetText(remove));
 
             find.NamesBox.Text = "a";
             find.List.Focus();

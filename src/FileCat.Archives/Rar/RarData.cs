@@ -1,3 +1,5 @@
+using FileCat.Core.Localization;
+
 namespace FileCat.Archives.Rar;
 
 /// <summary>
@@ -42,27 +44,35 @@ internal static class RarLimits
 
 internal static class RarData
 {
-    private const string DamageKey = "FileCat.Rar.Damage";
-    private const string ChecksumKey = "FileCat.Rar.Checksum";
-    private const string UnsupportedKey = "FileCat.Rar.Unsupported";
+    [Technical] private const string DamageKey = "FileCat.Rar.Damage";
+    [Technical] private const string ChecksumKey = "FileCat.Rar.Checksum";
+    [Technical] private const string UnsupportedKey = "FileCat.Rar.Unsupported";
 
-    public static InvalidDataException Truncated() => Mark(new("The archive's compressed data ends early."), DamageKey);
+    public static InvalidDataException Truncated() => Mark(WritingMsg.ArchivesCompressedDataEndsEarlyText, DamageKey);
 
-    public static InvalidDataException Corrupt(string what) => Mark(new("The archive's compressed data is damaged: " + what + "."), DamageKey);
+    /// <param name="what">What is damaged, as the words that follow a colon.</param>
+    public static InvalidDataException Corrupt(LocalizedText what) => Mark(WritingMsg.ArchivesCompressedDataDamagedText(what), DamageKey);
 
-    public static InvalidDataException Unsupported(string what) => Mark(Mark(new("FileCat cannot decompress this RAR data: " + what + "."), DamageKey), UnsupportedKey);
+    /// <param name="what">What FileCat cannot decompress, as the words that follow a colon.</param>
+    public static InvalidDataException Unsupported(LocalizedText what)
+    {
+        var error = Mark(WritingMsg.CannotDecompressThisRarDataText(what), DamageKey);
+        error.Data[UnsupportedKey] = true;
+        return error;
+    }
     public static bool IsUnsupported(Exception ex) => ex.Data.Contains(UnsupportedKey);
 
-    public static InvalidDataException ChecksumMismatch(string message) => Mark(new(message), ChecksumKey);
+    public static InvalidDataException ChecksumMismatch(LocalizedText message) => Mark(message, ChecksumKey);
 
     /// <summary>True for damaged or unsupported content (not an encrypted list or a checksum mismatch).</summary>
     public static bool IsDamage(Exception ex) => ex.Data.Contains(DamageKey);
 
     public static bool IsChecksum(Exception ex) => ex.Data.Contains(ChecksumKey);
 
-    private static InvalidDataException Mark(InvalidDataException ex, string key)
+    private static InvalidDataException Mark(LocalizedText message, string key)
     {
-        ex.Data[key] = true;
-        return ex;
+        var error = Fault.New<InvalidDataException>(message);
+        error.Data[key] = true;
+        return error;
     }
 }

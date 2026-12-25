@@ -5,7 +5,9 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 using FileCat.App.Controls;
+using FileCat.App.Messages;
 using FileCat.App.ViewModels;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
 
 namespace FileCat.App.Views;
@@ -94,9 +96,11 @@ public partial class MainWindow
         if (ws.MaximizedPanel is { } m)
         {
             var target = ws.GetTarget(m);
-            MaximizedText.Text = $"Panel {m.Number} maximized · F11 restores" + (target is null ? " · no target panel" : $" · target: panel {target.Number} ({target.ActiveTab?.DisplayPath})");
-            if (WorkspaceViewport is { } small && !PanelLayout.Fits(PanelLayoutNode.Panel(m.Id), small.Width, small.Height))
-                MaximizedText.Text += " · hide chrome or enlarge the window for a usable list";
+            bool tooSmall = WorkspaceViewport is { } small && !PanelLayout.Fits(PanelLayoutNode.Panel(m.Id), small.Width, small.Height);
+            MaximizedText.Text = Fmt.Parts(MainWindowMsg.PanelMaximizedText(m.Number), MainWindowMsg.MaximizeRestoresText(),
+                target is null ? MainWindowMsg.NoTargetPanelText
+                    : MainWindowMsg.TargetPanelShownText(target.Number, PathValue.Shown(target.ActiveTab?.DisplayPath ?? string.Empty)),
+                tooSmall ? MainWindowMsg.EnlargeForUsableListText : null);
             MaximizedStrip.IsVisible = true;
             return;
         }
@@ -104,8 +108,8 @@ public partial class MainWindow
             && !PanelLayout.Fits(ws.LayoutTree, viewport.Width, viewport.Height);
         MaximizedText.Text = cramped
             ? ws.Panels.Count > 1
-                ? "The window is too small for every panel · F11 shows the active one whole"
-                : "The window is too small for a usable list · hide chrome or enlarge it"
+                ? MainWindowMsg.TooSmallForEveryPanel()
+                : MainWindowMsg.TooSmallForList
             : string.Empty;
         MaximizedStrip.IsVisible = cramped;
     }
@@ -122,8 +126,8 @@ public partial class MainWindow
             {
                 var splitter = new PanelSplitter
                 {
+                    // Transparent through its style ("panelResize"): a local value would hide the focused and active looks.
                     ResizeDirection = node.Stacked ? GridResizeDirection.Rows : GridResizeDirection.Columns,
-                    Background = Avalonia.Media.Brushes.Transparent,
                     Focusable = true,
                     IsTabStop = false,
                 };
@@ -233,7 +237,7 @@ public partial class MainWindow
                 if (StartPanelResize(found)) session = _panelResize;
                 else
                 {
-                    _vm.Notify("The workspace is cramped. Enlarge the window or hide chrome before resizing.");
+                    _vm.Notify(MainWindowMsg.CrampedBeforeResizingText);
                     e.Handled = true;
                     return true;
                 }
@@ -273,7 +277,7 @@ public partial class MainWindow
         if (!along)
         {
             if (e.Key is not (Key.Left or Key.Right or Key.Up or Key.Down)) return false;
-            _vm.Notify(boundary.Node.Stacked ? "Use Up or Down for this horizontal boundary." : "Use Left or Right for this vertical boundary.");
+            _vm.Notify(MainWindowMsg.BoundaryKeysText(DirectionOf(boundary)));
             e.Handled = true;
             return true;
         }
@@ -287,7 +291,7 @@ public partial class MainWindow
     {
         if (WorkspaceViewport is not { } viewport || !PanelLayout.Fits(_vm.Workspace.LayoutTree, viewport.Width, viewport.Height))
         {
-            _vm.Notify("The current workspace is cramped. Enlarge the window, hide chrome, or use F11 before resizing.");
+            _vm.Notify(MainWindowMsg.CrampedNowText());
             return;
         }
         int left = boundary.RightIndex - 1, right = boundary.RightIndex;
@@ -298,13 +302,13 @@ public partial class MainWindow
         double minA = boundary.Node.Stacked ? ah : aw, minB = boundary.Node.Stacked ? bh : bw;
         if (a + b < minA + minB)
         {
-            _vm.Notify("This boundary is already cramped. Enlarge the window or hide chrome before resizing.");
+            _vm.Notify(MainWindowMsg.BoundaryCrampedText);
             return;
         }
         double next = Math.Clamp(a + delta, minA, a + b - minB);
         if (Math.Abs(next - a) < 0.5)
         {
-            _vm.Notify("Panel minimum reached at this boundary.");
+            _vm.Notify(MainWindowMsg.PanelMinimumReachedText);
             return;
         }
         // Convert the measured shares to star weights so the same proportions survive a resize and workspace save.
@@ -337,7 +341,7 @@ public partial class MainWindow
                     if (session.Boundary.Node.Stacked) session.Boundary.Grid.RowDefinitions[2 * i].Height = new GridLength(size, GridUnitType.Star);
                     else session.Boundary.Grid.ColumnDefinitions[2 * i].Width = new GridLength(size, GridUnitType.Star);
                 }
-                _vm.Notify("Panel boundary restored.");
+                _vm.Notify(MainWindowMsg.BoundaryRestoredText);
             }
             UpdateSplitterNames(session.Boundary.Node);
         }
@@ -358,24 +362,27 @@ public partial class MainWindow
         foreach (var boundary in _panelSplitters.Where(b => ReferenceEquals(b.Node, node))) UpdateSplitterName(boundary);
     }
 
+    private static BoundaryDirection DirectionOf(PanelSplitterBinding boundary) =>
+        boundary.Node.Stacked ? BoundaryDirection.Horizontal : BoundaryDirection.Vertical;
+
     private void UpdateSplitterName(PanelSplitterBinding boundary)
     {
         var left = boundary.Node.Children[boundary.RightIndex - 1];
         var right = boundary.Node.Children[boundary.RightIndex];
-        string Panels(PanelLayoutNode node) => string.Join(", ", PanelLayout.PanelIds(node)
-            .Select(id => _vm.Workspace.Panels.FirstOrDefault(p => p.Id == id)?.Number.ToString() ?? "unknown"));
+        LocalizedText Panels(PanelLayoutNode node) => Fmt.List(PanelLayout.PanelIds(node)
+            .Select(id => _vm.Workspace.Panels.FirstOrDefault(p => p.Id == id) is { } panel
+                ? LocalizedText.Of(MessageArg.Ordinal(panel.Number)) : MainWindowMsg.UnknownPanelText), ListKind.Plain);
+        LocalizedText firstPanels = Panels(left), secondPanels = Panels(right);
         double first = Math.Max(0, left.Size), second = Math.Max(0, right.Size);
         int share = first + second > 0 ? (int)Math.Round(100 * first / (first + second)) : 50;
-        string orientation = boundary.Node.Stacked ? "Horizontal" : "Vertical";
+        var direction = DirectionOf(boundary);
         // The share is the slider's value, which screen readers speak as it changes.
-        AutomationProperties.SetName(boundary.Splitter,
-            $"{orientation} panel boundary, first side's share of panels {Panels(left)} and {Panels(right)}");
-        AutomationProperties.SetHelpText(boundary.Splitter,
-            "Arrow keys resize; Shift+arrow moves farther; Tab chooses another boundary; Enter saves; Escape restores.");
+        AutomationProperties.SetName(boundary.Splitter, MainWindowMsg.BoundaryName(direction, firstPanels, secondPanels));
+        AutomationProperties.SetHelpText(boundary.Splitter, MainWindowMsg.BoundaryHelp());
         if (boundary.Splitter is PanelSplitter panelSplitter) panelSplitter.Share = share;
-        ToolTip.SetTip(boundary.Splitter, $"{orientation} panel boundary, panels {Panels(left)} and {Panels(right)}, first side {share} percent");
+        ToolTip.SetTip(boundary.Splitter, MainWindowMsg.BoundaryTip(direction, firstPanels, secondPanels, share));
         if (ReferenceEquals(_panelResize?.Boundary, boundary))
-            ResizeText.Text = $"{orientation} boundary · panels {Panels(left)} and {Panels(right)} · first side {share}% · arrows 8 px · Shift 32 px · Tab next · Enter save · Esc restore";
+            ResizeText.Text = MainWindowMsg.BoundaryResizing(direction, firstPanels, secondPanels, share / 100d);
     }
 
     // ---- Docking by dragging -------------------------------------------------------------------------------------
@@ -411,8 +418,8 @@ public partial class MainWindow
         FocusActivePanel();
         // Said with the numbers the panels have now (they follow the places).
         _vm.Notify(drag.Side is { } docked
-            ? $"Panel {drag.Panel.Number} is now {Where(docked)} panel {target.Number}."
-            : $"Panels {drag.Panel.Number} and {target.Number} traded places.");
+            ? MainWindowMsg.PanelDockedText(docked, drag.Panel.Number, target.Number)
+            : MainWindowMsg.PanelsTradedPlacesText(drag.Panel.Number, target.Number));
     }
 
     /// <summary>Ends a drag without moving anything (Esc, or the pointer went elsewhere).</summary>
@@ -453,8 +460,8 @@ public partial class MainWindow
                 _ => rect,
             };
             DockPreviewText.Text = !drag.Allowed
-                ? $"No room: every panel keeps at least {PanelLayout.PanelMinWidth:0} × {PanelLayout.PanelMinHeight:0} pixels"
-                : drag.Side is { } s ? $"Panel {drag.Panel.Number} {Where(s)} panel {panel.Number}" : $"Swap places with panel {panel.Number}";
+                ? MainWindowMsg.NoRoomToDock((long)PanelLayout.PanelMinWidth, (long)PanelLayout.PanelMinHeight)
+                : drag.Side is { } s ? MainWindowMsg.WouldDock(s, drag.Panel.Number, panel.Number) : MainWindowMsg.WouldSwap(panel.Number);
             DockPreview.Classes.Set("refused", !drag.Allowed);
             Canvas.SetLeft(DockPreview, zone.X);
             Canvas.SetTop(DockPreview, zone.Y);
@@ -466,13 +473,6 @@ public partial class MainWindow
         DockLayer.IsVisible = false;
     }
 
-    private static string Where(DockSide side) => side switch
-    {
-        DockSide.Left => "left of",
-        DockSide.Right => "right of",
-        DockSide.Top => "above",
-        _ => "below",
-    };
 
     /// <summary>For tests: where a drag over <paramref name="p"/> (in the workspace's coordinates) would put the panel.</summary>
     internal (PanelViewModel? Target, DockSide? Side, bool Allowed, string Preview) DropAt(PanelViewModel panel, Point p)

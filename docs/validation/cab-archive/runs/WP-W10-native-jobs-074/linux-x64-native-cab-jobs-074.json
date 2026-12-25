@@ -1,0 +1,26 @@
+{
+  "schema": "filecat-cab-evidence/1",
+  "caseId": "native-cab-jobs",
+  "rid": "linux-x64",
+  "testedCommit": "074977cb97318c2879c212808c5a885a37be3ecd",
+  "testedTree": "d1016c5dc723e94a1bb1bacf2a71409e3014998a",
+  "sourcePacketSha256": "468d3c94ae1bb8711b6f2c01f5d404acd09a6530245a31fc0c96e93cb174a0d2",
+  "result": "passed",
+  "backend": "native-unix",
+  "testProject": "FileCat.Core.Tests",
+  "testClass": "CabNativeJobTests",
+  "testAssemblySha256": "4a0d87a344b07a78569cf97ebee3205b0cc11405ee4dd5ec837773fc37ac3dea",
+  "testPassedCount": 17,
+  "testSkippedCount": 0,
+  "testFailedCount": 0,
+  "caseSelectionMatchesPrior": true,
+  "originalTrxSha256": "7d65ec0e73740275724be2c6278eb5648fe6451b21a83053aabbb126d5038261",
+  "testTrxSha256": "7aeab165a22f12496dee5587daa6ea1eb1b362a41f550768e10aabf750197f1e",
+  "localRawPacketSha256": "894ccf200e393b2c9f53be0226b6bdd41f8a05b4fcb9e4421556889f81716478",
+  "sources": [
+    {
+      "file": "linux-x64-native-cab-jobs-074.trx",
+      "sha256": "7aeab165a22f12496dee5587daa6ea1eb1b362a41f550768e10aabf750197f1e"
+    }
+  ]
+}

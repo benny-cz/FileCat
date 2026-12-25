@@ -8,6 +8,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.App.Views;
 using FileCat.Archives;
@@ -16,6 +17,8 @@ using FileCat.Core.Commands;
 using FileCat.Core.Edit;
 using FileCat.Core.Jobs;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
+using FileCat.Core.Platform;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 using Fixture = FileCat.App.Tests.ArchiveCreationWorkflowTests.Fixture;
@@ -57,8 +60,9 @@ public sealed class ArchiveStandaloneUiTests
         for (int i = 0; i < listing.VisibleCount; i++) if (listing.GetVisible(i).Name is "a.txt" or "b.txt") listing.SetMark(i, true);
         var operation = f.Vm.ExecuteAsync(CommandIds.Pack); await f.Ready();
         f.SelectFormat(ArchiveWriteFormat.Gzip);
-        await Wait(() => f.Button("Pack")?.IsEffectivelyEnabled == false);
-        Assert.Contains("A compressed file holds exactly one file. To pack several items or a folder, choose TAR + gzip.", f.Text());
+        // The new name's destination check answers first: until it does, Pack is off and the dialog says it is checking.
+        await Wait(() => f.Text().Contains("A compressed file holds exactly one file. To pack several items or a folder, choose TAR + gzip.", StringComparison.Ordinal));
+        Assert.False(Assert.IsType<Button>(f.Button("Pack")).IsEffectivelyEnabled);
         f.SelectFormat(ArchiveWriteFormat.Zstd); await Wait(() => f.Text().Contains("choose TAR + Zstandard.", StringComparison.Ordinal));
         f.SelectFormat(ArchiveWriteFormat.TarGzip); await Wait(() => f.Button("Pack")?.IsEffectivelyEnabled == true);
         f.Click("Cancel"); await f.Complete(operation); Assert.Empty(f.Services.Jobs.Jobs);
@@ -98,6 +102,12 @@ public sealed class ArchiveStandaloneUiTests
     {
         using var f = await Fixture.Open(customBackends: new([backend]), nativeWindowsOriginMarks: OperatingSystem.IsWindows());
         f.Services.Settings.Editor = new ToolDefinition { Executable = Path.Combine(f.Root, "owned-missing-editor" + (OperatingSystem.IsWindows() ? ".exe" : "")) };
+        // Enter repeating past a question (HeldEnterCancelsReplacement) reaches the panel, where it opens the focused file
+        // with the system. Started for real, that left TextEdit running on the Mac, holding a.txt and b.txt in its recent
+        // documents, and macOS's LaunchServices stamps a file it opens as used (com.apple.lastuseddate#PS): b.txt, opened
+        // just before the replacement read it, changed under it, and FileCat refused the update, as it must (runs
+        // 43792885074 and 43792906622; most likely I687's refusal at F4 too). Such launches are recorded; none starts.
+        var shell = new LaunchRecordingShell(f.Services.Shell); f.Services.Shell = shell;
         foreach (string name in new[] { "a.txt", "b.txt" }) File.SetLastWriteTimeUtc(Path.Combine(f.Files, name), DateTime.UnixEpoch.AddSeconds(1700000000));
         var definition = ArchiveCreationFormat.All.Single(value => value.Format == format);
 
@@ -116,7 +126,8 @@ public sealed class ArchiveStandaloneUiTests
         var again = f.Vm.ExecuteAsync(CommandIds.Pack); await f.Ready(); f.SelectFormat(format);
         // The job records the resolved path (macOS: /private/var); the dialog shows the folder as the panel names it.
         Assert.Equal(Path.GetFileName(path), Path.GetFileName(f.Input("Archive path").Text));
-        await Wait(() => f.Button("Pack")?.IsEffectivelyEnabled == true); f.Click("Pack");
+        string submit = DesktopReleaseFeatures.DestinationPanelReview ? "Continue" : "Pack";
+        await Wait(() => f.Button(submit)?.IsEffectivelyEnabled == true); f.Click(submit);
         await HeldEnterCancelsReplacement(f, again);
         Assert.Single(f.Services.Jobs.Jobs); Assert.Equal("alpha", Read(path, format));
 
@@ -148,17 +159,7 @@ public sealed class ArchiveStandaloneUiTests
         await HeldEnterCancelsReplacement(f, declined);
         Assert.Single(f.Services.Jobs.Jobs); Assert.Equal("alpha", Read(path, format));
         await Transfer(f, "Replace contents");
-        var replacement = f.Services.Jobs.Jobs.Last(); Assert.NotSame(creation, replacement);
-        // Hosted macOS stamps a file as used (com.apple.lastuseddate#PS) a few seconds after the test made it; landing while
-        // the replacement reads b.txt, the stamp changes b.txt's metadata and FileCat refuses the update, as it must (runs
-        // 43792885074 and 43792906622). A user then replaces again; so does this test, once, and for that stamp alone.
-        await Wait(() => replacement.State.IsFinished());
-        if (replacement.State != JobState.Completed && OperatingSystem.IsMacOS() && SystemStamped(f.Files))
-        {
-            TestContext.Current.TestOutputHelper?.WriteLine("macOS stamped an input while it was replaced; replacing again.");
-            await Transfer(f, "Replace contents"); replacement = f.Services.Jobs.Jobs.Last();
-        }
-        await Finished(replacement, f.Files);
+        var replacement = f.Services.Jobs.Jobs.Last(); Assert.NotSame(creation, replacement); await Finished(replacement, f.Files);
         var replaced = Assert.Single(replacement.Request.Archive!.Changes);
         Assert.Equal((ArchiveChangeKind.Replace, ArchiveStandalone.MemberName), (replaced.Kind, replaced.MemberPath));
         Assert.Equal("beta", Read(path, format)); Assert.Equal("beta", File.ReadAllText(Path.Combine(f.Files, "b.txt")));
@@ -171,16 +172,6 @@ public sealed class ArchiveStandaloneUiTests
         f.Vm.Workspace.Activate(target.Panel); Dispatcher.UIThread.RunJobs(); target.Listing.Refresh();
         await Wait(() => target.Listing.State == ListingState.Complete && !target.Listing.IsRefreshing && target.Listing.FocusName("a.txt"));
         var edit = f.Vm.ExecuteAsync(CommandIds.Edit); await f.Complete(edit);
-        // As at the replacement: hosted macOS can stamp the replaced archive as used just after the listing above read it,
-        // and F4 then refuses the changed archive, as it must (I687, rc.9's tagged run). A user presses F4 again; so does
-        // this test, once, for that stamp alone, and it keeps the first refusal's notice in its output.
-        if (!f.Services.EditSessions.LoadAll().Any() && OperatingSystem.IsMacOS() && SystemStamped(f.Files))
-        {
-            TestContext.Current.TestOutputHelper?.WriteLine("macOS stamped a file before F4; F4 again. Notice: " + f.Vm.Notification);
-            target.Listing.Refresh();
-            await Wait(() => target.Listing.State == ListingState.Complete && !target.Listing.IsRefreshing && target.Listing.FocusName("a.txt"));
-            edit = f.Vm.ExecuteAsync(CommandIds.Edit); await f.Complete(edit);
-        }
         var sessions = f.Services.EditSessions.LoadAll().ToList();
         Assert.True(sessions.Count == 1, $"F4 opened {sessions.Count} edit sessions, not one. Notice: {f.Vm.Notification} | UI: {f.Text()}");
         var session = sessions[0];
@@ -194,6 +185,35 @@ public sealed class ArchiveStandaloneUiTests
         Assert.Equal("edited through F4", Read(path, format));
         Assert.Empty(JournalRecovery.Scan(f.Services.Paths.JournalDirectory));
         Assert.DoesNotContain(Directory.GetFileSystemEntries(f.Files), entry => Path.GetFileName(entry).StartsWith(".filecat-archive-", StringComparison.Ordinal));
+        TestContext.Current.TestOutputHelper?.WriteLine("Recorded, not started: " + (shell.Launches.Count == 0 ? "nothing" : string.Join("; ", shell.Launches)));
+    }
+
+    // The platform's own shell, except that what would start a program (the system's file associations, the file manager,
+    // terminals, property windows and the recycle bin) is recorded instead.
+    private sealed class LaunchRecordingShell(IShellServices inner) : IShellServices
+    {
+        public List<string> Launches { get; } = [];
+        public void Open(string path) => Launches.Add("open " + path);
+        public IFileApplications? FileApplications => inner.FileApplications;
+        public void Reveal(string path) => Launches.Add("reveal " + path);
+        public bool ShowProperties(string path, nint owner = 0) { Launches.Add("properties " + path); return false; }
+        public bool TryGetTypeIcon(string name, bool isDirectory, int size, out int width, out int height, out byte[] bgra) =>
+            inner.TryGetTypeIcon(name, isDirectory, size, out width, out height, out bgra);
+        public string? GetTypeName(string name, bool isDirectory) => inner.GetTypeName(name, isDirectory);
+        public void OpenTerminal(string directory, string shell) => Launches.Add("terminal " + directory);
+        public void RunInTerminal(string directory, string command, string shell) => Launches.Add("run " + command + " in " + directory);
+        public void SetKeepAwake(bool keepAwake) => inner.SetKeepAwake(keepAwake);
+        public void SetShutdownBlock(nint owner, string? reason) => inner.SetShutdownBlock(owner, reason);
+        public bool IsElevated => inner.IsElevated;
+        public ProcessAccount Account => inner.Account;
+        public string ToUncPath(string path) => inner.ToUncPath(path);
+        public LocalizedText? ConnectNetworkDrive(nint owner) => inner.ConnectNetworkDrive(owner);
+        public LocalizedText? DisconnectNetworkDrive(nint owner) => inner.DisconnectNetworkDrive(owner);
+        public LocalizedText? SignIn(string server, nint owner) => inner.SignIn(server, owner);
+        public IReadOnlyList<FileCat.Core.FileSystem.CloudSyncRoot> CloudSyncRoots => inner.CloudSyncRoots;
+        public bool CanOpenRecycleBin => inner.CanOpenRecycleBin;
+        public bool? RecycleBinHasItems() => inner.RecycleBinHasItems();
+        public void OpenRecycleBin() => Launches.Add("recycle bin");
     }
 
     private static async Task Transfer(Fixture f, string? confirm)
@@ -292,10 +312,6 @@ public sealed class ArchiveStandaloneUiTests
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) { return tool + ": " + ex.Message; }
     }
 
-    // Whether macOS marked a file in the folder as used (com.apple.lastuseddate#PS), which changes the file's metadata.
-    private static bool SystemStamped(string folder) => Directory.GetFiles(folder).Any(file =>
-        RunTool("/usr/bin/xattr", [file]).Split('\n').Any(name => name.Trim() == "com.apple.lastuseddate#PS"));
-
     // Never in the way of the failure it describes.
     private static string DescribeSafely(string folder)
     {
@@ -317,7 +333,7 @@ public sealed class ArchiveStandaloneUiTests
         while (!ready())
         {
             Dispatcher.UIThread.RunJobs();
-            if (clock.Elapsed > TimeSpan.FromSeconds(90)) throw new TimeoutException("The standalone compression UI did not settle.");
+            if (clock.Elapsed > ArchiveCreationWorkflowTests.WorkerJobWait) throw new TimeoutException("The standalone compression UI did not settle.");
             await Task.Delay(10, TestContext.Current.CancellationToken);
         }
     }

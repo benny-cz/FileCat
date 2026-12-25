@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -29,7 +31,7 @@ public sealed partial class AnalysisDatasetHierarchy
             DeviceIoScheduler io, AnalysisIoDevices device, ulong parent, int skipped, CancellationToken cancellation)
         {
             if (parent == 0 && !source.Compatible)
-                throw new InvalidOperationException("These locations report different allocation components. Choose one location to explore On disk.");
+                throw Fault.New<InvalidOperationException>(AnalysisMsg.ChooseOneLocationForOnDiskText);
             SubsetState? state = await AnalysisIo.Run(io, device, token => SubsetState.Create(source, parent, skipped, token), cancellation).ConfigureAwait(false);
             try
             {
@@ -112,7 +114,7 @@ public sealed partial class AnalysisDatasetHierarchy
             {
                 if (!Enum.IsDefined(sort)) throw new ArgumentOutOfRangeException(nameof(sort));
                 var frame = state.Snapshot.SelectionFrame(path, token) ?? throw new ArgumentOutOfRangeException(nameof(path));
-                if (frame.Parent != ParentId || !state.HasChild(path, token)) throw new InvalidOperationException("This captured entry is outside the Other scope.");
+                if (frame.Parent != ParentId || !state.HasChild(path, token)) throw Fault.New<InvalidOperationException>(AnalysisMsg.ThisCapturedEntryOutsideOtherScopeText);
                 var node = state.Snapshot.Graph.ReadPath(path, token); byte[] prefix = [(byte)sort];
                 var range = state.Order!.PrefixRange(prefix, token); var found = state.Order.FindRange(TableKey(sort, state.Snapshot.TableKey(frame, node, sort)), token);
                 if (found.Count != 1 || found.First < range.First || found.First - range.First >= range.Count) throw Invalid();
@@ -137,7 +139,7 @@ public sealed partial class AnalysisDatasetHierarchy
                 }
                 cancellation.ThrowIfCancellationRequested(); var identity = Descriptor.Identity;
                 return new AnalysisCapturedTableRange(new(identity.SessionId, identity.Epoch, identity.Revision, ids.ToImmutable())
-                    { ScopeSummary = "Captured Other table rows" }, first, last, 0);
+                    { ScopeSummary = AnalysisMsg.CapturedOtherTableRowsText }, first, last, 0);
             }).ConfigureAwait(false);
         }
         public async Task<AnalysisSelection> CaptureMatchingFilesAsync(int maximumPaths = AnalysisLimits.ReviewPaths, CancellationToken cancellation = default)
@@ -147,7 +149,7 @@ public sealed partial class AnalysisDatasetHierarchy
             return await _owned.UseAsync(async state =>
             {
                     cancellation.ThrowIfCancellationRequested(); ulong count = state.Matches!.Count;
-                    if (count > (ulong)maximumPaths) throw new InvalidOperationException($"Refine this captured Other scope to at most {maximumPaths:N0} matching files. No matches were added.");
+                    if (count > (ulong)maximumPaths) throw Fault.New<InvalidOperationException>(AnalysisMsg.RefineCapturedOtherScopeMatchesText(maximumPaths));
                     var ids = ImmutableArray.CreateBuilder<ulong>((int)count); ulong at = 1;
                     while (at <= count)
                         await AnalysisIo.Run(_io, _device, token =>
@@ -159,7 +161,7 @@ public sealed partial class AnalysisDatasetHierarchy
                         }, cancellation).ConfigureAwait(false);
                     cancellation.ThrowIfCancellationRequested(); var identity = Descriptor.Identity;
                     return new AnalysisSelection(identity.SessionId, identity.Epoch, identity.Revision, ids.ToImmutable())
-                    { Kind = AnalysisSelectionKind.VisibleMatches, ScopeSummary = "Matching files in captured Other scope", FilterSummary = Filter?.Request.Summary ?? "" };
+                    { Kind = AnalysisSelectionKind.VisibleMatches, ScopeSummary = AnalysisMsg.MatchingFilesInCapturedOtherScopeText, FilterSummary = Filter?.Request.Summary ?? LocalizedText.Empty };
             }).ConfigureAwait(false);
         }
         public async Task<AnalysisSelectionVisibility> ClassifyMarksAsync(ImmutableHashSet<ulong> marks, CancellationToken cancellation = default)
@@ -225,7 +227,7 @@ public sealed partial class AnalysisDatasetHierarchy
             if ((ulong)skipped > range.Count) throw new ArgumentOutOfRangeException(nameof(skipped));
             var frame = parent == 0 ? null : source.SelectionFrame(parent, token);
             if (parent != 0 && (frame?.Visible != true || source.Graph.ReadPath(parent, token).Kind != AnalysisKind.Directory))
-                throw new InvalidOperationException("Only a visible captured folder can define an Other scope.");
+                throw Fault.New<InvalidOperationException>(AnalysisMsg.OnlyVisibleCapturedFolderCanDefineText);
             State? snapshot = source.Retain(); SubsetState? result = null;
             try
             {

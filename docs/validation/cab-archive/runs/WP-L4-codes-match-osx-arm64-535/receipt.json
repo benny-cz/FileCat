@@ -1,0 +1,37 @@
+{
+  "schema": "filecat-cab-test-run/1",
+  "lane": "WP-L1-code-vectors-WP-L2-match-finder-WP-L4-determinism",
+  "rid": "osx-arm64",
+  "testedCommit": "535a8957e7d89854d4fe4667b03e0ec75a425e46",
+  "testedTree": "3613f268b3191d32276a09dd89f6595e03f36cf0",
+  "sourcePacketSha256": "e2690fa381c224830a434da3b9e87949a429ceaa593cab6c070e52d906e81009",
+  "testAssemblySha256": "bd30cc3235fb139a7944762ba90669cdb4edf101dff0498db667f33f5f987d1e",
+  "dotnetSdk": "10.0.101",
+  "tests": [
+    {
+      "filter": "FullyQualifiedName~CabLzxCodeTests",
+      "trx": "lzx-codes-macos.trx",
+      "trxSha256": "386d0343c8634d7ce08a95b5ddf3884a23fe70e72fc1b4b6546183dd897e2c9c",
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "filter": "FullyQualifiedName~CabLzxMatchFinderTests",
+      "trx": "lzx-matchfinder-macos.trx",
+      "trxSha256": "5c3c747a95cefe7868010cd0b883873a3de9b2ab874c77a854ded4f7e42ef378",
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "filter": "FullyQualifiedName~CabLzxEncoderTests.Output_is_identical_across_runs_and_platforms",
+      "corpus": "C1-C6, six pinned items",
+      "trx": "lzx-determinism-macos.trx",
+      "trxSha256": "1fe6a78c8fd3d6abc09586202a2a3b0b3b0636a159a51a3eafc77f2c6038bdaf",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0
+    }
+  ]
+}

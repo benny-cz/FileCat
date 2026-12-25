@@ -87,6 +87,103 @@ public sealed class PathSuggestionTests
         }
     }
 
+    /// <summary>
+    /// GUI audit 2026-12-17: choosing the source panel in F5 filled the box and then opened its subfolders as suggestions
+    /// over the choices; Tab, which completes while the list is shown, replaced the chosen folder with its first
+    /// subfolder and enabled Copy. A chosen or recalled folder is not typed text, and in a destination Tab after a
+    /// complete folder moves on.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task A_chosen_panel_destination_opens_no_suggestions_and_Tab_keeps_it()
+    {
+        Assert.SkipUnless(DesktopReleaseFeatures.DestinationPanelReview, "Use an H staging build.");
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
+        try
+        {
+            var ct = TestContext.Current.CancellationToken;
+            string files = Path.Combine(root, "files");
+            Directory.CreateDirectory(Path.Combine(files, "sub"));
+            string target = Directory.CreateDirectory(Path.Combine(root, "target")).FullName;
+            string other = Directory.CreateDirectory(Path.Combine(root, "other")).FullName;
+            Directory.CreateDirectory(Path.Combine(other, "inner"));
+            string recalled = Directory.CreateDirectory(Path.Combine(root, "recalled")).FullName;
+            Directory.CreateDirectory(Path.Combine(recalled, "older"));
+            AppServices.RememberText(services.History.CopyDestinations, recalled + Path.DirectorySeparatorChar);
+            var source = vm.Workspace.Panels[0];
+            var targetPanel = vm.Workspace.Panels[1];
+            targetPanel.ActiveTab!.Navigate(Core.Resources.Location.FileSystem(target));
+            vm.Workspace.SetTarget(source, targetPanel);
+            vm.Workspace.Activate(source);
+            var listing = source.ActiveTab!.Listing;
+            for (int i = 0; i < 250 && !(listing.State == Core.Listing.ListingState.Complete && listing.FocusName("a.txt")); i++) await Task.Delay(20, ct);
+            Assert.True(listing.FocusName("a.txt"));
+            var operation = vm.ExecuteAsync(Core.Commands.CommandIds.Copy);
+            var dialogs = (OverlayDialogService)vm.Dialogs;
+            for (int i = 0; i < 250 && !dialogs.IsOpen; i++) await Task.Delay(20, ct);
+            window.UpdateLayout();
+            var dest = window.GetVisualDescendants().OfType<TextBox>().Single(t => AutomationProperties.GetName(t) == "Destination");
+            var popup = window.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.Popup>().Single(p => p.PlacementTarget == dest);
+            var sourceChoice = window.GetVisualDescendants().OfType<Button>().Single(b =>
+                AutomationProperties.GetName(b)?.StartsWith($"Source panel {source.Number}  ", StringComparison.Ordinal) == true);
+
+            // The access key (Alt+1 for panel 1) chooses it and leaves the keyboard in the field, not on the dialog.
+            Assert.InRange(source.Number, 1, 9);
+            var digit = (Key)((int)Key.D0 + source.Number);
+            var physical = (PhysicalKey)((int)PhysicalKey.Digit0 + source.Number);
+            string digitText = source.Number.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            window.KeyPress(Key.LeftAlt, RawInputModifiers.Alt, PhysicalKey.AltLeft, null);
+            window.KeyPress(digit, RawInputModifiers.Alt, physical, digitText);
+            window.KeyRelease(digit, RawInputModifiers.Alt, physical, digitText);
+            window.KeyRelease(Key.LeftAlt, RawInputModifiers.None, PhysicalKey.AltLeft, null);
+            string chosen = files + Path.DirectorySeparatorChar;
+            for (int i = 0; i < 50 && !dest.IsFocused; i++) await Task.Delay(20, ct);
+            Assert.Equal(chosen, dest.Text);
+            Assert.True(dest.IsFocused, "After Alt+digit the keyboard is on " + window.FocusManager?.GetFocusedElement());
+
+            // Typed text gets suggestions; choosing the panel again puts its folder back with none open over the choices.
+            string typed = other + Path.DirectorySeparatorChar;
+            dest.Text = typed;
+            for (int i = 0; i < 250 && !popup.IsOpen; i++) await Task.Delay(20, ct);
+            Assert.True(popup.IsOpen);
+            sourceChoice.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+            Assert.Equal(chosen, dest.Text);
+            Assert.True(dest.IsFocused);
+            await Task.Delay(600, ct); // longer than the suggestion debounce and a local folder lookup
+            Assert.False(popup.IsOpen, "A chosen panel folder opened suggestions.");
+            Assert.Equal(PanelDestinationChoices.SelectedHelp, AutomationProperties.GetHelpText(sourceChoice));
+            window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
+            Assert.Equal(chosen, dest.Text);
+            Assert.False(dest.IsFocused);
+
+            // A destination recalled from history (Up) is placed the same way.
+            dest.Focus();
+            window.KeyPress(Key.Up, RawInputModifiers.None, PhysicalKey.ArrowUp, null);
+            Assert.Equal(recalled + Path.DirectorySeparatorChar, dest.Text);
+            await Task.Delay(600, ct);
+            Assert.False(popup.IsOpen, "A recalled destination opened suggestions.");
+
+            // After a complete typed folder Tab moves on instead of taking its subfolder.
+            dest.Text = typed;
+            for (int i = 0; i < 250 && !popup.IsOpen; i++) await Task.Delay(20, ct);
+            Assert.True(popup.IsOpen);
+            window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
+            Assert.Equal(typed, dest.Text);
+            Assert.False(popup.IsOpen);
+            Assert.False(dest.IsFocused);
+
+            window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            await operation.WaitAsync(TimeSpan.FromSeconds(10), ct);
+            Assert.Empty(services.Jobs.Jobs);
+            Assert.Empty(Directory.GetFileSystemEntries(Path.Combine(files, "sub")));
+            Assert.Empty(Directory.GetFileSystemEntries(Path.Combine(other, "inner")));
+        }
+        finally
+        {
+            ((OverlayDialogService)vm.Dialogs).CancelAll();
+            AccessibilityTests.Close(services, window, root);
+        }
+    }
+
     [AvaloniaFact]
     public async Task Typing_a_path_suggests_its_folders_Tab_completes_and_Enter_goes()
     {
@@ -147,6 +244,17 @@ public sealed class PathSuggestionTests
             window.MouseUp(point, MouseButton.Left);
             for (int i = 0; i < 250 && panel.ActiveTab?.Location?.Path != Path.Combine(files, "alpine"); i++) await Task.Delay(20, ct);
             Assert.Equal(Path.Combine(files, "alpine"), panel.ActiveTab?.Location?.Path);
+
+            // Tab after a complete folder goes on into its first subfolder: a location box drills down (only a
+            // transfer's destination keeps a complete folder and lets Tab move on).
+            view.FocusPathBox();
+            for (int i = 0; i < 100 && !box.IsFocused; i++) await Task.Delay(20, ct);
+            box.Text = Path.Combine(files, "alpha") + Path.DirectorySeparatorChar;
+            for (int i = 0; i < 250 && view.PathSuggestionsShown.Count != 1; i++) await Task.Delay(20, ct);
+            Assert.Equal([Path.Combine(files, "alpha", "inner")], view.PathSuggestionsShown);
+            window.KeyPress(Key.Tab, RawInputModifiers.None, PhysicalKey.Tab, null);
+            Assert.Equal(Path.Combine(files, "alpha", "inner") + Path.DirectorySeparatorChar, box.Text);
+            Assert.True(box.IsFocused);
         }
         finally
         {

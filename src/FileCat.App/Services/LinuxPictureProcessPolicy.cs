@@ -1,3 +1,4 @@
+// l10n-file: technical (refusals of the confined picture worker's own process, in English behind its reply's code; the window that asked words the reply)
 using System.Runtime.InteropServices;
 
 namespace FileCat.App.Services;

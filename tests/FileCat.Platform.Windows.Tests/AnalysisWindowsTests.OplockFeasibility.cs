@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Shell;
 using Microsoft.Win32.SafeHandles;
 using static FileCat.Platform.Windows.Elevation.NtFile;
@@ -26,7 +27,7 @@ public sealed partial class AnalysisWindowsTests
             mutation = Task.Run(() =>
             {
                 using var attributes = OpenOrThrow(parent.LastHandle, "chosen.bin", WriteAttributes | Synchronize,
-                    ShareAll, Open, NonDirectoryFile | OpenReparsePoint, "Open generated attribute mutator");
+                    ShareAll, Open, NonDirectoryFile | OpenReparsePoint, LocalizedText.Rendered("Open generated attribute mutator"));
                 SetBasic(attributes, new BasicInfo { LastWriteTime = changed });
             }, TestContext.Current.CancellationToken);
             // Attribute-only create and FileBasicInformation are not protected by these oplocks.

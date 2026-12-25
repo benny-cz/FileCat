@@ -66,7 +66,7 @@ public sealed partial class AnalysisRenderingTests
             var names = list.Items.OfType<AnalysisHierarchyRow>().Select(row => row.Path.Name).ToArray();
             Assert.Equal(names.Order(StringComparer.OrdinalIgnoreCase), names);
             order.SelectedIndex = 4;
-            await Until(() => window.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text?.EndsWith("Metadata state · Ascending", StringComparison.Ordinal) == true)); Frame(window);
+            await Until(() => window.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text?.EndsWith("State · Ascending", StringComparison.Ordinal) == true)); Frame(window);
             Assert.All(list.Items.OfType<AnalysisHierarchyRow>(), row => Assert.Equal(MeasurementState.Known, row.Path.MetadataState));
             Assert.Equal(fixture.Payload, File.ReadAllBytes(fixture.PayloadPath));
         }
@@ -103,7 +103,9 @@ public sealed partial class AnalysisRenderingTests
             list.SelectedItem = folder; Click(window, "Explore selected folder"); await Until(() => IndexedReady(window, explorer, folder.Path.Id));
             Click(window, "Back"); await Until(() => IndexedReady(window, explorer, 1));
             Click(window, "Forward"); await Until(() => IndexedReady(window, explorer, folder.Path.Id));
-            Click(window, "Parent"); await Until(() => IndexedReady(window, explorer, 1));
+            PressHistoryButton(window, MouseButton.XButton1); await Until(() => IndexedReady(window, explorer, 1));
+            PressHistoryButton(window, MouseButton.XButton2); await Until(() => IndexedReady(window, explorer, folder.Path.Id));
+            Click(window, "Up"); await Until(() => IndexedReady(window, explorer, 1));
             Assert.Equal(fixture.Payload, File.ReadAllBytes(fixture.PayloadPath));
         }
         finally { window.ForceClose(); await window.WaitForIndexedCloseAsync(); }
@@ -170,22 +172,29 @@ public sealed partial class AnalysisRenderingTests
     private static void Frame(Window window)
     { Dispatcher.UIThread.RunJobs(); window.UpdateLayout(); AvaloniaHeadlessPlatform.ForceRenderTimerTick(2); }
     private static ListBox IndexedList(Window window) => window.GetVisualDescendants().OfType<ListBox>().Single(list => AutomationLabel(list) == "Indexed analysis entries");
-    private static bool IndexedReady(Window window, AnalysisDatasetExplorer explorer, ulong parent) => explorer.Page?.ParentId == parent &&
-        window.GetVisualDescendants().OfType<TextBlock>().Any(text => AutomationLabel(text) == "Indexed analysis status" &&
-            (text.Text?.StartsWith("Complete under the scan policy.", StringComparison.Ordinal) == true || text.Text?.StartsWith("Partial results", StringComparison.Ordinal) == true));
+    /// <summary>
+    /// Whether the view shows the explorer's page of <paramref name="parent"/>. The explorer holds a page as soon as its rows
+    /// are read, and the view shows it once the chart's part is read too; the coverage chip keeps the previous page's text
+    /// meanwhile (M-25). So readiness is the list showing the explorer's rows: paging on before that pages from the page
+    /// shown, which made a test click Next entries twice from one page and wait for a page that never came.
+    /// </summary>
+    private static bool IndexedReady(Window window, AnalysisDatasetExplorer explorer, ulong parent) => explorer.Page is { } page && page.ParentId == parent &&
+        window.GetVisualDescendants().OfType<TextBlock>().Any(text => AutomationLabel(text) == "Indexed analysis coverage" &&
+            (text.Text?.StartsWith("Complete under the scan policy.", StringComparison.Ordinal) == true || text.Text?.StartsWith("Partial results", StringComparison.Ordinal) == true)) &&
+        IndexedList(window).Items.OfType<AnalysisHierarchyRow>().SequenceEqual(page.Children.Rows);
     private static Button? FindAnalysisButton(Window window, string label)
     {
-        var buttons = window.GetVisualDescendants().OfType<Button>();
-        var visible = buttons.SingleOrDefault(button => button.IsEffectivelyVisible && Equals(button.Content, label));
+        var buttons = window.GetVisualDescendants().OfType<Button>().ToArray();
+        // M-01: each tab closes from its own header button; "Close analysis" means the tab shown.
+        if (label == "Close analysis" && window.GetVisualDescendants().OfType<TabControl>().FirstOrDefault()?.SelectedItem is TabItem shown)
+            return shown.GetVisualDescendants().OfType<Button>().FirstOrDefault(button => AutomationLabel(button)?.StartsWith("Close ", StringComparison.Ordinal) == true);
+        var visible = buttons.SingleOrDefault(button => button.IsEffectivelyVisible && Equals(button.Content, label)) ??
+            buttons.SingleOrDefault(button => button.IsEffectivelyVisible && button.Content is not string && AutomationLabel(button) == label) ??
+            buttons.SingleOrDefault(button => button.IsEffectivelyVisible && button.Content is "+" or "▾" or "Hide" && AutomationLabel(button) == label);
         if (visible is not null) return visible;
-        foreach (var trigger in buttons.OfType<ToggleButton>().Where(button => button.IsEffectivelyVisible && Equals(button.Content, "Analysis actions")))
-        {
-            var command = (trigger.Parent as Panel)?.GetVisualDescendants().OfType<Button>()
-                .SingleOrDefault(button => button.IsVisible && Equals(button.Content, label));
-            if (command is null) continue;
-            trigger.IsChecked = true;
-            return command.IsEffectivelyVisible ? command : null;
-        }
+        // Commands in a menu (Analysis actions, Mark…, Search options) are reached through the menu button the window shows.
+        foreach (var menu in window.GetVisualDescendants().OfType<DiskSpaceWindow.AnalysisCommandMenu>().Where(menu => menu.IsEffectivelyVisible))
+            if (menu.MenuCommand(label) is Button command) return command;
         return null;
     }
 
@@ -219,7 +228,7 @@ public sealed partial class AnalysisRenderingTests
             Assert.Same(original, list.ItemsSource); Assert.Equal(303UL, Assert.Single(list.Items.OfType<AnalysisHierarchyRow>()).Logical.Files);
             window.GetVisualDescendants().OfType<ComboBox>().Single(combo => AutomationLabel(combo) == "Indexed table order").SelectedIndex = 2;
             window.GetVisualDescendants().OfType<CheckBox>().Single(check => AutomationLabel(check) == "Indexed descending table order").IsChecked = false;
-            await Until(() => window.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text == "Query ready. Finish the current interaction to display it."));
+            await Until(() => window.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text == "Changes ready. Finish the current interaction to display them."));
             Assert.Same(original, list.ItemsSource);
             window.MouseUp(point, MouseButton.Left); pressed = false;
             await Until(() => Assert.Single(list.Items.OfType<AnalysisHierarchyRow>()).Logical.Files == 1);
@@ -236,10 +245,11 @@ public sealed partial class AnalysisRenderingTests
         window.Show(); Frame(window);
         try
         {
-            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), text => text.Text?.Contains("identity-unverified path bytes are excluded from unique chart area", StringComparison.Ordinal) == true);
+            // M-03 (review round 3, n2): as the memory view says it.
+            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), text => text.Text?.Contains(" left out: identity not verified", StringComparison.Ordinal) == true);
             var metric = window.GetVisualDescendants().OfType<ComboBox>().Single(combo => AutomationLabel(combo) == "Indexed metric");
             metric.SelectedIndex = (int)AnalysisMetric.OnDisk;
-            await Until(() => window.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text?.Contains("reported for paths with unverified identities; aliases may repeat", StringComparison.Ordinal) == true));
+            await Until(() => window.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text?.Contains(" from files whose identity is not verified", StringComparison.Ordinal) == true));
         }
         finally { window.ForceClose(); await window.WaitForIndexedCloseAsync(); }
     }
@@ -256,7 +266,7 @@ public sealed partial class AnalysisRenderingTests
         internal int CapturedPreviewPaths { get; private set; }
         private IndexedFixture() { Root = Path.Combine(_parent, "indexed-window-" + Guid.NewGuid().ToString("N")); }
         internal static async Task<IndexedFixture> CreateAsync(bool unverified = false, bool namespaceEntry = false, bool sharedAlias = false, int extraExtensions = 0, int extraAliases = 0,
-            AnalysisComponentPreset components = AnalysisComponentPreset.Standard)
+            AnalysisComponentPreset components = AnalysisComponentPreset.Standard, bool folderAlias = false)
         {
             var fixture = new IndexedFixture(); Directory.CreateDirectory(Path.Combine(fixture.Root, "source", "folder"));
             File.WriteAllBytes(fixture.PayloadPath, fixture.Payload); File.WriteAllBytes(Path.Combine(fixture.Root, "source", "folder", "second.bin"), [9]);
@@ -265,6 +275,12 @@ public sealed partial class AnalysisRenderingTests
             for (int index = 0; index < extraExtensions; index++) File.WriteAllBytes(Path.Combine(fixture.Root, "source", $"category-{index:D4}.ext{index:D4}"), [6]);
             if (sharedAlias) CreateGroupedNativeAlias(fixture.PayloadPath, Path.Combine(fixture.Root, "source", "alias.jpg"));
             for (int index = 0; index < extraAliases; index++) CreateGroupedNativeAlias(fixture.PayloadPath, Path.Combine(fixture.Root, "source", $"extra-alias-{index:D4}.bin"));
+            // A whole small level with an accounting bucket: folder/second.bin is hard-linked beside a plain file.
+            if (folderAlias)
+            {
+                File.WriteAllBytes(Path.Combine(fixture.Root, "source", "folder", "plain.bin"), [1, 2, 3]);
+                CreateGroupedNativeAlias(Path.Combine(fixture.Root, "source", "folder", "second.bin"), Path.Combine(fixture.Root, "source", "folder", "second-alias.bin"));
+            }
             string device = PathUtil.GetDeviceKey(fixture.Root); AnalysisPrivateDirectory? storage = null; IAnalysisBackend? source = null; AnalysisSession? session = null;
             bool completed = false;
             try
@@ -276,7 +292,7 @@ public sealed partial class AnalysisRenderingTests
                 await session.Completion.WaitAsync(TimeSpan.FromSeconds(45), TestContext.Current.CancellationToken);
                 Assert.Equal(AnalysisPhase.Finished, session.Snapshot().Phase); Assert.Equal(0UL, session.SourceCloseFailures);
                 fixture.CapturedPreviewPaths = session.Snapshot().Nodes.Length;
-                fixture.Lease = await session.AcquireDatasetAsync(TestContext.Current.CancellationToken); Assert.NotNull(fixture.Lease); Assert.Equal(305UL + (namespaceEntry ? 1UL : 0UL) + (sharedAlias ? 1UL : 0UL) + (ulong)extraExtensions + (ulong)extraAliases, fixture.Lease.Descriptor.Paths); completed = true; return fixture;
+                fixture.Lease = await session.AcquireDatasetAsync(TestContext.Current.CancellationToken); Assert.NotNull(fixture.Lease); Assert.Equal(305UL + (namespaceEntry ? 1UL : 0UL) + (sharedAlias ? 1UL : 0UL) + (ulong)extraExtensions + (ulong)extraAliases + (folderAlias ? 2UL : 0UL), fixture.Lease.Descriptor.Paths); completed = true; return fixture;
             }
             finally
             {

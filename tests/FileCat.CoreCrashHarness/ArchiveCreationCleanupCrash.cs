@@ -1,6 +1,7 @@
 using System.Reflection;
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 // Test-only wrappers around fresh native leases; the parent is killed outside this process.
 internal static class ArchiveCreationCleanupCrash
@@ -22,7 +23,7 @@ internal static class ArchiveCreationCleanupCrash
         try { cleanup.Execute(CancellationToken.None); }
         catch (InjectedFailure) { WaitIf(point, point); throw; }
         WaitIf("completed", point);
-        cleanup.Finish("Actual creation recovery process completed and closed its journal.");
+        cleanup.Finish(LocalizedText.Rendered("Actual creation recovery process completed and closed its journal."));
         WaitIf("finished", point);
         return 65;
     }

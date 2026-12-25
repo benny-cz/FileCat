@@ -1,15 +1,24 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
 public enum ArchiveContentRecoveryPhase { Reviewed, DeleteIntent, Deleted, Absent, Completed, NeedsReview }
 public enum ArchiveContentRecoveryTarget { OriginalIntact, PublishedIntact, RestoredIntact }
 
+public static class ArchiveContentRecoveryText
+{
+    public static LocalizedText DisplayName(this ArchiveContentRecoveryPhase phase) => NamesMsg.ArchiveContentRecoveryPhaseNameText(phase);
+    public static LocalizedText DisplayName(this ArchiveContentRecoveryTarget target) => NamesMsg.ArchiveContentRecoveryTargetNameText(target);
+}
+
 /// <summary>Separate recovery observations/outcomes; absence never claims a confirmed unlink by FileCat.</summary>
 public sealed class ArchiveContentRecoveryFacts
 {
+    [Technical]
     internal const string RecordType = "archive-content-recovery";
     public const int SchemaVersion = 2;
     public int RecordVersion { get; }
@@ -119,8 +128,10 @@ public sealed class ArchiveContentRecoveryFacts
     }
     internal static ArchiveContentRecoveryFacts Parse(JsonObject node)
     {
+        // l10n: stored-form (the record's field names)
         string[] keys = ["t", "v", "nonce", "sequence", "phase", "content", "cleanup", "state", "target", "metadata", "origin", "count", "initial", "reviewed", "deletedMask", "absentMask"];
         int version = Number<int>(node, "v");
+        // l10n: stored-form (the record's field name since version 2)
         if (version == 2) keys = [.. keys, "restoration"];
         if (version is not (1 or SchemaVersion) || node.Count != keys.Length || keys.Any(key => !node.ContainsKey(key)) || Text(node, "t") != RecordType ||
             !Guid.TryParseExact(Text(node, "nonce"), "N", out var nonce) || !Enum.TryParse<ArchiveContentRecoveryPhase>(Text(node, "phase"), out var phase) || phase.ToString() != Text(node, "phase") ||
@@ -134,5 +145,5 @@ public sealed class ArchiveContentRecoveryFacts
     private static string Digest(JsonObject node) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(node.ToJsonString())));
     private static string Text(JsonObject node, string key) => node[key] is JsonValue value && value.TryGetValue<string>(out var text) && text is not null ? text : throw Invalid();
     private static T Number<T>(JsonObject node, string key) => node[key] is JsonValue value && value.TryGetValue<T>(out var number) ? number : throw Invalid();
-    private static ArgumentException Invalid() => new("Invalid, stale or inconsistent archive recovery observations.");
+    private static ArgumentException Invalid() => Fault.New<ArgumentException>(ArchivesMsg.InvalidStaleInconsistentArchiveRecoveryText);
 }

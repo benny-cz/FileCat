@@ -7,6 +7,11 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="..\Shared\CatalogForTests.cs" Link="Shared\CatalogForTests.cs" />
+    <Compile Include="..\Shared\FixtureCatalogs.cs" Link="Shared\FixtureCatalogs.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="xunit.v3" />
     <PackageReference Include="xunit.runner.visualstudio" />
@@ -20,5 +25,9 @@
     <Using Include="Xunit" />
     <Compile Include="../TestCleanup.cs" Link="TestCleanup.cs" />
     <Compile Include="../FileCat.CoreCrashHarness/AnalysisPhysicalMemory.cs" Link="AnalysisPhysicalMemory.cs" />
+    <Compile Include="../FileCat.Screenshots/LayoutReport.cs" Link="LayoutReport.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\TestUserFolders.cs" Link="TestUserFolders.cs" />
   </ItemGroup>
 </Project>

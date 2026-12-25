@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -19,13 +21,13 @@ public sealed class AnalysisIoDevices
     {
         Validate(key);
         if (Contains(key)) return this;
-        if (Keys.Length != 1) throw new NotSupportedException("This operation would require more than two captured devices.");
+        if (Keys.Length != 1) throw Fault.New<NotSupportedException>(AnalysisMsg.ThisOperationWouldRequireMoreThanText);
         return new(Primary, key);
     }
     private static void Validate(string key)
     {
         if (string.IsNullOrWhiteSpace(key) || key.Length > 1024)
-            throw new ArgumentException("A bounded provider device key is required.", nameof(key));
+            throw Fault.Attach(new ArgumentException(AnalysisMsg.BoundedProviderDeviceKeyRequired, nameof(key)), AnalysisMsg.BoundedProviderDeviceKeyRequiredText);
     }
     public static implicit operator AnalysisIoDevices(string key) => new(key);
 }

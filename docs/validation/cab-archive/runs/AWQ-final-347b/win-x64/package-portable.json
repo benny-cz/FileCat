@@ -1,0 +1,49 @@
+{
+  "schema": "filecat-cab-evidence/1",
+  "caseId": "package-portable",
+  "rid": "win-x64",
+  "testedCommit": "347b1632e00c63f9ba6ce185e3f6d48234e857e9",
+  "result": "passed",
+  "routeOutcome": "passed",
+  "packageKind": "portable",
+  "packageSha256": "46210f767fce98b80a04065f513611356201d4b369b8fba1a1f832e78999dea1",
+  "workerSha256": "04bbc80fc795397995e608befb9ef94c18ac62440f67f3ce4afc9c840f1cd1df",
+  "appAssemblySha256": "42fc62a89e28ac31f92032a0251f55daf13b845c22834309fc53f676d13360f5",
+  "extractionInventory": {
+    "packageSha256": "46210f767fce98b80a04065f513611356201d4b369b8fba1a1f832e78999dea1",
+    "workerFile": "FileCat.exe",
+    "workerSha256": "04bbc80fc795397995e608befb9ef94c18ac62440f67f3ce4afc9c840f1cd1df",
+    "verification": "passed",
+    "workerPath": "FileCat.exe",
+    "method": "zip member hashed",
+    "appAssemblySha256": "42fc62a89e28ac31f92032a0251f55daf13b845c22834309fc53f676d13360f5",
+    "appAssemblyPath": "FileCat.dll",
+    "appAssemblyFile": "FileCat.dll"
+  },
+  "sources": [
+    {
+      "file": "FileCat-1.0.0-dev-win-x64-portable.zip",
+      "sha256": "46210f767fce98b80a04065f513611356201d4b369b8fba1a1f832e78999dea1"
+    },
+    {
+      "file": "FileCat.exe",
+      "sha256": "04bbc80fc795397995e608befb9ef94c18ac62440f67f3ce4afc9c840f1cd1df"
+    },
+    {
+      "file": "FileCat.dll",
+      "sha256": "42fc62a89e28ac31f92032a0251f55daf13b845c22834309fc53f676d13360f5"
+    },
+    {
+      "file": "windows-portable-package-route-347b.trx",
+      "sha256": "5c31bff2b652b258d3ee7f2c1814c5c4dacdd5ceb692a5a2063ad29780533476"
+    },
+    {
+      "file": "windows-portable-package-route-347b.json",
+      "sha256": "91bfa554ee6be762b722cba072404df3b83915d4b43abe3bf8cba8fcc28db4a0"
+    },
+    {
+      "file": "sbom-1.0.0-dev-win-x64-portable.spdx.json",
+      "sha256": "9f7fc2aa4dfe302e3673a092df671c3a36d16a98f60a07c5cd92c81c2ef08a33"
+    }
+  ]
+}

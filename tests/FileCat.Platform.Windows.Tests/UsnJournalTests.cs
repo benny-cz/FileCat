@@ -1,5 +1,8 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Records;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows.Tests;
 
@@ -10,7 +13,7 @@ public sealed class UsnJournalTests
     {
         public List<EntryData> Entries { get; } = [];
         public void AddBatch(ReadOnlySpan<EntryData> batch) => Entries.AddRange(batch.ToArray());
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 
     [Fact]
@@ -27,6 +30,29 @@ public sealed class UsnJournalTests
 
         Assert.Contains("Change journal of this drive", refusal.Message, StringComparison.Ordinal);
         Assert.Empty(sink.Entries);
+    }
+
+    /// <summary>A change without a reason to tell is found by its flags, not by the word for "none".</summary>
+    [Theory]
+    [InlineData("en")]
+    [InlineData("qps-ploc")]
+    public void An_item_that_was_only_opened_is_said_to_be(string language)
+    {
+        Assert.SkipWhen(!OperatingSystem.IsWindows(), "The change journal is Windows'.");
+        using var scope = Loc.UseForTest(language);
+        using var volume = new Microsoft.Win32.SafeHandles.SafeFileHandle();
+        string Row(uint reasons, bool open, string? renamedFrom = null) =>
+            new JournalEntryTag([new UsnRecord(2, 1, 5, 100, 0, reasons, 0, 0, 0x20, "a.txt")], 1, open,
+                new JournalFolder(@"C:\folder", LocalizedText.Rendered(@"C:\folder")), renamedFrom is null ? null : new JournalOrigin(renamedFrom), volume, refs: false).KindText;
+
+        Assert.Equal(WindowsMsg.JournalOpenedAndClosed, Row(UsnRecord.Close, open: false));
+        Assert.Equal(WindowsMsg.JournalStillOpen(WindowsMsg.JournalOpenedText), Row(0, open: true));
+        Assert.Equal(WindowsMsg.JournalRenamedFrom("b.txt"), Row(0x2000 | UsnRecord.Close, open: false, "b.txt"));
+
+        using var english = Loc.UseForTest("en");
+        Assert.Equal("opened and closed", Row(UsnRecord.Close, open: false));
+        Assert.Equal("opened (still open)", Row(0, open: true));
+        Assert.Equal("renamed from b.txt", Row(0x2000 | UsnRecord.Close, open: false, "b.txt"));
     }
 
     [Fact]

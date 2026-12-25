@@ -2,8 +2,11 @@ using System.Collections.Immutable;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using FileCat.App.Controls;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.Core.Analysis;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
@@ -19,26 +22,26 @@ public sealed partial class DiskSpaceWindow
         AnalysisRecipePreview result;
         if (choice is AnalysisRecipeDialog.Choice.BuiltIn selected)
         {
-            result = await IndexedComparisonProgressAsync("Reading captured recipe candidates", token => builtIn(selected.Request, token), lifetime);
+            result = await IndexedComparisonProgressAsync(DiskUsageWindowMsg.ReadingRecipeCandidates, token => builtIn(selected.Request, token), lifetime);
         }
         else if (choice is AnalysisRecipeDialog.Choice.Saved && services is not null)
         {
             var recipe = await ChooseSavedRecipeAsync(services, identity, roots, metric, seedQuery, lifetime);
             if (recipe is null) return null;
-            result = await IndexedComparisonProgressAsync("Reading saved recipe candidates", token => saved(recipe, token), lifetime);
+            result = await IndexedComparisonProgressAsync(DiskUsageWindowMsg.ReadingSavedRecipeCandidates, token => saved(recipe, token), lifetime);
         }
         else return null;
-        if (result.Identity != identity) throw new InvalidOperationException("The preview belongs to another observation.");
+        if (result.Identity != identity) throw Fault.New<InvalidOperationException>(DiskUsageWindowMsg.PreviewOfAnotherObservationText);
         var selectedPaths = await AnalysisRecipeDialog.ShowAsync(_dialogs, result, roots, readPath, runtime?.CanStageRecipe == true, lifetime);
         if (selectedPaths.IsEmpty || runtime is null) return null;
-        return await IndexedComparisonProgressAsync("Checking included candidates against the live source",
+        return await IndexedComparisonProgressAsync(DiskUsageWindowMsg.CheckingCandidates,
             token => runtime.QualifyRecipeStagingAsync(result, selectedPaths, readPath, token), lifetime);
     }
 
     private async Task<AnalysisSavedRecipe?> ChooseSavedRecipeAsync(AppServices services, SessionIdentity identity, ImmutableArray<RootBinding> roots,
         AnalysisMetric metric, string seedQuery, CancellationToken lifetime)
     {
-        var saved = await IndexedComparisonProgressAsync("Reading saved recipes", async token =>
+        var saved = await IndexedComparisonProgressAsync(DiskUsageWindowMsg.ReadingSavedRecipes, async token =>
         {
             await using var prepared = await AnalysisIndexedAcquisition.PrepareAsync(services, token, indexedStorage: false);
             return await prepared.ReadRecipesAsync(identity, roots, token);
@@ -47,7 +50,7 @@ public sealed partial class DiskSpaceWindow
         if (chosen is null || !chosen.Create) return chosen?.Recipe;
         var recipe = await AnalysisSavedRecipeDialog.CreateAsync(_dialogs, identity, roots, metric, seedQuery, lifetime);
         if (recipe is null) return null;
-        return await IndexedComparisonProgressAsync("Saving private recipe", async token =>
+        return await IndexedComparisonProgressAsync(DiskUsageWindowMsg.SavingPrivateRecipe, async token =>
         {
             await using var prepared = await AnalysisIndexedAcquisition.PrepareAsync(services, token, indexedStorage: false);
             await prepared.SaveRecipeAsync(recipe, identity, roots, token);
@@ -57,9 +60,9 @@ public sealed partial class DiskSpaceWindow
 
     private static Button CandidateRecipeButton(WrapPanel toolbar)
     {
-        const string description = "Choose captured locations and a versioned rule. Review candidates using recorded metadata.";
-        var button = new Button { Content = "Candidate recipes…" };
-        ToolTip.SetTip(button, new RichTip("Preview candidate recipes", detail: description));
+        string description = DiskUsageWindowMsg.CandidateRecipesHelp;
+        var button = new Button { Content = DiskUsageWindowMsg.CandidateRecipes };
+        ToolTip.SetTip(button, new RichTip(DiskUsageWindowMsg.PreviewCandidateRecipes, detail: description));
         AutomationProperties.SetHelpText(button, description);
         toolbar.Children.Add(button);
         return button;
@@ -99,14 +102,14 @@ public sealed partial class DiskSpaceWindow
                 catch (Exception error) when (IndexedExpectedError(error) || error is FormatException or OverflowException)
                 {
                     if (AnalysisCloseUnconfirmedException.IsPresent(error)) _window.RecordIndexedCloseFailure(error);
-                    if (!_disposed) Model.SetStatus("Candidate preview unavailable. " + AnalysisNames.Display(error.Message, 400));
+                    if (!_disposed) Model.SetStatus(DiskUsageWindowMsg.CandidatePreviewUnavailable(ErrorText.ForPeople(error)));
                 }
                 finally { Model.Interaction(false); }
             };
         }
 
         private static async Task<AnalysisPathMetadata> ReadRecipeMemoryPathAsync(AnalysisSnapshot source, ulong id, CancellationToken token) =>
-            await FindMemoryPathAsync(source, id, token) ?? throw new InvalidDataException("The candidate path is absent from this observation.");
+            await FindMemoryPathAsync(source, id, token) ?? throw Fault.New<InvalidDataException>(DiskUsageWindowMsg.CandidatePathAbsentText);
 
         private static Task<AnalysisPathMetadata?> FindMemoryPathAsync(AnalysisSnapshot source, ulong id, CancellationToken token)
         {
@@ -160,7 +163,7 @@ public sealed partial class DiskSpaceWindow
                 catch (Exception error) when (Expected(error) || error is FormatException or OverflowException)
                 {
                     RememberViewCloseFailure(error);
-                    if (!_disposed) _status.Text = "Candidate preview unavailable. " + AnalysisNames.Display(error.Message, 400);
+                    if (!_disposed) _status.Text = DiskUsageWindowMsg.CandidatePreviewUnavailable(ErrorText.ForPeople(error));
                 }
                 finally { Interaction(false); }
             };

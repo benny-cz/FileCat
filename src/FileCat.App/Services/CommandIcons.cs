@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Avalonia.Media;
 using FileCat.Core.Commands;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Services;
 
@@ -15,7 +16,7 @@ public static class CommandIcons
     private static readonly ConcurrentDictionary<(string Id, string Theme), IImage?> s_cache = new();
 
     /// <summary>A part of a drawing: its path, the palette color it takes, and whether it is filled (or dashed) rather than stroked.</summary>
-    private readonly record struct Part(string Path, string Color = "Text", bool Fill = false, double Opacity = 1, bool Dashed = false);
+    private readonly record struct Part(string Path, [Technical] string Color = "Text", bool Fill = false, double Opacity = 1, bool Dashed = false);
 
     // Shapes several icons share.
     private const string Page = "M4,1.5 L9.5,1.5 L12.5,4.5 L12.5,14.5 L4,14.5 Z M9.5,1.5 L9.5,4.5 L12.5,4.5";
@@ -192,6 +193,7 @@ public static class CommandIcons
         [CommandIds.MaximizePanel] = [new(Box, "TextMuted"), new("M5,11 L11,5 M7.5,5 L11,5 L11,8.5", "ActiveAccent")],
         [CommandIds.NewTab] = [new(Tab), new("M8,7.5 L8,11.5 M6,9.5 L10,9.5", "Success")],
         [CommandIds.CloseTab] = [new(Tab), new("M6.5,8 L9.5,11 M9.5,8 L6.5,11", "Error")],
+        [CommandIds.RenameTab] = [new(Tab, "TextMuted"), new("M5,9.5 L9,9.5 M11,7.5 L11,12 M10,7.5 L12,7.5 M10,12 L12,12", "ActiveAccent")],
         [CommandIds.ReopenTab] = [new(Tab, "TextMuted"), new("M6.5,7.5 L5,9 L6.5,10.5 M5,9 L9.5,9 C10.6,9 11,9.8 11,10.5", "ActiveAccent")],
         [CommandIds.NextTab] = [new(Tab, "TextMuted"), new("M5.5,10.25 L10.5,10.25 M8.5,8.25 L10.5,10.25 L8.5,12.25", "ActiveAccent")],
         [CommandIds.PreviousTab] = [new(Tab, "TextMuted"), new("M10.5,10.25 L5.5,10.25 M7.5,8.25 L5.5,10.25 L7.5,12.25", "ActiveAccent")],
@@ -204,6 +206,8 @@ public static class CommandIcons
         [CommandIds.OpenInNewTab] = [new(Tab, "TextMuted"), new("M6,12 L10.5,7.5 M7.5,7.5 L10.5,7.5 L10.5,10.5", "ActiveAccent")],
         [CommandIds.OpenInNewTargetTab] = [new(Tab, "TextMuted"), new("M6,12 L10.5,7.5 M7.5,7.5 L10.5,7.5 L10.5,10.5", "TargetAccent")],
         [CommandIds.TabList] = [new(Tab, "TextMuted"), new("M5,8 L11,8 M5,10.5 L11,10.5", "Text")],
+        // Renaming: the tab's name being typed, with the text cursor of Rename.
+        [CommandIds.RenameTab] = [new(Tab, "TextMuted"), new("M4,10.25 L8,10.25", "Text"), new("M10,8 L10,12.5 M9,8 L11,8 M9,12.5 L11,12.5", "ActiveAccent")],
         // View
         [CommandIds.PictureView] = [new(Box, "TextMuted"), new("M3.5,11.5 L6.5,8 L8.5,10 L11,6.5 L13,11.5 Z", "ActiveAccent"), new("M4.5,5 C5.2,5 5.7,5.5 5.7,6.2 C5.7,6.9 5.2,7.4 4.5,7.4 C3.8,7.4 3.3,6.9 3.3,6.2 C3.3,5.5 3.8,5 4.5,5 Z", "Warning", Fill: true)],
         [CommandIds.SortName] = [new("M2,12 L4.5,4 L7,12 M2.9,9.5 L6.1,9.5"), new("M11.5,3 L11.5,13 M9.5,11 L11.5,13 L13.5,11", "ActiveAccent")],
@@ -227,6 +231,8 @@ public static class CommandIcons
         [CommandIds.Operations] = [new("M1.5,3.5 L14.5,3.5 M1.5,8 L14.5,8 M1.5,12.5 L14.5,12.5", "TextMuted"), new("M1.5,3.5 L10,3.5 M1.5,8 L5.5,8", "Progress")],
         [CommandIds.RecentNotifications] = [new("M3,11.5 L4.5,9.5 L4.5,6.5 C4.5,4.4 5.8,3 8,3 C10.2,3 11.5,4.4 11.5,6.5 L11.5,9.5 L13,11.5 Z M6.5,13 L9.5,13", "TextMuted")],
         [CommandIds.Palette] = [new(Magnifier, "TextMuted"), new("M4.5,5 L6.5,6.5 L4.5,8", "ActiveAccent")],
+        // A globe: a meridian and the equator.
+        [CommandIds.Language] = [new(Circle), new("M8,1.5 C5.2,4 5.2,12 8,14.5 C10.8,12 10.8,4 8,1.5 M1.5,8 L14.5,8", "ActiveAccent")],
         [CommandIds.Settings] = [new("M8,5 C9.7,5 11,6.3 11,8 C11,9.7 9.7,11 8,11 C6.3,11 5,9.7 5,8 C5,6.3 6.3,5 8,5 Z"),
             new("M8,1.5 L8,3.5 M8,12.5 L8,14.5 M1.5,8 L3.5,8 M12.5,8 L14.5,8 M3.4,3.4 L4.8,4.8 M11.2,11.2 L12.6,12.6 M3.4,12.6 L4.8,11.2 M11.2,4.8 L12.6,3.4", "ActiveAccent")],
         [CommandIds.ChangeShortcut] = [new("M2,4 L14,4 L14,12 L2,12 Z M4,7 L5,7 M7,7 L8,7 M10,7 L11,7 M5,10 L11,10", "TextMuted"), new("M12.5,1.5 L12.5,4", "ActiveAccent")],

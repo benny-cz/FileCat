@@ -1,0 +1,81 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="ef77b9bb-268b-4507-b004-f44bb348f2e5" name="test-user@windows-test 2026-11-29 13:14:33" runUser="windows-test\test-user" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-11-29T13:14:33.7033431+01:00" queuing="2026-11-29T13:14:33.7033432+01:00" start="2026-11-29T13:14:26.8190897+01:00" finish="2026-11-29T13:14:33.7099112+01:00" />
+  <TestSettings name="default" id="80627681-14cb-4370-a4c4-41bf6f417bca">
+    <Deployment runDeploymentRoot="test-user_windows-test_2026-11-29_13_14_33" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="6e4ccc00-d3cf-4c9c-8b64-bd0536c8251e" testId="f0d87f62-8fac-800b-0ab7-66e2e147b851" testName="FileCat.Core.Tests.CabEditSaveCopyTests.Unix_cab_save_copy_does_not_replace_a_name_taken_after_staging" computerName="windows-test" duration="00:00:00.0010000" startTime="2026-11-29T13:14:33.5667069+01:00" endTime="2026-11-29T13:14:33.5676090+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="NotExecuted" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6e4ccc00-d3cf-4c9c-8b64-bd0536c8251e">
+      <Output>
+        <ErrorInfo>
+          <Message>Production Unix saved-copy publisher required.</Message>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="0b72bbbf-ae3a-46b9-a231-1b07a1c4dd8e" testId="370a7fd3-8530-909e-00e5-eb2946e2aa98" testName="FileCat.Core.Tests.CabEditSaveCopyTests.Cab_save_copy_refuses_a_publisher_without_strict_no_replace" computerName="windows-test" duration="00:00:00.0010000" startTime="2026-11-29T13:14:33.5678880+01:00" endTime="2026-11-29T13:14:33.5683564+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="NotExecuted" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0b72bbbf-ae3a-46b9-a231-1b07a1c4dd8e">
+      <Output>
+        <ErrorInfo>
+          <Message>Production Unix saved-copy publisher required.</Message>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="88cc13c5-f8fc-4361-ad1e-e53a36ef3f15" testId="03ab0379-0309-749d-5849-3313a89c7b56" testName="FileCat.Core.Tests.CabEditSaveCopyTests.Unix_cab_save_copy_claims_a_fresh_name_and_preserves_an_occupied_destination" computerName="windows-test" duration="00:00:00.0010000" startTime="2026-11-29T13:14:33.5178492+01:00" endTime="2026-11-29T13:14:33.5578811+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="NotExecuted" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="88cc13c5-f8fc-4361-ad1e-e53a36ef3f15">
+      <Output>
+        <ErrorInfo>
+          <Message>Production Unix saved-copy publisher required.</Message>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="FileCat.Core.Tests.CabEditSaveCopyTests.Unix_cab_save_copy_claims_a_fresh_name_and_preserves_an_occupied_destination" storage="{repo}\.tmp\worktrees\cab-archive\.tmp\cab-w8-9ad-win\src\tests\filecat.core.tests\bin\release\net10.0\filecat.core.tests.dll" id="03ab0379-0309-749d-5849-3313a89c7b56">
+      <Execution id="88cc13c5-f8fc-4361-ad1e-e53a36ef3f15" />
+      <TestMethod codeBase="{repo}\.tmp\worktrees\cab-archive\.tmp\cab-w8-9ad-win\src\tests\FileCat.Core.Tests\bin\Release\net10.0\FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabEditSaveCopyTests" name="Unix_cab_save_copy_claims_a_fresh_name_and_preserves_an_occupied_destination" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabEditSaveCopyTests.Cab_save_copy_refuses_a_publisher_without_strict_no_replace" storage="{repo}\.tmp\worktrees\cab-archive\.tmp\cab-w8-9ad-win\src\tests\filecat.core.tests\bin\release\net10.0\filecat.core.tests.dll" id="370a7fd3-8530-909e-00e5-eb2946e2aa98">
+      <Execution id="0b72bbbf-ae3a-46b9-a231-1b07a1c4dd8e" />
+      <TestMethod codeBase="{repo}\.tmp\worktrees\cab-archive\.tmp\cab-w8-9ad-win\src\tests\FileCat.Core.Tests\bin\Release\net10.0\FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabEditSaveCopyTests" name="Cab_save_copy_refuses_a_publisher_without_strict_no_replace" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabEditSaveCopyTests.Unix_cab_save_copy_does_not_replace_a_name_taken_after_staging" storage="{repo}\.tmp\worktrees\cab-archive\.tmp\cab-w8-9ad-win\src\tests\filecat.core.tests\bin\release\net10.0\filecat.core.tests.dll" id="f0d87f62-8fac-800b-0ab7-66e2e147b851">
+      <Execution id="6e4ccc00-d3cf-4c9c-8b64-bd0536c8251e" />
+      <TestMethod codeBase="{repo}\.tmp\worktrees\cab-archive\.tmp\cab-w8-9ad-win\src\tests\FileCat.Core.Tests\bin\Release\net10.0\FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabEditSaveCopyTests" name="Unix_cab_save_copy_does_not_replace_a_name_taken_after_staging" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="f0d87f62-8fac-800b-0ab7-66e2e147b851" executionId="6e4ccc00-d3cf-4c9c-8b64-bd0536c8251e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="370a7fd3-8530-909e-00e5-eb2946e2aa98" executionId="0b72bbbf-ae3a-46b9-a231-1b07a1c4dd8e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="03ab0379-0309-749d-5849-3313a89c7b56" executionId="88cc13c5-f8fc-4361-ad1e-e53a36ef3f15" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="3" executed="0" passed="0" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.5+1b188a7b0a (64-bit .NET 10.0.15)&#xD;
+[xUnit.net 00:00:00.88]   Discovering: FileCat.Core.Tests&#xD;
+[xUnit.net 00:00:05.65]   Discovered:  FileCat.Core.Tests&#xD;
+[xUnit.net 00:00:05.97]   Starting:    FileCat.Core.Tests&#xD;
+[xUnit.net 00:00:06.10]       Production Unix saved-copy publisher required.&#xD;
+[xUnit.net 00:00:06.11]       Production Unix saved-copy publisher required.&#xD;
+[xUnit.net 00:00:06.11]       Production Unix saved-copy publisher required.&#xD;
+[xUnit.net 00:00:06.12]   Finished:    FileCat.Core.Tests (ID = '512b2e34112e3ec740317ad509773173ab1e73bc00091be41881b3d38b26f459')&#xD;
+Test 'FileCat.Core.Tests.CabEditSaveCopyTests.Unix_cab_save_copy_claims_a_fresh_name_and_preserves_an_occupied_destination' was skipped in the test run.&#xD;
+Test 'FileCat.Core.Tests.CabEditSaveCopyTests.Unix_cab_save_copy_does_not_replace_a_name_taken_after_staging' was skipped in the test run.&#xD;
+Test 'FileCat.Core.Tests.CabEditSaveCopyTests.Cab_save_copy_refuses_a_publisher_without_strict_no_replace' was skipped in the test run.&#xD;
+</StdOut>
+    </Output>
+    <RunInfos>
+      <RunInfo computerName="windows-test" outcome="Warning" timestamp="2026-11-29T13:14:33.5617498+01:00">
+        <Text>[xUnit.net 00:00:06.10]     FileCat.Core.Tests.CabEditSaveCopyTests.Unix_cab_save_copy_claims_a_fresh_name_and_preserves_an_occupied_destination [SKIP]</Text>
+      </RunInfo>
+      <RunInfo computerName="windows-test" outcome="Warning" timestamp="2026-11-29T13:14:33.5744746+01:00">
+        <Text>[xUnit.net 00:00:06.11]     FileCat.Core.Tests.CabEditSaveCopyTests.Unix_cab_save_copy_does_not_replace_a_name_taken_after_staging [SKIP]</Text>
+      </RunInfo>
+      <RunInfo computerName="windows-test" outcome="Warning" timestamp="2026-11-29T13:14:33.5756882+01:00">
+        <Text>[xUnit.net 00:00:06.11]     FileCat.Core.Tests.CabEditSaveCopyTests.Cab_save_copy_refuses_a_publisher_without_strict_no_replace [SKIP]</Text>
+      </RunInfo>
+    </RunInfos>
+  </ResultSummary>
+</TestRun>

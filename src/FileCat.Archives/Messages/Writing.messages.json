@@ -1,0 +1,2783 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Archives",
+  "area": "Writing",
+  "messages": {
+    "IncompleteRar5BlockEnding": {
+      "text": "incomplete RAR 5 block ending",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: the last bits of a compressed block are missing.",
+      "deferred": true
+    },
+    "UnknownRar5BlockFlags": {
+      "text": "unknown RAR 5 block flags",
+      "role": "label",
+      "note": "Stands after the colon of “FileCat cannot decompress this RAR data: …”: a compressed block states a property that FileCat does not know.",
+      "deferred": true
+    },
+    "Rar5BlockHeader": {
+      "text": "RAR 5 block header",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: the few bytes in front of a compressed block are wrong.",
+      "deferred": true
+    },
+    "Rar5BlockHeaderChecksum": {
+      "text": "RAR 5 block header checksum",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: the checksum of the bytes in front of a compressed block is wrong.",
+      "deferred": true
+    },
+    "Rar5BlockWithoutCodeTables": {
+      "text": "RAR 5 block without code tables",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: a compressed block does not say which codes it uses, and no block before it did.",
+      "deferred": true
+    },
+    "FilterBlockSize": {
+      "text": "filter block size",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: a filter (a step that changes a block of unpacked data) names a block of a wrong size.",
+      "deferred": true
+    },
+    "UnknownRar5Filter": {
+      "text": "an unknown RAR 5 filter",
+      "role": "label",
+      "note": "Stands after the colon of “FileCat cannot decompress this RAR data: …”: a filter is a step that changes a block of unpacked data; FileCat does not know the one that is named.",
+      "deferred": true
+    },
+    "EncryptedMemberBlockAlignment": {
+      "text": "encrypted member block alignment",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: the size of a member's (a file's) encrypted data is no whole number of cipher blocks.",
+      "deferred": true
+    },
+    "ThisRarEncryptionVersion": {
+      "text": "this RAR encryption version",
+      "role": "label",
+      "note": "Stands after the colon of “FileCat cannot decompress this RAR data: …”: what FileCat cannot read is this version of RAR's encryption.",
+      "deferred": true
+    },
+    "UnknownRarEncryptionProperties": {
+      "text": "unknown RAR encryption properties",
+      "role": "label",
+      "note": "Stands after the colon of “FileCat cannot decompress this RAR data: …”: the encryption record states properties that FileCat does not know.",
+      "deferred": true
+    },
+    "TrailingRarEncryptionProperties": {
+      "text": "trailing RAR encryption properties",
+      "role": "label",
+      "note": "Stands after the colon of “FileCat cannot decompress this RAR data: …”: the encryption record is longer than FileCat knows it.",
+      "deferred": true
+    },
+    "RarEncryptionIvLength": {
+      "text": "RAR encryption IV length",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: IV is the initialization vector, the start value of an encryption; its length is wrong.",
+      "deferred": true
+    },
+    "EncryptedHeaderPastEndVolume": {
+      "text": "encrypted header past the end of the volume",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: an encrypted header would reach behind the end of this file of the archive.",
+      "deferred": true
+    },
+    "EncryptedHeaderExtent": {
+      "text": "encrypted header extent",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: an encrypted header does not have the length that it states.",
+      "deferred": true
+    },
+    "EncryptedRar5HeaderSize": {
+      "text": "encrypted RAR 5 header size",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: an encrypted header states a wrong size.",
+      "deferred": true
+    },
+    "EncryptedHeaderTail": {
+      "text": "encrypted header tail",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: bytes are left over after an encrypted header.",
+      "deferred": true
+    },
+    "HeaderChecksum": {
+      "text": "header checksum",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: the checksum of a header (a record that describes a file or the archive) is wrong.",
+      "deferred": true
+    },
+    "TrailingPackedMemberBytes": {
+      "text": "trailing packed member bytes",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: bytes are left over after the compressed data of a member (a file in the archive).",
+      "deferred": true
+    },
+    "NegativeBlockSize": {
+      "text": "negative block size",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: a compressed block states a size below zero.",
+      "deferred": true
+    },
+    "UnknownFilter": {
+      "text": "an unknown filter",
+      "role": "label",
+      "note": "Stands after the colon of “FileCat cannot decompress this RAR data: …”: a filter is a step that changes a block of unpacked data; FileCat does not know the one that is named.",
+      "deferred": true
+    },
+    "HeaderEndsInsideNumber": {
+      "text": "header ends inside a number",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: a header (a record that describes a file or the archive) stops in the middle of a number.",
+      "deferred": true
+    },
+    "HeaderNumberOver64Bits": {
+      "text": "header number over 64 bits",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: a number in a header (a record that describes a file or the archive) is larger than 64 bits can hold.",
+      "deferred": true
+    },
+    "HeaderSizeOutRange": {
+      "text": "header size out of range",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: the size that a header (a record that describes a file or the archive) states is not possible.",
+      "deferred": true
+    },
+    "HeaderValueOutRange": {
+      "text": "header value out of range",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: a number in a header (a record that describes a file or the archive) is not possible.",
+      "deferred": true
+    },
+    "HeaderTooShort": {
+      "text": "header too short",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: a header (a record that describes a file or the archive) ends too early.",
+      "deferred": true
+    },
+    "HeaderFieldPastEndHeader": {
+      "text": "header field past the end of the header",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: a field of a header would reach behind the header's end.",
+      "deferred": true
+    },
+    "NameTooLong": {
+      "text": "name too long",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: the name of a member (a file or folder in the archive) is longer than the format allows.",
+      "deferred": true
+    },
+    "HuffmanCodeLengthOver15Bits": {
+      "text": "Huffman code length over 15 bits",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: Huffman codes are the short bit patterns that stand for the compressed data; one of them is too long.",
+      "deferred": true
+    },
+    "OverSubscribedHuffmanTable": {
+      "text": "over-subscribed Huffman table",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: a table of Huffman codes (the bit patterns of the compressed data) gives out more codes than can exist.",
+      "deferred": true
+    },
+    "CompressedBlockWithoutCodeTables": {
+      "text": "compressed block without code tables",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: a compressed block does not say which codes it uses, and no block before it did.",
+      "deferred": true
+    },
+    "InvalidHuffmanCode": {
+      "text": "invalid Huffman code",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: the compressed data holds a bit pattern that its table of Huffman codes does not have.",
+      "deferred": true
+    },
+    "CodeLengthRepeatWithNothingToRepeat": {
+      "text": "code-length repeat with nothing to repeat",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: a table of code lengths asks to repeat the length before, and there is none.",
+      "deferred": true
+    },
+    "DictionarySize": {
+      "text": "dictionary size",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: the dictionary is the part of the unpacked data that the decompression refers back to; the stated size is not possible.",
+      "deferred": true
+    },
+    "MatchLength": {
+      "text": "match length",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: a match is a copy of data that was unpacked before; its length is not possible.",
+      "deferred": true
+    },
+    "MatchDistanceBeforeStartData": {
+      "text": "match distance before the start of the data",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: a match (a copy of data that was unpacked before) refers to a place in front of the first byte.",
+      "deferred": true
+    },
+    "MatchDistanceBeyondDictionary": {
+      "text": "match distance beyond the archive's dictionary",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: a match (a copy of data that was unpacked before) refers further back than the dictionary that the archive states.",
+      "deferred": true
+    },
+    "TooManyFilters": {
+      "text": "too many filters",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: filters are steps that change a block of unpacked data; the archive names more of them at once than is allowed.",
+      "deferred": true
+    },
+    "FilterBlockBeforeDecodersPosition": {
+      "text": "filter block before the decoder's position",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: a filter (a step that changes a block of unpacked data) names a block that is already behind.",
+      "deferred": true
+    },
+    "FilterChannelCount": {
+      "text": "filter channel count",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: a filter (a step that changes a block of unpacked data) states a wrong number of channels.",
+      "deferred": true
+    },
+    "RgbFilterGeometry": {
+      "text": "RGB filter geometry",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: the filter for pictures (red, green, blue) states a wrong width or position.",
+      "deferred": true
+    },
+    "OverlappingFilterBlocks": {
+      "text": "overlapping filter blocks",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: two filters (steps that change a block of unpacked data) name blocks that overlap in part.",
+      "deferred": true
+    },
+    "FilterBlockPastEndMember": {
+      "text": "filter block past the end of the member",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: a filter (a step that changes a block of unpacked data) names a block that reaches behind the end of the member (a file in the archive).",
+      "deferred": true
+    },
+    "ChainedFiltersDifferentSizes": {
+      "text": "chained filters of different sizes",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: several filters (steps that change a block of unpacked data) start at one place but name blocks of different sizes.",
+      "deferred": true
+    },
+    "DecodedDataWindowCannotHold": {
+      "text": "decoded data the window cannot hold",
+      "role": "label",
+      "note": "Stands after the colon of “The archive's compressed data is damaged: …”: the window is the memory for data that was unpacked but not yet read; it is full.",
+      "deferred": true
+    },
+    "ArchivesCompressedDataEndsEarly": {
+      "text": "The archive's compressed data ends early.",
+      "role": "error"
+    },
+    "ArchivesCompressedDataDamaged": {
+      "text": "The archive's compressed data is damaged: {what}.",
+      "args": { "what": "msg" },
+      "role": "error",
+      "note": "{what}: the part of the data that is wrong, in a few words, for example “filter length” or “RAR 5 block header checksum”."
+    },
+    "CannotDecompressThisRarData": {
+      "text": "FileCat cannot decompress this RAR data: {what}.",
+      "args": { "what": "msg" },
+      "role": "error",
+      "note": "{what}: what FileCat cannot read, in a few words, for example “this RAR encryption version”."
+    },
+    "ItNeedsDecompressionWindowOver": {
+      "text": "it needs a decompression window over {size}",
+      "args": { "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "label",
+      "note": "Stands after the colon of “FileCat cannot decompress this RAR data: …”. The window is the memory that holds the data unpacked last; {size} is the largest one FileCat gives it.",
+      "deferred": true
+    },
+    "SolidRunExceedsFilterWorkLimit": {
+      "text": "the solid run exceeds the {size} filter-work limit",
+      "args": { "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "label",
+      "note": "Stands after the colon of “FileCat cannot decompress this RAR data: …”. A solid run is a row of files packed as one; a filter is a step that changes a block of unpacked data. FileCat stops when the filters of one run change more than {size}.",
+      "deferred": true
+    },
+    "MemberMetadataTooLarge": {
+      "text": "A member's header gives it {size} of metadata, more than FileCat reads ({limit}): the archive is damaged.",
+      "args": { "size": { "type": "size", "style": "exact" }, "limit": { "type": "size", "style": "binaryWhole" } },
+      "role": "error",
+      "note": "A member is a file in a TAR archive; its metadata are its long name and other properties. {size}: for example “33,554,432 bytes”; {limit}: for example “16 MiB”."
+    },
+    "MemberMetadataPastEnd": {
+      "text": "A member's metadata runs past the end of the archive: it is damaged or cut short.",
+      "role": "error",
+      "note": "A member is a file in a TAR archive; its metadata are its long name and other properties. “It” is the archive."
+    },
+    "ExtraFieldOutsideProfile": {
+      "text": "A ZIP member has an extra field ({id}) outside this profile.",
+      "args": { "id": "code" },
+      "role": "error",
+      "note": "A member is a file in the archive; an extra field is an additional record about it. {id}: the record's number, for example 0x5455. A profile is what FileCat supports for changing an archive."
+    },
+    "RarMemberNameTooLong": {
+      "text": "The RAR member name exceeds FileCat's {size} UTF-8 read/write profile. Use a shorter name.",
+      "args": { "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "error",
+      "note": "A member is a file in the archive. {size}: how long the name can be, always 64 KiB."
+    },
+    "RarDictionaryTooLarge": {
+      "text": "This RAR requires a dictionary above the strict write profile's {size} limit.",
+      "args": { "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "error",
+      "note": "A dictionary is the memory that decompression needs. {size}: always 64 MiB. A profile is what FileCat supports for changing an archive."
+    },
+    "RarPasswordDerivationExceedsSupportedWork": {
+      "text": "The RAR password derivation exceeds the supported work factor.",
+      "role": "error",
+      "note": "The work factor says how much computing the key of a password takes."
+    },
+    "RarPasswordDerivationExceedsThisJobs": {
+      "text": "The RAR password derivation exceeds this job's supported work budget.",
+      "role": "error",
+      "note": "A budget is the most memory, work or data that FileCat gives one job."
+    },
+    "ArchivePasswordCheckDamaged": {
+      "text": "The archive password check is damaged.",
+      "role": "error"
+    },
+    "SuppliedArchivePasswordIncorrect": {
+      "text": "The supplied archive password is incorrect.",
+      "role": "error"
+    },
+    "EncryptedRarHeaderExceedsThisAssessments": {
+      "text": "The encrypted RAR header exceeds this assessment's metadata budget.",
+      "role": "error",
+      "note": "The assessment is FileCat's complete check of an archive before it changes it. A budget is the most memory, work or data that FileCat gives one job."
+    },
+    "ByteReadsNeedEmptyUnlimitedCache": {
+      "text": "Byte reads need an empty, unlimited cache.",
+      "role": "error",
+      "note": "A fault inside FileCat's RAR decoder."
+    },
+    "Encrypted7zCoderParametersInvalidExceed": {
+      "text": "The encrypted 7z coder parameters are invalid or exceed the read profile.",
+      "role": "error",
+      "note": "A coder is one step of compression or encryption in a 7z archive; the graph says how the steps are connected. A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "N7zPasswordDerivationExceedsThisJobs": {
+      "text": "The 7z password derivation exceeds this job's supported work budget.",
+      "role": "error",
+      "note": "A budget is the most memory, work or data that FileCat gives one job."
+    },
+    "ArchiveCipherParametersOutputGrantInvalid": {
+      "text": "The archive cipher parameters or output grant are invalid.",
+      "role": "error",
+      "note": "A grant is what the archive worker (a separate process of FileCat) was given to use: a file, a number of bytes or a password."
+    },
+    "ArchiveCipherInputExceedsItsGranted": {
+      "text": "The archive cipher input exceeds its granted extent.",
+      "role": "error",
+      "note": "A grant is what the archive worker (a separate process of FileCat) was given to use: a file, a number of bytes or a password. An extent is a length in bytes."
+    },
+    "ArchiveCipherStreamNoLongerWritable": {
+      "text": "The archive cipher stream is no longer writable.",
+      "role": "error"
+    },
+    "ArchiveCbcFinalizationProducedUnexpectedBlock": {
+      "text": "Archive CBC finalization produced an unexpected block.",
+      "role": "error"
+    },
+    "ArchiveCbcTransformProducedUnexpectedExtent": {
+      "text": "Archive CBC transform produced an unexpected extent.",
+      "role": "error",
+      "note": "A transform is the writing of a new version of an archive. An extent is a length in bytes."
+    },
+    "ThisWorkerProfileHasNotImplemented": {
+      "text": "This worker profile has not been implemented.",
+      "role": "error",
+      "note": "A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "PinnedSourceDiffersFromItsReviewed": {
+      "text": "The pinned source differs from its reviewed revision.",
+      "role": "error",
+      "note": "Pinned: FileCat holds the file open while it reads it."
+    },
+    "CompleteRarSourceChangedDuringAssessment": {
+      "text": "The complete RAR source changed during assessment.",
+      "role": "error",
+      "note": "The assessment is FileCat's complete check of an archive before it changes it."
+    },
+    "CompleteZipSourceChangedDuringAssessment": {
+      "text": "The complete ZIP source changed during assessment.",
+      "role": "error",
+      "note": "The assessment is FileCat's complete check of an archive before it changes it."
+    },
+    "CompleteCabSourceChangedDuringAssessment": {
+      "text": "The complete CAB source changed during assessment.",
+      "role": "error",
+      "note": "The assessment is FileCat's complete check of an archive before it changes it."
+    },
+    "PinnedTarChangedDuringAssessment": {
+      "text": "The pinned TAR changed during assessment.",
+      "role": "error",
+      "note": "The assessment is FileCat's complete check of an archive before it changes it. Pinned: FileCat holds the file open while it reads it."
+    },
+    "GzipWrapperChangedBetweenAssessmentPasses": {
+      "text": "The gzip wrapper changed between assessment passes.",
+      "role": "error",
+      "note": "The assessment is FileCat's complete check of an archive before it changes it. A pass is one complete reading."
+    },
+    "BZip2BlockSizeChangedBetweenPasses": {
+      "text": "The BZip2 block size changed between passes.",
+      "role": "error",
+      "note": "A pass is one complete reading."
+    },
+    "ZstandardHeaderChangedBetweenPasses": {
+      "text": "The Zstandard header changed between passes.",
+      "role": "error",
+      "note": "A pass is one complete reading."
+    },
+    "Complete7zSourceChangedDuringAssessment": {
+      "text": "The complete 7z source changed during assessment.",
+      "role": "error",
+      "note": "The assessment is FileCat's complete check of an archive before it changes it."
+    },
+    "ArchivePasswordDerivationExceedsThisJobs": {
+      "text": "The archive password derivation exceeds this job's work budget.",
+      "role": "error",
+      "note": "A budget is the most memory, work or data that FileCat gives one job."
+    },
+    "ArchivePasswordInvalidUnicodeExceedsSupported": {
+      "text": "The archive password is invalid Unicode or exceeds the supported encoded length.",
+      "role": "error"
+    },
+    "PrivateEditFileHasNoStable": {
+      "text": "The private edit file has no stable native identity.",
+      "role": "error",
+      "note": "The private edit file is FileCat's copy of the member (the file in the archive) that is being edited; its identity is what the file system calls it, apart from its name."
+    },
+    "RefreshArchiveBeforeEditingItsMember": {
+      "text": "Refresh the archive before editing its member.",
+      "role": "error"
+    },
+    "ThisRetainedEditHasNoSupported": {
+      "text": "This retained edit has no supported native archive profile.",
+      "role": "error",
+      "note": "A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "ThisArchiveWriterUnavailableHere": {
+      "text": "This archive writer is unavailable here.",
+      "role": "error"
+    },
+    "EnterArchivesExistingPasswordToReview": {
+      "text": "Enter the archive's existing password to review this edit.",
+      "role": "error"
+    },
+    "NoNativePublicationReceiptAvailable": {
+      "text": "No native publication receipt is available.",
+      "role": "error",
+      "note": "The receipt is FileCat's record that the saved archive took the place of the old one."
+    },
+    "SavedArchivePasswordNoLongerAvailable": {
+      "text": "The saved archive password is no longer available for readback.",
+      "role": "error"
+    },
+    "ZipNotWritableExtractMember": {
+      "text": "This ZIP has no qualified native writer here; extract the member with {f5}.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "error",
+      "note": "The native writer is the part of FileCat that saves an archive on this system; “qualified”: covered by FileCat's tests. The member is the file in the archive that was to be edited."
+    },
+    "ArchiveFolderChangedRefreshItBefore": {
+      "text": "The archive folder changed. Refresh it before creating a folder.",
+      "role": "error"
+    },
+    "EnterFolderName": {
+      "text": "Enter a folder name.",
+      "role": "error",
+      "note": "Asks for the name of a new folder in the archive."
+    },
+    "NoExactMemberReviewedRename": {
+      "text": "No exact member was reviewed for rename.",
+      "role": "error"
+    },
+    "EnterOneNewNameInsideThis": {
+      "text": "Enter one new name inside this archive folder.",
+      "role": "error"
+    },
+    "SelectAtLeastOneMemberWithin": {
+      "text": "Select at least one member within the archive command limit.",
+      "role": "error",
+      "note": "A member is a file or folder in the archive; the limit is the largest number of members that one command changes."
+    },
+    "ThisArchiveDeletionHasNoCaptured": {
+      "text": "This archive deletion has no captured listing revision.",
+      "role": "error",
+      "note": "Captured: FileCat recorded the state of the file when the change was reviewed."
+    },
+    "SelectedMemberNoLongerBelongsTo": {
+      "text": "The selected member no longer belongs to this complete archive listing.",
+      "role": "error",
+      "note": "A member is a file or folder in the archive."
+    },
+    "SelectAtLeastOneLocalRoot": {
+      "text": "Select at least one local root within the archive command limit.",
+      "role": "error",
+      "note": "A root is a selected file or folder that is to be added to the archive."
+    },
+    "DestinationArchiveFolderChangedRefreshIt": {
+      "text": "The destination archive folder changed. Refresh it before adding files.",
+      "role": "error"
+    },
+    "OnlyOrdinaryLocalFilesFoldersCan": {
+      "text": "Only ordinary local files and folders can be added to this archive.",
+      "role": "error",
+      "note": "Ordinary: no links, devices or special files; local: not on a server or in an archive."
+    },
+    "TwoSelectedRootsHaveSameArchive": {
+      "text": "Two selected roots have the same archive name. Narrow the marks.",
+      "role": "error",
+      "note": "A root is a selected file or folder that is to be added to the archive. “Marks” are the marked items of the panel."
+    },
+    "SelectedLocalSourceChangedSinceIt": {
+      "text": "A selected local source changed since it was listed. Refresh it and review again.",
+      "role": "error"
+    },
+    "SelectedLocalSourceDisappearedRefreshIt": {
+      "text": "A selected local source disappeared. Refresh it and review again.",
+      "role": "error"
+    },
+    "SelectedLocalSourceChangedTypeRefresh": {
+      "text": "A selected local source changed type. Refresh it and review again.",
+      "role": "error"
+    },
+    "ThisTargetNotStandaloneCompressedFile": {
+      "text": "This target is not a standalone compressed file.",
+      "role": "error"
+    },
+    "SelectedLocalFileChangedSinceIt": {
+      "text": "The selected local file changed since it was listed. Refresh it and review again.",
+      "role": "error"
+    },
+    "SelectedLocalFileDisappearedRefreshIt": {
+      "text": "The selected local file disappeared. Refresh it and review again.",
+      "role": "error"
+    },
+    "SelectedLocalFileChangedTypeRefresh": {
+      "text": "The selected local file changed type. Refresh it and review again.",
+      "role": "error"
+    },
+    "ZipNotWritableExtractMembers": {
+      "text": "This ZIP has no qualified native writer here; extract its members with {f5}.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "error",
+      "note": "The native writer is the part of FileCat that saves an archive on this system; “qualified”: covered by FileCat's tests. The members are the files in the archive that were to be renamed or deleted."
+    },
+    "EnterArchivesExistingPassword": {
+      "text": "Enter the archive's existing password.",
+      "role": "error",
+      "note": "Asks for the password that the archive has already."
+    },
+    "SelectOrdinaryMemberFreshWritableArchive": {
+      "text": "Select an ordinary member in a fresh writable archive listing.",
+      "role": "error"
+    },
+    "UnixArchiveWorkerAvailableOnlyLinux": {
+      "text": "The Unix archive worker is available only on Linux and macOS.",
+      "role": "error"
+    },
+    "ThisTransformProfileHasNotImplemented": {
+      "text": "This transform profile has not been implemented.",
+      "role": "error",
+      "note": "A transform is the writing of a new version of an archive. A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "EncoderIntentPasswordGrantDoesNot": {
+      "text": "The encoder intent or password grant does not match this format and password mode.",
+      "role": "error",
+      "note": "A grant is what the archive worker (a separate process of FileCat) was given to use: a file, a number of bytes or a password."
+    },
+    "Tarbz2TransformRequiresItsOwnEmpty": {
+      "text": "A TAR.BZ2 transform requires its own empty stage and explicit profile.",
+      "role": "error",
+      "note": "The stage is the new archive file while FileCat writes it. A transform is the writing of a new version of an archive. A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "Tarbz2UpdateRequiresItsBoundedRetained": {
+      "text": "A TAR.BZ2 update requires its bounded retained source and revision.",
+      "role": "error"
+    },
+    "RetainedTarbz2DiffersFromItsReviewed": {
+      "text": "The retained TAR.BZ2 differs from its reviewed physical revision.",
+      "role": "error"
+    },
+    "Tarbz2EditRefersToAnotherPhysical": {
+      "text": "A TAR.BZ2 edit refers to another physical revision.",
+      "role": "error"
+    },
+    "NewTarbz2CannotTargetExistingMembers": {
+      "text": "A new TAR.BZ2 cannot target existing members.",
+      "role": "error"
+    },
+    "CabOutputLayoutInvalid": {
+      "text": "The CAB output layout is invalid.",
+      "role": "error"
+    },
+    "CabHeaderReserveChanged": {
+      "text": "The CAB header reserve changed.",
+      "role": "error",
+      "note": "A reserve is space in a cabinet (CAB archive) for the data of another program."
+    },
+    "CabHeaderReserveDigestInvalid": {
+      "text": "The CAB header reserve digest is invalid.",
+      "role": "error",
+      "note": "A reserve is space in a cabinet (CAB archive) for the data of another program."
+    },
+    "CabOutputFolderInvalid": {
+      "text": "The CAB output folder is invalid.",
+      "role": "error",
+      "note": "A CAB folder is a group of files in a cabinet (CAB archive) that are compressed together, no directory."
+    },
+    "CabFolderReserveMappingInvalid": {
+      "text": "The CAB folder reserve mapping is invalid.",
+      "role": "error",
+      "note": "A CAB folder is a group of files in a cabinet (CAB archive) that are compressed together, no directory. A reserve is space in a cabinet (CAB archive) for the data of another program."
+    },
+    "CabFolderReserveChanged": {
+      "text": "The CAB folder reserve changed.",
+      "role": "error",
+      "note": "A CAB folder is a group of files in a cabinet (CAB archive) that are compressed together, no directory. A reserve is space in a cabinet (CAB archive) for the data of another program."
+    },
+    "CabOutputFileTableInvalid": {
+      "text": "The CAB output file table is invalid.",
+      "role": "error"
+    },
+    "CabOutputFolderTooLarge": {
+      "text": "The CAB output folder is too large.",
+      "role": "error",
+      "note": "A CAB folder is a group of files in a cabinet (CAB archive) that are compressed together, no directory."
+    },
+    "CabOutputBlockCountInvalid": {
+      "text": "The CAB output block count is invalid.",
+      "role": "error"
+    },
+    "CabOutputFilesNotGroupedBy": {
+      "text": "The CAB output files are not grouped by folder.",
+      "role": "error"
+    },
+    "CabTablesAlreadyWritten": {
+      "text": "The CAB tables were already written.",
+      "role": "error"
+    },
+    "CabFoldersMustWrittenOnceTable": {
+      "text": "CAB folders must be written once in table order.",
+      "role": "error",
+      "note": "A CAB folder is a group of files in a cabinet (CAB archive) that are compressed together, no directory."
+    },
+    "RawCabBlockIncomplete": {
+      "text": "The raw CAB block is incomplete.",
+      "role": "error"
+    },
+    "RawCabBlockHasInvalidLength": {
+      "text": "The raw CAB block has an invalid length.",
+      "role": "error"
+    },
+    "EncodedCabBlockCannotCarryData": {
+      "text": "An encoded CAB block cannot carry a data reserve.",
+      "role": "error",
+      "note": "A reserve is space in a cabinet (CAB archive) for the data of another program."
+    },
+    "EncodedCabBlockSizeInvalid": {
+      "text": "The encoded CAB block size is invalid.",
+      "role": "error"
+    },
+    "CabFolderBlockCountDoesNot": {
+      "text": "The CAB folder block count does not match its plan.",
+      "role": "error",
+      "note": "A CAB folder is a group of files in a cabinet (CAB archive) that are compressed together, no directory."
+    },
+    "CabOutputIncomplete": {
+      "text": "The CAB output is incomplete.",
+      "role": "error"
+    },
+    "NoCabFolderActive": {
+      "text": "No CAB folder is active.",
+      "role": "error",
+      "note": "A CAB folder is a group of files in a cabinet (CAB archive) that are compressed together, no directory."
+    },
+    "CabFolderFrameSequenceInvalid": {
+      "text": "The CAB folder frame sequence is invalid.",
+      "role": "error",
+      "note": "A CAB folder is a group of files in a cabinet (CAB archive) that are compressed together, no directory."
+    },
+    "CabFolderTooLarge": {
+      "text": "The CAB folder is too large.",
+      "role": "error",
+      "note": "A CAB folder is a group of files in a cabinet (CAB archive) that are compressed together, no directory."
+    },
+    "WordAlignmentRequiresWordStream": {
+      "text": "Word alignment requires a word stream.",
+      "role": "error",
+      "note": "A fault inside FileCat's CAB decoder: a word is two bytes."
+    },
+    "CabFrameDestinationTooShort": {
+      "text": "The CAB frame destination is too short.",
+      "role": "error"
+    },
+    "NoLzxParseReachedFrameEnd": {
+      "text": "No LZX parse reached the frame end.",
+      "role": "error",
+      "note": "A fault inside FileCat's LZX encoder; LZX is a compression method of cabinets (CAB archives)."
+    },
+    "LzxParseStepMissing": {
+      "text": "An LZX parse step is missing.",
+      "role": "error",
+      "note": "A fault inside FileCat's LZX encoder; LZX is a compression method of cabinets (CAB archives)."
+    },
+    "LzxTreeOperationWorkspaceTooSmall": {
+      "text": "The LZX tree operation workspace is too small.",
+      "role": "error",
+      "note": "A fault inside FileCat's LZX encoder; LZX is a compression method of cabinets (CAB archives)."
+    },
+    "LzxPackageWorkspaceTooSmall": {
+      "text": "The LZX package workspace is too small.",
+      "role": "error",
+      "note": "A fault inside FileCat's LZX encoder; LZX is a compression method of cabinets (CAB archives)."
+    },
+    "LzxPackageStackTooSmall": {
+      "text": "The LZX package stack is too small.",
+      "role": "error",
+      "note": "A fault inside FileCat's LZX encoder; LZX is a compression method of cabinets (CAB archives)."
+    },
+    "LzxCodeExceedsItsLengthLimit": {
+      "text": "The LZX code exceeds its length limit.",
+      "role": "error",
+      "note": "A fault inside FileCat's LZX encoder; LZX is a compression method of cabinets (CAB archives)."
+    },
+    "LzxUnitBlockExceededItsBounded": {
+      "text": "The LZX unit block exceeded its bounded storage.",
+      "role": "error",
+      "note": "A fault inside FileCat's LZX encoder; LZX is a compression method of cabinets (CAB archives)."
+    },
+    "StartLzxFolderBeforeUnits": {
+      "text": "Start an LZX CAB folder before encoding its units.",
+      "role": "error",
+      "note": "A fault inside FileCat's LZX encoder; LZX is a compression method of cabinets (CAB archives)."
+    },
+    "LzxFrameBlockExceededItsBounded": {
+      "text": "The LZX frame block exceeded its bounded storage.",
+      "role": "error",
+      "note": "A fault inside FileCat's LZX encoder; LZX is a compression method of cabinets (CAB archives)."
+    },
+    "FinishActiveLzxCabFolderOnce": {
+      "text": "Finish an active LZX CAB folder once.",
+      "role": "error",
+      "note": "A fault inside FileCat's LZX encoder; LZX is a compression method of cabinets (CAB archives)."
+    },
+    "LzxGuardPrefixExceededItsMeasured": {
+      "text": "An LZX guard prefix exceeded its measured frame bound.",
+      "role": "error",
+      "note": "A fault inside FileCat's LZX encoder; LZX is a compression method of cabinets (CAB archives)."
+    },
+    "LzxUnitCollectionNotBoundedList": {
+      "text": "The LZX unit collection is not a bounded list.",
+      "role": "error",
+      "note": "A fault inside FileCat's LZX encoder; LZX is a compression method of cabinets (CAB archives)."
+    },
+    "LzxHistogramDisagreesWithItsWindow": {
+      "text": "The LZX histogram disagrees with its window.",
+      "role": "error",
+      "note": "A fault inside FileCat's LZX encoder; LZX is a compression method of cabinets (CAB archives)."
+    },
+    "LzxCostWorkspaceTooSmall": {
+      "text": "The LZX cost workspace is too small.",
+      "role": "error",
+      "note": "A fault inside FileCat's LZX encoder; LZX is a compression method of cabinets (CAB archives)."
+    },
+    "LzxFrameExceededItsBound": {
+      "text": "An LZX frame exceeded its bound.",
+      "role": "error",
+      "note": "A fault inside FileCat's LZX encoder; LZX is a compression method of cabinets (CAB archives)."
+    },
+    "LzxFrameDisagreesWithItsRepeat": {
+      "text": "An LZX frame disagrees with its repeat state.",
+      "role": "error",
+      "note": "A fault inside FileCat's LZX encoder; LZX is a compression method of cabinets (CAB archives)."
+    },
+    "LzxTokenDisagreesWithItsRepeat": {
+      "text": "An LZX token disagrees with its repeat state.",
+      "role": "error",
+      "note": "A fault inside FileCat's LZX encoder; LZX is a compression method of cabinets (CAB archives)."
+    },
+    "StartLzxFolderBeforeFrames": {
+      "text": "Start an LZX CAB folder before encoding its frames.",
+      "role": "error",
+      "note": "A fault inside FileCat's LZX encoder; LZX is a compression method of cabinets (CAB archives)."
+    },
+    "LzxTokenBlockExceededItsBounded": {
+      "text": "The LZX token block exceeded its bounded storage.",
+      "role": "error",
+      "note": "A fault inside FileCat's LZX encoder; LZX is a compression method of cabinets (CAB archives)."
+    },
+    "LzxOffsetHasNoPositionSlot": {
+      "text": "An LZX offset has no position slot.",
+      "role": "error",
+      "note": "A fault inside FileCat's LZX encoder; LZX is a compression method of cabinets (CAB archives)."
+    },
+    "LzxCodeWorkspaceHasWrongLength": {
+      "text": "The LZX code workspace has the wrong length.",
+      "role": "error",
+      "note": "A fault inside FileCat's LZX encoder; LZX is a compression method of cabinets (CAB archives)."
+    },
+    "LzxCodeAbsent": {
+      "text": "The LZX code is absent.",
+      "role": "error",
+      "note": "A fault inside FileCat's LZX encoder; LZX is a compression method of cabinets (CAB archives)."
+    },
+    "BitstreamDataNotAligned": {
+      "text": "Bitstream data is not aligned.",
+      "role": "error",
+      "note": "A fault inside FileCat's CAB encoder: the bits do not end at a full byte."
+    },
+    "LzxFrameNotAligned": {
+      "text": "The LZX frame was not aligned.",
+      "role": "error",
+      "note": "A fault inside FileCat's LZX encoder; LZX is a compression method of cabinets (CAB archives)."
+    },
+    "LzxUnitEscapedItsBoundedBuffer": {
+      "text": "An LZX unit escaped its bounded buffer.",
+      "role": "error",
+      "note": "A fault inside FileCat's LZX encoder; LZX is a compression method of cabinets (CAB archives)."
+    },
+    "LzxMatchEscapedItsBoundedBuffer": {
+      "text": "An LZX match escaped its bounded buffer.",
+      "role": "error",
+      "note": "A fault inside FileCat's LZX encoder; LZX is a compression method of cabinets (CAB archives)."
+    },
+    "MatchCacheHasNoRoomIts": {
+      "text": "The match cache has no room for its reports.",
+      "role": "error",
+      "note": "A fault inside FileCat's encoder for cabinets (CAB archives). A match is a repetition of earlier data."
+    },
+    "CabPayloadDestinationTooShort": {
+      "text": "The CAB payload destination is too short.",
+      "role": "error",
+      "note": "The payload is the data of the files in the archive."
+    },
+    "EncodingThisCabCompressionMethodNot": {
+      "text": "Encoding this CAB compression method is not available.",
+      "role": "error"
+    },
+    "CabTransformRequestInvalid": {
+      "text": "The CAB transform request is invalid.",
+      "role": "error",
+      "note": "A transform is the writing of a new version of an archive."
+    },
+    "ReviewedCabSourceInputChanged": {
+      "text": "The reviewed CAB source or input changed.",
+      "role": "error"
+    },
+    "DeflateEncoderHasFailed": {
+      "text": "The Deflate encoder has failed.",
+      "role": "error"
+    },
+    "TargzTransformRequiresItsOwnEmpty": {
+      "text": "A TAR.GZ transform requires its own empty stage and explicit profile.",
+      "role": "error",
+      "note": "The stage is the new archive file while FileCat writes it. A transform is the writing of a new version of an archive. A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "TargzUpdateRequiresItsBoundedRetained": {
+      "text": "A TAR.GZ update requires its bounded retained source and revision.",
+      "role": "error"
+    },
+    "RetainedTargzDiffersFromItsReviewed": {
+      "text": "The retained TAR.GZ differs from its reviewed physical revision.",
+      "role": "error"
+    },
+    "TargzEditRefersToDifferentPhysical": {
+      "text": "A TAR.GZ edit refers to a different physical revision.",
+      "role": "error"
+    },
+    "NewTargzCannotTargetExistingMembers": {
+      "text": "A new TAR.GZ cannot target existing members.",
+      "role": "error"
+    },
+    "RuntimePaxEncoderReturnedUnexpectedExcessive": {
+      "text": "The runtime PAX encoder returned unexpected or excessive framing.",
+      "role": "error",
+      "note": "The framing is the order and the lengths of the records of which an archive consists. PAX and USTAR are kinds of TAR archives."
+    },
+    "RarStageExtentDisagreesWithIts": {
+      "text": "The RAR stage extent disagrees with its complete assembly.",
+      "role": "error",
+      "note": "The stage is the new archive file while FileCat writes it. The assembly is the last step of writing: old and new parts are put together into the archive. An extent is a length in bytes."
+    },
+    "RarAssemblyMetadataPayloadReferencesNamespace": {
+      "text": "The RAR assembly metadata, payload references or namespace cannot be preserved.",
+      "role": "error",
+      "note": "The assembly is the last step of writing: old and new parts are put together into the archive. The payload is the data of the files in the archive."
+    },
+    "ReviewedRarPayloadChangedDuringAssembly": {
+      "text": "The reviewed RAR payload changed during assembly.",
+      "role": "error",
+      "note": "The assembly is the last step of writing: old and new parts are put together into the archive. The payload is the data of the files in the archive."
+    },
+    "RarStageExceedsItsPhysicalByte": {
+      "text": "The RAR stage exceeds its physical-byte budget.",
+      "role": "error",
+      "note": "The stage is the new archive file while FileCat writes it. A budget is the most memory, work or data that FileCat gives one job."
+    },
+    "RarHeaderExceedsItsMetadataBudget": {
+      "text": "The RAR header exceeds its metadata budget.",
+      "role": "error",
+      "note": "A budget is the most memory, work or data that FileCat gives one job."
+    },
+    "RarCreationRequestStageInvalid": {
+      "text": "The RAR creation request or stage is invalid.",
+      "role": "error",
+      "note": "The stage is the new archive file while FileCat writes it."
+    },
+    "RarInputGrantHasInvalidIdentity": {
+      "text": "A RAR input grant has an invalid identity or length.",
+      "role": "error",
+      "note": "A grant is what the archive worker (a separate process of FileCat) was given to use: a file, a number of bytes or a password."
+    },
+    "RarMemberHasUnsupportedKindMode": {
+      "text": "A RAR member has an unsupported kind or mode.",
+      "role": "error"
+    },
+    "RarRegularMemberNeedsCapturedNumeric": {
+      "text": "A RAR regular member needs a captured numeric input grant.",
+      "role": "error",
+      "note": "A grant is what the archive worker (a separate process of FileCat) was given to use: a file, a number of bytes or a password. Captured: FileCat recorded the state of the file when the change was reviewed."
+    },
+    "RarDirectoryCannotCarryPayloadGrant": {
+      "text": "A RAR directory cannot carry a payload grant.",
+      "role": "error",
+      "note": "A grant is what the archive worker (a separate process of FileCat) was given to use: a file, a number of bytes or a password. The payload is the data of the files in the archive."
+    },
+    "RarCreationContainsDuplicateMemberNames": {
+      "text": "The RAR creation contains duplicate member names or file/folder collisions.",
+      "role": "error"
+    },
+    "RegularRarFileWouldAlsoUsed": {
+      "text": "A regular RAR file would also be used as a folder.",
+      "role": "error"
+    },
+    "HiddenNamesForNoRegularMembers": {
+      "text": "Use encrypted file names to password-protect an archive with no regular members.",
+      "role": "error",
+      "note": "Encrypted file names: the option of a password-protected archive that also hides its list of files. Regular members are the ordinary files in the archive, no folders and no links."
+    },
+    "Rar5CipherChangedItsDeclaredExtent": {
+      "text": "The RAR5 cipher changed its declared extent.",
+      "role": "error",
+      "note": "An extent is a length in bytes."
+    },
+    "CapturedRarInputGrantDidNot": {
+      "text": "A captured RAR input grant did not open.",
+      "role": "error",
+      "note": "A grant is what the archive worker (a separate process of FileCat) was given to use: a file, a number of bytes or a password. Captured: FileCat recorded the state of the file when the change was reviewed."
+    },
+    "RarStageCannotAlsoSourceGrant": {
+      "text": "The RAR stage cannot also be a source grant.",
+      "role": "error",
+      "note": "The stage is the new archive file while FileCat writes it. A grant is what the archive worker (a separate process of FileCat) was given to use: a file, a number of bytes or a password."
+    },
+    "ThisRar5TimestampNotExactlyRepresentable": {
+      "text": "This RAR5 timestamp is not exactly representable as Unix nanoseconds or FILETIME.",
+      "role": "error"
+    },
+    "RarNameLengthChanged": {
+      "text": "The RAR name length changed.",
+      "role": "error"
+    },
+    "CapturedRarInputChangedBetweenReview": {
+      "text": "The captured RAR input changed between review, counting and encoding.",
+      "role": "error",
+      "note": "Captured: FileCat recorded the state of the file when the change was reviewed."
+    },
+    "RarPayloadStreamLengthCompressionPreset": {
+      "text": "The RAR payload stream, length or compression preset is invalid.",
+      "role": "error",
+      "note": "The payload is the data of the files in the archive."
+    },
+    "RarMatchChainInvalid": {
+      "text": "The RAR match chain is invalid.",
+      "role": "error",
+      "note": "A fault inside FileCat's RAR encoder. A match is a repetition of earlier data."
+    },
+    "RarMatchLengthOutRange": {
+      "text": "The RAR match length is out of range.",
+      "role": "error",
+      "note": "A fault inside FileCat's RAR encoder. A match is a repetition of earlier data."
+    },
+    "RarBitFieldInvalid": {
+      "text": "The RAR bit field is invalid.",
+      "role": "error"
+    },
+    "CapturedRarInputChangedEndedUnexpectedly": {
+      "text": "The captured RAR input changed or ended unexpectedly.",
+      "role": "error",
+      "note": "Captured: FileCat recorded the state of the file when the change was reviewed."
+    },
+    "BoundedRarEncodingBudgetExceeded": {
+      "text": "The bounded RAR encoding budget was exceeded.",
+      "role": "error",
+      "note": "A budget is the most memory, work or data that FileCat gives one job."
+    },
+    "Rar5PasswordDerivationParametersInvalid": {
+      "text": "The RAR5 password derivation parameters are invalid.",
+      "role": "error"
+    },
+    "ArchiveKdfPrimitiveFailed": {
+      "text": "Archive KDF primitive failed.",
+      "role": "error",
+      "note": "KDF stands for the function that makes a key out of a password; do not translate it."
+    },
+    "NewRar5EncryptionNeedsNonemptyPassword": {
+      "text": "New RAR5 encryption needs a nonempty password and a supported work factor.",
+      "role": "error",
+      "note": "The work factor says how much computing the key of a password takes."
+    },
+    "ArchiveEncryptionSessionCannotReusedAnother": {
+      "text": "An archive encryption session cannot be reused for another output.",
+      "role": "error"
+    },
+    "Rar5CipherDoesNotBelongTo": {
+      "text": "The RAR5 cipher does not belong to this output/header mode.",
+      "role": "error"
+    },
+    "RarAssemblyDisagreesWithIndependentlyPlanned": {
+      "text": "RAR assembly disagrees with the independently planned semantic output.",
+      "role": "error",
+      "note": "The assembly is the last step of writing: old and new parts are put together into the archive."
+    },
+    "RarRewritesSourceStageNumericGrants": {
+      "text": "The RAR rewrite's source, stage or numeric grants are invalid.",
+      "role": "error",
+      "note": "The stage is the new archive file while FileCat writes it. A grant is what the archive worker (a separate process of FileCat) was given to use: a file, a number of bytes or a password."
+    },
+    "CompleteReviewedRarSourceChangedDuring": {
+      "text": "The complete reviewed RAR source changed during the rewrite.",
+      "role": "error"
+    },
+    "ThisRarCatalogNeedsExplicitRar5": {
+      "text": "This RAR catalog needs the explicit RAR5 writing profile.",
+      "role": "error",
+      "note": "The catalog is FileCat's list of everything that the archive holds. A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "RarHeaderFieldsDisagreeWithTheir": {
+      "text": "The RAR header fields disagree with their physical extents.",
+      "role": "error",
+      "note": "An extent is a length in bytes."
+    },
+    "RarHeaderExceedsItsBoundedMetadata": {
+      "text": "The RAR header exceeds its bounded metadata profile.",
+      "role": "error",
+      "note": "A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "RarHeaderIntegerExceededItsBound": {
+      "text": "The RAR header integer exceeded its bound.",
+      "role": "error"
+    },
+    "EncryptedRarJobRequiresFixedProtocol": {
+      "text": "An encrypted RAR job requires the fixed protocol-2 endpoint.",
+      "role": "error"
+    },
+    "Tarbz2ReplayExceededItsFixedPass": {
+      "text": "The TAR.BZ2 replay exceeded its fixed pass budget.",
+      "role": "error",
+      "note": "A replay is another pass over the same unpacked data. A budget is the most memory, work or data that FileCat gives one job. A pass is one complete reading."
+    },
+    "DecodedTarLengthBZip2BlockSize": {
+      "text": "The decoded TAR length, BZip2 block size or replay differs from its reviewed catalog.",
+      "role": "error",
+      "note": "A replay is another pass over the same unpacked data. The catalog is FileCat's list of everything that the archive holds."
+    },
+    "TargzReplayExceededItsFixedPass": {
+      "text": "The TAR.GZ replay exceeded its fixed pass budget.",
+      "role": "error",
+      "note": "A replay is another pass over the same unpacked data. A budget is the most memory, work or data that FileCat gives one job. A pass is one complete reading."
+    },
+    "DecompressedTarLengthWrapperReplayState": {
+      "text": "The decompressed TAR length, wrapper or replay state differs from its reviewed catalog.",
+      "role": "error",
+      "note": "A replay is another pass over the same unpacked data. The catalog is FileCat's list of everything that the archive holds."
+    },
+    "TarzstReplayExceededItsFixedPass": {
+      "text": "The TAR.ZST replay exceeded its fixed pass budget.",
+      "role": "error",
+      "note": "A replay is another pass over the same unpacked data. A budget is the most memory, work or data that FileCat gives one job. A pass is one complete reading."
+    },
+    "DecodedTarLengthZstandardHeaderReplay": {
+      "text": "The decoded TAR length, Zstandard header or replay differs from its reviewed catalog.",
+      "role": "error",
+      "note": "A replay is another pass over the same unpacked data. The catalog is FileCat's list of everything that the archive holds."
+    },
+    "N7zAssemblyStageVerifiedSourcePassword": {
+      "text": "The 7z assembly stage, verified source or password session does not match its plan.",
+      "role": "error",
+      "note": "The stage is the new archive file while FileCat writes it. The assembly is the last step of writing: old and new parts are put together into the archive."
+    },
+    "HeaderCipherDoesNotMatchPreserved": {
+      "text": "The header cipher does not match the preserved public parameters.",
+      "role": "error"
+    },
+    "RetainedSourceCannotAlso7zStage": {
+      "text": "A retained source cannot also be the 7z stage.",
+      "role": "error",
+      "note": "The stage is the new archive file while FileCat writes it."
+    },
+    "N7zStageCannotAlsoCapturedSource": {
+      "text": "The 7z stage cannot also be a captured source.",
+      "role": "error",
+      "note": "The stage is the new archive file while FileCat writes it. Captured: FileCat recorded the state of the file when the change was reviewed."
+    },
+    "N7zAssemblyDisagreesWithIndependentlyPlanned": {
+      "text": "7z assembly disagrees with the independently planned member content.",
+      "role": "error",
+      "note": "The assembly is the last step of writing: old and new parts are put together into the archive."
+    },
+    "N7zEncodingDisagreesWithParentPredicted": {
+      "text": "7z encoding disagrees with the parent-predicted public coder graph.",
+      "role": "error",
+      "note": "A coder is one step of compression or encryption in a 7z archive; the graph says how the steps are connected."
+    },
+    "N7zCreationRequestStageInvalid": {
+      "text": "The 7z creation request or stage is invalid.",
+      "role": "error",
+      "note": "The stage is the new archive file while FileCat writes it."
+    },
+    "N7zInputGrantHasInvalidIdentity": {
+      "text": "A 7z input grant has an invalid identity or length.",
+      "role": "error",
+      "note": "A grant is what the archive worker (a separate process of FileCat) was given to use: a file, a number of bytes or a password."
+    },
+    "N7zMemberHasUnsupportedKindMode": {
+      "text": "A 7z member has an unsupported kind or mode.",
+      "role": "error"
+    },
+    "N7zRegularMemberNeedsCapturedNumeric": {
+      "text": "A 7z regular member needs a captured numeric input grant.",
+      "role": "error",
+      "note": "A grant is what the archive worker (a separate process of FileCat) was given to use: a file, a number of bytes or a password. Captured: FileCat recorded the state of the file when the change was reviewed."
+    },
+    "N7zDirectoryCannotCarryPayloadGrant": {
+      "text": "A 7z directory cannot carry a payload grant.",
+      "role": "error",
+      "note": "A grant is what the archive worker (a separate process of FileCat) was given to use: a file, a number of bytes or a password. The payload is the data of the files in the archive."
+    },
+    "N7zCreationContainsDuplicateMemberNames": {
+      "text": "The 7z creation contains duplicate member names or file/folder collisions.",
+      "role": "error",
+      "note": "In a 7z archive a folder is a group of files that are compressed together, no directory."
+    },
+    "Regular7zFileWouldAlsoUsed": {
+      "text": "A regular 7z file would also be used as a folder.",
+      "role": "error"
+    },
+    "HiddenNamesForNoFileData": {
+      "text": "Use encrypted file names to password-protect an archive with no file data.",
+      "role": "error",
+      "note": "Encrypted file names: the option of a password-protected archive that also hides its list of files. No file data: the archive holds only folders and empty files."
+    },
+    "Captured7zInputGrantDidNot": {
+      "text": "A captured 7z input grant did not open.",
+      "role": "error",
+      "note": "A grant is what the archive worker (a separate process of FileCat) was given to use: a file, a number of bytes or a password. Captured: FileCat recorded the state of the file when the change was reviewed."
+    },
+    "N7zStageCannotAlsoSourceGrant": {
+      "text": "The 7z stage cannot also be a source grant.",
+      "role": "error",
+      "note": "The stage is the new archive file while FileCat writes it. A grant is what the archive worker (a separate process of FileCat) was given to use: a file, a number of bytes or a password."
+    },
+    "N7zStageExtentChangedDuringFinalization": {
+      "text": "The 7z stage extent changed during finalization.",
+      "role": "error",
+      "note": "The stage is the new archive file while FileCat writes it. An extent is a length in bytes."
+    },
+    "Compressed7zHeaderExceedsReadersExpansion": {
+      "text": "The compressed 7z header exceeds the reader's expansion policy.",
+      "role": "error"
+    },
+    "This7zTimestampCannotRepresentedExactly": {
+      "text": "This 7z timestamp cannot be represented exactly as 100 ns FILETIME.",
+      "role": "error"
+    },
+    "N7zHeaderExceededItsMetadataBudget": {
+      "text": "The 7z header exceeded its metadata budget.",
+      "role": "error",
+      "note": "A budget is the most memory, work or data that FileCat gives one job."
+    },
+    "N7zStageExceededItsPhysicalByte": {
+      "text": "The 7z stage exceeded its physical-byte budget.",
+      "role": "error",
+      "note": "The stage is the new archive file while FileCat writes it. A budget is the most memory, work or data that FileCat gives one job."
+    },
+    "Captured7zInputChangedAfterReview": {
+      "text": "The captured 7z input changed after review.",
+      "role": "error",
+      "note": "Captured: FileCat recorded the state of the file when the change was reviewed."
+    },
+    "Bcj2SplitChangedItsByteExtents": {
+      "text": "The BCJ2 split changed its byte extents.",
+      "role": "error",
+      "note": "An extent is a length in bytes. BCJ2 is a filter of 7z archives that prepares program code for compression."
+    },
+    "Bcj2SourceFourOutputGrantsInvalid": {
+      "text": "The BCJ2 source or four output grants are invalid.",
+      "role": "error",
+      "note": "A grant is what the archive worker (a separate process of FileCat) was given to use: a file, a number of bytes or a password. BCJ2 is a filter of 7z archives that prepares program code for compression."
+    },
+    "CapturedBcj2SourceChangedEndedUnexpectedly": {
+      "text": "The captured BCJ2 source changed or ended unexpectedly.",
+      "role": "error",
+      "note": "Captured: FileCat recorded the state of the file when the change was reviewed. BCJ2 is a filter of 7z archives that prepares program code for compression."
+    },
+    "Bcj2OutputExceededItsDerivedStream": {
+      "text": "The BCJ2 output exceeded its derived stream budget.",
+      "role": "error",
+      "note": "A budget is the most memory, work or data that FileCat gives one job. BCJ2 is a filter of 7z archives that prepares program code for compression."
+    },
+    "Bcj2FolderPackingRequestInvalid": {
+      "text": "The BCJ2 folder packing request is invalid.",
+      "role": "error",
+      "note": "In a 7z archive a folder is a group of files that are compressed together, no directory. BCJ2 is a filter of 7z archives that prepares program code for compression."
+    },
+    "Bcj2SourceGrantDidNotOpen": {
+      "text": "A BCJ2 source grant did not open.",
+      "role": "error",
+      "note": "A grant is what the archive worker (a separate process of FileCat) was given to use: a file, a number of bytes or a password. BCJ2 is a filter of 7z archives that prepares program code for compression."
+    },
+    "Bcj2OutputCannotAlsoSourceGrant": {
+      "text": "BCJ2 output cannot also be a source grant.",
+      "role": "error",
+      "note": "A grant is what the archive worker (a separate process of FileCat) was given to use: a file, a number of bytes or a password. BCJ2 is a filter of 7z archives that prepares program code for compression."
+    },
+    "CapturedBcj2SourceChangedBetweenPacking": {
+      "text": "The captured BCJ2 source changed between packing passes.",
+      "role": "error",
+      "note": "Captured: FileCat recorded the state of the file when the change was reviewed. BCJ2 is a filter of 7z archives that prepares program code for compression. A pass is one complete reading."
+    },
+    "Bcj2CipherChangedItsDeclaredExtent": {
+      "text": "The BCJ2 cipher changed its declared extent.",
+      "role": "error",
+      "note": "An extent is a length in bytes. BCJ2 is a filter of 7z archives that prepares program code for compression."
+    },
+    "N7zCodecStreamsInputLengthInvalid": {
+      "text": "The 7z codec streams or input length are invalid.",
+      "role": "error"
+    },
+    "N7zCipherChangedItsDeclaredExtent": {
+      "text": "The 7z cipher changed its declared extent.",
+      "role": "error",
+      "note": "An extent is a length in bytes."
+    },
+    "N7zFilterChangedItsDeclaredByte": {
+      "text": "The 7z filter changed its declared byte extent.",
+      "role": "error",
+      "note": "An extent is a length in bytes."
+    },
+    "This7zCodecNotImplemented": {
+      "text": "This 7z codec is not implemented.",
+      "role": "error"
+    },
+    "These7zCodecParametersUnsupportedIneffective": {
+      "text": "These 7z codec parameters are unsupported or ineffective.",
+      "role": "error"
+    },
+    "Bcj2NeedsBoundedFourPassPacking": {
+      "text": "BCJ2 needs the bounded four-pass packing route and fresh source grants.",
+      "role": "error",
+      "note": "A grant is what the archive worker (a separate process of FileCat) was given to use: a file, a number of bytes or a password. BCJ2 is a filter of 7z archives that prepares program code for compression. A pass is one complete reading."
+    },
+    "ThesePPMd7ModelParametersInvalidExceed": {
+      "text": "These PPMd7 model parameters are invalid or exceed the bounded encoder profile.",
+      "role": "error",
+      "note": "A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "Selected7zFilterNotImplemented": {
+      "text": "The selected 7z filter is not implemented.",
+      "role": "error"
+    },
+    "N7zFilterExceededItsByteExtent": {
+      "text": "The 7z filter exceeded its byte extent.",
+      "role": "error",
+      "note": "An extent is a length in bytes."
+    },
+    "N7zPackedStreamExceededItsPhysical": {
+      "text": "The 7z packed stream exceeded its physical-byte budget.",
+      "role": "error",
+      "note": "A budget is the most memory, work or data that FileCat gives one job."
+    },
+    "Captured7zInputChangedEndedUnexpectedly": {
+      "text": "The captured 7z input changed or ended unexpectedly.",
+      "role": "error",
+      "note": "Captured: FileCat recorded the state of the file when the change was reviewed."
+    },
+    "N7zPasswordDerivationParametersInvalid": {
+      "text": "The 7z password derivation parameters are invalid.",
+      "role": "error"
+    },
+    "New7zEncryptionNeedsNonemptyPassword": {
+      "text": "New 7z encryption needs a nonempty password and a supported work factor.",
+      "role": "error",
+      "note": "The work factor says how much computing the key of a password takes."
+    },
+    "N7zCipherDoesNotBelongTo": {
+      "text": "The 7z cipher does not belong to this output/header mode.",
+      "role": "error"
+    },
+    "N7zRewritesSourceStagePasswordMode": {
+      "text": "The 7z rewrite's source, stage, password mode or numeric grants are invalid.",
+      "role": "error",
+      "note": "The stage is the new archive file while FileCat writes it. A grant is what the archive worker (a separate process of FileCat) was given to use: a file, a number of bytes or a password."
+    },
+    "CompleteReviewed7zSourceChangedDuring": {
+      "text": "The complete reviewed 7z source changed during the rewrite.",
+      "role": "error"
+    },
+    "Complete7zPublicMetadataExplicitVersion": {
+      "text": "The complete 7z public metadata or explicit version-2 profile is unavailable.",
+      "role": "error",
+      "note": "A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "N7zMetadataEndsInsideField": {
+      "text": "The 7z metadata ends inside a field.",
+      "role": "error"
+    },
+    "N7zMetadataFieldExceedsItsContaining": {
+      "text": "The 7z metadata field exceeds its containing record.",
+      "role": "error"
+    },
+    "N7zExtentExceedsStrictWriteProfiles": {
+      "text": "A 7z extent exceeds the strict write profile's supported range.",
+      "role": "error",
+      "note": "An extent is a length in bytes. A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "N7zMetadataCountExceedsStrictWrite": {
+      "text": "A 7z metadata count exceeds the strict write profile budget.",
+      "role": "error",
+      "note": "A profile is what FileCat supports of a format when it writes an archive. A budget is the most memory, work or data that FileCat gives one job."
+    },
+    "N7zRecordIdentifierNeedsPreservation": {
+      "text": "The 7z record identifier needs a preservation implementation.",
+      "role": "error"
+    },
+    "N7zMetadataRecordsMissingRepeatedOut": {
+      "text": "The 7z metadata records are missing, repeated or out of order.",
+      "role": "error"
+    },
+    "N7zMetadataRecordContainsUnaccountedBytes": {
+      "text": "The 7z metadata record contains unaccounted bytes.",
+      "role": "error"
+    },
+    "N7zDefinedVectorFlagInvalid": {
+      "text": "The 7z defined-vector flag is invalid.",
+      "role": "error"
+    },
+    "N7zArchivePropertiesExternalMetadataRequire": {
+      "text": "7z archive properties or external metadata require a preservation implementation.",
+      "role": "error"
+    },
+    "N7zHeaderMissingItsCompleteFile": {
+      "text": "The 7z header is missing its complete file records.",
+      "role": "error"
+    },
+    "N7zStreamsMissingTheirPackedExtents": {
+      "text": "The 7z streams are missing their packed extents.",
+      "role": "error",
+      "note": "An extent is a length in bytes."
+    },
+    "UnknownRepeated7zPackedStreamProperties": {
+      "text": "Unknown or repeated 7z packed-stream properties cannot be preserved.",
+      "role": "error"
+    },
+    "External7zFolderDescriptionsCannotPreserved": {
+      "text": "External 7z folder descriptions cannot be preserved.",
+      "role": "error",
+      "note": "In a 7z archive a folder is a group of files that are compressed together, no directory."
+    },
+    "N7zFoldersConsumeMorePackedStreams": {
+      "text": "The 7z folders consume more packed streams than declared.",
+      "role": "error",
+      "note": "In a 7z archive a folder is a group of files that are compressed together, no directory."
+    },
+    "N7zPackedStreamsNotAllOwned": {
+      "text": "The 7z packed streams are not all owned by folders.",
+      "role": "error",
+      "note": "In a 7z archive a folder is a group of files that are compressed together, no directory."
+    },
+    "UnknownRepeated7zUnpackPropertiesCannot": {
+      "text": "Unknown or repeated 7z unpack properties cannot be preserved.",
+      "role": "error"
+    },
+    "SolidUnused7zCompressionFoldersNeed": {
+      "text": "Solid or unused 7z compression folders need a separately qualified write profile.",
+      "role": "error",
+      "note": "In a 7z archive a folder is a group of files that are compressed together, no directory. A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "UnknownRepeated7zSubstreamPropertiesCannot": {
+      "text": "Unknown or repeated 7z substream properties cannot be preserved.",
+      "role": "error"
+    },
+    "UnknownRepeated7zStreamRecordsCannot": {
+      "text": "Unknown or repeated 7z stream records cannot be preserved.",
+      "role": "error"
+    },
+    "N7zCompressionFolderHasNoCoders": {
+      "text": "A 7z compression folder has no coders.",
+      "role": "error",
+      "note": "In a 7z archive a folder is a group of files that are compressed together, no directory. A coder is one step of compression or encryption in a 7z archive; the graph says how the steps are connected."
+    },
+    "AlternativeReserved7zCoderFlagsCannot": {
+      "text": "Alternative or reserved 7z coder flags cannot be preserved.",
+      "role": "error",
+      "note": "A coder is one step of compression or encryption in a 7z archive; the graph says how the steps are connected."
+    },
+    "This7zCoderIdentifierWidthNot": {
+      "text": "This 7z coder identifier width is not understood.",
+      "role": "error",
+      "note": "A coder is one step of compression or encryption in a 7z archive; the graph says how the steps are connected."
+    },
+    "N7zCoderHasZeroStreamCount": {
+      "text": "A 7z coder has a zero stream count.",
+      "role": "error",
+      "note": "A coder is one step of compression or encryption in a 7z archive; the graph says how the steps are connected."
+    },
+    "N7zCompressionGraphHasInvalidStream": {
+      "text": "The 7z compression graph has invalid stream counts.",
+      "role": "error",
+      "note": "A coder is one step of compression or encryption in a 7z archive; the graph says how the steps are connected."
+    },
+    "N7zCompressionGraphRepeatsBinding": {
+      "text": "The 7z compression graph repeats a binding.",
+      "role": "error",
+      "note": "A coder is one step of compression or encryption in a 7z archive; the graph says how the steps are connected."
+    },
+    "N7zCompressionGraphRepeatsBindsPacked": {
+      "text": "The 7z compression graph repeats or binds a packed input.",
+      "role": "error",
+      "note": "A coder is one step of compression or encryption in a 7z archive; the graph says how the steps are connected."
+    },
+    "N7zCompressionGraphHasDisconnectedCoders": {
+      "text": "The 7z compression graph has disconnected coders.",
+      "role": "error",
+      "note": "A coder is one step of compression or encryption in a 7z archive; the graph says how the steps are connected."
+    },
+    "N7zCompressionGraphContainsCycle": {
+      "text": "The 7z compression graph contains a cycle.",
+      "role": "error",
+      "note": "A coder is one step of compression or encryption in a 7z archive; the graph says how the steps are connected."
+    },
+    "N7zCoderInputHasNoSource": {
+      "text": "A 7z coder input has no source.",
+      "role": "error",
+      "note": "A coder is one step of compression or encryption in a 7z archive; the graph says how the steps are connected."
+    },
+    "N7zFilePropertyNeedsPreservationImplementation": {
+      "text": "A 7z file property needs a preservation implementation.",
+      "role": "error"
+    },
+    "N7zFileInformationRepeatsProperty": {
+      "text": "The 7z file information repeats a property.",
+      "role": "error"
+    },
+    "N7zFilePropertyExceedsItsContaining": {
+      "text": "A 7z file property exceeds its containing header.",
+      "role": "error"
+    },
+    "N7zEmptyFileVectorPrecedesEmpty": {
+      "text": "The 7z empty-file vector precedes empty-stream information.",
+      "role": "error"
+    },
+    "N7zAntiItemVectorPrecedesEmpty": {
+      "text": "The 7z anti-item vector precedes empty-stream information.",
+      "role": "error",
+      "note": "An anti-item is a record in a 7z archive that deletes a file when the archive is unpacked."
+    },
+    "N7zAntiItemsCannotPreservedBy": {
+      "text": "7z anti-items cannot be preserved by this profile.",
+      "role": "error",
+      "note": "An anti-item is a record in a 7z archive that deletes a file when the archive is unpacked. A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "External7zNamesCannotPreserved": {
+      "text": "External 7z names cannot be preserved.",
+      "role": "error"
+    },
+    "External7zAttributesCannotPreserved": {
+      "text": "External 7z attributes cannot be preserved.",
+      "role": "error"
+    },
+    "Nonzero7zPaddingRequiresPreservation": {
+      "text": "Nonzero 7z padding requires a preservation implementation.",
+      "role": "error"
+    },
+    "This7zFilePropertyNotUnderstood": {
+      "text": "This 7z file property is not understood.",
+      "role": "error"
+    },
+    "Nameless7zFileCatalogCannotRewritten": {
+      "text": "A nameless 7z file catalog cannot be rewritten by this profile.",
+      "role": "error",
+      "note": "The catalog is FileCat's list of everything that the archive holds. A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "N7zMemberStreamsCompressionFoldersDisagree": {
+      "text": "The 7z member streams and compression folders disagree.",
+      "role": "error",
+      "note": "In a 7z archive a folder is a group of files that are compressed together, no directory."
+    },
+    "N7zMemberNameNotSupportedWriting": {
+      "text": "The 7z member name is not supported for writing.",
+      "role": "error"
+    },
+    "N7zRegularFileHasDirectoryName": {
+      "text": "A 7z regular file has a directory name.",
+      "role": "error"
+    },
+    "N7zNameUnterminatedHasOddUtf": {
+      "text": "A 7z name is unterminated or has an odd UTF-16 extent.",
+      "role": "error",
+      "note": "An extent is a length in bytes."
+    },
+    "N7zNameContainsInvalidUtf16": {
+      "text": "The 7z name contains invalid UTF-16.",
+      "role": "error"
+    },
+    "External7zTimestampsCannotPreserved": {
+      "text": "External 7z timestamps cannot be preserved.",
+      "role": "error"
+    },
+    "N7zGraphStreamIndexOutRange": {
+      "text": "The 7z graph stream index is out of range.",
+      "role": "error",
+      "note": "A coder is one step of compression or encryption in a 7z archive; the graph says how the steps are connected."
+    },
+    "This7zCoderStreamShapeNot": {
+      "text": "This 7z coder stream shape is not supported.",
+      "role": "error",
+      "note": "A coder is one step of compression or encryption in a 7z archive; the graph says how the steps are connected."
+    },
+    "N7zCoderItsPropertyWidthNeeds": {
+      "text": "The 7z coder or its property width needs a separately qualified implementation.",
+      "role": "error",
+      "note": "A coder is one step of compression or encryption in a 7z archive; the graph says how the steps are connected."
+    },
+    "N7zDirectoryAttributeMemberKindDisagree": {
+      "text": "The 7z directory attribute and member kind disagree.",
+      "role": "error"
+    },
+    "N7zReparsePointEntriesRequireLink": {
+      "text": "7z reparse-point entries require a link preservation implementation.",
+      "role": "error"
+    },
+    "N7zLinksSpecialNativeModesCannot": {
+      "text": "7z links or special native modes cannot be preserved by this profile.",
+      "role": "error",
+      "note": "A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "N7zCatalogExceedsStrictWriteProfiles": {
+      "text": "The 7z catalog exceeds the strict write profile's resource limits.",
+      "role": "error",
+      "note": "The catalog is FileCat's list of everything that the archive holds. A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "Encrypted7zJobRequiresFixedProtocol": {
+      "text": "An encrypted 7z job requires the fixed protocol-2 endpoint.",
+      "role": "error"
+    },
+    "CompressedFileDecodedDifferentlyBetweenPasses": {
+      "text": "The compressed file decoded differently between passes.",
+      "role": "error",
+      "note": "A pass is one complete reading."
+    },
+    "ThisZstandardFileHasNoContent": {
+      "text": "This Zstandard file has no content checksum, which this writing profile requires.",
+      "role": "error",
+      "note": "A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "NotStandaloneCompressedFileProfile": {
+      "text": "Not a standalone compressed-file profile.",
+      "role": "error",
+      "note": "A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "CompressedFileTransformRequiresItsOwn": {
+      "text": "A compressed-file transform requires its own empty stage and explicit profile.",
+      "role": "error",
+      "note": "The stage is the new archive file while FileCat writes it. A transform is the writing of a new version of an archive. A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "CompressedFileUpdateRequiresItsBounded": {
+      "text": "A compressed-file update requires its bounded retained source and revision.",
+      "role": "error"
+    },
+    "RetainedCompressedFileDiffersFromIts": {
+      "text": "The retained compressed file differs from its reviewed physical revision.",
+      "role": "error"
+    },
+    "InputGrewWhileItCompressed": {
+      "text": "The input grew while it was compressed.",
+      "role": "error"
+    },
+    "InputChangedWhileItCompressed": {
+      "text": "The input changed while it was compressed.",
+      "role": "error"
+    },
+    "Bcj2InputOutputExtentExceedsStrict": {
+      "text": "The BCJ2 input or output extent exceeds the strict verification budget.",
+      "role": "error",
+      "note": "An extent is a length in bytes. A budget is the most memory, work or data that FileCat gives one job. BCJ2 is a filter of 7z archives that prepares program code for compression."
+    },
+    "Bcj2CoderHasInvalidSizesIncomplete": {
+      "text": "The BCJ2 coder has invalid sizes, incomplete output, trailing input or unfinished range state.",
+      "role": "error",
+      "note": "A coder is one step of compression or encryption in a 7z archive; the graph says how the steps are connected. BCJ2 is a filter of 7z archives that prepares program code for compression."
+    },
+    "BZip2StreamIncompleteDamagedConcatenatedHas": {
+      "text": "The BZip2 stream is incomplete, damaged, concatenated, or has unsupported trailing bits or bytes.",
+      "role": "error"
+    },
+    "DecodedBZip2ExceedsItsSizeExpansion": {
+      "text": "The decoded BZip2 exceeds its size or expansion allowance.",
+      "role": "error",
+      "note": "A budget is the most memory, work or data that FileCat gives one job."
+    },
+    "WritableStageBZip2BlockSize19": {
+      "text": "A writable stage and BZip2 block size 1–9 are required.",
+      "role": "error",
+      "note": "The stage is the new archive file while FileCat writes it."
+    },
+    "BZip2InputExceedsArchiveWritingLimit": {
+      "text": "The BZip2 input exceeds the archive writing limit.",
+      "role": "error"
+    },
+    "BZip2EncoderStoppedAfterRefusal": {
+      "text": "The BZip2 encoder was stopped after a refusal.",
+      "role": "error"
+    },
+    "CompressedCoderInputIncompleteHasTrailing": {
+      "text": "The compressed coder input is incomplete, has trailing bytes or violates its read grant.",
+      "role": "error",
+      "note": "A coder is one step of compression or encryption in a 7z archive; the graph says how the steps are connected. A grant is what the archive worker (a separate process of FileCat) was given to use: a file, a number of bytes or a password."
+    },
+    "RawDeflateExtentExceedsStrictVerification": {
+      "text": "The raw-deflate extent exceeds the strict verification budget.",
+      "role": "error",
+      "note": "An extent is a length in bytes. A budget is the most memory, work or data that FileCat gives one job."
+    },
+    "RawDeflateCoderIncompleteDamagedHas": {
+      "text": "The raw-deflate coder is incomplete, damaged, has a wrong declared size or contains trailing input.",
+      "role": "error",
+      "note": "A coder is one step of compression or encryption in a 7z archive; the graph says how the steps are connected."
+    },
+    "GzipSourceTruncatedTooLargeNot": {
+      "text": "The gzip source is truncated, too large, or not a pinned seekable stream.",
+      "role": "error",
+      "note": "Pinned: FileCat holds the file open while it reads it."
+    },
+    "GzipHeaderInvalid": {
+      "text": "The gzip header is invalid.",
+      "role": "error"
+    },
+    "ThisGzipStreamHasStoredNames": {
+      "text": "This gzip stream has stored names, timestamps or other metadata that this writing profile cannot preserve.",
+      "role": "error",
+      "note": "A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "GzipDecoderCouldNotInitialize": {
+      "text": "The gzip decoder could not initialize.",
+      "role": "error"
+    },
+    "GzipDecoderStoppedAfterRefusal": {
+      "text": "The gzip decoder was stopped after a refusal.",
+      "role": "error"
+    },
+    "GzipStreamTruncated": {
+      "text": "The gzip stream is truncated.",
+      "role": "error"
+    },
+    "GzipDeflateDataInvalid": {
+      "text": "The gzip DEFLATE data is invalid.",
+      "role": "error"
+    },
+    "ConcatenatedGzipStreamsTrailingBytesNot": {
+      "text": "Concatenated gzip streams and trailing bytes are not writable.",
+      "role": "error"
+    },
+    "GzipChecksumUncompressedLengthInvalid": {
+      "text": "The gzip checksum or uncompressed length is invalid.",
+      "role": "error"
+    },
+    "GzipContainsTrailingData": {
+      "text": "The gzip contains trailing data.",
+      "role": "error"
+    },
+    "GzipDeflateStreamIncompleteMadeNo": {
+      "text": "The gzip DEFLATE stream is incomplete or made no bounded progress.",
+      "role": "error"
+    },
+    "GzipExpansionExceedsArchiveWritingLimit": {
+      "text": "The gzip expansion exceeds the archive writing limit.",
+      "role": "error"
+    },
+    "WritableStageSupportedCompressionLevelRequired": {
+      "text": "A writable stage and supported compression level are required.",
+      "role": "error",
+      "note": "The stage is the new archive file while FileCat writes it."
+    },
+    "GzipInputExceedsArchiveWritingLimit": {
+      "text": "The gzip input exceeds the archive writing limit.",
+      "role": "error"
+    },
+    "GzipEncoderStoppedAfterRefusal": {
+      "text": "The gzip encoder was stopped after a refusal.",
+      "role": "error"
+    },
+    "LzmaCoderIncompleteDamagedHasWrong": {
+      "text": "The LZMA coder is incomplete, damaged, has a wrong declared size or contains trailing input.",
+      "role": "error",
+      "note": "A coder is one step of compression or encryption in a 7z archive; the graph says how the steps are connected."
+    },
+    "LzmaCoderDictionaryExtentExceedsThis": {
+      "text": "The LZMA coder dictionary or extent exceeds this verification profile's budget.",
+      "role": "error",
+      "note": "A coder is one step of compression or encryption in a 7z archive; the graph says how the steps are connected. An extent is a length in bytes. A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "PPMdModelExtentExceedsStrictVerification": {
+      "text": "The PPMd model or extent exceeds the strict verification budget.",
+      "role": "error",
+      "note": "An extent is a length in bytes. A budget is the most memory, work or data that FileCat gives one job."
+    },
+    "PPMdCoderIncompleteDamagedHasWrong": {
+      "text": "The PPMd coder is incomplete, damaged, has a wrong declared size or contains trailing input.",
+      "role": "error",
+      "note": "A coder is one step of compression or encryption in a 7z archive; the graph says how the steps are connected."
+    },
+    "StoredRarMemberEndsEarly": {
+      "text": "The stored RAR member ends early.",
+      "role": "error"
+    },
+    "StoredRarMemberHasTrailingData": {
+      "text": "The stored RAR member has trailing data.",
+      "role": "error"
+    },
+    "RarDecoderProducedMoreThanDeclared": {
+      "text": "The RAR decoder produced more than the declared member size.",
+      "role": "error"
+    },
+    "RarDecoderCannotCompleteItsPending": {
+      "text": "The RAR decoder cannot complete its pending output.",
+      "role": "error"
+    },
+    "RarFilterExtendsBeyondMembersData": {
+      "text": "A RAR filter extends beyond the member's data.",
+      "role": "error"
+    },
+    "RarMembersCompleteExtentsDisagreeWith": {
+      "text": "The RAR member's complete extents disagree with its headers.",
+      "role": "error",
+      "note": "An extent is a length in bytes."
+    },
+    "RarMemberChecksumDoesNotMatch": {
+      "text": "The RAR member checksum does not match its data or password.",
+      "role": "error"
+    },
+    "RarMemberBLAKE2spHashDoesNot": {
+      "text": "The RAR member BLAKE2sp hash does not match its data or password.",
+      "role": "error"
+    },
+    "RarDecoderReturnedExcessMemberContent": {
+      "text": "The RAR decoder returned excess member content.",
+      "role": "error"
+    },
+    "RarPayloadUsesUnsupportedFeature": {
+      "text": "The RAR payload uses an unsupported feature.",
+      "role": "error",
+      "note": "The payload is the data of the files in the archive."
+    },
+    "RarPayloadPasswordCheckInvalid": {
+      "text": "The RAR payload or password check is invalid.",
+      "role": "error",
+      "note": "The payload is the data of the files in the archive."
+    },
+    "RarPayloadEndsUnexpectedly": {
+      "text": "The RAR payload ends unexpectedly.",
+      "role": "error",
+      "note": "The payload is the data of the files in the archive."
+    },
+    "PackedRarSourceViolatedItsRead": {
+      "text": "The packed RAR source violated its read grant.",
+      "role": "error",
+      "note": "A grant is what the archive worker (a separate process of FileCat) was given to use: a file, a number of bytes or a password."
+    },
+    "PackedRarMemberEndsEarly": {
+      "text": "The packed RAR member ends early.",
+      "role": "error"
+    },
+    "PackedRarMemberHasNotVerified": {
+      "text": "The packed RAR member has not been verified completely.",
+      "role": "error"
+    },
+    "RarSourceChangedBetweenItsFraming": {
+      "text": "The RAR source changed between its framing and complete content passes.",
+      "role": "error",
+      "note": "The framing is the order and the lengths of the records of which an archive consists. A pass is one complete reading."
+    },
+    "RarFramingSourceGrantInvalid": {
+      "text": "The RAR framing source grant is invalid.",
+      "role": "error",
+      "note": "A grant is what the archive worker (a separate process of FileCat) was given to use: a file, a number of bytes or a password. The framing is the order and the lengths of the records of which an archive consists."
+    },
+    "ThisSourceNotUnprefixedRar5Container": {
+      "text": "This source is not an unprefixed RAR5 container.",
+      "role": "error"
+    },
+    "EncryptedRarHeaderChangedItsPhysical": {
+      "text": "The encrypted RAR header changed its physical extent.",
+      "role": "error",
+      "note": "An extent is a length in bytes."
+    },
+    "RarVolumeDependentUnknownHeaderFlags": {
+      "text": "RAR volume, dependent or unknown header flags cannot be preserved.",
+      "role": "error"
+    },
+    "RarHeaderPayloadExtendsBeyondIts": {
+      "text": "The RAR header or payload extends beyond its source grant.",
+      "role": "error",
+      "note": "A grant is what the archive worker (a separate process of FileCat) was given to use: a file, a number of bytes or a password. The payload is the data of the files in the archive."
+    },
+    "RarEncryptionHeaderMisplacedHasUnsupported": {
+      "text": "The RAR encryption header is misplaced or has unsupported extents.",
+      "role": "error",
+      "note": "An extent is a length in bytes."
+    },
+    "RepeatedRarMainHeadersArchiveMetadata": {
+      "text": "Repeated RAR main headers or archive metadata cannot be preserved by this profile.",
+      "role": "error",
+      "note": "A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "RarVolumeSolidRecoveryLockedArchive": {
+      "text": "RAR volume, solid, recovery or locked archive features cannot be preserved.",
+      "role": "error"
+    },
+    "RarMemberPrecedesMainHeader": {
+      "text": "A RAR member precedes the main header.",
+      "role": "error"
+    },
+    "RarEndHeaderMisplacedHasUnexpected": {
+      "text": "The RAR end header is misplaced or has unexpected data.",
+      "role": "error"
+    },
+    "ContinuingRarVolumeCannotRewrittenBy": {
+      "text": "A continuing RAR volume cannot be rewritten by this profile.",
+      "role": "error",
+      "note": "A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "RarServiceRecoveryUnknownRecordsRequire": {
+      "text": "RAR service, recovery or unknown records require a preservation implementation.",
+      "role": "error"
+    },
+    "RarContainerMissingItsEndHeader": {
+      "text": "The RAR container is missing its end header.",
+      "role": "error"
+    },
+    "RarFramingUsesUnsupportedFeature": {
+      "text": "The RAR framing uses an unsupported feature.",
+      "role": "error",
+      "note": "The framing is the order and the lengths of the records of which an archive consists."
+    },
+    "RarFramingPasswordCheckInvalid": {
+      "text": "The RAR framing or password check is invalid.",
+      "role": "error",
+      "note": "The framing is the order and the lengths of the records of which an archive consists."
+    },
+    "RarFramingEndsUnexpectedly": {
+      "text": "The RAR framing ends unexpectedly.",
+      "role": "error",
+      "note": "The framing is the order and the lengths of the records of which an archive consists."
+    },
+    "RarHeaderSizeExceedsItsEncoded": {
+      "text": "The RAR header size exceeds its encoded field bound.",
+      "role": "error"
+    },
+    "RarHeaderEndsInsideItsSize": {
+      "text": "The RAR header ends inside its size field.",
+      "role": "error"
+    },
+    "RarHeaderSizeInvalid": {
+      "text": "The RAR header size is invalid.",
+      "role": "error"
+    },
+    "RarHeaderExtendsBeyondItsSource": {
+      "text": "The RAR header extends beyond its source grant.",
+      "role": "error",
+      "note": "A grant is what the archive worker (a separate process of FileCat) was given to use: a file, a number of bytes or a password."
+    },
+    "RarHeaderChecksumDoesNotMatch": {
+      "text": "The RAR header checksum does not match.",
+      "role": "error"
+    },
+    "UnknownRarMemberFlagsUnknownUnpacked": {
+      "text": "Unknown RAR member flags or unknown unpacked sizes are not admitted.",
+      "role": "error",
+      "note": "“Not admitted”: FileCat reads such an archive, but does not change it."
+    },
+    "RarDirectoryCarriesUnexpectedPayloadBytes": {
+      "text": "A RAR directory carries unexpected payload bytes.",
+      "role": "error",
+      "note": "The payload is the data of the files in the archive."
+    },
+    "RarAttributesExceedUnderstoodFieldWidth": {
+      "text": "The RAR attributes exceed the understood field width.",
+      "role": "error"
+    },
+    "RarAlgorithmSolidStateCompressionProperties": {
+      "text": "The RAR algorithm, solid state or compression properties are not understood by this profile.",
+      "role": "error",
+      "note": "A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "RarHostAttributeLayoutUnknown": {
+      "text": "The RAR host attribute layout is unknown.",
+      "role": "error"
+    },
+    "RarSpecialFileAttributesNotAdmitted": {
+      "text": "RAR special-file attributes are not admitted.",
+      "role": "error",
+      "note": "“Not admitted”: FileCat reads such an archive, but does not change it."
+    },
+    "RarMemberKindUnixAttributesDisagree": {
+      "text": "The RAR member kind and Unix attributes disagree.",
+      "role": "error"
+    },
+    "RarMemberNameNotExactUtf": {
+      "text": "The RAR member name is not exact UTF-8.",
+      "role": "error"
+    },
+    "RarMemberNameCannotPreservedBy": {
+      "text": "The RAR member name cannot be preserved by the portable write profile.",
+      "role": "error",
+      "note": "A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "MappedNativeRarNamesNotPortable": {
+      "text": "Mapped native RAR names are not portable across the supported write platforms.",
+      "role": "error"
+    },
+    "RarExtraRecordExtentInvalid": {
+      "text": "The RAR extra-record extent is invalid.",
+      "role": "error",
+      "note": "An extent is a length in bytes."
+    },
+    "RarExtraRecordNeedsAdditionalPreservation": {
+      "text": "A RAR extra record needs additional preservation support.",
+      "role": "error"
+    },
+    "RarExtraRecordRepeatedAmbiguously": {
+      "text": "A RAR extra record is repeated ambiguously.",
+      "role": "error"
+    },
+    "EncryptedRarDirectoryRecordsNotAdmitted": {
+      "text": "Encrypted RAR directory records are not admitted.",
+      "role": "error",
+      "note": "“Not admitted”: FileCat reads such an archive, but does not change it."
+    },
+    "EncryptedRarMemberDataNotBlock": {
+      "text": "Encrypted RAR member data is not block aligned.",
+      "role": "error"
+    },
+    "RarExtraHashTypeUnknown": {
+      "text": "The RAR extra hash type is unknown.",
+      "role": "error"
+    },
+    "StoredRarMemberExtentsDisagree": {
+      "text": "Stored RAR member extents disagree.",
+      "role": "error",
+      "note": "An extent is a length in bytes."
+    },
+    "RarTimeFlagsNotUnderstood": {
+      "text": "The RAR time flags are not understood.",
+      "role": "error"
+    },
+    "RarNanosecondFieldInvalid": {
+      "text": "The RAR nanosecond field is invalid.",
+      "role": "error"
+    },
+    "RarOwnerFlagsUnknown": {
+      "text": "The RAR owner flags are unknown.",
+      "role": "error"
+    },
+    "RarRecordHasTrailingFieldsWithout": {
+      "text": "The RAR record has trailing fields without a preservation contract.",
+      "role": "error"
+    },
+    "RarSourceViolatedItsReadGrant": {
+      "text": "The RAR source violated its read grant.",
+      "role": "error",
+      "note": "A grant is what the archive worker (a separate process of FileCat) was given to use: a file, a number of bytes or a password."
+    },
+    "RarPayloadEndsEarly": {
+      "text": "The RAR payload ends early.",
+      "role": "error",
+      "note": "The payload is the data of the files in the archive."
+    },
+    "TrailingRarDataCannotPreservedBy": {
+      "text": "Trailing RAR data cannot be preserved by this profile.",
+      "role": "error",
+      "note": "A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "RarSourceChangedDuringItsFraming": {
+      "text": "The RAR source changed during its framing pass.",
+      "role": "error",
+      "note": "The framing is the order and the lengths of the records of which an archive consists. A pass is one complete reading."
+    },
+    "RarFramingReaderCannotSeekOutside": {
+      "text": "The RAR framing reader cannot seek outside its forward grant.",
+      "role": "error",
+      "note": "A grant is what the archive worker (a separate process of FileCat) was given to use: a file, a number of bytes or a password. The framing is the order and the lengths of the records of which an archive consists."
+    },
+    "RarFramingMetadataExceedsWriteProfile": {
+      "text": "The RAR framing metadata exceeds the write profile budget.",
+      "role": "error",
+      "note": "The framing is the order and the lengths of the records of which an archive consists. A profile is what FileCat supports of a format when it writes an archive. A budget is the most memory, work or data that FileCat gives one job."
+    },
+    "N7zMemberGraphChecksumPasswordComplete": {
+      "text": "The 7z member graph, checksum, password or complete stream ending is invalid.",
+      "role": "error",
+      "note": "A coder is one step of compression or encryption in a 7z archive; the graph says how the steps are connected."
+    },
+    "Complete7zMemberSizeChecksumStream": {
+      "text": "The complete 7z member size, checksum or stream graph does not match.",
+      "role": "error",
+      "note": "A coder is one step of compression or encryption in a 7z archive; the graph says how the steps are connected."
+    },
+    "Complete7zSourceChangedDuringPayload": {
+      "text": "The complete 7z source changed during payload verification.",
+      "role": "error",
+      "note": "The payload is the data of the files in the archive."
+    },
+    "Encrypted7zDataNeedsItsJob": {
+      "text": "Encrypted 7z data needs its job password and a plaintext checksum to establish the password.",
+      "role": "error"
+    },
+    "N7zGraphHasInvalidBindingsSizes": {
+      "text": "The 7z graph has invalid bindings, sizes, incomplete nodes or trailing input.",
+      "role": "error",
+      "note": "A coder is one step of compression or encryption in a 7z archive; the graph says how the steps are connected."
+    },
+    "N7zGraphMethodPropertiesNeedSeparately": {
+      "text": "The 7z graph method or properties need a separately qualified decoder profile.",
+      "role": "error",
+      "note": "A coder is one step of compression or encryption in a 7z archive; the graph says how the steps are connected. A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "Complete7zGraphExceedsItsSize": {
+      "text": "The complete 7z graph exceeds its size, work, expansion or simultaneous decoder-memory budget.",
+      "role": "error",
+      "note": "A coder is one step of compression or encryption in a 7z archive; the graph says how the steps are connected. A budget is the most memory, work or data that FileCat gives one job."
+    },
+    "N7zFramingSourceGrantInvalid": {
+      "text": "The 7z framing source grant is invalid.",
+      "role": "error",
+      "note": "A grant is what the archive worker (a separate process of FileCat) was given to use: a file, a number of bytes or a password. The framing is the order and the lengths of the records of which an archive consists."
+    },
+    "ThisSourceNotUnprefixed7zContainer": {
+      "text": "This source is not an unprefixed 7z container.",
+      "role": "error"
+    },
+    "This7zContainerVersionNeedsSeparately": {
+      "text": "This 7z container version needs a separately qualified profile.",
+      "role": "error",
+      "note": "A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "N7zStartHeaderChecksumDoesNot": {
+      "text": "The 7z start-header checksum does not match.",
+      "role": "error"
+    },
+    "N7zNextHeaderExtentDoesNot": {
+      "text": "The 7z next-header extent does not account for the complete source.",
+      "role": "error",
+      "note": "An extent is a length in bytes."
+    },
+    "N7zNextHeaderChecksumDoesNot": {
+      "text": "The 7z next-header checksum does not match.",
+      "role": "error"
+    },
+    "MultipleEncoded7zHeaderFoldersNeed": {
+      "text": "Multiple encoded 7z header folders need a separately qualified profile.",
+      "role": "error",
+      "note": "In a 7z archive a folder is a group of files that are compressed together, no directory. A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "MultipleEncodedHeaderPackedInputsNeed": {
+      "text": "Multiple encoded-header packed inputs need a separately qualified decoder.",
+      "role": "error"
+    },
+    "Decoded7zHeaderExceedsItsDeclared": {
+      "text": "The decoded 7z header exceeds its declared size.",
+      "role": "error"
+    },
+    "Packed7zHeaderChecksumExtentDoes": {
+      "text": "The packed 7z header checksum or extent does not match.",
+      "role": "error",
+      "note": "An extent is a length in bytes."
+    },
+    "Decoded7zHeaderChecksumPasswordDoes": {
+      "text": "The decoded 7z header checksum or password does not match.",
+      "role": "error"
+    },
+    "NestedEncoded7zMetadataNeedsSeparately": {
+      "text": "Nested encoded 7z metadata needs a separately qualified decoder profile.",
+      "role": "error",
+      "note": "A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "N7zPackedStreamsOverlapLeaveUnaccounted": {
+      "text": "The 7z packed streams overlap, leave unaccounted data or extend into the next header.",
+      "role": "error"
+    },
+    "Unreferenced7zDataCannotPreservedBy": {
+      "text": "Unreferenced 7z data cannot be preserved by this profile.",
+      "role": "error",
+      "note": "A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "N7zHeaderDecoderDoesNotSupport": {
+      "text": "The 7z header decoder does not support this graph or its properties.",
+      "role": "error",
+      "note": "A coder is one step of compression or encryption in a 7z archive; the graph says how the steps are connected."
+    },
+    "N7zHeaderGraphDecodedMetadataPassword": {
+      "text": "The 7z header graph, decoded metadata or password is invalid.",
+      "role": "error",
+      "note": "A coder is one step of compression or encryption in a 7z archive; the graph says how the steps are connected."
+    },
+    "Encoded7zHeaderPackedExtentsInvalid": {
+      "text": "The encoded 7z header packed extents are invalid.",
+      "role": "error",
+      "note": "An extent is a length in bytes."
+    },
+    "Packed7zStreamChecksumDoesNot": {
+      "text": "A packed 7z stream checksum does not match.",
+      "role": "error"
+    },
+    "N7zSourceEndsBeforeItsDeclared": {
+      "text": "The 7z source ends before its declared extent.",
+      "role": "error",
+      "note": "An extent is a length in bytes."
+    },
+    "N7zSourceHeaderEndsEarly": {
+      "text": "The 7z source or header ends early.",
+      "role": "error"
+    },
+    "N7zMetadataStreamEndsEarly": {
+      "text": "The 7z metadata stream ends early.",
+      "role": "error"
+    },
+    "Packed7zHeaderEndsEarly": {
+      "text": "The packed 7z header ends early.",
+      "role": "error"
+    },
+    "N7zMetadataHeaderDecoderExceedsThis": {
+      "text": "The 7z metadata or header decoder exceeds this write profile's resource budget.",
+      "role": "error",
+      "note": "A profile is what FileCat supports of a format when it writes an archive. A budget is the most memory, work or data that FileCat gives one job."
+    },
+    "N7zSourceChangedDuringCompleteFraming": {
+      "text": "The 7z source changed during complete framing assessment.",
+      "role": "error",
+      "note": "The framing is the order and the lengths of the records of which an archive consists. The assessment is FileCat's complete check of an archive before it changes it."
+    },
+    "N7zEncodedHeaderGraphHasInvalid": {
+      "text": "The 7z encoded-header graph has invalid extents, properties or trailing data.",
+      "role": "error",
+      "note": "A coder is one step of compression or encryption in a 7z archive; the graph says how the steps are connected. An extent is a length in bytes."
+    },
+    "ThisEncodedHeaderGraphPasswordRequires": {
+      "text": "This encoded-header graph or password requires further strict decoder qualification.",
+      "role": "error",
+      "note": "A coder is one step of compression or encryption in a 7z archive; the graph says how the steps are connected."
+    },
+    "N7zEncodedHeaderDecoderExceedsIts": {
+      "text": "The 7z encoded-header decoder exceeds its resource budget.",
+      "role": "error",
+      "note": "A budget is the most memory, work or data that FileCat gives one job."
+    },
+    "TarEndsWithMetadataThatHas": {
+      "text": "The TAR ends with metadata that has no member.",
+      "role": "error"
+    },
+    "TarMissingItsSecondEndMarker": {
+      "text": "The TAR is missing its second end marker.",
+      "role": "error"
+    },
+    "TarContainsUnsupportedTrailingDataExcessive": {
+      "text": "The TAR contains unsupported trailing data or excessive padding.",
+      "role": "error"
+    },
+    "TarEndsWithPartialPaddingBlock": {
+      "text": "The TAR ends with a partial padding block.",
+      "role": "error"
+    },
+    "RepeatedTarExtensionHeadersNotWritable": {
+      "text": "Repeated TAR extension headers are not writable.",
+      "role": "error"
+    },
+    "ThisTarContainsLinksSpecialEntries": {
+      "text": "This TAR contains links, special entries, or an unsupported dialect.",
+      "role": "error"
+    },
+    "ThisTarRecordsUnsupportedPermissionBits": {
+      "text": "This TAR records unsupported permission bits.",
+      "role": "error"
+    },
+    "TARsStoredSizeExtendedSizeDisagree": {
+      "text": "The TAR's stored size and extended size disagree.",
+      "role": "error"
+    },
+    "RegularTarFileHasDirectoryName": {
+      "text": "A regular TAR file has a directory name.",
+      "role": "error"
+    },
+    "TarDecoderReturnedIncompleteCatalog": {
+      "text": "The TAR decoder returned an incomplete catalog.",
+      "role": "error",
+      "note": "The catalog is FileCat's list of everything that the archive holds."
+    },
+    "TarHeaderDecodedMemberMetadataDisagree": {
+      "text": "The TAR header and decoded member metadata disagree.",
+      "role": "error"
+    },
+    "TarHeaderDecodedTimestampMetadataDisagree": {
+      "text": "The TAR header and decoded timestamp metadata disagree.",
+      "role": "error"
+    },
+    "TarDecoderReturnedExcessMemberData": {
+      "text": "The TAR decoder returned excess member data.",
+      "role": "error"
+    },
+    "TarDecoderRawPayloadDisagree": {
+      "text": "The TAR decoder and raw payload disagree.",
+      "role": "error",
+      "note": "The payload is the data of the files in the archive."
+    },
+    "TarDecoderReturnedUnaccountedMembers": {
+      "text": "The TAR decoder returned unaccounted members.",
+      "role": "error"
+    },
+    "TarHeaderChecksumInvalid": {
+      "text": "A TAR header checksum is invalid.",
+      "role": "error"
+    },
+    "OnlyUstarPaxTarArchivesWritable": {
+      "text": "Only USTAR and PAX TAR archives are writable.",
+      "role": "error",
+      "note": "PAX and USTAR are kinds of TAR archives."
+    },
+    "ThisTarContainsUnsupportedLinkDevice": {
+      "text": "This TAR contains unsupported link, device, or header metadata.",
+      "role": "error"
+    },
+    "ThisTarHasExtendedMetadataThat": {
+      "text": "This TAR has extended metadata that cannot be preserved.",
+      "role": "error"
+    },
+    "TarHasEmptyDuplicateConflictingExtended": {
+      "text": "The TAR has empty, duplicate, or conflicting extended metadata.",
+      "role": "error"
+    },
+    "PaxRecordLengthInvalid": {
+      "text": "A PAX record length is invalid.",
+      "role": "error",
+      "note": "PAX and USTAR are kinds of TAR archives."
+    },
+    "PaxRecordTruncatedInvalid": {
+      "text": "A PAX record is truncated or invalid.",
+      "role": "error",
+      "note": "PAX and USTAR are kinds of TAR archives."
+    },
+    "PaxRecordHasNoMetadataKey": {
+      "text": "A PAX record has no metadata key.",
+      "role": "error",
+      "note": "PAX and USTAR are kinds of TAR archives."
+    },
+    "TarTextFieldContainsHiddenTrailing": {
+      "text": "A TAR text field contains hidden trailing data.",
+      "role": "error"
+    },
+    "TarContainsInvalidUtf8Text": {
+      "text": "The TAR contains invalid UTF-8 text.",
+      "role": "error"
+    },
+    "ThisTarUsesUnsupportedBinaryNumeric": {
+      "text": "This TAR uses unsupported binary numeric fields.",
+      "role": "error"
+    },
+    "TarNumericFieldInvalid": {
+      "text": "A TAR numeric field is invalid.",
+      "role": "error"
+    },
+    "PaxIntegerInvalid": {
+      "text": "A PAX integer is invalid.",
+      "role": "error",
+      "note": "PAX and USTAR are kinds of TAR archives."
+    },
+    "TarIdentityModeOutsideWritableRange": {
+      "text": "A TAR identity or mode is outside the writable range.",
+      "role": "error"
+    },
+    "PaxTimestampHasInvalidDecimalGrammar": {
+      "text": "A PAX timestamp has invalid decimal grammar.",
+      "role": "error",
+      "note": "PAX and USTAR are kinds of TAR archives."
+    },
+    "PaxTimestampExceedsSupportedNanosecondPrecision": {
+      "text": "A PAX timestamp exceeds the supported nanosecond precision.",
+      "role": "error",
+      "note": "PAX and USTAR are kinds of TAR archives."
+    },
+    "PaxTimestampInvalid": {
+      "text": "A PAX timestamp is invalid.",
+      "role": "error",
+      "note": "PAX and USTAR are kinds of TAR archives."
+    },
+    "TarExceedsCurrentWritingResourceLimits": {
+      "text": "The TAR exceeds the current writing resource limits.",
+      "role": "error"
+    },
+    "TarTruncated": {
+      "text": "The TAR is truncated.",
+      "role": "error"
+    },
+    "TarContainsNonzeroMemberPadding": {
+      "text": "The TAR contains nonzero member padding.",
+      "role": "error"
+    },
+    "StrictZipAssessmentNeedsCompleteSeekable": {
+      "text": "A strict ZIP assessment needs a complete, seekable source.",
+      "role": "error",
+      "note": "The assessment is FileCat's complete check of an archive before it changes it."
+    },
+    "ZipHasNoCompleteEndRecord": {
+      "text": "The ZIP has no complete end record.",
+      "role": "error",
+      "note": "The end record is the last record of a ZIP archive; it says where the list of files is."
+    },
+    "ZipHasMoreThanOnePossible": {
+      "text": "The ZIP has more than one possible end record.",
+      "role": "error",
+      "note": "The end record is the last record of a ZIP archive; it says where the list of files is."
+    },
+    "ZipEndRecordMissingDoesNot": {
+      "text": "The ZIP end record is missing or does not reach the end of the file.",
+      "role": "error",
+      "note": "The end record is the last record of a ZIP archive; it says where the list of files is."
+    },
+    "AnotherZipRecordSignatureFollowsEnd": {
+      "text": "Another ZIP record signature follows the end record, so ZIP readers could disagree about this archive.",
+      "role": "error",
+      "note": "The end record is the last record of a ZIP archive; it says where the list of files is."
+    },
+    "SplitSpannedZipArchivesNotAdmitted": {
+      "text": "Split or spanned ZIP archives are not admitted.",
+      "role": "error",
+      "note": "“Not admitted”: FileCat reads such an archive, but does not change it."
+    },
+    "Zip64EndRecordMisplacedExtended": {
+      "text": "The ZIP64 end record is misplaced or extended.",
+      "role": "error",
+      "note": "The end record is the last record of a ZIP archive; it says where the list of files is."
+    },
+    "Zip64EndRecordOutsideThisProfile": {
+      "text": "The ZIP64 end record is outside this profile.",
+      "role": "error",
+      "note": "The end record is the last record of a ZIP archive; it says where the list of files is. A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "Zip64EndRecordPointsOutsideFile": {
+      "text": "The ZIP64 end record points outside the file.",
+      "role": "error",
+      "note": "The end record is the last record of a ZIP archive; it says where the list of files is."
+    },
+    "ZipEndRecordsDisagree": {
+      "text": "The ZIP end records disagree.",
+      "role": "error",
+      "note": "The end record is the last record of a ZIP archive; it says where the list of files is."
+    },
+    "ZipCentralDirectoryDoesNotEnd": {
+      "text": "The ZIP central directory does not end where the end records begin.",
+      "role": "error",
+      "note": "The central directory is the list of all files at the end of a ZIP archive. The end record is the last record of a ZIP archive; it says where the list of files is."
+    },
+    "ZipMemberStartsInsideAfterCentral": {
+      "text": "A ZIP member starts inside or after the central directory.",
+      "role": "error",
+      "note": "The central directory is the list of all files at the end of a ZIP archive."
+    },
+    "ZipCentralDirectoryHasBytesThat": {
+      "text": "The ZIP central directory has bytes that belong to no member.",
+      "role": "error",
+      "note": "The central directory is the list of all files at the end of a ZIP archive."
+    },
+    "ZipMemberRecordsNotContiguousCentral": {
+      "text": "ZIP member records are not contiguous in central-directory order.",
+      "role": "error",
+      "note": "The central directory is the list of all files at the end of a ZIP archive."
+    },
+    "ZipMembersChecksumDoesNotMatch": {
+      "text": "A ZIP member's checksum does not match its data.",
+      "role": "error"
+    },
+    "ZipMembersHostAttributesOutsideThis": {
+      "text": "A ZIP member's host or attributes are outside this profile.",
+      "role": "error",
+      "note": "A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "ZipHasBytesBetweenItsLast": {
+      "text": "The ZIP has bytes between its last member and its central directory.",
+      "role": "error",
+      "note": "The central directory is the list of all files at the end of a ZIP archive."
+    },
+    "ZipCentralDirectoryRecordDamaged": {
+      "text": "A ZIP central-directory record is damaged.",
+      "role": "error",
+      "note": "The central directory is the list of all files at the end of a ZIP archive."
+    },
+    "ZipCentralDirectoryRecordTruncated": {
+      "text": "A ZIP central-directory record is truncated.",
+      "role": "error",
+      "note": "The central directory is the list of all files at the end of a ZIP archive."
+    },
+    "EncryptedZipMembersNotAdmitted": {
+      "text": "Encrypted ZIP members are not admitted.",
+      "role": "error",
+      "note": "“Not admitted”: FileCat reads such an archive, but does not change it."
+    },
+    "ZipMemberUsesGeneralPurposeFlag": {
+      "text": "A ZIP member uses a general-purpose flag outside this profile.",
+      "role": "error",
+      "note": "A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "ZipMemberUsesCompressionMethodOther": {
+      "text": "A ZIP member uses a compression method other than stored or Deflate.",
+      "role": "error"
+    },
+    "ZipMemberNeedsNewerZipVersion": {
+      "text": "A ZIP member needs a newer ZIP version than this profile.",
+      "role": "error",
+      "note": "A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "ZipMemberHasNoName": {
+      "text": "A ZIP member has no name.",
+      "role": "error"
+    },
+    "Zip64ExtraFieldPresentWithoutSaturated": {
+      "text": "A ZIP64 extra field is present without a saturated header field.",
+      "role": "error",
+      "note": "An extra field is an additional record about a file in a ZIP archive. A saturated field holds its largest value, which says that the real one stands in the ZIP64 field."
+    },
+    "Zip64ExtraFieldDoesNotMatch": {
+      "text": "A ZIP64 extra field does not match the saturated header fields.",
+      "role": "error",
+      "note": "An extra field is an additional record about a file in a ZIP archive. A saturated field holds its largest value, which says that the real one stands in the ZIP64 field."
+    },
+    "ZipMemberNameOutsideArchiveName": {
+      "text": "A ZIP member name is outside the archive name rules.",
+      "role": "error"
+    },
+    "ZipFolderEntryHoldsData": {
+      "text": "A ZIP folder entry holds data.",
+      "role": "error"
+    },
+    "ZipMembersAttributesDescribeLinkDevice": {
+      "text": "A ZIP member's attributes describe a link, device or other special file, or disagree with its name.",
+      "role": "error"
+    },
+    "ZipMembersSizesDoNotFit": {
+      "text": "A ZIP member's sizes do not fit its method.",
+      "role": "error"
+    },
+    "ZipLocalHeaderMissing": {
+      "text": "A ZIP local header is missing.",
+      "role": "error",
+      "note": "The local header is the record in front of a file's data; the central one stands in the list at the end of the archive."
+    },
+    "ZipMembersLocalCentralHeadersDisagree": {
+      "text": "A ZIP member's local and central headers disagree.",
+      "role": "error",
+      "note": "The local header is the record in front of a file's data; the central one stands in the list at the end of the archive."
+    },
+    "ZipMembersLocalCentralNamesDiffer": {
+      "text": "A ZIP member's local and central names differ.",
+      "role": "error",
+      "note": "The local header is the record in front of a file's data; the central one stands in the list at the end of the archive."
+    },
+    "Zip64LocalHeaderOutsideThisProfile": {
+      "text": "A ZIP64 local header is outside this profile.",
+      "role": "error",
+      "note": "The local header is the record in front of a file's data; the central one stands in the list at the end of the archive. A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "ZipMembersLocalSizesChecksumDisagree": {
+      "text": "A ZIP member's local sizes or checksum disagree with its central record.",
+      "role": "error",
+      "note": "The local header is the record in front of a file's data; the central one stands in the list at the end of the archive."
+    },
+    "ZipMembersLocalCentralExtraFields": {
+      "text": "A ZIP member's local and central extra fields disagree.",
+      "role": "error",
+      "note": "An extra field is an additional record about a file in a ZIP archive. The local header is the record in front of a file's data; the central one stands in the list at the end of the archive."
+    },
+    "ZipMemberHoldsMoreDataThan": {
+      "text": "A ZIP member holds more data than recorded.",
+      "role": "error"
+    },
+    "ZipMembersDataTruncated": {
+      "text": "A ZIP member's data is truncated.",
+      "role": "error"
+    },
+    "ZipDataDescriptorMissing": {
+      "text": "A ZIP data descriptor is missing.",
+      "role": "error",
+      "note": "A data descriptor is a record with the size and the checksum, behind the data of a file."
+    },
+    "ZipDataDescriptorMissingAmbiguous": {
+      "text": "A ZIP data descriptor is missing or ambiguous.",
+      "role": "error",
+      "note": "A data descriptor is a record with the size and the checksum, behind the data of a file."
+    },
+    "ZipExtraFieldTruncated": {
+      "text": "A ZIP extra field is truncated.",
+      "role": "error",
+      "note": "An extra field is an additional record about a file in a ZIP archive."
+    },
+    "ZipExtendedTimestampOutsideThisProfile": {
+      "text": "A ZIP extended timestamp is outside this profile.",
+      "role": "error",
+      "note": "A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "ZipExtendedTimestampHasUnexpectedLength": {
+      "text": "A ZIP extended timestamp has an unexpected length.",
+      "role": "error"
+    },
+    "ZipNtfsTimeFieldOutsideThis": {
+      "text": "A ZIP NTFS time field is outside this profile.",
+      "role": "error",
+      "note": "A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "ZipUnixOwnerFieldOutsideThis": {
+      "text": "A ZIP Unix owner field is outside this profile.",
+      "role": "error",
+      "note": "A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "ZipMemberRepeatsExtraField": {
+      "text": "A ZIP member repeats an extra field.",
+      "role": "error",
+      "note": "An extra field is an additional record about a file in a ZIP archive."
+    },
+    "SaturatedZipHeaderFieldHasNo": {
+      "text": "A saturated ZIP header field has no ZIP64 extra field.",
+      "role": "error",
+      "note": "An extra field is an additional record about a file in a ZIP archive. A saturated field holds its largest value, which says that the real one stands in the ZIP64 field."
+    },
+    "ZipNameCommentMarkedUtf8": {
+      "text": "A ZIP name or comment marked UTF-8 is not valid UTF-8.",
+      "role": "error"
+    },
+    "ZipNameCommentUsesCharactersOutside": {
+      "text": "A ZIP name or comment uses characters outside ASCII without the UTF-8 flag, so its code page is unknown.",
+      "role": "error"
+    },
+    "ZipReaderUsedBrowsingRefusesThis": {
+      "text": "The ZIP reader used for browsing refuses this archive.",
+      "role": "error"
+    },
+    "ZipReaderUsedBrowsingSeesThis": {
+      "text": "The ZIP reader used for browsing sees this archive differently.",
+      "role": "error"
+    },
+    "ZipTruncated": {
+      "text": "The ZIP is truncated.",
+      "role": "error"
+    },
+    "ZipRecordExceedsReadersBound": {
+      "text": "A ZIP record exceeds the reader's bound.",
+      "role": "error"
+    },
+    "ZipMemberRecordRunsIntoCentral": {
+      "text": "A ZIP member record runs into the central directory or past the end.",
+      "role": "error",
+      "note": "The central directory is the list of all files at the end of a ZIP archive."
+    },
+    "SeekBeforeStart": {
+      "text": "Seek before the start.",
+      "role": "error",
+      "note": "A fault inside FileCat: a stream was told to go to a place in front of its first byte."
+    },
+    "SkippableZstandardFramesNotWritable": {
+      "text": "Skippable Zstandard frames are not writable.",
+      "role": "error"
+    },
+    "ZstandardDictionaryFieldsUnknownHeaderExtensions": {
+      "text": "Zstandard dictionary fields or unknown header extensions are not writable.",
+      "role": "error"
+    },
+    "ZstandardFrameIncompleteDamagedHasTrailing": {
+      "text": "The Zstandard frame is incomplete, damaged, or has trailing data.",
+      "role": "error"
+    },
+    "ZstandardWindowSizeExpansionExceedsArchive": {
+      "text": "The Zstandard window, size or expansion exceeds the archive writing limit.",
+      "role": "error"
+    },
+    "WritableOwnedStageRequired": {
+      "text": "A writable owned stage is required.",
+      "role": "error",
+      "note": "The stage is the new archive file while FileCat writes it."
+    },
+    "RequiredZstandardEncoderOptionsNotEstablished": {
+      "text": "The required Zstandard encoder options were not established.",
+      "role": "error"
+    },
+    "ZstandardEncoderStoppedAfterRefusal": {
+      "text": "The Zstandard encoder was stopped after a refusal.",
+      "role": "error"
+    },
+    "TarTransformationRequestInvalidTooLarge": {
+      "text": "The TAR transformation request is invalid or too large.",
+      "role": "error",
+      "note": "A transform is the writing of a new version of an archive."
+    },
+    "UpdateNeedsBoundedSeekableSourceIts": {
+      "text": "An update needs a bounded, seekable source and its reviewed revision.",
+      "role": "error"
+    },
+    "NewArchiveCannotTargetExistingMembers": {
+      "text": "A new archive cannot target existing members.",
+      "role": "error"
+    },
+    "CapturedInputHasInvalidSizeMode": {
+      "text": "A captured input has invalid size, mode or identity.",
+      "role": "error",
+      "note": "Captured: FileCat recorded the state of the file when the change was reviewed."
+    },
+    "ThisTarMemberOperationNotSupported": {
+      "text": "This TAR member operation is not supported.",
+      "role": "error"
+    },
+    "ReplacementNeedsOneCapturedRegularFile": {
+      "text": "A replacement needs one captured regular file.",
+      "role": "error",
+      "note": "Captured: FileCat recorded the state of the file when the change was reviewed."
+    },
+    "TarOperationContainsUnrelatedOptions": {
+      "text": "The TAR operation contains unrelated options.",
+      "role": "error"
+    },
+    "AdditionHasUnsupportedEntryType": {
+      "text": "An addition has an unsupported entry type.",
+      "role": "error"
+    },
+    "RegularFileCannotCarryDirectoryMetadata": {
+      "text": "A regular file cannot carry directory metadata.",
+      "role": "error"
+    },
+    "FileAdditionNeedsCapturedInput": {
+      "text": "A file addition needs a captured input.",
+      "role": "error",
+      "note": "Captured: FileCat recorded the state of the file when the change was reviewed."
+    },
+    "DirectoryCannotCarryFilePayload": {
+      "text": "A directory cannot carry a file payload.",
+      "role": "error",
+      "note": "The payload is the data of the files in the archive."
+    },
+    "PreservedMemberHasNoSourceStream": {
+      "text": "A preserved member has no source stream.",
+      "role": "error"
+    },
+    "TarPayloadNeedsSeekableCapturedInput": {
+      "text": "A TAR payload needs a seekable captured input to avoid whole-file buffering.",
+      "role": "error",
+      "note": "The payload is the data of the files in the archive. Captured: FileCat recorded the state of the file when the change was reviewed."
+    },
+    "TarSourceRequestedPayloadsExceedJobs": {
+      "text": "The TAR source and requested payloads exceed the job's logical input allowance.",
+      "role": "error",
+      "note": "The payload is the data of the files in the archive. A budget is the most memory, work or data that FileCat gives one job."
+    },
+    "VerifierNeedsBoundedSeekableStagedArchive": {
+      "text": "A verifier needs a bounded seekable staged archive.",
+      "role": "error",
+      "note": "The stage is the new archive file while FileCat writes it."
+    },
+    "ThisChangeCannotPreserveUstarArchives": {
+      "text": "This change cannot preserve the USTAR archive's format and metadata.",
+      "role": "error",
+      "note": "PAX and USTAR are kinds of TAR archives."
+    },
+    "TarChangeWouldCreateMemberName": {
+      "text": "The TAR change would create a member name or file/folder collision.",
+      "role": "error"
+    },
+    "RegularTarFileWouldAlsoUsed": {
+      "text": "A regular TAR file would also be used as a folder.",
+      "role": "error"
+    },
+    "ArchiveCapturedInputChangedAfterReview": {
+      "text": "The archive or captured input changed after review. Review the change again.",
+      "role": "error",
+      "note": "Captured: FileCat recorded the state of the file when the change was reviewed."
+    },
+    "RebuiltTarDoesNotMatchEvery": {
+      "text": "The rebuilt TAR does not match every planned member and metadata field.",
+      "role": "error"
+    },
+    "ZipTransformationRequestInvalidTooLarge": {
+      "text": "The ZIP transformation request is invalid or too large.",
+      "role": "error",
+      "note": "A transform is the writing of a new version of an archive."
+    },
+    "UpdateNeedsSeekableSourceItsReviewed": {
+      "text": "An update needs a seekable source and its reviewed revision.",
+      "role": "error"
+    },
+    "NewZipCannotTargetExistingMembers": {
+      "text": "A new ZIP cannot target existing members.",
+      "role": "error"
+    },
+    "CapturedInputRepeated": {
+      "text": "A captured input is repeated.",
+      "role": "error",
+      "note": "Captured: FileCat recorded the state of the file when the change was reviewed."
+    },
+    "AdditionMissing": {
+      "text": "An addition is missing.",
+      "role": "error"
+    },
+    "FolderAdditionNeedsItsMetadata": {
+      "text": "A folder addition needs its metadata.",
+      "role": "error"
+    },
+    "ZipFolderNameMustEndSlash": {
+      "text": "A ZIP folder name must end in a slash.",
+      "role": "error"
+    },
+    "ZipArchiveStoresNamesCommentsAt": {
+      "text": "A ZIP archive stores names and comments of at most {size}.",
+      "args": { "size": { "type": "size", "style": "exact" } },
+      "role": "error",
+      "note": "{size}: 65,535 bytes, the largest length that the format has room for."
+    },
+    "ReviewedZipCapturedInputChangedDuring": {
+      "text": "The reviewed ZIP or a captured input changed during the rebuild.",
+      "role": "error",
+      "note": "Captured: FileCat recorded the state of the file when the change was reviewed."
+    },
+    "TarzstTransformRequiresItsOwnEmpty": {
+      "text": "A TAR.ZST transform requires its own empty stage and explicit profile.",
+      "role": "error",
+      "note": "The stage is the new archive file while FileCat writes it. A transform is the writing of a new version of an archive. A profile is what FileCat supports of a format when it writes an archive."
+    },
+    "TarzstUpdateRequiresItsBoundedRetained": {
+      "text": "A TAR.ZST update requires its bounded retained source and revision.",
+      "role": "error"
+    },
+    "RetainedTarzstDiffersFromItsReviewed": {
+      "text": "The retained TAR.ZST differs from its reviewed physical revision.",
+      "role": "error"
+    },
+    "TarzstEditRefersToAnotherPhysical": {
+      "text": "A TAR.ZST edit refers to another physical revision.",
+      "role": "error"
+    },
+    "NewTarzstCannotTargetExistingMembers": {
+      "text": "A new TAR.ZST cannot target existing members.",
+      "role": "error"
+    }
+  }
+}

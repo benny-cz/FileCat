@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Diagnostics;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Metadata;
 using FileCat.Core.Resources;
 using FileCat.Core.Threading;
@@ -49,7 +50,7 @@ public class MetadataTests
         File.WriteAllText(second, "keep");
         using var io = new DeviceIoScheduler();
         var metadata = new MetadataService(io);
-        metadata.Register(new MetadataField("claim", "Claim", MetadataCost.Cheap, _ => true,
+        metadata.Register(new MetadataField("claim", LocalizedText.Rendered("Claim"), MetadataCost.Cheap, _ => true,
             (path, _) => File.ReadAllText(path), value => (string)value!));
         var firstEntry = new EntryData("claim.txt", EntryKind.File, 4, File.GetLastWriteTimeUtc(first).Ticks);
         var secondEntry = new EntryData("claim.txt", EntryKind.File, 4, File.GetLastWriteTimeUtc(second).Ticks);
@@ -305,7 +306,7 @@ public class MetadataTests
         Assert.True(allocated < 2 * 1024 * 1024, $"Automatic Origin metadata allocated {allocated:N0} bytes for one oversized stream.");
         Assert.Equal(MetadataState.Available, value.State);
         Assert.Equal("Marked", BuiltInFields.Zone.Format(value.Value));
-        Assert.Contains("larger than 64 KiB", BuiltInFields.Zone.Detail!(value.Value));
+        Assert.Contains("larger than 64 KiB", Origin(value));
     }
 
     [Fact]
@@ -329,9 +330,12 @@ public class MetadataTests
         Assert.Equal("Internet", BuiltInFields.Zone.Format(value.Value));
         // Pointing at it says what the mark rests on, and where the file came from.
         Assert.Equal("Zone.Identifier: ZoneId=3, the Internet.\nDownloaded from: https://example.com/tool.zip\nLinked from: https://example.com/page",
-            BuiltInFields.Zone.Detail!(value.Value));
+            Origin(value));
         Assert.True(BuiltInFields.Zone.NeedsExplanation!(value.Value));
     }
+
+    /// <summary>What the Origin column says when it is pointed at, a line each.</summary>
+    private static string Origin(MetadataValue value) => string.Join('\n', BuiltInFields.Zone.Lines!(value.Value).Select(line => line.Text));
 
     [Theory]
     [InlineData("[ZoneTransfer]\r\nZoneId=5\r\n", "Zone 5", "Zone.Identifier: ZoneId=5, not one of Windows' zones (0 to 4).")]
@@ -349,7 +353,7 @@ public class MetadataTests
         File.WriteAllText(path + ":Zone.Identifier", mark);
         using var io = new DeviceIoScheduler();
         var value = new MetadataService(io).Compute("zone", path, new EntryData("owned.bin", EntryKind.File), TestContext.Current.CancellationToken);
-        Assert.Equal((text, detail), (BuiltInFields.Zone.Format(value.Value), BuiltInFields.Zone.Detail!(value.Value)));
+        Assert.Equal((text, detail), (BuiltInFields.Zone.Format(value.Value), Origin(value)));
     }
 
     /// <summary>Linux names where a download came from (and was linked from); macOS, who quarantined it and when.</summary>
@@ -375,11 +379,12 @@ public class MetadataTests
         if (!mac) Assert.True(Xattr.Set(path, "user.xdg.referrer.url", "https://example.com/downloads"));
         using var io = new DeviceIoScheduler();
         var value = new MetadataService(io).Compute("zone", path, new EntryData("owned.bin", EntryKind.File), TestContext.Current.CancellationToken);
-        string detail = BuiltInFields.Zone.Detail!(value.Value);
+        string detail = Origin(value);
         if (mac)
         {
             Assert.Equal("Quarantined", BuiltInFields.Zone.Format(value.Value));
-            Assert.Contains("\nMarked by: Safari\nMarked on: 2024-09-2", detail);
+            string marked = Fmt.DateAndTime(DateTimeOffset.FromUnixTimeSeconds(0x66f1c2a3).LocalDateTime, DateStyle.ColumnMinutes);
+            Assert.Contains("\nMarked by: Safari\nMarked on: " + marked, detail);
         }
         else
         {

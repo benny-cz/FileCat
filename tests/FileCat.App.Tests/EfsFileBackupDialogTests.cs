@@ -8,6 +8,7 @@ using FileCat.App.Views;
 using FileCat.Core.Commands;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using Location = FileCat.Core.Resources.Location;
 
@@ -42,7 +43,7 @@ public sealed class EfsFileBackupDialogTests
         var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
         string first = new('A', 40), second = new('B', 40), unavailable = new('C', 40), pending = new('D', 40);
         string nonexportable = new('E', 40);
-        var backupProblem = new StorageProblem(StorageReasonKind.PermissionOrPolicy, "efs-key-nonexportable", "This key is non-exportable.", true);
+        var backupProblem = new StorageProblem(StorageReasonKind.PermissionOrPolicy, "efs-key-nonexportable", LocalizedText.Rendered("This key is non-exportable."), true);
         const string parent = @"C:\fixtures";
         var identities = new[] { new StorageObjectIdentity(1, "one"), new StorageObjectIdentity(1, "two") };
         StorageTarget Target(string name) => new(new(Location.FileSystem(parent), name, EntryKind.File), parent + "\\" + name);
@@ -50,7 +51,7 @@ public sealed class EfsFileBackupDialogTests
             [new(Target("one.bin"), identities[0], [first], null), new(Target("two.bin"), identities[1], [second, unavailable, pending, nonexportable], null)],
             [new(first, "First", StorageEfsKeyState.MatchedAvailable, null), new(second, "Second", StorageEfsKeyState.MatchedAvailable, null),
              new(unavailable, "Unavailable", StorageEfsKeyState.InteractionRequired,
-                 new(StorageReasonKind.PermissionOrPolicy, "needs-interaction", "This key requires provider interaction.", true)),
+                 new(StorageReasonKind.PermissionOrPolicy, "needs-interaction", LocalizedText.Rendered("This key requires provider interaction."), true)),
              new(pending, "CNG key", StorageEfsKeyState.InteractionRequired, null, RequiresProviderAccess: true),
              new(nonexportable, "Non-exportable key", StorageEfsKeyState.MatchedAvailable, null, BackupProblem: backupProblem)]);
         var outcomes = new Dictionary<string, StorageEfsFileBackupResult> { [first] = new(true, false, [0], null) };

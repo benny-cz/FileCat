@@ -53,11 +53,11 @@ public sealed class FreedesktopIconSource : INativeIconSource
                 if (parent is { IsFileSystem: true } && _icons.SpecialFolder(Path.Join(parent.Path, entry.Name)) is { } special) return Get("names:" + special + ",folder");
                 return Get("names:folder");
             case EntryKind.Drive:
-                return Get(entry.Tag is DriveTag drive ? drive.DriveType switch
+                return Get(entry.Tag is DriveTag drive ? drive.Kind switch
                 {
-                    "Removable" => "names:drive-removable-media,drive-harddisk",
-                    "CDRom" => "names:drive-optical,drive-harddisk",
-                    "Network" => "names:folder-remote,network-server,drive-harddisk",
+                    DriveKind.Removable => "names:drive-removable-media,drive-harddisk",
+                    DriveKind.CDRom => "names:drive-optical,drive-harddisk",
+                    DriveKind.Network => "names:folder-remote,network-server,drive-harddisk",
                     _ => "names:drive-harddisk",
                 } : "names:drive-harddisk");
             case EntryKind.Server:

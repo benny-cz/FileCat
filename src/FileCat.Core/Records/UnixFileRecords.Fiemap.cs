@@ -3,6 +3,8 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Inspect;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.Records;
@@ -14,7 +16,7 @@ public sealed unsafe partial class UnixFileRecords
     internal const int FiemapRecordLimit = 100_000;
     private const int FiemapHeader = 32, FiemapRecordBytes = 56;
     private const uint FiemapLast = 1, FiemapShared = 0x2000;
-    private const string FiemapSource = "FIEMAP on the held regular file with sync disabled";
+    private static LocalizedText FiemapSource => RecordsMsg.CallOnRegularFileWithoutSyncText("FIEMAP");
 
     internal readonly record struct LinuxMappedExtent(ulong Logical, ulong Physical, ulong Length, uint Flags)
     {
@@ -35,18 +37,18 @@ public sealed unsafe partial class UnixFileRecords
                 return Ioctl((int)descriptor.DangerousGetHandle(), 0xc020660b /* FS_IOC_FIEMAP */, data) == 0 ? 0 : Marshal.GetLastPInvokeError();
         }, ct);
 
-    private static (SafeFileHandle? File, FactState State, string? Reason) OpenLinuxMetadataDescriptor(
+    private static (SafeFileHandle? File, FactState State, LocalizedText? Reason) OpenLinuxMetadataDescriptor(
         int pin, DetailsIdentity expected, FileObjectKind kind, CancellationToken ct)
     {
         if (kind is not (FileObjectKind.File or FileObjectKind.Directory) || !MatchesLinuxIdentity(pin, expected, kind, ct))
-            return (null, FactState.Changed, "The held regular file or directory could not be verified.");
+            return (null, FactState.Changed, RecordsMsg.HeldItemNotVerifiedText);
         var (proc, procError) = LinuxPinnedDescriptors.OpenDirectory(ct);
         using var directory = proc;
         if (directory is null)
-            return (null, LinuxMetadataFailure(procError), $"The process descriptor directory is unavailable on procfs (errno {procError}).");
+            return (null, LinuxMetadataFailure(procError), RecordsMsg.DescriptorDirectoryUnavailableText(procError));
         var (descriptor, error) = LinuxPinnedDescriptors.ReopenReadOnly(directory, pin.ToString(CultureInfo.InvariantCulture), ct);
         if (descriptor is null)
-            return (null, LinuxMetadataFailure(error), $"The pinned object could not be reopened for its metadata query (errno {error}).");
+            return (null, LinuxMetadataFailure(error), RecordsMsg.PinnedObjectNotReopenedText(error));
         try
         {
             if (MatchesLinuxIdentity(descriptor.DangerousGetHandle().ToInt32(), expected, kind, ct))
@@ -54,7 +56,7 @@ public sealed unsafe partial class UnixFileRecords
         }
         catch { descriptor.Dispose(); throw; }
         descriptor.Dispose();
-        return (null, FactState.Changed, "The reopened descriptor does not identify the held object.");
+        return (null, FactState.Changed, RecordsMsg.ReopenedDescriptorIsOtherText);
     }
 
     private static bool MatchesLinuxIdentity(int fd, DetailsIdentity expected, FileObjectKind kind, CancellationToken ct)
@@ -74,7 +76,7 @@ public sealed unsafe partial class UnixFileRecords
         var buffer = new byte[FiemapHeader + FiemapRecordsPerQuery * FiemapRecordBytes];
         var extents = new List<LinuxMappedExtent>();
         ulong cursor = 0;
-        ObservedFact<IReadOnlyList<LinuxMappedExtent>> Result(FactState state, string? reason = null) =>
+        ObservedFact<IReadOnlyList<LinuxMappedExtent>> Result(FactState state, LocalizedText? reason = null) =>
             new(extents.Count > 0 && state != FactState.Known ? FactState.Partial : state, extents.AsReadOnly(), FactScope.ExtentSample, FiemapSource, reason);
 
         for (int call = 0; call < FiemapQueryLimit; call++)
@@ -86,11 +88,11 @@ public sealed unsafe partial class UnixFileRecords
             BinaryPrimitives.WriteUInt32LittleEndian(buffer.AsSpan(24), FiemapRecordsPerQuery);
             int error = query(buffer);
             ct.ThrowIfCancellationRequested();
-            if (error != 0) return Result(LinuxMetadataFailure(error), $"The mapping query failed with errno {error}.");
+            if (error != 0) return Result(LinuxMetadataFailure(error), RecordsMsg.MappingQueryFailedText(error));
             uint mapped = BinaryPrimitives.ReadUInt32LittleEndian(buffer.AsSpan(20));
-            if (mapped > FiemapRecordsPerQuery) return Result(FactState.Failed, "The kernel returned an invalid extent count.");
+            if (mapped > FiemapRecordsPerQuery) return Result(FactState.Failed, RecordsMsg.ExtentCountInvalidText);
             if (mapped == 0) return extents.Count == 0 ? Result(FactState.Known) :
-                Result(FactState.Partial, "The mapping query made no progress without a terminal extent flag.");
+                Result(FactState.Partial, RecordsMsg.MappingMadeNoProgressText);
             int pageStart = extents.Count;
             int remaining = FiemapRecordLimit - pageStart;
             bool last = false;
@@ -107,7 +109,7 @@ public sealed unsafe partial class UnixFileRecords
                     last && i + 1 != mapped || extent.HasKnownLocation && length > ulong.MaxValue - physical)
                 {
                     extents.RemoveRange(pageStart, extents.Count - pageStart);
-                    return Result(FactState.Failed, "The mapping contains an overlapping, non-advancing or out-of-range extent.");
+                    return Result(FactState.Failed, RecordsMsg.MappingExtentInvalidText);
                 }
                 extents.Add(extent);
                 cursor = logical + length;
@@ -116,9 +118,9 @@ public sealed unsafe partial class UnixFileRecords
             // have later extents, so continue from its validated logical cursor.
             if (mapped <= remaining && last) return Result(FactState.Known);
             if (extents.Count == FiemapRecordLimit)
-                return Result(FactState.Partial, $"The mapping exceeds the {FiemapRecordLimit:N0}-record inspection limit.");
+                return Result(FactState.Partial, RecordsMsg.MappingExceedsRecordLimitText(FiemapRecordLimit));
         }
-        return Result(FactState.Partial, $"The mapping exceeded the {FiemapQueryLimit}-query inspection limit.");
+        return Result(FactState.Partial, RecordsMsg.MappingExceededQueryLimitText(FiemapQueryLimit));
     }
 
     private static FactState LinuxMetadataFailure(int error) => error switch
@@ -128,30 +130,33 @@ public sealed unsafe partial class UnixFileRecords
         _ => FactState.Failed,
     };
 
-    private static ObservedFact<IReadOnlyList<LinuxMappedExtent>> FiemapUnavailable(FactState state, string reason) =>
+    private static ObservedFact<IReadOnlyList<LinuxMappedExtent>> FiemapUnavailable(FactState state, LocalizedText reason) =>
         new(state, Array.Empty<LinuxMappedExtent>(), FactScope.ExtentSample, FiemapSource, reason);
 
-    private static FileDetailsReport AddLinuxExtents(FileDetailsReport report, ObservedFact<IReadOnlyList<LinuxMappedExtent>> observation)
+    private static FileDetailsReport AddLinuxExtents(FileDetailsReport report, ObservedFact<IReadOnlyList<LinuxMappedExtent>> observation) =>
+        report with
+        {
+            Technical = report.Technical with { Sections = [.. report.Technical.Sections, LinuxExtentSection(observation)],
+                Warnings = [RecordsMsg.NotAcquiredValuesAndVolumesText] },
+        };
+
+    internal static InspectionSection LinuxExtentSection(ObservedFact<IReadOnlyList<LinuxMappedExtent>> observation)
     {
         var extents = observation.Value!;
         bool complete = observation.State == FactState.Known;
-        string count = complete || extents.Count > 0 ? extents.Count.ToString("N0") : "Unavailable";
-        string sharing = extents.Any(extent => (extent.Flags & FiemapShared) != 0) ? "Shared extents reported"
-            : count == "Unavailable" ? "Unavailable" : "No returned record reports sharing";
+        // Null when the system gave no record and did not say that there is none.
+        int? count = complete || extents.Count > 0 ? extents.Count : null;
+        var sharing = extents.Any(extent => (extent.Flags & FiemapShared) != 0) ? RecordsMsg.SharedExtentsReportedText
+            : count is null ? RecordsMsg.UnavailableText : RecordsMsg.NoRecordReportsSharingText;
         const int displayLimit = 40;
-        var section = new InspectionSection("Main-stream extent records", [("Returned extent records", count),
-            ("Inventory", complete ? "Complete" : observation.State.ToString()), ("Extent sharing", sharing), ("Source", observation.Source)])
+        return new InspectionSection(RecordsMsg.MainStreamExtentRecordsText, [(RecordsMsg.ReturnedExtentRecordsText, count is { } returned ? ReportValues.Count(returned) : RecordsMsg.UnavailableText),
+            (RecordsMsg.InventoryText, complete ? RecordsMsg.CompleteText : observation.State.DisplayName()), (RecordsMsg.ExtentSharingText, sharing), (RecordsMsg.SourceText, observation.Source)])
         {
-            Table = extents.Count == 0 ? null : new InspectionTable(["Logical bytes", "Length", "Physical bytes", "FIEMAP flags"],
-                extents.Take(displayLimit).Select(extent => new[] { extent.Logical.ToString("N0"), extent.Length.ToString("N0"),
-                    extent.HasKnownLocation ? extent.Physical.ToString("N0") : "Physical location unavailable", $"0x{extent.Flags:X}" }).ToArray())
-            { More = extents.Count > displayLimit ? $"Showing the first {displayLimit} returned records." : null },
+            Table = extents.Count == 0 ? null : new InspectionTable([RecordsMsg.LogicalBytesText, RecordsMsg.LengthText, RecordsMsg.PhysicalBytesText, RecordsMsg.FlagsOfCallText("FIEMAP")],
+                extents.Take(displayLimit).Select(extent => new[] { ReportValues.Count(extent.Logical), ReportValues.Count(extent.Length),
+                    extent.HasKnownLocation ? ReportValues.Count(extent.Physical) : RecordsMsg.PhysicalLocationUnavailableText, ReportValues.Hex(extent.Flags) }).ToArray())
+            { More = extents.Count > displayLimit ? RecordsMsg.ShowingFirstRecordsText(displayLimit) : null },
             Lines = observation.Reason is { } reason ? [reason] : [],
-        };
-        return report with
-        {
-            Technical = report.Technical with { Sections = [.. report.Technical.Sections, section],
-                Warnings = ["Not acquired: general supplementary-data values and previews, raw volumes and journals, ACL values, and hard-link names."] },
         };
     }
 

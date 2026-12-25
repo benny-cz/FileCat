@@ -7,11 +7,14 @@ using Avalonia.Input.Platform;
 using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
 using FileCat.App.Views;
+using FileCat.App.Services;
 using FileCat.Core.FileSystem;
 using FileCat.Core.HiddenData;
 using FileCat.Core.Inspect;
+using FileCat.Core.Localization;
 using FileCat.Core.Records;
 using FileCat.Core.Threading;
+using FileCat.Core.State;
 
 namespace FileCat.App.Tests;
 
@@ -127,8 +130,16 @@ public sealed class SupplementaryReportWindowTests
 
             File.WriteAllText(target, new string('x', window.Text.Length + 256));
             await Save(window);
-            Assert.Equal(window.Text, File.ReadAllText(target));
-            Assert.StartsWith("Saved as", window.StatusText);
+            if (OperatingSystem.IsLinux())
+            {
+                Assert.Equal(new string('x', window.Text.Length + 256), File.ReadAllText(target));
+                Assert.StartsWith("It could not be saved:", window.StatusText);
+            }
+            else
+            {
+                Assert.Equal(window.Text, File.ReadAllText(target));
+                Assert.StartsWith("Saved as", window.StatusText);
+            }
 
             if (protectDestination)
             {
@@ -158,7 +169,7 @@ public sealed class SupplementaryReportWindowTests
             "The encrypted destination requires an opt-in Windows NTFS fixture.");
         string root = Directory.CreateTempSubdirectory("filecat-general-report-").FullName;
         string target = Path.Combine(root, "report.txt");
-        var window = new ReportWindow("File list", "fixture", _ => Task.FromResult("Current metadata report"));
+        var window = new ReportWindow(LocalizedText.Rendered("File list"), "fixture", _ => Task.FromResult("Current metadata report"));
         InstallPicker(window, () => Task.FromResult<IStorageFile?>(Chosen(target)));
         try
         {
@@ -174,6 +185,11 @@ public sealed class SupplementaryReportWindowTests
                 Assert.True(File.GetAttributes(target).HasFlag(FileAttributes.Encrypted));
                 Assert.Equal(original, File.ReadAllText(target));
             }
+            else if (OperatingSystem.IsLinux())
+            {
+                Assert.Equal(original, File.ReadAllText(target));
+                Assert.StartsWith("It could not be saved:", window.StatusText);
+            }
             else
             {
                 Assert.Equal("Current metadata report", File.ReadAllText(target));
@@ -186,7 +202,52 @@ public sealed class SupplementaryReportWindowTests
     }
 
     [AvaloniaFact]
-    public async Task Saving_metadata_reports_a_partial_file_when_the_native_volume_fills()
+    public async Task Report_save_refuses_a_competing_account_owner_before_opening_the_target()
+    {
+        string root = Directory.CreateTempSubdirectory("filecat-owned-report-").FullName;
+        try
+        {
+            var paths = AppPaths.Resolve(dataRoot: root);
+            using var peer = new AccountMutationCoordinator(paths.SettingsDirectory);
+            using var owner = new AccountMutationCoordinator(paths.SettingsDirectory);
+            using var app = AppServices.CreateForPathsWithMutationOwner(paths, owner);
+            await app.StartupSweep;
+            string target = Path.Join(root, "report.txt");
+            File.WriteAllText(target, "OLD");
+            var window = new ReportWindow(LocalizedText.Rendered("File list"), "owned fixture",
+                _ => Task.FromResult("NEW REPORT"), app.Jobs);
+            InstallPicker(window, () => Task.FromResult<IStorageFile?>(Chosen(target)));
+            window.Show();
+            try
+            {
+                await window.Reading!;
+                using (var held = peer.TryAcquire())
+                {
+                    Assert.NotNull(held);
+                    string[] before = Directory.GetFiles(root);
+                    await Save(window);
+                    Assert.StartsWith("It could not be saved:", window.StatusText);
+                    Assert.Equal("OLD", File.ReadAllText(target));
+                    Assert.Equal(before, Directory.GetFiles(root));
+                }
+                if (OperatingSystem.IsLinux())
+                {
+                    await Save(window);
+                    Assert.StartsWith("It could not be saved:", window.StatusText);
+                    Assert.Equal("OLD", File.ReadAllText(target));
+                    File.Delete(target);
+                }
+                await Save(window);
+                Assert.StartsWith("Saved as", window.StatusText);
+                Assert.Contains("NEW REPORT", File.ReadAllText(target));
+            }
+            finally { window.Close(); }
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
+    [AvaloniaFact]
+    public async Task Saving_metadata_on_a_full_volume_reports_the_actual_output_state()
     {
         string? prepared = Environment.GetEnvironmentVariable("FILECAT_TEST_REPORT_SPACE_LIMIT");
         bool mac = OperatingSystem.IsMacOS();
@@ -199,7 +260,11 @@ public sealed class SupplementaryReportWindowTests
             Assert.InRange(volume.TotalSize, 64L << 20, 512L << 20);
             Assert.InRange(volume.AvailableFreeSpace, 256L << 10, 5500L << 10);
         }
-        else Assert.InRange(volume.TotalSize, 4L << 10, 64L << 10);
+        else
+        {
+            Assert.Equal("ext4", volume.DriveFormat);
+            Assert.InRange(volume.TotalSize, 4L << 10, 64L << 10);
+        }
         string root = Directory.CreateDirectory(Path.Combine(prepared!, "report-" + Guid.NewGuid().ToString("N"))).FullName;
         string target = Path.Combine(root, "partial.txt");
         using var io = new DeviceIoScheduler();
@@ -216,11 +281,19 @@ public sealed class SupplementaryReportWindowTests
             long expectedLength = text.LongLength + Encoding.UTF8.Preamble.Length;
             Assert.True(expectedLength > volume.AvailableFreeSpace, "The captured UTF-8 report must exceed the fixture's available space.");
             await Save(window);
-            Assert.Contains("may be incomplete", window.StatusText);
-            byte[] partial = File.ReadAllBytes(target);
-            Assert.InRange(partial.LongLength, Encoding.UTF8.Preamble.Length + 1L, expectedLength - 1);
-            Assert.True(partial.AsSpan().StartsWith(Encoding.UTF8.Preamble));
-            Assert.True(text.AsSpan().StartsWith(partial.AsSpan(Encoding.UTF8.Preamble.Length)), "The file should contain only the captured report prefix.");
+            if (mac)
+            {
+                Assert.Contains("may be incomplete", window.StatusText);
+                byte[] partial = File.ReadAllBytes(target);
+                Assert.InRange(partial.LongLength, Encoding.UTF8.Preamble.Length + 1L, expectedLength - 1);
+                Assert.True(partial.AsSpan().StartsWith(Encoding.UTF8.Preamble));
+                Assert.True(text.AsSpan().StartsWith(partial.AsSpan(Encoding.UTF8.Preamble.Length)), "The file should contain only the captured report prefix.");
+            }
+            else
+            {
+                Assert.StartsWith("It could not be saved:", window.StatusText);
+                Assert.False(File.Exists(target));
+            }
         }
         finally { window.Close(); Directory.Delete(root, recursive: true); }
     }
@@ -475,11 +548,11 @@ public sealed class SupplementaryReportWindowTests
         public FileDetailsSnapshot ReadSummary(string path, CancellationToken ct)
         {
             Interlocked.Increment(ref _reads);
-            return new(path, DateTimeOffset.UtcNow, Guid.NewGuid()) { Kind = FileObjectKind.File, Notes = Note is { } current ? [current] : [] };
+            return new(path, DateTimeOffset.UtcNow, Guid.NewGuid()) { Kind = FileObjectKind.File, Notes = Note is { } current ? [LocalizedText.Rendered(current)] : [] };
         }
         public FileDetailsReport ReadFull(string path, FileDetailsPolicy policy, CancellationToken ct) =>
             fullContent is { } kind ? FileDetailsReport.Metadata(ReadSummary(path, ct),
-                new InspectionSection("Fixture", [("Detail", UnqualifiedPayload)])) with { ContentKind = kind }
+                new InspectionSection(LocalizedText.Rendered("Fixture"), [(LocalizedText.Rendered("Detail"), LocalizedText.Rendered(UnqualifiedPayload))])) with { ContentKind = kind }
                 : throw new InvalidOperationException("Unexpected full report read.");
     }
 
@@ -487,7 +560,7 @@ public sealed class SupplementaryReportWindowTests
         new(text, Original, Guid.NewGuid(), new(encrypted ? OutputEfsObservation.State.Encrypted : OutputEfsObservation.State.Clear,
             [new(Original, "known revision")], unknown));
 
-    private static EditSaveCopyTests.StorageProxy InstallPicker(ReportWindow window, Func<Task<IStorageFile?>> save)
+    internal static EditSaveCopyTests.StorageProxy InstallPicker(ReportWindow window, Func<Task<IStorageFile?>> save)
     {
         var storage = DispatchProxy.Create<IStorageProvider, EditSaveCopyTests.StorageProxy>();
         var proxy = (EditSaveCopyTests.StorageProxy)(object)storage;
@@ -496,17 +569,17 @@ public sealed class SupplementaryReportWindowTests
         return proxy;
     }
 
-    private static IStorageFile Chosen(string path)
+    internal static IStorageFile Chosen(string path)
     {
         var file = DispatchProxy.Create<IStorageFile, EditSaveCopyTests.StorageProxy>();
         ((EditSaveCopyTests.StorageProxy)(object)file).Uri = new Uri(path);
         return file;
     }
 
-    private static Task Save(ReportWindow window) => (Task)typeof(ReportWindow).GetMethod("SaveAsync", InstanceFields)!.Invoke(window, [])!;
+    internal static Task Save(ReportWindow window) => (Task)typeof(ReportWindow).GetMethod("SaveAsync", InstanceFields)!.Invoke(window, [])!;
     private static Task CopyAll(ReportWindow window) => (Task)typeof(ReportWindow).GetMethod("CopyAsync", InstanceFields)!.Invoke(window, [true])!;
 
-    private static async Task Until(Func<bool> condition)
+    internal static async Task Until(Func<bool> condition)
     {
         for (int i = 0; i < 400 && !condition(); i++) await Task.Delay(20, TestContext.Current.CancellationToken);
         Assert.True(condition());

@@ -2,6 +2,8 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using Microsoft.Win32.SafeHandles;
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.FileSystem;
 
@@ -16,10 +18,10 @@ internal static partial class WindowsSparseCopy
         bool disablePreallocation, Action<long> advance, CancellationToken ct)
     {
         if (!OperatingSystem.IsWindows() || length < MinimumLength) return false;
-        if (source.Length != length) throw new IOException("The source file changed size before its copy began.");
+        if (source.Length != length) throw Fault.New<IOException>(FileSystemMsg.SourceFileChangedSizeBeforeItsText);
         string? sourceRevision = SourceChangeToken.FromHandle(source.SafeFileHandle);
         if (sourceRevision is null)
-            throw new IOException("The source file's change token is unavailable for a sparse copy.");
+            throw Fault.New<IOException>(FileSystemMsg.SourceFilesChangeTokenUnavailableSparseText);
 
         var ranges = new AllocatedRange[256];
         using var copiedRanges = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
@@ -41,12 +43,12 @@ internal static partial class WindowsSparseCopy
             if (!ok && error != MoreData)
             {
                 if (!prepared && error is InvalidFunction or NotSupported or InvalidParameter) return false;
-                throw new IOException($"The source file's allocated ranges could not be read (Windows error {error}).");
+                throw Fault.New<IOException>(FileSystemMsg.SourceFilesAllocatedRangesCouldNotReadText(error));
             }
             if (returned % sizeof(AllocatedRange) != 0 || returned > ranges.Length * sizeof(AllocatedRange))
-                throw new IOException("The source file returned malformed allocated ranges.");
+                throw Fault.New<IOException>(FileSystemMsg.SourceFileReturnedMalformedAllocatedRangesText);
             int count = (int)(returned / sizeof(AllocatedRange));
-            if (!ok && count == 0) throw new IOException("The source file returned no progress while listing allocated ranges.");
+            if (!ok && count == 0) throw Fault.New<IOException>(FileSystemMsg.SourceFileReturnedNoProgressWhileText);
 
             if (!prepared)
             {
@@ -55,7 +57,7 @@ internal static partial class WindowsSparseCopy
                 {
                     int setError = Marshal.GetLastPInvokeError();
                     if (setError is InvalidFunction or NotSupported or InvalidParameter) return false;
-                    throw new IOException($"The destination could not be marked sparse (Windows error {setError}).");
+                    throw Fault.New<IOException>(FileSystemMsg.DestinationCouldNotMarkedSparseWindowsText(setError));
                 }
                 prepared = true;
                 if (!disablePreallocation) destination.SetLength(length);
@@ -66,7 +68,7 @@ internal static partial class WindowsSparseCopy
                 long start = ranges[i].Offset;
                 long rangeLength = ranges[i].Length;
                 if (start < 0 || rangeLength <= 0 || start >= length || rangeLength > long.MaxValue - start)
-                    throw new IOException("The source file returned an invalid allocated range.");
+                    throw Fault.New<IOException>(FileSystemMsg.SourceFileReturnedInvalidAllocatedRangeText);
                 // NTFS may round the query length beyond EOF to an allocation boundary.
                 long end = Math.Min(length, start + rangeLength);
                 // NTFS can round the query start down. Do not copy or report an extent twice.
@@ -80,7 +82,7 @@ internal static partial class WindowsSparseCopy
                 {
                     ct.ThrowIfCancellationRequested();
                     int read = source.Read(buffer, 0, (int)Math.Min(buffer.Length, end - done));
-                    if (read <= 0) throw new IOException("The source file ended during its copy.");
+                    if (read <= 0) throw Fault.New<IOException>(FileSystemMsg.SourceFileEndedDuringItsCopyText);
                     destination.Write(buffer, 0, read);
                     done += read;
                     advance(done);
@@ -92,17 +94,17 @@ internal static partial class WindowsSparseCopy
                 break;
             }
             if (done <= query.Offset)
-                throw new IOException("The source file's allocated-range listing did not advance.");
+                throw Fault.New<IOException>(FileSystemMsg.SourceFilesAllocatedRangeListingDidText);
         }
-        if (source.Length != length) throw new IOException("The source file changed size during its copy.");
+        if (source.Length != length) throw Fault.New<IOException>(FileSystemMsg.SourceFileChangedSizeDuringItsText);
         // A writer can allocate a previously skipped hole after the first range query without changing EOF.
         // A second bounded pass rejects a range-map change observed before publication; the change token
         // also catches writes to already allocated extents when the filesystem reports them.
         if (!copiedRanges.GetHashAndReset().AsSpan().SequenceEqual(RangeDigest(source, length, ct)) ||
             source.Length != length || (File.GetAttributes(source.SafeFileHandle) & FileAttributes.SparseFile) == 0)
-            throw new IOException("The source file's allocated ranges changed during its copy.");
+            throw Fault.New<IOException>(FileSystemMsg.SourceFilesAllocatedRangesChangedDuringText);
         if (!SourceChangeToken.Holds(SourceChangeToken.FromHandle(source.SafeFileHandle), sourceRevision))
-            throw new IOException("The source file changed during its sparse copy.");
+            throw Fault.New<IOException>(FileSystemMsg.SourceFileChangedDuringItsSparseText);
         ct.ThrowIfCancellationRequested();
         destination.SetLength(length); // includes a trailing hole and all-hole files
         return true;
@@ -127,19 +129,19 @@ internal static partial class WindowsSparseCopy
                     output, (uint)(ranges.Length * sizeof(AllocatedRange)), out returned, 0);
             int error = ok ? 0 : Marshal.GetLastPInvokeError();
             if (!ok && error != MoreData)
-                throw new IOException($"The source file's allocated ranges could not be verified (Windows error {error}).");
+                throw Fault.New<IOException>(FileSystemMsg.SourceFilesAllocatedRangesCouldNotVerifiedText(error));
             if (returned % sizeof(AllocatedRange) != 0 || returned > ranges.Length * sizeof(AllocatedRange))
-                throw new IOException("The source file returned malformed allocated ranges during verification.");
+                throw Fault.New<IOException>(FileSystemMsg.SourceFileReturnedMalformedAllocatedRangesDuringText);
             int count = (int)(returned / sizeof(AllocatedRange));
             if (!ok && count == 0)
-                throw new IOException("The source file returned no progress while verifying allocated ranges.");
+                throw Fault.New<IOException>(FileSystemMsg.SourceFileReturnedNoProgressWhileVerifyingText);
             long before = done;
             for (int i = 0; i < count; i++)
             {
                 long start = ranges[i].Offset;
                 long rangeLength = ranges[i].Length;
                 if (start < 0 || rangeLength <= 0 || start >= length || rangeLength > long.MaxValue - start)
-                    throw new IOException("The source file returned an invalid allocated range during verification.");
+                    throw Fault.New<IOException>(FileSystemMsg.SourceFileReturnedInvalidAllocatedRangeDuringText);
                 long end = Math.Min(length, start + rangeLength);
                 start = Math.Max(start, done);
                 if (end <= start) continue;
@@ -148,7 +150,7 @@ internal static partial class WindowsSparseCopy
             }
             if (ok) break;
             if (done <= before)
-                throw new IOException("The source file's allocated-range verification did not advance.");
+                throw Fault.New<IOException>(FileSystemMsg.SourceFilesAllocatedRangeVerificationDidText);
         }
         return digest.GetHashAndReset();
     }

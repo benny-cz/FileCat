@@ -1,0 +1,106 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="d938adf4-3c5c-4727-8cec-0b03851fd010" name="@osx-arm64-validation 2026-12-01 19:11:07" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-01T19:11:07.3602260+01:00" queuing="2026-12-01T19:11:07.3602260+01:00" start="2026-12-01T19:11:03.1205820+01:00" finish="2026-12-01T19:11:43.8330500+01:00" />
+  <TestSettings name="default" id="c8f4854f-8044-4a71-a9c1-b93d31e7b1fc">
+    <Deployment runDeploymentRoot="_osx-arm64-validation_2026-12-01_19_11_07" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="201fc4e0-8fda-4ef9-9e69-8d5d272fcdd9" testId="10b0d419-be9b-c198-ab1f-9450f12e51ce" testName="FileCat.App.Tests.ArchiveZipWorkerNativeUiTests.Actual_workers_create_change_and_edit_a_ZIP_where_a_ZIP_route_is_composed" computerName="osx-arm64-validation" duration="00:00:05.6857863" startTime="2026-12-01T19:11:07.3366890+01:00" endTime="2026-12-01T19:11:13.0225470+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="201fc4e0-8fda-4ef9-9e69-8d5d272fcdd9" />
+    <UnitTestResult executionId="93ad107f-2cc2-4a37-914c-b04239a39130" testId="9ae28350-864c-4dd8-6bed-830a3d52eda5" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs(format: Rar5, mode: 1)" computerName="osx-arm64-validation" duration="00:00:04.9709111" startTime="2026-12-01T19:11:27.6746340+01:00" endTime="2026-12-01T19:11:32.6455830+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="93ad107f-2cc2-4a37-914c-b04239a39130" />
+    <UnitTestResult executionId="56dab5a1-9099-44a9-88ee-bd5adfd05cb8" testId="4eea6138-237b-f3ec-670a-3efb6a134a3b" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs(format: TarGzip, mode: 0)" computerName="osx-arm64-validation" duration="00:00:01.6480990" startTime="2026-12-01T19:11:34.2975450+01:00" endTime="2026-12-01T19:11:35.9456920+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="56dab5a1-9099-44a9-88ee-bd5adfd05cb8" />
+    <UnitTestResult executionId="3ea3a3cd-a54d-4aac-90f0-b9e411a62125" testId="49963b55-ee5b-6c84-0d5d-d8e3018b2e54" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs(format: Tar, mode: 0)" computerName="osx-arm64-validation" duration="00:00:01.5475492" startTime="2026-12-01T19:11:26.1256650+01:00" endTime="2026-12-01T19:11:27.6733010+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3ea3a3cd-a54d-4aac-90f0-b9e411a62125" />
+    <UnitTestResult executionId="21303d49-9c06-4a40-9a41-0dc19fc3bfad" testId="230451b4-7714-8613-91a3-6fd836749b5d" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs(format: TarZstd, mode: 0)" computerName="osx-arm64-validation" duration="00:00:01.6495563" startTime="2026-12-01T19:11:32.6465850+01:00" endTime="2026-12-01T19:11:34.2961960+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="21303d49-9c06-4a40-9a41-0dc19fc3bfad" />
+    <UnitTestResult executionId="7328e0fe-573e-4cec-97b1-bcf1b31c7dfa" testId="f9ae2b0a-db01-20c1-d999-4b482da7a51a" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs(format: SevenZip, mode: 0)" computerName="osx-arm64-validation" duration="00:00:01.6834602" startTime="2026-12-01T19:11:15.9542050+01:00" endTime="2026-12-01T19:11:17.6377260+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="7328e0fe-573e-4cec-97b1-bcf1b31c7dfa" />
+    <UnitTestResult executionId="27d39d1d-8014-4d32-a269-c08280d285f5" testId="bf75daeb-9b51-9dc9-cd54-28fe81eda23f" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs(format: Cab, mode: 0)" computerName="osx-arm64-validation" duration="00:00:02.4717678" startTime="2026-12-01T19:11:41.3233360+01:00" endTime="2026-12-01T19:11:43.7951380+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="27d39d1d-8014-4d32-a269-c08280d285f5" />
+    <UnitTestResult executionId="ce92bd45-782d-46d0-b211-58db0c58ab68" testId="c0638127-3286-6f81-8d4a-d6518bd23840" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs(format: SevenZip, mode: 2)" computerName="osx-arm64-validation" duration="00:00:02.9244653" startTime="2026-12-01T19:11:13.0276260+01:00" endTime="2026-12-01T19:11:15.9521410+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ce92bd45-782d-46d0-b211-58db0c58ab68" />
+    <UnitTestResult executionId="567ec699-e13c-462c-ba9d-9740b151091b" testId="e36683af-ab2e-64a6-934a-5c8cbacee148" testName="FileCat.App.Tests.ArchiveZipWorkerNativeUiTests.A_ZIP_the_strict_catalog_refuses_stays_read_only_and_says_why" computerName="osx-arm64-validation" duration="00:00:02.1850391" startTime="2026-12-01T19:11:05.1398750+01:00" endTime="2026-12-01T19:11:07.3298260+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="567ec699-e13c-462c-ba9d-9740b151091b" />
+    <UnitTestResult executionId="80d175c0-4542-4861-b3e4-bbcdf90d8a79" testId="5334dae8-6a72-3d5a-8c7d-ccc976932114" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs(format: Rar5, mode: 0)" computerName="osx-arm64-validation" duration="00:00:01.5757538" startTime="2026-12-01T19:11:39.7447550+01:00" endTime="2026-12-01T19:11:41.3205600+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="80d175c0-4542-4861-b3e4-bbcdf90d8a79" />
+    <UnitTestResult executionId="46f9a69d-2c35-404d-b0c6-923a48fcd347" testId="6f889590-c260-d46a-a0d0-95e86e0eb026" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs(format: TarBzip2, mode: 0)" computerName="osx-arm64-validation" duration="00:00:01.6327877" startTime="2026-12-01T19:11:35.9471370+01:00" endTime="2026-12-01T19:11:37.5799840+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="46f9a69d-2c35-404d-b0c6-923a48fcd347" />
+    <UnitTestResult executionId="98f9eca9-4695-41a1-84b1-9901ba97959d" testId="9eaa1ed3-15c0-deed-c8cc-146d452f53e2" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs(format: Rar5, mode: 2)" computerName="osx-arm64-validation" duration="00:00:08.4848206" startTime="2026-12-01T19:11:17.6396990+01:00" endTime="2026-12-01T19:11:26.1245750+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="98f9eca9-4695-41a1-84b1-9901ba97959d" />
+    <UnitTestResult executionId="0e8f7f25-7489-47cb-bbe3-7dca3eb09dec" testId="c3421272-81ec-7888-3d0a-e570bc05868b" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs(format: SevenZip, mode: 1)" computerName="osx-arm64-validation" duration="00:00:02.1622566" startTime="2026-12-01T19:11:37.5811870+01:00" endTime="2026-12-01T19:11:39.7434980+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0e8f7f25-7489-47cb-bbe3-7dca3eb09dec" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs(format: Cab, mode: 0)" storage="candidate/tests/filecat.app.tests/bin/release/net10.0/filecat.app.tests.dll" id="bf75daeb-9b51-9dc9-cd54-28fe81eda23f">
+      <Execution id="27d39d1d-8014-4d32-a269-c08280d285f5" />
+      <TestMethod codeBase="candidate/tests/FileCat.App.Tests/bin/Release/net10.0/FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveZipWorkerNativeUiTests.A_ZIP_the_strict_catalog_refuses_stays_read_only_and_says_why" storage="candidate/tests/filecat.app.tests/bin/release/net10.0/filecat.app.tests.dll" id="e36683af-ab2e-64a6-934a-5c8cbacee148">
+      <Execution id="567ec699-e13c-462c-ba9d-9740b151091b" />
+      <TestMethod codeBase="candidate/tests/FileCat.App.Tests/bin/Release/net10.0/FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveZipWorkerNativeUiTests" name="A_ZIP_the_strict_catalog_refuses_stays_read_only_and_says_why" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs(format: SevenZip, mode: 0)" storage="candidate/tests/filecat.app.tests/bin/release/net10.0/filecat.app.tests.dll" id="f9ae2b0a-db01-20c1-d999-4b482da7a51a">
+      <Execution id="7328e0fe-573e-4cec-97b1-bcf1b31c7dfa" />
+      <TestMethod codeBase="candidate/tests/FileCat.App.Tests/bin/Release/net10.0/FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs(format: Rar5, mode: 0)" storage="candidate/tests/filecat.app.tests/bin/release/net10.0/filecat.app.tests.dll" id="5334dae8-6a72-3d5a-8c7d-ccc976932114">
+      <Execution id="80d175c0-4542-4861-b3e4-bbcdf90d8a79" />
+      <TestMethod codeBase="candidate/tests/FileCat.App.Tests/bin/Release/net10.0/FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs(format: TarGzip, mode: 0)" storage="candidate/tests/filecat.app.tests/bin/release/net10.0/filecat.app.tests.dll" id="4eea6138-237b-f3ec-670a-3efb6a134a3b">
+      <Execution id="56dab5a1-9099-44a9-88ee-bd5adfd05cb8" />
+      <TestMethod codeBase="candidate/tests/FileCat.App.Tests/bin/Release/net10.0/FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs(format: SevenZip, mode: 2)" storage="candidate/tests/filecat.app.tests/bin/release/net10.0/filecat.app.tests.dll" id="c0638127-3286-6f81-8d4a-d6518bd23840">
+      <Execution id="ce92bd45-782d-46d0-b211-58db0c58ab68" />
+      <TestMethod codeBase="candidate/tests/FileCat.App.Tests/bin/Release/net10.0/FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs(format: Rar5, mode: 2)" storage="candidate/tests/filecat.app.tests/bin/release/net10.0/filecat.app.tests.dll" id="9eaa1ed3-15c0-deed-c8cc-146d452f53e2">
+      <Execution id="98f9eca9-4695-41a1-84b1-9901ba97959d" />
+      <TestMethod codeBase="candidate/tests/FileCat.App.Tests/bin/Release/net10.0/FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveZipWorkerNativeUiTests.Actual_workers_create_change_and_edit_a_ZIP_where_a_ZIP_route_is_composed" storage="candidate/tests/filecat.app.tests/bin/release/net10.0/filecat.app.tests.dll" id="10b0d419-be9b-c198-ab1f-9450f12e51ce">
+      <Execution id="201fc4e0-8fda-4ef9-9e69-8d5d272fcdd9" />
+      <TestMethod codeBase="candidate/tests/FileCat.App.Tests/bin/Release/net10.0/FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveZipWorkerNativeUiTests" name="Actual_workers_create_change_and_edit_a_ZIP_where_a_ZIP_route_is_composed" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs(format: TarZstd, mode: 0)" storage="candidate/tests/filecat.app.tests/bin/release/net10.0/filecat.app.tests.dll" id="230451b4-7714-8613-91a3-6fd836749b5d">
+      <Execution id="21303d49-9c06-4a40-9a41-0dc19fc3bfad" />
+      <TestMethod codeBase="candidate/tests/FileCat.App.Tests/bin/Release/net10.0/FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs(format: SevenZip, mode: 1)" storage="candidate/tests/filecat.app.tests/bin/release/net10.0/filecat.app.tests.dll" id="c3421272-81ec-7888-3d0a-e570bc05868b">
+      <Execution id="0e8f7f25-7489-47cb-bbe3-7dca3eb09dec" />
+      <TestMethod codeBase="candidate/tests/FileCat.App.Tests/bin/Release/net10.0/FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs(format: TarBzip2, mode: 0)" storage="candidate/tests/filecat.app.tests/bin/release/net10.0/filecat.app.tests.dll" id="6f889590-c260-d46a-a0d0-95e86e0eb026">
+      <Execution id="46f9a69d-2c35-404d-b0c6-923a48fcd347" />
+      <TestMethod codeBase="candidate/tests/FileCat.App.Tests/bin/Release/net10.0/FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs(format: Tar, mode: 0)" storage="candidate/tests/filecat.app.tests/bin/release/net10.0/filecat.app.tests.dll" id="49963b55-ee5b-6c84-0d5d-d8e3018b2e54">
+      <Execution id="3ea3a3cd-a54d-4aac-90f0-b9e411a62125" />
+      <TestMethod codeBase="candidate/tests/FileCat.App.Tests/bin/Release/net10.0/FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs(format: Rar5, mode: 1)" storage="candidate/tests/filecat.app.tests/bin/release/net10.0/filecat.app.tests.dll" id="9ae28350-864c-4dd8-6bed-830a3d52eda5">
+      <Execution id="93ad107f-2cc2-4a37-914c-b04239a39130" />
+      <TestMethod codeBase="candidate/tests/FileCat.App.Tests/bin/Release/net10.0/FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_sandboxed_macOS_application_workers_create_and_add_through_the_real_dialogs" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="10b0d419-be9b-c198-ab1f-9450f12e51ce" executionId="201fc4e0-8fda-4ef9-9e69-8d5d272fcdd9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9ae28350-864c-4dd8-6bed-830a3d52eda5" executionId="93ad107f-2cc2-4a37-914c-b04239a39130" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4eea6138-237b-f3ec-670a-3efb6a134a3b" executionId="56dab5a1-9099-44a9-88ee-bd5adfd05cb8" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="49963b55-ee5b-6c84-0d5d-d8e3018b2e54" executionId="3ea3a3cd-a54d-4aac-90f0-b9e411a62125" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="230451b4-7714-8613-91a3-6fd836749b5d" executionId="21303d49-9c06-4a40-9a41-0dc19fc3bfad" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f9ae2b0a-db01-20c1-d999-4b482da7a51a" executionId="7328e0fe-573e-4cec-97b1-bcf1b31c7dfa" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="bf75daeb-9b51-9dc9-cd54-28fe81eda23f" executionId="27d39d1d-8014-4d32-a269-c08280d285f5" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c0638127-3286-6f81-8d4a-d6518bd23840" executionId="ce92bd45-782d-46d0-b211-58db0c58ab68" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e36683af-ab2e-64a6-934a-5c8cbacee148" executionId="567ec699-e13c-462c-ba9d-9740b151091b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="5334dae8-6a72-3d5a-8c7d-ccc976932114" executionId="80d175c0-4542-4861-b3e4-bbcdf90d8a79" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6f889590-c260-d46a-a0d0-95e86e0eb026" executionId="46f9a69d-2c35-404d-b0c6-923a48fcd347" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9eaa1ed3-15c0-deed-c8cc-146d452f53e2" executionId="98f9eca9-4695-41a1-84b1-9901ba97959d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c3421272-81ec-7888-3d0a-e570bc05868b" executionId="0e8f7f25-7489-47cb-bbe3-7dca3eb09dec" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="13" executed="13" passed="13" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.5+1b188a7b0a (64-bit .NET 10.0.12)
+[xUnit.net 00:00:00.55]   Discovering: FileCat.App.Tests
+[xUnit.net 00:00:01.54]   Discovered:  FileCat.App.Tests
+[xUnit.net 00:00:01.68]   Starting:    FileCat.App.Tests
+[xUnit.net 00:00:40.43]   Finished:    FileCat.App.Tests (ID = '976b462029bf598041366bee0d91c9c3321b77c00fce73df1af95ea406f17467')
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

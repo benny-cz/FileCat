@@ -1,0 +1,75 @@
+{
+  "schema": "filecat-archive-requal/1",
+  "id": "AWQ-linux-x64-ext4/r2",
+  "rid": "linux-x64",
+  "fileSystem": "ext4",
+  "candidateCommit": "30400621de919624a56417e77380641d12847c9a",
+  "receipts": [
+    {
+      "caseId": "xunit-full",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "xunit-full.json",
+      "sha256": "c36ce04075b714e7f0b010887e0d3a95701b1ed53087698c7382ca14e5fb7bcd",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-xunit-full-8c59e7765.json",
+        "sha256": "401f074c937d698c3d6ce880b48d1d74bab3a4c82c357bffccd4702fb1523d99"
+      }
+    },
+    {
+      "caseId": "native-ten-formats",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "native-ten-formats.json",
+      "sha256": "7a372cdbd2b37c7f78ee2d51af29fe17c5919f9681f93825ff78bdc32cb6f802",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-native-ten-formats-8c59e7765.json",
+        "sha256": "511a3b1f1413e8eeee7f06bce2f19667118a88e7ce9b99d89b8168e4345dc7a7"
+      }
+    },
+    {
+      "caseId": "fuzz-shared",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "fuzz-shared.json",
+      "sha256": "6d5bb96b255632dfa14c8f05837a7c256827f1cfe791e4143be5f566f8164276",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-fuzz-shared-8c59e7765.json",
+        "sha256": "a3f8769bbad5f81acc769cf5b5c901efb00f1a09146eea8e04fd563178953430"
+      }
+    },
+    {
+      "caseId": "fuzz-affected",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "fuzz-affected.json",
+      "sha256": "6df1c5fe6f636738712b535e544c6bbdedb0683798c62b49b2561a2502599125",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-fuzz-affected-8c59e7765.json",
+        "sha256": "2858d797073d4176e6664a456d7c69d4999755712972828f13d6465a291620ad"
+      }
+    },
+    {
+      "caseId": "package-deb",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "package-deb.json",
+      "sha256": "8c33b71560f053e02d93993cac8039daa1e68155a1e16f80f2a79d25fd7b22ed",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-package-deb-8c59e7765.json",
+        "sha256": "b843c645f95e3b216d69208128352efa2ae30dbe01b0d4d0933d3291b6418f79"
+      }
+    },
+    {
+      "caseId": "package-appimage-refusal",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "package-appimage-refusal.json",
+      "sha256": "c4651b627860fe8ff257e138cfda6769efc0c8690b41a1ac77214836f42470e4",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-package-appimage-refusal-8c59e7765.json",
+        "sha256": "95a3a3354330379cb24f4585b7842c2f20f2feca9589bf87e12fc3674a9a7710"
+      }
+    }
+  ]
+}

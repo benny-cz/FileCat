@@ -1,0 +1,206 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Remote",
+  "area": "Ftp",
+  "messages": {
+    "CertificateQuestionNotPersisted": {
+      "text": "The approved certificate question cannot be persisted as a new pin.",
+      "role": "error",
+      "note": "A pin: the certificate that a person trusts for one server, which FileCat remembers.",
+      "safety": true
+    },
+    "CertificateTrustNotSavedWhileElevated": {
+      "text": {
+        "administrator": "FileCat does not save user-profile certificate trust while running as administrator. Reopen it without elevation.",
+        "root": "FileCat does not save user-profile certificate trust while running as root. Start it as your usual user."
+      },
+      "args": { "account": { "type": "enum", "of": "FileCat.Core.State.ElevatedAccount", "members": ["administrator", "root"] } },
+      "select": "account",
+      "role": "error",
+      "note": "“Certificate trust”: the certificates of servers that the person trusts, kept in the user's profile.",
+      "safety": true
+    },
+    "CertificateTrustOwnedByAnotherSession": {
+      "text": "Another FileCat session owns account file changes; certificate trust was not saved.",
+      "role": "error",
+      "note": "Two FileCats run, and only one of them may change the files in the user's profile.",
+      "safety": true
+    },
+    "CertificateTrustChangedInAnotherSession": {
+      "text": "Certificate trust changed in another session. Review the current certificate again.",
+      "role": "error",
+      "note": "Another running FileCat trusted or changed a certificate meanwhile.",
+      "safety": true
+    },
+    "CertificatePinsNotRead": {
+      "text": "The certificate pins could not be read; trust was not saved.",
+      "role": "error",
+      "note": "A pin: the certificate that a person trusts for one server, which FileCat remembers.",
+      "safety": true
+    },
+    "CertificateNotAccepted": {
+      "text": "The certificate of {server} was not accepted, so FileCat did not connect.",
+      "args": { "server": { "type": "name", "max": 255, "example": "anna@example.org" } },
+      "role": "error",
+      "safety": true
+    },
+    "EncryptionNotOffered": {
+      "text": "{server} does not offer encryption (TLS), so FileCat did not connect. Choose unencrypted FTP only if you accept that passwords and files travel in the clear.",
+      "args": { "server": { "type": "name", "max": 255, "example": "anna@example.org" } },
+      "role": "error",
+      "note": "“In the clear”: not encrypted, so that others on the network can read them.",
+      "safety": true
+    },
+    "CertificateNotIssuedForHost": {
+      "text": "It is not issued for “{host}”.",
+      "args": { "host": { "type": "name", "max": 255, "example": "files.example.org" } },
+      "role": "status",
+      "note": "“It” is the certificate of a server. {host}: the server's name.",
+      "safety": true,
+      "deferred": true
+    },
+    "CertificateWithoutTrustedAuthority": {
+      "text": "No trusted authority vouches for it (it may be self-signed).",
+      "role": "status",
+      "note": "“It” is the certificate of a server.",
+      "safety": true,
+      "deferred": true
+    },
+    "ServerSentNoCertificate": {
+      "text": "The server sent no certificate.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "CertificateOutsideValidity": {
+      "text": "It is outside its validity period.",
+      "role": "status",
+      "note": "“It” is the certificate of a server: it has expired, or it is not valid yet.",
+      "safety": true,
+      "deferred": true
+    },
+    "DataConnectionNotEncrypted": {
+      "text": "The server's FTPS data connection was not encrypted with a certificate FileCat could check, so FileCat closed it before any data crossed it.",
+      "role": "error",
+      "note": "FTPS carries commands over one connection and files over another, the data connection.",
+      "safety": true
+    },
+    "DataConnectionOtherCertificate": {
+      "text": "The server presented a different certificate on an FTPS data connection than the one this session was accepted with, so FileCat closed that connection before any data crossed it.",
+      "role": "error",
+      "note": "FTPS carries commands over one connection and files over another, the data connection.",
+      "safety": true
+    },
+    "NameWithLineBreak": {
+      "text": "FTP cannot carry names with line breaks or NUL characters.",
+      "role": "error",
+      "note": "NUL: the character with the code 0."
+    },
+    "NameWithBackslash": {
+      "text": "This name contains a backslash, which FileCat's FTP connection would turn into a folder separator, reaching a different item; nothing was done with it. SFTP handles such names.",
+      "role": "error",
+      "safety": true
+    },
+    "NameWithOuterSpace": {
+      "text": "This name ends with a space (or the path begins with one), which FileCat's FTP connection would drop, reaching a different item; nothing was done with it. SFTP handles such names.",
+      "role": "error",
+      "safety": true
+    },
+    "ServerRefused": {
+      "text": "The server refused: {reply} ({code})",
+      "args": { "reply": { "type": "text", "example": "Permission denied." }, "code": { "type": "code", "example": "550" } },
+      "role": "error",
+      "note": "{reply}: the server's own words, usually in English. {code}: the number of the reply in FTP."
+    },
+    "ListingNotFinished": {
+      "text": "The server did not finish the listing: {reply} ({code})",
+      "args": { "reply": { "type": "text", "example": "Transfer aborted." }, "code": { "type": "code", "example": "426" } },
+      "role": "error",
+      "note": "{reply}: the server's own words, usually in English. {code}: the number of the reply in FTP."
+    },
+    "FileNotOnServer": {
+      "text": "The file is not on the server.",
+      "role": "error"
+    },
+    "PathIsFolder": {
+      "text": "This is a folder.",
+      "role": "error",
+      "note": "A path that should lead to a file leads to a folder."
+    },
+    "ItemAlreadyOnServer": {
+      "text": "An item with this name already exists on the server.",
+      "role": "error"
+    },
+    "FilesContinueOnlyAtEnd": {
+      "text": "FTP continues a file only at its end.",
+      "role": "error",
+      "note": "An interrupted upload can only go on where the part on the server ends."
+    },
+    "UploadsNotContinued": {
+      "text": "the server does not continue uploads ({code} {reply}).",
+      "args": { "code": { "type": "code", "example": "451" }, "reply": { "type": "text", "example": "Append/Restart not permitted, try again" } },
+      "role": "label",
+      "note": "Follows “The upload was interrupted and went again from the start: ”. {code} and {reply}: the server's own reply, usually in English.",
+      "deferred": true
+    },
+    "FolderNotCreated": {
+      "text": "The server did not create the folder.",
+      "role": "error"
+    },
+    "FolderNotRemoved": {
+      "text": "The server did not remove the folder: {reply} ({code})",
+      "args": { "reply": { "type": "text", "example": "Directory not empty." }, "code": { "type": "code", "example": "550" } },
+      "role": "error",
+      "note": "{reply}: the server's own words, usually in English. {code}: the number of the reply in FTP."
+    },
+    "FileNotAccepted": {
+      "text": "The server did not accept the file: {reply} ({code})",
+      "args": { "reply": { "type": "text", "example": "Disk quota exceeded." }, "code": { "type": "code", "example": "552" } },
+      "role": "error",
+      "note": "{reply}: the server's own words, usually in English. {code}: the number of the reply in FTP."
+    },
+    "FolderPathNotAbsolute": {
+      "text": "The server folder does not have an unambiguous absolute path.",
+      "role": "error"
+    },
+    "NameNotInspected": {
+      "text": "FTP cannot inspect this exact name.",
+      "role": "status",
+      "note": "Why the inspector of permissions shows nothing for an item.",
+      "deferred": true
+    },
+    "NameMissingFromListing": {
+      "text": "The selected name is missing from the server listing.",
+      "role": "status",
+      "deferred": true
+    },
+    "NameListedMoreThanOnce": {
+      "text": "The server listed the selected name more than once.",
+      "role": "status",
+      "deferred": true
+    },
+    "EntryNotCorroborated": {
+      "text": "The selected entry could not be corroborated in the current server listing.",
+      "role": "status",
+      "note": "What the server lists now differs from what the panel shows.",
+      "deferred": true
+    },
+    "ListingWithoutPermissions": {
+      "text": "The server listing did not provide qualified permission information for this name.",
+      "role": "status",
+      "deferred": true
+    },
+    "AccessRulesNotDescribed": {
+      "text": "The server listing marks access rules beyond the mode that FTP does not describe.",
+      "role": "status",
+      "note": "The mode: the Unix permission bits, such as rwxr-x---.",
+      "deferred": true
+    },
+    "ModeFactInvalid": {
+      "text": "The server supplied an invalid or repeated mode fact.",
+      "role": "status",
+      "note": "A fact: one value in the server's listing, a term of FTP. The mode: the Unix permission bits.",
+      "deferred": true
+    }
+  }
+}

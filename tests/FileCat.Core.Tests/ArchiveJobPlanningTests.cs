@@ -27,6 +27,17 @@ public sealed partial class ArchiveCapturedInputsTests
         Assert.Equal(new[] { "first", "second" }, result.Expected.Members.Select(member => member.Name).Order(StringComparer.Ordinal));
     }
 
+    [Fact]
+    public void A_folder_creation_in_a_cabinet_is_refused_at_admission_with_CAB_OP_08()
+    {
+        using var temp = new TempDir();
+        var request = new ArchivePlan(Path.Combine(temp.Path, "output.cab"), null,
+            [new(ArchiveChangeKind.CreateFolderEntry, "empty/")], Profile: ArchiveWriteProfile.ForCab(ArchiveCabMethod.Stored));
+        var error = Assert.Throws<ArchiveWriteException>(() => new ArchiveJobPlanning(request, Ct));
+        Assert.Equal(FileCat.Core.Archives.Cab.CabTexts.NoEmptyFolder, error.Message);
+        Assert.Equal("CAB-OP-08", error.Data[FileCat.Core.Archives.Cab.CabTexts.RefusalIdKey]);
+    }
+
     [Theory, MemberData(nameof(WorkflowProfiles))]
     public void Job_planning_routes_same_spelled_roots_and_renamed_folder_additions(ArchiveWriteFormat format, ArchiveEncryptionMode mode)
     {

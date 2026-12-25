@@ -9,12 +9,14 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FileCat.App.Controls;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.App.Views;
 using FileCat.Core.Commands;
 using FileCat.Core.Jobs;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Tests;
 
@@ -98,12 +100,15 @@ public sealed class DialogThemeTests(ITestOutputHelper output)
             ("Destructive confirmation", () => dialogs.ConfirmAsync("Delete permanently", "Delete 2 items permanently?\n\nThis cannot be undone.",
                 "Delete", danger: true), null),
             ("Review with key points", () => dialogs.ConfirmReviewAsync("Apply attributes",
-                "Source: C:\\fixture\\a long folder\\report.txt\nTarget: D:\\backup\\report.txt\n\nEffects:\nRead-only set · Hidden cleared",
+                DialogText.Paragraphs(Fmt.Lines(MainWindowMsg.PendingSourceText(PathValue.Local(@"C:\fixture\a long folder\report.txt")),
+                    MainWindowMsg.PendingTargetText(PathValue.Local(@"D:\backup\report.txt"))), LocalizedText.Rendered("Effects:\nRead-only set · Hidden cleared")),
                 ["Apply to 3 items", "Existing items: keep", @"Scope: C:\fixture"]), null),
             ("Review with warnings and details", () => dialogs.ConfirmWithCancellationAsync("Reset descendant ACLs",
-                "Full review:\nSource path: C:\\fixture\\parent\nTarget path: C:\\fixture\\parent\\child\n\nSafety notes:\nProtected branches are excluded.",
-                "Reset", danger: true, CancellationToken.None, ["Reset 4 ACLs", "Existing items: replaced", "Owner: unchanged"],
-                warnings: ["Explicit rules are removed.", "Inherited replacements follow the parent."], collapseDetails: true), card =>
+                DialogText.Paragraphs(Fmt.Lines(LocalizedText.Rendered("Full review:"), MainWindowMsg.PendingSourceText(PathValue.Local(@"C:\fixture\parent")),
+                    MainWindowMsg.PendingTargetText(PathValue.Local(@"C:\fixture\parent\child"))), LocalizedText.Rendered("Safety notes:\nProtected branches are excluded.")),
+                "Reset", danger: true, CancellationToken.None, ["Reset 4 ACLs", new OverlayLine(LocalizedText.Foreign("Existing items: replaced"), OverlayLineKind.ExistingItems), "Owner: unchanged"],
+                warnings: [LocalizedText.Rendered("Explicit rules are removed."), LocalizedText.Rendered("Inherited replacements follow the parent.")],
+                collapseDetails: true), card =>
             {
                 card.GetVisualDescendants().OfType<ToggleButton>().First(toggle => toggle.Name == "ReviewDetailsToggle").IsChecked = true;
             }),
@@ -117,9 +122,9 @@ public sealed class DialogThemeTests(ITestOutputHelper output)
             ]) { SelectedIndex = 1, AllowPin = true, AllowDelete = true }), null),
             ("Keyboard reference", async () => await dialogs.KeyboardReferenceAsync(
             [
-                new KeyboardHelpEntry(CommandIds.Copy, "Copy", "File", "F5", "Copy the marked items to the target panel."),
-                new KeyboardHelpEntry(CommandIds.Move, "Move", "File", "F6", "Move or rename.", ContextLabel: "Panel"),
-                new KeyboardHelpEntry(CommandIds.Settings, "Settings", "Application", null, "Open the settings.", Enabled: false, UnavailableReason: "A dialog is open."),
+                new KeyboardHelpEntry(CommandIds.Copy, "Copy", CommandCategory.File, "F5", "Copy the marked items to the target panel."),
+                new KeyboardHelpEntry(CommandIds.Move, "Move", CommandCategory.File, "F6", "Move or rename.", ContextLabel: "Panel"),
+                new KeyboardHelpEntry(CommandIds.Settings, "Settings", CommandCategory.Application, null, "Open the settings.", Enabled: false, UnavailableReason: "A dialog is open."),
             ], CommandIds.Copy), null),
             ("Form controls", async () => await dialogs.ShowCustomAsync("Form controls", FormBody(),
                 [new DialogButton("Cancel", "cancel", IsCancel: true), new DialogButton("Discard", "discard", IsDanger: true), new DialogButton("Apply", "apply", IsDefault: true)]), null),
@@ -154,7 +159,7 @@ public sealed class DialogThemeTests(ITestOutputHelper output)
         body.Children.Add(new TextBlock { Text = "Existing files will be replaced.", Classes = { "warning" }, TextWrapping = TextWrapping.Wrap });
         body.Children.Add(new TextBlock { Text = "All checksums match.", Classes = { "success" }, TextWrapping = TextWrapping.Wrap });
         body.Children.Add(new TextBox { Text = "*.tmp;*.bak", Classes = { "warning" } });
-        body.Children.Add(OverlayDialogService.ReviewLine(@"Path: C:\fixture\a long folder\report.txt"));
+        body.Children.Add(OverlayDialogService.ReviewLine(RegistryMsg.FileText(PathValue.Local(@"C:\fixture\a long folder\report.txt"))));
         body.Children.Add(DialogLayout.Actions(details, link, disabled));
         body.Children.Add(new ProgressBar { Minimum = 0, Maximum = 100, Value = 40, Height = 6 });
         return body;
@@ -273,12 +278,12 @@ public sealed class DialogThemeTests(ITestOutputHelper output)
 
     private static Job IssueJob(out JobIssue issue)
     {
-        var job = new Job(new JobRequest { Kind = JobKind.Move }, "Move", "local", [], []);
-        issue = new JobIssue(IssueSeverity.Error, @"C:\fixture\report.txt", "Copy failed\nAccess is denied", StepOutcome.Failed)
+        var job = new Job(new JobRequest { Kind = JobKind.Move }, LocalizedText.Rendered("Move"), "local", [], []);
+        issue = new JobIssue(IssueSeverity.Error, @"C:\fixture\report.txt", LocalizedText.Rendered("Copy failed\nAccess is denied"), StepOutcome.Failed)
         {
-            SourcePath = @"C:\fixture\report.txt", TargetPath = @"D:\backup\report.txt", RequestedAction = "Move",
-            CommittedEffect = "Copy failed; no published copy confirmed", SourceDisposition = "Original kept",
-            TargetDisposition = "Target state not confirmed", Certainty = "Failure reported by copy", Cause = "access",
+            SourcePath = @"C:\fixture\report.txt", TargetPath = @"D:\backup\report.txt", RequestedAction = LocalizedText.Rendered("Move"),
+            CommittedEffect = LocalizedText.Rendered("Copy failed; no published copy confirmed"), SourceDisposition = LocalizedText.Rendered("Original kept"),
+            TargetDisposition = LocalizedText.Rendered("Target state not confirmed"), Certainty = LocalizedText.Rendered("Failure reported by copy"), Cause = "access",
         };
         job.AddIssue(issue);
         return job;
@@ -376,7 +381,7 @@ public sealed class DialogThemeTests(ITestOutputHelper output)
     {
         string before = ThemeManager.RequestedName;
         var platform = ThemeManager.Platform;
-        var system = new SystemColors(Application.Current!.PlatformSettings!);
+        var system = new SystemColors(Avalonia.Application.Current!.PlatformSettings!);
         ThemeManager.Platform = () => system;
         var fallback = new TextBox { Text = "fallback" };
         var host = new Grid();
@@ -417,11 +422,11 @@ public sealed class DialogThemeTests(ITestOutputHelper output)
             system.HighContrast = false;
             ThemeManager.PlatformColorsChanged();
             Assert.Same(ThemePalette.Terminal, ThemeManager.Current);
-            var panel = Application.Current.FindResource("FcPanel");
+            var panel = Avalonia.Application.Current.FindResource("FcPanel");
             system.Dark = !system.Dark;
             ThemeManager.PlatformColorsChanged();
             Assert.Same(ThemePalette.Terminal, ThemeManager.Current);
-            Assert.Same(panel, Application.Current.FindResource("FcPanel"));
+            Assert.Same(panel, Avalonia.Application.Current.FindResource("FcPanel"));
         }
         finally
         {
@@ -439,7 +444,7 @@ public sealed class DialogThemeTests(ITestOutputHelper output)
     {
         string before = ThemeManager.RequestedName;
         var styles = ThemeAudit.ProductStyles();
-        Application.Current!.Styles.Add(styles);
+        Avalonia.Application.Current!.Styles.Add(styles);
         var combo = new ComboBox { ItemsSource = new[] { "First option", "Selected option" }, SelectedIndex = 1 };
         var window = new Window { Width = 500, Height = 400, Content = combo };
         try
@@ -463,7 +468,7 @@ public sealed class DialogThemeTests(ITestOutputHelper output)
         finally
         {
             window.Close();
-            Application.Current.Styles.Remove(styles);
+            Avalonia.Application.Current.Styles.Remove(styles);
             ThemeManager.Apply(before);
         }
     }
@@ -596,7 +601,7 @@ public sealed class DialogThemeTests(ITestOutputHelper output)
                         new TextBlock { Text = "Error text", Classes = { "error" } },
                         new TextBlock { Text = "Warning text", Classes = { "warning" } },
                         new TextBlock { Text = "Success text", Classes = { "success" } },
-                        OverlayDialogService.ReviewLine(@"Path: C:\fixture\report.txt"),
+                        OverlayDialogService.ReviewLine(RegistryMsg.FileText(PathValue.Local(@"C:\fixture\report.txt"))),
                     },
                 };
                 ListBox List(params string[] classes)

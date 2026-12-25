@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -20,6 +22,7 @@ public sealed class ArchiveRar5TransformPlan : ArchiveContainerTransformPlan
     internal override ArchiveCapturedInputCost CaptureCost { get; }
     internal override ArchiveCapturedInputs? CaptureOwner { get; }
     internal override IReadOnlyDictionary<int, ArchiveCapturedDirectory> Directories { get; }
+    [Technical]
     private const string EmptySha256 = "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855";
 
     private ArchiveRar5TransformPlan(ArchiveAssessment? source, Dictionary<int, ArchiveTransformInput> inputs,
@@ -140,7 +143,7 @@ public sealed class ArchiveRar5TransformPlan : ArchiveContainerTransformPlan
         if (usedDirectories.Count != (captureOwner?.Directories.Count ?? 0)) throw ArchiveManifestMember.Invalid();
         ArchiveNamespaceReview.Validate(oldMembers, namespaceRows, budget, ct);
         if (profile.Encryption.Mode == ArchiveEncryptionMode.Data && !members.Any(member => ArchiveRar5Metadata.Decode(member.Expected.Metadata).EncryptionFlags is not null))
-            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "Payload password protection requires at least one encrypted file. Use hidden names for an archive containing only folders.");
+            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, ArchivesMsg.PayloadPasswordProtectionRequiresAtLeastText);
         var expected = new ArchiveWriteManifest(profile, members.Select(member => member.Expected).ToArray(), features.Encode());
         return new(source, captured, frozenEdits, frozenAdditions, members, expected, captureCost, captureOwner);
 
@@ -176,7 +179,7 @@ public sealed class ArchiveRar5TransformPlan : ArchiveContainerTransformPlan
             if (dictionary > 64L << 20) throw ArchiveWriteBudget.Limit();
         }
         if (metadata.EncryptionFlags is { } flags && (flags & 1) == 0 && !metadata.HasCrc32 && !metadata.HasBlake2sp)
-            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "This encrypted RAR member has no password check or content checksum to establish its password.");
+            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, ArchivesMsg.ThisEncryptedRarMemberHasNoText);
         return metadata;
     }
     private static ulong Compression(ArchiveWriteProfile profile, long length) => length == 0 ? 0 : (ulong)profile.CompressionLevel << 7;
@@ -188,7 +191,7 @@ public sealed class ArchiveRar5TransformPlan : ArchiveContainerTransformPlan
         ArchiveRar5Times times;
         if (modified.Seconds is >= 0 and <= uint.MaxValue) times = new(19, modified);
         else if (modified.Seconds >= ArchiveRar5Metadata.FileTimeEpochSeconds && modified.FitsTicks) times = new(2, modified);
-        else throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "RAR cannot represent this modification time exactly with its supported Unix/FILETIME fields.");
+        else throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, ArchivesMsg.RarCannotRepresentThisModificationTimeText);
         bool encrypted = type == ArchiveMemberType.File && profile.Encryption.Mode != ArchiveEncryptionMode.None;
         return new(type, type == ArchiveMemberType.File ? 3UL : 1UL, (uint)(mode | (type == ArchiveMemberType.File ? 0x8000 : 0x4000)), 1,
             type == ArchiveMemberType.File ? Compression(profile, length) : 0, hasCrc32: true, times: times,
@@ -210,6 +213,6 @@ public sealed class ArchiveRar5TransformPlan : ArchiveContainerTransformPlan
             if (next < 0) next = ~next; if (next < ordered.Length && ordered[next].StartsWith(prefix, StringComparison.Ordinal)) throw ArchiveManifestMember.Invalid();
         }
     }
-    private static ArchiveWriteException Unsupported() => new(ArchiveWriteReason.UnsupportedFeature, "The complete RAR5 source metadata or password profile cannot be preserved by this operation.");
-    private static ArchiveWriteException Changed() => new(ArchiveWriteReason.SourceChanged, "The exact reviewed RAR member occurrence is no longer available.");
+    private static ArchiveWriteException Unsupported() => new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, ArchivesMsg.CompleteRar5SourceMetadataPasswordProfileText);
+    private static ArchiveWriteException Changed() => new ArchiveWriteException(ArchiveWriteReason.SourceChanged, ArchivesMsg.ExactReviewedRarMemberOccurrenceNoText);
 }

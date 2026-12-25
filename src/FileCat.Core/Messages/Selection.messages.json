@@ -1,0 +1,83 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "Selection",
+  "messages": {
+    "WithExclusions": {
+      "text": "{included} | exclude {excluded}",
+      "args": { "included": { "type": "text", "max": 32000 }, "excluded": { "type": "text", "max": 32000 } },
+      "role": "label",
+      "note": "A filter's rules: {included} are the patterns that match, {excluded} the ones that are left out. \"|\" is part of FileCat's filter syntax and stays.",
+      "deferred": true
+    },
+    "TooManyMaskTerms": {
+      "text": "Too many mask terms.",
+      "role": "error"
+    },
+    "MaskContainsRegularExpression": {
+      "text": "The mask contains a regular expression.",
+      "role": "error"
+    },
+    "MaskTextTooLarge": {
+      "text": "Mask text is too large.",
+      "role": "error"
+    },
+    "InvalidMaskObject": {
+      "text": "Invalid mask object.",
+      "role": "error",
+      "note": "A saved filter is damaged. Mask: a pattern for file names, such as *.txt. Object: a part of a JSON file."
+    },
+    "InvalidMaskTerms": {
+      "text": "Invalid mask terms.",
+      "role": "error",
+      "note": "A saved filter is damaged. Mask: a pattern for file names, such as *.txt. Terms: its parts."
+    },
+    "InvalidMaskTerm": {
+      "text": "Invalid mask term.",
+      "role": "error",
+      "note": "A saved filter is damaged. Mask: a pattern for file names, such as *.txt. Term: one of its parts."
+    },
+    "InvalidMaskKind": {
+      "text": "Invalid mask kind.",
+      "role": "error",
+      "note": "A saved filter is damaged. Mask: a pattern for file names, such as *.txt. Kind: whether it is a wildcard or a regular expression."
+    },
+    "UnsupportedMaskTerm": {
+      "text": "Unsupported mask term.",
+      "role": "error",
+      "note": "A saved filter holds something that this version does not know. Mask: a pattern for file names, such as *.txt. Term: one of its parts."
+    },
+    "InvalidMaskText": {
+      "text": "Invalid mask text.",
+      "role": "error",
+      "note": "A saved filter is damaged. Mask: a pattern for file names, such as *.txt. Text: the pattern itself."
+    },
+    "InvalidMaskFlag": {
+      "text": "Invalid mask flag.",
+      "role": "error",
+      "note": "A saved filter is damaged. Mask: a pattern for file names, such as *.txt. Flag: a yes or no value."
+    },
+    "SavedFilterNestingTooDeep": {
+      "text": "Saved filter nesting is too deep.",
+      "role": "error"
+    },
+    "UnclosedQuoteMask": {
+      "text": "Unclosed quote in mask.",
+      "role": "error"
+    },
+    "UnclosedRegularExpressionMask": {
+      "text": "Unclosed regular expression in mask.",
+      "role": "error"
+    },
+    "SavedFiltersReferToEachOther": {
+      "text": "Saved filters refer to each other in a loop (at “@{name}”).",
+      "args": { "name": "name" },
+      "role": "error"
+    },
+    "ThereNoSavedFilterNamedName": {
+      "text": "There is no saved filter named “{name}”.",
+      "args": { "name": "name" },
+      "role": "error"
+    }
+  }
+}

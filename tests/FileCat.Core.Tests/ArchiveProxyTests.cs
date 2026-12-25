@@ -105,11 +105,7 @@ public sealed class ArchiveProxyTests
         using var actual = new MemoryStream();
         using var authority = new ArchiveIoAuthority([new(0, bytes.Length)], _ => new MemoryStream(bytes, writable: false),
             new ArchiveStageProxy(actual, bytes.Length, bytes.Length * 4L), bytes.Length * 4L);
-        var checkout = new DirectoryInfo(AppContext.BaseDirectory);
-        while (checkout is not null && !File.Exists(Path.Combine(checkout.FullName, "FileCat.slnx"))) checkout = checkout.Parent;
-        Assert.NotNull(checkout);
-        string config = new DirectoryInfo(AppContext.BaseDirectory).Parent!.Name;
-        string harness = Path.Combine(checkout.FullName, "tests", "FileCat.CoreCrashHarness", "bin", config, "net10.0", "FileCat.CoreCrashHarness.dll");
+        string harness = ProjectOutput.CrashHarness;
         string runtimeRoot = new DirectoryInfo(RuntimeEnvironment.GetRuntimeDirectory()).Parent!.Parent!.Parent!.FullName;
         var start = new ProcessStartInfo(Path.Combine(runtimeRoot, OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet"))
         {

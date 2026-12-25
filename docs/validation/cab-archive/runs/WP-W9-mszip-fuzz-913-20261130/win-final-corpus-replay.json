@@ -1,0 +1,1 @@
+{"target":"cab-mszip-roundtrip","files":592,"bytes":16403,"corpus_sha256":"F781503A8A7C1E5D6FD4B2DC02602A0B30EB5D53AA08463AD1A18BE823429DDC","accepted":591,"refused":1,"failures":[],"live_bytes_after":576584,"committed_bytes_after":7995392,"reach":{},"generation_bytes_after":[0,560,568320,0,8184],"os":"win-x64","elapsed_wall_seconds":2.8915469,"process_cpu_seconds":3.28125}

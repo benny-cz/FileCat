@@ -1,4 +1,6 @@
+using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.Archives.Rar;
 
@@ -8,13 +10,21 @@ namespace FileCat.Archives.Rar;
 /// </summary>
 internal sealed partial class RarArchive
 {
-    public const string EncryptedListMessage = "The archive's file list is encrypted. Refresh or reopen the archive to enter its password.";
+    public static LocalizedText EncryptedListMessage => RarMsg.EncryptedListMessageText;
+
+    /// <summary>The refusal of a RAR or 7z archive whose names are encrypted, for a caller that can ask for the password.</summary>
+    internal static InvalidDataException EncryptedList(Exception? inner = null)
+    {
+        var error = Fault.New<InvalidDataException>(EncryptedListMessage, inner);
+        Fault.SetReason(error, ArchivePasswordProblem.ExistingPasswordNeeded);
+        return error;
+    }
 
     private static ReadOnlySpan<byte> Rar5Signature => "Rar!\x1A\x07\x01\x00"u8;
     private static ReadOnlySpan<byte> Rar4Signature => "Rar!\x1A\x07\x00"u8;
 
     public List<RarMember> Members { get; } = [];
-    public List<string> Warnings { get; } = [];
+    public List<LocalizedText> Warnings { get; } = [];
     public bool IsRar5 { get; private set; }
     public bool Solid => Members.Exists(m => m.SolidContinuation);
 
@@ -36,13 +46,13 @@ internal sealed partial class RarArchive
             bool rar4 = !rar5 && read >= 7 && signature[..7].SequenceEqual(Rar4Signature);
             if (!rar5 && !rar4)
             {
-                if (volume == 0) throw new InvalidDataException("This is not a RAR archive.");
-                archive.Warnings.Add($"Volume {volume + 1} is not part of a RAR archive; it is ignored.");
+                if (volume == 0) throw Fault.New<InvalidDataException>(RarMsg.ThisNotRarArchiveText);
+                archive.Warnings.Add(RarMsg.VolumeNotPartRarArchiveText(volume + 1));
                 archive._missingParts = true;
                 continue;
             }
             if (volume == 0) archive.IsRar5 = rar5;
-            else if (rar5 != archive.IsRar5) throw new InvalidDataException("The volumes of this archive mix RAR formats.");
+            else if (rar5 != archive.IsRar5) throw Fault.New<InvalidDataException>(RarMsg.VolumesThisArchiveMixRarFormatsText);
             try
             {
                 if (rar5) archive.ReadRar5Volume(stream, volume, ct, password);
@@ -50,11 +60,11 @@ internal sealed partial class RarArchive
             }
             catch (InvalidDataException ex) when (RarData.IsDamage(ex) && (archive.Members.Count > 0 || volume > 0))
             {
-                archive.Warnings.Add("The archive is damaged after its first members: " + ex.Message);
+                archive.Warnings.Add(RarMsg.ArchiveDamagedAfterItsFirstMembersText(ErrorText.ForPeople(ex)));
                 archive._missingParts |= archive._split is not null;
                 break;
             }
-            if (archive.Members.Count > RarLimits.MaxMembers) throw new InvalidDataException("The archive has too many members to list.");
+            if (archive.Members.Count > RarLimits.MaxMembers) throw Fault.New<InvalidDataException>(RarMsg.ArchiveHasTooManyMembersToListText);
         }
         if (archive._split is not null) archive._missingParts = true;
         if (archive._missingParts || archive.Members.Exists(m => !m.Complete)) archive.Warnings.Add(RarArchiveWarnings.MissingVolumes);
@@ -117,7 +127,7 @@ internal sealed partial class RarArchive
     {
         var buffer = new byte[count];
         stream.Position = position;
-        if (stream.ReadAtLeast(buffer, count, throwOnEndOfStream: false) != count) throw RarData.Corrupt("header past the end of the volume");
+        if (stream.ReadAtLeast(buffer, count, throwOnEndOfStream: false) != count) throw RarData.Corrupt(RarMsg.HeaderPastEndVolumeText);
         return buffer;
     }
 
@@ -150,24 +160,24 @@ internal sealed partial class RarArchive
             // CRC32, then the header size as a variable-length number of at most three bytes (2 MiB).
             stream.Position = position;
             int got = stream.ReadAtLeast(prefix, prefix.Length, throwOnEndOfStream: false);
-            if (got < 6) throw RarData.Corrupt("header past the end of the volume");
+            if (got < 6) throw RarData.Corrupt(RarMsg.HeaderPastEndVolumeText);
             uint crc = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(prefix);
             size = 0;
             sizeBytes = 0;
             for (; sizeBytes < 3; sizeBytes++)
             {
-                if (4 + sizeBytes >= got) throw RarData.Corrupt("header past the end of the volume");
+                if (4 + sizeBytes >= got) throw RarData.Corrupt(RarMsg.HeaderPastEndVolumeText);
                 byte b = prefix[4 + sizeBytes];
                 size |= (long)(b & 0x7F) << (7 * sizeBytes);
                 if ((b & 0x80) == 0) break;
             }
-            if (sizeBytes == 3) throw RarData.Corrupt("RAR 5 header size");
+            if (sizeBytes == 3) throw RarData.Corrupt(RarMsg.Rar5HeaderSizeText);
             sizeBytes++;
-            if (size < 2 || size > RarLimits.MaxHeaderBytes) throw RarData.Corrupt("RAR 5 header size");
+            if (size < 2 || size > RarLimits.MaxHeaderBytes) throw RarData.Corrupt(RarMsg.Rar5HeaderSizeText);
             long headerStart = position + 4 + sizeBytes;
-            if (headerStart + size > length) throw RarData.Corrupt("header past the end of the volume");
+            if (headerStart + size > length) throw RarData.Corrupt(RarMsg.HeaderPastEndVolumeText);
             header = ReadExactly(stream, position + 4, sizeBytes + (int)size);
-            if (Crc32.HashToUInt32(header) != crc) throw RarData.Corrupt("header checksum");
+            if (Crc32.HashToUInt32(header) != crc) throw RarData.Corrupt(WritingMsg.HeaderChecksumText);
             dataStart = headerStart + size;
             }
             var reader = new RarHeaderReader(header[sizeBytes..]);
@@ -175,10 +185,10 @@ internal sealed partial class RarArchive
             ulong flags = reader.VarInt();
             long extraSize = (flags & 0x0001) != 0 ? reader.Size() : 0;
             long dataSize = (flags & 0x0002) != 0 ? reader.Size() : 0;
-            if (extraSize > reader.Remaining) throw RarData.Corrupt("RAR 5 extra area");
+            if (extraSize > reader.Remaining) throw RarData.Corrupt(RarMsg.Rar5ExtraAreaText);
             var body = reader.Bytes(reader.Remaining - extraSize);
             var extra = reader.Rest();
-            if (dataSize > length - dataStart) throw RarData.Corrupt("member data past the end of the volume");
+            if (dataSize > length - dataStart) throw RarData.Corrupt(RarMsg.MemberDataPastEndVolumeText);
             switch (type)
             {
                 case Rar5Main:
@@ -189,14 +199,14 @@ internal sealed partial class RarArchive
                     break;
                 }
                 case Rar5Encryption:
-                    if (password is null) throw new InvalidDataException(EncryptedListMessage);
-                    if (encryptedHeaders is not null) throw RarData.Unsupported("nested RAR encryption headers");
+                    if (password is null) throw EncryptedList();
+                    if (encryptedHeaders is not null) throw RarData.Unsupported(RarMsg.NestedRarEncryptionHeadersText);
                     encryptedHeaders = Rar5CryptoParameters.Parse(body, header: true);
                     password.Keys(encryptedHeaders); // check/derive before consuming any ciphertext
                     break;
                 case Rar5File:
                 {
-                    if (Members.Count >= RarLimits.MaxMembers) throw new InvalidDataException("The archive has too many members to list.");
+                    if (Members.Count >= RarLimits.MaxMembers) throw Fault.New<InvalidDataException>(RarMsg.ArchiveHasTooManyMembersToListText);
                     var member = ParseRar5File(body, extra, dataSize);
                     AddPart(member, volume, volumeNumber, dataStart, (flags & 0x0008) != 0, (flags & 0x0010) != 0);
                     break;
@@ -241,7 +251,7 @@ internal sealed partial class RarArchive
         long dictionary = 0;
         if (method != 0 && version != 0)
         {
-            if (dictionaryBits > (algorithm == 0 ? 15 : 23)) throw RarData.Corrupt("dictionary size");
+            if (dictionaryBits > (algorithm == 0 ? 15 : 23)) throw RarData.Corrupt(WritingMsg.DictionarySizeText);
             dictionary = 0x20000L << dictionaryBits;
             if (algorithm == 1) dictionary += dictionary / 32 * fraction;
         }
@@ -269,7 +279,7 @@ internal sealed partial class RarArchive
                 case 1: // encryption
                     member.Encrypted = true;
                     try { member.Encryption = Rar5CryptoParameters.Parse(record.Rest(), header: false); }
-                    catch (InvalidDataException ex) { member.EncryptionError = ex.Message; }
+                    catch (InvalidDataException ex) { member.EncryptionError = ErrorText.ForPeople(ex); }
                     break;
                 case 2: // hash
                     if (record.Int(int.MaxValue) == 0) member.Blake2sp = record.Bytes(32).ToArray();
@@ -289,7 +299,7 @@ internal sealed partial class RarArchive
                             {
                                 record.Bytes(skipped);
                                 nanoseconds = record.UInt32() & 0x3FFFFFFF;
-                                if (nanoseconds >= 1_000_000_000) throw RarData.Corrupt("time record");
+                                if (nanoseconds >= 1_000_000_000) throw RarData.Corrupt(RarMsg.TimeRecordText);
                             }
                             member.ModifiedUtc = RarHeaderReader.UnixTime(seconds, nanoseconds);
                         }

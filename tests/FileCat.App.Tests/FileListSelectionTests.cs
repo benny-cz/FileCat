@@ -441,7 +441,8 @@ internal sealed class FileListFixture : IDisposable
         Enumerable.Range(0, listing.Store.Count).Where(listing.IsMarked)
             .Select(i => listing.Store[i].Name).Order(StringComparer.Ordinal).ToArray();
 
-    internal static async Task Wait(Func<bool> condition, int attempts = 300)
+    // Half a minute at the longest: on a busy machine three seconds were too few for a listing.
+    internal static async Task Wait(Func<bool> condition, int attempts = 3000)
     {
         for (int i = 0; i < attempts && !condition(); i++)
             await Task.Delay(10, TestContext.Current.CancellationToken);

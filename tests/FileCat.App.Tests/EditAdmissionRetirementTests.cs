@@ -1,7 +1,7 @@
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
-using FileCat.App.ViewModels;
+using FileCat.Edits;
 using FileCat.Core.Resources;
 using FileCat.Core.Threading;
 
@@ -43,7 +43,7 @@ public sealed class EditAdmissionRetirementTests(ITestOutputHelper output)
             if (primary == "cancel") Assert.True(token.IsCancellationRequested);
             throw primaryError;
         }
-        var type = typeof(MainViewModel).GetNestedType("EditPreparationProvider", BindingFlags.NonPublic)!;
+        var type = typeof(EditSessionPreparation).GetNestedType("CheckedEditProvider", BindingFlags.NonPublic)!;
         var wrapper = (ResourceProvider)Activator.CreateInstance(type, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
             binder: null, args: [provider, (Action)Check], culture: null)!;
         IContentSource? published = null;

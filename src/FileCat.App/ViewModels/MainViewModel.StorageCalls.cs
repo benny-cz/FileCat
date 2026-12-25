@@ -3,6 +3,8 @@ using FileCat.App.Services;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
 using FileCat.Core.Threading;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.ViewModels;
 
@@ -11,7 +13,7 @@ public sealed partial class MainViewModel
     internal ReportWindow? ShowStorageCallEvidence(Job job, StorageJournalPrefix prefix, bool activeAtCapture)
     {
         if (!EditSessionsActive || !Services.Jobs.SupportsStorageHistory || job.Kind != JobKind.StorageTransform || prefix.JobId != job.Id)
-        { Notify("Recorded storage calls are unavailable for this operation on this host.", true); return null; }
+        { Notify(StorageCallsMsg.UnavailableForOperationText, true); return null; }
         return ShowStorageCallEvidence(job.Title, StorageJournalPolicy.FileName(job.CreatedUtc, job.Id), prefix, activeAtCapture);
     }
 
@@ -19,22 +21,22 @@ public sealed partial class MainViewModel
     {
         if (!EditSessionsActive || !Services.Jobs.SupportsStorageHistory || !StoragePaths.IsChildName(leaf) ||
             !StorageJournalPolicy.TryJobId(leaf, out var id) || id != prefix.JobId)
-        { Notify("Recorded storage calls are unavailable for this history on this host.", true); return null; }
+        { Notify(StorageCallsMsg.UnavailableForHistoryText, true); return null; }
         var accounting = StorageAccounting; // compose on the UI thread before a report producer starts
         string device = PathUtil.GetDeviceKey(Services.Paths.JournalDirectory);
-        var report = ReportWindow.CreateStorageCalls(Formatters.SafeName(title), prefix, activeAtCapture, async (after, ct) =>
+        var report = ReportWindow.CreateStorageCalls(title, prefix, activeAtCapture, async (after, ct) =>
         {
             try
             {
-                if (!EditSessionsActive || Services.Io.IsStopped) throw new IOException("This FileCat session has closed.");
+                if (!EditSessionsActive || Services.Io.IsStopped) throw Fault.New<IOException>(StorageCallExportMsg.SessionClosedText);
                 using var interactive = await accounting.EnterInteractiveAsync(ct);
                 return await Services.Io.RunOwned(device, IoPriority.Interactive,
                     token => Services.Jobs.ReadStorageCalls(leaf, prefix, after, token), ct);
             }
-            catch (ObjectDisposedException error) { throw new IOException("This FileCat session has closed.", error); }
+            catch (ObjectDisposedException error) { throw Fault.New<IOException>(StorageCallExportMsg.SessionClosedText, error); }
             catch (OperationCanceledException error) when (!ct.IsCancellationRequested && Services.Io.IsStopped)
-            { throw new IOException("This FileCat session has closed.", error); }
-        });
+            { throw Fault.New<IOException>(StorageCallExportMsg.SessionClosedText, error); }
+        }, Services.Jobs);
         report.ConfigureStorageCallExport(ct => SaveStorageCallsAsync(leaf, prefix, ct));
         report.Show(); return report;
     }

@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Jobs;
 
 public sealed partial class Job
@@ -6,7 +9,7 @@ public sealed partial class Job
     {
         Checkpoint();
         if (Kind != JobKind.StorageTransform || Request.StorageTransform?.Action != FileSystem.StorageAction.EncryptEfs || State != JobState.Running)
-            throw new InvalidOperationException("The running encryption job must own its EFS recovery interaction.");
+            throw Fault.New<InvalidOperationException>(JobsMsg.RunningEncryptionJobMustOwnItsText);
         SetState(JobState.AwaitingDecision);
         try { return interaction(); }
         finally { if (!IsCancellationRequested && State == JobState.AwaitingDecision) SetState(JobState.Running); }
@@ -19,7 +22,7 @@ public sealed partial class Job
         lock (_startLock)
         {
             if (Kind != JobKind.StorageTransform || writer.Header.JobId != Id || _storageWriter is not null)
-                throw new InvalidOperationException("This job cannot adopt that storage writer.");
+                throw Fault.New<InvalidOperationException>(JobsMsg.ThisJobCannotAdoptThatStorageText);
             _storageWriter = writer;
         }
     }
@@ -48,22 +51,33 @@ public sealed partial class Job
     private StorageResultSnapshot? _storageResult;
     public StorageResultSnapshot? StorageResult => Volatile.Read(ref _storageResult);
 
+    private StorageProgress? _storageProgress;
+    /// <summary>A storage job's estimate inputs, apart from the transfer counters; null for any other kind.</summary>
+    public StorageProgress? StorageProgress => Kind == JobKind.StorageTransform
+        ? LazyInitializer.EnsureInitialized(ref _storageProgress, () => new StorageProgress(WaitWhilePaused)) : null;
+
+    /// <summary>
+    /// Blocks while the job is paused, for a helper beside its worker (the storage scope count). Unlike
+    /// <see cref="Checkpoint"/> it changes no state: only the worker reaching a safe point makes the job Paused.
+    /// </summary>
+    private void WaitWhilePaused(CancellationToken ct)
+    {
+        if (!_runGate.IsSet) _runGate.Wait(ct);
+    }
+
     internal void SetStorageResult(StorageResultSnapshot result)
     {
         var request = Request.StorageTransform;
         if (Kind != JobKind.StorageTransform || request is null || result.Action != request.Action ||
             result.Scope != request.Scope || result.ReviewRevision != request.ReviewRevision)
-            throw new InvalidOperationException("The storage result does not belong to this approved request.");
+            throw Fault.New<InvalidOperationException>(JobsMsg.StorageResultDoesNotBelongToText);
         Interlocked.Exchange(ref _storageResult, result);
         var c = result.Counts;
         Interlocked.Exchange(ref _itemsTotal, c.Observed);
         Interlocked.Exchange(ref _itemsDone, c.Successful);
         Interlocked.Exchange(ref _itemsSkipped, c.Skipped);
         Interlocked.Exchange(ref _itemsFailed, checked(c.Failed + c.Uncertain));
-        SetSummary($"{c.Changed:N0} changed, {c.AlreadySatisfied:N0} already satisfied, {c.Skipped:N0} skipped, " +
-            $"{c.Failed:N0} failed, {c.Uncertain:N0} uncertain, {c.NotProcessed:N0} not processed" +
-            (result.Discovery == StorageCompleteness.Complete ? "." : result.Discovery == StorageCompleteness.UnknownRemainder
-                ? ". Additional items may not have been discovered." : ". The requested scope was not fully completed."));
+        SetSummary(JobsMsg.StorageSummaryText(result.Discovery, c.Describe()));
     }
 }
 

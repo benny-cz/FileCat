@@ -1,0 +1,104 @@
+{
+  "schema": "filecat-cab-test-run/1",
+  "lane": "WP-W10-budgets",
+  "rid": "linux-x64",
+  "testedCommit": "1e2ee6931d7314a8bdc4a80a62b36a68013a2b4c",
+  "testedTree": "a73f7269bf7589ee0211d42f5fa18e6affd3ca91",
+  "sourcePacketSha256": "d26c25a0a80aafc4bf64be0682748821e150df74871dbf707e512fb05b24deb0",
+  "inventorySha256": "e07a1aea3264ec89c8b060c0d391403d9fa6bdf6b186bdd02c72c3e94bf3d2a8",
+  "suites": [
+    {
+      "project": "FileCat.Core.Tests",
+      "selection": "wp-w10-budgets-core",
+      "assemblySha256": "46c9f2853e6240ba2acb1490d946059ce0e5fb588650df5afc40f13ab967fd0d",
+      "trxSha256": "b96f29c37046bc0a546b5d5f7b343881a5b66e17b1a0a60609d803dad5408f69",
+      "exitCode": 0,
+      "total": 20,
+      "passed": 20,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-W10-BUDGET-ALIASES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-BUDGET-LZX-WORKSPACE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-BUDGET-REPLACEMENT-ALIASES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-BUDGET-RETAINED-CAP",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-BUDGET-STRICT-MANIFEST",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-BUDGET-WORKER-REQUEST",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-ENCODE-LZX2-C1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-ENCODE-LZX2-C3",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-ENCODE-LZX3-C1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-ENCODE-LZX3-C3",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-ENCODE-MSZIP3-C1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-ENCODE-MSZIP3-C3",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-ENCODE-STORED-C1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-ENCODE-STORED-C3",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-LZX-PROGRESS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-MEMBER-MEMORY-LONG",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-MEMBER-MEMORY-SHORT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-STRICT-CPU-15",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-STRICT-CPU-21",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-BUDGET-01",
+          "outcome": "Passed"
+        }
+      ]
+    }
+  ]
+}

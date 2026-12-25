@@ -1,7 +1,9 @@
 using System.Buffers.Binary;
 using System.ComponentModel;
 using FileCat.Core.Inspect;
+using FileCat.Core.Localization;
 using FileCat.Core.Records;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows;
@@ -10,7 +12,7 @@ public sealed unsafe partial class WindowsFileRecords
 {
     internal const int RetrievalRecordLimit = 4096;
     internal const int RetrievalQueryLimit = 32;
-    private const string RetrievalSource = "FSCTL_GET_RETRIEVAL_POINTERS on the held main stream";
+    private static LocalizedText RetrievalSource => WindowsMsg.CallOnHeldStreamText("FSCTL_GET_RETRIEVAL_POINTERS");
 
     internal static ObservedFact<IReadOnlyList<NtfsRun>> ReadRetrievalPointers(
         Func<long, byte[], (int Error, int Returned)> query, CancellationToken ct)
@@ -20,7 +22,7 @@ public sealed unsafe partial class WindowsFileRecords
         var output = new byte[16 * 1024];
         long cursor = 0;
 
-        ObservedFact<IReadOnlyList<NtfsRun>> Result(FactState state, string? reason = null) =>
+        ObservedFact<IReadOnlyList<NtfsRun>> Result(FactState state, LocalizedText? reason = null) =>
             new(records.Count > 0 && state != FactState.Known ? FactState.Partial : state,
                 records.ToArray(), FactScope.ExtentSample, RetrievalSource, reason);
 
@@ -31,23 +33,23 @@ public sealed unsafe partial class WindowsFileRecords
             ct.ThrowIfCancellationRequested();
             if (error == ErrorHandleEof)
                 return cursor == 0 ? Result(FactState.Known)
-                    : Result(FactState.Changed, "The mapping ended after Windows reported more records.");
+                    : Result(FactState.Changed, WindowsMsg.MappingEndedEarlyText);
             if (error is not (0 or ErrorMoreData))
             {
                 var state = error switch { 1 or 50 => FactState.Unsupported, 5 => FactState.Denied, _ => FactState.Failed };
-                return Result(state, $"The mapping query failed with Windows error {error}. {new Win32Exception(error).Message}");
+                return Result(state, Fmt.Sentences(WindowsMsg.MappingQueryFailedText(error), SystemText(error)));
             }
             if (returned < headerBytes || returned > output.Length || (returned - headerBytes) % recordBytes != 0)
-                return Result(FactState.Failed, "Windows returned an invalid extent response length.");
+                return Result(FactState.Failed, WindowsMsg.MappingLengthInvalidText);
             uint count = BinaryPrimitives.ReadUInt32LittleEndian(output);
             if (count != (returned - headerBytes) / recordBytes)
-                return Result(FactState.Failed, "The extent count does not match the returned byte count.");
+                return Result(FactState.Failed, WindowsMsg.MappingCountWrongText);
             long previous = BinaryPrimitives.ReadInt64LittleEndian(output.AsSpan(8));
             if (previous != cursor)
-                return Result(FactState.Failed, "The returned mapping did not start at the previous record boundary.");
+                return Result(FactState.Failed, WindowsMsg.MappingStartWrongText);
             if (count == 0)
                 return error == 0 && cursor == 0 ? Result(FactState.Known)
-                    : Result(FactState.Failed, "The mapping query returned no records to continue from.");
+                    : Result(FactState.Failed, WindowsMsg.MappingNoRecordsText);
             int pageStart = records.Count;
             int remaining = RetrievalRecordLimit - pageStart;
             for (int i = 0; i < count && i < remaining; i++)
@@ -58,18 +60,21 @@ public sealed unsafe partial class WindowsFileRecords
                 if (next <= previous || lcn < -1 || lcn >= 0 && next - previous > long.MaxValue - lcn)
                 {
                     records.RemoveRange(pageStart, records.Count - pageStart);
-                    return Result(FactState.Failed, "The mapping contains a non-advancing or out-of-range extent.");
+                    return Result(FactState.Failed, WindowsMsg.MappingExtentInvalidText);
                 }
                 records.Add(new(previous, lcn, next - previous));
                 previous = next;
             }
             if (error == 0 && count <= remaining) return Result(FactState.Known);
             if (records.Count == RetrievalRecordLimit)
-                return Result(FactState.Partial, $"The mapping exceeds the {RetrievalRecordLimit:N0}-record inspection limit.");
+                return Result(FactState.Partial, WindowsMsg.MappingExceedsRecordLimitText(RetrievalRecordLimit));
             cursor = previous;
         }
-        return Result(FactState.Partial, $"The mapping exceeded the {RetrievalQueryLimit}-query inspection limit.");
+        return Result(FactState.Partial, WindowsMsg.MappingExceededQueryLimitText(RetrievalQueryLimit));
     }
+
+    /// <summary>Whether an inventory is whole, in the words of its field.</summary>
+    private static LocalizedText InventoryState(FactState state) => state == FactState.Known ? WindowsMsg.InventoryCompleteText : state.DisplayName();
 
     private static InspectionSection RetrievalSection(SafeFileHandle item, CancellationToken ct)
     {
@@ -82,17 +87,15 @@ public sealed unsafe partial class WindowsFileRecords
         }, ct);
         var records = observation.Value!;
         bool complete = observation.State == FactState.Known;
-        string returnedCount = complete || records.Count > 0 ? records.Count.ToString("N0") : "Unavailable";
+        var returnedCount = complete || records.Count > 0 ? ReportValues.Count(records.Count) : WindowsMsg.ValueUnavailableText;
         const int displayLimit = 40;
-        return new("Main-stream extent records",
-            [("Returned extent records", returnedCount),
-             ("Inventory", complete ? "Complete" : observation.State.ToString()),
-             ("Source", observation.Source)])
+        return new(WindowsMsg.SectionExtentRecordsText,
+            [(WindowsMsg.FieldReturnedExtentsText, returnedCount), (WindowsMsg.FieldInventoryText, InventoryState(observation.State)), (WindowsMsg.FieldSourceText, observation.Source)])
         {
-            Table = records.Count == 0 ? null : new InspectionTable(["Start VCN", "Clusters", "Volume LCN"],
-                records.Take(displayLimit).Select(run => new[] { run.Vcn.ToString("N0"), run.Length.ToString("N0"),
-                    run.Lcn < 0 ? "Unallocated or compressed" : run.Lcn.ToString("N0") }).ToArray())
-            { More = records.Count > displayLimit ? $"Showing the first {displayLimit} returned records." : null },
+            Table = records.Count == 0 ? null : new InspectionTable([WindowsMsg.ColumnStartVcnText, WindowsMsg.ColumnClustersText, WindowsMsg.ColumnVolumeLcnText],
+                [.. records.Take(displayLimit).Select(run => new[] { ReportValues.Count(run.Vcn), ReportValues.Count(run.Length),
+                    run.Lcn < 0 ? WindowsMsg.UnallocatedOrCompressedText : ReportValues.Count(run.Lcn) })])
+            { More = records.Count > displayLimit ? WindowsMsg.ShowingFirstRecordsText(displayLimit) : null },
             Lines = observation.Reason is { } reason ? [reason] : [],
         };
     }

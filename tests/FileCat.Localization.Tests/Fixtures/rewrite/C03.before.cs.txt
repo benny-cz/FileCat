@@ -1,0 +1,16 @@
+using System.Text;
+using Avalonia.Controls;
+
+namespace FileCat.App.Rules;
+
+static class C03
+{
+    static void Show(TextBlock block, string fileName, int left, StringBuilder report)
+    {
+        block.Text = "The first half of the sentence "
+            + "is on another line.";
+        block.Text = "Could not read " + fileName + ". Check the profile folder or select the file separately.";
+        block.Text = "The copy is done." + (left > 0 ? " Some files were left out." : "");
+        report.Append("The file ").Append(fileName).Append(" was not changed.");
+    }
+}

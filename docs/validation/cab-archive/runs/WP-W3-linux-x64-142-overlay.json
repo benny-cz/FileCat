@@ -1,0 +1,23 @@
+{
+  "schema": "filecat-cab-current-selections/1",
+  "rid": "linux-x64",
+  "baseSourceCommit": "15c300060834c6ab4943e093877f75f48e15df37",
+  "baseSourceTree": "0b0f3f779245991363d1cd0c8cac4790721b04ba",
+  "baseSourcePacketSha256": "803dbaeb933cd826f583ed16b185ec1ab2db1fb193d21c6a04b0a8517463e450",
+  "testOverlayCommit": "142e2eecb2c3461eefbc6c793ac5b467deb03d00",
+  "testOverlay": {
+    "path": "tests/FileCat.Core.Tests/CabAssessmentPipelineTests.cs",
+    "sha256": "50498fd1fb77ca790e66669fa2046ff15ff97b1cfd06f163d49492f9f4c695a1"
+  },
+  "dotnetSdk": "10.0.101",
+  "project": "FileCat.Core.Tests",
+  "selection": "StrictCabCatalogTests | CabRefusalWordingTests | ArchiveWitnessWireTests | CabAssessmentPipelineTests",
+  "testAssemblySha256": "dbeb4c2ba25a1b2ac94134e0209eab95bd41c61e9cc4fd98c58bf99b5fc760aa",
+  "passed": 60,
+  "skipped": 0,
+  "failed": 0,
+  "trxSha256": "e5284460491eefb15c53aaf1727d7f8e93bb1897636db23834f3bc3c92f54f84",
+  "logSha256": "0781ca91a1d0b38c79dbfcf0ad23f0b3beec93c60f72c90eb1d789a9f103635b",
+  "retainedTrx": "{repo}/.tmp/cab-15c-linux-results/w3-expanded-142-linux-x64.trx",
+  "retainedLog": "{repo}/.tmp/cab-15c-linux-results/w3-expanded-142-linux-x64.log"
+}

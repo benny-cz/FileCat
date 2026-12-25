@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Security.Cryptography;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Platform.Windows.Mtp;
 
@@ -687,6 +688,6 @@ public sealed class MtpUnplugTests
             foreach (var e in entries) list.Add(e);
         }
 
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 }

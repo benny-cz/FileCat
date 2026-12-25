@@ -1,0 +1,13 @@
+# ZIP structured mutation on Windows and Apple Silicon
+
+> The linked packet is a role-redacted retained copy. Source transfer checks used the
+> original packet; its hash and the retained hash are mapped in the
+> [redaction record](EVIDENCE_ROLE_REDACTION_20261201.md).
+
+The Apple Silicon `zip-archives` structured target completed from source commit `1f77ea36f9e925b9dc57da8e1e80f4b5b404e76a`, source packet SHA-256 `a2ef632f525dda93c678adcda4679558a970e7b732e80b9748137113473ee79b`. The [seed archive](runs/WP-X1-legacy-structured-zip-20261201/seeds.tar.gz), SHA-256 `77c2059956cdcb37c276684e6d7404343c937e3005e8d11c24b02d69d138ce82`, is the frozen ZIP structured seed set.
+
+The [raw report packet](runs/WP-X1-legacy-structured-zip-20261201/mac-reports.tar.gz), SHA-256 `60bd7897d670e06c291a701858cb136a1bae04cdef734d3f9d279a6ad18cf201`, was copied from the Mac and matched the machine's SHA-256. The host [verification receipt](runs/WP-X1-legacy-structured-zip-20261201/mac-verification.json), SHA-256 `20f19dbe6f808dee01c9a8057b1a443c37d18fd08a48910eff0ae4c03da4a6f1`, reopened that packet and checked the exact seed inventory, terminal report, call accounting, zero failures and zero skipped oracles. It accepted **11.247 process CPU-hours** and **15,685,265 calls**, above the four-hour `osx-arm64` floor.
+
+The Windows x64 run used source commit `82349a975abdc104ed3213db390bbfe07aef8a52`, source packet SHA-256 `d7aff24a04cd0a4285a0783e1bdf0de414e6ee402537d36c2ffeec43da437781`, and the same frozen seed archive. Its [raw report packet](runs/WP-X1-legacy-structured-zip-20261201/windows-reports.tar.gz), SHA-256 `bdc543b5502a4ad192e3c98066416adef7bfef6a819ff57793b3694cba48e8bc`, contains the completed report, build log, `done.txt`, and a Windows machine record captured when the run ended. The host [verification receipt](runs/WP-X1-legacy-structured-zip-20261201/windows-verification.json), SHA-256 `c4b74d309ef89c346f77e229ed4f94c7eb0c683bb382d1f70b12a2f8e0c1f95b`, reopened the packet and checked the exact seed inventory, terminal report, call accounting, zero failures, and zero skipped oracles. It accepted **4.524 process CPU-hours** and **3,615,532 calls**, above the four-hour `win-x64` floor. The packet was sealed independently after `done.txt` appeared, while the Windows scheduler moved to other families.
+
+The [current-source parity receipt for Mac](runs/WP-X1-legacy-structured-1f77-20261201/source-parity-4b0d.json) and [receipt for Windows](runs/WP-X1-legacy-structured-1f77-20261201/source-parity-win-823-to-4b0d.json) find zero changed fuzz build inputs from either tested source to `4b0d34bd4eb1e735471edff90e86d4bdbf6021bc`. The ZIP structured component is complete on both platforms for those inputs. Other G-REQUAL conditions remain open.

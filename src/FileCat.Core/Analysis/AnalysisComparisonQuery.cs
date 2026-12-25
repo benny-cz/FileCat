@@ -1,8 +1,15 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
 public enum AnalysisComparisonSide { CurrentOrPrevious, Current, Previous, Either }
+public static class AnalysisComparisonSideText
+{
+    /// <summary>In which of the two scans a query looks, in words.</summary>
+    public static LocalizedText DisplayName(this AnalysisComparisonSide value) => NamesMsg.AnalysisComparisonSideNameText(value);
+}
 
 /// <summary>Filtered accounting rows retain the original result admission, including after the source view closes.</summary>
 public sealed class AnalysisComparisonQueryResult : IDisposable
@@ -30,7 +37,7 @@ public static class AnalysisComparisonQuery
     {
         ArgumentNullException.ThrowIfNull(rows);
         // Ownership transfers only on success. The caller retains and releases its lease on failure.
-        if (Interlocked.CompareExchange(ref s_query, 1, 0) != 0) throw new InvalidOperationException("The comparison query work budget is in use. Wait for the other query to finish.");
+        if (Interlocked.CompareExchange(ref s_query, 1, 0) != 0) throw Fault.New<InvalidOperationException>(AnalysisMsg.ComparisonQueryWorkBudgetUseWaitText);
         try { return ApplyCore(previous, current, metric, rows, query, sensitive, side, cancellation, previousRootDisplayIds, currentRootDisplayIds); }
         finally { Volatile.Write(ref s_query, 0); }
     }
@@ -41,7 +48,7 @@ public static class AnalysisComparisonQuery
         if (!Enum.IsDefined(side) || !Enum.IsDefined(metric)) throw new ArgumentOutOfRangeException(nameof(side));
         cancellation.ThrowIfCancellationRequested();
         long cost = checked(((long)previous.Nodes.Length + current.Nodes.Length + previous.Objects.Length + current.Objects.Length + previous.Facts.Length + current.Facts.Length) * 512);
-        if (cost > IndexBudget) throw new InvalidOperationException("This comparison query exceeds its memory budget. The last applied filter remains visible.");
+        if (cost > IndexBudget) throw Fault.New<InvalidOperationException>(AnalysisMsg.ThisComparisonQueryExceedsItsMemoryText);
         var observedRows = rows.Rows;
         bool needsPrevious = side is AnalysisComparisonSide.Previous or AnalysisComparisonSide.Either || side == AnalysisComparisonSide.CurrentOrPrevious && observedRows.Any(r => r.Current is null);
         bool needsCurrent = side is AnalysisComparisonSide.Current or AnalysisComparisonSide.Either || side == AnalysisComparisonSide.CurrentOrPrevious && observedRows.Any(r => r.Current is not null);
@@ -104,7 +111,7 @@ public static class AnalysisComparisonQuery
                 {
                     cancellation.ThrowIfCancellationRequested();
                     pathBytes = checked(pathBytes + cursor.Name.Length * 2L + 2);
-                    if (pathBytes > 2L * 1024 * 1024) throw new InvalidOperationException("The comparison query path exceeds its work budget.");
+                    if (pathBytes > 2L * 1024 * 1024) throw Fault.New<InvalidOperationException>(AnalysisMsg.ComparisonQueryPathExceedsItsWorkText);
                     if (cursor.ParentId == 0) { if (cursor.Kind != AnalysisKind.Directory) names.Push(cursor.Name); break; }
                     names.Push(cursor.Name); cursor = _nodes[cursor.ParentId];
                 }
@@ -121,6 +128,7 @@ public static class AnalysisComparisonQuery
             }
             return truth;
         }
+        [return: Technical]
         private static string Change(AnalysisChange change) => change switch
         {
             AnalysisChange.MetadataChanged => "metadata-changed",

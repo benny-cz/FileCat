@@ -1,0 +1,1280 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Reports",
+  "messages": {
+    "RecordedInEnglish": {
+      "text": "Recorded in English on {date}.",
+      "args": { "date": "date" },
+      "role": "report",
+      "note": "The line above a saved document that is shown as it was recorded; an English window does not show it. {date}: the day it was recorded."
+    },
+    "WindowTitle": {
+      "text": "{name} · {report} — FileCat",
+      "args": { "name": { "type": "name", "max": 400 }, "report": "msg" },
+      "role": "title",
+      "note": "Title of a window with a report. {name}: the file or the job that the report is about. {report}: what the report is, for example “File-system details”."
+    },
+    "SupplementaryValueReport": {
+      "text": "Supplementary value report",
+      "role": "title",
+      "note": "What the report is: the content of a named stream or of an extended attribute of a file, written as text. Supplementary value: such a stream or attribute.",
+      "deferred": true
+    },
+    "FindInReport": {
+      "text": "Find in the report",
+      "role": "accessibleName",
+      "note": "Name of the search box for a screen reader."
+    },
+    "ReadAgainHelp": {
+      "text": "Read it again ({key})",
+      "args": { "key": { "type": "key", "chord": "F5" } },
+      "role": "tooltip",
+      "note": "Explains the button “Refresh”: FileCat reads the item again and writes the report anew."
+    },
+    "WrapHelp": {
+      "text": "Wrap long lines ({key})",
+      "args": { "key": { "type": "key", "chord": "F2" } },
+      "role": "tooltip",
+      "note": "Explains the check box “Wrap”."
+    },
+    "MatchCaseHelp": {
+      "text": "Match case",
+      "role": "tooltip",
+      "note": "Explains the check box “Aa”: upper and lower case must match."
+    },
+    "CopyAll": {
+      "text": "Copy all",
+      "role": "button",
+      "note": "The button copies the whole report as text."
+    },
+    "CopyAllHelp": {
+      "text": "Copy the complete original report text. {copySource} copies selected source text or the visible lines; {copyDisplayed} uses displayed text.",
+      "args": { "copySource": { "type": "key", "chord": "Ctrl+C" }, "copyDisplayed": { "type": "key", "chord": "Ctrl+Shift+C" } },
+      "role": "tooltip",
+      "note": "Explains the button “Copy all”. Source text: the characters as they stand in the report. Displayed text: the characters as the window draws them."
+    },
+    "CopyDisplayedHelp": {
+      "text": "Copy selected text or visible lines with tabs expanded and controls shown as symbols. Visual wraps add no line endings.",
+      "role": "tooltip",
+      "note": "Explains the button “Copy displayed text”. Controls: control characters. Visual wraps: places where the window goes on in the next row because a line is too long."
+    },
+    "SaveAs": {
+      "text": "Save as…",
+      "role": "button",
+      "note": "The button saves the report as a text file."
+    },
+    "SaveAsNew": {
+      "text": "Save as new file…",
+      "role": "button",
+      "note": "The button saves the report as a text file that did not exist before; an existing file is never replaced."
+    },
+    "SaveHelp": {
+      "text": "Save the report as a text file",
+      "role": "tooltip",
+      "note": "Explains the button “Save as…”."
+    },
+    "SaveToExt4Help": {
+      "text": "Save the report as a new text file on a local ext4 directory",
+      "role": "tooltip",
+      "note": "Explains the button “Save as…” on Linux. ext4: a file system. Local: on this computer."
+    },
+    "PreviousLine": {
+      "text": "Previous report line",
+      "role": "button",
+      "note": "The button goes to the line before this one; the line is shown and read aloud below the buttons."
+    },
+    "NextLine": {
+      "text": "Next report line",
+      "role": "button",
+      "note": "The button goes to the line after this one; the line is shown and read aloud below the buttons."
+    },
+    "Reading": {
+      "text": "Reading…",
+      "role": "status",
+      "note": "In the place of the report, until it is there.",
+      "deferred": true
+    },
+    "ReadingSubject": {
+      "text": "Reading {subject}…",
+      "args": { "subject": { "type": "text", "max": 400 } },
+      "role": "status",
+      "note": "{subject}: the file or the job that the report is about."
+    },
+    "CouldNotBeRead": {
+      "text": "It could not be read: {detail}",
+      "args": { "detail": "msg" },
+      "role": "report",
+      "note": "In the place of the report. It: the item that the report is about. {detail}: why, as a sentence."
+    },
+    "NoLinesYet": {
+      "text": "No report lines yet.",
+      "role": "status",
+      "note": "In the place of the current line, while the report is still being read."
+    },
+    "BlankLine": {
+      "text": "(blank line)",
+      "role": "status",
+      "note": "In the place of the current line of the report, when that line is empty. A screen reader says it.",
+      "deferred": true
+    },
+    "SpokenLine": {
+      "text": "Line {line} of {total}.",
+      "args": { "line": "ordinal", "total": "number" },
+      "role": "status",
+      "note": "The text of that line of the report follows. A screen reader says it.",
+      "deferred": true
+    },
+    "SpokenLinePart": {
+      "text": "Line {line} of {total}, part {part}.",
+      "args": { "line": "ordinal", "total": "number", "part": "ordinal" },
+      "role": "status",
+      "note": "A part of a very long line of the report follows. A screen reader says it.",
+      "deferred": true
+    },
+    "ReadAt": {
+      "text": "read at {time}",
+      "args": { "time": "time" },
+      "role": "label",
+      "note": "In the bar at the bottom, between “ · ”: when FileCat read what the report shows.",
+      "deferred": true
+    },
+    "Lines": {
+      "text": { "one": "{count} line", "other": "{count} lines" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "In the bar at the bottom, between “ · ”: how long the report is.",
+      "deferred": true
+    },
+    "KeyReadsAgain": {
+      "text": "{key} reads it again",
+      "args": { "key": { "type": "key", "chord": "F5" } },
+      "role": "label",
+      "note": "In the bar at the bottom, between “ · ”. It: the item that the report is about.",
+      "deferred": true
+    },
+    "NotFoundInReport": {
+      "text": "“{text}” was not found in this report.",
+      "args": { "text": "text" },
+      "role": "status",
+      "note": "{text}: what the person looked for."
+    },
+    "NotFoundFromHere": {
+      "text": { "forward": "“{text}” was not found after this place.", "backward": "“{text}” was not found before this place." },
+      "args": { "direction": { "type": "enum", "of": "FileCat.App.Views.SearchDirection", "members": ["forward", "backward"] }, "text": "text" },
+      "select": "direction",
+      "role": "status",
+      "note": "{text}: what the person looked for. This place: where the search began."
+    },
+    "ReportHoldsNul": {
+      "text": "The report contains U+0000 (NUL). Native text clipboards can stop at NUL. Choose Copy displayed text or Save as to preserve the required representation.",
+      "role": "error",
+      "note": "U+0000 (NUL): a character that marks the end of a text for many programs, so the rest would be lost. Native text clipboards: the clipboards of the operating systems. Save as is a button too.",
+      "quotes": ["App.Viewer.CopyDisplayedText"]
+    },
+    "WholeReportOnClipboard": {
+      "text": "The whole report is on the clipboard.",
+      "role": "status"
+    },
+    "CopiedWholeReport": {
+      "text": {
+        "one": "Copied the complete original report: {count} character. Tabs and logical line endings are preserved.",
+        "other": "Copied the complete original report: {count} characters. Tabs and logical line endings are preserved."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Logical line endings: the ends of the report's own lines, not the places where the window wraps them."
+    },
+    "StillLoading": {
+      "text": "The current report is still loading. Wait for its text before copying.",
+      "role": "status",
+      "deferred": true
+    },
+    "ReadingRange": {
+      "text": {
+        "one": "Reading the captured report range: {count} byte from offset {start}…",
+        "other": "Reading the captured report range: {count} bytes from offset {start}…"
+      },
+      "args": { "count": "count", "start": "number" },
+      "plural": "count",
+      "role": "status",
+      "note": "Before a copy: FileCat reads the part of the report that was marked or visible when the copy began. {start}: the number of the first byte."
+    },
+    "SaveTitle": {
+      "text": "Save the report as a text file",
+      "role": "title",
+      "note": "Title of the system's window that asks where to save."
+    },
+    "SaveNewTitle": {
+      "text": "Save the report to a new text file",
+      "role": "title",
+      "note": "Title of the system's window that asks where to save. New: an existing file is never replaced."
+    },
+    "ChooseNewLocalFile": {
+      "text": "Choose a new local file to save this report.",
+      "role": "error",
+      "note": "New: one that does not exist yet. Local: on this computer, not on a server."
+    },
+    "SavedAs": {
+      "text": "Saved as {path}.",
+      "args": { "path": "path" },
+      "role": "status",
+      "note": "The report is saved now. {path}: the file that holds it.",
+      "deferred": true
+    },
+    "MayBePublishedBeforeCancellation": {
+      "text": "The report may have been published before cancellation. Inspect the selected folder for {path}.",
+      "args": { "path": "path" },
+      "role": "status",
+      "note": "The person stopped the saving. Published: the finished file got its name in the folder."
+    },
+    "SaveCanceledIncomplete": {
+      "text": "Save canceled after opening {path} for writing. The file may be incomplete.",
+      "args": { "path": "path" },
+      "role": "status",
+      "note": "The person stopped the saving."
+    },
+    "NotSaved": {
+      "text": "It could not be saved: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "It: the report. {detail}: why, as a sentence."
+    },
+    "MayBePublished": {
+      "text": "The report may have been published; inspect the selected folder for {path}.",
+      "args": { "path": "path" },
+      "role": "error",
+      "note": "An error ended the saving; the reason follows as a sentence of its own. Published: the finished file got its name in the folder."
+    },
+    "MayBeIncomplete": {
+      "text": "The report at {path} may be incomplete.",
+      "args": { "path": "path" },
+      "role": "error",
+      "note": "An error ended the saving; the reason follows as a sentence of its own."
+    },
+    "DetailsTitle": {
+      "text": "File-system details",
+      "role": "title",
+      "note": "What the report is: what the file system knows about a file or folder.",
+      "deferred": true
+    },
+    "ReadFullRecord": {
+      "text": "Read full record",
+      "role": "button",
+      "note": "The button reads everything that the file system knows about the item; the summary shows only the main part. Record: the entry of the file system for the item."
+    },
+    "ShowSummary": {
+      "text": "Show summary",
+      "role": "button",
+      "note": "The button goes back to the short report about the item."
+    },
+    "ShowFullRecord": {
+      "text": "Show full record",
+      "role": "button",
+      "note": "The button shows the long report again, which has been read already."
+    },
+    "OpenStreamsAndAttributes": {
+      "text": "Open streams and attributes",
+      "role": "button",
+      "note": "The button lists the item's named streams and extended attributes in a panel of the main window (Windows)."
+    },
+    "OpenAttributes": {
+      "text": "Open attributes",
+      "role": "button",
+      "note": "The button lists the item's extended attributes in a panel of the main window (macOS and Linux)."
+    },
+    "OpenAttributesHelp": {
+      "text": "Opens the captured item's names, kinds and lengths in a new workspace tab. Values are read only through an explicit action; Windows extended attributes require separate admission.",
+      "role": "accessibleHelp",
+      "note": "About the button “Open streams and attributes”. Captured item: the item as it was when this report was read. Names, kinds and lengths: those of its streams and attributes."
+    },
+    "CopyStoredTarget": {
+      "text": "Copy stored target",
+      "role": "button",
+      "note": "The button copies the path that a link holds, exactly as it is stored."
+    },
+    "OpenTargetLocation": {
+      "text": "Open target location",
+      "role": "button",
+      "note": "The button shows in a panel where a link leads. Target: what the link points to."
+    },
+    "OpenNetworkTargetLocation": {
+      "text": "Open target location (network)",
+      "role": "button",
+      "note": "The button shows in a panel where a link leads. Target: what the link points to; it lies on another computer."
+    },
+    "PermissionsAndOwnership": {
+      "text": "Permissions and ownership…",
+      "role": "button",
+      "note": "The button shows who may use the item and whom it belongs to."
+    },
+    "PermissionsOpen": {
+      "text": "The permissions inspection is open.",
+      "role": "tooltip",
+      "note": "Explains why the button “Permissions and ownership…” does nothing now: its window is open already."
+    },
+    "PermissionsHelp": {
+      "text": "Inspect permissions for this report's original object.",
+      "role": "accessibleHelp",
+      "note": "About the button “Permissions and ownership…”. Original object: the item as it was when this report was read, not another one that has its name now."
+    },
+    "PermissionsNotOpened": {
+      "text": "Permissions could not be opened: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "{detail}: why, as a sentence.",
+      "deferred": true
+    },
+    "CompressThisItem": {
+      "text": "NTFS compression for this item…",
+      "role": "button",
+      "note": "NTFS: a file system of Windows, which can store a file compressed."
+    },
+    "CompressHelp": {
+      "text": "Opens a review of this item's NTFS compression in the main window: its current state, the change to make and the job that makes it. The item is read again there, and nothing changes until you approve it.",
+      "role": "tooltip",
+      "note": "Explains the button “NTFS compression for this item…”. Review: a window that shows what would be done and asks for approval."
+    },
+    "NotReadYet": {
+      "text": "The item has not been read yet.",
+      "role": "tooltip",
+      "note": "Explains why the button “NTFS compression for this item…” does nothing now.",
+      "deferred": true
+    },
+    "CompressionReviewOpen": {
+      "text": "A compression review for this item is open in the main window.",
+      "role": "tooltip",
+      "note": "Explains why the button “NTFS compression for this item…” does nothing now.",
+      "deferred": true
+    },
+    "CompressionNeedsFileOrFolder": {
+      "text": "NTFS compression applies to files and folders.",
+      "role": "tooltip",
+      "note": "Explains why the button “NTFS compression for this item…” does nothing: the item is something else, such as a link.",
+      "deferred": true
+    },
+    "CompressionNeedsNtfs": {
+      "text": "NTFS compression needs an NTFS drive; this item is on {format}.",
+      "args": { "format": "text" },
+      "role": "tooltip",
+      "note": "Explains why the button “NTFS compression for this item…” does nothing. {format}: the name of the drive's file system, such as FAT32.",
+      "deferred": true
+    },
+    "ReadingAgain": {
+      "text": "Previous observation · reading…",
+      "role": "status",
+      "note": "The window still shows what was read before, while the item is read again.",
+      "deferred": true
+    },
+    "ReadingDetails": {
+      "text": "Reading file-system metadata…",
+      "role": "status",
+      "note": "In the place of the report, until it is there. Metadata: name, size, times, permissions and so on, not the content."
+    },
+    "UnqualifiedContent": {
+      "text": "Unqualified report content cannot be displayed or exported through this route.",
+      "role": "error",
+      "note": "A fault inside FileCat: the report holds content of the file, which this window must not show."
+    },
+    "OtherObjectThanBefore": {
+      "text": "Changed object: identity differs from the previous observation. Closed handles do not establish historical continuity.",
+      "role": "report",
+      "note": "A note in the report: another file or folder has this name now than when the report was read before. Second sentence: FileCat did not keep the first one open, so it cannot say what happened to it.",
+      "deferred": true
+    },
+    "ReadCanceled": {
+      "text": "Read canceled",
+      "role": "status",
+      "note": "The person stopped the reading of the item.",
+      "deferred": true
+    },
+    "ReadFailed": {
+      "text": "Read failed: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "{detail}: why, as a sentence.",
+      "deferred": true
+    },
+    "ShowingObservation": {
+      "text": "showing observation {time}",
+      "args": { "time": "code" },
+      "role": "report",
+      "note": "After “ · ”: the report below is the one that was read at that time. {time}: date and time in the international form.",
+      "deferred": true
+    },
+    "TextLimitReached": {
+      "text": "Further detail omitted: the report text limit was reached.",
+      "role": "report",
+      "note": "The last line of a report that is too long to be shown whole."
+    },
+    "TargetNotOpened": {
+      "text": "Target could not be opened: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "Target: what a link points to. {detail}: why, as a sentence.",
+      "deferred": true
+    },
+    "SummaryTier": {
+      "text": "Summary",
+      "role": "label",
+      "note": "In the bar at the bottom, before “ · ”: the window shows the short report about the item.",
+      "deferred": true
+    },
+    "FullTier": {
+      "text": "Full",
+      "role": "label",
+      "note": "In the bar at the bottom, before “ · ”: the window shows the long report about the item.",
+      "deferred": true
+    },
+    "ObservedAt": {
+      "text": "observation {time}",
+      "args": { "time": "time" },
+      "role": "label",
+      "note": "In the bar at the bottom, between “ · ”: when FileCat read what the report shows.",
+      "deferred": true
+    },
+    "KeyReadsTierAgain": {
+      "text": "{key} reads this tier again",
+      "args": { "key": { "type": "key", "chord": "F5" } },
+      "role": "label",
+      "note": "In the bar at the bottom, after “ · ”. This tier: the short or the long report, whichever is shown.",
+      "deferred": true
+    },
+    "NoObservation": {
+      "text": "No observation",
+      "role": "status",
+      "note": "In the bar at the bottom: nothing has been read about the item yet.",
+      "deferred": true
+    },
+    "TargetOrSourceChanged": {
+      "text": "Stored target or source identity changed; review the refreshed details before navigating",
+      "role": "status",
+      "note": "The button “Open target location” did not go there: the link now points elsewhere, or another item has its name. The report shows the new state.",
+      "deferred": true
+    },
+    "RecordTitle": {
+      "text": "File-system record",
+      "role": "title",
+      "note": "What the report is: everything that the file system stores about the item.",
+      "deferred": true
+    },
+    "ReadRecord": {
+      "text": "Read file-system record",
+      "role": "button"
+    },
+    "ShowRecord": {
+      "text": "Show file-system record",
+      "role": "button"
+    },
+    "ReadingRecord": {
+      "text": "Reading the file-system record…",
+      "role": "status",
+      "note": "In the place of the report, until it is there.",
+      "deferred": true
+    },
+    "WaitingForRecord": {
+      "text": "Waiting for another file-system record read to finish (FileCat reads one at a time)…",
+      "role": "status",
+      "note": "In the place of the report: another window of FileCat reads such a record now.",
+      "deferred": true
+    },
+    "RecordHelp": {
+      "text": "Reads the item's full file-system record, beyond the metadata of Read full record: its IDs, every time with timestamp checks, journal entries, links, object ID, reparse and cloud data, clusters, streams and attributes with what they say, and security. FileCat run as administrator (Windows) or root (Linux, macOS) adds the raw on-disk records. The record can hold file data, so it is copied or saved only while it describes one object and holds no values decrypted from EFS.",
+      "role": "tooltip",
+      "note": "Explains the button “Read file-system record”; “Read full record” is another button. Every time: every date and time that the file system stores for the item. Reparse data: what Windows stores in links and in files that are in the cloud. EFS: the file encryption of Windows.",
+      "quotes": ["App.Reports.ReadFullRecord"]
+    },
+    "OutputUnavailable": {
+      "text": "Copy and Save are unavailable for this record: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "Copy and Save: buttons of the window. {detail}: why, as a sentence.",
+      "deferred": true
+    },
+    "ReturnsToDetails": {
+      "text": { "summary": "Returns to the metadata summary.", "full": "Returns to the metadata-only full record." },
+      "args": { "tier": { "type": "enum", "of": "FileCat.Core.Records.FileDetailsTier", "members": ["summary", "full"] } },
+      "select": "tier",
+      "role": "tooltip",
+      "note": "Explains the button “Show summary” or “Show full record” while the window shows the file-system record."
+    },
+    "ReturnsToDetailsAndStops": {
+      "text": {
+        "summary": "Returns to the metadata summary; the record being read is stopped.",
+        "full": "Returns to the metadata-only full record; the record being read is stopped."
+      },
+      "args": { "tier": { "type": "enum", "of": "FileCat.Core.Records.FileDetailsTier", "members": ["summary", "full"] } },
+      "select": "tier",
+      "role": "tooltip",
+      "note": "Explains the button “Show summary” or “Show full record” while FileCat reads the file-system record."
+    },
+    "ReadingRecordAgain": {
+      "text": "Previous record · reading…",
+      "role": "status",
+      "note": "The window still shows the record that was read before, while it is read again.",
+      "deferred": true
+    },
+    "WaitingForRecordAgain": {
+      "text": "Previous record · waiting for another file-system record read to finish",
+      "role": "status",
+      "note": "The window still shows the record that was read before; another window of FileCat reads such a record now.",
+      "deferred": true
+    },
+    "RecordReadFailed": {
+      "text": "Record read failed: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "{detail}: why, as a sentence.",
+      "deferred": true
+    },
+    "ShowingRecord": {
+      "text": "showing the record read at {time}",
+      "args": { "time": "code" },
+      "role": "report",
+      "note": "After “ · ”: the report below is the one that was read at that time. {time}: date and time in the international form.",
+      "deferred": true
+    },
+    "RecordOfOtherObject": {
+      "text": "Changed object: this record describes another object than these details observed. The path names a new object now.",
+      "role": "report",
+      "note": "Above the record: since the details were read, another file or folder has got this name."
+    },
+    "CopyAndSaveUnavailable": {
+      "text": "Copy and Save unavailable",
+      "role": "label",
+      "note": "In the bar at the bottom, between “ · ”. Copy and Save: buttons of the window.",
+      "deferred": true
+    },
+    "RecordNotRead": {
+      "text": "File-system record not read",
+      "role": "status",
+      "note": "In the bar at the bottom: there is no record to show.",
+      "deferred": true
+    },
+    "SaveAllCalls": {
+      "text": "Save all recorded calls…",
+      "role": "button",
+      "note": "The button saves FileCat's record of every call to the system that a compression or encryption job made."
+    },
+    "SaveAllCallsHelp": {
+      "text": "Save every record in this captured snapshot to a new file. Existing files are never replaced. Close this report to cancel.",
+      "role": "tooltip",
+      "note": "Explains the button “Save all recorded calls…”. Captured snapshot: the calls as they were recorded when this window opened."
+    },
+    "CallExportFailed": {
+      "text": "Storage call export did not complete: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "Storage call: a call to the system that a compression or encryption job made. {detail}: why, as a sentence."
+    },
+    "FirstCallPage": {
+      "text": "First recorded call page",
+      "role": "button",
+      "note": "The button goes back to the first page of the recorded calls."
+    },
+    "NextCallPage": {
+      "text": "Next recorded call page",
+      "role": "button",
+      "note": "The button goes to the next page of the recorded calls."
+    },
+    "RecordedCallsTitle": {
+      "text": "Recorded storage calls",
+      "role": "title",
+      "note": "What the report is: the calls to the system that a compression or encryption job made.",
+      "deferred": true
+    },
+    "OtherPrefixReturned": {
+      "text": "The reader returned a different durable storage prefix or call continuation.",
+      "role": "error",
+      "note": "A fault inside FileCat: the page that was read does not belong to the record that this window shows."
+    },
+    "CopyCallPage": {
+      "text": "Copy this call page",
+      "role": "button"
+    },
+    "CopyCallPageHelp": {
+      "text": "Copy this displayed page of the captured call evidence.",
+      "role": "tooltip",
+      "note": "Explains the button “Copy this call page”."
+    },
+    "SaveCallPage": {
+      "text": "Save this call page…",
+      "role": "button"
+    },
+    "SaveCallPageHelp": {
+      "text": "Save this displayed call page; other pages remain available through navigation.",
+      "role": "tooltip",
+      "note": "Explains the button “Save this call page…”."
+    },
+    "ViewCalls": {
+      "text": "View recorded calls…",
+      "role": "button",
+      "note": "The button shows the calls to the system that a compression or encryption job made."
+    },
+    "RetainedSubjects": {
+      "text": "Retained permission subjects",
+      "role": "accessibleName",
+      "note": "Name of the box with the files and folders whose permissions an interrupted job changed."
+    },
+    "RetainedSubject": {
+      "text": "Object {number} · {name}",
+      "args": { "number": "ordinal", "name": { "type": "name", "max": 400 } },
+      "role": "choice",
+      "note": "In a box: one of the files and folders whose permissions an interrupted job changed."
+    },
+    "ReviewCurrentState": {
+      "text": "Review current state…",
+      "role": "button",
+      "note": "The button reads the permissions of the chosen file or folder as they are now."
+    },
+    "ReviewCurrentStateHelp": {
+      "text": "Reinspect the retained object through the owning workspace.",
+      "role": "accessibleHelp",
+      "note": "About the button “Review current state…”. Owning workspace: the main window that opened this report."
+    },
+    "CurrentNotInspected": {
+      "text": "Current permissions could not be inspected.",
+      "role": "error",
+      "note": "The reason follows as a sentence of its own."
+    },
+    "WaitForSnapshot": {
+      "text": "Wait for this exact storage snapshot to finish displaying before using its actions.",
+      "role": "status",
+      "note": "The report about a compression or encryption job is still being shown; its buttons work only for what is shown."
+    },
+    "SaveCallDetails": {
+      "text": "Save call details…",
+      "role": "button",
+      "note": "The button saves FileCat's record of the calls to the system that the job made."
+    },
+    "AcknowledgeHistory": {
+      "text": "Acknowledge reviewed history…",
+      "role": "button",
+      "note": "The button notes that the person has read the report about an interrupted compression or encryption job."
+    },
+    "FilesChecked": {
+      "text": "Files checked",
+      "role": "accessibleName",
+      "note": "Name of the list with the files that a check of checksums and signatures read."
+    },
+    "SelectedFileDetails": {
+      "text": "Details of the selected file",
+      "role": "accessibleName"
+    },
+    "CopyReport": {
+      "text": "Copy report",
+      "role": "button",
+      "note": "The button copies the results of the check as text."
+    },
+    "CopyReportHelp": {
+      "text": "Every file listed here with its checksums (expected and computed), signatures, and notes, as text",
+      "role": "tooltip",
+      "note": "Explains the button “Copy report”: what it copies."
+    },
+    "ReportCopied": {
+      "text": "Report copied",
+      "role": "button",
+      "note": "The button “Copy report” after it was used."
+    },
+    "ShowFailedInPanel": {
+      "text": { "one": "Show {count} failed file in a panel", "other": "Show {count} failed files in a panel" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "button",
+      "note": "Failed: the file does not match its checksum, or its signature is bad."
+    },
+    "ShowProblemsInPanel": {
+      "text": { "one": "Show {count} file with problems in a panel", "other": "Show {count} files with problems in a panel" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "button",
+      "note": "Problems: some of the files do not match their checksums, others could not be read."
+    },
+    "ResultAndCounts": {
+      "text": "{result}. {counts}",
+      "args": { "result": "msg", "counts": "msg" },
+      "role": "accessibleName",
+      "note": "What a screen reader says about the whole check. {result}: a sentence without its period, such as “1 of 3 files failed”. {counts}: such as “1 intact · 1 failed · 1 not checked”.",
+      "deferred": true
+    },
+    "CheckStopped": {
+      "text": "The check stopped on an error before it reached every file",
+      "role": "status",
+      "note": "First line of the results; it can go on with “; 2 failed; 1 missing”.",
+      "deferred": true
+    },
+    "CanceledBeforeReading": {
+      "text": "Canceled before any file was read",
+      "role": "status",
+      "note": "First line of the results of a check of checksums and signatures.",
+      "deferred": true
+    },
+    "CanceledAfterSome": {
+      "text": { "one": "Canceled after {count} of {total} files", "other": "Canceled after {count} of {total} files" },
+      "args": { "count": "count", "total": "number" },
+      "plural": "count",
+      "role": "status",
+      "note": "First line of the results; it can go on with “; 2 failed; 1 missing”. {total}: how many files were to be checked, always more than {count}.",
+      "deferred": true
+    },
+    "CanceledAfter": {
+      "text": { "one": "Canceled after {count} file", "other": "Canceled after {count} files" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "First line of the results; it can go on with “; 2 failed; 1 missing”.",
+      "deferred": true
+    },
+    "NothingVerified": {
+      "text": "Nothing was verified",
+      "role": "status",
+      "note": "First line of the results of a check of checksums and signatures.",
+      "deferred": true
+    },
+    "NoLineNamesFile": {
+      "text": {
+        "one": "Nothing was checked: none of the {count} lines read names a file to check",
+        "other": "Nothing was checked: none of the {count} lines read names a file to check"
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "First line of the results. The lines are those of a file with checksums. {count} is at least 2.",
+      "deferred": true
+    },
+    "SomeFailed": {
+      "text": { "one": "{count} of {total} files failed", "other": "{count} of {total} files failed" },
+      "args": { "count": "count", "total": "number" },
+      "plural": "count",
+      "role": "status",
+      "note": "First line of the results; it can go on with “; 2 could not be read; 1 missing”. Failed: the file does not match its checksum, or its signature is bad. {total} is at least 2.",
+      "deferred": true
+    },
+    "SomeUnreadable": {
+      "text": { "one": "{count} of {total} files could not be read", "other": "{count} of {total} files could not be read" },
+      "args": { "count": "count", "total": "number" },
+      "plural": "count",
+      "role": "status",
+      "note": "First line of the results; it can go on with “; 1 missing”. {total} is at least 2.",
+      "deferred": true
+    },
+    "SomeMissing": {
+      "text": {
+        "one": "No file failed, but {count} of {total} files is missing",
+        "other": "No file failed, but {count} of {total} files are missing"
+      },
+      "args": { "count": "count", "total": "number" },
+      "plural": "count",
+      "role": "status",
+      "note": "First line of the results. Missing: a file with checksums names the file, but it is not there. {total} is at least 2.",
+      "deferred": true
+    },
+    "SomeUnvouched": {
+      "text": {
+        "one": "No file failed, but no signature could vouch for {count} of {total} files",
+        "other": "No file failed, but no signature could vouch for {count} of {total} files"
+      },
+      "args": { "count": "count", "total": "number" },
+      "plural": "count",
+      "role": "status",
+      "note": "First line of the results. Vouch: prove that the file comes from somebody whom the person trusts. {total} is at least 2.",
+      "safety": true,
+      "deferred": true
+    },
+    "NothingToCheckAgainst": {
+      "text": "Nothing to check these files against",
+      "role": "status",
+      "note": "First line of the results: there is no checksum and no signature for any of the files.",
+      "deferred": true
+    },
+    "SomeAuthentic": {
+      "text": { "one": "{count} of {total} files authentic", "other": "{count} of {total} files authentic" },
+      "args": { "count": "count", "total": "number" },
+      "plural": "count",
+      "role": "status",
+      "note": "First line of the results; it goes on with “; 2 with nothing to check against”. Authentic: signed with a key that the person trusts. {total} is at least 2.",
+      "safety": true,
+      "deferred": true
+    },
+    "SomeIntact": {
+      "text": { "one": "{count} of {total} files intact", "other": "{count} of {total} files intact" },
+      "args": { "count": "count", "total": "number" },
+      "plural": "count",
+      "role": "status",
+      "note": "First line of the results; it goes on with “; 2 with nothing to check against”. Intact: the file matches its checksum. {total} is at least 2.",
+      "deferred": true
+    },
+    "WithNothingToCheckAgainst": {
+      "text": { "one": "{count} with nothing to check against", "other": "{count} with nothing to check against" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "After “3 of 5 files intact; ”: so many files have no checksum and no signature.",
+      "deferred": true
+    },
+    "AllAuthentic": {
+      "text": {
+        "one": "All {count} files are authentic: a key you trust vouches for each",
+        "other": "All {count} files are authentic: a key you trust vouches for each"
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "First line of the results. Authentic: signed with a key that the person trusts. {count} is at least 2.",
+      "safety": true,
+      "deferred": true
+    },
+    "AllIntact": {
+      "text": { "one": "All {count} files are intact", "other": "All {count} files are intact" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "First line of the results. Intact: the file matches its checksum. {count} is at least 2.",
+      "deferred": true
+    },
+    "AuthenticCount": {
+      "text": { "one": "{count} authentic", "other": "{count} authentic" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "In a list of counts between “ · ”: files signed with a key that the person trusts.",
+      "deferred": true
+    },
+    "IntactCount": {
+      "text": { "one": "{count} intact", "other": "{count} intact" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "In a list of counts between “ · ”: files that match their checksum.",
+      "deferred": true
+    },
+    "FailedCount": {
+      "text": { "one": "{count} failed", "other": "{count} failed" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "In a list of counts between “ · ” or “; ”: files that do not match their checksum, or whose signature is bad.",
+      "deferred": true
+    },
+    "UnreadableCount": {
+      "text": { "one": "{count} could not be read", "other": "{count} could not be read" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "In a list of counts between “ · ” or “; ”: files.",
+      "deferred": true
+    },
+    "UnsureCount": {
+      "text": { "one": "{count} unsure", "other": "{count} unsure" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "In a list of counts between “ · ”: files for which no signature could vouch, though nothing failed.",
+      "deferred": true
+    },
+    "MissingCount": {
+      "text": { "one": "{count} missing", "other": "{count} missing" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "In a list of counts between “ · ” or “; ”: files that a list of checksums names and that are not there.",
+      "deferred": true
+    },
+    "NotCheckedCount": {
+      "text": { "one": "{count} not checked", "other": "{count} not checked" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "In a list of counts between “ · ”: files for which there is no checksum and no signature.",
+      "deferred": true
+    },
+    "LinesNotChecked": {
+      "text": { "one": "{count} line not checked", "other": "{count} lines not checked" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "In a list of counts between “ · ”: lines of a file with checksums that name no file.",
+      "deferred": true
+    },
+    "MoreNotListed": {
+      "text": { "one": "{count} more not listed (problems are listed first)", "other": "{count} more not listed (problems are listed first)" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "At the end of a list of counts between “ · ”: so many further files are counted, but not in the list below.",
+      "deferred": true
+    },
+    "FileSigned": {
+      "text": "{name} is authentic: a key you trust signed it",
+      "args": { "name": { "type": "name", "max": 160 } },
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "FileListSigned": {
+      "text": "{name} is authentic: a key you trust signed its checksum file",
+      "args": { "name": { "type": "name", "max": 160 } },
+      "role": "status",
+      "note": "Its checksum file: the file that holds the checksum of {name}.",
+      "safety": true,
+      "deferred": true
+    },
+    "FileMatches": {
+      "text": { "one": "{name} is intact: it matches its checksum", "many": "{name} is intact: it matches its checksums" },
+      "args": {
+        "number": { "type": "enum", "of": "FileCat.Core.Localization.OneOrMany", "members": ["one", "many"] },
+        "name": { "type": "name", "max": 160 }
+      },
+      "select": "number",
+      "role": "status",
+      "deferred": true
+    },
+    "FileIntact": {
+      "text": "{name} is intact",
+      "args": { "name": { "type": "name", "max": 160 } },
+      "role": "status",
+      "note": "The result for one file: nothing contradicts it.",
+      "deferred": true
+    },
+    "FileDiffers": {
+      "text": "{name} does not match its checksum",
+      "args": { "name": { "type": "name", "max": 160 } },
+      "role": "status",
+      "deferred": true
+    },
+    "FileMatchesNone": {
+      "text": "{name} matches none of its checksums",
+      "args": { "name": { "type": "name", "max": 160 } },
+      "role": "status",
+      "deferred": true
+    },
+    "FileDiffersFromSome": {
+      "text": { "one": "{name} does not match {count} of its {total} checksums", "other": "{name} does not match {count} of its {total} checksums" },
+      "args": { "name": { "type": "name", "max": 160 }, "count": "count", "total": "number" },
+      "plural": "count",
+      "role": "status",
+      "note": "{total} is always more than {count}.",
+      "deferred": true
+    },
+    "FileSignatureBad": {
+      "text": "{name} has a bad signature",
+      "args": { "name": { "type": "name", "max": 160 } },
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "FileListSignatureBad": {
+      "text": {
+        "one": "{name} matches its checksum, but the signature over its checksum file is bad",
+        "many": "{name} matches its checksums, but the signature over its checksum file is bad"
+      },
+      "args": {
+        "number": { "type": "enum", "of": "FileCat.Core.Localization.OneOrMany", "members": ["one", "many"] },
+        "name": { "type": "name", "max": 160 }
+      },
+      "select": "number",
+      "role": "status",
+      "note": "Its checksum file: the file that holds the checksum of {name}.",
+      "safety": true,
+      "deferred": true
+    },
+    "FileIsFolder": {
+      "text": "{name} is a folder, not a file",
+      "args": { "name": { "type": "name", "max": 160 } },
+      "role": "status",
+      "deferred": true
+    },
+    "FileGone": {
+      "text": "{name} is not there any more",
+      "args": { "name": { "type": "name", "max": 160 } },
+      "role": "status",
+      "deferred": true
+    },
+    "FileMissing": {
+      "text": "{name} is missing",
+      "args": { "name": { "type": "name", "max": 160 } },
+      "role": "status",
+      "note": "The result for one file: a list of checksums names it, but it is not there.",
+      "deferred": true
+    },
+    "FileUnreadable": {
+      "text": "{name} could not be read",
+      "args": { "name": { "type": "name", "max": 160 } },
+      "role": "status",
+      "deferred": true
+    },
+    "FileUnvouched": {
+      "text": {
+        "one": "{name} matches its checksum, but no signature could vouch for it: {reason}",
+        "many": "{name} matches its checksums, but no signature could vouch for it: {reason}"
+      },
+      "args": {
+        "number": { "type": "enum", "of": "FileCat.Core.Localization.OneOrMany", "members": ["one", "many"] },
+        "name": { "type": "name", "max": 160 },
+        "reason": "msg"
+      },
+      "select": "number",
+      "role": "status",
+      "note": "Vouch: prove that the file comes from somebody whom the person trusts. {reason}: a few words without a period, such as “signed by an unknown key”.",
+      "safety": true,
+      "deferred": true
+    },
+    "FileNotVerified": {
+      "text": "{name} was not verified: {reason}",
+      "args": { "name": { "type": "name", "max": 160 }, "reason": "msg" },
+      "role": "status",
+      "note": "{reason}: a few words without a period, such as “signed by an unknown key”.",
+      "safety": true,
+      "deferred": true
+    },
+    "ListSignatureUnknown": {
+      "text": "whether a signature vouches for its checksum file is not known",
+      "role": "label",
+      "note": "After “a.txt matches its checksum, but no signature could vouch for it: ”. Its checksum file: the file that holds the checksum.",
+      "safety": true,
+      "deferred": true
+    },
+    "FoundAuthentic": {
+      "text": "authentic",
+      "role": "label",
+      "note": "What the check found for a file: it is signed with a key that the person trusts.",
+      "safety": true,
+      "deferred": true
+    },
+    "FoundIntact": {
+      "text": "intact",
+      "role": "label",
+      "note": "What the check found for a file: it matches its checksum.",
+      "deferred": true
+    },
+    "FoundDiffers": {
+      "text": "differs",
+      "role": "label",
+      "note": "What the check found for a file: it does not match its checksum.",
+      "deferred": true
+    },
+    "FoundBadSignature": {
+      "text": "bad signature",
+      "role": "label",
+      "note": "What the check found for a file.",
+      "safety": true,
+      "deferred": true
+    },
+    "FoundFolder": {
+      "text": "a folder, not a file",
+      "role": "label",
+      "note": "What the check found under the name of a file.",
+      "deferred": true
+    },
+    "FoundMissing": {
+      "text": "missing",
+      "role": "label",
+      "note": "What the check found for a file: a list of checksums names it, but it is not there.",
+      "deferred": true
+    },
+    "FoundUnreadable": {
+      "text": "could not be read",
+      "role": "label",
+      "note": "What the check found for a file.",
+      "deferred": true
+    },
+    "FoundUnsure": {
+      "text": "unsure",
+      "role": "label",
+      "note": "What the check found for a file: nothing failed, but no signature could vouch for it.",
+      "safety": true,
+      "deferred": true
+    },
+    "FoundNotChecked": {
+      "text": "not checked",
+      "role": "label",
+      "note": "What the check found for a file: there is no checksum and no signature for it.",
+      "deferred": true
+    },
+    "SpokenChecksum": {
+      "text": "{name}: {found}, {algorithm} from {file}, line {line}",
+      "args": { "name": { "type": "name", "max": 400 }, "found": "msg", "algorithm": "code", "file": "name", "line": "ordinal" },
+      "role": "accessibleName",
+      "note": "What a screen reader says about a row of the results. {found}: such as “intact”. {algorithm}: the kind of the checksum, such as SHA-256. {file}, {line}: where the checksum stands.",
+      "deferred": true
+    },
+    "SpokenChecksums": {
+      "text": {
+        "one": "{name}: {found}, {algorithm} from {file}, line {line}, and {count} more",
+        "other": "{name}: {found}, {algorithm} from {file}, line {line}, and {count} more"
+      },
+      "args": { "name": { "type": "name", "max": 400 }, "found": "msg", "algorithm": "code", "file": "name", "line": "ordinal", "count": "count" },
+      "plural": "count",
+      "role": "accessibleName",
+      "note": "What a screen reader says about a row of the results. {found}: such as “intact”. {algorithm}: the kind of the checksum, such as SHA-256. {file}, {line}: where the checksum stands. {count}: further checksums of the same file.",
+      "deferred": true
+    },
+    "SpokenSignature": {
+      "text": "{name}: {found}, signature {file}",
+      "args": { "name": { "type": "name", "max": 400 }, "found": "msg", "file": "name" },
+      "role": "accessibleName",
+      "note": "What a screen reader says about a row of the results. {found}: such as “authentic”. {file}: the file that holds the signature.",
+      "deferred": true
+    },
+    "Against": {
+      "text": "{algorithm} · {file}:{line}",
+      "args": { "algorithm": "code", "file": "name", "line": "ordinal" },
+      "role": "label",
+      "note": "In a row of the results: what the file was compared with. {algorithm}: the kind of the checksum. {file}:{line}: the file that holds it and the line.",
+      "deferred": true
+    },
+    "AgainstAndMore": {
+      "text": "{algorithm} · {file}:{line} +{more}",
+      "args": { "algorithm": "code", "file": "name", "line": "ordinal", "more": "number" },
+      "role": "label",
+      "note": "As “{algorithm} · {file}:{line}”; {more}: how many further checksums the file was compared with.",
+      "deferred": true
+    },
+    "SignatureAndMore": {
+      "text": "{file} +{more}",
+      "args": { "file": "name", "more": "number" },
+      "role": "label",
+      "note": "In a row of the results: the file that holds a signature, and how many further signatures there are.",
+      "deferred": true
+    },
+    "ChecksumCompared": {
+      "text": { "matches": "{algorithm} · {file}, line {line}: matches", "differs": "{algorithm} · {file}, line {line}: differs" },
+      "args": {
+        "result": { "type": "enum", "of": "FileCat.Core.Verification.VerificationState", "members": ["matches", "differs"] },
+        "algorithm": "code",
+        "file": "name",
+        "line": "ordinal"
+      },
+      "select": "result",
+      "role": "status",
+      "note": "{algorithm}: the kind of the checksum, such as SHA-256. {file}, {line}: where the checksum stands."
+    },
+    "ReportChecksum": {
+      "text": { "matches": "{algorithm}, {file} line {line}: matches", "differs": "{algorithm}, {file} line {line}: differs" },
+      "args": {
+        "result": { "type": "enum", "of": "FileCat.Core.Verification.VerificationState", "members": ["matches", "differs"] },
+        "algorithm": "code",
+        "file": "name",
+        "line": "ordinal"
+      },
+      "select": "result",
+      "role": "report",
+      "note": "In the copied report. {algorithm}: the kind of the checksum, such as SHA-256. {file}, {line}: where the checksum stands.",
+      "deferred": true
+    },
+    "Expected": {
+      "text": "expected",
+      "role": "label",
+      "note": "Before a checksum: the value that stands in the file with checksums.",
+      "deferred": true
+    },
+    "Computed": {
+      "text": "computed",
+      "role": "label",
+      "note": "Before a checksum: the value that FileCat computed from the file.",
+      "deferred": true
+    },
+    "ExpectedValue": {
+      "text": "expected {value}",
+      "args": { "value": "code" },
+      "role": "report",
+      "note": "In the copied report: the checksum that stands in the file with checksums.",
+      "deferred": true
+    },
+    "ComputedValue": {
+      "text": "computed {value}",
+      "args": { "value": "code" },
+      "role": "report",
+      "note": "In the copied report: the checksum that FileCat computed from the file.",
+      "deferred": true
+    },
+    "SignatureOver": {
+      "text": "{signature} (over {list})",
+      "args": { "signature": "name", "list": "name" },
+      "role": "label",
+      "note": "The file that holds a signature, and the file with checksums that it signs. What was found follows after a colon.",
+      "deferred": true
+    },
+    "FoundWithDetail": {
+      "text": "{found} ({detail})",
+      "args": { "found": "msg", "detail": "msg" },
+      "role": "report",
+      "note": "In the copied report after a file's name and a colon. {found}: such as “not checked”. {detail}: such as “nothing to check against”.",
+      "deferred": true
+    },
+    "StoppedOn": {
+      "text": "It stopped on: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "It: the check of checksums and signatures. {detail}: the error, as a sentence.",
+      "deferred": true
+    },
+    "NothingRead": {
+      "text": "Nothing had to be read.",
+      "role": "status",
+      "note": "The check of checksums and signatures read no file.",
+      "deferred": true
+    },
+    "NothingReadFinished": {
+      "text": "Nothing had to be read, finished {time}.",
+      "args": { "time": { "type": "dateTime", "style": "column" } },
+      "role": "status",
+      "note": "The check of checksums and signatures read no file. {time}: when it ended.",
+      "deferred": true
+    },
+    "Read": {
+      "text": "Read {size} from disk.",
+      "args": { "size": "size" },
+      "role": "status",
+      "note": "How much the check of checksums and signatures read.",
+      "deferred": true
+    },
+    "ReadFinished": {
+      "text": "Read {size} from disk, finished {time}.",
+      "args": { "size": "size", "time": { "type": "dateTime", "style": "column" } },
+      "role": "status",
+      "note": "How much the check of checksums and signatures read. {time}: when it ended.",
+      "deferred": true
+    },
+    "ReadAtOnce": {
+      "text": "Read {size} from disk in under a second, finished {time}.",
+      "args": { "size": "size", "time": { "type": "dateTime", "style": "column" } },
+      "role": "status",
+      "note": "How much the check of checksums and signatures read. {time}: when it ended.",
+      "deferred": true
+    },
+    "ReadIn": {
+      "text": "Read {size} from disk in {duration}, finished {time}.",
+      "args": { "size": "size", "duration": "duration", "time": { "type": "dateTime", "style": "column" } },
+      "role": "status",
+      "note": "How much the check of checksums and signatures read. {duration}: such as “2 min 5 s”. {time}: when it ended.",
+      "deferred": true
+    },
+    "KeptResultsNotUsed": {
+      "text": "Results kept from earlier checks were not used.",
+      "role": "status",
+      "note": "After “Read 5 MB from disk…”: the check read every file now, whatever FileCat had found before.",
+      "deferred": true
+    },
+    "OneLineNamesNoFile": {
+      "text": "Nothing was checked: the one line read names no file to check",
+      "role": "status",
+      "note": "First line of the results. The line is one of a file with checksums.",
+      "deferred": true
+    },
+    "FileNameEnd": {
+      "text": "- {report}{extension}",
+      "args": { "report": { "type": "text", "max": 60 }, "extension": "code" },
+      "role": "proposedName",
+      "note": "End of the proposed file name “notes.txt - File-system details.txt”. {report}: what the report is."
+    },
+    "NamelessFileName": {
+      "text": "report - {report}{extension}",
+      "args": { "report": { "type": "text", "max": 60 }, "extension": "code" },
+      "role": "proposedName",
+      "note": "The proposed file name of a report about something without a name of its own, such as a drive. {report}: what the report is, for example “File-system details”."
+    }
+  }
+}

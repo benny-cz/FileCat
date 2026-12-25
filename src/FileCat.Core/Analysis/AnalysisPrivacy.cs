@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Analysis;
 
 public static class AnalysisPrivacy
@@ -8,7 +11,7 @@ public static class AnalysisPrivacy
         var result = AnalysisTaint.OrdinarySensitive;
         foreach (var source in sources)
         {
-            if ((source & ~All) != 0) throw new InvalidDataException("Unknown analysis privacy classification.");
+            if ((source & ~All) != 0) throw Fault.New<InvalidDataException>(AnalysisMsg.UnknownAnalysisPrivacyClassificationText);
             result |= source;
         }
         return result;

@@ -1,6 +1,8 @@
 using System.Collections;
 using System.Collections.Immutable;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -15,8 +17,8 @@ public sealed class AnalysisRootDisplayIds : IReadOnlyDictionary<string, string>
         var values = new HashSet<string>(StringComparer.Ordinal);
         foreach (var pair in ids)
             if (result.Count >= AnalysisLimits.Roots || !Identifier(pair.Key) || !Identifier(pair.Value) ||
-                !result.TryAdd(pair.Key, pair.Value) || !values.Add(pair.Value)) throw new ArgumentException("Invalid captured root identifiers.", nameof(ids));
-        if (result.Count == 0) throw new ArgumentException("Captured root identifiers cannot be empty.", nameof(ids));
+                !result.TryAdd(pair.Key, pair.Value) || !values.Add(pair.Value)) throw Fault.Attach(new ArgumentException(AnalysisMsg.InvalidCapturedRootIdentifiers, nameof(ids)), AnalysisMsg.InvalidCapturedRootIdentifiersText);
+        if (result.Count == 0) throw Fault.Attach(new ArgumentException(AnalysisMsg.CapturedRootIdentifiersCannotEmpty, nameof(ids)), AnalysisMsg.CapturedRootIdentifiersCannotEmptyText);
         _ids = result.ToImmutable();
         static bool Identifier(string? value) => !string.IsNullOrEmpty(value) && !value.Contains('\0') && Encoding.UTF8.GetByteCount(value) <= 256 &&
             AnalysisPrivateInventoryStore.WellFormedText(value);

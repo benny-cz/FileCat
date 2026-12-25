@@ -20,6 +20,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\TestCleanup.cs" Link="TestCleanup.cs" />
+    <Compile Include="..\TestUserFolders.cs" Link="TestUserFolders.cs" />
     <Compile Include="..\ProcessAuthorityScopes.cs" Link="ProcessAuthorityScopes.cs" />
   </ItemGroup>
 </Project>

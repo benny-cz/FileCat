@@ -1,4 +1,5 @@
 using FileCat.Core.Records;
+using FileCat.Tests;
 
 namespace FileCat.Platform.Windows.Tests;
 
@@ -26,8 +27,8 @@ public sealed partial class WindowsFileRecordsTests
             var full = reader.ReadFull(directory, FileDetailsPolicy.MetadataOnly, ct);
             Assert.Equal(summary.Identity.Value, full.Summary.Identity.Value);
             var section = Assert.Single(full.Technical.Sections, entry => entry.Title == title);
-            Assert.Contains(("Scope", "Name lookup in this directory"), section.Fields);
-            Assert.Contains(("Case-sensitive directory flag", flag), section.Fields);
+            Assert.Contains(("Scope", "Name lookup in this directory"), section.Fields.Shown());
+            Assert.Contains(("Case-sensitive directory flag", flag), section.Fields.Shown());
         }
 
         foreach (string path in new[] { Path.Combine(sensitive, "MiXeD.txt"), Path.Combine(root, "sensitive-junction") })

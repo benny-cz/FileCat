@@ -1,7 +1,9 @@
 using System.Globalization;
 using System.Text;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32;
 
 namespace FileCat.Platform.Windows;
@@ -21,14 +23,14 @@ public static class RegistryImport
     {
         if (scope.Scheme != Schemes.Registry || scope.Path.Length == 0 ||
             scope.Path.Split('\\')[0] is "HKCR" or "HKCC")
-            throw new ArgumentException("Choose a concrete, writable HKCU, HKLM, or HKU import scope.", nameof(scope));
+            throw Fault.Attach(new ArgumentException(WindowsMsg.ChooseConcreteWritableHkcuHklmHku, nameof(scope)), WindowsMsg.ChooseConcreteWritableHkcuHklmHkuText);
         var info = new FileInfo(file);
-        if (info.Length > MaxFileBytes) throw new IOException("This .reg file exceeds the 256 MiB import limit.");
+        if (info.Length > MaxFileBytes) throw Fault.New<IOException>(WindowsMsg.ThisRegFileExceedsSizeImportText(256L << 20));
         using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read, 64 * 1024, FileOptions.SequentialScan);
         using var reader = new StreamReader(stream, new UTF8Encoding(false, true), detectEncodingFromByteOrderMarks: true);
         string? header = reader.ReadLine();
         if (header != "Windows Registry Editor Version 5.00")
-            throw new FormatException("Only Windows Registry Editor Version 5.00 .reg files are supported.");
+            throw Fault.New<FormatException>(WindowsMsg.OnlyWindowsRegistryEditorVersion500Text);
 
         var changes = new List<RegistryChange>();
         // Keys below the scope, by the paths the headers name them with (KeyPath): those the file creates (true) or that
@@ -60,10 +62,10 @@ public static class RegistryImport
                     while (line.EndsWith('\\'))
                     {
                         joined.Append(line.AsSpan(0, line.Length - 1));
-                        line = (reader.ReadLine() ?? throw new FormatException($"Unfinished continuation at line {lineNumber}.")).TrimStart();
+                        line = (reader.ReadLine() ?? throw Fault.New<FormatException>(WindowsMsg.UnfinishedContinuationAtLineLineText(lineNumber))).TrimStart();
                         lineNumber++;
                         if (joined.Length + line.Length > MaxFileBytes)
-                            throw new IOException("A Registry value line exceeds the import file limit.");
+                            throw Fault.New<IOException>(WindowsMsg.RegistryValueLineExceedsImportFileText);
                     }
                     joined.Append(line);
                     line = joined.ToString();
@@ -71,15 +73,15 @@ public static class RegistryImport
                 if (line.StartsWith(ViewMarker, StringComparison.Ordinal)) RequireSameView(line[ViewMarker.Length..], scope);
                 if (line.Length == 0 || line.StartsWith(';') || line.StartsWith('#')) continue;
                 if (++directives > MaxPreviewDirectives)
-                    throw new IOException("Import preview exceeds 100,000 directives.");
+                    throw Fault.New<IOException>(WindowsMsg.ImportPreviewExceedsLimitDirectivesText(100_000));
                 if (line[0] == '[')
                 {
-                    if (line[^1] != ']') throw new FormatException($"Invalid Registry key header at line {lineNumber}.");
+                    if (line[^1] != ']') throw Fault.New<FormatException>(WindowsMsg.InvalidRegistryKeyHeaderAtLineText(lineNumber));
                     bool delete = line.StartsWith("[-", StringComparison.Ordinal);
                     string path = line[(delete ? 2 : 1)..^1];
                     keyPathChars = checked(keyPathChars + path.Length);
                     if (keyPathChars > MaxKeyPathChars)
-                        throw new IOException("Import preview exceeds 8 MiB of key paths.");
+                        throw Fault.New<IOException>(WindowsMsg.ImportPreviewExceedsSizeKeyPathsText(8L << 20));
                     current = ParseLocation(path, scope, lineNumber);
                     currentKey?.Dispose();
                     currentKey = null;
@@ -87,15 +89,15 @@ public static class RegistryImport
                     KeysBelow(scope, current.Path, keys);
                     foreach (var key in keys)
                         if (deletedKeys.Contains(key))
-                            throw new FormatException($"This file changes a key after deleting its ancestor at line {lineNumber}.");
+                            throw Fault.New<FormatException>(WindowsMsg.ThisFileChangesKeyAfterDeletingText(lineNumber));
                     if (delete)
                     {
                         if (current.Path.Equals(scope.Path, StringComparison.OrdinalIgnoreCase))
-                            throw new FormatException("The selected import scope itself cannot be deleted.");
+                            throw Fault.New<FormatException>(WindowsMsg.SelectedImportScopeItselfCannotDeletedText);
                         if (created.ContainsKey(keys[^1]))
-                            throw new FormatException("A newly created key is also deleted in this file.");
+                            throw Fault.New<FormatException>(WindowsMsg.NewlyCreatedKeyAlsoDeletedThisText);
                         if (changed.ContainsKey(keys[^1]))
-                            throw new FormatException("A key is changed before being deleted in this file.");
+                            throw Fault.New<FormatException>(WindowsMsg.RegistryKeyChangedBeforeBeingDeletedText);
                         if (Exists(scope, keys))
                         {
                             var tree = RegistryTree.Scan(current, ct);
@@ -124,13 +126,13 @@ public static class RegistryImport
                                 // its length: these paths have a budget of their own, as the headers' do.
                                 newKeyPathChars = checked(newKeyPathChars + keys[i - 1].Length);
                                 if (newKeyPathChars > MaxKeyPathChars)
-                                    throw new IOException("Import preview exceeds 8 MiB of new key paths.");
+                                    throw Fault.New<IOException>(WindowsMsg.ImportPreviewExceedsSizeNewKeyText(8L << 20));
                                 parent = scope.WithPath(string.Concat(scope.Path,
                                     current.Path.AsSpan(scope.Path.Length, keys[i - 1].Length - scope.Path.Length)));
                             }
                             changes.Add(new RegistryChange(RegistryAction.CreateKey, parent, Component(scope, keys, i)));
                             addedKeys++;
-                            if (changes.Count > MaxChanges) throw new IOException("Import exceeds 250,000 changes.");
+                            if (changes.Count > MaxChanges) throw Fault.New<IOException>(WindowsMsg.ImportExceedsLimitChangesText(250_000));
                         }
                         if (first < keys.Count)
                             for (int i = keys.Count - 1; i >= 0 && created.TryAdd(keys[i], i >= first); i--) { }
@@ -139,11 +141,11 @@ public static class RegistryImport
                 }
                 else
                 {
-                    if (current is null) throw new FormatException($"Value directive without a key at line {lineNumber}.");
+                    if (current is null) throw Fault.New<FormatException>(WindowsMsg.ValueDirectiveWithoutKeyAtLineText(lineNumber));
                     var (name, desired) = ParseValue(line, lineNumber);
                     if (currentId < 0) currentId = ValueKey(keys, changed);
                     if (!touched.Add((currentId, name)))
-                        throw new FormatException($"Duplicate value directive at line {lineNumber}.");
+                        throw Fault.New<FormatException>(WindowsMsg.DuplicateValueDirectiveAtLineLineText(lineNumber));
                     RegistryValueSnapshot? expected = null;
                     if (!currentCreated)
                     {
@@ -151,7 +153,7 @@ public static class RegistryImport
                         var old = RegistryRaw.ReadIfPresent(currentKey, name);
                         if (old is not null)
                         {
-                            if (old.Data.Length != old.Length) throw new IOException("An existing Registry value exceeds the 64 MiB comparison limit.");
+                            if (old.Data.Length != old.Length) throw Fault.New<IOException>(WindowsMsg.ExistingRegistryValueExceedsSizeComparisonText(64L << 20));
                             expected = new RegistryValueSnapshot(old.Type, old.Data);
                         }
                     }
@@ -164,13 +166,13 @@ public static class RegistryImport
                     else
                     {
                         dataBytes = checked(dataBytes + desired.Data.Length);
-                        if (dataBytes > RegistryTree.MaxDataBytes) throw new IOException("Import value data exceeds 256 MiB.");
+                        if (dataBytes > RegistryTree.MaxDataBytes) throw Fault.New<IOException>(WindowsMsg.ImportValueDataExceedsSizeText(256L << 20));
                         if (expected?.Type == desired.Type && expected.Data.AsSpan().SequenceEqual(desired.Data)) continue;
                         changes.Add(new RegistryChange(RegistryAction.SetValue, current, name, expected, desired));
                         if (expected is null) addedValues++; else overwritten++;
                     }
                 }
-                if (changes.Count > MaxChanges) throw new IOException("Import exceeds 250,000 changes.");
+                if (changes.Count > MaxChanges) throw Fault.New<IOException>(WindowsMsg.ImportExceedsLimitChangesText(250_000));
             }
         }
         finally { currentKey?.Dispose(); }
@@ -231,7 +233,12 @@ public static class RegistryImport
     }
 
     /// <summary>The comment FileCat's export writes first (<see cref="RegistryInterchange"/>): the view the keys were read in.</summary>
+    [Technical]
     internal const string ViewMarker = "; FileCat source view: ";
+
+    /// <summary>The view as that comment writes it: English in every language, because an import of any FileCat reads it.</summary>
+    [return: Technical]
+    internal static string ViewToken(string? view) => view switch { "32" => "32-bit", "64" => "64-bit", _ => "default view" };
 
     /// <summary>
     /// A file FileCat exported from the 32-bit view names its keys as that view shows them, so imported into another
@@ -240,12 +247,10 @@ public static class RegistryImport
     private static void RequireSameView(string rest, Location scope)
     {
         string label = rest.Split('.')[0].Trim();
-        bool file32 = label == WindowsRegistryProvider.ViewLabel("32");
+        bool file32 = label == ViewToken("32");
         bool scope32 = scope.Session == "32";
         if (file32 == scope32) return;
-        string View(bool is32) => is32 ? "32-bit view" : "64-bit (default) view";
-        throw new FormatException($"FileCat exported this file from the Registry's {View(file32)}, but the import would go to the " +
-                                  $"{View(scope32)}, where the same paths are other keys. Open the key in the {View(file32)} and import it there.");
+        throw Fault.New<FormatException>(file32 ? WindowsMsg.ExportedFrom32BitViewText : WindowsMsg.ExportedFrom64BitViewText);
     }
 
     /// <summary>
@@ -289,6 +294,7 @@ public static class RegistryImport
     {
         var slash = raw.IndexOf('\\');
         string root = slash < 0 ? raw : raw[..slash];
+        // l10n: technical (the short names of the Registry's roots)
         root = root.ToUpperInvariant() switch
         {
             "HKEY_CURRENT_USER" => "HKCU", "HKEY_LOCAL_MACHINE" => "HKLM",
@@ -300,7 +306,7 @@ public static class RegistryImport
         if (!provider.TryParse(path, scope, out var location) || location is null ||
             !(location.Path.Equals(scope.Path, StringComparison.OrdinalIgnoreCase) ||
               location.Path.StartsWith(scope.Path + "\\", StringComparison.OrdinalIgnoreCase)))
-            throw new FormatException($"Key at line {line} is outside {scope.Path} or has an invalid path.");
+            throw Fault.New<FormatException>(WindowsMsg.KeyAtLineLineOutsidePathText(line, new PathValue(scope.Path, PathSyntax.Windows)));
         return location;
     }
 
@@ -313,21 +319,21 @@ public static class RegistryImport
         int pos;
         if (line[0] == '@') { name = ""; pos = 1; }
         else if (line[0] == '"') { (name, pos) = ReadQuoted(line, 0, lineNumber); }
-        else throw new FormatException($"Invalid value name at line {lineNumber}.");
+        else throw Fault.New<FormatException>(WindowsMsg.InvalidValueNameAtLineLineText(lineNumber));
         if (name.Contains('\0') || name.Length > 16383 || pos >= line.Length || line[pos] != '=')
-            throw new FormatException($"Invalid value assignment at line {lineNumber}.");
+            throw Fault.New<FormatException>(WindowsMsg.InvalidValueAssignmentAtLineLineText(lineNumber));
         string data = line[(pos + 1)..].Trim();
         if (data == "-") return (name, null);
         if (data.StartsWith('"'))
         {
             var (s, end) = ReadQuoted(data, 0, lineNumber);
-            if (end != data.Length || s.Contains('\0')) throw new FormatException($"Invalid string value at line {lineNumber}.");
+            if (end != data.Length || s.Contains('\0')) throw Fault.New<FormatException>(WindowsMsg.InvalidStringValueAtLineLineText(lineNumber));
             return (name, new RegistryValueSnapshot(1, Encoding.Unicode.GetBytes(s + "\0")));
         }
         if (data.StartsWith("dword:", StringComparison.OrdinalIgnoreCase))
         {
             if (!uint.TryParse(data[6..], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var number))
-                throw new FormatException($"Invalid DWORD at line {lineNumber}.");
+                throw Fault.New<FormatException>(WindowsMsg.InvalidDwordAtLineLineText(lineNumber));
             return (name, new RegistryValueSnapshot(4, BitConverter.GetBytes(number)));
         }
         uint type;
@@ -337,13 +343,13 @@ public static class RegistryImport
         {
             int close = data.IndexOf("):", StringComparison.Ordinal);
             if (close < 0 || !uint.TryParse(data[4..close], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out type))
-                throw new FormatException($"Invalid Registry type at line {lineNumber}.");
+                throw Fault.New<FormatException>(WindowsMsg.InvalidRegistryTypeAtLineLineText(lineNumber));
             hex = data[(close + 2)..];
         }
-        else throw new FormatException($"Unsupported value encoding at line {lineNumber}.");
+        else throw Fault.New<FormatException>(WindowsMsg.UnsupportedValueEncodingAtLineLineText(lineNumber));
         int count = hex.Length == 0 ? 0 : 1;
         foreach (char c in hex) if (c == ',') count++;
-        if (count > RegistryRaw.EditLimit) throw new IOException("A Registry value exceeds the 64 MiB import limit.");
+        if (count > RegistryRaw.EditLimit) throw Fault.New<IOException>(WindowsMsg.RegistryValueExceedsSizeImportLimitText(64L << 20));
         var bytes = new byte[count];
         int start = 0;
         for (int i = 0; i < count; i++)
@@ -351,7 +357,7 @@ public static class RegistryImport
             int end = i + 1 == count ? hex.Length : hex.IndexOf(',', start);
             if (end < start || !byte.TryParse(hex.AsSpan(start, end - start).Trim(), NumberStyles.AllowHexSpecifier,
                     CultureInfo.InvariantCulture, out bytes[i]) || hex.AsSpan(start, end - start).Trim().Length != 2)
-                throw new FormatException($"Invalid hex byte at line {lineNumber}.");
+                throw Fault.New<FormatException>(WindowsMsg.InvalidHexByteAtLineLineText(lineNumber));
             start = end + 1;
         }
         return (name, new RegistryValueSnapshot(type, bytes));
@@ -367,11 +373,11 @@ public static class RegistryImport
             if (c == '\\')
             {
                 if (++i >= text.Length || text[i] is not ('\\' or '"'))
-                    throw new FormatException($"Invalid quoted escape at line {line}.");
+                    throw Fault.New<FormatException>(WindowsMsg.InvalidQuotedEscapeAtLineLineText(line));
                 c = text[i];
             }
             result.Append(c);
         }
-        throw new FormatException($"Unclosed quoted value at line {line}.");
+        throw Fault.New<FormatException>(WindowsMsg.UnclosedQuotedValueAtLineLineText(line));
     }
 }

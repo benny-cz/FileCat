@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Collections.ObjectModel;
 using System.Text;
 using System.Security.Cryptography;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -14,11 +15,14 @@ public sealed class ArchiveTransformRequest
     public IReadOnlyList<ArchiveTransformEdit> Edits { get; }
     public IReadOnlyList<ArchiveTransformAddition> Additions { get; }
     public long OutputLengthBound { get; }
+    internal long RetainedHeapBytes { get; }
     internal ArchiveTransformRequest(ArchiveAssessmentRequest? source, Dictionary<int, ArchiveTransformInput> inputs,
-        ArchiveTransformEdit[] edits, ArchiveTransformAddition[] additions, long outputLengthBound, ArchiveWriteProfile? profile = null)
+        ArchiveTransformEdit[] edits, ArchiveTransformAddition[] additions, long outputLengthBound,
+        ArchiveWriteProfile? profile = null, long retainedHeapBytes = 0)
     {
         Profile = profile ?? source?.Profile ?? new(ArchiveWriteFormat.Tar); Source = source; Inputs = new ReadOnlyDictionary<int, ArchiveTransformInput>(inputs);
         Edits = Array.AsReadOnly(edits); Additions = Array.AsReadOnly(additions); OutputLengthBound = outputLengthBound;
+        RetainedHeapBytes = retainedHeapBytes;
     }
 }
 
@@ -28,8 +32,10 @@ public sealed class ArchiveTransformInvocation
     public ArchiveTransformRequest Request { get; }
     public ArchiveWriteManifest Expected { get; }
     public IReadOnlyDictionary<int, int> CapturedInputIds { get; }
-    internal ArchiveTransformInvocation(ArchiveTransformRequest request, ArchiveWriteManifest expected, Dictionary<int, int> captured)
-    { Request = request; Expected = expected; CapturedInputIds = new ReadOnlyDictionary<int, int>(captured); }
+    public TimeSpan ExtraCpu { get; }
+    internal ArchiveTransformInvocation(ArchiveTransformRequest request, ArchiveWriteManifest expected, Dictionary<int, int> captured,
+        TimeSpan extraCpu = default)
+    { Request = request; Expected = expected; CapturedInputIds = new ReadOnlyDictionary<int, int>(captured); ExtraCpu = extraCpu; }
 }
 
 public sealed record ArchiveTransformReceipt(long Length, string ManifestDigest, string ContentDigest, string MetadataDigest);
@@ -37,14 +43,15 @@ public sealed record ArchiveTransformReceipt(long Length, string ManifestDigest,
 /// <summary>Bounded canonical container transform records. No paths, expected-output digests or worker-selected grants.</summary>
 public static class ArchiveTransformWire
 {
-    public static ReadOnlySpan<byte> Hello => [1, 0, 4, 0, 2, 0, 0, 0];
+    public static ReadOnlySpan<byte> Hello => [1, 0, 5, 0, 2, 0, 0, 0];
     public static ReadOnlySpan<byte> HelloFor(ushort protocolVersion) => protocolVersion switch
-    { ArchiveWorkerProtocol.Version => Hello, ArchiveWorkerProtocol.SecretVersion => [2, 0, 4, 0, 2, 0, 0, 0], _ => throw Fault() };
+    { ArchiveWorkerProtocol.Version => Hello, ArchiveWorkerProtocol.SecretVersion => [2, 0, 5, 0, 2, 0, 0, 0], _ => throw Fault() };
 
     public static ArchiveTransformInvocation Prepare(ArchiveContainerTransformPlan plan, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(plan);
-        return Prepare(plan.Source, plan.Inputs, plan.Edits, plan.Additions, plan.Expected, OutputBound(plan, ct), ct);
+        return Prepare(plan.Source, plan.Inputs, plan.Edits, plan.Additions, plan.Expected, OutputBound(plan, ct), ct,
+            plan is ArchiveCabTransformPlan cab ? cab.ExtraCpu : default);
     }
 
     internal static long OutputBound(ArchiveContainerTransformPlan plan, CancellationToken ct) => plan switch
@@ -54,12 +61,13 @@ public static class ArchiveTransformWire
         ArchiveSevenZipTransformPlan seven => SevenZipOutputBound(seven, ct),
         ArchiveStandaloneTransformPlan standalone => ArchiveStandaloneTransformPlan.OutputBound(standalone),
         ArchiveZipTransformPlan zip => ArchiveZipTransformPlan.OutputBound(zip, ct),
+        ArchiveCabTransformPlan cab => ArchiveCabTransformPlan.OutputBound(cab),
         _ => throw Fault(),
     };
 
     private static ArchiveTransformInvocation Prepare(ArchiveAssessment? original, IReadOnlyDictionary<int, ArchiveTransformInput> captures,
         IReadOnlyList<ArchiveTransformEdit> sourceEdits, IReadOnlyList<ArchiveTransformAddition> sourceAdditions,
-        ArchiveWriteManifest expected, long outputBound, CancellationToken ct)
+        ArchiveWriteManifest expected, long outputBound, CancellationToken ct, TimeSpan extraCpu)
     {
         ct.ThrowIfCancellationRequested();
         var inputs = new Dictionary<int, ArchiveTransformInput>(); var captured = new Dictionary<int, int>();
@@ -70,14 +78,15 @@ public static class ArchiveTransformWire
         { ct.ThrowIfCancellationRequested(); var addition = sourceAdditions[i]; additions[i] = addition.DirectoryMetadata is { } metadata
             ? new(addition.Name, metadata) : new(addition.Name, addition.Type, Alias(addition.InputId)); }
         var source = original is { } old ? new ArchiveAssessmentRequest(old.Manifest.Profile, old.SourceLength, old.SourceSha256) : null;
-        return new(new(source, inputs, edits, additions, outputBound, expected.Profile), expected, captured);
+        return new(new(source, inputs, edits, additions, outputBound, expected.Profile), expected, captured, extraCpu);
 
         int? Alias(int? id)
         {
             if (id is null) return null;
             if (inputs.Count == ArchiveWritePolicy.MaxMembers) throw ArchiveWriteBudget.Limit();
             var input = captures[id.Value]; int alias = inputs.Count + 1;
-            inputs.Add(alias, new(alias, input.Length, input.Sha256, input.ModifiedTimestamp, input.Mode, input.LocalOffsetMinutes)); captured.Add(alias, id.Value); return alias;
+            inputs.Add(alias, new(alias, input.Length, input.Sha256, input.ModifiedTimestamp, input.Mode, input.LocalOffsetMinutes,
+                input.DosAttributes)); captured.Add(alias, id.Value); return alias;
         }
     }
 
@@ -218,8 +227,9 @@ public static class ArchiveTransformWire
             ct.ThrowIfCancellationRequested();
             records.Write(ArchiveControlRecord.TransformInput, Encode(w =>
             {
-                w.Write((ushort)3); w.Write(input.Id); w.Write(input.Length); Digest(w, input.Sha256); w.Write(input.ModifiedTimestamp.Seconds);
+                w.Write((ushort)4); w.Write(input.Id); w.Write(input.Length); Digest(w, input.Sha256); w.Write(input.ModifiedTimestamp.Seconds);
                 w.Write(input.ModifiedTimestamp.Nanoseconds); w.Write(input.Mode); w.Write(input.LocalOffsetMinutes);
+                w.Write(input.DosAttributes ?? -1);
             }));
             progress?.Invoke();
         }
@@ -254,21 +264,24 @@ public static class ArchiveTransformWire
         {
             ct.ThrowIfCancellationRequested(); var reader = new Packet(records.Read(ArchiveControlRecord.TransformRequest)); reader.Schema(3);
             var profile = reader.Profile();
-            if (profile.Format is not (ArchiveWriteFormat.Tar or ArchiveWriteFormat.TarGzip or ArchiveWriteFormat.TarBzip2 or ArchiveWriteFormat.TarZstd or ArchiveWriteFormat.Rar5 or ArchiveWriteFormat.SevenZip or ArchiveWriteFormat.Gzip or ArchiveWriteFormat.Bzip2 or ArchiveWriteFormat.Zstd or ArchiveWriteFormat.Zip)) throw Fault();
+            if (profile.Format is not (ArchiveWriteFormat.Tar or ArchiveWriteFormat.TarGzip or ArchiveWriteFormat.TarBzip2 or ArchiveWriteFormat.TarZstd or ArchiveWriteFormat.Rar5 or ArchiveWriteFormat.SevenZip or ArchiveWriteFormat.Gzip or ArchiveWriteFormat.Bzip2 or ArchiveWriteFormat.Zstd or ArchiveWriteFormat.Zip or ArchiveWriteFormat.Cab)) throw Fault();
             ArchiveAssessmentRequest? source = reader.Flag() ? new(profile, reader.Long(), reader.Digest()) : null;
             if (source is not null) ArchiveAssessmentWire.Validate(source);
             int inputCount = reader.Count(), editCount = reader.Count(), additionCount = reader.Count(); long bound = reader.Long(); reader.End();
             if (source is null && editCount != 0 || bound < MinimumOutputLength(profile.Format) || bound > ArchiveWritePolicy.MaxPhysicalBytes) throw Fault();
-            var budget = new ArchiveWriteBudget(); budget.AddMetadata(0, 512L * inputCount + 256L * editCount + 192L * additionCount);
+            var budget = new ArchiveWriteBudget(profile.Format == ArchiveWriteFormat.Cab
+                ? ArchiveCabBudget.MaxWorkerRetainedBytes : ArchiveWritePolicy.MaxRetainedHeapBytes);
+            budget.AddMetadata(0, 512L * inputCount + 256L * editCount + 192L * additionCount);
             var inputs = new Dictionary<int, ArchiveTransformInput>(); long inputBytes = 0;
             for (int i = 0; i < inputCount; i++)
             {
                 ct.ThrowIfCancellationRequested(); byte[] data = records.Read(ArchiveControlRecord.TransformInput); budget.AddMetadata(data.Length, 0);
-                var packet = new Packet(data); packet.Schema(3); int id = packet.Integer(); long length = packet.Long(); string hash = packet.Digest();
-                var modified = new ArchiveTimestamp(packet.Long(), packet.Integer()); int mode = packet.Integer(), offset = packet.Integer(); packet.End();
+                var packet = new Packet(data); packet.Schema(4); int id = packet.Integer(); long length = packet.Long(); string hash = packet.Digest();
+                var modified = new ArchiveTimestamp(packet.Long(), packet.Integer()); int mode = packet.Integer(), offset = packet.Integer();
+                int attributes = packet.Integer(); packet.End();
                 if (id != i + 1 || length is < 0 or > ArchiveWritePolicy.MaxPayloadBytes) throw Fault();
                 ArchiveWriteBudget.Reserve(inputBytes, length, ArchiveWritePolicy.MaxLogicalBytes); inputBytes += length;
-                inputs.Add(id, new(id, length, hash, modified, mode, offset)); // explicit: a worker never reads time-zone data
+                inputs.Add(id, new(id, length, hash, modified, mode, offset, attributes == -1 ? null : attributes)); // explicit: a worker never reads time-zone data
             }
             var used = new HashSet<int>(); var keys = new HashSet<ArchiveMemberKey>(); var edits = new List<ArchiveTransformEdit>();
             for (int i = 0; i < editCount; i++)
@@ -292,7 +305,8 @@ public static class ArchiveTransformWire
                 packet.End(); additions.Add(metadata is not null ? new(name, metadata) : new(name, type, id));
             }
             if (used.Count != inputs.Count) throw Fault();
-            return new(source, inputs, edits.ToArray(), additions.ToArray(), bound, profile);
+            return new(source, inputs, edits.ToArray(), additions.ToArray(), bound, profile,
+                budget.RetainedHeapBytes);
 
             int? Input(int id)
             { if (id == 0) return null; if (!inputs.ContainsKey(id) || !used.Add(id)) throw Fault(); return id; }
@@ -320,9 +334,9 @@ public static class ArchiveTransformWire
     private static void Text(BinaryWriter writer, string value)
     { byte[] data = ArchiveWritePolicy.Utf8.GetBytes(value); writer.Write(data.Length); writer.Write(data); }
     private static void Digest(BinaryWriter writer, string digest) => writer.Write(Convert.FromHexString(digest));
-    private static ArchiveWriteException Fault() => new(ArchiveWriteReason.ProtocolViolation, "The archive worker's transform contract is invalid.");
+    private static ArchiveWriteException Fault() => new ArchiveWriteException(ArchiveWriteReason.ProtocolViolation, ArchivesMsg.ArchiveWorkersTransformContractInvalidText);
     internal static int MinimumOutputLength(ArchiveWriteFormat format) => format switch
-    { ArchiveWriteFormat.Tar => 1024, ArchiveWriteFormat.TarGzip => 20, ArchiveWriteFormat.TarBzip2 => 14, ArchiveWriteFormat.TarZstd => 9, ArchiveWriteFormat.Rar5 => 24, ArchiveWriteFormat.SevenZip => 32,
+    { ArchiveWriteFormat.Tar => 1024, ArchiveWriteFormat.TarGzip => 20, ArchiveWriteFormat.TarBzip2 => 14, ArchiveWriteFormat.TarZstd => 9, ArchiveWriteFormat.Rar5 => 24, ArchiveWriteFormat.SevenZip => 32, ArchiveWriteFormat.Cab => 36,
       ArchiveWriteFormat.Gzip => 20, ArchiveWriteFormat.Bzip2 => 14, ArchiveWriteFormat.Zstd => 9, ArchiveWriteFormat.Zip => 22, _ => throw Fault() };
 
     private ref struct Packet(ReadOnlySpan<byte> data)

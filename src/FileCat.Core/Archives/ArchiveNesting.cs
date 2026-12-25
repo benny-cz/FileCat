@@ -1,3 +1,5 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Archives;
@@ -12,7 +14,7 @@ internal static class ArchiveNesting
         for (var container = location.Container; container is { IsFileSystem: false }; container = container.Container)
         {
             if (++depth > MaximumDepth)
-                throw new InvalidDataException($"Archives are nested more than {MaximumDepth} levels deep.");
+                throw Fault.New<InvalidDataException>(ArchivesMsg.NestedTooDeepText(MaximumDepth));
         }
     }
 }

@@ -1,5 +1,7 @@
 using FileCat.Core.Inspect;
+using FileCat.Core.Localization;
 using FileCat.Core.Records;
+using FileCat.Tests;
 
 namespace FileCat.Core.Tests;
 
@@ -20,7 +22,7 @@ public sealed class LinuxMountDetailsTests
 
     private static FileDetailsReport Details(string path, UnixFileRecords.LinuxMount mount, bool mountRoot, bool full) =>
         UnixFileRecords.AddLinuxMount(FileDetailsReport.Metadata(new FileDetailsSnapshot(path, DateTimeOffset.UtcNow, Guid.NewGuid()),
-            new InspectionSection("Native statx metadata", [])), mount, mountRoot, full, "mountinfo fixture");
+            new InspectionSection(LocalizedText.Rendered("Native statx metadata"), [])), mount, mountRoot, full, LocalizedText.Rendered("mountinfo fixture"));
 
     /// <summary>
     /// The values of the report's fields named <paramref name="name"/> (a name, at least two spaces, the value), as the
@@ -37,12 +39,12 @@ public sealed class LinuxMountDetailsTests
             "rw,nosuid,nodev,noexec,relatime; rw,size=807880k,mode=755,inode64"), mount);
         var report = Details("/run/snapd/ns", mount, mountRoot: true, full: true);
         Assert.Equal("/snapd/ns", report.Summary.SourceRoot?.Value);
-        Assert.Contains(("Source root", "/snapd/ns"), report.Summary.ToReport().Sections.Single(s => s.Title == "Item").Fields);
-        Assert.Equal(new (string, string)[]
-        {
+        Assert.Contains(("Source root", "/snapd/ns"), report.Summary.ToReport().Sections.Single(s => s.Title == "Item").Fields.Shown());
+        Assert.Equal(
+        [
             ("Mounted at", "/run/snapd/ns"), ("File system", "tmpfs"), ("Source", "tmpfs"), ("Root within source", "/snapd/ns"),
             ("Options", "rw,nosuid,nodev,noexec,relatime; rw,size=807880k,mode=755,inode64"), ("Observation", "mountinfo fixture"),
-        }, report.Technical.Sections.Single(s => s.Title == "Volume").Fields);
+        ], report.Technical.Sections.Single(s => s.Title == "Volume").Fields.Shown());
         // Copy all of the full record: findmnt's FSROOT on one line each, after its name.
         string text = report.ToText();
         Assert.Equal(["/snapd/ns"], Lines(text, "Source root"));

@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -145,7 +147,7 @@ internal sealed class AnalysisDatasetSummarizer
                 if (_directory.IncludedByPolicy) Component(pending);
                 _pendingDirectoryFact = null; _stage = Stage.Directories;
                 return 1024L + _directory.Name.Length * 2L + _directory.RawName.Length;
-            default: throw new InvalidOperationException("Unknown analysis summary stage.");
+            default: throw Fault.New<InvalidOperationException>(AnalysisMsg.UnknownAnalysisSummaryStageText);
         }
     }
 
@@ -161,7 +163,7 @@ internal sealed class AnalysisDatasetSummarizer
                 !old.Includes.Order(StringComparer.Ordinal).SequenceEqual(fact.Includes.Order(StringComparer.Ordinal));
         else
         {
-            if (_components.Count >= AnalysisLimits.Components) throw new IOException("The analysis summary component limit was reached.");
+            if (_components.Count >= AnalysisLimits.Components) throw Fault.New<IOException>(AnalysisMsg.AnalysisSummaryComponentLimitReachedText);
             _components.Add(fact.ComponentId, fact);
         }
     }
@@ -189,7 +191,7 @@ internal sealed class AnalysisDatasetSummarizer
     }
     private void Components(ulong factor, bool uncertain, uint roots)
     {
-        if (_conflictingComponents) throw new InvalidDataException("Conflicting component observations.");
+        if (_conflictingComponents) throw Fault.New<InvalidDataException>(AnalysisMsg.ConflictingComponentObservationsText);
         var components = AnalysisAggregate.SelectComponents(_components.Values.ToArray());
         if (components.Count == 0) Missing(MeasurementState.Unsupported, factor);
         foreach (var fact in components)
@@ -197,7 +199,7 @@ internal sealed class AnalysisDatasetSummarizer
             for (int n = 0; n < _bases.Length; n++)
                 if ((roots & (1U << n)) != 0 && !_bases[n].Contains(fact.BasisId))
                 {
-                    if (_basisEntries >= AnalysisLimits.Roots * AnalysisLimits.Components) throw new IOException("The analysis summary measurement-basis limit was reached.");
+                    if (_basisEntries >= AnalysisLimits.Roots * AnalysisLimits.Components) throw Fault.New<IOException>(AnalysisMsg.AnalysisSummaryMeasurementBasisLimitReachedText);
                     _bases[n].Add(fact.BasisId); _basisEntries++;
                 }
             Measure(fact.Measurement, factor, uncertain);

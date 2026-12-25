@@ -1,22 +1,19 @@
 using System.Collections.Immutable;
 using System.Globalization;
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Analysis;
 
 namespace FileCat.App.Services;
 
 internal sealed record AnalysisRecipeStaging(ImmutableArray<ulong> Paths, int Protected, int Unavailable)
 {
-    internal string Describe(int added)
-    {
-        string text = added == 1 ? "Added 1 captured reference to the review basket." :
-            $"Added {added:N0} captured references to the review basket.";
-        if (Paths.Length != added) text += $" Already in the basket {Paths.Length - added:N0}.";
-        if (Protected != 0) text += $" Protected entries kept {Protected:N0}.";
-        if (Unavailable != 0) text += $" Changed or unverified entries kept {Unavailable:N0}.";
-        return text;
-    }
+    internal LocalizedText Describe(int added) => Fmt.Sentences(DiskUsageServicesMsg.AddedCapturedReferencesText(added),
+        Paths.Length != added ? DiskUsageServicesMsg.AlreadyInBasketText(Paths.Length - added) : null,
+        Protected != 0 ? DiskUsageServicesMsg.ProtectedEntriesKeptText(Protected) : null,
+        Unavailable != 0 ? DiskUsageServicesMsg.ChangedEntriesKeptText(Unavailable) : null);
 }
 
 internal sealed partial class AnalysisIndexedAcquisition
@@ -34,18 +31,18 @@ internal sealed partial class AnalysisIndexedAcquisition
     {
         if (!preview.SupportsStaging || selected.IsDefaultOrEmpty || selected.Length > AnalysisRecipePreviews.MaximumRows ||
             selected.Length != selected.Distinct().Count())
-            throw new ArgumentException("Choose distinct file candidates from the current preview.", nameof(selected));
+            throw Fault.Attach(new ArgumentException(DiskUsageServicesMsg.ChooseDistinctFileCandidatesFromCurrent, nameof(selected)), DiskUsageServicesMsg.ChooseDistinctFileCandidatesFromCurrentText);
 
         var eligible = preview.Rows.Where(preview.CanInclude).ToDictionary(row => row.PathId);
         if (selected.Any(id => !eligible.ContainsKey(id)))
-            throw new ArgumentException("An included entry is outside the current preview.", nameof(selected));
+            throw Fault.Attach(new ArgumentException(DiskUsageServicesMsg.IncludedEntryOutsideCurrentPreview, nameof(selected)), DiskUsageServicesMsg.IncludedEntryOutsideCurrentPreviewText);
 
         AnalysisSession session;
         IDisposable work;
         string[] locations;
         lock (_gate)
         {
-            if (!CanStageRecipe) throw new InvalidOperationException("Staging needs a finished live analysis.");
+            if (!CanStageRecipe) throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.StagingNeedsFinishedLiveAnalysisText);
             session = _session!;
             locations = (string[])_runtimeLocations.Clone();
             work = _imports.Enter();
@@ -76,7 +73,7 @@ internal sealed partial class AnalysisIndexedAcquisition
         {
             if (identity != preview.Identity || phase != AnalysisPhase.Finished || origin != AnalysisOrigin.LiveSession ||
                 taint != AnalysisTaint.OrdinarySensitive)
-                throw new InvalidOperationException("Open the recipe from the current finished live observation.");
+                throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.OpenRecipeFromCurrentFinishedLiveText);
         }
 
         async Task<AnalysisRecipeStaging> CheckAsync(ImmutableArray<RootBinding> roots)
@@ -117,7 +114,7 @@ internal sealed partial class AnalysisIndexedAcquisition
             cancellation.ThrowIfCancellationRequested();
             lock (_gate)
                 if (!CanStageRecipe || !ReferenceEquals(_session, session))
-                    throw new InvalidOperationException("The live observation changed while reviewing candidates.");
+                    throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.LiveObservationChangedWhileReviewingCandidatesText);
             return new(paths.ToImmutable(), blocked, unavailable);
         }
     }
@@ -189,7 +186,7 @@ internal sealed partial class AnalysisIndexedAcquisition
         {
             WindowsAnalysisBackend windows => windows.OpenBranch(binding.Parents, cancellation),
             UnixAnalysisBackend unix => unix.OpenBranch(binding.Parents, cancellation),
-            _ => throw new NotSupportedException("This source cannot bind the recorded folder.")
+            _ => throw Fault.New<NotSupportedException>(DiskUsageServicesMsg.ThisSourceCannotBindRecordedFolderText)
         };
         try
         {
@@ -225,12 +222,12 @@ internal sealed partial class AnalysisIndexedAcquisition
         for (int depth = 0; path is not null; depth++, path = Path.GetDirectoryName(path))
         {
             cancellation.ThrowIfCancellationRequested();
-            if (depth >= AnalysisLimits.Depth) throw new NotSupportedException("The source ancestry exceeds its review limit.");
+            if (depth >= AnalysisLimits.Depth) throw Fault.New<NotSupportedException>(DiskUsageServicesMsg.SourceAncestryExceedsItsReviewLimitText);
             var directory = PrepareRoot(path);
             using var owned = new AnalysisWorkerClose(directory);
             if (directory.RootEntry is not { Kind: AnalysisKind.Directory, Cloud: not true, Identity: { } id } ||
                 directory.Root.Assurance != IdentityAssurance.Verified)
-                throw new NotSupportedException("A source ancestor could not be verified.");
+                throw Fault.New<NotSupportedException>(DiskUsageServicesMsg.SourceAncestorCouldNotVerifiedText);
             directory.ValidateReadScope(directory.RootEntry);
             if (protectedIds.Contains(id)) return true;
         }

@@ -3,6 +3,8 @@ using System.Text;
 using FileCat.Core.FileSystem;
 using FileCat.Core.HiddenData;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -39,19 +41,19 @@ internal sealed class ArchiveMoveSources
         archiveIdentity = fs.GetFileIdentity(archive);
         if (plan.Changes.Count == 0 || plan.Changes.Count != job.Request.Sources.Count ||
             plan.Changes.Any(c => c.Kind is not (ArchiveChangeKind.AddFile or ArchiveChangeKind.AddFolder)))
-            throw new ArgumentException("A move into an archive requires the selected local files and folders.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.MoveIntoArchiveRequiresSelectedLocalText);
         string realArchive = fs.GetFinalPath(archive) ?? Path.Combine(fs.GetFinalPath(Path.GetDirectoryName(archive)!) ?? Path.GetDirectoryName(archive)!, Path.GetFileName(archive));
         for (int i = 0; i < plan.Changes.Count; i++)
         {
-            var change = plan.Changes[i]; string path = Path.GetFullPath(change.SourcePath ?? throw new ArgumentException("A move source is required."));
+            var change = plan.Changes[i]; string path = Path.GetFullPath(change.SourcePath ?? throw Fault.New<ArgumentException>(ArchivesMsg.MoveSourceRequiredText));
             if (job.Request.Sources[i].FileSystemPath is not { } selected || !PathUtil.SafetyComparer.Equals(Path.GetFullPath(selected), path))
-                throw new ArgumentException("The move sources differ from the selected items.");
+                throw Fault.New<ArgumentException>(ArchivesMsg.MoveSourcesDifferFromSelectedItemsText);
             bool directory = change.Kind == ArchiveChangeKind.AddFolder;
             var input = Capture(path, directory);
             string realSource = fs.GetFinalPath(path) ?? path;
             if (PathUtil.SafetyComparer.Equals(path, archive) || PathUtil.SafetyComparer.Equals(realSource, realArchive) ||
                 directory && (PathUtil.IsSameOrUnder(archive, path) || PathUtil.IsSameOrUnder(realArchive, realSource)))
-                throw new IOException("An archive cannot be moved into itself or into a folder being moved. Choose an archive outside the selected sources.");
+                throw Fault.New<IOException>(ArchivesMsg.ArchiveCannotMovedIntoItselfIntoText);
             roots.Add(input);
             if (directory) directoryRoots.Add(path);
         }
@@ -61,21 +63,21 @@ internal sealed class ArchiveMoveSources
     {
         path = Path.GetFullPath(path);
         if (inputs.TryGetValue(path, out var previous)) return previous;
-        if (inputs.Count >= ArchiveWritePolicy.MaxMembers) throw new IOException("Too many inputs for one archive move; move smaller selections.");
-        var info = fs.TryGetInfo(path) ?? throw new FileNotFoundException("The move source no longer exists.", path);
+        if (inputs.Count >= ArchiveWritePolicy.MaxMembers) throw Fault.New<IOException>(ArchivesMsg.TooManyInputsOneArchiveMoveText);
+        var info = fs.TryGetInfo(path) ?? throw Fault.Attach(new FileNotFoundException(ArchivesMsg.MoveSourceNoLongerExists, path), ArchivesMsg.MoveSourceNoLongerExistsText);
         if (OperatingSystem.IsWindows()) ArchiveOuterEfs.RequireClear(info.Attributes, ArchiveOuterEfs.PackUnavailable);
         if (info.IsDirectory != directory || info.IsLink || ReparseLinks.IsLink(path) ||
             !directory && !OperatingSystem.IsWindows() && UnixFiles.Stat(path) is not { IsRegular: true })
-            throw new IOException("Only local regular files and folders can be moved into an archive; links and special files stay in place.");
+            throw Fault.New<IOException>(ArchivesMsg.OnlyLocalRegularFilesFoldersCanText);
         string? identity = fs.GetFileIdentity(path);
         if (identity is not null && identity == archiveIdentity)
-            throw new IOException("The archive itself, or a link to it, cannot be a move source.");
+            throw Fault.New<IOException>(ArchivesMsg.ArchiveItselfLinkToItCannotText);
         string? mark = fs.ReadArchiveSourceOriginMark(path, identity, job.Token);
         if (mark is not null)
         {
             int bytes = Encoding.UTF8.GetByteCount(mark);
             if (bytes > ArchiveOriginSnapshot.MaxBytes || bytes > ArchiveWritePolicy.MaxMetadataBytes - originBytes)
-                throw new IOException("The source download marks exceed the supported archive move budget.");
+                throw Fault.New<IOException>(ArchivesMsg.SourceDownloadMarksExceedSupportedArchiveText);
             originBytes += bytes;
         }
         var input = new Input(path, identity, info, mark) { UnixMode = UnixFiles.Stat(path)?.Mode }; inputs.Add(path, input); return input;
@@ -90,13 +92,13 @@ internal sealed class ArchiveMoveSources
             !now.IsDirectory && (now.Size != input.Info.Size || now.ModifiedUtc != input.Info.ModifiedUtc || now.Attributes != input.Info.Attributes) ||
             input.UnixMode is { } mode && UnixFiles.Stat(input.Path)?.Mode != mode ||
             fs.ReadArchiveSourceOriginMark(input.Path, input.Identity, job.Token) != input.Mark)
-            throw new IOException("The move source changed after it was captured; its original was kept: " + input.Path);
+            throw Fault.New<IOException>(ArchivesMsg.MoveSourceChangedText(PathValue.Local(input.Path)));
     }
 
     internal void Recorded(Input input, byte[] hash)
     {
         RequireCurrent(input);
-        if (input.Hash is not null && !input.Hash.AsSpan().SequenceEqual(hash)) throw new IOException("An aliased move source changed between reads.");
+        if (input.Hash is not null && !input.Hash.AsSpan().SequenceEqual(hash)) throw Fault.New<IOException>(ArchivesMsg.AliasedMoveSourceChangedBetweenReadsText);
         input.Hash = hash; input.Written = true;
     }
 
@@ -121,12 +123,12 @@ internal sealed class ArchiveMoveSources
     internal void RemoveAfterPublication(string expectedDigest, string? requiredMark)
     {
         job.AddTotals(inputs.Count, 0);
-        job.RecordUndoRemainder(archive, "Archive moves have no automatic inverse; Undo will not remove archive members or recreate originals.");
+        job.RecordUndoRemainder(archive, ArchivesMsg.MoveIsNotUndoneText);
         var children = inputs.Values.Where(i => Path.GetDirectoryName(i.Path) is not null).GroupBy(i => Path.GetDirectoryName(i.Path)!, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.ToArray(), StringComparer.Ordinal);
         try
         {
-            job.SetSummary("Archive saved; removing originals.");
+            job.SetSummary(ArchivesMsg.RemovingOriginalsText);
             using var held = fs.HoldRegularFile(archive);
             string? publishedIdentity = fs.GetFileIdentity(archive);
             using var published = new FileStream(archive, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20, FileOptions.SequentialScan);
@@ -135,8 +137,8 @@ internal sealed class ArchiveMoveSources
             if (digest != expectedDigest || publishedIdentity is null || fs.GetFileIdentity(archive) != publishedIdentity ||
                 unix is not null && (UnixFiles.Stat(published.SafeFileHandle) != unix || unix.Value.Identity.ToString() != publishedIdentity) ||
                 fs.ReadOriginMark(archive) != requiredMark)
-                throw new IOException("The published archive changed before source removal; the originals stay in place.");
-            var version = fs.TryGetInfo(archive) ?? throw new IOException("The published archive is no longer available.");
+                throw Fault.New<IOException>(ArchivesMsg.PublishedArchiveChangedBeforeSourceRemovalText);
+            var version = fs.TryGetInfo(archive) ?? throw Fault.New<IOException>(ArchivesMsg.PublishedArchiveNoLongerAvailableText);
             void CheckArchive()
             {
                 job.Checkpoint(); var now = fs.TryGetInfo(archive);
@@ -153,17 +155,20 @@ internal sealed class ArchiveMoveSources
                 {
                     RequireCurrent(input); RequireParents(input);
                     RequireNoUnstoredData(input);
-                    if (input.Identity is null || input.Hash is null) throw new IOException("The source identity could not be confirmed.");
+                    if (input.Identity is null || input.Hash is null) throw Fault.New<IOException>(ArchivesMsg.SourceIdentityCouldNotConfirmedText);
                     var result = fs.DeleteReviewedFile(input.Path, input.Identity, Convert.ToHexString(input.Hash), input.Info.Size, job.Token);
                     if (result is not null)
-                    { if (!result.Deleted) throw new IOException(result.Reason ?? "The reviewed source was not removed."); return; }
+                    {
+                        if (result.Deleted) return;
+                        throw Fault.New<IOException>(result.Reason ?? ArchivesMsg.ReviewedSourceNotRemovedText);
+                    }
                     using var sourceLease = fs.HoldRegularFile(input.Path, ChosenRoot(input.Path));
                     using (var source = new FileStream(input.Path, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20, FileOptions.SequentialScan))
                     {
                         var before = UnixFiles.Stat(source.SafeFileHandle);
                         if (source.Length != input.Info.Size || !Hash(source).AsSpan().SequenceEqual(input.Hash) ||
                             before is not null && UnixFiles.Stat(source.SafeFileHandle) != before)
-                            throw new IOException("The source content changed after it was archived.");
+                            throw Fault.New<IOException>(ArchivesMsg.SourceContentChangedAfterItArchivedText);
                     }
                     CheckArchive(); RequireCurrent(input); RequireParents(input); job.Checkpoint(); fs.DeleteFile(input.Path);
                 });
@@ -176,20 +181,20 @@ internal sealed class ArchiveMoveSources
                 {
                     RequireCurrent(input); RequireParents(input);
                     RequireNoUnstoredData(input);
-                    if (input.Identity is null) throw new IOException("The source folder identity could not be confirmed.");
+                    if (input.Identity is null) throw Fault.New<IOException>(ArchivesMsg.SourceFolderIdentityCouldNotConfirmedText);
                     if (children.TryGetValue(input.Path, out var capturedChildren) && capturedChildren.Any(c => !c.Removed))
-                        throw new IOException("Not every captured child was confirmed moved; the source folder stays in place.");
-                    if (Directory.EnumerateFileSystemEntries(input.Path).Any()) throw new IOException("The folder still contains skipped, changed or new items.");
+                        throw Fault.New<IOException>(ArchivesMsg.NotEveryCapturedChildConfirmedMovedText);
+                    if (Directory.EnumerateFileSystemEntries(input.Path).Any()) throw Fault.New<IOException>(ArchivesMsg.FolderStillContainsSkippedChangedNewText);
                     var result = fs.DeleteReviewedTree(input.Path, [new(input.Path, input.Identity, true, false, null, 0)], job.Checkpoint, job.Token);
                     if (result is not null)
-                    { if (result.Failed != 0 || result.Done != 1) throw new IOException(string.Join("; ", result.Problems)); return; }
+                    { if (result.Failed != 0 || result.Done != 1) throw Fault.New<IOException>(Fmt.Clauses([.. result.Problems])); return; }
                     using var parent = fs.HoldDirectory(Path.GetDirectoryName(input.Path)!, ChosenRoot(input.Path));
                     RequireCurrent(input); job.Checkpoint(); fs.DeleteDirectory(input.Path);
                 });
             }
             void Remove(Input input, Action action)
             {
-                job.SetCurrent("Removing original: " + input.Path);
+                job.SetCurrent(input.Path, JobItemPhase.RemovingOriginal);
                 int step = journal.Intent("archive-move-delete", input.Path, archive);
                 try
                 {
@@ -198,7 +203,7 @@ internal sealed class ArchiveMoveSources
                 catch (OperationCanceledException) { journal.Done(step, StepOutcome.CanceledBeforeChange); throw; }
                 catch (ArchiveChanged) { journal.Done(step, StepOutcome.CanceledBeforeChange); throw; }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
-                { journal.Done(step, StepOutcome.PartiallyApplied, "Archive saved; source removal not completed. " + ex.Message); Warn(input.Path, ex.Message); job.ItemSkipped(); return; }
+                { journal.Done(step, StepOutcome.PartiallyApplied, "Archive saved; source removal not completed. " + Fault.English(ex)); Warn(input.Path, ErrorText.ForPeople(ex)); job.ItemSkipped(); return; }
                 // Namespace mutation already succeeded. A subsequent journal failure must never be described as
                 // a retained source or cause another deletion attempt; stop and report the committed partial move.
                 input.Removed = true;
@@ -208,16 +213,17 @@ internal sealed class ArchiveMoveSources
         }
         catch (OperationCanceledException) { throw; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
-        { Warn(archive, ex.Message); }
+        { Warn(archive, ErrorText.ForPeople(ex)); }
         finally
         {
             for (int i = 0; i < roots.Count; i++)
             { if (roots[i].Removed) job.RootCompleted(i); else job.RootFailed(i); }
             int kept = inputs.Count(i => !i.Value.Removed);
-            string files = removedFiles == 1 ? "file" : "files", folders = removedDirectories == 1 ? "folder" : "folders";
-            job.SetSummary(kept == 0 ? $"Archive saved; moved {removedFiles:N0} {files} and {removedDirectories:N0} {folders}."
-                : $"Archive saved; removed {removedFiles:N0} original {files} and {removedDirectories:N0} {folders}; {kept:N0} source " +
-                    (kept == 1 ? "item was" : "items were") + " not confirmed removed" + (job.IsCancellationRequested ? "; move canceled." : "."));
+            var items = Fmt.List([kept == 0 ? ArchivesMsg.MovedFilesText(removedFiles) : ArchivesMsg.OriginalFilesText(removedFiles),
+                ArchivesMsg.MovedFoldersText(removedDirectories)], ListKind.And);
+            job.SetSummary(kept == 0 ? ArchivesMsg.MovedToArchiveText(items)
+                : job.IsCancellationRequested ? ArchivesMsg.OriginalsNotRemovedMoveCanceledText(items, kept)
+                : ArchivesMsg.OriginalsNotRemovedText(items, kept));
         }
     }
 
@@ -240,13 +246,13 @@ internal sealed class ArchiveMoveSources
         if (OperatingSystem.IsWindows())
         {
             if (fs.GetAlternateStreams(input.Path).Any(n => !n.Equals("Zone.Identifier", StringComparison.OrdinalIgnoreCase)))
-                throw new IOException("The source has additional data streams that this ZIP does not store.");
+                throw Fault.New<IOException>(ArchivesMsg.SourceHasAdditionalDataStreamsThatText);
         }
         else
         {
             string origin = OperatingSystem.IsMacOS() ? UnixFileOperations.QuarantineAttribute : UnixFileOperations.OriginAttribute;
             if (new UnixHiddenData().List(input.Path).Any(a => a.Name != origin))
-                throw new IOException("The source has additional extended data or metadata that this ZIP does not store.");
+                throw Fault.New<IOException>(ArchivesMsg.SourceHasAdditionalExtendedDataMetadataText);
         }
     }
     private byte[] Hash(Stream stream)
@@ -260,14 +266,18 @@ internal sealed class ArchiveMoveSources
             {
                 job.Checkpoint(); int count = stream.Read(buffer); if (count == 0) break;
                 total += count; job.AddVerified(count); job.AddDataProcessed(count);
-                if (total > expected) throw new IOException("A file grew during move verification."); hash.AppendData(buffer, 0, count);
+                if (total > expected) throw Fault.New<IOException>(ArchivesMsg.FileGrewDuringMoveVerificationText); hash.AppendData(buffer, 0, count);
             }
-            if (total != expected || stream.Length != expected) throw new IOException("A file changed length during move verification.");
+            if (total != expected || stream.Length != expected) throw Fault.New<IOException>(ArchivesMsg.FileChangedLengthDuringMoveVerificationText);
             return hash.GetHashAndReset();
         }
         finally { job.AddVerifyTotal(total - expected); }
     }
-    private void Warn(string path, string reason) => job.AddIssue(new(IssueSeverity.Warning, path,
-        "Archive saved; source removal was not completed: " + reason, StepOutcome.PartiallyApplied));
-    private sealed class ArchiveChanged() : IOException("The published archive changed during source removal; remaining originals were kept.");
+    private void Warn(string path, LocalizedText reason) => job.AddIssue(new(IssueSeverity.Warning, path,
+        ArchivesMsg.SourceRemovalNotCompletedText(reason), StepOutcome.PartiallyApplied));
+    private sealed class ArchiveChanged : IOException
+    {
+        public ArchiveChanged() : this(ArchivesMsg.ArchiveChangedDuringRemovalText) { }
+        private ArchiveChanged(LocalizedText text) : base(text.ToString()) => Fault.Attach(this, text);
+    }
 }

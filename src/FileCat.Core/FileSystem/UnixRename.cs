@@ -1,4 +1,6 @@
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.FileSystem;
 
@@ -63,7 +65,7 @@ internal static partial class UnixRename
         {
             2 => new FileNotFoundException($"{message}: {source}", source) { HResult = errno },
             1 or 13 => new UnauthorizedAccessException($"{message}: {source}") { HResult = errno },
-            17 => new IOException($"An item named \"{Path.GetFileName(destination)}\" already exists.", errno),
+            17 => Fault.Attach(new IOException(FileSystemMsg.ItemNamedNameAlreadyExists(Path.GetFileName(destination)), errno), FileSystemMsg.ItemNamedNameAlreadyExistsText(Path.GetFileName(destination))),
             _ => new IOException($"{message}: {source}", errno),
         };
     }

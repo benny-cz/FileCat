@@ -1,6 +1,8 @@
 // Bit order and EOF semantics follow rardecode (github.com/nwaples/rardecode v2.4.5, bit_reader.go),
 // Copyright (c) 2015 Nicholas Waples, BSD-2-Clause; see licenses/rardecode/LICENSE.
 
+using FileCat.Core.Localization;
+
 namespace FileCat.Archives.Rar;
 
 /// <summary>
@@ -48,7 +50,7 @@ internal sealed class RarBitReader : IDisposable
         {
             ct.ThrowIfCancellationRequested();
             if (!TryReadAlignedByte(out _)) return;
-            if (count == maximumPadding) throw RarData.Corrupt("trailing packed member bytes");
+            if (count == maximumPadding) throw RarData.Corrupt(WritingMsg.TrailingPackedMemberBytesText);
         }
     }
 
@@ -143,7 +145,7 @@ internal sealed class RarBitReader : IDisposable
     /// </summary>
     public void BeginBlock(long bits)
     {
-        if (bits < 0) throw RarData.Corrupt("negative block size");
+        if (bits < 0) throw RarData.Corrupt(WritingMsg.NegativeBlockSizeText);
         DiscardCache();
         _limit = bits;
         _consumed = 0;
@@ -160,7 +162,7 @@ internal sealed class RarBitReader : IDisposable
     /// <summary>One whole byte straight from the data, outside any block (a RAR 5 block header).</summary>
     public bool TryReadAlignedByte(out byte value)
     {
-        if (_cacheBits != 0 || _limit != long.MaxValue) throw new InvalidOperationException("Byte reads need an empty, unlimited cache.");
+        if (_cacheBits != 0 || _limit != long.MaxValue) throw Fault.New<InvalidOperationException>(WritingMsg.ByteReadsNeedEmptyUnlimitedCacheText);
         return TryNextByte(out value);
     }
 

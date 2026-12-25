@@ -1,5 +1,7 @@
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows;
 
 namespace FileCat.App.Services;
@@ -9,7 +11,7 @@ internal static partial class AnalysisOwnedStoreAccess
     internal static Task<OwnedAnalysisStore> OpenAsync(AppServices services, CancellationToken cancellation)
     {
         string path = services.Paths.AnalysisSnapshotsDirectory;
-        string parent = Path.GetDirectoryName(path) ?? throw new IOException("The private profile parent is unavailable.");
+        string parent = Path.GetDirectoryName(path) ?? throw Fault.New<IOException>(DiskUsageServicesMsg.PrivateProfileParentUnavailableText);
         string name = Path.GetFileName(path);
         return OwnedAnalysisStore.OpenAsync(services.Io, PathUtil.GetDeviceKey(path),
             () => OperatingSystem.IsWindows() ? new WindowsAnalysisPrivateDirectory(parent, name) : new UnixAnalysisPrivateDirectory(parent, name), cancellation);

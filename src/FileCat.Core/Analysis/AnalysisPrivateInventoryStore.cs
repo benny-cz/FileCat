@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Analysis;
 
 /// <summary>A process-owned native directory capability. It is never reconstructed from inventory data.</summary>
@@ -10,41 +13,46 @@ public abstract class AnalysisPrivateDirectory : IDisposable
     internal abstract (UInt128 Capacity, UInt128 Available) Space();
     internal abstract AnalysisPrivateFile CreateStaging();
     // Temporary files have no publication operation and disappear when their last native handle closes.
-    internal virtual AnalysisPrivateScratchFile CreateScratch() => throw new NotSupportedException("Private analysis scratch is unavailable.");
+    internal virtual AnalysisPrivateScratchFile CreateScratch() => throw Fault.New<NotSupportedException>(AnalysisMsg.PrivateAnalysisScratchUnavailableText);
     internal abstract AnalysisPrivateFile OpenRead(string name);
-    internal virtual AnalysisPrivateFile OpenPermissionJournal(string name) => throw new NotSupportedException("Private permissions history is unavailable.");
-    internal virtual AnalysisPrivateFile OpenPermissionJournalMaintenance(string name) => throw new NotSupportedException("Private permissions retention is unavailable.");
-    internal virtual AnalysisPrivateFile OpenMaintenance(string name) => throw new NotSupportedException("Guarded private-store maintenance is unavailable.");
-    internal virtual AnalysisPrivateFile OpenReplacementFile(string name) => throw new NotSupportedException("Atomic private inventory replacement is unavailable.");
-    internal virtual string[] Entries(CancellationToken cancellation) => throw new NotSupportedException("Private catalog enumeration is unavailable.");
+    internal virtual AnalysisPrivateFile OpenPermissionJournal(string name) => throw Fault.New<NotSupportedException>(AnalysisMsg.PrivatePermissionsHistoryUnavailableText);
+    internal virtual AnalysisPrivateFile OpenPermissionJournalMaintenance(string name) => throw Fault.New<NotSupportedException>(AnalysisMsg.PrivatePermissionsRetentionUnavailableText);
+    internal virtual AnalysisPrivateFile OpenMaintenance(string name) => throw Fault.New<NotSupportedException>(AnalysisMsg.GuardedPrivateStoreMaintenanceUnavailableText);
+    internal virtual AnalysisPrivateFile OpenReplacementFile(string name) => throw Fault.New<NotSupportedException>(AnalysisMsg.AtomicPrivateInventoryReplacementUnavailableText);
+    internal virtual string[] Entries(CancellationToken cancellation) => throw Fault.New<NotSupportedException>(AnalysisMsg.PrivateCatalogEnumerationUnavailableText);
     public abstract void Dispose();
 }
 
 /// <summary>Native file ownership stays with this lease, including interrupted publication.</summary>
 internal abstract class AnalysisPrivateFile : IDisposable
 {
-    internal virtual string Identity => throw new NotSupportedException("Private file identity is unavailable.");
-    internal virtual string PublishedIdentity => throw new NotSupportedException("The published private file identity is unavailable.");
+    internal virtual string Identity => throw Fault.New<NotSupportedException>(AnalysisMsg.PrivateFileIdentityUnavailableText);
+    internal virtual string PublishedIdentity => throw Fault.New<NotSupportedException>(AnalysisMsg.PublishedPrivateFileIdentityUnavailableText);
     internal virtual string? MaintenanceName => null;
     internal virtual bool RemovalRequested => false;
-    internal virtual void MoveOwnedNew(string name) => throw new NotSupportedException("Guarded private metadata movement is unavailable.");
-    internal virtual void RemoveOwned() => throw new NotSupportedException("Guarded private file removal is unavailable.");
-    internal virtual void ReplaceOwned(AnalysisPrivateFile destination) => throw new NotSupportedException("Atomic private inventory replacement is unavailable.");
+    internal virtual void MoveOwnedNew(string name) => throw Fault.New<NotSupportedException>(AnalysisMsg.GuardedPrivateMetadataMovementUnavailableText);
+    internal virtual void RemoveOwned() => throw Fault.New<NotSupportedException>(AnalysisMsg.GuardedPrivateFileRemovalUnavailableText);
+    internal virtual void ReplaceOwned(AnalysisPrivateFile destination) => throw Fault.New<NotSupportedException>(AnalysisMsg.AtomicPrivateInventoryReplacementUnavailableText);
     public abstract Stream Stream { get; }
     public abstract void Verify();
     public abstract void Flush();
     // Create-only and source-handle-bound. Once the name is committed, subsequent errors must be reported as uncertain.
     public abstract void PublishNew(string name);
     // Runtime-only ownership on this exact immutable file. Released by actual native handle close.
-    internal virtual bool TryLockCapacity() => throw new NotSupportedException("Private profile capacity locks are unavailable.");
+    internal virtual bool TryLockCapacity() => throw Fault.New<NotSupportedException>(AnalysisMsg.PrivateProfileCapacityLocksUnavailableText);
     public abstract void Dispose();
 }
 
 /// <summary>The file was published, but its post-publication durability could not be confirmed. Never retry as replace.</summary>
-public sealed class AnalysisPublicationUncertainException(string name, Exception inner)
-    : IOException("The new inventory name was published, but durability could not be confirmed. Keep the existing file and inspect it before retrying.", inner)
+public sealed class AnalysisPublicationUncertainException : IOException
 {
-    public string InventoryName { get; } = name;
+    public AnalysisPublicationUncertainException(string name, Exception inner) : this(AnalysisMsg.InventoryPublicationUncertainText, name, inner) { }
+    private AnalysisPublicationUncertainException(LocalizedText text, string name, Exception inner) : base(text.ToString(), inner)
+    {
+        InventoryName = name;
+        Fault.Attach(this, text);
+    }
+    public string InventoryName { get; }
 }
 
 public sealed record AnalysisInventoryReceipt(Guid InventoryId, string Name, long Bytes);
@@ -115,7 +123,7 @@ public sealed partial class AnalysisPrivateInventoryStore : IDisposable
             if (maximumBytes is < 1 or > AnalysisLimits.InventoryBytes) throw new ArgumentOutOfRangeException(nameof(maximumBytes));
             if (replacement)
             {
-                if (!AnalysisPrivateNames.IsReplacementPayload(name)) throw new ArgumentException("A generated private replacement payload name is required.", nameof(name));
+                if (!AnalysisPrivateNames.IsReplacementPayload(name)) throw Fault.Attach(new ArgumentException(AnalysisMsg.GeneratedPrivateReplacementPayloadNameRequired, nameof(name)), AnalysisMsg.GeneratedPrivateReplacementPayloadNameRequiredText);
             }
             else if (comparison) ValidateComparisonName(name);
             else ValidateName(name);
@@ -135,13 +143,13 @@ public sealed partial class AnalysisPrivateInventoryStore : IDisposable
         private readonly GuardedWriteStream _guarded;
         private BufferedStream? _buffer;
         private bool _prepared, _published;
-        internal Stream Stream => !_prepared ? _buffer ?? throw new ObjectDisposedException(nameof(DatasetWrite)) : throw new InvalidOperationException("The prepared inventory is immutable.");
+        internal Stream Stream => !_prepared ? _buffer ?? throw new ObjectDisposedException(nameof(DatasetWrite)) : throw Fault.New<InvalidOperationException>(AnalysisMsg.PreparedInventoryImmutableText);
         Stream IAnalysisInventoryWriteSink.Stream => Stream;
         void IAnalysisInventoryWriteSink.FlushBatch() => FlushBatch();
-        internal Stream PreparedStream => _prepared ? (_file ?? throw new ObjectDisposedException(nameof(DatasetWrite))).Stream : throw new InvalidOperationException("Prepare the inventory before reading it.");
+        internal Stream PreparedStream => _prepared ? (_file ?? throw new ObjectDisposedException(nameof(DatasetWrite))).Stream : throw Fault.New<InvalidOperationException>(AnalysisMsg.PrepareInventoryBeforeReadingItText);
         internal long Bytes => _guarded.Written;
         internal string PublishedIdentity => _published ? (_file ?? throw new ObjectDisposedException(nameof(DatasetWrite))).PublishedIdentity
-            : throw new InvalidOperationException("The prepared inventory has not been published.");
+            : throw Fault.New<InvalidOperationException>(AnalysisMsg.PreparedInventoryHasNotPublishedText);
         internal void Verify() { _store.Guard(); (_file ?? throw new ObjectDisposedException(nameof(DatasetWrite))).Verify(); }
         internal DatasetWrite(AnalysisPrivateInventoryStore store, AnalysisPrivateFile file, string name, CancellationToken cancellation,
             Func<(UInt128 Capacity, UInt128 Available)> space, long? maximumBytes = null)
@@ -163,7 +171,7 @@ public sealed partial class AnalysisPrivateInventoryStore : IDisposable
         }
         internal AnalysisInventoryReceipt PublishPrepared(Guid inventoryId, CancellationToken cancellation)
         {
-            if (!_prepared || _published || inventoryId == Guid.Empty) throw new InvalidOperationException("Only one prepared inventory can be published once.");
+            if (!_prepared || _published || inventoryId == Guid.Empty) throw Fault.New<InvalidOperationException>(AnalysisMsg.OnlyOnePreparedInventoryCanPublishedText);
             var file = _file ?? throw new ObjectDisposedException(nameof(DatasetWrite));
             cancellation.ThrowIfCancellationRequested(); _store.Guard(); file.Verify();
             try { file.PublishNew(_name); _published = true; }
@@ -186,7 +194,7 @@ public sealed partial class AnalysisPrivateInventoryStore : IDisposable
     internal long WriteMetadataNew(string name, byte[] bytes, CancellationToken cancellation)
     {
         AnalysisPrivateNames.Metadata(name); ArgumentNullException.ThrowIfNull(bytes);
-        if (bytes.Length is < 1 or > AnalysisPrivateNames.MetadataBytes) throw new InvalidDataException("Private analysis metadata exceeds its size limit.");
+        if (bytes.Length is < 1 or > AnalysisPrivateNames.MetadataBytes) throw Fault.New<InvalidDataException>(AnalysisMsg.PrivateAnalysisMetadataExceedsItsSizeText);
         return WriteNew(name, stream => stream.Write(bytes), cancellation);
     }
 
@@ -198,13 +206,13 @@ public sealed partial class AnalysisPrivateInventoryStore : IDisposable
         {
             Guard(); cancellation.ThrowIfCancellationRequested();
             var file = directory.OpenRead(name); using var close = new AnalysisWorkerClose(file); file.Verify();
-            if (file.Stream.Length < 1 || file.Stream.Length > maximum) throw new InvalidDataException("Private analysis metadata exceeds its size limit.");
+            if (file.Stream.Length < 1 || file.Stream.Length > maximum) throw Fault.New<InvalidDataException>(AnalysisMsg.PrivateAnalysisMetadataExceedsItsSizeText);
             using var source = new GuardedReadStream(file.Stream, () => { Guard(); file.Verify(); }, cancellation);
             using var result = new MemoryStream(); byte[] buffer = new byte[64 * 1024];
             int count;
             while ((count = source.Read(buffer)) != 0)
             {
-                if (count > maximum - result.Length) throw new InvalidDataException("Private analysis metadata exceeds its size limit.");
+                if (count > maximum - result.Length) throw Fault.New<InvalidDataException>(AnalysisMsg.PrivateAnalysisMetadataExceedsItsSizeText);
                 result.Write(buffer, 0, count);
             }
             Guard(); file.Verify(); return result.ToArray();
@@ -249,7 +257,7 @@ public sealed partial class AnalysisPrivateInventoryStore : IDisposable
         {
             if (replacement)
             {
-                if (!AnalysisPrivateNames.IsReplacementPayload(name)) throw new ArgumentException("A generated private replacement payload is required.", nameof(name));
+                if (!AnalysisPrivateNames.IsReplacementPayload(name)) throw Fault.Attach(new ArgumentException(AnalysisMsg.GeneratedPrivateReplacementPayloadRequired, nameof(name)), AnalysisMsg.GeneratedPrivateReplacementPayloadRequiredText);
             }
             else if (comparison) ValidateComparisonName(name);
             else ValidateName(name);
@@ -258,7 +266,7 @@ public sealed partial class AnalysisPrivateInventoryStore : IDisposable
             try
             {
                 file.Verify();
-                if (file.Stream.Length is < 0 or > AnalysisLimits.InventoryBytes) throw new InvalidDataException("Inventory exceeds 8 GiB.");
+                if (file.Stream.Length is < 0 or > AnalysisLimits.InventoryBytes) throw Fault.New<InvalidDataException>(AnalysisMsg.InventoryExceedsSizeText(AnalysisLimits.InventoryBytes));
                 return new(store, file, cancellation);
             }
             catch { AnalysisIo.CloseOnWorker(file); throw; }
@@ -281,17 +289,17 @@ public sealed partial class AnalysisPrivateInventoryStore : IDisposable
     private void Guard()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        if (AnalysisAdmission.Refusal() is { } refusal) throw new InvalidOperationException(refusal);
+        if (AnalysisAdmission.Refusal() is { } refusal) throw Fault.New<InvalidOperationException>(refusal);
         directory.Verify();
     }
 
-    public static void ValidateName(string name)
+    public static void ValidateName([Technical] string name)
     {
         ArgumentNullException.ThrowIfNull(name);
         if (name.Length is < 7 or > 120 || !name.EndsWith(".fcdsa", StringComparison.Ordinal) ||
             !AnalysisNames.IsOrdinaryChild(name, windows: true) ||
             System.Text.Encoding.UTF8.GetByteCount(name) > 240 || !WellFormedText(name))
-            throw new ArgumentException("Choose a portable filename of at most 120 characters ending in .fcdsa.", nameof(name));
+            throw Fault.Attach(new ArgumentException(AnalysisMsg.ChoosePortableFilenameAtMost120, nameof(name)), AnalysisMsg.ChoosePortableFilenameAtMost120Text);
     }
 
     internal static bool WellFormedText(string value)
@@ -338,7 +346,7 @@ public sealed partial class AnalysisPrivateInventoryStore : IDisposable
             if (buffer.Length > (maximumBytes ?? AnalysisLimits.InventoryBytes) - Written)
             {
                 if (maximumBytes is { } maximum) throw new AnalysisInventoryWriteLimitException(maximum);
-                throw new IOException("The inventory file limit was reached.");
+                throw Fault.New<IOException>(AnalysisMsg.InventoryFileLimitReachedText);
             }
             while (!buffer.IsEmpty)
             {
@@ -346,7 +354,7 @@ public sealed partial class AnalysisPrivateInventoryStore : IDisposable
                 var current = space();
                 if (current.Capacity == 0 || current.Available > current.Capacity ||
                     current.Available < RequiredReserve(current.Capacity) + (uint)take)
-                    throw new IOException("Not enough private destination space remains above the analysis reserve.");
+                    throw Fault.New<IOException>(AnalysisMsg.NotEnoughPrivateDestinationSpaceRemainsText);
                 Inner.Write(buffer[..take]); Written += take; buffer = buffer[take..];
             }
         }

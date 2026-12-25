@@ -27,16 +27,16 @@ public sealed partial class AnalysisRenderingTests
     {
         using var model = new DiskSpaceViewModel(Fixture()); await model.RebuildAsync(true);
         model.Selection.Navigate("n:3");
-        Assert.Contains(DiskSpaceViewModel.Bytes(32768), model.ScopeSummary); Assert.Contains("1 observed file path", model.ScopeSummary);
-        Assert.DoesNotContain("3 observed file paths", model.ScopeSummary);
+        Assert.Contains(DiskSpaceViewModel.Bytes(32768), model.ScopeSummary); Assert.Contains(" · 1 file", model.ScopeSummary);
+        Assert.DoesNotContain("3 files", model.ScopeSummary); Assert.DoesNotContain("known", model.ScopeSummary);
         var s = Fixture(); s = s with { Facts = s.Facts.SetItem(2, s.Facts[2] with { Measurement = AnalysisMeasurement.Known(100) }) };
         using var unverified = new DiskSpaceViewModel(s); await unverified.RebuildAsync(true);
-        Assert.Contains("100 B reported for identity-unverified paths", unverified.ScopeSummary);
+        Assert.Contains("100 B from files whose identity is not verified", unverified.ScopeSummary);
         s = s with { Roots = s.Roots.Add(new("r2", "file", "Other", "/other", "other-device", IdentityAssurance.Verified, "Other")),
             Nodes = s.Nodes.SetItem(2, s.Nodes[2] with { RootId = "r2", ParentId = 0 }).SetItem(4, s.Nodes[4] with { RootId = "r2" }),
             Facts = s.Facts.SetItem(1, s.Facts[1] with { BasisId = "another-basis" }) };
         using var incompatible = new DiskSpaceViewModel(s); await incompatible.RebuildAsync(true);
-        Assert.Contains("no combined total", incompatible.ScopeSummary); Assert.DoesNotContain("0 B", incompatible.ScopeSummary);
+        Assert.Contains("No combined size on disk", incompatible.ScopeSummary); Assert.DoesNotContain("0 B", incompatible.ScopeSummary);
     }
 
     [AvaloniaFact]
@@ -65,11 +65,11 @@ public sealed partial class AnalysisRenderingTests
             for (int i = 0; i < 3; i++) tabsWindow.AddSession(new DiskSpaceViewModel(Fixture() with { Origin = AnalysisOrigin.ImportedInventory }));
             tabsWindow.Show(); Dispatcher.UIThread.RunJobs(); tabsWindow.UpdateLayout();
             var tabs = tabsWindow.GetVisualDescendants().OfType<TabControl>().Single(); tabs.SelectedIndex = 1;
-            tabsWindow.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Close analysis").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Click(tabsWindow, "Close analysis");
             Dispatcher.UIThread.RunJobs(); Assert.Equal(2, tabsWindow.SessionCount);
             tabsWindow.AddSession(new DiskSpaceViewModel(Fixture() with { Origin = AnalysisOrigin.ImportedInventory }));
             Dispatcher.UIThread.RunJobs();
-            Assert.Equal(new[] { "Analysis 1", "Analysis 3", "Analysis 4" }, tabs.Items.OfType<TabItem>().Select(t => t.Header as string));
+            Assert.Equal(new[] { "Fixture (imported)", "Fixture (imported) · 3", "Fixture (imported) · 4" }, tabs.Items.OfType<TabItem>().Select(t => t.Header as string));
         }
         finally { tabsWindow.ForceClose(); await tabsWindow.WaitForIndexedCloseAsync(); }
     }
@@ -143,7 +143,9 @@ public sealed partial class AnalysisRenderingTests
         {
             window.AddSession(model); window.Show(); Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
             Assert.False(model.Tree!.Projection.Totals.CompatibleBasis);
-            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text?.Contains("These locations report different allocation components", StringComparison.Ordinal) == true);
+            // H-01, M-03: the notice is a warning chip in the summary line; its full text is its help and the coverage details.
+            var chip = window.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && Equals(b.Content, "Allocation bases differ"));
+            Assert.Contains("These locations report different allocation components", AutomationProperties.GetHelpText(chip));
             var root = window.GetVisualDescendants().OfType<ComboBox>().Single(c => AutomationLabel(c) == "Filter captured location");
             root.SelectedIndex = 2;
             for (int i = 0; i < 100 && model.Tree.ScopeValue(AnalysisTree.RootKey) != 4113; i++) await Task.Delay(10, TestContext.Current.CancellationToken);
@@ -171,11 +173,11 @@ public sealed partial class AnalysisRenderingTests
             window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
             window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
             Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
-            Assert.Contains(window.GetVisualDescendants().OfType<Button>(), b => b.Content as string == "Close details" && b.IsEffectivelyVisible);
+            Assert.Contains(window.GetVisualDescendants().OfType<Button>(), b => b.Content as string == "Close" && b.IsEffectivelyVisible);
             window.KeyPress(Key.R, RawInputModifiers.Control, PhysicalKey.R, "r");
             window.KeyRelease(Key.R, RawInputModifiers.Control, PhysicalKey.R, "r");
             Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
-            Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(), b => b.Content as string == "Close details" && b.IsEffectivelyVisible);
+            Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(), b => b.Content as string == "Close" && b.IsEffectivelyVisible);
             var review = window.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Review cleanup");
             review.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
             Assert.Contains(window.GetVisualDescendants().OfType<Button>(), b => b.Content as string == "Cancel / Keep files" && b.IsEffectivelyVisible);
@@ -200,6 +202,8 @@ public sealed partial class AnalysisRenderingTests
         };
         using var model = new DiskSpaceViewModel(s) { Metric = AnalysisMetric.FileSize };
         await model.RebuildAsync(true); model.Focus("n:1", open: true);
+        // H-01: the marks panel, with Review cleanup, shows while something is marked.
+        model.Selection.ToggleMark(2);
         for (int i = 0; i < 100 && model.Rows.Length != 4000; i++) await Task.Delay(10, TestContext.Current.CancellationToken);
         var window = new DiskSpaceWindow { Width = 380, Height = 430, FontSize = 20 };
         try
@@ -230,8 +234,8 @@ public sealed partial class AnalysisRenderingTests
         private readonly string _theme = ThemeManager.RequestedName;
         private readonly FluentTheme _fluent = new();
         private readonly StyleInclude _styles = new(new Uri("avares://FileCat/")) { Source = new Uri("avares://FileCat/Themes/Styles.axaml") };
-        public ProductStyles() { Application.Current!.Styles.Add(_fluent); Application.Current.Styles.Add(_styles); }
-        public void Dispose() { Application.Current!.Styles.Remove(_styles); Application.Current.Styles.Remove(_fluent); ThemeManager.Apply(_theme); }
+        public ProductStyles() { Avalonia.Application.Current!.Styles.Add(_fluent); Avalonia.Application.Current.Styles.Add(_styles); }
+        public void Dispose() { Avalonia.Application.Current!.Styles.Remove(_styles); Avalonia.Application.Current.Styles.Remove(_fluent); ThemeManager.Apply(_theme); }
     }
     [AvaloniaFact]
     public async Task LatestFilterWinsAndFrozenInteractionKeepsItsSelectionAndBasket()
@@ -275,7 +279,7 @@ public sealed partial class AnalysisRenderingTests
         string theme = ThemeManager.RequestedName;
         var fluent = new FluentTheme();
         var styles = new StyleInclude(new Uri("avares://FileCat/")) { Source = new Uri("avares://FileCat/Themes/Styles.axaml") };
-        Application.Current!.Styles.Add(fluent); Application.Current.Styles.Add(styles);
+        Avalonia.Application.Current!.Styles.Add(fluent); Avalonia.Application.Current.Styles.Add(styles);
         var model = new DiskSpaceViewModel(Fixture());
         var window = new DiskSpaceWindow();
         string output = Path.Combine(AppContext.BaseDirectory, "analysis-renders"); Directory.CreateDirectory(output);
@@ -289,7 +293,7 @@ public sealed partial class AnalysisRenderingTests
                 foreach (int width in new[] { 1180, 600, 380 })
                 {
                     window.Width = width; window.Height = 780;
-                    var mode = window.GetVisualDescendants().OfType<ComboBox>().Single(c => c.Items.OfType<string>().SequenceEqual(["Treemap", "Sunburst", "Table"]));
+                    var mode = window.GetVisualDescendants().OfType<FileCat.App.Controls.DiskSpace.AnalysisViewSwitch>().Single(view => view.Items.SequenceEqual(["Treemap", "Sunburst", "Table"]));
                     for (int index = 0; index < 3; index++)
                     {
                         mode.SelectedIndex = index; Dispatcher.UIThread.RunJobs(); window.UpdateLayout(); Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
@@ -308,12 +312,13 @@ public sealed partial class AnalysisRenderingTests
                     }
                 }
             }
-            var inspect = window.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Inspect selection");
+            // Below 640 px the toolbar shows icons; the button keeps its name (M-01).
+            var inspect = FindAnalysisButton(window, "Inspect selection")!;
             Assert.True(inspect.IsVisible && inspect.IsEnabled);
             inspect.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
             Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text?.Contains("source.cs", StringComparison.Ordinal) == true);
-            Assert.Contains(window.GetVisualDescendants().OfType<Button>(), b => b.Content as string == "Close details" && b.IsEffectivelyVisible);
+            Assert.Contains(window.GetVisualDescendants().OfType<Button>(), b => b.Content as string == "Close" && b.IsEffectivelyVisible);
         }
-        finally { window.ForceClose(); await window.WaitForIndexedCloseAsync(); model.Dispose(); Application.Current.Styles.Remove(styles); Application.Current.Styles.Remove(fluent); ThemeManager.Apply(theme); }
+        finally { window.ForceClose(); await window.WaitForIndexedCloseAsync(); model.Dispose(); Avalonia.Application.Current.Styles.Remove(styles); Avalonia.Application.Current.Styles.Remove(fluent); ThemeManager.Apply(theme); }
     }
 }

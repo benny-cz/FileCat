@@ -1,12 +1,23 @@
 using System.Globalization;
 using FileCat.App.Controls;
+using FileCat.App.Messages;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Metadata;
 using FileCat.Core.Resources;
 using FileCat.Core.Threading;
 
 namespace FileCat.App.ViewModels;
+
+/// <summary>Whose names an analysis could not find out: those of files' owners or of their groups.</summary>
+internal enum PrincipalColumn { Owners, Groups }
+
+/// <summary>What reading a value for a column gave.</summary>
+internal enum ReadResultKind { Current, LastKnown, Absent, Gone, Denied, Placeholder, Unsupported, Failed }
+
+/// <summary>What kept values out of an order: its rows, its characters, or the memory all orders share.</summary>
+internal enum OrderLimit { Rows, Characters, SharedMemory }
 
 public sealed partial class TabViewModel
 {
@@ -44,8 +55,10 @@ public sealed partial class TabViewModel
         }
     }
 
-    private static string PartialMetadataOrder(string title) =>
-        $"Sorted by {title} using the results read so far; unavailable values sort last within their folder/file partition. Choose View → Analyze folder to analyze the listed items.";
+    private LocalizedText FieldTitle([Technical] string fieldId) =>
+        Services.Metadata.Field(fieldId)?.Title ?? LocalizedText.Of(MessageArg.Code(fieldId));
+
+    private string PartialMetadataOrder([Technical] string fieldId) => TabMsg.PartialOrder(FieldTitle(fieldId));
 
     private MetadataOrderSnapshot NewMetadataSnapshot(int? characters = null) => new(Services.ListingIndexes,
         Services.MetadataSnapshotMaxRows, characters ?? Services.MetadataSnapshotMaxCharacters);
@@ -139,24 +152,24 @@ public sealed partial class TabViewModel
             // was captured. Carry that reason into the applied coverage, not only the banner.
             if (retained is not null && retained.Values.Capacity != MetadataCapacity.None)
                 snapshot.Limit(retained.Values.Capacity);
-            snapshot.NameSummary = DescribeNames(snapshot.PrincipalNames, fieldId == "group" ? "groups" : "owners");
+            snapshot.NameSummary = DescribeNames(snapshot.PrincipalNames, fieldId == "group" ? PrincipalColumn.Groups : PrincipalColumn.Owners);
             snapshot.Seal();
             return snapshot;
         }
         catch { snapshot.Dispose(); throw; }
     }
 
-    private static string? DescribeNames(IReadOnlyDictionary<Principal, (NameStatus Status, PrincipalOrderKey Key)>? names, string noun)
+    private static LocalizedText? DescribeNames(IReadOnlyDictionary<Principal, (NameStatus Status, PrincipalOrderKey Key)>? names, PrincipalColumn column)
     {
         if (names is null) return null;
         var counts = new int[5];
         foreach (var answer in names.Values) counts[(int)answer.Status]++;
-        var parts = new List<string>();
-        if (counts[(int)NameStatus.NotFound] > 0) parts.Add($"{counts[(int)NameStatus.NotFound]:N0} {noun} have no name here");
-        if (counts[(int)NameStatus.Unavailable] > 0) parts.Add($"{counts[(int)NameStatus.Unavailable]:N0} name lookups are unavailable");
-        if (counts[(int)NameStatus.Pending] > 0) parts.Add($"{counts[(int)NameStatus.Pending]:N0} name lookups are pending");
-        if (counts[(int)NameStatus.NotRequested] > 0) parts.Add($"{counts[(int)NameStatus.NotRequested]:N0} {noun} have no cached name");
-        return parts.Count == 0 ? null : string.Join("; ", parts) + $". These {noun} are ordered by ID until you sort again.";
+        var parts = new List<LocalizedText>();
+        if (counts[(int)NameStatus.NotFound] is > 0 and var missing) parts.Add(TabMsg.NoNameHereText(column, missing));
+        if (counts[(int)NameStatus.Unavailable] is > 0 and var unavailable) parts.Add(TabMsg.LookupsUnavailableText(unavailable));
+        if (counts[(int)NameStatus.Pending] is > 0 and var pending) parts.Add(TabMsg.LookupsPendingText(pending));
+        if (counts[(int)NameStatus.NotRequested] is > 0 and var unasked) parts.Add(TabMsg.NoCachedNameText(column, unasked));
+        return parts.Count == 0 ? null : Fmt.Sentences([.. parts, TabMsg.OrderedByIdText(column)]);
     }
 
     private void RetireMetadataAnalysis(bool reportPartial = true)
@@ -177,7 +190,7 @@ public sealed partial class TabViewModel
         retained?.Dispose();
         if (active || retained is not null)
             Banner = reportPartial && Listing.Sort is { Field: SortField.Metadata, MetadataId: { } id }
-                ? PartialMetadataOrder(Services.Metadata.Field(id)?.Title ?? id) : null;
+                ? PartialMetadataOrder(id) : null;
     }
 
     private void CheckMetadataAnalysis()
@@ -190,7 +203,7 @@ public sealed partial class TabViewModel
         {
             bool changed = !retained.Claim.IsCurrent;
             RetireMetadataAnalysis();
-            if (changed) Banner = PartialMetadataOrder(Services.Metadata.Field(retained.FieldId)?.Title ?? retained.FieldId);
+            if (changed) Banner = PartialMetadataOrder(retained.FieldId);
             return;
         }
         var completion = _analysisCompletion;
@@ -198,7 +211,7 @@ public sealed partial class TabViewModel
         {
             _analysisCompletion = null;
             completion?.Accepted.TrySetResult(false);
-            Banner = PartialMetadataOrder(Services.Metadata.Field(retained.FieldId)?.Title ?? retained.FieldId);
+            Banner = PartialMetadataOrder(retained.FieldId);
             return; // Previously retained observations remain usable; appended rows have fixed unknown keys.
         }
         if (completion is null) return;
@@ -206,7 +219,7 @@ public sealed partial class TabViewModel
         {
             _analysisCompletion = null;
             completion.Accepted.TrySetResult(false);
-            Banner = PartialMetadataOrder(Services.Metadata.Field(retained.FieldId)?.Title ?? retained.FieldId);
+            Banner = PartialMetadataOrder(retained.FieldId);
             return;
         }
         if (Listing.AppliedViewSpecVersion != completion.Version) return;
@@ -221,41 +234,39 @@ public sealed partial class TabViewModel
         if (!accepted) CheckMetadataAnalysis();
     }
 
-    private string DescribeAnalysis(string id, AnalysisCounts counts, MetadataOrderCoverage? coverage)
+    private string DescribeAnalysis([Technical] string id, AnalysisCounts counts, MetadataOrderCoverage? coverage)
     {
-        string title = Services.Metadata.Field(id)?.Title ?? id;
-        string text = $"Read {title} for {counts.Completed:N0} items: {counts.Current:N0} current values" +
-            (counts.LastKnown > 0 ? $", {counts.LastKnown:N0} last-known values." : ".");
-        var outcomes = new List<string>();
-        if (counts.Partial > 0) outcomes.Add($"{counts.Partial:N0} inventories with incomplete category coverage");
-        if (counts.Absent > 0) outcomes.Add($"{counts.Absent:N0} without a value");
-        if (counts.Gone > 0) outcomes.Add($"{counts.Gone:N0} gone");
-        if (counts.Denied > 0) outcomes.Add($"{counts.Denied:N0} with no access");
-        if (counts.Placeholder > 0) outcomes.Add($"{counts.Placeholder:N0} placeholders not read");
-        if (counts.Unsupported > 0) outcomes.Add($"{counts.Unsupported:N0} unsupported");
-        if (counts.Failed > 0) outcomes.Add($"{counts.Failed:N0} failed");
-        if (outcomes.Count > 0) text += " " + string.Join("; ", outcomes) + ".";
+        var results = new List<LocalizedText> { TabMsg.ReadResultText(ReadResultKind.Current, counts.Current) };
+        void Tally(ReadResultKind result, int count) { if (count > 0) results.Add(TabMsg.ReadResultText(result, count)); }
+        Tally(ReadResultKind.LastKnown, counts.LastKnown);
+        int read = results.Count;
+        Tally(ReadResultKind.Absent, counts.Absent);
+        Tally(ReadResultKind.Gone, counts.Gone);
+        Tally(ReadResultKind.Denied, counts.Denied);
+        Tally(ReadResultKind.Placeholder, counts.Placeholder);
+        Tally(ReadResultKind.Unsupported, counts.Unsupported);
+        Tally(ReadResultKind.Failed, counts.Failed);
+        bool unavailable = results.Count > read || counts.Partial > 0;
+        var text = new List<LocalizedText> { TabMsg.AnalysisReadText(FieldTitle(id), counts.Completed, Fmt.List(results, ListKind.Plain)) };
+        if (counts.Partial > 0) text.Add(TabMsg.IncompleteInventoriesText(counts.Partial));
         int r = coverage?.Count ?? 0;
-        text += r == counts.Completed ? $" The order retains all {r:N0} items' results." : $" The order retains {r:N0} of {counts.Completed:N0} items' results.";
+        text.Add(r == counts.Completed ? TabMsg.OrderKeepsAllText(r) : TabMsg.OrderKeepsSomeText(r, counts.Completed));
         MetadataCapacity capacity = coverage?.Capacity ?? MetadataCapacity.SharedMemory;
         lock (_analysisGate)
             if (_retainedAnalysis is { } retained) capacity |= retained.Values.Capacity;
         if (capacity != MetadataCapacity.None)
         {
-            var limits = new List<string>();
-            if (capacity.HasFlag(MetadataCapacity.Rows)) limits.Add("Row");
-            if (capacity.HasFlag(MetadataCapacity.Characters)) limits.Add("Character");
-            if (capacity.HasFlag(MetadataCapacity.SharedMemory)) limits.Add("Shared-memory");
-            if (limits.Count > 0) text += " " + string.Join("/", limits) + " limit reached.";
-            if (capacity.HasFlag(MetadataCapacity.UnsupportedPayload))
-                text += " Unsupported value or sort key could not be retained.";
-            text += " Unretained items have unknown keys and sort last within their folder/file partition.";
+            if (capacity.HasFlag(MetadataCapacity.Rows)) text.Add(TabMsg.LimitReachedText(OrderLimit.Rows));
+            if (capacity.HasFlag(MetadataCapacity.Characters)) text.Add(TabMsg.LimitReachedText(OrderLimit.Characters));
+            if (capacity.HasFlag(MetadataCapacity.SharedMemory)) text.Add(TabMsg.LimitReachedText(OrderLimit.SharedMemory));
+            if (capacity.HasFlag(MetadataCapacity.UnsupportedPayload)) text.Add(TabMsg.ValueNotKeptText);
+            text.Add(TabMsg.UnretainedLastText);
         }
-        else if (r < counts.Completed) text += " Unretained items have unknown keys and sort last within their folder/file partition.";
-        else if (outcomes.Count > 0) text += " Unavailable values sort last within their folder/file partition.";
-        if (coverage?.Names is { } names) text += " " + names;
-        if (!Columns.Any(c => c.MetadataId == id)) text += " Add this column in Settings → Columns to see its values.";
-        return text;
+        else if (r < counts.Completed) text.Add(TabMsg.UnretainedLastText);
+        else if (unavailable) text.Add(TabMsg.UnavailableLastText);
+        if (coverage?.Names is { } names) text.Add(names);
+        if (!Columns.Any(c => c.MetadataId == id)) text.Add(TabMsg.AddColumnText);
+        return Fmt.Sentences([.. text]);
     }
 
     public async Task AnalyzeAsync(string fieldId)
@@ -278,7 +289,7 @@ public sealed partial class TabViewModel
         var values = NewMetadataSnapshot(Services.MetadataSnapshotMaxCharacters / 4);
         var retained = new RetainedAnalysis(store, count, fieldId, values, claim);
         var counts = new AnalysisCounts();
-        AnalysisStatus = $"Analyzing {field.Title}: preparing… (Esc cancels)";
+        AnalysisStatus = TabMsg.AnalyzingPreparing(field.Title);
         void Moved(object? sender, ListingChange change)
         {
             if (ReferenceEquals(store, Listing.Store) && Equals(location, Location) &&
@@ -335,7 +346,7 @@ public sealed partial class TabViewModel
                         int completed = counts.Completed, considered = counts.Considered;
                         Services.Ui.Post(() =>
                         {
-                            if (!left && ReferenceEquals(_analysis, cts)) AnalysisStatus = $"Analyzing {field.Title}: {completed:N0} of {considered:N0}… (Esc cancels)";
+                            if (!left && ReferenceEquals(_analysis, cts)) AnalysisStatus = TabMsg.AnalyzingProgress(field.Title, completed, considered);
                         });
                     }
                 }
@@ -360,7 +371,7 @@ public sealed partial class TabViewModel
             await work.WaitAsync(cts.Token);
             if (fieldId is "owner" or "group")
             {
-                AnalysisStatus = $"Analyzing {field.Title}: looking up names… (Esc sorts now)";
+                AnalysisStatus = TabMsg.AnalyzingNames(field.Title);
                 using var wait = CancellationTokenSource.CreateLinkedTokenSource(cts.Token);
                 _nameWait = wait;
                 try
@@ -393,7 +404,7 @@ public sealed partial class TabViewModel
                 metadataChanged = !claim.IsCurrent;
                 throw new OperationCanceledException();
             }
-            AnalysisStatus = $"Analyzing {field.Title}: sorting… (Esc cancels)";
+            AnalysisStatus = TabMsg.AnalyzingSorting(field.Title);
             await accepted.Task.WaitAsync(cts.Token);
         }
         catch (OperationCanceledException)
@@ -401,10 +412,10 @@ public sealed partial class TabViewModel
             if (!left && ReferenceEquals(_analysis, cts))
             {
                 if (transferred) RetireMetadataAnalysis(reportPartial: false);
-                Banner = metadataChanged || !claim.IsCurrent ? "Analysis stopped because metadata changed; the order remains partial." :
-                    store.Count != count ? "Analysis stopped because the listing changed; the order remains partial." :
-                    counts.Prepared ? $"Analysis canceled after {counts.Completed:N0} of {counts.Considered:N0} considered items; the order remains partial. No retained success snapshot is published." :
-                    $"Analysis canceled after {counts.Completed:N0} of {Math.Max(0, count - (count > 0 && store[0].Kind == EntryKind.Parent ? 1 : 0)):N0} listed rows; the considered-item count was not ready. The order remains partial. No retained success snapshot is published.";
+                Banner = metadataChanged || !claim.IsCurrent ? TabMsg.StoppedByMetadata :
+                    store.Count != count ? TabMsg.StoppedByListing :
+                    counts.Prepared ? TabMsg.Canceled(counts.Completed, counts.Considered) :
+                    TabMsg.CanceledEarly(counts.Completed, Math.Max(0, count - (count > 0 && store[0].Kind == EntryKind.Parent ? 1 : 0)));
             }
         }
         finally

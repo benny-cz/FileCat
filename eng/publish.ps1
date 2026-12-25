@@ -4,6 +4,7 @@
 .DESCRIPTION
   Produces, under artifacts/:
     publish/<rid>/                      self-contained ReadyToRun build (input for the installer)
+    publish/setup-text-desktop/         the texts of the desktop's installer, the same for every <rid>
     FileCat-<ver>-<rid>-portable.zip    same build plus the FileCat.portable marker (state beside the exe)
     FileCat-<ver>-<rid>-fdd.zip         framework-dependent build (receives .NET servicing independently)
     sbom-<ver>-<rid>-setup-payload.spdx.json  exact self-contained payload + reviewed dependency identities
@@ -17,7 +18,7 @@
 # PowerShell 7 (pwsh): Windows PowerShell 5.1's .NET Framework lacks Path.GetRelativePath, which the notice checks use.
 #Requires -Version 7
 param(
-    [string]$Version = "1.0.0-dev",
+    [string]$Version = "1.1.0-dev",
     [string]$ProductVersion,
     [string]$CandidateRef,
     [string]$Runtime = "win-x64",
@@ -27,10 +28,19 @@ param(
     # Two-phase use keeps signing credentials away from the build: -PayloadOnly publishes and checks the payload folders
     # and stops; a later -FromPayload run (another machine, given the same folders) signs (-Sign) and packages them.
     [switch]$PayloadOnly,
-    [switch]$FromPayload
+    [switch]$FromPayload,
+    # FileCat in English alone, without a choice of language: the way back when the localization itself has a defect, and
+    # the build that the size of the languages is measured against.
+    [switch]$EnglishOnly
 )
 $ErrorActionPreference = "Stop"
 if ($PayloadOnly -and ($FromPayload -or $Sign)) { throw '-PayloadOnly stops before signing and packaging; it takes neither -FromPayload nor -Sign.' }
+if ($EnglishOnly -and $FromPayload) { throw '-EnglishOnly chooses what is built; with -FromPayload the payload folders exist already.' }
+# J's account-only Flatpak bridge is a development client and must not enter ordinary Windows payloads.
+if (($env:FileCatFlatpakBridgeQualification -and $env:FileCatFlatpakBridgeQualification -cne 'false') -or
+    ($env:FILECAT_FLATPAK_BRIDGE_QUALIFICATION -and $env:FILECAT_FLATPAK_BRIDGE_QUALIFICATION -cne '0')) {
+    throw "Windows packages cannot select development Flatpak bridge qualification while J's release gates are open."
+}
 $root = Split-Path $PSScriptRoot -Parent
 $artifacts = if ([string]::IsNullOrWhiteSpace($ArtifactDirectory)) {
     Join-Path $root "artifacts"
@@ -38,22 +48,28 @@ $artifacts = if ([string]::IsNullOrWhiteSpace($ArtifactDirectory)) {
     [IO.Path]::GetFullPath($ArtifactDirectory)
 }
 $project = Join-Path $root "src/FileCat.App/FileCat.App.csproj"
+[xml]$buildTargets = Get-Content -LiteralPath (Join-Path $root 'Directory.Build.targets') -Raw
+$runtimeMinimum = $buildTargets.SelectSingleNode('/Project/PropertyGroup/FileCatServicedRuntimeVersion').InnerText
+if ($runtimeMinimum -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') { throw 'The serviced .NET runtime version is missing or invalid.' }
 $publish = Join-Path $artifacts "publish/$Runtime"
 $fdd = Join-Path $artifacts "publish/$Runtime-fdd"
+$setupText = Join-Path $artifacts 'publish/setup-text-desktop'
 $sourceCommit = @(& git -C $root rev-parse HEAD)[0].Trim()
 $createdUtc = @(& git -C $root show -s --format=%cI $sourceCommit)[0].Trim()
 if ($LASTEXITCODE -ne 0 -or $sourceCommit -cnotmatch '^[0-9a-f]{40}$' -or [string]::IsNullOrWhiteSpace($createdUtc)) {
     throw 'Cannot establish the exact source identity for artifact SBOMs.'
 }
 $product = if ([string]::IsNullOrWhiteSpace($ProductVersion)) { $Version } else { $ProductVersion }
+# A release candidate X.Y.Z-rc.N is built as product version X.Y.Z, the numeric part of its own version (I634).
+$candidatePattern = '^(?<release>(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*))-rc\.[1-9][0-9]*$'
 if (-not [string]::IsNullOrWhiteSpace($CandidateRef)) {
-    if ($Version -cnotmatch '^1\.0\.0-rc\.[1-9][0-9]*$' -or $CandidateRef -cne "refs/tags/v$Version" -or $product -cne '1.0.0') {
-        throw 'An RC package requires its exact candidate ref and explicit product version 1.0.0.'
+    if ($Version -cnotmatch $candidatePattern -or $CandidateRef -cne "refs/tags/v$Version" -or $product -cne $Matches.release) {
+        throw 'An RC package requires its exact candidate ref and explicit product version (the numeric part of the RC version).'
     }
     if ($env:GITHUB_ACTIONS -eq 'true' -and ($env:GITHUB_REF -cne $CandidateRef -or $env:GITHUB_SHA -cne $sourceCommit)) {
         throw 'The RC ref and source must match the checked-out GitHub event.'
     }
-} elseif ($Version -cmatch '^1\.0\.0-rc\.' -or $product -cne $Version) {
+} elseif ($Version -cmatch '^[0-9]+\.[0-9]+\.[0-9]+-rc\.' -or $product -cne $Version) {
     throw 'An RC package requires an explicit candidate ref and product version; other packages cannot override their version.'
 }
 $versionPrefix = ($product -split '-')[0]
@@ -62,14 +78,17 @@ if (-not [string]::IsNullOrWhiteSpace($CandidateRef)) {
     $versionArgs += "-p:InformationalVersion=$product+$sourceCommit"
     $versionArgs += '-p:IncludeSourceRevisionInInformationalVersion=false'
 }
-# A candidate is FileCat 1.0.0 built from its RC reference, and its bytes say so throughout (I634): the informational
-# version (About, --version, the update check) and every file name carry 1.0.0, so the qualified files can be published
-# as 1.0.0 unchanged. The reference stays in the producer manifests and the candidate's draft; the commit is in the
+# No package has a test language, whatever the environment says.
+$languageArgs = @('-p:FileCatTestLanguages=false')
+if ($EnglishOnly) { $languageArgs += '-p:FileCatLocalizedCatalogs=false' } # never "true": two projects say false themselves
+# A candidate is its release version (for example FileCat 1.1.0) built from its RC reference, and its bytes say so
+# throughout (I634): the informational version (About, --version, the update check) and every file name carry the
+# release version, so the qualified files can be published unchanged. The reference stays in the producer manifests and the candidate's draft; the commit is in the
 # informational version.
 $packageVersion = if ([string]::IsNullOrWhiteSpace($CandidateRef)) { $Version } else { $product }
 # The SBOMs name their source. Uncommitted build inputs are refused in CI and named by a state hash elsewhere,
 # so an SBOM never claims a clean commit it was not built from.
-$buildInputs = @('src', 'eng', 'licenses', 'Directory.Build.props', 'Directory.Build.targets', 'Directory.Packages.props', 'global.json', 'THIRD-PARTY-NOTICES.md', 'LICENSE', 'FileCat.slnx')
+$buildInputs = @('src', 'eng', 'lang', 'licenses', 'Directory.Build.props', 'Directory.Build.targets', 'Directory.Packages.props', 'global.json', 'THIRD-PARTY-NOTICES.md', 'LICENSE', 'FileCat.slnx')
 $changedInputs = @(& git -C $root status --porcelain=v1 --untracked-files=all -- $buildInputs)
 $sourceIdentity = $sourceCommit
 if ($changedInputs.Count -gt 0) {
@@ -89,13 +108,13 @@ $sbomFdd = Join-Path $artifacts "sbom-$packageVersion-$Runtime-fdd.spdx.json"
 
 $signingManifests = Join-Path $artifacts "signing/$Runtime"
 if ($FromPayload) {
-    foreach ($dir in @($publish, $fdd)) {
+    foreach ($dir in @($publish, $fdd, $setupText)) {
         if (-not (Test-Path -LiteralPath $dir -PathType Container)) { throw "-FromPayload needs the payload folder $dir that a -PayloadOnly run produced." }
     }
     # A signing step may already have signed these folders; its manifests stay unless this run signs them itself.
     if ($Sign) { Remove-Item -Recurse -Force $signingManifests -ErrorAction SilentlyContinue }
 } else {
-    Remove-Item -Recurse -Force $publish, $fdd, $signingManifests -ErrorAction SilentlyContinue
+    Remove-Item -Recurse -Force $publish, $fdd, $setupText, $signingManifests -ErrorAction SilentlyContinue
 }
 Remove-Item -Force $sbomSetup, $sbomPortable, $sbomFdd, (Join-Path $artifacts "sbom-$packageVersion-$Runtime.json") -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $artifacts | Out-Null
@@ -103,13 +122,13 @@ New-Item -ItemType Directory -Force -Path $artifacts | Out-Null
 if (-not $FromPayload) {
     Write-Host "Publishing self-contained $Runtime ($packageVersion)"
     dotnet publish $project -c $Configuration -r $Runtime --self-contained true -p:PublishReadyToRun=true `
-        @versionArgs -p:DebugType=embedded -p:StartupHookSupport=false -o $publish
+        @versionArgs @languageArgs -p:DebugType=embedded -p:StartupHookSupport=false -p:FileCatFlatpakBridgeQualification=false -o $publish
     if ($LASTEXITCODE -ne 0) { throw "self-contained publish failed" }
 
     # Its administrator window, too, must not run a startup hook that the account's environment names (I644).
     Write-Host "Publishing framework-dependent $Runtime"
     dotnet publish $project -c $Configuration -r $Runtime --self-contained false -p:PublishReadyToRun=true `
-        @versionArgs -p:DebugType=embedded -p:StartupHookSupport=false -o $fdd
+        @versionArgs @languageArgs -p:FileCatFrameworkDependentRelease=true -p:DebugType=embedded -p:StartupHookSupport=false -p:FileCatFlatpakBridgeQualification=false -o $fdd
     if ($LASTEXITCODE -ne 0) { throw "framework-dependent publish failed" }
 
     # The per-plan administrator helper (ADR-14) sits beside FileCat.exe; it runs only from Program Files.
@@ -117,16 +136,16 @@ if (-not $FromPayload) {
     # process resolve the shared .NET runtime, and the portable build lives in a folder its user can change.
     $broker = Join-Path $root "src/FileCat.PrivilegedHost/FileCat.PrivilegedHost.csproj"
     dotnet publish $broker -c $Configuration -r $Runtime --self-contained true -p:PublishReadyToRun=true `
-        @versionArgs -p:DebugType=embedded -o $publish
+        @versionArgs @languageArgs -p:DebugType=embedded -o $publish
     if ($LASTEXITCODE -ne 0) { throw "administrator helper publish failed" }
 
     # The Shell helper (TV-16) runs Windows thumbnail and icon handlers outside FileCat, at low integrity in a job object.
     $shellHost = Join-Path $root "src/FileCat.ShellHost/FileCat.ShellHost.csproj"
     dotnet publish $shellHost -c $Configuration -r $Runtime --self-contained true -p:PublishReadyToRun=true `
-        @versionArgs -p:DebugType=embedded -o $publish
+        @versionArgs @languageArgs -p:DebugType=embedded -o $publish
     if ($LASTEXITCODE -ne 0) { throw "Shell helper publish failed" }
     dotnet publish $shellHost -c $Configuration -r $Runtime --self-contained false -p:PublishReadyToRun=true `
-        @versionArgs -p:DebugType=embedded -o $fdd
+        @versionArgs @languageArgs -p:FileCatFrameworkDependentRelease=true -p:DebugType=embedded -o $fdd
     if ($LASTEXITCODE -ne 0) { throw "framework-dependent Shell helper publish failed" }
 
     # A notice folder whose SHA256SUMS has the reviewed hash and lists exactly its other files, each with its bytes.
@@ -161,6 +180,10 @@ if (-not $FromPayload) {
         New-Item -ItemType Directory -Force -Path $sshNetNotices | Out-Null
         Copy-Item -LiteralPath (Join-Path $root "licenses/sshnet/LICENSE") -Destination $sshNetNotices -Force
         Copy-Item -LiteralPath (Join-Path $root "licenses/sshnet/LICENSE-bcrypt") -Destination $sshNetNotices -Force
+        # FileCat.Core.dll holds plural rules compiled from Unicode CLDR data: the data's license ships with it.
+        $cldr = Join-Path $dir "licenses/cldr"
+        New-Item -ItemType Directory -Force -Path $cldr | Out-Null
+        Copy-Item -LiteralPath (Join-Path $root "licenses/cldr/LICENSE"), (Join-Path $root "licenses/cldr/README.md") -Destination $cldr -Force
         dotnet run --project (Join-Path $root "eng/DependencyNotices") -c Release -- `
             (Join-Path $root "licenses/dependencies") (Join-Path $root "src/FileCat.App/packages.lock.json") $dir (Join-Path $dir "licenses/dependencies")
         if ($LASTEXITCODE -ne 0) { throw "dependency notice validation failed" }
@@ -177,16 +200,38 @@ if (-not $FromPayload) {
         New-Item -ItemType Directory -Force -Path $sharpCompress | Out-Null
         Copy-Item (Join-Path $root "licenses/sharpcompress/*") $sharpCompress -Recurse -Force
         Assert-PinnedNotices $sharpCompress 'licenses/sharpcompress'
+        # Every language that people can choose is in the payload, and no test language.
+        $payloadArgs = @('payload', $dir, '--root', $root)
+        if ($EnglishOnly) { $payloadArgs += '--english-only' }
+        dotnet (Join-Path $root 'eng/localization/tool/bin/Release/net10.0/filecat-l10n.dll') @payloadArgs
+        if ($LASTEXITCODE -ne 0) { throw "the payload has the wrong languages: $dir" }
     }
+    # The installer's texts come from the catalogs. They are part of the payload: the signing run checks them like the
+    # programs, and compiles the installer without running anything that was built here.
+    $setupArgs = @('setup', '--product', 'desktop', '--out', $setupText, '--root', $root)
+    if ($EnglishOnly) { $setupArgs += '--english-only' }
+    dotnet (Join-Path $root 'eng/localization/tool/bin/Release/net10.0/filecat-l10n.dll') @setupArgs
+    if ($LASTEXITCODE -ne 0) { throw "the texts of the installer could not be written" }
 }
 
 $expectedMachine = if ($Runtime -eq 'win-arm64') { 0xAA64 } else { 0x8664 }
+foreach ($config in @('FileCat.runtimeconfig.json', 'FileCat.ShellHost.runtimeconfig.json')) {
+    $runtimeOptions = (Get-Content -LiteralPath (Join-Path $fdd $config) -Raw | ConvertFrom-Json).runtimeOptions
+    $frameworks = @($runtimeOptions.framework) + @($runtimeOptions.frameworks)
+    $netCore = @($frameworks | Where-Object { $_.name -eq 'Microsoft.NETCore.App' })
+    if ($netCore.Count -ne 1 -or $netCore[0].version -ne $runtimeMinimum) {
+        throw "The framework-dependent $config must require at least .NET $runtimeMinimum."
+    }
+}
 foreach ($payload in @($publish, $fdd)) {
     $kind = if ($payload -eq $publish) { 'self-contained' } else { 'framework-dependent' }
-    $runtimeConfig = Get-Content -LiteralPath (Join-Path $payload 'FileCat.runtimeconfig.json') -Raw | ConvertFrom-Json
-    $startupHooks = $runtimeConfig.runtimeOptions.configProperties.'System.StartupHookProvider.IsSupported'
-    if ($startupHooks -isnot [bool] -or $startupHooks) {
-        throw "The $kind client must disable .NET startup hooks."
+    $programs = @('FileCat', 'FileCat.ShellHost') + @(if ($payload -eq $publish) { 'FileCat.PrivilegedHost' })
+    foreach ($program in $programs) {
+        $runtimeConfig = Get-Content -LiteralPath (Join-Path $payload "$program.runtimeconfig.json") -Raw | ConvertFrom-Json
+        $startupHooks = $runtimeConfig.runtimeOptions.configProperties.'System.StartupHookProvider.IsSupported'
+        if ($startupHooks -isnot [bool] -or $startupHooks) {
+            throw "The $kind payload's $program must disable .NET startup hooks."
+        }
     }
     # Every Windows package opens its administrator window through this launcher (I644); FileCat refuses without it.
     $launcher = Join-Path $payload 'FileCat.AdminLauncher.exe'
@@ -200,7 +245,7 @@ foreach ($payload in @($publish, $fdd)) {
 }
 
 if ($PayloadOnly) {
-    Write-Host "Payload folders are ready for signing and packaging: $publish, $fdd"
+    Write-Host "Payload folders are ready for signing and packaging: $publish, $fdd, $setupText"
     return
 }
 

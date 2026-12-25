@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
@@ -37,7 +38,7 @@ public sealed partial class AnalysisRenderingTests
         try
         {
             Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
-            window.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Open saved…").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            FindAnalysisButton(window, "Open saved…")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
             window.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Browse saved analyses").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             var deadline = DateTime.UtcNow.AddSeconds(10); ComboBox? list = null;
@@ -54,10 +55,11 @@ public sealed partial class AnalysisRenderingTests
             while (window.SessionCount != 2 && DateTime.UtcNow < deadline) await Task.Delay(10);
             Assert.Equal(2, window.SessionCount); Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
             Assert.Equal("name:*.bin", window.GetVisualDescendants().OfType<TextBox>().Single(t => AutomationLabel(t) == "Filter observations" && t.IsEffectivelyVisible).Text);
-            Assert.Contains(window.GetVisualDescendants().OfType<ComboBox>(), c => c.IsEffectivelyVisible && c.SelectedItem as string == "Table");
-            Assert.Contains(window.GetVisualDescendants().OfType<ComboBox>(), c => c.IsEffectivelyVisible && c.SelectedItem as string == "Name");
-            Assert.Contains(window.GetVisualDescendants().OfType<ComboBox>(), c => c.IsEffectivelyVisible && c.SelectedItem as string == "Ascending");
-            Assert.Contains(window.GetVisualDescendants().OfType<ComboBox>(), c => c.IsEffectivelyVisible && c.SelectedItem as string == "Color: modification age");
+            // M-01: the view is a segmented switch, and the table's order shows in its column headers.
+            Assert.Equal(2, window.GetVisualDescendants().OfType<FileCat.App.Controls.DiskSpace.AnalysisViewSwitch>().Single(view => view.IsEffectivelyVisible).SelectedIndex);
+            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible && text.Text == "Name ▲");
+            // The color choice lives in the chart's legend, which the table view hides; only the shown tab is in the tree.
+            Assert.Contains(window.GetVisualDescendants().OfType<ComboBox>(), c => c.SelectedItem as string == "Color: modification age");
         }
         finally { window.ForceClose(); await window.WaitForIndexedCloseAsync(); }
     }
@@ -70,18 +72,28 @@ public sealed partial class AnalysisRenderingTests
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously); int observedCancellation = 0;
         var work = model.RunPrivateIoAsync(fixture.Root, token =>
         {
-            entered.TrySetResult(); release.Wait(TimeSpan.FromSeconds(25));
+            // Hold the actual request until the assertion releases it. A loaded host can delay the
+            // health notification beyond a short worker timeout, making the request complete first.
+            entered.TrySetResult();
+            if (!release.Wait(TimeSpan.FromMinutes(2))) throw new TimeoutException("The test did not release its held I/O request.");
             if (token.IsCancellationRequested) Interlocked.Increment(ref observedCancellation);
             token.ThrowIfCancellationRequested(); return 17;
         }, CancellationToken.None);
+        Exception? completionError = null;
         try
         {
             await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
-            var deadline = DateTime.UtcNow.AddSeconds(15);
-            while (!model.Status.Contains("device is not responding", StringComparison.Ordinal) && DateTime.UtcNow < deadline) await Task.Delay(25);
+            var elapsed = Stopwatch.StartNew();
+            while (!model.Status.Contains("device is not responding", StringComparison.Ordinal) && elapsed.Elapsed < TimeSpan.FromSeconds(15)) await Task.Delay(25);
             Assert.Contains("device is not responding", model.Status); Assert.False(work.IsCompleted);
         }
-        finally { release.Set(); await Assert.ThrowsAnyAsync<OperationCanceledException>(() => work.WaitAsync(TimeSpan.FromSeconds(10))); }
+        finally
+        {
+            release.Set();
+            try { await work.WaitAsync(TimeSpan.FromSeconds(10)); }
+            catch (Exception error) { completionError = error; }
+        }
+        Assert.IsAssignableFrom<OperationCanceledException>(completionError);
         Assert.Equal(1, observedCancellation);
     }
 
@@ -94,7 +106,7 @@ public sealed partial class AnalysisRenderingTests
         try
         {
             Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
-            window.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Open saved…").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            FindAnalysisButton(window, "Open saved…")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
             var folder = window.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text?.StartsWith("Saved analyses folder:", StringComparison.Ordinal) == true);
             Assert.Equal(TextWrapping.Wrap, folder.TextWrapping); Assert.True(folder.Bounds.Width <= 350); Assert.True(folder.Bounds.Height > 20);
@@ -123,7 +135,7 @@ public sealed partial class AnalysisRenderingTests
         try
         {
             Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
-            window.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Open saved…").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            FindAnalysisButton(window, "Open saved…")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
             var field = window.GetVisualDescendants().OfType<TextBox>().Single(t => AutomationLabel(t) == "Saved inventory filename");
             Assert.Equal(receipt.Name, field.Text);

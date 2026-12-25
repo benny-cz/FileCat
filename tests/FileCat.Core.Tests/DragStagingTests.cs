@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Operations;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
@@ -64,7 +65,7 @@ public sealed class DragStagingTests : IDisposable
     private sealed class Sink(List<EntryData> list) : IEnumerationSink
     {
         public void AddBatch(ReadOnlySpan<EntryData> entries) => list.AddRange(entries.ToArray());
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 
     [Fact]

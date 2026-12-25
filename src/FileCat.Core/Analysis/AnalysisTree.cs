@@ -1,25 +1,36 @@
 using System.Collections.Immutable;
 using System.Collections.Concurrent;
 using System.Globalization;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
-public sealed record AnalysisTreeItem(string Key, string ParentKey, string Name, ulong? NodeId, AnalysisKind Kind,
+public sealed record AnalysisTreeItem([Technical] string Key, string ParentKey, string Name, ulong? NodeId, AnalysisKind Kind,
     bool Synthetic, bool Visible, UInt128 Value, UInt128 LogicalSize, ulong Files, bool Unknown,
-    bool SharedElsewhere, string Family, ImmutableArray<string> Children, ImmutableArray<ulong> Members)
+    bool SharedElsewhere, [Technical] string Family, ImmutableArray<string> Children, ImmutableArray<ulong> Members)
 {
+    /// <summary>A row of FileCat's own, which stands for several entries.</summary>
+    public AnalysisTreeItem([Technical] string key, string parentKey, LocalizedText title, ulong? nodeId, AnalysisKind kind,
+        bool synthetic, bool visible, UInt128 value, UInt128 logicalSize, ulong files, bool unknown,
+        bool sharedElsewhere, [Technical] string family, ImmutableArray<string> children, ImmutableArray<ulong> members)
+        : this(key, parentKey, "", nodeId, kind, synthetic, visible, value, logicalSize, files, unknown, sharedElsewhere, family, children, members) => Title = title;
+    /// <summary>The name of a captured entry as it is shown, or the title of a row of FileCat's own in the language of the interface.</summary>
+    public string Name { get => Title is null ? field : AnalysisNames.Shown(Title); init; } = Name;
+    /// <summary>What a row of FileCat's own is called; null for a captured entry.</summary>
+    public LocalizedText? Title { get; init; }
     public UInt128 IdentityUnverified { get; init; }
     public MeasurementState MetadataState { get; init; } = MeasurementState.Known;
     public bool IncludedByPolicy { get; init; } = true;
     public bool LogicalUnknown { get; init; }
-    public string? NameEvidence { get; init; }
+    public LocalizedText? NameEvidence { get; init; }
     public AnalysisChange? ComparisonChange { get; init; }
     public DateTimeOffset? ModifiedUtc { get; init; }
     public ulong ModifiedPrecisionTicks { get; init; }
     public int? CapturedDepth { get; init; }
     public AnalysisGroupDefinition? GroupDefinition { get; init; }
     public AnalysisGroupingDimension GroupingDimension { get; init; }
-    public string? ChargeLocation { get; init; }
+    public LocalizedText? ChargeLocation { get; init; }
     public bool IsFilterContext { get; init; }
     public AnalysisLogicalTotals? ReferenceLogical { get; init; }
     public bool NamespaceIncomplete { get; init; }
@@ -37,6 +48,7 @@ public sealed record AnalysisTreeItem(string Key, string ParentKey, string Name,
 /// <summary>One exact hierarchy shared by charts, the ranked table and navigation. Geometry never computes accounting.</summary>
 public sealed partial class AnalysisTree : IAnalysisChartData
 {
+    [Technical]
     public const string RootKey = "scope";
     public AnalysisSnapshot Snapshot { get; }
     public DateTimeOffset ObservedUtc => Snapshot.Identity.ObservedUtc;
@@ -45,7 +57,7 @@ public sealed partial class AnalysisTree : IAnalysisChartData
     public bool FilterApplied { get; }
     public AnalysisGroupingDimension GroupingDimension { get; private init; }
     public ImmutableDictionary<string, AnalysisGroupSummary> Groups { get; private init; } = ImmutableDictionary<string, AnalysisGroupSummary>.Empty;
-    public string ComponentCoverageDescription { get; }
+    public LocalizedText ComponentCoverageDescription { get; }
     public ulong BoundaryCount { get; }
     public ImmutableDictionary<string, AnalysisTreeItem> Items { get; }
     private ImmutableHashSet<ulong>? FilterVisible { get; init; }
@@ -54,7 +66,9 @@ public sealed partial class AnalysisTree : IAnalysisChartData
     { Snapshot = snapshot; Projection = projection; Items = items; FilterApplied = filterApplied;
         ComponentCoverageDescription = AnalysisComponents.Describe(snapshot);
         BoundaryCount = snapshot.CoverageDetails?.Boundaries ?? AnalysisCoverage.Create(snapshot).Boundaries; }
+    [return: Technical]
     public static string Key(ulong id) => "n:" + id.ToString(CultureInfo.InvariantCulture);
+    [return: Technical]
     public static string OtherKey(string parent, int skipped) => skipped > 0 ? "other:" + skipped.ToString(CultureInfo.InvariantCulture) + ":" + parent : throw new ArgumentOutOfRangeException(nameof(skipped));
     internal static bool Other(string key, out int skipped, out string parent)
     {
@@ -62,11 +76,15 @@ public sealed partial class AnalysisTree : IAnalysisChartData
         if (!key.StartsWith("other:", StringComparison.Ordinal)) return false;
         int end = key.IndexOf(':', 6);
         if (end < 0 || !int.TryParse(key.AsSpan(6, end - 6), NumberStyles.None, CultureInfo.InvariantCulture, out skipped) || skipped <= 0)
-            throw new InvalidDataException("Invalid display aggregation key.");
+            throw Fault.New<InvalidDataException>(AnalysisMsg.InvalidDisplayAggregationKeyText);
         parent = key[(end + 1)..]; return true;
     }
     public string ParentOf(string key) => Other(key, out _, out string parent) ? parent : Items.GetValueOrDefault(key)?.ParentKey ?? RootKey;
-    public string NameOf(string key) => key.StartsWith("other:", StringComparison.Ordinal) ? "Other small items" : Items.GetValueOrDefault(key)?.Name ?? "Analysis";
+    public string NameOf(string key) => AnalysisNames.Shown(TitleOf(key));
+    /// <summary>What the row is called, for a text that a report writes in its own language.</summary>
+    internal LocalizedText TitleOf(string key) => key.StartsWith("other:", StringComparison.Ordinal) ? AnalysisMsg.OtherSmallItemsText
+        : Items.GetValueOrDefault(key) is not { } item ? AnalysisMsg.ScopeAnalysisText : item.Title ?? AnalysisNames.Value(item.Name);
+    internal static LocalizedText BucketTitle(bool directory) => directory ? AnalysisMsg.DirectoryAllocationText : AnalysisMsg.SharedHardLinkedFilesText;
     public ImmutableArray<AnalysisTreeItem> ChildrenOf(string key)
     {
         if (_children.TryGetValue(key, out var cached)) return cached;
@@ -88,7 +106,7 @@ public sealed partial class AnalysisTree : IAnalysisChartData
     {
         int depth = 0;
         while (Other(key, out _, out string parent))
-        { if (++depth > AnalysisLimits.Depth + 1) throw new InvalidDataException("Invalid grouped navigation depth."); key = parent; }
+        { if (++depth > AnalysisLimits.Depth + 1) throw Fault.New<InvalidDataException>(AnalysisMsg.InvalidGroupedNavigationDepthText); key = parent; }
         if (key == RootKey) return true;
         return Items.TryGetValue(key, out var item) && (GroupingDimension == AnalysisGroupingDimension.FolderHierarchy
             ? item.Kind == AnalysisKind.Directory || item.Members.Length > 0 : item.GroupDefinition is not null);
@@ -101,20 +119,20 @@ public sealed partial class AnalysisTree : IAnalysisChartData
             if (current.StartsWith("other:", StringComparison.Ordinal)) { foreach (var child in ChildrenOf(current)) pending.Push(child.Key); continue; }
             if (!Items.TryGetValue(current, out var item)) continue;
             if (GroupingDimension != AnalysisGroupingDimension.FolderHierarchy && item.Members.Length > AnalysisLimits.ReviewPaths)
-                throw new InvalidOperationException("Refine this selection to at most 100,000 real paths.");
+                throw Fault.New<InvalidOperationException>(AnalysisMsg.RefineSelectionPathsText(AnalysisLimits.ReviewPaths));
             if (item.NodeId is { } id && (!matchingOnly || item.Visible &&
                 (GroupingDimension != AnalysisGroupingDimension.FolderHierarchy || (FilterApplied ? Projection.MatchingNodes.Contains(id) : item.Kind != AnalysisKind.File || Projection.MatchingNodes.Contains(id)))))
             { Capture(id); }
             foreach (ulong member in item.Members)
                 if (!matchingOnly || (GroupingDimension != AnalysisGroupingDimension.FolderHierarchy ? Items.GetValueOrDefault(Key(member))?.Visible == true : Projection.MatchingNodes.Contains(member))) Capture(member);
             foreach (string child in item.Children) if (!matchingOnly || Items[child].Visible) pending.Push(child);
-            if (result.Count > AnalysisLimits.ReviewPaths) throw new InvalidOperationException("Refine this selection to at most 100,000 real paths.");
+            if (result.Count > AnalysisLimits.ReviewPaths) throw Fault.New<InvalidOperationException>(AnalysisMsg.RefineSelectionPathsText(AnalysisLimits.ReviewPaths));
         }
         return result.ToImmutable();
         void Capture(ulong id)
         {
             if (!unique.Add(id)) return;
-            if (result.Count == AnalysisLimits.ReviewPaths) throw new InvalidOperationException("Refine this selection to at most 100,000 real paths.");
+            if (result.Count == AnalysisLimits.ReviewPaths) throw Fault.New<InvalidOperationException>(AnalysisMsg.RefineSelectionPathsText(AnalysisLimits.ReviewPaths));
             result.Add(id);
         }
     }
@@ -122,18 +140,18 @@ public sealed partial class AnalysisTree : IAnalysisChartData
         Func<AnalysisNode, bool>? namespaceVisible = null, bool retainReportStatistics = false)
     {
         if (snapshot.Identity.SessionId != projection.SessionId || snapshot.Identity.Epoch != projection.Epoch || snapshot.Identity.Revision != projection.Revision)
-            throw new InvalidOperationException("The projection belongs to another observation revision.");
+            throw Fault.New<InvalidOperationException>(AnalysisMsg.ProjectionBelongsToAnotherObservationRevisionText);
         var objects = snapshot.Objects.ToDictionary(o => o.Id, StringComparer.Ordinal);
         var facts = snapshot.Facts.Where(f => f.ObjectId is not null).ToLookup(f => f.ObjectId!, StringComparer.Ordinal);
         var incomplete = snapshot.Issues.Where(i => i.NodeId.HasValue && i.State != MeasurementState.Excluded).Select(i => i.NodeId!.Value).ToHashSet();
-        var map = new Dictionary<string, Builder>(StringComparer.Ordinal) { [RootKey] = new(RootKey, "", "All locations", null, AnalysisKind.Directory, true, true, "folder") };
+        var map = new Dictionary<string, Builder>(StringComparer.Ordinal) { [RootKey] = new(RootKey, "", "", null, AnalysisKind.Directory, true, true, "folder") { Title = AnalysisMsg.AllLocationsText } };
         var order = new List<string> { RootKey };
         int count = 0;
         foreach (var node in snapshot.Nodes)
         {
             if ((count++ & 4095) == 0) cancellation.ThrowIfCancellationRequested();
             string key = Key(node.Id), parent = node.ParentId == 0 ? RootKey : Key(node.ParentId);
-            if (!map.TryGetValue(parent, out var parentItem)) throw new InvalidDataException("Invalid analysis hierarchy.");
+            if (!map.TryGetValue(parent, out var parentItem)) throw Fault.New<InvalidDataException>(AnalysisMsg.InvalidAnalysisHierarchyText);
             bool matching = projection.MatchingNodes.Contains(node.Id);
             var item = new Builder(key, parent, AnalysisNames.DisplayName(node), node.Id, node.Kind, false,
                 !filterApplied || matching || projection.AliasContextNodes.Contains(node.Id) || node.Kind == AnalysisKind.Directory && node.IncludedByPolicy && namespaceVisible?.Invoke(node) == true,
@@ -173,7 +191,7 @@ public sealed partial class AnalysisTree : IAnalysisChartData
             cancellation.ThrowIfCancellationRequested();
             bool unverifiedUnique = projection.Metric == AnalysisMetric.UniqueFileSize && charge.IdentityUnverified;
             string parent = charge.ParentId == 0 ? RootKey : Key(charge.ParentId);
-            if (!map.ContainsKey(parent)) throw new InvalidDataException("Invalid charge parent.");
+            if (!map.ContainsKey(parent)) throw Fault.New<InvalidDataException>(AnalysisMsg.InvalidChargeParentText);
             if (!charge.Shared && !charge.DirectorySelf && charge.Aliases.Length == 1)
             {
                 var item = map[Key(charge.Aliases[0])]; if (!unverifiedUnique) item.Value = checked(item.Value + charge.Value);
@@ -181,11 +199,12 @@ public sealed partial class AnalysisTree : IAnalysisChartData
                 item.Unknown |= unverifiedUnique;
                 item.Visible = true; continue;
             }
+            // l10n: technical (keys of tree items)
             string key = (charge.DirectorySelf ? "directory:" : "shared:") + parent;
             if (!map.TryGetValue(key, out var bucket))
             {
-                bucket = new(key, parent, charge.Label, null, AnalysisKind.Special, true, true, charge.DirectorySelf ? "directory-allocation" : "shared");
-                bucket.PathMemberStatistics = !charge.DirectorySelf;
+                bucket = new(key, parent, "", null, AnalysisKind.Special, true, true, charge.DirectorySelf ? "directory-allocation" : "shared")
+                    { Title = BucketTitle(charge.DirectorySelf), PathMemberStatistics = !charge.DirectorySelf };
                 map.Add(key, bucket); map[parent].Children.Add(key); order.Add(key);
             }
             if (!unverifiedUnique) bucket.Value = checked(bucket.Value + charge.Value);
@@ -218,12 +237,12 @@ public sealed partial class AnalysisTree : IAnalysisChartData
                     owner = AnalysisAggregate.CommonParent(missing.Aliases.Select(id => capturedNodes[id]).ToList(), capturedNodes);
                 }
                 string parent = owner == 0 ? RootKey : Key(owner);
+                // l10n: technical (keys of tree items)
                 string key = (missing.DirectoryId is not null ? "directory:" : "shared:") + parent;
                 if (!map.TryGetValue(key, out var bucket))
                 {
-                    bucket = new(key, parent, missing.DirectoryId is not null ? "Directory allocation" : "Shared hard-linked files", null,
-                        AnalysisKind.Special, true, true, missing.DirectoryId is not null ? "directory-allocation" : "shared")
-                        { PathMemberStatistics = missing.DirectoryId is null };
+                    bucket = new(key, parent, "", null, AnalysisKind.Special, true, true, missing.DirectoryId is not null ? "directory-allocation" : "shared")
+                        { Title = BucketTitle(missing.DirectoryId is not null), PathMemberStatistics = missing.DirectoryId is null };
                     map.Add(key, bucket); map[parent].Children.Add(key); order.Add(key);
                 }
                 bucket.Unknown = true; foreach (ulong alias in missing.Aliases) bucket.Members.Add(alias);
@@ -267,7 +286,7 @@ public sealed partial class AnalysisTree : IAnalysisChartData
             }
         return new(snapshot, projection, map.ToImmutableDictionary(p => p.Key, p => p.Value.Freeze(retainReportStatistics, projection), StringComparer.Ordinal), filterApplied);
     }
-    private sealed class Builder(string key, string parent, string name, ulong? node, AnalysisKind kind, bool synthetic, bool visible, string family)
+    private sealed class Builder(string key, string parent, string name, ulong? node, AnalysisKind kind, bool synthetic, bool visible, [Technical] string family)
     {
         public readonly string Parent = parent;
         public UInt128 Value, Logical, Unverified;
@@ -279,7 +298,8 @@ public sealed partial class AnalysisTree : IAnalysisChartData
         public bool PathMemberStatistics;
         public AnalysisMeasurement? PathLogical;
         public AnalysisPathStatistics? ReferenceLogical;
-        public string? NameEvidence;
+        public LocalizedText? Title;
+        public LocalizedText? NameEvidence;
         public AnalysisNode? CapturedNode;
         public DateTimeOffset? ModifiedUtc;
         public ulong ModifiedPrecisionTicks;
@@ -292,7 +312,7 @@ public sealed partial class AnalysisTree : IAnalysisChartData
         { LogicalMissing ??= []; LogicalMissing[state] = checked(LogicalMissing.GetValueOrDefault(state) + count); }
         public AnalysisTreeItem Freeze(bool report, AnalysisProjection projection) => new(key, Parent, name, node, kind, synthetic, Visible, Value, Logical, Files, Unknown,
             SharedElsewhere, family, Children.ToImmutableArray(), Members.Order().ToImmutableArray())
-            { IdentityUnverified = Unverified, MetadataState = MetadataState, IncludedByPolicy = IncludedByPolicy, IsFilterContext = FilterContext,
+            { Title = Title, IdentityUnverified = Unverified, MetadataState = MetadataState, IncludedByPolicy = IncludedByPolicy, IsFilterContext = FilterContext,
                 LogicalUnknown = LogicalUnknown, ReferenceLogical = ReferenceLogical?.Export(), NameEvidence = NameEvidence, CapturedNode = CapturedNode,
                 ModifiedUtc = ModifiedUtc, ModifiedPrecisionTicks = ModifiedPrecisionTicks,
                 ReportTotals = report ? new(projection.Metric == AnalysisMetric.UniqueFileSize ? Value : checked(Value - Unverified), Unverified, Files,

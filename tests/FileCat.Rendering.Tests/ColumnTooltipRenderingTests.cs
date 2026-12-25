@@ -16,6 +16,7 @@ using FileCat.App.ViewModels;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Inspect;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Metadata;
 using FileCat.Core.Records;
 using FileCat.Core.State;
@@ -44,10 +45,10 @@ public sealed class ColumnTooltipRenderingTests
             return new(path, DateTimeOffset.UtcNow, Guid.NewGuid())
             {
                 Kind = name == "link" ? FileObjectKind.SymbolicLink : folder ? FileObjectKind.Directory : FileObjectKind.File,
-                Allocated = ObservedFact<long>.Known(folder ? 0 : 4096, FactScope.Entry, "fixture"),
-                LinkCount = ObservedFact<uint>.Known(1, FactScope.Entry, "fixture"),
-                ReparseTag = name == "link" ? ObservedFact<uint>.Known(ReparseLinks.SymbolicLinkTag, FactScope.Entry, "fixture")
-                    : ObservedFact<uint>.Unavailable(FactState.NotApplicable, FactScope.Entry, "fixture", "No observed reparse tag."),
+                Allocated = ObservedFact<long>.Known(folder ? 0 : 4096, FactScope.Entry, LocalizedText.Rendered("fixture")),
+                LinkCount = ObservedFact<uint>.Known(1, FactScope.Entry, LocalizedText.Rendered("fixture")),
+                ReparseTag = name == "link" ? ObservedFact<uint>.Known(ReparseLinks.SymbolicLinkTag, FactScope.Entry, LocalizedText.Rendered("fixture"))
+                    : ObservedFact<uint>.Unavailable(FactState.NotApplicable, FactScope.Entry, LocalizedText.Rendered("fixture"), LocalizedText.Rendered("No observed reparse tag.")),
             };
         }
     }
@@ -68,19 +69,19 @@ public sealed class ColumnTooltipRenderingTests
         string theme = ThemeManager.RequestedName;
         var fluent = new FluentTheme();
         var styles = new StyleInclude(new Uri("avares://FileCat/")) { Source = new Uri("avares://FileCat/Themes/Styles.axaml") };
-        Application.Current!.Styles.Add(fluent); Application.Current.Styles.Add(styles);
+        Avalonia.Application.Current!.Styles.Add(fluent); Avalonia.Application.Current.Styles.Add(styles);
         var services = AppServices.CreateForPaths(AppPaths.Resolve(overrideRoot: Path.Combine(root, "state")));
         foreach (var field in FileDetailsFields.Create(new Records(), windows: true)) services.Metadata.Register(field);
         Window? window = null;
         try
         {
             services.Columns.Replace([("Rendered", [
-                new ColumnSpec(ColumnField.Name, "Name", 200, Star: true),
-                new ColumnSpec(ColumnField.Size, "Size", 80, RightAlign: true),
-                new ColumnSpec(ColumnField.Attributes, "Attr", 50),
-                new ColumnSpec(ColumnField.Metadata, "Reparse type", 150) { MetadataId = FileDetailsFields.ReparseType },
-                new ColumnSpec(ColumnField.Metadata, "Hard links", 80, RightAlign: true) { MetadataId = FileDetailsFields.HardLinks },
-                new ColumnSpec(ColumnField.Metadata, "Allocated", 100, RightAlign: true) { MetadataId = FileDetailsFields.Allocated },
+                new ColumnSpec(ColumnField.Name, LocalizedText.Rendered("Name"), 200, Star: true),
+                new ColumnSpec(ColumnField.Size, LocalizedText.Rendered("Size"), 80, RightAlign: true),
+                new ColumnSpec(ColumnField.Attributes, LocalizedText.Rendered("Attr"), 50),
+                new ColumnSpec(ColumnField.Metadata, LocalizedText.Rendered("Reparse type"), 150) { MetadataId = FileDetailsFields.ReparseType },
+                new ColumnSpec(ColumnField.Metadata, LocalizedText.Rendered("Hard links"), 80, RightAlign: true) { MetadataId = FileDetailsFields.HardLinks },
+                new ColumnSpec(ColumnField.Metadata, LocalizedText.Rendered("Allocated"), 100, RightAlign: true) { MetadataId = FileDetailsFields.Allocated },
             ])]);
             var workspace = new WorkspaceViewModel(services);
             var panel = new PanelViewModel(workspace, services);
@@ -117,7 +118,7 @@ public sealed class ColumnTooltipRenderingTests
                 Dispatcher.UIThread.RunJobs();
                 Save(shown, $"{platform}-{name}-columns.png");
                 Show(shown, list, Assert.IsType<RichTip>(list.HeaderTip(columns[3])), $"{platform}-{name}-header-tip.png", $"{name} header", "tipTerm");
-                Show(shown, list, new ValueTip("Reparse type", value.Text, value.Detail.Split('\n', StringSplitOptions.RemoveEmptyEntries)),
+                Show(shown, list, new ValueTip("Reparse type", value.Text, value.Lines!),
                     $"{platform}-{name}-value-tip.png", $"{name} value", value.Text == "none" ? null : "tipCode");
             }
         }
@@ -125,7 +126,7 @@ public sealed class ColumnTooltipRenderingTests
         {
             window?.Close();
             services.Dispose();
-            Application.Current.Styles.Remove(styles); Application.Current.Styles.Remove(fluent);
+            Avalonia.Application.Current.Styles.Remove(styles); Avalonia.Application.Current.Styles.Remove(fluent);
             ThemeManager.Apply(theme);
             try { Directory.Delete(root, recursive: true); } catch (IOException) { }
         }
@@ -180,7 +181,7 @@ public sealed class ColumnTooltipRenderingTests
         }
     }
 
-    private static Color ColorOf(string key) => Application.Current!.TryGetResource(key, null, out var v) switch
+    private static Color ColorOf(string key) => Avalonia.Application.Current!.TryGetResource(key, null, out var v) switch
     {
         true when v is Color c => c,
         true when v is ISolidColorBrush b => b.Color,

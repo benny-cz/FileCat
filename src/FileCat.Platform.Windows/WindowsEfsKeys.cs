@@ -3,7 +3,9 @@ using System.Security.Cryptography;
 using System.Security.Principal;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows;
 
@@ -33,13 +35,13 @@ internal sealed unsafe partial class WindowsEfsKeys(bool qualifyNativeArm64 = fa
         ValidateRequest(invokerSid, certificateSha1);
         ct.ThrowIfCancellationRequested();
         if (!WindowsStorageTransforms.SupportsHost(qualifyNativeArm64)) return Evidence(invokerSid, certificateSha1, null, null, StorageEfsKeyState.Unsupported,
-            StorageEfsKeyProvider.Unknown, null, "efs-key-host", "This key comparison candidate requires its qualified Windows 11 host.");
+            StorageEfsKeyProvider.Unknown, null, "efs-key-host", WindowsMsg.ThisKeyComparisonCandidateRequiresItsText);
         RequireInvoker(invokerSid, ct);
         var allowance = StorageNativeAllowance.RequireCurrent();
         using var storeCharge = allowance.ClaimScratch();
         ct.ThrowIfCancellationRequested();
         nint store = OpenStore(10 /* CERT_STORE_PROV_SYSTEM_W */, 0, 0, 0x10000 | 0x8000 | 0x4000 /* CURRENT_USER | READONLY | OPEN_EXISTING */, "My");
-        if (store == 0) return Error(invokerSid, certificateSha1, null, null, Marshal.GetLastPInvokeError(), "efs-key-store", "The invoking user's existing certificate store could not be opened.");
+        if (store == 0) return Error(invokerSid, certificateSha1, null, null, Marshal.GetLastPInvokeError(), "efs-key-store", WindowsMsg.InvokingUsersExistingCertificateStoreCouldText);
         try
         {
             ct.ThrowIfCancellationRequested(); using var certificateCharge = allowance.ClaimScratch();
@@ -52,7 +54,7 @@ internal sealed unsafe partial class WindowsEfsKeys(bool qualifyNativeArm64 = fa
             if (certificate == 0)
             {
                 int error = Marshal.GetLastPInvokeError();
-                return Error(invokerSid, certificateSha1, error == NotFound ? false : null, null, error, "efs-certificate-missing", "The exact file-associated certificate was not found in CurrentUser My.");
+                return Error(invokerSid, certificateSha1, error == NotFound ? false : null, null, error, "efs-certificate-missing", WindowsMsg.ExactFileAssociatedCertificateNotFoundText);
             }
             try
             {
@@ -73,29 +75,29 @@ internal sealed unsafe partial class WindowsEfsKeys(bool qualifyNativeArm64 = fa
     {
         ValidateRequest(invokerSid, certificateSha1); RequireInvoker(invokerSid, ct);
         var allowance = StorageNativeAllowance.RequireCurrent();
-        if (certificate == 0) throw new ArgumentException("A held certificate context is required.", nameof(certificate));
+        if (certificate == 0) throw Fault.Attach(new ArgumentException(WindowsMsg.HeldCertificateContextRequired, nameof(certificate)), WindowsMsg.HeldCertificateContextRequiredText);
         var source = (CertificateContext*)certificate;
         if (source->Encoded == null || source->Length is 0 or > CertificateBytes)
             return Evidence(invokerSid, certificateSha1, null, null, StorageEfsKeyState.Unknown, StorageEfsKeyProvider.Unknown, null,
-                "efs-certificate-bound", "The exact certificate exceeds the bounded encoded-certificate view.");
+                "efs-certificate-bound", WindowsMsg.ExactCertificateExceedsBoundedEncodedCertificateText);
         if (Convert.ToHexString(SHA1.HashData(new ReadOnlySpan<byte>(source->Encoded, (int)source->Length))) != certificateSha1)
             return Evidence(invokerSid, certificateSha1, null, null, StorageEfsKeyState.Unavailable, StorageEfsKeyProvider.Unknown, null,
-                "efs-certificate-mismatch", "The certificate's encoded identity differs from the file-associated hash.");
+                "efs-certificate-mismatch", WindowsMsg.CertificatesEncodedIdentityDiffersFromFileText);
         Binding binding;
         try { binding = ReadBinding(certificate, ct); }
         catch (KeyInspectionException error)
-        { return Evidence(invokerSid, certificateSha1, true, error.NativeError == NotFound ? false : null, error.State, StorageEfsKeyProvider.Unknown, error.NativeError, error.Code, error.Message); }
+        { return Evidence(invokerSid, certificateSha1, true, error.NativeError == NotFound ? false : null, error.State, StorageEfsKeyProvider.Unknown, error.NativeError, error.Code, error.Text); }
         var provider = binding.Type == 0 ? StorageEfsKeyProvider.Cng : StorageEfsKeyProvider.Capi;
         if (interaction is not null && provider != StorageEfsKeyProvider.Cng)
             return Evidence(invokerSid, certificateSha1, true, true, StorageEfsKeyState.InteractionRequired, provider, null,
-                "efs-capi-parent-required", "This key provider needs a separately qualified process for window interaction.");
+                "efs-capi-parent-required", WindowsMsg.ThisKeyProviderNeedsSeparatelyQualifiedText);
         if (capi is not null && provider != StorageEfsKeyProvider.Capi)
             return Evidence(invokerSid, certificateSha1, true, true, StorageEfsKeyState.Unknown, provider, null,
-                "efs-key-provider-changed", "The reviewed key no longer uses CryptoAPI.");
+                "efs-key-provider-changed", WindowsMsg.ReviewedKeyNoLongerUsesCryptoAPIText);
         using var freshCharge = allowance.ClaimScratch();
         ct.ThrowIfCancellationRequested();
         nint fresh = CreateContext(1 /* CERT_STORE_CERTIFICATE_CONTEXT */, 1 /* X509 */, source->Encoded, source->Length, 0, null);
-        if (fresh == 0) return Error(invokerSid, certificateSha1, true, true, Marshal.GetLastPInvokeError(), "efs-fresh-context", "A fresh certificate comparison context could not be created.");
+        if (fresh == 0) return Error(invokerSid, certificateSha1, true, true, Marshal.GetLastPInvokeError(), "efs-fresh-context", WindowsMsg.FreshCertificateComparisonContextCouldNotText);
         try
         {
             ct.ThrowIfCancellationRequested();
@@ -107,7 +109,7 @@ internal sealed unsafe partial class WindowsEfsKeys(bool qualifyNativeArm64 = fa
                 var copied = new ProviderInfo { Container = (nint)container, Provider = (nint)name, Type = binding.Type,
                     Flags = binding.Flags & ~1u /* remove caching preference in this private context only */, KeySpec = binding.KeySpec };
                 if (!SetProperty(fresh, 2 /* CERT_KEY_PROV_INFO_PROP_ID */, 0, &copied))
-                    return Error(invokerSid, certificateSha1, true, true, Marshal.GetLastPInvokeError(), "efs-key-binding", "The fresh context could not retain the exact provider association.");
+                    return Error(invokerSid, certificateSha1, true, true, Marshal.GetLastPInvokeError(), "efs-key-binding", WindowsMsg.FreshContextCouldNotRetainExactText);
             }
             foreach (uint property in new uint[] { 5 /* KEY_CONTEXT */, 1 /* KEY_PROV_HANDLE */, 78 /* NCRYPT_KEY_HANDLE */ })
             {
@@ -115,7 +117,7 @@ internal sealed unsafe partial class WindowsEfsKeys(bool qualifyNativeArm64 = fa
                 bool exists = GetProperty(fresh, property, null, ref size); int error = Marshal.GetLastPInvokeError();
                 ct.ThrowIfCancellationRequested();
                 if (exists || error != NotFound) return Evidence(invokerSid, certificateSha1, true, true, StorageEfsKeyState.Unknown, provider,
-                    exists ? null : error, "efs-key-cache-ambiguous", "The fresh context's absence of cached key handles could not be established.");
+                    exists ? null : error, "efs-key-cache-ambiguous", WindowsMsg.FreshContextsAbsenceCachedKeyHandlesText);
             }
             using var keyCharge = allowance.ClaimScratch();
             ct.ThrowIfCancellationRequested();
@@ -133,11 +135,11 @@ internal sealed unsafe partial class WindowsEfsKeys(bool qualifyNativeArm64 = fa
             {
                 ct.ThrowIfCancellationRequested(); RequireInvoker(invokerSid, ct);
                 if (!acquired) return Error(invokerSid, certificateSha1, true, true, nativeError, "efs-private-key",
-                    "The exact certificate's private key could not be silently acquired and compared.", provider)
+                    WindowsMsg.ExactCertificatesPrivateKeyCouldNotText, provider)
                     with { Subject = nativeError == SilentContext ? CertificateSubject(fresh) : null };
                 if (!callerFree || key == 0 || keySpec is not (1 or 2 or uint.MaxValue) || (keySpec == uint.MaxValue) != (binding.Type == 0))
                     return Evidence(invokerSid, certificateSha1, true, true, StorageEfsKeyState.Unknown, provider, null,
-                        "efs-key-comparison-unestablished", "A fresh owned certificate-to-key comparison was not established; a cached or ambiguous result cannot authorize encryption.");
+                        "efs-key-comparison-unestablished", WindowsMsg.FreshOwnedCertificateToKeyComparisonText);
                 var backupProblem = provider == StorageEfsKeyProvider.Cng
                     ? ReadCngBackupProblem(key, ct) : ReadCapiBackupProblem(key, keySpec, ct);
                 useMatchedCertificate?.Invoke(fresh, backupProblem);
@@ -178,7 +180,7 @@ internal sealed unsafe partial class WindowsEfsKeys(bool qualifyNativeArm64 = fa
         ct.ThrowIfCancellationRequested();
         for (int attempt = 0; attempt < 3; attempt++)
         {
-            if (requested < sizeof(ProviderInfo) || requested > ProviderBytes) throw Shape("The provider association exceeds the bounded metadata view.");
+            if (requested < sizeof(ProviderInfo) || requested > ProviderBytes) throw Shape(WindowsMsg.ProviderAssociationExceedsBoundedMetadataViewText);
             byte* buffer = (byte*)NativeMemory.AllocZeroed(requested); uint returned = requested;
             try
             {
@@ -190,29 +192,29 @@ internal sealed unsafe partial class WindowsEfsKeys(bool qualifyNativeArm64 = fa
                     if (error == 234 && returned > requested && attempt < 2) { requested = returned; continue; }
                     throw PropertyFailure(error);
                 }
-                if (returned < sizeof(ProviderInfo) || returned > requested) throw Shape("The provider association returned incomplete metadata.");
+                if (returned < sizeof(ProviderInfo) || returned > requested) throw Shape(WindowsMsg.ProviderAssociationReturnedIncompleteMetadataText);
                 var info = *(ProviderInfo*)buffer;
                 if (info.ParameterCount != 0 || (info.Flags & ~(1u | 0x20u | 0x40u)) != 0 || info.Type != 0 && info.KeySpec is not (1 or 2))
-                    throw Shape("This provider's parameters, flags or key specification need separate qualification; none were silently removed.");
+                    throw Shape(WindowsMsg.ThisProvidersParametersFlagsKeySpecificationText);
                 return new(ReadString(info.Container, buffer, returned), ReadString(info.Provider, buffer, returned), info.Type, info.Flags, info.KeySpec);
             }
             finally { NativeMemory.Free(buffer); }
         }
-        throw Shape("The provider association did not settle within two bounded resizes.");
+        throw Shape(WindowsMsg.ProviderAssociationDidNotSettleWithinText);
     }
     private static string ReadString(nint pointer, byte* begin, uint length)
     {
         nuint start = (nuint)begin, value = (nuint)pointer;
-        if (value < start || value - start >= length || ((value - start) & 1) != 0) throw Shape("A provider name lies outside its returned buffer.");
+        if (value < start || value - start >= length || ((value - start) & 1) != 0) throw Shape(WindowsMsg.ProviderNameLiesOutsideItsReturnedText);
         int available = (int)Math.Min((length - (value - start)) / 2, ProviderCharacters + 1u);
         var chars = new ReadOnlySpan<char>((void*)pointer, available); int end = chars.IndexOf('\0');
-        if (end is < 1 or > ProviderCharacters) throw Shape("A complete bounded provider/container name was not returned.");
+        if (end is < 1 or > ProviderCharacters) throw Shape(WindowsMsg.CompleteBoundedProviderContainerNameNotText);
         return new(chars[..end]);
     }
     private static void ValidateRequest(string invokerSid, string certificateSha1)
     {
         if (string.IsNullOrEmpty(invokerSid) || invokerSid.Length > 256 || certificateSha1 is not { Length: 40 } || certificateSha1.Any(c => !char.IsAsciiHexDigitUpper(c)))
-            throw new ArgumentException("Supply the invoking SID and exact canonical SHA-1 certificate hash from an actual EFS association.");
+            throw Fault.New<ArgumentException>(WindowsMsg.SupplyInvokingSidExactCanonicalShaText);
     }
     private static void RequireInvoker(string expected, CancellationToken ct)
     {
@@ -223,27 +225,27 @@ internal sealed unsafe partial class WindowsEfsKeys(bool qualifyNativeArm64 = fa
     private static void CheckInvoker(string expected, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        if (WindowsTokenAuthority.IsHighIntegrity) throw new UnauthorizedAccessException("EFS key checks require the normal invoking user.");
+        if (WindowsTokenAuthority.IsHighIntegrity) throw Fault.New<UnauthorizedAccessException>(WindowsMsg.EfsKeyChecksRequireNormalInvokingText);
         using var identity = WindowsIdentity.GetCurrent();
-        if (identity.User?.Value != expected) throw new UnauthorizedAccessException("The invoking EFS identity changed; the key check grants no cross-account authority.");
+        if (identity.User?.Value != expected) throw Fault.New<UnauthorizedAccessException>(WindowsMsg.InvokingEfsIdentityChangedKeyCheckText);
         ct.ThrowIfCancellationRequested();
     }
-    private static StorageEfsKeyEvidence Error(string sid, string hash, bool? present, bool? association, int error, string code, string message,
+    private static StorageEfsKeyEvidence Error(string sid, string hash, bool? present, bool? association, int error, [Technical] string code, LocalizedText text,
         StorageEfsKeyProvider provider = StorageEfsKeyProvider.Unknown) =>
         Evidence(sid, hash, present, association, error == SilentContext ? StorageEfsKeyState.InteractionRequired :
             error is BadPublicKey or NotFound or 5 or unchecked((int)0x80090016) or unchecked((int)0x8009000D) ? StorageEfsKeyState.Unavailable : StorageEfsKeyState.Unknown,
             provider, error, error == BadPublicKey ? "efs-key-mismatch" : code,
-            error == BadPublicKey ? "The private key does not match the exact file-associated certificate." : message);
+            error == BadPublicKey ? WindowsMsg.PrivateKeyDoesNotMatchCertificateText : text);
     private static StorageEfsKeyEvidence Evidence(string sid, string hash, bool? present, bool? association, StorageEfsKeyState state,
-        StorageEfsKeyProvider provider, int? error, string? code, string? message) => new(sid, hash, present, association, state, provider, DateTime.UtcNow, error,
-            code is null ? null : new(state == StorageEfsKeyState.Unknown ? StorageReasonKind.Unknown : state == StorageEfsKeyState.Unsupported ? StorageReasonKind.WindowsLimitation : StorageReasonKind.PermissionOrPolicy, code, message!, true));
-    private sealed class KeyInspectionException(StorageEfsKeyState state, string code, string message, int? error = null) : IOException(message)
-    { internal StorageEfsKeyState State => state; internal string Code => code; internal int? NativeError => error; }
-    private static KeyInspectionException Shape(string message) => new(StorageEfsKeyState.Unknown, "efs-provider-unqualified", message);
+        StorageEfsKeyProvider provider, int? error, [Technical] string? code, LocalizedText? text) => new(sid, hash, present, association, state, provider, DateTime.UtcNow, error,
+            code is null ? null : new(state == StorageEfsKeyState.Unknown ? StorageReasonKind.Unknown : state == StorageEfsKeyState.Unsupported ? StorageReasonKind.WindowsLimitation : StorageReasonKind.PermissionOrPolicy, code, text!, true));
+    private sealed class KeyInspectionException(StorageEfsKeyState state, [Technical] string code, LocalizedText text, int? error = null) : IOException(text)
+    { internal StorageEfsKeyState State => state; [Technical] internal string Code => code; internal LocalizedText Text => text; internal int? NativeError => error; }
+    private static KeyInspectionException Shape(LocalizedText text) => new(StorageEfsKeyState.Unknown, "efs-provider-unqualified", text);
     private static KeyInspectionException PropertyFailure(int error) => new(error == NotFound ? StorageEfsKeyState.Unavailable : StorageEfsKeyState.Unknown,
-        "efs-key-association", "The existing certificate's complete provider association could not be read; no enrollment or healing was attempted.", error);
+        "efs-key-association", WindowsMsg.ExistingCertificatesCompleteProviderAssociationText, error);
 
-    [LibraryImport("crypt32.dll", EntryPoint = "CertOpenStore", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)] private static partial nint OpenStore(nint provider, uint encoding, nint crypt, uint flags, string name);
+    [LibraryImport("crypt32.dll", EntryPoint = "CertOpenStore", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)] private static partial nint OpenStore(nint provider, uint encoding, nint crypt, uint flags, [Technical] string name);
     [LibraryImport("crypt32.dll", EntryPoint = "CertCloseStore", SetLastError = true)] [return: MarshalAs(UnmanagedType.Bool)] private static partial bool CloseStore(nint store, uint flags);
     [LibraryImport("crypt32.dll", EntryPoint = "CertFindCertificateInStore", SetLastError = true)] private static partial nint FindCertificate(nint store, uint encoding, uint flags, uint type, void* parameter, nint previous);
     [LibraryImport("crypt32.dll", EntryPoint = "CertCreateContext", SetLastError = true)] private static partial nint CreateContext(uint type, uint encoding, byte* data, uint length, uint flags, void* parameters);

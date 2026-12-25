@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -115,11 +116,11 @@ public sealed class LinkDiscoveryAccountingTests(ITestOutputHelper output)
             _executionEntered.Set();
             Assert.True(_discoveryReturned.Wait(TimeSpan.FromSeconds(15)));
         }
-        public override bool TryCopyLink(string source, string destination, bool isDirectory, out string? error)
+        public override bool TryCopyLink(string source, string destination, bool isDirectory, out LocalizedText? error)
         {
             PublicationEntered();
             if (mode == "literal") return base.TryCopyLink(source, destination, isDirectory, out error);
-            error = "Owned forced literal-link refusal"; return false;
+            error = LocalizedText.Rendered("Owned forced literal-link refusal"); return false;
         }
         public override void CopyFile(string source, string destination, FileCopyOptions options, CopyProgressCallback? progress, CancellationToken ct)
         {

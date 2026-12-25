@@ -1,0 +1,65 @@
+{
+  "schema": "filecat-cab-caller-contract/1",
+  "candidateCommit": "22d15e79a903d92358b87998b30103067ef7b0c5",
+  "candidateTree": "92c4a2d51979bac43e78c0d27598a644270d1df8",
+  "unixBaseSourceCommit": "15c300060834c6ab4943e093877f75f48e15df37",
+  "unixBaseSourceTree": "0b0f3f779245991363d1cd0c8cac4790721b04ba",
+  "unixBaseSourcePacketSha256": "803dbaeb933cd826f583ed16b185ec1ab2db1fb193d21c6a04b0a8517463e450",
+  "unixTestOverlays": [
+    {
+      "commit": "142e2eecb2c3461eefbc6c793ac5b467deb03d00",
+      "path": "tests/FileCat.Core.Tests/CabAssessmentPipelineTests.cs",
+      "sha256": "50498fd1fb77ca790e66669fa2046ff15ff97b1cfd06f163d49492f9f4c695a1"
+    },
+    {
+      "commit": "22d15e79a903d92358b87998b30103067ef7b0c5",
+      "path": "tests/FileCat.Core.Tests/ArchiveWitnessWireTests.cs",
+      "sha256": "ba556b7323cacbe49f85d072f41dec080f7d12fb1fd4433f59caf0b328d03fec"
+    },
+    {
+      "commit": "22d15e79a903d92358b87998b30103067ef7b0c5",
+      "path": "tests/FileCat.Core.Tests/UnixArchiveSnapshotPreparationTests.cs",
+      "sha256": "ce37df1a4d8b56eb7180fade74b8fd20081212c248e8cf11d9a49e1554bd0611"
+    }
+  ],
+  "productionScopeIdenticalToUnixBase": [
+    "src/FileCat.Core/Archives",
+    "src/FileCat.Archives/Writing"
+  ],
+  "selection": [
+    "ArchiveWitnessWireTests.The_transform_caller_supplies_raw_and_encoded_CAB_proofs_and_no_proof_for_TAR",
+    "UnixArchiveStorageTests.CAB_snapshot_preparation_verifies_the_held_source_and_every_raw_folder"
+  ],
+  "results": [
+    {
+      "rid": "win-x64",
+      "source": "candidate commit",
+      "testAssemblySha256": "40577200590c17091b0992f6ab8245cb8371e42ab5fcd426f9bd6dd0167e207c",
+      "passed": 1,
+      "skipped": 1,
+      "failed": 0,
+      "trxSha256": "07fb25ff8d559acdb9207219d4ddb4c87abab27c76f1ec1f011716c7bb9bced5",
+      "retainedTrx": "{repo}/.tmp/cab-caller-results/win-x64.trx"
+    },
+    {
+      "rid": "osx-arm64",
+      "source": "unix base source plus listed test overlays",
+      "testAssemblySha256": "f74734e383b997f473cd6abb4144bc41f438a9a1378e308e8405ea707e44a0de",
+      "passed": 2,
+      "skipped": 0,
+      "failed": 0,
+      "trxSha256": "9e5e34a8644efe614a729e0f3a3cd2aaf9d34ad753321fe8c6b0afa360801145",
+      "retainedTrx": "{repo}/.tmp/cab-caller-results/osx-arm64.trx"
+    },
+    {
+      "rid": "linux-x64",
+      "source": "unix base source plus listed test overlays",
+      "testAssemblySha256": "986626e4a80de5e2d6d3708a23ae6748c2c4692f712a433e597fa672417e1523",
+      "passed": 2,
+      "skipped": 0,
+      "failed": 0,
+      "trxSha256": "109c10395b7709f02b9c296ef1150be53d97e01a33567ea12ec21e110331839a",
+      "retainedTrx": "{repo}/.tmp/cab-caller-results/linux-x64.trx"
+    }
+  ]
+}

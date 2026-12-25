@@ -10,6 +10,7 @@ using Avalonia.VisualTree;
 using FileCat.App.Controls;
 using FileCat.App.ViewModels;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Metadata;
 
 namespace FileCat.App.Tests;
@@ -19,7 +20,7 @@ public sealed partial class OwnerColumnTests
     [AvaloniaFact]
     public async Task Plain_resolved_name_has_no_tip_but_inspect_contains_full_identity_without_provider_work()
     {
-        using var f = new OwnerFixture(new OwnerSource { NameAnswer = new(NameStatus.Resolved, "fixture-user", "User") });
+        using var f = new OwnerFixture(new OwnerSource { NameAnswer = new(NameStatus.Resolved, "fixture-user", LocalizedText.Rendered("User")) });
         await f.Load();
         await f.ShowOwner();
         await f.Settle();
@@ -46,7 +47,7 @@ public sealed partial class OwnerColumnTests
             OwnerReadStatus.Gone => "No longer there.",
             _ => "Temporarily busy.",
         };
-        using var f = new OwnerFixture(new OwnerSource { ReadOverride = _ => new(outcome, Reason: reason) });
+        using var f = new OwnerFixture(new OwnerSource { ReadOverride = _ => new(outcome, Reason: LocalizedText.Rendered(reason)) });
         await f.Load();
         await f.ShowOwner();
         await f.Settle(); // the other rows' values, read moments later, repaint them once more (I666)
@@ -71,7 +72,7 @@ public sealed partial class OwnerColumnTests
         await f.ShowOwner();
         HoverOwner(f);
         Assert.Contains("This system has no user name for UID 42", Assert.IsType<string>(ToolTip.GetTip(f.List)));
-        f.Source.ReadOverride = _ => new(OwnerReadStatus.Failed, Reason: "Temporarily busy.");
+        f.Source.ReadOverride = _ => new(OwnerReadStatus.Failed, Reason: LocalizedText.Rendered("Temporarily busy."));
         f.Services.Metadata.ExpireRefreshable();
         f.Frame();
         await FileListFixture.Wait(() => f.FocusedValue.Observation == MetadataObservation.LastKnown);
@@ -131,7 +132,7 @@ public sealed partial class OwnerColumnTests
         using var f = new OwnerFixture();
         await f.Load();
         int produced = 0;
-        f.Services.Metadata.Register(new MetadataField("fixture-expensive", "Fixture", MetadataCost.Expensive, _ => true,
+        f.Services.Metadata.Register(new MetadataField("fixture-expensive", LocalizedText.Rendered("Fixture"), MetadataCost.Expensive, _ => true,
             (_, _) => Interlocked.Increment(ref produced), value => value?.ToString() ?? ""));
         HiddenOwner(f, "fixture-expensive");
         f.Frame();
@@ -143,7 +144,7 @@ public sealed partial class OwnerColumnTests
     [AvaloniaFact]
     public async Task Ownership_and_name_completions_do_not_change_the_focused_spoken_value()
     {
-        using var f = new OwnerFixture(new OwnerSource { NameAnswer = new(NameStatus.Resolved, "first account", "User") });
+        using var f = new OwnerFixture(new OwnerSource { NameAnswer = new(NameStatus.Resolved, "first account", LocalizedText.Rendered("User")) });
         await f.Load();
         await f.ShowOwner();
         f.List.Focus();
@@ -155,7 +156,7 @@ public sealed partial class OwnerColumnTests
         if (peer.FocusedDescendant is { } row) row.PropertyChanged += (_, e) => events.Add(e);
         var repainted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         f.Services.Metadata.ValuesChanged += () => repainted.TrySetResult();
-        f.Source.NameAnswer = new(NameStatus.Resolved, "second account", "User");
+        f.Source.NameAnswer = new(NameStatus.Resolved, "second account", LocalizedText.Rendered("User"));
         f.Names.Invalidate();
         f.Services.Metadata.ExpireRefreshable();
         f.Frame();
@@ -174,9 +175,9 @@ public sealed partial class OwnerColumnTests
         await f.Load();
         f.Services.Columns.Replace(new[] { ("Inspect", new[]
         {
-            new ColumnSpec(ColumnField.Name, "Name", 200, Star: true),
-            new ColumnSpec(ColumnField.Metadata, "Dimensions", 110) { MetadataId = "dimensions" },
-            new ColumnSpec(ColumnField.Metadata, "Link target", 110) { MetadataId = "linkTarget" },
+            new ColumnSpec(ColumnField.Name, LocalizedText.Rendered("Name"), 200, Star: true),
+            new ColumnSpec(ColumnField.Metadata, LocalizedText.Rendered("Dimensions"), 110) { MetadataId = "dimensions" },
+            new ColumnSpec(ColumnField.Metadata, LocalizedText.Rendered("Link target"), 110) { MetadataId = "linkTarget" },
         }) });
         f.Tab.ColumnProfile = 0;
         f.List.InvalidateVisual();
@@ -194,7 +195,7 @@ public sealed partial class OwnerColumnTests
     public async Task Existing_tooltip_and_inspection_limits_include_the_new_detail_text(int length, bool inspectionLimited)
     {
         string reason = new('r', length);
-        using var f = new OwnerFixture(new OwnerSource { ReadOverride = _ => new(OwnerReadStatus.Failed, Reason: reason) });
+        using var f = new OwnerFixture(new OwnerSource { ReadOverride = _ => new(OwnerReadStatus.Failed, Reason: LocalizedText.Rendered(reason)) });
         await f.Load();
         await f.ShowOwner();
         // Metadata completion retires a tip through a queued UI callback. Wait for the
@@ -223,7 +224,7 @@ public sealed partial class OwnerColumnTests
     public async Task Clipped_untrusted_account_text_is_complete_and_safe_in_tip_and_inspect()
     {
         string name = new string('a', 200) + "\u202E";
-        using var f = new OwnerFixture(new OwnerSource { NameAnswer = new(NameStatus.Resolved, name, "User\u200B") });
+        using var f = new OwnerFixture(new OwnerSource { NameAnswer = new(NameStatus.Resolved, name, LocalizedText.Rendered("User\u200B")) });
         await f.Load();
         await f.ShowOwner();
         HoverOwner(f);
@@ -249,8 +250,8 @@ public sealed partial class OwnerColumnTests
         f.Services.Metadata.Register(BuiltInFields.Permissions with { Produce = (_, _) => (UnixFileMode)0x1ED });
         f.Services.Columns.Replace(new[] { ("Mode", new[]
         {
-            new ColumnSpec(ColumnField.Name, "Name", 200, Star: true),
-            new ColumnSpec(ColumnField.Metadata, "Permissions", 170) { MetadataId = "permissions" },
+            new ColumnSpec(ColumnField.Name, LocalizedText.Rendered("Name"), 200, Star: true),
+            new ColumnSpec(ColumnField.Metadata, LocalizedText.Rendered("Permissions"), 170) { MetadataId = "permissions" },
         }) });
         f.Tab.ColumnProfile = 0;
         f.Frame();
@@ -265,8 +266,8 @@ public sealed partial class OwnerColumnTests
     {
         f.Services.Columns.Replace(new[] { ("Hidden", new[]
         {
-            new ColumnSpec(ColumnField.Name, "Name", 1000),
-            new ColumnSpec(ColumnField.Metadata, "Owner", 170) { MetadataId = id },
+            new ColumnSpec(ColumnField.Name, LocalizedText.Rendered("Name"), 1000),
+            new ColumnSpec(ColumnField.Metadata, LocalizedText.Rendered("Owner"), 170) { MetadataId = id },
         }) });
         f.Tab.ColumnProfile = 0;
         f.Window.Width = 400;

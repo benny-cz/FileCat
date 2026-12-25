@@ -1,0 +1,36 @@
+{
+  "schema": "filecat-cab-test-run/1",
+  "lane": "CAB-SIGNTOOL",
+  "rid": "win-x64",
+  "testedCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+  "testedTree": "b602bb93e6afa607fa5142b9f43a0ce7355c5f5c",
+  "sourcePacketSha256": "375ce76ea083ec76a845e944ac32c1c6b9bdb7107c440b65d7f3661b27bdbcf7",
+  "inventorySha256": "fe133dcca722c4a77405b045e2245ed310248d8dd3c61833080e666e21ce5c9a",
+  "suites": [
+    {
+      "project": "FileCat.Core.Tests",
+      "selection": "cab-signtool-core",
+      "assemblySha256": "a279be3d9e13d032e35986e3f930e642bcb736756e25bc414a49cf2b51e538c8",
+      "trxSha256": "bfb4ec2eff271d0edbe9a470c57374ada2652bbd313661d417ea393f596fc7e1",
+      "exitCode": 0,
+      "total": 3,
+      "passed": 3,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-R6-SIGNTOOL-UNRESERVED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-SIGNTOOL-BAD-DIGEST",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-SIGNTOOL-RESIGN",
+          "outcome": "Passed"
+        }
+      ]
+    }
+  ]
+}

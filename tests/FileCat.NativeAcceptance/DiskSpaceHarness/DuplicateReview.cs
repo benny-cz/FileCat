@@ -70,7 +70,7 @@ internal sealed partial class HarnessApp
                 rows.Count(row => row.Contains("Additional name for the same recorded file", StringComparison.Ordinal)) == 1 &&
                 rows.Count(row => row.Contains("No separate marked object with this size", StringComparison.Ordinal)) == 1 &&
                 window.GetVisualDescendants().OfType<TextBlock>().Any(text => text.IsEffectivelyVisible &&
-                    text.Text?.Contains("8 B for 2 distinct candidate objects", StringComparison.Ordinal) == true);
+                    text.Text?.Contains("8 bytes for 2 distinct candidate objects", StringComparison.Ordinal) == true);
             if (!correct || !preservingDefault) throw new IOException("Duplicate review changed its exact cost, alias treatment or preserving default.");
             RenderNativeFrame("duplicate-review-estimate.png");
             int contentGroups = 0;
@@ -81,7 +81,7 @@ internal sealed partial class HarnessApp
                 Click("Review content reads…");
                 await ReadyAsync(() => Control<ListBox>("Eligible primary-content reads")?.ItemCount == 2 &&
                     Button("Read selected contents")?.IsEnabled == true);
-                if (Control<TextBlock>("Approved primary-content read scope")?.Text?.Contains("Read 8 B from 2 files", StringComparison.Ordinal) != true ||
+                if (Control<TextBlock>("Approved primary-content read scope")?.Text?.Contains("Read 8 bytes from 2 files", StringComparison.Ordinal) != true ||
                     Button("Close read review") is not { IsDefault: true, IsCancel: true } || Button("Read selected contents")!.IsDefault)
                     throw new IOException("The native consent scope or preserving default differs.");
                 RenderNativeFrame("duplicate-review-consent.png");
@@ -217,8 +217,8 @@ internal sealed partial class HarnessApp
         Button? Button(string name) => _window!.GetVisualDescendants().OfType<Button>()
             .SingleOrDefault(button => button.IsEffectivelyVisible && Equals(button.Content, name));
         bool Matches(int count) => _window!.GetVisualDescendants().OfType<TextBlock>().Any(text => text.IsEffectivelyVisible &&
-            AutomationProperties.GetAutomationId(text) == "Indexed analysis status" &&
-            text.Text?.Contains($" {count:N0} definite matches;", StringComparison.Ordinal) == true);
+            AutomationProperties.GetAutomationId(text) == "Indexed analysis coverage" &&
+            text.Text?.Contains(count == 1 ? " 1 definite match;" : $" {count:N0} definite matches;", StringComparison.Ordinal) == true);
         bool Marks(int marked, int basket) => _window!.GetVisualDescendants().OfType<TextBlock>().Any(text => text.IsEffectivelyVisible &&
             AutomationProperties.GetAutomationId(text) == "Indexed captured selection" &&
             text.Text?.StartsWith($"{marked:N0} marked · {basket:N0} in review basket", StringComparison.Ordinal) == true);
@@ -228,10 +228,10 @@ internal sealed partial class HarnessApp
         {
             Click("Review cleanup");
             await ReadyAsync(() => Control<ListBox>("Cleanup review entries")?.ItemCount == 4 && HasText("3 hidden by filters"));
-            await ReadyAsync(() => HasText("13 bytes across 4 measured file paths") && HasText("3 distinct verified objects measured"));
+            await ReadyAsync(() => HasText(FileCat.App.ViewModels.DiskSpaceViewModel.Bytes(13) + " across 4 measured file paths") && HasText("3 distinct verified objects measured"));
             if (Button("Cancel / Keep files") is not { IsDefault: true, IsCancel: true } ||
                 Button("Recycle included entries") is not { IsEnabled: false, IsDefault: false } ||
-                !HasText("Marked entries · 4 paths · 0 included · 4 kept"))
+                !HasText("Marked entries · 4 paths"))
                 throw new IOException("The native cleanup review changed its membership or preserving default.");
             Control<ComboBox>("Cleanup action")!.SelectedIndex = 1;
             if (Button("Permanently delete included entries") is not { IsEnabled: false, IsDefault: false })

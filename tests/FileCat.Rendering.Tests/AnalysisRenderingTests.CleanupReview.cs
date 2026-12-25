@@ -126,7 +126,7 @@ public sealed partial class AnalysisRenderingTests
             Press(Key.F8, PhysicalKey.F8);
             var list = await EntriesAsync(1);
             Assert.Contains("retain-00.bin", list.Items[0]!.ToString());
-            Assert.Contains("Marked entries · 1 path · 0 included · 1 kept", ComparisonText(window));
+            Assert.Contains("Marked entries · 1 path", ComparisonText(window)); Assert.DoesNotContain("0 included", ComparisonText(window)); // L-22
             Assert.Contains("Files moved to Trash on the same volume may still occupy space there.", ComparisonText(window));
             AssertReviewButtons("Recycle included entries");
             var action = ComparisonControl<ComboBox>(window, "Cleanup action")!;
@@ -166,9 +166,9 @@ public sealed partial class AnalysisRenderingTests
             list = await EntriesAsync(32);
             await Until(() => ComparisonText(window).Contains("39 hidden by filters", StringComparison.Ordinal), () => ComparisonText(window));
             await Until(() => ComparisonControl<TextBlock>(window, "Recorded cleanup selection totals")?.Text is { } totals &&
-                totals.Contains("160 bytes across 40 measured file paths", StringComparison.Ordinal) &&
+                totals.Contains(FileCat.App.ViewModels.DiskSpaceViewModel.Bytes(160) + " across 40 measured file paths", StringComparison.Ordinal) &&
                 ComparisonText(window).Contains("39 distinct verified objects measured", StringComparison.Ordinal), () => ComparisonText(window));
-            Assert.Contains("Review basket · 40 paths · 0 included · 40 kept", ComparisonText(window));
+            Assert.Contains("Review basket · 40 paths", ComparisonText(window)); Assert.DoesNotContain("0 included", ComparisonText(window)); // L-22
             var firstPage = list.Items.Cast<object>().Select(row => row.ToString()!).ToHashSet(StringComparer.Ordinal);
             Click(window, "Next review entries");
             await Until(() => list.ItemCount == 8);

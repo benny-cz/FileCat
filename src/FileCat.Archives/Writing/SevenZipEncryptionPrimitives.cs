@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
 
 namespace FileCat.Archives.Writing;
 
@@ -24,7 +25,7 @@ internal static class SevenZipEncryptionPrimitives
     {
         if (utf16Password.Length > ArchivePasswordEncoding.MaximumBytes || (utf16Password.Length & 1) != 0 ||
             salt.Length > 16 || countPower is < 0 or > 24 && countPower != 63)
-            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "The 7z password derivation parameters are invalid.");
+            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, WritingMsg.N7zPasswordDerivationParametersInvalidText);
         ct.ThrowIfCancellationRequested();
         byte[] key = new byte[32];
         if (countPower == 63)
@@ -46,7 +47,7 @@ internal static class SevenZipEncryptionPrimitives
                 BinaryPrimitives.WriteUInt64LittleEndian(frame.AsSpan(frame.Length - 8), (ulong)counter);
                 hash.AppendData(frame);
             }
-            if (!hash.TryGetHashAndReset(key, out int written) || written != 32) throw new CryptographicException("Archive KDF primitive failed.");
+            if (!hash.TryGetHashAndReset(key, out int written) || written != 32) throw Fault.New<CryptographicException>(WritingMsg.ArchiveKdfPrimitiveFailedText);
             ct.ThrowIfCancellationRequested(); return new(key);
         }
         catch { CryptographicOperations.ZeroMemory(key); throw; }

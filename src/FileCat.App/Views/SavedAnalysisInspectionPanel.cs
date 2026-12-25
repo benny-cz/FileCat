@@ -1,16 +1,19 @@
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Media;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.Core.Analysis;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
 /// <summary>Read-only private-store inspection with selection and actual-work ownership.</summary>
 internal sealed class SavedAnalysisInspectionPanel : StackPanel
 {
-    private readonly Button _inspect = new() { Content = "Inspect selected analysis", IsEnabled = false };
+    private readonly Button _inspect = new() { Content = DiskUsageDialogsMsg.InspectSelectedAnalysis, IsEnabled = false };
     private readonly TextBlock _details = new() { TextWrapping = TextWrapping.Wrap };
     private readonly Func<AnalysisSavedEntry?> _selection;
     private readonly Func<Guid, CancellationToken, Task<OwnedAnalysisInventoryDetails>> _read;
@@ -46,24 +49,24 @@ internal sealed class SavedAnalysisInspectionPanel : StackPanel
         if (_closed || _busy || _selection() is not { } entry) return;
         using var actual = _work.Enter(); using var cancel = CancellationTokenSource.CreateLinkedTokenSource(_lifetime);
         _request = cancel; _busy = true; _inspect.IsEnabled = false; int generation = _generation;
-        _details.Text = "Checking the saved file's format and checksum…";
+        _details.Text = DiskUsageDialogsMsg.CheckingSavedFile;
         try
         {
             var value = await _read(entry.InventoryId, cancel.Token);
             if (_closed || generation != _generation) return;
-            _details.Text = "Name: " + AnalysisNames.Display(value.Entry.Name, 240) +
-                "\nLocation: " + AnalysisNames.Display(Path.Combine(_directory, value.Entry.Name), 4096) +
-                "\nSize: " + DiskSpaceViewModel.Bytes((UInt128)value.Bytes) + " (" + value.Bytes.ToString("N0") + " bytes)" +
-                "\nObserved: " + value.StartedUtc.ToString("u") + " – " + value.ObservedUtc.ToString("u") +
-                "\n" + (value.Entry.Coverage == NamespaceCoverage.CompleteUnderPolicy ? "Complete under captured policy." : "Partial captured observations.") +
-                "\nFile checksum and record format verified. These observations have not been refreshed." +
-                (value.Taint.HasFlag(AnalysisTaint.PrivilegedDerived) ? "\nContains sensitive observations gathered with administrator access." : "");
+            _details.Text = Fmt.Lines(DiskUsageDialogsMsg.NameLineText(value.Entry.Name),
+                DiskUsageDialogsMsg.LocationLineText(PathValue.Local(Path.Combine(_directory, value.Entry.Name))),
+                DiskUsageDialogsMsg.SavedSizeText(value.Bytes, value.Bytes),
+                DiskUsageDialogsMsg.ObservedBetweenText(AnalysisHumanReport.Stamp(value.StartedUtc), AnalysisHumanReport.Stamp(value.ObservedUtc)),
+                value.Entry.Coverage == NamespaceCoverage.CompleteUnderPolicy ? DiskUsageDialogsMsg.CompleteUnderCapturedPolicyText : DiskUsageDialogsMsg.PartialCapturedObservationsText,
+                DiskUsageDialogsMsg.SavedFileVerifiedText,
+                value.Taint.HasFlag(AnalysisTaint.PrivilegedDerived) ? DiskUsageDialogsMsg.ContainsPrivilegedObservationsText : null);
         }
-        catch (OperationCanceledException) { if (!_closed && generation == _generation) _details.Text = "Inspection canceled."; }
+        catch (OperationCanceledException) { if (!_closed && generation == _generation) _details.Text = DiskUsageDialogsMsg.InspectionCanceled; }
         catch (Exception error) when (error is InvalidDataException or IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or NotSupportedException or FormatException or OverflowException)
         {
             _recordCloseFailure(error);
-            if (!_closed && generation == _generation) _details.Text = "Inspection unavailable: " + AnalysisNames.Display(error.Message, 400);
+            if (!_closed && generation == _generation) _details.Text = DiskUsageDialogsMsg.InspectionUnavailable(ErrorText.ForPeople(error));
         }
         finally
         {

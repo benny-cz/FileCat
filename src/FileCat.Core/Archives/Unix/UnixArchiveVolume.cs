@@ -1,14 +1,21 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
+using FileCat.Core.FileSystem;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.Archives.Unix;
 
 /// <summary>Observed development filesystem route for one held object, not release/package or power-loss qualification.</summary>
-internal sealed unsafe partial record UnixArchiveVolume(string FileSystem, ulong Flags, ulong? MountId)
+internal sealed unsafe partial record UnixArchiveVolume(string FileSystem, ulong Flags, ulong? MountId,
+    ulong? SubvolumeId = null, ulong? Device = null)
 {
-    internal static UnixArchiveVolume Observe(SafeFileHandle handle)
+    /// <summary>
+    /// The filesystem route of a held object. Archive folders must be on a writable mount; FileCat's own installed bundle,
+    /// which the confined worker only reads and runs, may be on a read-only one (<paramref name="writable"/> false), as
+    /// NixOS keeps every package in its read-only store.
+    /// </summary>
+    internal static UnixArchiveVolume Observe(SafeFileHandle handle, bool writable = true)
     {
         UnixArchiveNative.RequirePlatform(); bool retained = false;
         try
@@ -21,16 +28,29 @@ internal sealed unsafe partial record UnixArchiveVolume(string FileSystem, ulong
                     throw UnixArchiveNative.Unavailable();
                 string name = Encoding.ASCII.GetString(new ReadOnlySpan<byte>(bytes + 72, 16)).TrimEnd('\0');
                 uint flags = *(uint*)(bytes + 64);
-                if (name != "apfs" || (flags & 0x1001) != 0x1000) throw UnixArchiveNative.Unavailable();
+                if (name != "apfs" || (flags & 0x1000) == 0 || writable && (flags & 0x1) != 0) throw UnixArchiveNative.Unavailable();
                 return new(name, flags, null);
             }
-            if (StatFs(fd, bytes) != 0 || *(ulong*)bytes != 0xef53 || (*(ulong*)(bytes + 80) & 1) != 0)
+            if (StatFs(fd, bytes) != 0 || writable && (*(ulong*)(bytes + 80) & 1) != 0)
                 throw UnixArchiveNative.Unavailable();
+            // l10n: technical (the file system's name as the kernel writes it)
+            string expected = *(ulong*)bytes switch
+            {
+                0xef53 => "ext4",
+                0x9123683e => "btrfs",
+                _ => throw UnixArchiveNative.Unavailable(),
+            };
             ulong first = LinuxMountId(fd);
-            // ext2/ext3 share the ext4 statfs magic. The descriptor's statx mount ID binds the exact kernel-reported
-            // mountinfo filesystem type; neither a path suffix nor magic alone establishes an ext4 route.
-            string mountInfo = ReadMountInfo(); string type = LinuxFileSystem(mountInfo, first);
-            if (first != LinuxMountId(fd) || type != "ext4") throw UnixArchiveNative.Unavailable();
+            // ext2/ext3 share the ext4 statfs magic. The held mount ID binds the kernel-reported filesystem type;
+            // Btrfs also needs a subvolume ID because distinct snapshots can contain equal inode numbers.
+            string mountInfo = ReadMountInfo(); string type = LinuxFileSystem(mountInfo, first, writable);
+            if (first != LinuxMountId(fd) || type != expected) throw UnixArchiveNative.Unavailable();
+            if (type == "btrfs")
+            {
+                var binding = UnixFiles.BtrfsBinding(handle);
+                if (binding is not { } exact || exact.MountId != first) throw UnixArchiveNative.Unavailable();
+                return new(type, *(ulong*)(bytes + 80), first, exact.SubvolumeId, exact.Device);
+            }
             return new(type, *(ulong*)(bytes + 80), first);
         }
         finally { if (retained) handle.DangerousRelease(); }
@@ -55,12 +75,18 @@ internal sealed unsafe partial record UnixArchiveVolume(string FileSystem, ulong
                 return MountId is null && Encoding.ASCII.GetString(new ReadOnlySpan<byte>(bytes + 72, 16)).TrimEnd('\0') == FileSystem &&
                     *(uint*)(bytes + 64) == Flags;
             }
-            return MountId is { } mount && StatFs(fd, bytes) == 0 && *(ulong*)bytes == 0xef53 && *(ulong*)(bytes + 80) == Flags &&
-                LinuxMountId(fd) == mount;
+            if (MountId is not { } mount || StatFs(fd, bytes) != 0 || *(ulong*)(bytes + 80) != Flags)
+                return false;
+            if (FileSystem == "ext4") return *(ulong*)bytes == 0xef53 && LinuxMountId(fd) == mount;
+            if (FileSystem != "btrfs" || *(ulong*)bytes != 0x9123683e ||
+                SubvolumeId is not { } subvolume || Device is not { } device) return false;
+            var binding = UnixFiles.BtrfsBinding(handle);
+            return binding is { } exact && exact.MountId == mount && exact.SubvolumeId == subvolume &&
+                exact.Device == device;
         }
         finally { if (retained) handle.DangerousRelease(); }
     }
-    internal static string LinuxFileSystem(string mountInfo, ulong mountId)
+    internal static string LinuxFileSystem(string mountInfo, ulong mountId, bool writable = true)
     {
         if (mountId == 0 || mountInfo.Length > 1 << 20) throw UnixArchiveNative.Unavailable();
         string? result = null; int count = 0;
@@ -73,8 +99,10 @@ internal sealed unsafe partial record UnixArchiveVolume(string FileSystem, ulong
                 throw UnixArchiveNative.Unavailable();
             if (id != mountId) continue;
             string[] fields = line.Split(' ', StringSplitOptions.None); int separator = Array.IndexOf(fields, "-");
+            string[] options = fields[5].Split(',');
+            bool readOnly = options.Contains("ro", StringComparer.Ordinal), readWrite = options.Contains("rw", StringComparer.Ordinal);
             if (result is not null || fields.Any(f => f.Length == 0) || separator < 6 || separator + 3 != fields.Length - 1 ||
-                fields[5].Split(',').Contains("ro", StringComparer.Ordinal) || !fields[5].Split(',').Contains("rw", StringComparer.Ordinal))
+                readOnly == readWrite || writable && readOnly)
                 throw UnixArchiveNative.Unavailable();
             result = fields[separator + 1];
         }
@@ -87,7 +115,7 @@ internal sealed unsafe partial record UnixArchiveVolume(string FileSystem, ulong
             throw UnixArchiveNative.Unavailable();
         return *(ulong*)(stat + 144);
     }
-    private static string ReadMountInfo()
+    internal static string ReadMountInfo()
     {
         int fd = Open("/proc/self/mountinfo", UnixArchiveNative.SafeOpen); using var handle = UnixArchiveNative.Handle(fd);
         byte* stat = stackalloc byte[256];

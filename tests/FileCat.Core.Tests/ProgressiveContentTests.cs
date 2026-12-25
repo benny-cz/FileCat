@@ -6,6 +6,7 @@ using FileCat.Core.Archives;
 using FileCat.Core.Content;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -59,7 +60,7 @@ public sealed class ProgressiveContentTests : IDisposable
     private sealed class Sink(List<EntryData> list) : IEnumerationSink
     {
         public void AddBatch(ReadOnlySpan<EntryData> entries) => list.AddRange(entries.ToArray());
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 
     private static ItemRef Member(ResourceProvider provider, Location folder, string name)
@@ -244,7 +245,7 @@ public sealed class ProgressiveContentTests : IDisposable
         var deadline = DateTime.UtcNow.AddSeconds(30);
         while (!job.State.IsFinished() && DateTime.UtcNow < deadline) await Task.Delay(10, TestContext.Current.CancellationToken);
         Assert.Equal(JobState.Failed, job.State);
-        Assert.Contains(job.Issues, i => i.Message.Contains("checksum", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, i => i.Message.ToString().Contains("checksum", StringComparison.Ordinal));
         Assert.Empty(Directory.GetFiles(target, "*", SearchOption.AllDirectories));
     }
 

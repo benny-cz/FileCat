@@ -1,0 +1,18 @@
+{
+  "schema": "filecat-fuzz-seed-parity/1",
+  "target": "authenticode-signature",
+  "candidate": "9139963aafb1d02eb913b4e3a4c66b12f89d7228",
+  "image": "cab-fuzz-913",
+  "transportSha256": "3b70bd4f484908eabd4a1b175183c8dd1d0247c656a6922a61528e673a3f3033",
+  "seedArchiveSha256": "8cdb53dac0a9932bb78dd057fea97b54adb72fc4b8520db267681f55bedbd308",
+  "recordedCount": 5,
+  "generatedCount": 5,
+  "missingFromImage": [],
+  "extraInImage": [],
+  "changed": [
+    "signed-blob-pe.bin",
+    "signed-blob.bin",
+    "signed-cab.bin"
+  ],
+  "match": false
+}

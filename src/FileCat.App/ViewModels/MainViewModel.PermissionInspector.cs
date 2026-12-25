@@ -3,11 +3,13 @@ using FileCat.App.Services;
 using FileCat.App.Views;
 using FileCat.Core.Listing;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 using FileCat.Core.Threading;
 using FileCat.Platform.Windows.Permissions;
+using FileCat.App.Messages;
 
 namespace FileCat.App.ViewModels;
 
@@ -21,9 +23,9 @@ public sealed partial class MainViewModel
             OperatingSystem.IsLinux() ? PermissionSections.Flags : PermissionSections.None);
     private bool _preparingPermissionInspection;
 
-    internal sealed record PermissionTarget(string Name, PermissionSubject Subject, bool Hidden, string? Refusal = null, ItemRef? Source = null);
+    internal sealed record PermissionTarget(string Name, PermissionSubject Subject, bool Hidden, LocalizedText? Refusal = null, ItemRef? Source = null);
     internal sealed record PermissionSelection(TabViewModel Tab, Location Location, long Navigation, int ListingGeneration, long Marks,
-        PermissionTarget[] Targets, string? Refusal = null)
+        PermissionTarget[] Targets, LocalizedText? Refusal = null)
     {
         internal bool SameNavigation => !Tab.Listing.IsDisposed && Tab.Location == Location && Tab.NavigationGeneration == Navigation;
         internal bool HasOriginalMarks => SameNavigation && Tab.Listing.MarkRevision == Marks;
@@ -35,16 +37,17 @@ public sealed partial class MainViewModel
     /// acts with another token, may run user-writable code and has no per-plan consent (plan §6): it inspects read-only,
     /// with every change action absent, and points to the usual window for changes.
     /// </summary>
-    internal static string? PermissionChangeRefusal()
+    internal static LocalizedText? PermissionChangeRefusal()
     {
+        if (Core.Platform.FlatpakSandbox.IsActive) return PermissionInspectorMsg.FlatpakChangesNothingText;
         if (OperatingSystem.IsWindows())
         {
             if (!WindowsTokenAuthority.IsHighIntegrity) return null;
             return WindowsTokenAuthority.HasDefaultElevationType
-                ? "Read-only: this sign-in has no standard-user token. Change permissions after signing in with a standard token."
-                : "Read-only in an administrator window. Change permissions from your usual FileCat window.";
+                ? PermissionInspectorMsg.NoStandardTokenText
+                : PermissionInspectorMsg.AdministratorWindowReadOnlyText;
         }
-        return Environment.IsPrivilegedProcess ? "Read-only while FileCat runs as root. Change permissions from an ordinary FileCat window." : null;
+        return Environment.IsPrivilegedProcess ? PermissionInspectorMsg.RootReadOnlyText : null;
     }
 
     /// <summary>
@@ -73,7 +76,7 @@ public sealed partial class MainViewModel
             {
                 Audit = snapshot.Audit with
                 {
-                    Reason = "This administrator window could not complete its privileged read: " + Formatters.SafeName(error.Message)
+                    Reason = PermissionInspectorMsg.PrivilegedReadFailedText(ErrorText.ForPeople(error))
                 }
             });
         }
@@ -85,7 +88,7 @@ public sealed partial class MainViewModel
         var selection = new PermissionSelection(tab, tab.Location!, tab.NavigationGeneration, listing.Generation, listing.MarkRevision, []);
         int limit = OperatingSystem.IsMacOS() ? PermissionSelectionLimit / 2 : PermissionSelectionLimit;
         if (listing.MarkedCount > limit)
-            return selection with { Refusal = $"Select at most {limit} objects for one permissions review." };
+            return selection with { Refusal = PermissionInspectorMsg.TooManyObjectsText(limit) };
         Span<int> indices = stackalloc int[PermissionSelectionLimit + 1];
         int count = listing.HasMarks ? listing.CopyMarkedStoreIndices(-1, indices) : 0;
         if (!listing.HasMarks && listing.TryGetFocused(out var focused) && focused.Kind != EntryKind.Parent)
@@ -94,7 +97,7 @@ public sealed partial class MainViewModel
             count = 1;
         }
         if (count == 0 || count > limit)
-            return selection with { Refusal = "The selection has changed. Focus or mark the objects again." };
+            return selection with { Refusal = PermissionInspectorMsg.FocusOrMarkAgainText };
         var targets = new PermissionTarget[count];
         for (int n = 0; n < count; n++)
         {
@@ -109,8 +112,8 @@ public sealed partial class MainViewModel
                 var subject = new PermissionSubject(Location.FileSystem(drive.RootPath), drive.RootPath, drive.RootPath,
                     LocalPermissionAuthority, PermissionObjectKind.VolumeRoot, PermissionLinkPolicy.NoFollow);
                 targets[n] = new(entry.Name, subject, hidden, drive.Ready
-                    ? "The drive listing has no captured mount identity. Open the mounted folder and use its background menu."
-                    : "This drive is offline or has no mounted filesystem.");
+                    ? PermissionInspectorMsg.NoMountIdentityText
+                    : PermissionInspectorMsg.DriveOfflineText);
                 continue;
             }
             string locator = original.FileSystemPath ?? original.Name;
@@ -147,19 +150,19 @@ public sealed partial class MainViewModel
     {
         if (!place.OpensInPanel || place.Location is not { IsFileSystem: true } location)
         {
-            Notify("Only file-system places have permissions to inspect here.");
+            Notify(PermissionInspectorMsg.OnlyFileSystemPlacesText);
             return;
         }
         var tab = panel.OpenTab(location);
         Workspace.Activate(panel);
         if (!await ListingSettledAsync(tab, TimeSpan.FromSeconds(30)))
         {
-            Notify($"{place.Title} is still opening. Inspect its permissions from its background menu.");
+            Notify(PermissionInspectorMsg.PlaceStillOpeningText(place.Title));
             return;
         }
         if (!panel.Tabs.Contains(tab) || tab.Location != location)
         {
-            Notify("The place's tab changed before its permissions opened.");
+            Notify(PermissionInspectorMsg.PlaceTabChangedText);
             return;
         }
         await InspectFolderPermissionsAsync(tab, location, tab.Listing.Generation);
@@ -179,8 +182,8 @@ public sealed partial class MainViewModel
     internal async Task InspectPermissionsAsync(PermissionSelection selection)
     {
         if (selection.Refusal is { } refusal) { Notify(refusal); return; }
-        if (_preparingPermissionInspection) { Notify("A permissions inspection is already opening."); return; }
-        if (!selection.IsCurrent) { Notify("The original selection changed. Open its permissions again."); return; }
+        if (_preparingPermissionInspection) { Notify(PermissionInspectorMsg.AlreadyOpeningText); return; }
+        if (!selection.IsCurrent) { Notify(PermissionInspectorMsg.SelectionChangedOpenAgainText); return; }
         var dialogs = Dialogs;
         var clipboard = View.Clipboard;
         _preparingPermissionInspection = true;
@@ -191,11 +194,12 @@ public sealed partial class MainViewModel
             int hidden = targets.Count(t => t.Hidden);
             if (hidden != 0)
             {
-                var choice = await dialogs.ChooseAsync(new ChoiceOptions("Inspect selected permissions",
-                    [new($"Include all {targets.Length} selected objects", $"{hidden} hidden marks"), new($"Visible items only ({targets.Length - hidden})") ]));
+                var choice = await dialogs.ChooseAsync(new ChoiceOptions(PermissionInspectorMsg.InspectSelectedTitle,
+                    [new(PermissionInspectorMsg.IncludeAll(targets.Length), PermissionInspectorMsg.HiddenMarks(hidden)),
+                        new(PermissionInspectorMsg.VisibleOnly(targets.Length - hidden))]));
                 if (choice.Index < 0) return;
                 if (choice.Index == 1) targets = targets.Where(t => !t.Hidden).ToArray();
-                if (targets.Length == 0) { Notify("There are no visible selected objects."); return; }
+                if (targets.Length == 0) { Notify(PermissionInspectorMsg.NoVisibleObjectsText); return; }
             }
 
             if (selection.Location.Scheme == Schemes.AnalysisFolder &&
@@ -232,8 +236,7 @@ public sealed partial class MainViewModel
                         inspection = new(observed);
                     else if (!target.Subject.OriginalLocation.IsFileSystem || target.Subject.Kind is PermissionObjectKind.Virtual or PermissionObjectKind.Link)
                         inspection = PermissionSnapshots.Unavailable(target.Subject, sections, PermissionReadStatus.Unsupported,
-                            target.Subject.Kind == PermissionObjectKind.Link ? "This is a link. Select its target separately to inspect that object."
-                            : "This provider has no permissions reader for the selected object.");
+                            target.Subject.Kind == PermissionObjectKind.Link ? PermissionInspectorMsg.SelectLinkTargetText : PermissionInspectorMsg.NoReaderText);
                     else
                     {
                         var location = target.Subject.OriginalLocation;
@@ -252,7 +255,7 @@ public sealed partial class MainViewModel
             }
             finally { foreach (var item in inspections) item.Inspection.Dispose(); }
         }
-        catch (OperationCanceledException) { if (!Services.Io.IsStopped) Notify("The selection changed while opening permissions."); }
+        catch (OperationCanceledException) { if (!Services.Io.IsStopped) Notify(PermissionInspectorMsg.SelectionChangedWhileOpeningText); }
         finally { _preparingPermissionInspection = false; }
 
         bool CanObserveServer(PermissionTarget target) => target.Refusal is null &&
@@ -262,26 +265,26 @@ public sealed partial class MainViewModel
                 profile.Protocol == RemoteProtocols.Sftp && target.Subject.Kind == PermissionObjectKind.Link);
     }
 
-    private async Task<string?> InspectRecoveredPermissionsAsync(string path, string identityDigest, CancellationToken cancellation)
+    private async Task<LocalizedText?> InspectRecoveredPermissionsAsync(string path, string identityDigest, CancellationToken cancellation)
     {
         if (PermissionChangeRefusal() is { } refusal) return refusal;
-        if (!Path.IsPathFullyQualified(path)) return "The retained locator has no admitted local filesystem path.";
+        if (!Path.IsPathFullyQualified(path)) return PermissionInspectorMsg.NoLocalPathText;
         if (_view?.TopLevel is not Avalonia.Controls.Window { IsVisible: true } main || Services.Io.IsStopped || _dialogs.IsOpen)
-            return "Open the owning workspace and close any other dialog before inspecting permissions.";
+            return PermissionInspectorMsg.OpenOwningWorkspaceText;
         var location = Location.FileSystem(path);
         var subject = new PermissionSubject(location, path, path, LocalPermissionAuthority, PermissionObjectKind.Unknown, PermissionLinkPolicy.NoFollow);
         string device = Services.Providers.For(location).GetDeviceKey(location);
         using var inspection = await Services.Io.RunOwned(device, IoPriority.Interactive,
             token => Services.Permissions.Inspect(subject, PermissionReadSections, token), cancellation);
         cancellation.ThrowIfCancellationRequested();
-        if (!main.IsVisible || _view.TopLevel != main || _dialogs.IsOpen) return "The owning workspace changed during inspection.";
+        if (!main.IsVisible || _view.TopLevel != main || _dialogs.IsOpen) return PermissionInspectorMsg.OwningWorkspaceChangedText;
         if (inspection.Snapshot.Binding?.Identity is not { } current || PermissionJournalNames.IdentityDigest(current) != identityDigest)
-            return "The retained object and mount could not be corroborated. Select the current file or folder in a panel to start a fresh review.";
+            return PermissionInspectorMsg.NotCorroboratedText;
         var clipboard = _view.Clipboard;
         main.Activate();
-        await _dialogs.ShowCustomAsync("Current permissions and ownership", new PermissionInspectorView([(path, inspection.Snapshot)],
-            clipboard is null ? null : clipboard.SetTextAsync, principalNames: Services.PermissionPrincipalNames),
-            [new("Close", "close", IsDefault: true, IsCancel: true)], resizable: true,
+        var inspector = new PermissionInspectorView([(path, inspection.Snapshot)],
+            clipboard is null ? null : clipboard.SetTextAsync, principalNames: Services.PermissionPrincipalNames);
+        await _dialogs.ShowCustomAsync(PermissionEditorMsg.CurrentPermissionsTitle, inspector, [inspector.CloseButton()], resizable: true,
             behavior: new DialogBehavior { DismissOnBackdrop = false, PreferredSize = new Avalonia.Size(860, 640), SizeKey = "permissions.current" });
         return null;
     }

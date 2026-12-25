@@ -10,7 +10,7 @@ public sealed partial class AnalysisRenderingTests
     public async Task RefusedNavigationDoesNotChangeDisplayedScopeRowsOrHistory()
     {
         bool refuse = false;
-        using var model = new DiskSpaceViewModel(Fixture(), (rows, field, descending, token) =>
+        using var model = new DiskSpaceViewModel(TwoLocations(Fixture()), (rows, field, descending, token) =>
             refuse ? throw new InvalidOperationException("injected ordering refusal") : AnalysisTableOrder.Apply(rows, field, descending, token));
         await model.RebuildAsync(true);
         var original = model.Rows;
@@ -40,7 +40,7 @@ public sealed partial class AnalysisRenderingTests
     {
         using var release = new ManualResetEventSlim();
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously); int calls = 0, reorderedTarget = 0;
-        using var model = new DiskSpaceViewModel(Fixture(), (rows, field, descending, token) =>
+        using var model = new DiskSpaceViewModel(TwoLocations(Fixture()), (rows, field, descending, token) =>
         {
             if (Interlocked.Increment(ref calls) == 2) { entered.TrySetResult(); release.Wait(); }
             if (rows.Length == 2 && field == AnalysisTableSort.Name) Volatile.Write(ref reorderedTarget, 1);
@@ -76,4 +76,11 @@ public sealed partial class AnalysisRenderingTests
         Assert.Equal(AnalysisLimits.NavigationHistory, count); Assert.Equal("n:1000", selection.Scope);
         Assert.Equal(new ulong[] { 17 }, selection.Marks); Assert.Equal(new ulong[] { 17 }, selection.Basket);
     }
+
+    /// <summary>Two locations keep "All locations" (M-02), the level these navigation checks start from.</summary>
+    private static AnalysisSnapshot TwoLocations(AnalysisSnapshot s) => s with
+    {
+        Roots = s.Roots.Add(new("second", "file", "Other", "/other", "other-device", IdentityAssurance.Verified, "Other")),
+        Nodes = s.Nodes.Add(new AnalysisNode(99, "second", 0, "Other", AnalysisKind.Directory))
+    };
 }

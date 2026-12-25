@@ -1,0 +1,50 @@
+{
+  "schema": "filecat-cab-evidence/1",
+  "caseId": "package-appimage-refusal",
+  "rid": "linux-x64",
+  "testedCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+  "result": "passed",
+  "routeOutcome": "refused",
+  "packageKind": "appimage",
+  "packageSha256": "0764034d396b072081edf8821a4b4b3a2260e8684bc9e70ded3b67b91aa80fec",
+  "workerSha256": "4c3eadbeb841ed05b783d5e99cef523658b9189a898965e1179629ac03207927",
+  "appAssemblySha256": "5560b7e7d1cf022d79828116142b39121249eae4f182486b3ef8251b1c1273e2",
+  "extractionInventory": {
+    "packageSha256": "0764034d396b072081edf8821a4b4b3a2260e8684bc9e70ded3b67b91aa80fec",
+    "workerFile": "FileCat",
+    "workerSha256": "4c3eadbeb841ed05b783d5e99cef523658b9189a898965e1179629ac03207927",
+    "verification": "passed",
+    "workerPath": "usr/lib/filecat/FileCat",
+    "method": "squashfs image at offset 944632 after the runtime ELF, member hashed (7-Zip 24.01)",
+    "appAssemblySha256": "5560b7e7d1cf022d79828116142b39121249eae4f182486b3ef8251b1c1273e2",
+    "appAssemblyPath": "usr/lib/filecat/FileCat.dll",
+    "appAssemblyFile": "FileCat.dll"
+  },
+  "refusal": "CAB writing from a mounted AppImage is refused (mounted AppImage refusal case passed)",
+  "sources": [
+    {
+      "file": "FileCat-1.0.0-dev-x86_64.AppImage",
+      "sha256": "0764034d396b072081edf8821a4b4b3a2260e8684bc9e70ded3b67b91aa80fec"
+    },
+    {
+      "file": "FileCat",
+      "sha256": "4c3eadbeb841ed05b783d5e99cef523658b9189a898965e1179629ac03207927"
+    },
+    {
+      "file": "FileCat.dll",
+      "sha256": "5560b7e7d1cf022d79828116142b39121249eae4f182486b3ef8251b1c1273e2"
+    },
+    {
+      "file": "linux-appimage-refusal-3480.trx",
+      "sha256": "a5e287d358794b117f70ba71b98f3f7b92cdb1b6a8ccb90b162be82b53c42721"
+    },
+    {
+      "file": "linux-package-route-3480.json",
+      "sha256": "cf18d888cc53d52eb20321f53b1c9f401097efd6267b365a8d2706433a185d02"
+    },
+    {
+      "file": "sbom-1.0.0-dev-linux-x64-appimage.spdx.json",
+      "sha256": "25b4ae1c6f6bba443abd39aee29be0667e40bee982ddd30b10400f1e85eb31da"
+    }
+  ]
+}

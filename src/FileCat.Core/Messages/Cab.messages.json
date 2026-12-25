@@ -1,0 +1,1066 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "Cab",
+  "messages": {
+    "SetMember": {
+      "text": "This cabinet is one part of a set of cabinets. FileCat reads a whole set but does not change its parts.",
+      "role": "error",
+      "ref": "CAB-RO-01"
+    },
+    "ReservedFields": {
+      "text": "This cabinet uses header fields that the format reserves. FileCat does not know what they mean, so it does not change the cabinet.",
+      "role": "error",
+      "ref": "CAB-RO-02"
+    },
+    "UnknownFlags": {
+      "text": "This cabinet's header has flags FileCat does not know, so it does not change the cabinet.",
+      "role": "error",
+      "ref": "CAB-RO-03"
+    },
+    "TrailingData": {
+      "text": "This file has data after the end of the cabinet that is not a digital signature. FileCat does not carry such data over, so it does not change the cabinet.",
+      "role": "error",
+      "ref": "CAB-RO-04"
+    },
+    "InvalidArchive": {
+      "text": "This cabinet is damaged, or its structure is inconsistent. FileCat does not change a damaged cabinet. Test archive integrity shows what is wrong.",
+      "role": "error",
+      "note": "“Test archive integrity” is the name of a command of FileCat.",
+      "ref": "CAB-RO-05"
+    },
+    "NonStandardLayout": {
+      "text": "This cabinet is not laid out the way Windows' tools write cabinets. FileCat reads it but does not change it.",
+      "role": "error",
+      "ref": "CAB-RO-06"
+    },
+    "TooManyFolders": {
+      "text": "This cabinet has more than {limit} CAB folders (groups of files compressed together). FileCat reads it but does not change it.",
+      "args": { "limit": "count" },
+      "role": "error",
+      "note": "{limit}: always 1,024. A CAB folder is not a directory but a unit of compression.",
+      "ref": "CAB-RO-07"
+    },
+    "UnknownCompressionBits": {
+      "text": "A CAB folder of this cabinet (a group of files compressed together) states compression settings outside the documented range. FileCat does not change the cabinet.",
+      "role": "error",
+      "ref": "CAB-RO-08"
+    },
+    "UnknownMethod": {
+      "text": "A CAB folder of this cabinet (a group of files compressed together) uses a compression method FileCat does not know. FileCat does not change the cabinet.",
+      "role": "error",
+      "ref": "CAB-RO-09"
+    },
+    "UnknownAttributes": {
+      "text": "A file in this cabinet has attribute bits that the format reserves. FileCat does not know what they mean, so it does not change the cabinet.",
+      "role": "error",
+      "ref": "CAB-RO-10"
+    },
+    "NameNotUtf8": {
+      "text": "A file name in this cabinet is marked as UTF-8 but is not valid UTF-8. FileCat does not change the cabinet.",
+      "role": "error",
+      "ref": "CAB-RO-11"
+    },
+    "UnsafeName": {
+      "text": "A file name in this cabinet cannot be used safely: it is an absolute path, or contains \"..\", a drive, a colon, a control character or a reserved name. FileCat does not change the cabinet.",
+      "role": "error",
+      "note": "The two periods between quotation marks are the name of the folder above; they stay as they are.",
+      "ref": "CAB-RO-12"
+    },
+    "OverlappingFiles": {
+      "text": "Two files in this cabinet share the same stored data. FileCat does not change the cabinet.",
+      "role": "error",
+      "ref": "CAB-RO-13"
+    },
+    "SignedWithExtraReserve": {
+      "text": "This cabinet is signed and also reserves other space in its header, in its CAB folders (groups of files compressed together) or in its data blocks. FileCat does not rewrite that combination, so it does not change the cabinet.",
+      "role": "error",
+      "ref": "CAB-RO-14"
+    },
+    "OversizedBlock": {
+      "text": "A data block of this cabinet is larger than Windows accepts. FileCat reads the cabinet but does not change it.",
+      "role": "error",
+      "ref": "CAB-RO-15"
+    },
+    "UnownedBytes": {
+      "text": "This cabinet contains stored data that belongs to no file. FileCat does not carry such data over, so it does not change the cabinet.",
+      "role": "error",
+      "ref": "CAB-RO-16"
+    },
+    "UnusedBlockBytes": {
+      "text": "A data block of this cabinet contains bytes that its compression does not use. FileCat does not carry such data over, so it does not change the cabinet.",
+      "role": "error",
+      "ref": "CAB-RO-17"
+    },
+    "QuantumUnavailable": {
+      "text": "This cabinet uses Quantum compression, which this version of FileCat does not read. FileCat does not change the cabinet.",
+      "role": "error",
+      "ref": "CAB-RO-18"
+    },
+    "NameClash": {
+      "text": "A file in this cabinet has the same name as a folder that other files of the cabinet lie in. FileCat does not change the cabinet.",
+      "role": "error",
+      "ref": "CAB-RO-19"
+    },
+    "BrokenSignatureReference": {
+      "text": "This cabinet's header refers to a digital signature that is not where the header says. FileCat does not change the cabinet.",
+      "role": "error",
+      "ref": "CAB-RO-20"
+    },
+    "ReadOnlyNext": {
+      "text": "Use {f5} to copy any files FileCat can read.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "error",
+      "note": "Follows a sentence that says why a cabinet cannot be changed.",
+      "ref": "CAB-RO-NEXT"
+    },
+    "VerificationRaw": {
+      "text": "The check of the rebuilt cabinet found that a CAB folder (a group of files compressed together) which had to be copied unchanged differs from the original. Nothing was published; the original cabinet is unchanged.",
+      "role": "error",
+      "safety": true,
+      "ref": "CAB-V-01"
+    },
+    "VerificationChecksum": {
+      "text": "A rebuilt data block has an incorrect checksum field. FileCat stopped before publishing the cabinet.",
+      "role": "error",
+      "safety": true,
+      "ref": "CAB-V-02"
+    },
+    "NoEmptyFolder": {
+      "text": "A cabinet cannot hold an empty folder: it stores files only, and a folder exists while a file is inside it. Copy or move files to the path you want instead.",
+      "role": "error",
+      "ref": "CAB-OP-08"
+    },
+    "OnlyFolders": {
+      "text": "Only folders without files were selected, and a cabinet stores files only. Nothing was packed.",
+      "role": "error",
+      "ref": "CAB-OP-09"
+    },
+    "TooManyFiles": {
+      "text": "A cabinet can hold at most {limit} files. This change would make {count}.",
+      "args": { "limit": "count", "count": "count" },
+      "role": "error",
+      "note": "{limit}: always 65,535. {count}: the number of files that the cabinet would hold.",
+      "ref": "CAB-OP-01"
+    },
+    "NameTooLong": {
+      "text": "The name “{name}” is too long for a cabinet: a name with its folders can take at most 255 bytes, and this one takes {count}.",
+      "args": { "name": "name", "count": "count" },
+      "role": "error",
+      "note": "{count}: the number of bytes that the name takes.",
+      "ref": "CAB-OP-02"
+    },
+    "FileTooLarge": {
+      "text": "“{name}” is larger than a cabinet can store as one file ({limit} minus {margin}).",
+      "args": { "name": "name", "limit": { "type": "size", "style": "binaryWhole" }, "margin": { "type": "size", "style": "binaryWhole" } },
+      "role": "error",
+      "note": "{limit} and {margin} are always 2 GiB and 32 KiB.",
+      "ref": "CAB-OP-03"
+    },
+    "WorstCaseTooLarge": {
+      "text": "FileCat cannot be sure that this cabinet stays within the format's limit of {limit}: {size} of data can need more in the worst case. Put fewer files into one cabinet.",
+      "args": { "limit": { "type": "size", "style": "binaryWhole" }, "size": { "type": "size", "style": "unit" } },
+      "role": "error",
+      "note": "{limit}: always 2 GiB. {size}: how much data the cabinet would hold before it is compressed.",
+      "ref": "CAB-OP-04"
+    },
+    "TooManyNewFolders": {
+      "text": "This change would give the cabinet more than {limit} CAB folders (groups of files compressed together). Pack the files into a new cabinet instead.",
+      "args": { "limit": "count" },
+      "role": "error",
+      "note": "{limit}: always 1,024.",
+      "ref": "CAB-OP-05"
+    },
+    "ForeignReserves": {
+      "text": "This cabinet reserves space for another program's data in its CAB folders (groups of files compressed together) or in its data blocks. FileCat can rename files in it, but it cannot add, replace or delete files that have content: it would have to write or drop such data, and it does neither.",
+      "role": "error",
+      "ref": "CAB-OP-06"
+    },
+    "PackingTooSlow": {
+      "text": "Packing {size} with LZX at this level needs more processing time than FileCat allows for one archive job. Pack fewer files into one cabinet, or choose the Normal level or MSZIP.",
+      "args": { "size": { "type": "size", "style": "unit" } },
+      "role": "error",
+      "note": "LZX and MSZIP are compression methods. “Normal” is a choice in the list of compression levels.",
+      "ref": "CAB-OP-10a"
+    },
+    "ChangeTooSlow": {
+      "text": "This change would compress {size} with LZX, which needs more processing time than FileCat allows for one archive job. A change compresses again every CAB folder (a group of files compressed together) that it touches, and it compresses the files it adds. Add fewer files at once, or copy the files out with {f5} and pack a new cabinet.",
+      "args": { "size": { "type": "size", "style": "unit" }, "f5": { "type": "key", "chord": "F5" } },
+      "role": "error",
+      "note": "LZX is a compression method.",
+      "ref": "CAB-OP-10b"
+    },
+    "FolderTooLarge": {
+      "text": "The CAB folder (a group of files compressed together) that holds “{name}” would grow beyond what one CAB folder can store ({limit} minus {margin}).",
+      "args": { "name": "name", "limit": { "type": "size", "style": "binaryWhole" }, "margin": { "type": "size", "style": "binaryWhole" } },
+      "role": "error",
+      "note": "{limit} and {margin} are always 2 GiB and 32 KiB.",
+      "ref": "CAB-OP-11"
+    },
+    "SignatureGuard": {
+      "text": "This cabinet is digitally signed. Confirm the loss of its signature before it is changed.",
+      "role": "error",
+      "safety": true,
+      "ref": "CAB-RV-G1"
+    },
+    "FoldersGuard": {
+      "text": "Review the folders a cabinet does not store before continuing.",
+      "role": "error",
+      "ref": "CAB-RV-G2"
+    },
+    "TimesGuard": {
+      "text": "Review the times a cabinet cannot store before continuing.",
+      "role": "error",
+      "ref": "CAB-RV-G3"
+    },
+    "InstallShield": {
+      "text": "This is an InstallShield cabinet, a different format from Microsoft's cabinet (CAB). FileCat does not read it.",
+      "role": "error",
+      "ref": "CAB-E-ISCAB"
+    },
+    "NoQuantum": {
+      "text": "This file is compressed with Quantum, which this version of FileCat does not read.",
+      "role": "error",
+      "ref": "CAB-E-QTM-NONE"
+    },
+    "MszipSignature": {
+      "text": "The cabinet's MSZIP data is damaged: a block does not start with its \"CK\" mark.",
+      "role": "error",
+      "ref": "CAB-E-MSZIP-SIG"
+    },
+    "MszipData": {
+      "text": "The cabinet's MSZIP data is damaged.",
+      "role": "error",
+      "ref": "CAB-E-MSZIP-DATA"
+    },
+    "LzxBlock": {
+      "text": "The cabinet's LZX data is damaged: a block header is not valid.",
+      "role": "error",
+      "ref": "CAB-E-LZX-BLOCK"
+    },
+    "LzxTree": {
+      "text": "The cabinet's LZX data is damaged: a code table is not valid.",
+      "role": "error",
+      "note": "A code table is a part of the compressed data.",
+      "ref": "CAB-E-LZX-TREE"
+    },
+    "LzxMatch": {
+      "text": "The cabinet's LZX data is damaged: a reference points outside the data.",
+      "role": "error",
+      "ref": "CAB-E-LZX-MATCH"
+    },
+    "LzxShort": {
+      "text": "The cabinet's LZX data ends early.",
+      "role": "error",
+      "ref": "CAB-E-LZX-SHORT"
+    },
+    "NoCabinetInside": {
+      "text": "FileCat found no cabinet (CAB archive) inside “{name}”.",
+      "args": { "name": "name" },
+      "role": "error",
+      "ref": "CAB-H-01"
+    },
+    "NotCabinet": {
+      "text": "This file is not a readable cabinet: {detail}.",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "{detail}: what is wrong, for example “its header is cut short”.",
+      "ref": "CAB-E-NOTCAB"
+    },
+    "NoCabinetSignature": {
+      "text": "it does not start with the cabinet signature",
+      "role": "label",
+      "note": "Follows “This file is not a readable cabinet: ”. The signature is the first four bytes of such a file.",
+      "deferred": true,
+      "ref": "CAB-E-NOTCABa"
+    },
+    "NeighbouringNameWithoutEnd": {
+      "text": "a neighbouring cabinet's name in its header has no end",
+      "role": "label",
+      "note": "Follows “This file is not a readable cabinet: ”. A cabinet that is part of a set names the cabinet before or after it.",
+      "deferred": true,
+      "ref": "CAB-E-NOTCABd"
+    },
+    "HeaderCutShort": {
+      "text": "its header is cut short",
+      "role": "label",
+      "note": "Follows “This file is not a readable cabinet: ”. It: the cabinet.",
+      "deferred": true,
+      "ref": "CAB-E-NOTCABb"
+    },
+    "HeaderPointsOutsideFile": {
+      "text": "its header points outside the file",
+      "role": "label",
+      "note": "Follows “This file is not a readable cabinet: ”. It: the cabinet.",
+      "deferred": true,
+      "ref": "CAB-E-NOTCABc"
+    },
+    "BadVersion": {
+      "text": "This file has a cabinet signature but version {major}.{minor}. FileCat reads version 1.3.",
+      "args": { "major": { "type": "number", "style": "plain" }, "minor": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "ref": "CAB-E-VERSION"
+    },
+    "DataError": {
+      "text": "The cabinet's data is damaged: the checksum of data block {block} in CAB folder {folder} (a group of files compressed together) does not match.",
+      "args": { "block": "ordinal", "folder": "ordinal" },
+      "role": "error",
+      "ref": "CAB-E-DATA"
+    },
+    "BlockError": {
+      "text": "The cabinet's data is damaged: data block {block} in CAB folder {folder} (a group of files compressed together) states an impossible size.",
+      "args": { "block": "ordinal", "folder": "ordinal" },
+      "role": "error",
+      "ref": "CAB-E-BLOCK"
+    },
+    "UnsupportedMethod": {
+      "text": "This file is stored with a compression method FileCat does not read ({method}).",
+      "args": { "method": "msg" },
+      "role": "error",
+      "note": "{method}: a compression method with its settings, for example “Quantum, level 7, memory 1 KiB” or “unknown method 15”.",
+      "ref": "CAB-E-METHOD"
+    },
+    "RunError": {
+      "text": "This file's data blocks do not fit in the cabinet: the cabinet is damaged or cut short.",
+      "role": "error",
+      "ref": "CAB-E-RUN"
+    },
+    "RangeError": {
+      "text": "This file's data lies outside the part of the cabinet it belongs to: the cabinet is damaged.",
+      "role": "error",
+      "ref": "CAB-E-RANGE"
+    },
+    "ReplayError": {
+      "text": "FileCat stopped because these files require too many repeated reads of cabinet data. Try reading a smaller selection.",
+      "role": "error",
+      "ref": "CAB-E-REPLAY"
+    },
+    "ReserveHint": {
+      "text": "This cabinet also has reserved areas, which some programs use to encrypt a cabinet. If it is encrypted, the data is not damaged, but FileCat cannot read it.",
+      "role": "error",
+      "ref": "CAB-E-RESERVE"
+    },
+    "SetError": {
+      "text": "This file's data begins or continues in a cabinet of the set that is missing or does not fit the set.",
+      "role": "error",
+      "ref": "CAB-E-SET"
+    },
+    "LegacyNames": {
+      "text": "Some file names in this cabinet contain characters outside ASCII without saying how they are encoded. FileCat reads them as Western European (Windows-1252). If the cabinet was made on a computer set to another language, those names show wrong characters here, and files copied out get the names shown. The names stored in the cabinet are not changed.",
+      "role": "status",
+      "deferred": true,
+      "ref": "CAB-N-03"
+    },
+    "InvalidUtf8": {
+      "text": "A file name in this cabinet is marked as UTF-8 but is not valid UTF-8. It is shown as Western European text.",
+      "role": "status",
+      "deferred": true,
+      "ref": "CAB-N-05"
+    },
+    "SignedNote": {
+      "text": "This cabinet is digitally signed. {f3} on the cabinet file shows the signature.",
+      "args": { "f3": { "type": "key", "chord": "F3" } },
+      "role": "status",
+      "deferred": true,
+      "ref": "CAB-N-06"
+    },
+    "SignedWritableNote": {
+      "text": "This cabinet is digitally signed. {f3} on the cabinet file shows the signature. Changing the cabinet removes the signature; FileCat asks first.",
+      "args": { "f3": { "type": "key", "chord": "F3" } },
+      "role": "status",
+      "safety": true,
+      "deferred": true,
+      "ref": "CAB-N-06w"
+    },
+    "CompleteSet": {
+      "text": {
+        "one": "This is the first cabinet of a set of {count}. The files of the whole set are shown.",
+        "other": "This is the first cabinet of a set of {count}. The files of the whole set are shown."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "{count}: how many cabinets the set has.",
+      "deferred": true,
+      "ref": "CAB-N-01"
+    },
+    "IncompleteSet": {
+      "text": {
+        "one": "This set of cabinets is not complete here ({reason}). The files of the {count} cabinet that was found are shown; files stored in the others are missing from this list or cannot be opened.",
+        "other": "This set of cabinets is not complete here ({reason}). The files of the {count} cabinets that were found are shown; files stored in the others are missing from this list or cannot be opened."
+      },
+      "args": { "reason": "msg", "count": "count" },
+      "plural": "count",
+      "role": "error",
+      "note": "{reason}: why the set is not complete, for example “more than one file matches ‘data2.cab’”.",
+      "ref": "CAB-N-02"
+    },
+    "LaterCabinet": {
+      "text": "This cabinet is a later part of a set. The set's files are listed under “{name}”, the earliest cabinet of the set found here; open that one.",
+      "args": { "name": "name" },
+      "role": "status",
+      "deferred": true,
+      "ref": "CAB-N-08"
+    },
+    "SetFormat": {
+      "text": { "one": "CAB ({count} cabinet)", "other": "CAB ({count} cabinets)" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "The name of an archive's format: a set of cabinets that together are one archive.",
+      "deferred": true,
+      "ref": "CAB-D-21"
+    },
+    "FileTableWarning": {
+      "text": "The cabinet's file list is damaged after the files shown: {detail}.",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "{detail}: what is wrong, for example “a file name is empty”.",
+      "ref": "CAB-N-07"
+    },
+    "MoreNotes": {
+      "text": { "one": "There is {count} more listing note.", "other": "There are {count} more listing notes." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "The end of a list of remarks about an archive's contents, when not all of them are read aloud.",
+      "deferred": true,
+      "ref": "CAB-N-10"
+    },
+    "EntryOutsideFile": {
+      "text": "an entry lies outside the file",
+      "role": "label",
+      "note": "What is wrong with a cabinet's list of files; it follows “The cabinet's file list is damaged after the files shown: ” or stands between parentheses.",
+      "deferred": true
+    },
+    "FileNameTooLong": {
+      "text": "a file name is longer than 255 bytes",
+      "role": "label",
+      "note": "What is wrong with a cabinet's list of files; it follows “The cabinet's file list is damaged after the files shown: ” or stands between parentheses.",
+      "deferred": true
+    },
+    "FileNameEmpty": {
+      "text": "a file name is empty",
+      "role": "label",
+      "note": "What is wrong with a cabinet's list of files; it follows “The cabinet's file list is damaged after the files shown: ” or stands between parentheses.",
+      "deferred": true
+    },
+    "SelectToTest": {
+      "text": "Select ZIP or CAB archives (or open one) to test them.",
+      "role": "notification",
+      "ref": "CAB-T-10"
+    },
+    "TestNested": {
+      "text": "A cabinet inside another archive or file cannot be tested in place. Copy it to a folder with {f5} and test the copy.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "notification",
+      "ref": "CAB-T-14"
+    },
+    "TestEmpty": {
+      "text": "“{archive}” contains no files.",
+      "args": { "archive": "name" },
+      "role": "error",
+      "note": "A line of the report of an archive test.",
+      "ref": "CAB-T-08"
+    },
+    "TestPassed": {
+      "text": { "one": "“{archive}” had {passed} of {total} file pass.", "other": "“{archive}” had {passed} of {total} files pass." },
+      "args": { "archive": "name", "passed": "count", "total": "count" },
+      "plural": "total",
+      "role": "error",
+      "note": "A line of the report of an archive test: {passed} files of the {total} files in the archive are not damaged.",
+      "ref": "CAB-T-01"
+    },
+    "TestPassed2": {
+      "text": {
+        "many": "Their data decoded successfully and every required block had a matching checksum.",
+        "one": "Its data decoded successfully and every required block had a matching checksum."
+      },
+      "args": { "files": { "type": "enum", "of": "FileCat.Core.Localization.OneOrMany", "members": ["many", "one"] } },
+      "select": "files",
+      "role": "error",
+      "note": "Follows “… had 3 of 5 files pass.” Its, their: of the files that passed the test, one or several.",
+      "ref": "CAB-T-01"
+    },
+    "TestPassed3": {
+      "text": "Cabinet checksums detect accidental damage.",
+      "role": "error",
+      "note": "The last sentence of a line about files that passed the test: what such a test can show, and what it cannot.",
+      "ref": "CAB-T-01"
+    },
+    "TestWithoutChecksum": {
+      "text": {
+        "one": "“{archive}” had {count} file decode successfully using a data block without a checksum. Its integrity could not be verified.",
+        "other": "“{archive}” had {count} files decode successfully using data blocks without checksums. Their integrity could not be verified."
+      },
+      "args": { "archive": "name", "count": "count" },
+      "plural": "count",
+      "role": "error",
+      "ref": "CAB-T-02"
+    },
+    "SourceFailed": {
+      "text": "“{name}”: {detail}",
+      "args": { "name": "name", "detail": "msg" },
+      "role": "error",
+      "note": "A line of the report of an archive test. {name}: a file. {detail}: what is wrong with it, a whole sentence or the system's message.",
+      "ref": "CAB-T-03"
+    },
+    "TestFolderDamage": {
+      "text": "“{archive}”, CAB folder {folder}, data that belongs to no file: {detail}",
+      "args": { "archive": "name", "folder": "ordinal", "detail": "msg" },
+      "role": "error",
+      "note": "A line of the report of an archive test. A CAB folder is a group of files compressed together. {detail}: what is wrong, a whole sentence.",
+      "ref": "CAB-T-15"
+    },
+    "TestTableDamage": {
+      "text": "The file list of “{archive}” is damaged ({detail}). Only the files listed were tested.",
+      "args": { "archive": "name", "detail": "msg" },
+      "role": "error",
+      "note": "{detail}: what is wrong, for example “a file name is empty”.",
+      "ref": "CAB-T-04"
+    },
+    "TestUnsupported": {
+      "text": "“{name}” was not checked: unsupported compression ({method}).",
+      "args": { "name": "name", "method": "msg" },
+      "role": "error",
+      "note": "{method}: a compression method with its settings, for example “Quantum, level 7, memory 1 KiB”.",
+      "ref": "CAB-T-05"
+    },
+    "TestOversize": {
+      "text": {
+        "one": "{count} data block of “{archive}” is larger than Windows accepts. Windows' own tools may refuse this cabinet.",
+        "other": "{count} data blocks of “{archive}” are larger than Windows accepts. Windows' own tools may refuse this cabinet."
+      },
+      "args": { "count": "count", "archive": "name" },
+      "plural": "count",
+      "role": "error",
+      "ref": "CAB-T-06"
+    },
+    "TestIncomplete": {
+      "text": "The set of “{archive}” is incomplete ({reason}). Files in missing cabinets are unknown. Listed files unavailable: {count}.",
+      "args": { "archive": "name", "reason": "msg", "count": "count" },
+      "role": "error",
+      "note": "{reason}: why the set is not complete, for example “more than one file matches ‘data2.cab’”. {count}: how many of the listed files cannot be read.",
+      "ref": "CAB-T-07"
+    },
+    "TestSigned": {
+      "text": "“{archive}” is digitally signed. Test does not check the signature; {f3} on the cabinet file shows it.",
+      "args": { "archive": "name", "f3": { "type": "key", "chord": "F3" } },
+      "role": "error",
+      "note": "“Test” is the command that wrote this report, “Test archive integrity”.",
+      "ref": "CAB-T-13"
+    },
+    "TestRefusal": {
+      "text": "Note for changes: {text}",
+      "args": { "text": "msg" },
+      "role": "error",
+      "note": "{text}: one or more sentences that say why FileCat would not change this cabinet.",
+      "ref": "CAB-T-11"
+    },
+    "CoveredHere": {
+      "text": "“{archive}” is part of a set that this job tests through “{name}”.",
+      "args": { "archive": "name", "name": "name" },
+      "role": "error",
+      "note": "{name}: another cabinet of the same set, which this job tests too.",
+      "ref": "CAB-T-12"
+    },
+    "CoveredElsewhere": {
+      "text": "FileCat could not confirm that “{archive}” was tested. Test the set through “{name}”.",
+      "args": { "archive": "name", "name": "name" },
+      "role": "error",
+      "note": "{name}: another cabinet of the same set.",
+      "ref": "CAB-T-12w"
+    },
+    "TestOmitted": {
+      "text": { "one": "{count} more line is not shown.", "other": "{count} more lines are not shown." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "error",
+      "note": "The last line of a report that is too long to be shown whole.",
+      "ref": "CAB-T-09"
+    },
+    "FilesPassed": {
+      "text": { "one": "{count} file passed", "other": "{count} files passed" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "The first part of an archive test's result, before others such as “2 damaged”: files that are not damaged.",
+      "deferred": true,
+      "ref": "CAB-T-20a"
+    },
+    "FilesWithoutChecksum": {
+      "text": { "one": "{count} decoded but without a checksum", "other": "{count} decoded but without a checksum" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A part of an archive test's result, after “5 files passed”: files that could be read, but the archive has nothing to check them against.",
+      "deferred": true,
+      "ref": "CAB-T-20b"
+    },
+    "FilesDamaged": {
+      "text": { "one": "{count} damaged", "other": "{count} damaged" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A part of an archive test's result, after “5 files passed”: damaged files.",
+      "deferred": true,
+      "ref": "CAB-T-20c"
+    },
+    "FilesNotChecked": {
+      "text": { "one": "{count} not checked", "other": "{count} not checked" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A part of an archive test's result, after “5 files passed”: files that the test could not check.",
+      "deferred": true,
+      "ref": "CAB-T-20d"
+    },
+    "NothingTested": {
+      "text": "Nothing was tested",
+      "role": "status",
+      "note": "The result of an archive test that found no file to test.",
+      "deferred": true,
+      "ref": "CAB-T-21"
+    },
+    "ArchivesNotFullyTested": {
+      "text": { "one": "{count} archive could not be fully tested", "other": "{count} archives could not be fully tested" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "The result of an archive test, or its second sentence after “5 files passed, 2 damaged.” No period stands at its end.",
+      "deferred": true,
+      "ref": "CAB-T-22"
+    },
+    "MemberDetails": {
+      "text": "CAB folder {folder} of {count}",
+      "args": { "folder": "ordinal", "count": "count" },
+      "role": "label",
+      "note": "A part of a file's details in a cabinet, for example “LZX 2 MiB · CAB folder 2 of 3 · read-only”. A CAB folder is a group of files compressed together.",
+      "deferred": true,
+      "ref": "CAB-D-10"
+    },
+    "InvalidFolderDetails": {
+      "text": "no valid CAB folder",
+      "role": "label",
+      "note": "A part of a file's details in a cabinet, for example “no valid CAB folder · archive”: the file does not say in which group of compressed files it lies.",
+      "deferred": true,
+      "ref": "CAB-D-10x"
+    },
+    "RunAfterExtraction": {
+      "text": "run after extraction",
+      "role": "label",
+      "note": "A file attribute in a cabinet, in a list such as “read-only, archive, run after extraction”: the program that extracts the file is to run it.",
+      "deferred": true
+    },
+    "StoredMethod": {
+      "text": "stored",
+      "role": "label",
+      "note": "How a file lies in an archive: not compressed. It stands alone or between parentheses, like “LZX 2 MiB”.",
+      "deferred": true
+    },
+    "QuantumMethod": {
+      "text": "Quantum, level {level}, memory {size}",
+      "args": { "level": { "type": "number", "style": "plain" }, "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "label",
+      "note": "A compression method with its settings.",
+      "deferred": true
+    },
+    "QuantumMethodWithExponent": {
+      "text": "Quantum, level {level}, memory exponent {exponent}",
+      "args": { "level": { "type": "number", "style": "plain" }, "exponent": { "type": "number", "style": "plain" } },
+      "role": "label",
+      "note": "A compression method with its settings. The memory is 2 to the power of {exponent}, a value that the format does not allow.",
+      "deferred": true
+    },
+    "LzxMethod": {
+      "text": "LZX {size}",
+      "args": { "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "label",
+      "note": "A compression method with the size of its window, for example “LZX 2 MiB”.",
+      "deferred": true
+    },
+    "LzxMethodWithExponent": {
+      "text": "LZX, window exponent {exponent}",
+      "args": { "exponent": { "type": "number", "style": "plain" } },
+      "role": "label",
+      "note": "A compression method. Its window is 2 to the power of {exponent}, a value that the format does not allow.",
+      "deferred": true
+    },
+    "OtherMethod": {
+      "text": "unknown method {number}",
+      "args": { "number": { "type": "number", "style": "plain" } },
+      "role": "label",
+      "note": "A compression method that the format does not define. {number}: its number.",
+      "deferred": true
+    },
+    "MethodWithReservedBits": {
+      "text": "{method}, reserved bits {bits}",
+      "args": { "method": "msg", "bits": { "type": "code", "example": "0x4000" } },
+      "role": "label",
+      "note": "{method}: a compression method, for example “MSZIP”. {bits}: the bits that are set beside it although the format does not define them.",
+      "deferred": true
+    },
+    "CabinetPartOfSet": {
+      "text": "the cabinet is part of a set",
+      "role": "label",
+      "note": "Follows “not compared: ”: why FileCat did not compare the hash in a cabinet's signature with the file.",
+      "deferred": true
+    },
+    "HeaderReservesOtherSpace": {
+      "text": "the header reserves other space as well",
+      "role": "label",
+      "note": "Follows “not compared: ”: why FileCat did not compare the hash in a cabinet's signature with the file.",
+      "deferred": true
+    },
+    "HashNotComputed": {
+      "text": "the signature uses a hash FileCat does not compute",
+      "role": "label",
+      "note": "Follows “not compared: ”: why FileCat did not compare the hash in a cabinet's signature with the file.",
+      "deferred": true
+    },
+    "CabinetTooLargeToCompare": {
+      "text": "the cabinet is larger than {limit}",
+      "args": { "limit": { "type": "size", "style": "binaryWhole" } },
+      "role": "label",
+      "note": "Follows “not compared: ”: why FileCat did not compare the hash in a cabinet's signature with the file. {limit}: always 128 MiB.",
+      "deferred": true
+    },
+    "RemoveDigitalSignature": {
+      "text": "Remove the digital signature?",
+      "role": "title",
+      "safety": true,
+      "ref": "CAB-RV-01/Title"
+    },
+    "RemoveSignature": {
+      "text": "Remove signature",
+      "role": "button",
+      "note": "The button that agrees to “Remove the digital signature?”.",
+      "safety": true,
+      "ref": "CAB-RV-01/Proceed label"
+    },
+    "SignatureRemoval": {
+      "text": "The cabinet “{archive}” is digitally signed. Changing it removes the signature: the rebuilt cabinet is unsigned, and FileCat does not sign cabinets. Programs that require the signature, Windows among them, will then reject the file; an installer that checks this cabinet will fail. The signed original stays untouched until the rebuilt cabinet has been checked; then it is replaced, and FileCat cannot bring it back. To keep it, cancel and copy the cabinet first.",
+      "args": { "archive": "name" },
+      "role": "dialogBody",
+      "safety": true,
+      "ref": "CAB-RV-01/Text"
+    },
+    "LeaveOutFoldersWithoutFiles": {
+      "text": "Leave out folders without files?",
+      "role": "title",
+      "safety": true,
+      "ref": "CAB-RV-02/Title"
+    },
+    "ContinueWithoutThem": {
+      "text": "Continue without them",
+      "role": "button",
+      "note": "The button that agrees to “Leave out folders without files?”. Them: the folders.",
+      "safety": true,
+      "ref": "CAB-RV-02/Proceed label"
+    },
+    "FoldersNotAdded": {
+      "text": {
+        "one": "A cabinet stores files only. {count} folder would hold no file in it and will not be added. Everything else is added as planned.",
+        "other": "A cabinet stores files only. {count} folders would hold no file in it and will not be added. Everything else is added as planned."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "In it: in the cabinet.",
+      "safety": true,
+      "deferred": true,
+      "ref": "CAB-RV-02/Text"
+    },
+    "FoldersNotMoved": {
+      "text": {
+        "one": "A cabinet stores files only. {count} folder would hold no file in it and will not be added; it and the folders above it stay where they are. Everything else is moved as planned.",
+        "other": "A cabinet stores files only. {count} folders would hold no file in it and will not be added; they and the folders above them stay where they are. Everything else is moved as planned."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "In it: in the cabinet.",
+      "safety": true,
+      "deferred": true,
+      "ref": "CAB-RV-02m/Text"
+    },
+    "StoreAdjustedTimesTitle": {
+      "text": "Store adjusted times?",
+      "role": "title",
+      "note": "The title of a question. Times: when files were last changed.",
+      "safety": true,
+      "ref": "CAB-RV-05/Title"
+    },
+    "StoreAdjustedTimes": {
+      "text": "Store adjusted times",
+      "role": "button",
+      "note": "The button that agrees to “Store adjusted times?”. Times: when files were last changed.",
+      "safety": true,
+      "ref": "CAB-RV-05/Proceed label"
+    },
+    "AdjustedTimes": {
+      "text": {
+        "one": "A cabinet stores times from 1980 to 2107. {count} of the files has a time outside that range; it will be stored with the nearest time a cabinet can hold.",
+        "other": "A cabinet stores times from 1980 to 2107. {count} of the files have a time outside that range; each will be stored with the nearest time a cabinet can hold."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true,
+      "ref": "CAB-RV-05/Text"
+    },
+    "ReviewCabinetChange": {
+      "text": "Review this cabinet change",
+      "role": "title",
+      "note": "The title of a question that lists what the change does to the cabinet.",
+      "safety": true,
+      "ref": "CAB-RV-11/Title"
+    },
+    "ContinueCabinetChange": {
+      "text": "Continue",
+      "role": "button",
+      "note": "The button that agrees to “Review this cabinet change”.",
+      "safety": true,
+      "ref": "CAB-RV-11/Proceed label"
+    },
+    "CabinetChange": {
+      "text": "Cabinet: {portions}. A CAB folder is a group of files compressed together.",
+      "args": { "portions": "msg" },
+      "role": "dialogBody",
+      "note": "{portions}: a list such as “3 CAB folders are copied unchanged, 2 (1.5 KB) are compressed again, a new one is added (4 KB, LZX 2 MiB)”.",
+      "safety": true,
+      "deferred": true,
+      "ref": "CAB-RV-03"
+    },
+    "FoldersCopied": {
+      "text": { "one": "{count} CAB folder is copied unchanged", "other": "{count} CAB folders are copied unchanged" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "The first part of the list that follows “Cabinet: ”: what a change will do. A CAB folder is a group of files compressed together.",
+      "safety": true,
+      "deferred": true,
+      "ref": "CAB-RV-03a"
+    },
+    "FoldersCompressedAgain": {
+      "text": {
+        "first": { "one": "{count} CAB folder ({size}) is compressed again", "other": "{count} CAB folders ({size}) are compressed again" },
+        "later": { "one": "{count} ({size}) is compressed again", "other": "{count} ({size}) are compressed again" }
+      },
+      "args": {
+        "place": { "type": "enum", "of": "FileCat.Core.Archives.Cab.PortionPlace", "members": ["first", "later"] },
+        "count": "count",
+        "size": { "type": "size", "style": "unit" }
+      },
+      "plural": "count",
+      "select": "place",
+      "role": "label",
+      "note": "A part of the list that follows “Cabinet: ”: what a change will do. Only the first part names the CAB folders (groups of files compressed together): “3 CAB folders are copied unchanged, 2 (1.5 KB) are compressed again”.",
+      "safety": true,
+      "deferred": true,
+      "ref": "CAB-RV-03b"
+    },
+    "FoldersRemoved": {
+      "text": {
+        "first": { "one": "{count} CAB folder is removed", "other": "{count} CAB folders are removed" },
+        "later": { "one": "{count} is removed", "other": "{count} are removed" }
+      },
+      "args": { "place": { "type": "enum", "of": "FileCat.Core.Archives.Cab.PortionPlace", "members": ["first", "later"] }, "count": "count" },
+      "plural": "count",
+      "select": "place",
+      "role": "label",
+      "note": "A part of the list that follows “Cabinet: ”: what a change will do. Only the first part names the CAB folders (groups of files compressed together): “3 CAB folders are copied unchanged, 1 is removed”.",
+      "safety": true,
+      "deferred": true,
+      "ref": "CAB-RV-03c"
+    },
+    "FolderAdded": {
+      "text": { "first": "a new CAB folder is added ({size}, {method})", "later": "a new one is added ({size}, {method})" },
+      "args": {
+        "place": { "type": "enum", "of": "FileCat.Core.Archives.Cab.PortionPlace", "members": ["first", "later"] },
+        "size": { "type": "size", "style": "unit" },
+        "method": "msg"
+      },
+      "select": "place",
+      "role": "label",
+      "note": "The last part of the list that follows “Cabinet: ”: what a change will do. Only the first part names the CAB folders (groups of files compressed together). {method}: a compression method, for example “LZX 2 MiB”.",
+      "safety": true,
+      "deferred": true,
+      "ref": "CAB-RV-03d"
+    },
+    "BlocksWithoutChecksum": {
+      "text": {
+        "many": {
+          "one": "{affected} of {total} data blocks has no checksum. Files that depend on it could already be damaged. FileCat will calculate new checksums when it recompresses the data.",
+          "other": "{affected} of {total} data blocks have no checksum. Files that depend on these blocks could already be damaged. FileCat will calculate new checksums when it recompresses the data."
+        },
+        "one": {
+          "one": "{affected} of {total} data block has no checksum. Files that depend on it could already be damaged. FileCat will calculate new checksums when it recompresses the data.",
+          "other": "{affected} of {total} data blocks have no checksum. Files that depend on these blocks could already be damaged. FileCat will calculate new checksums when it recompresses the data."
+        }
+      },
+      "args": {
+        "blocks": { "type": "enum", "of": "FileCat.Core.Localization.OneOrMany", "members": ["many", "one"] },
+        "affected": "count",
+        "total": "count"
+      },
+      "plural": "affected",
+      "select": "blocks",
+      "role": "dialogBody",
+      "note": "{affected}: how many of the {total} blocks of data have no checksum. The form “one” is for a cabinet with a single block (“1 of 1 data block”).",
+      "safety": true,
+      "deferred": true,
+      "ref": "CAB-RV-04"
+    },
+    "CompressionTime": {
+      "text": {
+        "one": "Compressing {size} with LZX can take up to {count} minute of processing time.",
+        "other": "Compressing {size} with LZX can take up to {count} minutes of processing time."
+      },
+      "args": { "size": { "type": "size", "style": "unit" }, "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "LZX is a compression method.",
+      "deferred": true,
+      "ref": "CAB-RV-06"
+    },
+    "VanishedFolders": {
+      "text": {
+        "one": "{count} folder will no longer exist in the cabinet, because no file remains in it.",
+        "other": "{count} folders will no longer exist in the cabinet, because no file remains in them."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true,
+      "ref": "CAB-RV-07"
+    },
+    "NamesStoredAsUtf8": {
+      "text": {
+        "one": "{count} file name that is stored without a UTF-8 mark will be stored as UTF-8, with the characters FileCat shows. Windows' extrac32 does not read UTF-8 names.",
+        "other": "{count} file names that are stored without a UTF-8 mark will be stored as UTF-8, with the characters FileCat shows. Windows' extrac32 does not read UTF-8 names."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "“extrac32” is a program of Windows.",
+      "safety": true,
+      "deferred": true,
+      "ref": "CAB-RV-10"
+    },
+    "CabinetChanged": {
+      "text": "Cabinet: {portions}.",
+      "args": { "portions": "msg" },
+      "role": "status",
+      "note": "The end of a finished job's summary. {portions}: a list such as “3 CAB folders copied unchanged, 2 (1.5 KB) compressed again, a new one added (4 KB, LZX 2 MiB)”.",
+      "deferred": true,
+      "ref": "CAB-RV-13"
+    },
+    "CopiedFolders": {
+      "text": { "one": "{count} CAB folder copied unchanged", "other": "{count} CAB folders copied unchanged" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "The first part of the list that follows “Cabinet: ”: what a finished job did. A CAB folder is a group of files compressed together.",
+      "deferred": true,
+      "ref": "CAB-RV-13a"
+    },
+    "RecompressedFolders": {
+      "text": {
+        "first": { "one": "{count} CAB folder ({size}) compressed again", "other": "{count} CAB folders ({size}) compressed again" },
+        "later": { "one": "{count} ({size}) compressed again", "other": "{count} ({size}) compressed again" }
+      },
+      "args": {
+        "place": { "type": "enum", "of": "FileCat.Core.Archives.Cab.PortionPlace", "members": ["first", "later"] },
+        "count": "count",
+        "size": { "type": "size", "style": "unit" }
+      },
+      "plural": "count",
+      "select": "place",
+      "role": "label",
+      "note": "A part of the list that follows “Cabinet: ”: what a finished job did. Only the first part names the CAB folders (groups of files compressed together): “3 CAB folders copied unchanged, 2 (1.5 KB) compressed again”.",
+      "deferred": true,
+      "ref": "CAB-RV-13b"
+    },
+    "RemovedFolders": {
+      "text": {
+        "first": { "one": "{count} CAB folder removed", "other": "{count} CAB folders removed" },
+        "later": { "one": "{count} removed", "other": "{count} removed" }
+      },
+      "args": { "place": { "type": "enum", "of": "FileCat.Core.Archives.Cab.PortionPlace", "members": ["first", "later"] }, "count": "count" },
+      "plural": "count",
+      "select": "place",
+      "role": "label",
+      "note": "A part of the list that follows “Cabinet: ”: what a finished job did. Only the first part names the CAB folders (groups of files compressed together): “3 CAB folders copied unchanged, 1 removed”.",
+      "deferred": true,
+      "ref": "CAB-RV-13c"
+    },
+    "AddedFolder": {
+      "text": { "first": "a new CAB folder added ({size}, {method})", "later": "a new one added ({size}, {method})" },
+      "args": {
+        "place": { "type": "enum", "of": "FileCat.Core.Archives.Cab.PortionPlace", "members": ["first", "later"] },
+        "size": { "type": "size", "style": "unit" },
+        "method": "msg"
+      },
+      "select": "place",
+      "role": "label",
+      "note": "The last part of the list that follows “Cabinet: ”: what a finished job did. Only the first part names the CAB folders (groups of files compressed together). {method}: a compression method, for example “LZX 2 MiB”.",
+      "deferred": true,
+      "ref": "CAB-RV-13d"
+    },
+    "FoldersNotStored": {
+      "text": { "one": "{count} folder that holds no file was not stored.", "other": "{count} folders that hold no file were not stored." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "The end of a finished job's summary.",
+      "safety": true,
+      "deferred": true,
+      "ref": "CAB-RV-14"
+    },
+    "FoldersLeftInPlace": {
+      "text": {
+        "one": "Archive saved; moved {files} and {folders}; {count} folder that holds no file was left where it is.",
+        "other": "Archive saved; moved {files} and {folders}; {count} folders that hold no file were left where they are."
+      },
+      "args": { "files": "msg", "folders": "msg", "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A finished job's summary. {files}: a counted phrase such as “12 original files”. {folders}: one such as “3 folders”. Neither can be bent for a verb.",
+      "safety": true,
+      "deferred": true,
+      "ref": "CAB-RV-15"
+    },
+    "FolderNotStoredLeftInPlace": {
+      "text": "This folder holds no file, so the cabinet does not store it. It was left where it is.",
+      "role": "error",
+      "safety": true,
+      "ref": "CAB-RV-12"
+    },
+    "FilesAndArchives": {
+      "text": "{files}. {archives}",
+      "args": { "files": "msg", "archives": "msg" },
+      "role": "status",
+      "note": "The result of an archive test: two finished phrases, “5 files passed, 2 damaged” and “1 archive could not be fully tested”. No period stands at the end.",
+      "deferred": true
+    },
+    "CabinetsDigestRangeOutsideFile": {
+      "text": "The cabinet's digest range is outside the file.",
+      "role": "error"
+    },
+    "HeldCabinetCouldNotRereadPhysical": {
+      "text": "The held cabinet could not be reread for physical verification.",
+      "role": "error"
+    },
+    "CabWorkersManifestWitnessDisagreesWith": {
+      "text": "The CAB worker's manifest or witness disagrees with the retained physical cabinet.",
+      "role": "error"
+    },
+    "CabinetReadViewNotSeekable": {
+      "text": "The cabinet read view is not seekable.",
+      "role": "error"
+    }
+  }
+}

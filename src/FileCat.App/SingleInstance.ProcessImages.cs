@@ -2,7 +2,9 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
+using FileCat.App.Messages;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.App;
@@ -26,8 +28,8 @@ public static partial class SingleInstance
     /// </summary>
     internal static SafeFileHandle OpenLinuxProcess(int pid)
     {
-        if (!OperatingSystem.IsLinux()) throw new PlatformNotSupportedException("Linux process directories.");
-        if (pid <= 0) throw new IOException("Not a Linux process ID.");
+        if (!OperatingSystem.IsLinux()) throw Fault.New<PlatformNotSupportedException>(StartupMsg.LinuxProcessDirectoriesText);
+        if (pid <= 0) throw Fault.New<IOException>(StartupMsg.NotLinuxProcessIdText);
         int fd = OpenNative("/proc/" + pid.ToString(CultureInfo.InvariantCulture),
             LinuxOpenFlags.CloseOnExec | LinuxOpenFlags.Current.Directory);
         if (fd < 0) throw LinuxProcessError("directory", Marshal.GetLastPInvokeError());
@@ -62,7 +64,7 @@ public static partial class SingleInstance
     /// is only that link's text, "&lt;path&gt; (deleted)" once deleted, which any account that can write the folder can
     /// create again as a FIFO or a link to a device.
     /// </summary>
-    internal static bool? LinuxImageIsFileCat(SafeFileHandle process, out string? unknownReason)
+    internal static bool? LinuxImageIsFileCat(SafeFileHandle process, [Technical] out string? unknownReason)
     {
         SafeFileHandle image;
         try { image = OpenLinuxProcessEntry(process, "exe", LinuxNonBlock | LinuxNoControllingTerminal); }
@@ -70,7 +72,7 @@ public static partial class SingleInstance
         {
             // The process has exited, is a kernel thread, a thread-group leader that exited before its other threads, or
             // not ours to inspect. (Zombies whose threads have all exited are skipped before this, I681.)
-            unknownReason = ex.Message;
+            unknownReason = Fault.English(ex);
             return null;
         }
         using (image) return RegularImageIsFileCat(image, out unknownReason);
@@ -84,9 +86,9 @@ public static partial class SingleInstance
     /// Only a regular file at the name is opened, with no link followed anywhere on it and without waiting on a FIFO, and
     /// only a regular file is read. Linux, which does not use this for the census, follows links on the name's folders.
     /// </summary>
-    internal static bool? ImageAtPathIsFileCat(string? path, out string? unknownReason)
+    internal static bool? ImageAtPathIsFileCat(string? path, [Technical] out string? unknownReason)
     {
-        if (OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Unix executable names.");
+        if (OperatingSystem.IsWindows()) throw Fault.New<PlatformNotSupportedException>(StartupMsg.UnixExecutableNamesText);
         if (string.IsNullOrEmpty(path) || !Path.IsPathFullyQualified(path) || path.Contains('\0') || PathUtil.HasAmbiguousUnixName(path))
         {
             unknownReason = "no usable image name";
@@ -116,7 +118,7 @@ public static partial class SingleInstance
         return RegularImageIsFileCat(image, out unknownReason);
     }
 
-    private static bool? RegularImageIsFileCat(SafeFileHandle image, out string? unknownReason)
+    private static bool? RegularImageIsFileCat(SafeFileHandle image, [Technical] out string? unknownReason)
     {
         // The type is the opened descriptor's: a second lookup by name could meet another file.
         if (UnixFiles.Stat(image) is not { IsRegular: true })
@@ -130,7 +132,7 @@ public static partial class SingleInstance
         return result;
     }
 
-    private static SafeFileHandle OpenLinuxProcessEntry(SafeFileHandle process, string leaf, int flags)
+    private static SafeFileHandle OpenLinuxProcessEntry(SafeFileHandle process, [Technical] string leaf, int flags)
     {
         bool added = false;
         try
@@ -146,7 +148,8 @@ public static partial class SingleInstance
         }
     }
 
-    private static IOException LinuxProcessError(string entry, int error) =>
+    // l10n: technical (why a process stays unknown, which only the census's diagnostics print)
+    private static IOException LinuxProcessError([Technical] string entry, int error) =>
         new($"Cannot open the process {entry}: {new Win32Exception(error).Message} (errno {error.ToString(CultureInfo.InvariantCulture)})",
             unchecked((int)0x80070000) | error);
 

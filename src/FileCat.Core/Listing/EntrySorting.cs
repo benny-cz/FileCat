@@ -1,4 +1,6 @@
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Listing;
@@ -15,6 +17,12 @@ public enum SortField
     None,
     /// <summary>A metadata field (<see cref="SortSpec.MetadataId"/>); unknown values sort last.</summary>
     Metadata,
+}
+
+public static class SortFieldText
+{
+    /// <summary>What the list is sorted by, in a word.</summary>
+    public static LocalizedText DisplayName(this SortField field) => NamesMsg.SortFieldNameText(field);
 }
 
 /// <summary>

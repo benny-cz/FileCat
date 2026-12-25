@@ -51,6 +51,11 @@ public sealed partial class AnalysisRenderingTests
         AnalysisChartControl chart = sunburst ? new SunburstControl() : new TreemapControl(); chart.SetView(data, scope, null, []);
         var scene = chart.CaptureExportScene(report.Header with { Coverage = NamespaceCoverage.Partial, Taint = report.Header.Taint | AnalysisTaint.PrivilegedDerived }, 960, 720, true);
         Assert.Contains(scene.Texts, text => text.Value == "PARTIAL"); Assert.Contains(scene.Texts, text => text.Value.Contains("privileged-derived", StringComparison.Ordinal));
+        // H-02: the legend's entries are rounded chips in their colors, each with its name on it.
+        var chips = scene.Shapes.Where(shape => shape.Path?.Contains(" A", StringComparison.Ordinal) == true && shape.Bounds.Height == 20 && shape.Bounds.Width == 230).ToArray();
+        Assert.NotEmpty(chips);
+        Assert.All(chips, chip => Assert.Contains(scene.Texts, text => chip.Bounds.Contains(text.Bounds.TopLeft) && text.Value.Length > 0));
+        Assert.Equal(chips.Length, chips.Select(chip => chip.Fill).Distinct().Count());
         await source.ReleaseInitialLeaseAsync(); chart = chart.CaptureExportView()!;
         await using var image = await AnalysisCapturedChart.CaptureAsync(profile.Services.Io, report, chart, AnalysisChartFormat.Svg, 960, 720, true, token);
         string folder = Path.Combine(source.Root, "reports"); Directory.CreateDirectory(folder);
@@ -105,7 +110,7 @@ public sealed partial class AnalysisRenderingTests
             else
             {
                 string text = Encoding.UTF8.GetString(bytes); var xml = XDocument.Parse(text);
-                Assert.Contains("FileCat disk space", text); Assert.Contains("Observed UTC:", text); Assert.Contains("Colors:", text);
+                Assert.Contains("FileCat disk usage", text); Assert.Contains("Observed UTC:", text); Assert.Contains("Colors:", text);
                 Assert.Contains("File size (bytes)", text); Assert.Contains(report.Header.Coverage == NamespaceCoverage.CompleteUnderPolicy ? "complete under captured policy" : "PARTIAL", text);
                 Assert.All(xml.Descendants(), element => Assert.Contains(element.Name.LocalName, new[] { "svg", "rect", "path", "text", "defs", "clipPath" }));
                 Assert.DoesNotContain(xml.Descendants().Attributes(), attr => attr.Name.LocalName is "href" or "src" || attr.Name.LocalName.StartsWith("on", StringComparison.Ordinal));

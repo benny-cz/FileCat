@@ -23,7 +23,7 @@ public sealed class SystemOpenerSelectionTests
             int checkedTools = 0;
             foreach (string name in names)
             {
-                string? expected = new[] { "/usr/bin", "/bin", "/usr/sbin", "/sbin" }
+                string? expected = new[] { "/usr/bin", "/bin", "/usr/sbin", "/sbin", "/run/current-system/sw/bin" }
                     .Select(directory => Path.Combine(directory, name)).FirstOrDefault(File.Exists);
                 if (expected is null) continue;
                 string selected = PortableShellServices.ResolveSystemTool(name);

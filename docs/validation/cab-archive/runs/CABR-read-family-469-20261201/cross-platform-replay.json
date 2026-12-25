@@ -1,0 +1,68 @@
+{
+  "schema": "filecat-cab-read-cross-rid/1",
+  "candidateCommit": "4693358d699c43ec5b9bd63642486112479073bd",
+  "sourceCorpora": {
+    "read-5a12": {
+      "sha256": "bbc244f605d5d9a212e6397a58bfee1e9fdf5def59b5f23c9ada6149bbecc53a",
+      "targets": 8,
+      "files": 11937
+    },
+    "reader-1e2": {
+      "sha256": "36e8e6e91420ee78e947fa27a4497bfb4507f2b8ae24fe807975a8cdee0950ee",
+      "targets": 1,
+      "files": 1323
+    }
+  },
+  "runs": [
+    {
+      "rid": "win-x64",
+      "corpus": "read-5a12",
+      "corpusSha256": "bbc244f605d5d9a212e6397a58bfee1e9fdf5def59b5f23c9ada6149bbecc53a",
+      "reportArchive": "win-x64-read-5a12-replay.tar.gz",
+      "reportArchiveSha256": "10599a1c09696b1e2fd8ded592568d0d66ab03a24573ff5993a9bbb427ebbee1",
+      "hostVerification": "win-x64-read-5a12-verification.json",
+      "hostVerificationSha256": "9207bdc95046105a192262d5ed784b58cb04852fb47b06fb86d86471ec08276a",
+      "targets": 8,
+      "files": 11937,
+      "failures": 0
+    },
+    {
+      "rid": "win-x64",
+      "corpus": "reader-1e2",
+      "corpusSha256": "36e8e6e91420ee78e947fa27a4497bfb4507f2b8ae24fe807975a8cdee0950ee",
+      "reportArchive": "win-x64-reader-1e2-replay.tar.gz",
+      "reportArchiveSha256": "68f387ed3eb5bac0d96dce3ccecedb6f45caf0c0a5b9b0c85bd38505c9151cc2",
+      "hostVerification": "win-x64-reader-1e2-verification.json",
+      "hostVerificationSha256": "9b3cb462de94e962a34bd010111a9bdbd6f992e20231a78de7fbf591fd38f79a",
+      "targets": 1,
+      "files": 1323,
+      "failures": 0
+    },
+    {
+      "rid": "osx-arm64",
+      "corpus": "read-5a12",
+      "corpusSha256": "bbc244f605d5d9a212e6397a58bfee1e9fdf5def59b5f23c9ada6149bbecc53a",
+      "reportArchive": "osx-arm64-read-5a12-replay.tar.gz",
+      "reportArchiveSha256": "ee28690bec4fcc128c944c8fd246eb46588910d4e68258eeb5a3ccab67e62259",
+      "hostVerification": "osx-arm64-read-5a12-verification.json",
+      "hostVerificationSha256": "139e7638e0f8741c539c5fc688f98ca1a6087dbcb03a9941b176568cc01e88f7",
+      "targets": 8,
+      "files": 11937,
+      "failures": 0
+    },
+    {
+      "rid": "osx-arm64",
+      "corpus": "reader-1e2",
+      "corpusSha256": "36e8e6e91420ee78e947fa27a4497bfb4507f2b8ae24fe807975a8cdee0950ee",
+      "reportArchive": "osx-arm64-reader-1e2-replay.tar.gz",
+      "reportArchiveSha256": "d119f5d1c837dc329da46a9c35c62b715860e9a90c5ac7890968248ab50712b2",
+      "hostVerification": "osx-arm64-reader-1e2-verification.json",
+      "hostVerificationSha256": "cc52567b94bb04189c11cb807ebf180e91d6e1957990f5e2570a217e28bb6e49",
+      "targets": 1,
+      "files": 1323,
+      "failures": 0
+    }
+  ],
+  "filesPerRid": 13260,
+  "allPassed": true
+}

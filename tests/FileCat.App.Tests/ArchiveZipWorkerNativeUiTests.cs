@@ -186,6 +186,6 @@ public sealed class ArchiveZipWorkerNativeUiTests
     private static async Task Wait(Func<bool> ready)
     {
         var clock = Stopwatch.StartNew();
-        while (!ready()) { Dispatcher.UIThread.RunJobs(); if (clock.Elapsed > TimeSpan.FromSeconds(120)) throw new TimeoutException("The ZIP worker UI did not settle."); await Task.Delay(10); }
+        while (!ready()) { Dispatcher.UIThread.RunJobs(); if (clock.Elapsed > ArchiveCreationWorkflowTests.WorkerJobWait) throw new TimeoutException("The ZIP worker UI did not settle."); await Task.Delay(10); }
     }
 }

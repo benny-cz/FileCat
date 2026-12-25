@@ -1,4 +1,7 @@
 using System.Text;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.State;
 
 namespace FileCat.Core.Tools;
@@ -21,6 +24,7 @@ public static class UserCommandsText
         return ToolTextGrammar.PreserveDefinitions(definitions, concise, parsed, error);
     }
 
+    // l10n: technical (the text form of the user commands, which Parse reads)
     private static void Format(IEnumerable<ToolDefinition> tools, string groups, StringBuilder sb)
     {
         foreach (var t in tools)
@@ -33,9 +37,9 @@ public static class UserCommandsText
             sb.Append(groups).Append(QuoteName(t.Name)).Append(" | ").Append(ToolTextGrammar.QuoteField(t.Executable)).Append(" | ")
                 .Append(ToolTextGrammar.FormatArguments(t.Arguments));
             var options = new List<string>();
-            if (t.Hotkey is not null) options.Add("key=" + t.Hotkey);
-            if (t.WorkingDirectory != "{dir}") options.Add("dir=" + t.WorkingDirectory);
-            if (t.ShellMode) options.Add("shell");
+            if (t.Hotkey is not null) options.Add(ToolTextGrammar.Option("key", t.Hotkey));
+            if (t.WorkingDirectory != "{dir}") options.Add(ToolTextGrammar.Option("dir", t.WorkingDirectory ?? ""));
+            if (t.ShellMode) options.Add(ToolTextGrammar.Option("shell"));
             if (options.Count > 0) sb.Append(" | ").Append(ToolTextGrammar.FormatArguments(options));
             sb.AppendLine();
         }
@@ -45,7 +49,7 @@ public static class UserCommandsText
 
     private static string UnquoteName(string segment) => ToolTextGrammar.Field(segment);
 
-    public static List<ToolDefinition> Parse(string? text, out string? error)
+    public static List<ToolDefinition> Parse(string? text, out LocalizedText? error)
     {
         error = null;
         var root = new List<ToolDefinition>();
@@ -62,13 +66,13 @@ public static class UserCommandsText
             var columns = SplitOutsideQuotes(line, '|');
             if (columns.Count is < 2 or > 4 || columns[1].Trim().Length == 0)
             {
-                throw new FormatException("expected Name | program | arguments | options (two to four columns); unexpected columns are not ignored.");
+                throw Fault.New<FormatException>(ToolsMsg.ExpectedNameProgramArgumentsOptionsTwoText);
             }
             var path = SplitOutsideQuotes(columns[0], '>').Select(UnquoteName).ToArray();
-            if (path.Length > 32) throw new FormatException("Use at most 31 submenu levels.");
+            if (path.Length > 32) throw Fault.New<FormatException>(ToolsMsg.UseAtMost31SubmenuLevelsText);
             if (path.Any(p => p.Length == 0))
             {
-                throw new FormatException("A menu or command name is empty.");
+                throw Fault.New<FormatException>(ToolsMsg.MenuCommandNameEmptyText);
             }
             var tool = new ToolDefinition
             {
@@ -76,20 +80,20 @@ public static class UserCommandsText
                 Executable = Unquote(columns[1].Trim()),
                 Arguments = columns.Count > 2 ? Tokens(columns[2]) : ["{file}"],
             };
-            if (string.IsNullOrWhiteSpace(tool.Executable)) throw new FormatException("The program is missing.");
+            if (string.IsNullOrWhiteSpace(tool.Executable)) throw Fault.New<FormatException>(ToolsMsg.ProgramMissingText);
             if (columns.Count > 3)
             {
                 var seenOptions = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 foreach (var option in Tokens(columns[3]))
                 {
                     string optionKey = option.Split('=', 2)[0];
-                    if (!seenOptions.Add(optionKey)) throw new FormatException($"Duplicate option '{optionKey}'.");
+                    if (!seenOptions.Add(optionKey)) throw Fault.New<FormatException>(ToolsMsg.DuplicateOptionText(optionKey));
                     if (option.StartsWith("key=", StringComparison.OrdinalIgnoreCase)) tool.Hotkey = option[4..];
                     else if (option.StartsWith("dir=", StringComparison.OrdinalIgnoreCase)) tool.WorkingDirectory = option[4..];
                     else if (option.Equals("shell", StringComparison.OrdinalIgnoreCase)) tool.ShellMode = true;
                     else
                     {
-                        throw new FormatException($"unknown option \"{option}\" (use key=, dir=, or shell).");
+                        throw Fault.New<FormatException>(ToolsMsg.UnknownOptionOptionUseKeyDirText(option));
                     }
                 }
             }
@@ -107,7 +111,7 @@ public static class UserCommandsText
             level.Add(tool);
         }
         }
-        catch (FormatException ex) { error = $"Line {Math.Max(1, lineNumber)}: {ex.Message}"; return []; }
+        catch (FormatException ex) { error = ToolsMsg.LineLineDetailText(Math.Max(1, lineNumber), ErrorText.ForPeople(ex)); return []; }
         return root;
     }
 

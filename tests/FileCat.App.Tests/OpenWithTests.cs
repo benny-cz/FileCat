@@ -58,6 +58,8 @@ public sealed class OpenWithTests
             lookup.SetResult(new(Identity, [new("default.desktop", "Editor", true)], [new("other.desktop", "Editor")]));
             await Until(() => FindButton(window, "Open").IsEnabled);
 
+            await Until(() => window.GetVisualDescendants().OfType<CheckBox>()
+                .Any(box => Equals(box.Content, "Show other installed apps")));
             var showOther = window.GetVisualDescendants().OfType<CheckBox>().Single(box => Equals(box.Content, "Show other installed apps"));
             var list = window.GetVisualDescendants().OfType<ListBox>().Single(box => AutomationProperties.GetName(box) == "Applications");
             showOther.IsChecked = true;

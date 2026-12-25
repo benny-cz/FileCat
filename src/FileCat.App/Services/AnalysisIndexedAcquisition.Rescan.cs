@@ -1,5 +1,7 @@
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Services;
 
@@ -12,7 +14,7 @@ internal sealed partial class AnalysisIndexedAcquisition
     private AnalysisComponentPreset _runtimeComponents;
     internal AnalysisSession RuntimeSession
     {
-        get { lock (_gate) { ObjectDisposedException.ThrowIf(_close is not null, this); return _session ?? throw new InvalidOperationException("No runtime acquisition was started."); } }
+        get { lock (_gate) { ObjectDisposedException.ThrowIf(_close is not null, this); return _session ?? throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.NoRuntimeAcquisitionStartedText); } }
     }
     internal bool HasRuntimeRescanContext
     {
@@ -27,13 +29,13 @@ internal sealed partial class AnalysisIndexedAcquisition
     internal static string RuntimeReopenLocator(IAnalysisBackend source)
     {
         ArgumentNullException.ThrowIfNull(source);
-        if (source.Root.Scheme != "file") throw new NotSupportedException("This acquisition has no qualified local rescan factory.");
+        if (source.Root.Scheme != "file") throw Fault.New<NotSupportedException>(DiskUsageServicesMsg.ThisAcquisitionHasNoQualifiedLocalText);
         string locator = source.Root.CanonicalLocator;
         if (OperatingSystem.IsWindows() && locator.StartsWith("\\\\?\\", StringComparison.Ordinal))
         {
             locator = locator[4..];
             if (locator.Length < 3 || !char.IsAsciiLetter(locator[0]) || locator[1] != ':' || locator[2] != '\\')
-                throw new NotSupportedException("The captured source has no qualified local drive spelling for rescan.");
+                throw Fault.New<NotSupportedException>(DiskUsageServicesMsg.CapturedSourceHasNoQualifiedLocalText);
         }
         return locator;
     }
@@ -47,7 +49,7 @@ internal sealed partial class AnalysisIndexedAcquisition
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_close is not null, this);
-            if (!HasRuntimeRescanContext) throw new InvalidOperationException("Wait for the runtime acquisition and actual source closure.");
+            if (!HasRuntimeRescanContext) throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.WaitRuntimeAcquisitionActualSourceClosureText);
             locations = _runtimeLocations.ToArray(); components = _runtimeComponents;
         }
         var next = await PrepareRescanAsync(this, cancellation, preparationDeviceChanged).ConfigureAwait(false);
@@ -80,9 +82,9 @@ internal sealed partial class AnalysisIndexedAcquisition
         lock (previous._gate)
         {
             ObjectDisposedException.ThrowIf(previous._close is not null, previous);
-            predecessor = previous._session ?? throw new InvalidOperationException("Only a live runtime acquisition can be refreshed.");
+            predecessor = previous._session ?? throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.OnlyLiveRuntimeAcquisitionCanRefreshedText);
             if (!predecessor.Completion.IsCompletedSuccessfully || predecessor.SourceCloseFailures != 0)
-                throw new InvalidOperationException("Wait for actual source closure before refreshing.");
+                throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.WaitActualSourceClosureBeforeRefreshingText);
             witnesses = previous._privateWitnesses.ToArray(); guards = previous._ancestorGuard.ToArray();
             profile = previous.ProfileIdentity; ephemeral = previous.Profile is null;
         }
@@ -99,10 +101,10 @@ internal sealed partial class AnalysisIndexedAcquisition
                     actual.Scheme != expected.Scheme || actual.CanonicalLocator != expected.CanonicalLocator ||
                     actual.SourceIdentity != expected.SourceIdentity || actual.ObservedObjectIdentity != expected.ObservedObjectIdentity ||
                     actual.Kind != expected.Kind || actual.NameRules != expected.NameRules)
-                    throw new InvalidOperationException("A private analysis boundary changed. Start a new analysis.");
+                    throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.PrivateAnalysisBoundaryChangedStartNewText);
             }
             if (ephemeral && next.Profile is null) next._rescanProfileCorrelation = profile;
-            else if (next.ProfileIdentity != profile) throw new InvalidOperationException("The private profile changed. Start a new analysis.");
+            else if (next.ProfileIdentity != profile) throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.PrivateProfileChangedStartNewAnalysisText);
             next._rescanPredecessor = predecessor;
             return next;
         }

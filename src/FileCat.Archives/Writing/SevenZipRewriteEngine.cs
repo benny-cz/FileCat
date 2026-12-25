@@ -61,6 +61,6 @@ internal static class SevenZipRewriteEngine
         public override void Flush() { } public override void SetLength(long value) => throw new NotSupportedException();
         public override void Write(byte[] bytes, int start, int count) => throw new NotSupportedException();
     }
-    private static ArchiveWriteException Invalid() => new(ArchiveWriteReason.InvalidRequest, "The 7z rewrite's source, stage, password mode or numeric grants are invalid.");
-    private static ArchiveWriteException Changed() => new(ArchiveWriteReason.SourceChanged, "The complete reviewed 7z source changed during the rewrite.");
+    private static ArchiveWriteException Invalid() => new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, WritingMsg.N7zRewritesSourceStagePasswordModeText);
+    private static ArchiveWriteException Changed() => new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.CompleteReviewed7zSourceChangedDuringText);
 }

@@ -1,5 +1,7 @@
 using System.Runtime.InteropServices;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -40,10 +42,10 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory
         try
         {
             Private(owned.Handle, directory: false, links: 1);
-            if (Flock(owned.Handle, 2 | 4) != 0) throw Error("Private permissions journal locking is unavailable.");
-            if (Fsync(Root) != 0) throw Error("The permissions journal directory entry could not be flushed.");
+            if (Flock(owned.Handle, 2 | 4) != 0) throw Error(Marshal.GetLastPInvokeError(), Analysis2Msg.PrivatePermissionsJournalLockingUnavailableText);
+            if (Fsync(Root) != 0) throw Error(Marshal.GetLastPInvokeError(), Analysis2Msg.PermissionsJournalDirectoryEntryCouldNotText);
             // The permissions directory itself may have just been created by this or another FileCat process.
-            if (!_mac && Fsync(_chain[^2].Handle.Handle) != 0) throw Error("The private permissions directory name could not be flushed.");
+            if (!_mac && Fsync(_chain[^2].Handle.Handle) != 0) throw Error(Marshal.GetLastPInvokeError(), Analysis2Msg.PrivatePermissionsDirectoryNameCouldNotText);
             var stream = owned.Handle.OpenStream(FileAccess.ReadWrite);
             return new(displayPath, stream, VerifyFile, new PermissionJournalOwner(this, owned));
         }
@@ -54,14 +56,14 @@ public sealed unsafe partial class UnixAnalysisPrivateDirectory
             Verify();
             Private(owned.Handle, directory: false, links: 1);
             VerifyPermissionJournalName(owned.Handle, leaf);
-            if (_mac && Fcntl(owned.Handle, 51) != 0) throw Error("Private permissions journal durability could not be confirmed.");
+            if (_mac && Fcntl(owned.Handle, 51) != 0) throw Error(Marshal.GetLastPInvokeError(), Analysis2Msg.PrivatePermissionsJournalDurabilityCouldNotText);
         }
     }
 
     private void VerifyPermissionJournalName(SafeHandle held, string name)
     {
         using var current = OpenOwned(Root, name, FileFlags, 0);
-        if (!Same(Stat(current.Handle), Stat(held))) throw new IOException("The permissions journal name changed.");
+        if (!Same(Stat(current.Handle), Stat(held))) throw Fault.New<IOException>(Analysis2Msg.PermissionsJournalNameChangedText);
     }
 
     private sealed class PermissionJournalOwner(UnixAnalysisPrivateDirectory directory, OwnedHandle handle) : IDisposable

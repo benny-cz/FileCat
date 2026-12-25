@@ -130,7 +130,7 @@ public sealed class UnixDeviceTests : IDisposable
         Assert.Equal(("/dev/sdb", "vfat"), (usb.Disk, usb.FileSystem));
         Assert.Equal(["/media/user/USB STICK"], usb.MountPoints);
         var ntfs = devices.Single(d => d.Device == "/dev/nvme0n1p1");
-        Assert.Equal(("NVMe", "fuseblk"), (ntfs.Bus, ntfs.FileSystem)); // a FUSE mount is found by its source
+        Assert.Equal((DiskBus.NVMe, "fuseblk"), (ntfs.Bus, ntfs.FileSystem)); // a FUSE mount is found by its source
         Assert.Equal(["/media/user/Data"], ntfs.MountPoints);
     }
 
@@ -168,14 +168,14 @@ public sealed class UnixDeviceTests : IDisposable
         Assert.Equal("vfat", mapped.FileSystem);
         Assert.Equal(536870912, mapped.Length);
         Assert.True(mapped.IsLayeredVolume);
-        Assert.Equal("mapped volume", mapped.Bus);
+        Assert.Equal((DiskBus.MappedVolume, "mapped volume"), (mapped.Bus, mapped.BusText));
         Assert.Equal("filecat-test-stripe", mapped.Model);
         var unmounted = Assert.Single(devices, d => d.Device == "/dev/dm-1");
         Assert.Empty(unmounted.MountPoints);
         Assert.True(unmounted.IsLayeredVolume);
         var raid = Assert.Single(devices, d => d.Device == "/dev/md0");
         Assert.True(raid.IsLayeredVolume);
-        Assert.Equal("RAID volume", raid.Bus);
+        Assert.Equal((DiskBus.RaidVolume, "RAID volume"), (raid.Bus, raid.BusText));
         Assert.Equal("exfat", raid.FileSystem);
         Assert.Equal(["/mnt/filecat-raid"], raid.MountPoints);
     }
@@ -548,7 +548,7 @@ public sealed class UnixDeviceTests : IDisposable
     {
         if (!OperatingSystem.IsLinux() && !OperatingSystem.IsMacOS()) Assert.Skip("Linux and macOS list their disks this way.");
         var devices = UnixDisks.List();
-        foreach (var d in devices) TestContext.Current.TestOutputHelper?.WriteLine($"{d.Device} {d.Length:N0} {d.Model} {d.Bus} {d.FileSystem} {string.Join(",", d.MountPoints)} disk={d.Disk}");
+        foreach (var d in devices) TestContext.Current.TestOutputHelper?.WriteLine($"{d.Device} {d.Length:N0} {d.Model} {d.BusText} {d.FileSystem} {string.Join(",", d.MountPoints)} disk={d.Disk}");
         if (devices.Count == 0) Assert.Skip("No block devices are visible here (a container?).");
         Assert.All(devices, d => Assert.True(d.Length > 0));
         TestContext.Current.TestOutputHelper?.WriteLine("/ is on: " + string.Join(", ", UnixDisks.DisksOf("/") ?? ["unknown"]));

@@ -1,0 +1,15 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "UserNotification",
+  "messages": {
+    "Repeated": {
+      "text": { "one": "Repeated {count} time", "other": "Repeated {count} times" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Stands beside a notification that was shown several times in a row.",
+      "deferred": true
+    }
+  }
+}

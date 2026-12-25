@@ -12,17 +12,21 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FileCat.App.Controls;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.Core.Commands;
+using FileCat.Core.Jobs;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 using Location = FileCat.Core.Resources.Location;
 
 namespace FileCat.App.Views;
 
-public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvider, IPanelResizeActions, IBreadcrumbActions
+public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvider, IPanelResizeActions, IBreadcrumbActions,
+    IDecisionFocusActions
 {
     // Screen readers follow a list's focused row and, on Linux, hear focus after window activation.
     protected override Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() =>
@@ -77,6 +81,8 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
     {
         ReadabilityPolicy.ApplyDensity(vm.Services.Settings.RowDensity);
         InitializeComponent();
+        // l10n: technical (the name of the program)
+        Title = "FileCat";
         _savedPlacement = placement;
         _vm = vm;
         DataContext = vm;
@@ -93,7 +99,10 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
         // The user's first key press or click ends the quiet startup: connections may ask questions from then on.
         AddHandler(KeyDownEvent, (_, _) => vm.QuietConnect = false, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(PointerPressedEvent, (_, _) => vm.QuietConnect = false, Avalonia.Interactivity.RoutingStrategies.Tunnel, handledEventsToo: true);
+        // A screen reader or voice control presses a button without either.
+        AddHandler(Button.ClickEvent, (_, _) => vm.QuietConnect = false, Avalonia.Interactivity.RoutingStrategies.Bubble, handledEventsToo: true);
         AddHandler(PointerPressedEvent, RecordPointerFocusIntent, RoutingStrategies.Tunnel, handledEventsToo: true);
+        AddHandler(PointerPressedEvent, (_, _) => Interlocked.Increment(ref _inputSerial), RoutingStrategies.Tunnel, handledEventsToo: true);
         AddHandler(KeyDownEvent, (_, e) =>
         {
             // Avalonia can deliver the same Tab press again to the newly
@@ -131,7 +140,8 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
             foreach (var pv in _panelViews.Values) pv.List.InvalidateVisual();
         };
         ToolbarMore.Click += (_, _) => OpenToolbarMore();
-        ToolTip.SetTip(ToolbarMore, "More toolbar commands, grouped by task. All commands also remain in the menus and command search.");
+        ToolTip.SetTip(ToolbarMore, MainWindowMsg.MoreCommandsTip);
+        ShowKeys();
         BuildMenu();
         BuildToolbar();
         MenuInteractionTrace.Install(this, MainMenu);
@@ -198,6 +208,7 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
         };
         Opened += (_, _) =>
         {
+            NativeBenchmark.Stamps.OpenedUtc = DateTime.UtcNow;
             if (LastNormalPlacement is null) ApplySavedPlacement(); // Some backends report screens only after opening.
             _placementTrackingReady = true;
             if (WindowState == WindowState.Normal) QueueNormalPlacement();
@@ -219,6 +230,9 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
         CommandLine.AddHandler(KeyDownEvent, OnCommandLineKeyDown, RoutingStrategies.Tunnel);
         Deactivated += (_, _) =>
         {
+            // Releases can reach another window; a decision no longer waits for keys this window may never see released.
+            _keysDown.Clear();
+            _pendingDecisionFocus = null;
             EndPanelResize(restore: false, returnFocus: false);
             _vm.ReconcileKeyBar(KeyMods.None);
             ThemeAnimation.SetWindowActive(this, false);
@@ -292,7 +306,7 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
             list.Tab?.Location?.Scheme == Schemes.ResultSet;
         if (!(OperatingSystem.IsMacOS() || windowsPictureResults) || !list.IsFocused ||
             !ReferenceEquals(FocusManager?.GetFocusedElement(), list)) return;
-        RestoredFocusAnnouncement.Text = "Focus returned to " + list.DescribeFocus();
+        RestoredFocusAnnouncement.Text = MainWindowMsg.FocusReturned(LocalizedText.Rendered(list.DescribeFocus()));
         LiveRegions.Repeat(RestoredFocusAnnouncement);
     }
 
@@ -313,12 +327,12 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
                 }
             });
             if (!_vm.EditSessionsActive) return;
-            var messages = new List<string>();
+            var messages = new List<LocalizedText>();
             if (interrupted.Length > 0)
             {
                 _vm.Operations.LoadInterrupted(interrupted);
                 _vm.Operations.IsOpen = true;
-                messages.Add($"{Formatters.Plural(interrupted.Length, "operation was", "operations were")} interrupted when FileCat last closed. Review them in the operations pane.");
+                messages.Add(MainWindowMsg.OperationsInterruptedText(interrupted.Length));
             }
             try
             {
@@ -327,19 +341,19 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
                 _vm.Operations.LoadReviewedRecovery(reviewed);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            { messages.Add("Reviewed recovery reports could not be loaded: " + Formatters.SafeName(ex.Message)); }
+            { messages.Add(MainWindowMsg.ReviewedReportsNotLoadedText(ErrorText.ForPeople(ex))); }
             await _vm.LoadStorageHistoryPageAsync();
             if (!_vm.EditSessionsActive) return;
             int hex = await Task.Run(() => Platform.Windows.HexSaveJournal.Pending(_vm.Services.Paths.HexRecoveryDirectory).Count);
             if (!_vm.EditSessionsActive) return;
-            if (hex > 0) messages.Add($"{Formatters.Plural(hex, "hex save was", "hex saves were")} interrupted. Finish or roll back with Tools → Recover interrupted hex save.");
+            if (hex > 0) messages.Add(MainWindowMsg.HexSavesInterruptedText(hex));
             if (await _vm.RestoreEditSessionsAsync() is { } sessions) messages.Add(sessions);
             if (!_vm.EditSessionsActive) return;
-            if (messages.Count > 0) _vm.Notify(string.Join(" ", messages), true);
+            if (messages.Count > 0) _vm.Notify(Fmt.Sentences([.. messages]), true);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        { if (_vm.EditSessionsActive) _vm.Notify($"Cannot review interrupted work: {ex.Message}", true); }
+        { if (_vm.EditSessionsActive) _vm.Notify(MainWindowMsg.InterruptedWorkNotReviewedText(ErrorText.ForPeople(ex)), true); }
     }
 
     /// <summary>FileCat's own drag is under way: its source deletes nothing on the drop's result.</summary>
@@ -352,12 +366,12 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
     {
         DragDrop.SetAllowDrop(view, true);
         var dragIntent = new DropTargetAdmission.DragIntent();
-        string? reportedRefusal = null;
+        LocalizedText? reportedRefusal = null;
         view.AddHandler(DragDrop.DragOverEvent, (_, e) =>
         {
             bool owned = _ownDrag && _activeDrag is not null && e.DataTransfer.Contains(DragExport.OwnedDragFormat);
             bool files = e.DataTransfer.Contains(DataFormat.File) || owned;
-            string? refusal;
+            LocalizedText? refusal;
             var (current, candidateRefusal) = DropTargetAdmission.Check(panel, files,
                 (e.KeyModifiers & KeyModifiers.Shift) != 0, owned, owned,
                 owned ? _activeDrag!.Location : null, owned ? _activeDrag!.Items : null);
@@ -365,8 +379,7 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
             // Native drag managers may never raise Drop when the offered effect is None.
             // Explain an unsupported file destination on its first hover, but do not
             // repeat a notice for every DragOver frame or for unrelated tab drags.
-            if (files && !owned && current is null && refusal is not null &&
-                !string.Equals(reportedRefusal, refusal, StringComparison.Ordinal))
+            if (files && !owned && current is null && refusal is not null && reportedRefusal != refusal)
             {
                 reportedRefusal = refusal;
                 _vm.Notify(refusal);
@@ -421,7 +434,7 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
                 var source = _activeDrag!;
                 if (!e.DataTransfer.TryGetValue(DragExport.OwnedDragFormat).AsSpan().SequenceEqual(source.Token))
                 {
-                    _vm.Notify("The drag no longer matches its captured FileCat selection. Nothing was copied.", true);
+                    _vm.Notify(MainWindowMsg.DragChangedText, true);
                     return;
                 }
                 e.DragEffects = current.Effect;
@@ -430,7 +443,7 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
                 return;
             }
             IReadOnlyList<string>? paths;
-            string? pathRefusal;
+            LocalizedText? pathRefusal;
             try
             {
                 var files = e.DataTransfer.TryGetFiles()?.ToArray();
@@ -439,7 +452,7 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {
-                _vm.Notify("The dropped file payload could not be read. No items were accepted; copy them to a local folder and use F5.", true);
+                _vm.Notify(MainWindowMsg.DropUnreadableText(), true);
                 return;
             }
             if (paths is null)
@@ -457,7 +470,7 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
             var sel = tab.Listing.GetSelection();
             var captured = sel.ToList();
             DragExport.Prepared? prepared = null;
-            string? refusal = null;
+            LocalizedText? refusal = null;
             try
             {
                 if (sourceLocation.Scheme == Schemes.AnalysisFolder &&
@@ -470,13 +483,14 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
                         ? await StorageProvider.TryGetFolderFromPathAsync(path)
                         : await StorageProvider.TryGetFileFromPathAsync(path);
                     (prepared, refusal) = await DragExport.PrepareAsync(captured, _vm.Services.Providers,
-                        _vm.Services.Platform.FileOperations, _vm.Services.Paths.TempDirectory, Convert, CancellationToken.None);
+                        _vm.Services.Platform.FileOperations, _vm.Services.Paths.TempDirectory, Convert,
+                        CancellationToken.None, _vm.Services.Jobs);
                 }
             }
             catch (OperationCanceledException) { return; }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
             {
-                _vm.Notify("The complete selection could not be prepared for dragging: " + Formatters.SafeName(ex.Message), true);
+                _vm.Notify(MainWindowMsg.DragNotPreparedText(ErrorText.ForPeople(ex)), true);
                 return;
             }
             finally
@@ -488,29 +502,37 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
                 _vm.Notify(refusal, true);
                 return;
             }
-            using (prepared)
+            try
             {
-                if (captured.Count == 0 || !ReferenceEquals(panel.ActiveTab, tab) || tab.Listing.IsDisposed || tab.Location != sourceLocation)
+                using (prepared)
                 {
-                    _vm.Notify("The source tab changed before dragging began. Select the complete scope again.");
-                    return;
+                    if (captured.Count == 0 || !ReferenceEquals(panel.ActiveTab, tab) || tab.Listing.IsDisposed || tab.Location != sourceLocation)
+                    {
+                        _vm.Notify(MainWindowMsg.DragTabChangedText);
+                        return;
+                    }
+                    try
+                    {
+                        var source = new OwnDragSource(Guid.NewGuid().ToByteArray(), tab, sourceLocation, captured);
+                        // The drag loop holds the pointer: what hovers FileCat's panels until it returns is this drag.
+                        _ownDrag = true;
+                        _activeDrag = source;
+                        _ownDragHandled = false;
+                        var effect = await DragExport.StartAsync(this, press, prepared?.Items ?? [], source.Token);
+                        if (effect != DragDropEffects.None && !_ownDragHandled) prepared?.Handoff();
+                    }
+                    catch (OperationCanceledException) { }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
+                    {
+                        _vm.Notify(MainWindowMsg.DragNotStartedText(ErrorText.ForPeople(ex)), true);
+                    }
+                    finally { _ownDrag = false; _activeDrag = null; _ownDragHandled = false; }
                 }
-                try
-                {
-                    var source = new OwnDragSource(Guid.NewGuid().ToByteArray(), tab, sourceLocation, captured);
-                    // The drag loop holds the pointer: what hovers FileCat's panels until it returns is this drag.
-                    _ownDrag = true;
-                    _activeDrag = source;
-                    _ownDragHandled = false;
-                    var effect = await DragExport.StartAsync(this, press, prepared?.Items ?? [], source.Token);
-                    if (effect != DragDropEffects.None && !_ownDragHandled) prepared?.Handoff();
-                }
-                catch (OperationCanceledException) { }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
-                {
-                    _vm.Notify("Dragging could not start: " + Formatters.SafeName(ex.Message), true);
-                }
-                finally { _ownDrag = false; _activeDrag = null; _ownDragHandled = false; }
+            }
+            finally
+            {
+                if (prepared?.CleanupDeferred == true)
+                    _vm.Notify(MainWindowMsg.DragStagingRemainsText, true);
             }
         };
     }
@@ -608,10 +630,10 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
     private async void OnNotificationCopyClicked(object? sender, RoutedEventArgs e)
     {
         if (_vm.Notification is not { } message || Clipboard is not { } clipboard) return;
-        try { await clipboard.SetTextAsync(message); }
+        try { await TextClipboard.SetTextAsync(clipboard, message); }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            _vm.Notify("The notification could not be copied: " + ex.Message, true);
+            _vm.Notify(MainWindowMsg.NotificationNotCopiedText(ErrorText.ForPeople(ex)), true);
         }
     }
 
@@ -729,7 +751,7 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
         }
         else
         {
-            _vm.Notify($"\"{text}\" is not a location FileCat can open.", true);
+            _vm.Notify(MainWindowMsg.NotALocationText(text), true);
         }
     }
 
@@ -749,7 +771,7 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
         var items = new List<MenuItem>();
         foreach (var (header, entries) in MainMenuModel.Layout)
         {
-            var top = new MenuItem { Header = header };
+            var top = new MenuItem { Header = header.ToString() };
             top.ItemsSource = BuildItems(top, entries);
             items.Add(top);
         }
@@ -764,7 +786,7 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
         {
             if (entry is MainMenuModel.Submenu sub)
             {
-                var submenu = new MenuItem { Header = sub.Header };
+                var submenu = new MenuItem { Header = sub.Header.ToString() };
                 // A submenu shows the icon of its first command.
                 if (sub.Items.OfType<string>().Select(CommandIcons.Get).FirstOrDefault(i => i is not null) is { } first)
                     submenu.Icon = new Image { Source = first, Width = 16, Height = 16 };
@@ -789,10 +811,10 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
             var chord = _vm.Services.Keymap.GetChords(id).FirstOrDefault();
             var mi = new MenuItem
             {
-                Header = columnProfile >= 0 ? "Columns: " + _vm.Services.Columns.NameOf(columnProfile) : TitleOf(id, def.Title),
+                Header = columnProfile >= 0 ? ColumnsHeader(columnProfile) : ContextMenuFactory.HeaderOf(TitleOf(id, def.ShownTitle)),
                 Tag = id,
             };
-            if (chord.Key is not null && KeyMapper.ToGesture(chord) is { } g) mi.InputGesture = g;
+            MenuKeyText.SetChord(mi, chord);
             if (CommandIcons.Get(id) is { } icon) mi.Icon = new Image { Source = icon, Width = 16, Height = 16 };
             mi.Click += (_, _) =>
             {
@@ -811,8 +833,9 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
                     var a = _vm.GetAvailability(cid);
                     c.IsEnabled = a.Enabled;
                     // A switch says what choosing it does now: "Hide hidden and system items" while they show.
-                    if (CheckedState(cid) is not null && _vm.Services.Commands.Get(cid) is { } switchDef) c.Header = TitleOf(cid, switchDef.Title);
-                    ToolTip.SetTip(c, a.Enabled ? null : a.Reason);
+                    if (CheckedState(cid) is not null && _vm.Services.Commands.Get(cid) is { } switchDef)
+                        c.Header = ContextMenuFactory.HeaderOf(TitleOf(cid, switchDef.ShownTitle));
+                    ToolTip.SetTip(c, a.Enabled ? null : a.Reason?.ToString());
                     // Why a command is unavailable: the tooltip shows on the disabled item, and screen readers get it as
                     // the item's help text, as the context menus and dependent settings already do (UX audit C).
                     ToolTip.SetShowOnDisabled(c, !a.Enabled);
@@ -820,7 +843,7 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
                     // Column profiles by their names ("Columns: Details"), which Settings can change.
                     if (cid.StartsWith(CommandIds.ColumnProfilePrefix, StringComparison.Ordinal) &&
                         int.TryParse(cid.AsSpan(CommandIds.ColumnProfilePrefix.Length), out int profile))
-                        c.Header = "Columns: " + _vm.Services.Columns.NameOf(profile);
+                        c.Header = ColumnsHeader(profile);
                 }
             }
         };
@@ -836,17 +859,72 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
         }
     }
 
+    // ---- A waiting operation's decision (owner report, 18 December 2026) ----------------------------------------------
+
+    // Each key this window saw pressed and not released, with the time of its last press or repeat. Avalonia reports no
+    // repeat flag: a press of a key still down is its repeat. A release can reach another top level (a popup that the
+    // key opened), so a key without a repeat for longer than any auto-repeat delay (at most 1 s) counts as released.
+    private readonly Dictionary<Key, long> _keysDown = [];
+    private static readonly long KeyHeldWindow = Stopwatch.Frequency * 3 / 2;
+    private long _inputSerial;
+    private (Core.Jobs.Job Job, long Serial)? _pendingDecisionFocus;
+    private bool _decisionFocusRecheck;
+
+    long IDecisionFocusActions.InputSerial => Interlocked.Read(ref _inputSerial);
+
+    void IDecisionFocusActions.FocusWaitingDecision(Core.Jobs.Job job, long inputSerial)
+    {
+        _pendingDecisionFocus = (job, inputSerial);
+        // Background priority: after a closing dialog gives the keyboard back to the panel (posted at Input priority).
+        Dispatcher.UIThread.Post(FocusWaitingDecision, DispatcherPriority.Background);
+    }
+
+    private bool AnyKeyHeld()
+    {
+        long now = Stopwatch.GetTimestamp();
+        return _keysDown.Values.Any(at => now - at < KeyHeldWindow);
+    }
+
+    private void FocusWaitingDecision()
+    {
+        if (_pendingDecisionFocus is not { } pending) return;
+        // A key still held (typically the Enter that started the operation) would repeat into the focused action: wait
+        // for its release, or for it to count as released.
+        if (AnyKeyHeld())
+        {
+            if (!_decisionFocusRecheck)
+            {
+                _decisionFocusRecheck = true;
+                DispatcherTimer.RunOnce(() => { _decisionFocusRecheck = false; FocusWaitingDecision(); }, TimeSpan.FromMilliseconds(500));
+            }
+            return;
+        }
+        _pendingDecisionFocus = null;
+        if (pending.Serial != Interlocked.Read(ref _inputSerial) || !IsActive || _dialogs.IsOpen ||
+            pending.Job.Decision is not { Task.IsCompleted: false } ||
+            ActivePanelView()?.List is not { IsRenaming: false } list || !ReferenceEquals(FocusManager?.GetFocusedElement(), list)) return;
+        OperationsPane.FocusDecisionFromPanel(pending.Job, list);
+    }
+
     // ---- Keyboard routing (plan §4.4) ---------------------------------------------------------------------
 
     private void OnPreviewKeyUp(object? sender, KeyEventArgs e)
     {
+        if (_keysDown.Remove(e.Key) && _pendingDecisionFocus is not null)
+            Dispatcher.UIThread.Post(FocusWaitingDecision, DispatcherPriority.Background);
+        if (OperationsPane.GuardDecisionKeyUp(e, FocusManager?.GetFocusedElement())) e.Handled = true;
         _vm.ReconcileKeyBar(KeyMapper.ToMods(KeyMapper.IsModifierKey(e.Key)
             ? KeyMapper.AfterModifierKey(e.Key, e.KeyModifiers, pressed: false) : e.KeyModifiers));
     }
 
     private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
     {
+        // A held key's repeats are not new input.
+        long pressedAt = Stopwatch.GetTimestamp();
+        if (!_keysDown.TryGetValue(e.Key, out long previous) || pressedAt - previous >= KeyHeldWindow) Interlocked.Increment(ref _inputSerial);
+        _keysDown[e.Key] = pressedAt;
         _suppressTextInput = null;
+        if (OperationsPane.GuardDecisionKeyDown(e, FocusManager?.GetFocusedElement())) { e.Handled = true; return; }
         // An ordinary key reports the held modifiers even if a popup consumed their releases.
         if (!KeyMapper.IsModifierKey(e.Key)) _vm.ReconcileKeyBar(KeyMapper.ToMods(e.KeyModifiers));
         if ((_panelDrag is not null || _tabDrag is not null) && e.Key == Key.Escape)
@@ -879,6 +957,9 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
         if (KeyMapper.ToChord(e.Key, e.KeyModifiers) is not { } chord) return;
 
         var focused = FocusManager?.GetFocusedElement();
+        if (chord == new KeyChord("J", KeyMods.Ctrl | KeyMods.Shift) &&
+            _vm.Services.Keymap.Resolve(chord, CommandContext.Panel) is null && OperationsPane.FocusCompactForKeyboard())
+        { e.Handled = true; return; }
         // Operations keeps its own keys: Tab moves between its controls, Esc returns to the panel, and only global
         // shortcuts act. Panel commands (Enter, Delete, F8, arrows) never reach the panel's file from an operation row.
         if (OperationsPane.ContainsFocus(focused))
@@ -896,6 +977,13 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
             _vm.Execute(global);
             return;
         }
+        // The offer of a language keeps its own keys as well: Tab moves between its buttons, Enter and Space press one. Esc
+        // returns to the panel and leaves the offer open, because only an answer closes it.
+        if (LanguageOfferCard.IsKeyboardFocusWithin)
+        {
+            if (chord == new KeyChord("Escape", KeyMods.None)) { FocusActivePanel(); e.Handled = true; return; }
+            if (_vm.Services.Keymap.Resolve(chord, CommandContext.Global) is null) return;
+        }
         bool inText = focused is TextBox;
         var tab = _vm.ActiveTab;
 
@@ -904,6 +992,14 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
         if (!inText && e.KeySymbol == "~" && TryRunTildeShortcut())
         {
             _suppressTextInput = "~";
+            e.Handled = true;
+            return;
+        }
+
+        // Escape first drops what an input method is composing; the next one ends the search.
+        if (!inText && tab?.QuickSearchPreedit is not null && chord == new KeyChord("Escape", KeyMods.None))
+        {
+            ActivePanelView()?.List.InputClient.Cancel(tab);
             e.Handled = true;
             return;
         }
@@ -1202,11 +1298,9 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
         double width = Math.Min(room, 300);
         if (fits && (double.IsNaN(CommandSearchBox.Width) || Math.Abs(CommandSearchBox.Width - width) > 0.5)) CommandSearchBox.Width = width;
         // The shortcut shows in the box where it fits, and always in its tooltip.
-        string? gesture = _vm.Services.Keymap.GetGestureText(CommandIds.Palette);
-        string placeholder = gesture is not null && width >= 280 ? $"Search commands ({gesture})" : "Search commands";
-        if (CommandSearchBox.PlaceholderText != placeholder) CommandSearchBox.PlaceholderText = placeholder;
-        ToolTip.SetTip(CommandSearchBox, "Type what you want to do: any command, by its name or other words for it"
-            + (gesture is null ? string.Empty : $". {gesture} comes here from anywhere."));
+        bool hasKey = _vm.Services.Keymap.GetGestureText(CommandIds.Palette) is not null;
+        CommandSearchBox.PlaceholderText = hasKey && width >= 280 ? MainWindowMsg.SearchCommandsKeyHint() : MainWindowMsg.SearchCommandsHint;
+        ToolTip.SetTip(CommandSearchBox, hasKey ? MainWindowMsg.SearchCommandsKeyTip() : MainWindowMsg.SearchCommandsTip);
     }
 
     public void FocusCommandLine()
@@ -1227,7 +1321,7 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
     /// <summary>From the keyboard (Shift+F10, the Menu key): the menu opens at the focused item.</summary>
     public void ShowContextMenu() => ActivePanelView()?.ShowContextMenu(atFocus: true);
 
-    public void ShowNotification(string message, bool isError = false) => _vm.Notify(message, isError);
+    public void ShowNotification(LocalizedText message, bool isError = false) => _vm.Notify(message, isError);
 
     public void ReloadChrome()
     {
@@ -1236,7 +1330,13 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
         BuildMenu();
         BuildToolbar(); // tooltips name the shortcuts, which may have changed
         FitCommandSearch(); // its hint names the shortcut
+        ShowKeys();
+        foreach (var panel in _panelViews.Values) panel.ShowKeys();
+        OperationsPane.ShowKeys();
     }
+
+    /// <summary>The command line's hint names the keys of two commands; shown again when a person changed the keys.</summary>
+    private void ShowKeys() => CommandLine.PlaceholderText = MainWindowMsg.CommandLineHint();
 
     private void OnThemeChanged()
     {
@@ -1246,32 +1346,37 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
     }
 
     /// <summary>A switch's title as choosing it would act now; every other command keeps its own.</summary>
-    private string TitleOf(string id, string title) => id switch
+    [DisplayText]
+    private string TitleOf(string id, [DisplayText] string title) => id switch
     {
-        CommandIds.ToggleHidden => _vm.ShowHiddenItems ? "Hide hidden and system items" : "Show hidden and system items",
-        CommandIds.PictureView => _vm.Workspace.ActiveTab?.PictureView == true ? "Hide pictures" : "Show pictures",
-        CommandIds.ToggleToolbar => _vm.ShowToolbar ? "Hide the toolbar" : "Show the toolbar",
-        CommandIds.ToggleDriveButtons => _vm.ShowDriveButtons ? "Hide the place buttons" : "Show the place buttons",
+        CommandIds.ToggleHidden => _vm.ShowHiddenItems ? MainWindowMsg.HideHidden : MainWindowMsg.ShowHidden,
+        CommandIds.PictureView => _vm.Workspace.ActiveTab?.PictureView == true ? MainWindowMsg.HidePictures : MainWindowMsg.ShowPictures,
+        CommandIds.ToggleToolbar => _vm.ShowToolbar ? MainWindowMsg.HideToolbar : MainWindowMsg.ShowToolbar,
+        CommandIds.ToggleDriveButtons => _vm.ShowDriveButtons ? MainWindowMsg.HidePlaceButtons : MainWindowMsg.ShowPlaceButtons,
         _ => title,
     };
+
+    /// <summary>A column profile's entry in a menu: "Columns: Details".</summary>
+    private string ColumnsHeader(int profile) =>
+        ListsMsg.ColumnsCommand(_vm.Services.Columns.NameOf(profile));
 
     /// <summary>A toolbar button's tooltip: what it does now and its key, then what it takes and where its result goes.</summary>
     private Controls.RichTip ToolbarTip(string id, CommandAvailability availability)
     {
         var def = _vm.Services.Commands.Get(id);
-        var chord = _vm.Services.Keymap.GetChords(id).FirstOrDefault();
-        return new Controls.RichTip(TitleOf(id, def?.Title ?? id), chord.Key is null ? null : chord.ToString(), def?.Description,
-            availability.Enabled ? null : ["Unavailable here: " + (availability.Reason ?? "This command is not available in the current context.")]);
+        return new Controls.RichTip(TitleOf(id, def?.ShownTitle ?? id), _vm.Services.Keymap.GetGestureText(id), def?.Description,
+            availability.Enabled ? null : [MainMsg.UnavailableHere(availability.Reason ?? MainMsg.NotInThisContextText)]);
     }
 
     /// <summary>The wrapper remains hoverable when its button is disabled; the button exposes the reason to assistive technology.</summary>
     private void UpdateToolbarButton(Button button, Border wrapper, string id)
     {
         var availability = _vm.GetAvailability(id);
-        string title = TitleOf(id, _vm.Services.Commands.Get(id)?.Title ?? id);
+        string title = TitleOf(id, _vm.Services.Commands.Get(id)?.ShownTitle ?? id);
         bool history = IsHistoryCommand(id);
+        // l10n: technical (a style class of the button)
         bool dropDown = button.Classes.Contains("historyDropdown");
-        if (dropDown) title += " history";
+        if (dropDown) title = HistoryName(id == CommandIds.Forward);
         var state = new ToolbarPresentationState(availability, title, CheckedState(id) == true);
         if (Equals(wrapper.Tag, state)) return;
         wrapper.Tag = state;
@@ -1279,7 +1384,7 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
         button.Classes.Set("checked", state.Checked);
         Avalonia.Automation.AutomationProperties.SetName(button, title);
         var tip = history && availability.Enabled
-            ? dropDown ? new RichTip(title, detail: "Open the list of visits in this direction.")
+            ? dropDown ? new RichTip(title, detail: MainWindowMsg.HistoryButtonTip)
                 : HistoryToolbarTip(id, title)
             : ToolbarTip(id, availability);
         ToolTip.SetTip(button, tip);
@@ -1348,12 +1453,12 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
 
     private static string? PrimaryToolbarLabel(string id) => id switch
     {
-        CommandIds.Copy => "Copy",
-        CommandIds.Move => "Move",
-        CommandIds.MakeDirectory => "New folder",
-        CommandIds.Delete => "Delete",
-        CommandIds.FindFiles => "Find",
-        CommandIds.Operations => "Jobs",
+        CommandIds.Copy => MainWindowMsg.ToolbarCopy,
+        CommandIds.Move => MainWindowMsg.ToolbarMove,
+        CommandIds.MakeDirectory => MainWindowMsg.ToolbarNewFolder,
+        CommandIds.Delete => MainWindowMsg.ToolbarDelete,
+        CommandIds.FindFiles => MainWindowMsg.ToolbarFind,
+        CommandIds.Operations => MainWindowMsg.ToolbarOperations,
         _ => null,
     };
 
@@ -1367,7 +1472,7 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
         var groups = new List<Control>();
         foreach (var section in MainMenuModel.SecondaryToolbar)
         {
-            var owner = new MenuItem { Header = section.Header };
+            var owner = new MenuItem { Header = section.Header.ToString() };
             owner.ItemsSource = BuildItems(owner, section.Commands);
             groups.Add(owner);
         }
@@ -1385,15 +1490,24 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
     protected override void OnClosing(WindowClosingEventArgs e)
     {
         base.OnClosing(e);
+        if (e.Cancel) AppRestart.Cancel();
         if (_forceClose || e.Cancel) return;
         bool reviewAnalyses = e.CloseReason is not (WindowCloseReason.ApplicationShutdown or WindowCloseReason.OSShutdown);
         if (!_vm.CanCloseImmediately(reviewAnalyses))
         {
             e.Cancel = true;
+            AppRestart.Cancel(); // A job has started, or an edit was made, since the restart was asked for.
             _ = ConfirmCloseAsync(reviewAnalyses);
             return;
         }
-        SavePlacement();
+        bool isSaved = SavePlacement(out string? workspace);
+        if (!AppRestart.Requested) return;
+        AppRestart.UseSavedWorkspace(workspace);
+        if (isSaved) return;
+        // The next process would open an older layout. An exit that a person asks for goes on without a saved one.
+        e.Cancel = true;
+        AppRestart.Cancel();
+        _ = _vm.TellRestartRefusedAsync(LanguageMsg.FileCatCouldntSaveCurrentWorkspaceText);
     }
 
     protected override void OnClosed(EventArgs e)
@@ -1407,12 +1521,12 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
         if (await _vm.ConfirmExitWithActiveWorkAsync(reviewAnalyses))
         {
             _forceClose = true;
-            SavePlacement();
+            SavePlacement(out _);
             Close();
         }
     }
 
-    private void SavePlacement()
+    private bool SavePlacement(out string? workspace)
     {
         if (WindowState == WindowState.Normal) RememberNormalPlacement();
         var normal = LastNormalPlacement ?? new WindowPlacement
@@ -1430,11 +1544,16 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
             Y = normal.Y,
             Maximized = WindowState == WindowState.Maximized,
         };
-        _vm.SaveWorkspace(p);
+        return _vm.TrySaveWorkspace(p, out workspace);
     }
 
     private void ApplySavedPlacement()
     {
+        if (_savedPlacement is null)
+        {
+            FitFirstStart();
+            return;
+        }
         if (WindowPlacementPolicy.Restore(_savedPlacement, DisplayAreas()) is not { } restored) return;
         LastNormalPlacement = new WindowPlacement
         {
@@ -1452,6 +1571,26 @@ public partial class MainWindow : Window, IViewActions, IWorkspaceViewportProvid
             WindowState = WindowState.Maximized;
         }
     }
+
+    /// <summary>
+    /// Without a saved placement the window opens at its default size, centred. Where that does not fit the primary work
+    /// area it is fitted and centred there instead. Only the untouched default is fitted: this also runs once the window
+    /// has opened (some backends report screens only then), after a caller may have sized it.
+    /// </summary>
+    private void FitFirstStart()
+    {
+        if (Width != DefaultWidth || Height != DefaultHeight) return;
+        if (WindowPlacementPolicy.FitDefault(Width, Height, DisplayAreas()) is not { } fitted) return;
+        MinWidth = Math.Min(MinWidth, fitted.Width);
+        MinHeight = Math.Min(MinHeight, fitted.Height);
+        Width = fitted.Width;
+        Height = fitted.Height;
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        Position = new PixelPoint((int)fitted.X, (int)fitted.Y);
+    }
+
+    // MainWindow.axaml's Width and Height.
+    private const double DefaultWidth = 1280, DefaultHeight = 800;
 
     private IReadOnlyList<DisplayWorkArea> DisplayAreas()
     {

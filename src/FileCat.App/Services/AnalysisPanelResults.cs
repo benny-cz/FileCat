@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
 using System.Text;
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.App.Services;
@@ -13,15 +15,15 @@ internal sealed record AnalysisPanelFolder(string DisplayPath, ImmutableArray<En
 
 internal static class AnalysisPanelResults
 {
-    internal const string LimitMessage = "Select up to 4,096 observed entries and 2 MiB of displayed paths to open them in the workspace.";
+    internal static LocalizedText LimitMessage => DiskUsageServicesMsg.SelectUpToLimitText(AnalysisPanelFolder.MaximumEntries, AnalysisPanelFolder.MaximumNameBytes);
 
-    internal static async Task<AnalysisPanelFolder> ReadAsync(IReadOnlySet<ulong> selected, string label, IReadOnlyList<RootBinding> roots, AnalysisTaint taint,
+    internal static async Task<AnalysisPanelFolder> ReadAsync(IReadOnlySet<ulong> selected, LocalizedText label, IReadOnlyList<RootBinding> roots, AnalysisTaint taint,
         Func<ulong, CancellationToken, Task<AnalysisPathMetadata>> read, CancellationToken cancellation,
         Func<AnalysisPathMetadata, CancellationToken, Task<AnalysisIndexedAcquisition.PanelTarget?>>? captureTarget = null)
     {
-        if (AnalysisAdmission.Refusal() is { } refusal) throw new InvalidOperationException(refusal);
-        if (selected.Count == 0) throw new InvalidOperationException("Mark entries or focus one observed path first.");
-        if (selected.Count > AnalysisPanelFolder.MaximumEntries) throw new NotSupportedException(LimitMessage);
+        if (AnalysisAdmission.Refusal() is { } refusal) throw Fault.New<InvalidOperationException>(refusal);
+        if (selected.Count == 0) throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.MarkEntriesFocusOneObservedPathText);
+        if (selected.Count > AnalysisPanelFolder.MaximumEntries) throw Fault.New<NotSupportedException>(LimitMessage);
 
         var lineage = new AnalysisReportLineage(roots, read);
         var rows = ImmutableArray.CreateBuilder<EntryData>(selected.Count);
@@ -30,12 +32,12 @@ internal static class AnalysisPanelResults
         {
             cancellation.ThrowIfCancellationRequested();
             var entry = await read(id, cancellation).ConfigureAwait(false);
-            if (entry.Id != id) throw new InvalidDataException("A selected path is absent from this analysis revision.");
-            string path = await lineage.ResolveAsync(entry, cancellation).ConfigureAwait(false);
+            if (entry.Id != id) throw Fault.New<InvalidDataException>(DiskUsageServicesMsg.SelectedPathAbsentFromThisAnalysisText);
+            if (await lineage.ResolveAsync(entry, cancellation).ConfigureAwait(false) is not { } path) throw Fault.New<NotSupportedException>(LimitMessage);
             nameBytes = checked(nameBytes + Encoding.UTF8.GetByteCount(path));
-            if (path.Length == 0) throw new NotSupportedException("A selected entry has no recorded location.");
-            if (path == AnalysisReportLineage.TooLong || nameBytes > AnalysisPanelFolder.MaximumNameBytes)
-                throw new NotSupportedException(LimitMessage);
+            if (path.Length == 0) throw Fault.New<NotSupportedException>(DiskUsageServicesMsg.SelectedEntryHasNoRecordedLocationText);
+            if (nameBytes > AnalysisPanelFolder.MaximumNameBytes)
+                throw Fault.New<NotSupportedException>(LimitMessage);
 
             AnalysisIndexedAcquisition.PanelTarget? target = null;
             if (taint == AnalysisTaint.OrdinarySensitive && captureTarget is not null &&
@@ -56,6 +58,6 @@ internal static class AnalysisPanelResults
                 Tag = target
             });
         }
-        return new($"{label} · {rows.Count:N0} observed paths", rows.MoveToImmutable(), taint);
+        return new(DiskUsageServicesMsg.ObservedPathsOf(label, rows.Count), rows.MoveToImmutable(), taint);
     }
 }

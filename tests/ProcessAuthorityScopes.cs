@@ -21,10 +21,10 @@ internal static class ProcessAuthorityScopes
         return new Unchanged();
     }
 
-    /// <summary>The wording such a process uses on this platform (<see cref="ProcessAuthority.RunningAs"/>).</summary>
+    /// <summary>How the messages name such a process on this platform (<see cref="ProcessAuthority.Account"/>).</summary>
     internal static string RunningAs => OperatingSystem.IsWindows() ? "as administrator" : "as root";
 
-    /// <summary>The advice such a process gives on this platform (<see cref="ProcessAuthority.UsualProcessAdvice"/>).</summary>
+    /// <summary>The advice such a process gives on this platform, as the messages word it.</summary>
     internal static string Advice => OperatingSystem.IsWindows() ? "Reopen it without elevation" : "Start it as your usual user";
 
     private sealed class Unchanged : IDisposable

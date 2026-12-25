@@ -1,0 +1,3289 @@
+{
+  "schema": "filecat-cab-fixtures/1",
+  "windowsBuild": "10.0.26320.10022",
+  "tools": [
+    {
+      "file": "makecab.exe",
+      "version": "5.00 (WinBuild.160101.0800)",
+      "sha256": "0580e09a7c12f3144fcef1eea64067b5ba36a2070d31db01b697cac1ca64d369"
+    },
+    {
+      "file": "cabinet.dll",
+      "version": "5.00 (WinBuild.160101.0800)",
+      "sha256": "5a40a149fa96a2788ba281e2e964ac983de3c6ea931e9df44b6693f1fae10edf"
+    },
+    {
+      "file": "expand.exe",
+      "version": "5.00 (WinBuild.160101.0800)",
+      "sha256": "6205717afa6ae6c0640dc4380d3d62254e9405506ce6bec7aff1a9e3fc0bf703"
+    },
+    {
+      "file": "extrac32.exe",
+      "version": "5.00 (WinBuild.160101.0800)",
+      "sha256": "f56fb8e1c1194141fccad846147f29ddd9dda89cdcc5e5cd2d442006268f8bf9"
+    }
+  ],
+  "inputs": [
+    {
+      "id": "I1",
+      "name": "text.txt",
+      "length": 200000,
+      "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+    },
+    {
+      "id": "I2",
+      "name": "code.bin",
+      "length": 131072,
+      "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+    },
+    {
+      "id": "I3",
+      "name": "random.bin",
+      "length": 65536,
+      "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+    },
+    {
+      "id": "I4",
+      "name": "repeat.txt",
+      "length": 100000,
+      "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+    },
+    {
+      "id": "I5",
+      "name": "sparse.bin",
+      "length": 100000,
+      "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+    },
+    {
+      "id": "I6",
+      "name": "exact.bin",
+      "length": 32768,
+      "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+    },
+    {
+      "id": "I7",
+      "name": "odd.bin",
+      "length": 45113,
+      "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+    },
+    {
+      "id": "I8",
+      "name": "empty.txt",
+      "length": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "I9",
+      "name": "ladder.bin",
+      "length": 3149824,
+      "sha256": "2fdc6be94ce09ad8384fc15511fd1935b4eb84d7fa159655058dee992c925acc"
+    },
+    {
+      "id": "I10",
+      "name": "small.txt",
+      "length": 45,
+      "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+    },
+    {
+      "id": "I11",
+      "name": "f00.txt",
+      "length": 90000,
+      "sha256": "bb4891f765c9bf5a42381882f96da4a7c301902dd155326a62427cfc97d5df0d"
+    },
+    {
+      "id": "I12",
+      "name": "f01.txt",
+      "length": 5000,
+      "sha256": "5ea2cf7ef9eb5bf9a088eca84f6100e89b68b1d1c23b2563246a9596feee7e68"
+    },
+    {
+      "id": "I13",
+      "name": "f02.txt",
+      "length": 400000,
+      "sha256": "3ac963ac1ccad7afed9de82a9788416b78652ab11f6cfbc7750c6f76fb7833e0"
+    },
+    {
+      "id": "I14",
+      "name": "f03.txt",
+      "length": 30,
+      "sha256": "8763af731bd008f1b53a7474451f2a3df3740cf2ab4c01c4bd8b0f89e81eae48"
+    },
+    {
+      "id": "I15",
+      "name": "f04.txt",
+      "length": 250000,
+      "sha256": "d2fff2844da6e39054bbd37a9806d0e18802fe085bc4978f745c7f9e24e3649f"
+    },
+    {
+      "id": "I16",
+      "name": "f05.txt",
+      "length": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "id": "I17",
+      "name": "f06.txt",
+      "length": 120000,
+      "sha256": "c70a8877b3b6b3fbb2aba550ba9d068d1ca16a1b09f0edf959ba5ee4b76b29a5"
+    },
+    {
+      "id": "I18",
+      "name": "f07.txt",
+      "length": 700000,
+      "sha256": "2b5a67a75699f8326ca07e245379a56c99fd45034fe7f77dbad678a90cce6a8e"
+    },
+    {
+      "id": "I19",
+      "name": "f08.txt",
+      "length": 64,
+      "sha256": "cc98b807d3c299be8a007537fa7bc5828f699e99ce7906157d9abb6bd11ba468"
+    },
+    {
+      "id": "I20",
+      "name": "f09.txt",
+      "length": 200000,
+      "sha256": "19d36bfea1810aaf691a4dbaecb0cbe83ae1db6233afa041719391fad9d7b6e9"
+    },
+    {
+      "id": "I21",
+      "name": "attr-ra.txt",
+      "length": 45,
+      "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+    },
+    {
+      "id": "I22",
+      "name": "attr-ha.txt",
+      "length": 45,
+      "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+    },
+    {
+      "id": "I23",
+      "name": "attr-sa.txt",
+      "length": 45,
+      "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+    },
+    {
+      "id": "I24",
+      "name": "attr-rhs.txt",
+      "length": 45,
+      "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+    },
+    {
+      "id": "I25",
+      "name": "attr-none.txt",
+      "length": 45,
+      "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+    }
+  ],
+  "recipes": [
+    {
+      "id": "Stored",
+      "template": "FileCat.Cab.Stored.cab",
+      "directive": ".Set DiskDirectoryTemplate=\u0022\u003Cout\u003E\u0022\r\n.Set SourceDir=\u0022\u003Cin\u003E\u0022\r\n.Set RptFileName=nul\r\n.Set InfFileName=nul\r\n.Set Cabinet=ON\r\n.Set MaxDiskSize=0\r\n.Set MaxCabinetSize=0\r\n.Set FolderSizeThreshold=0\r\n.Set UniqueFiles=OFF\r\n.Set CabinetNameTemplate=FileCat.Cab.Stored.cab\r\n.Set Compress=OFF\r\n\u0022text.txt\u0022 \u0022text.txt\u0022\r\n\u0022small.txt\u0022 \u0022small.txt\u0022\r\n\u0022code.bin\u0022 \u0022bin\\code.bin\u0022\r\n\u0022random.bin\u0022 \u0022bin\\random.bin\u0022\r\n.New Folder\r\n\u0022repeat.txt\u0022 \u0022deep\\d1\\d2\\d3\\keep.txt\u0022\r\n\u0022sparse.bin\u0022 \u0022sparse.bin\u0022\r\n\u0022empty.txt\u0022 \u0022empty.txt\u0022\r\n\u0022exact.bin\u0022 \u0022exact.bin\u0022\r\n\u0022odd.bin\u0022 \u0022odd.bin\u0022\r\n"
+    },
+    {
+      "id": "Mszip",
+      "template": "FileCat.Cab.Mszip.cab",
+      "directive": ".Set DiskDirectoryTemplate=\u0022\u003Cout\u003E\u0022\r\n.Set SourceDir=\u0022\u003Cin\u003E\u0022\r\n.Set RptFileName=nul\r\n.Set InfFileName=nul\r\n.Set Cabinet=ON\r\n.Set MaxDiskSize=0\r\n.Set MaxCabinetSize=0\r\n.Set FolderSizeThreshold=0\r\n.Set UniqueFiles=OFF\r\n.Set CabinetNameTemplate=FileCat.Cab.Mszip.cab\r\n.Set Compress=ON\r\n.Set CompressionType=MSZIP\r\n\u0022text.txt\u0022 \u0022text.txt\u0022\r\n\u0022small.txt\u0022 \u0022small.txt\u0022\r\n\u0022code.bin\u0022 \u0022bin\\code.bin\u0022\r\n\u0022random.bin\u0022 \u0022bin\\random.bin\u0022\r\n.New Folder\r\n\u0022repeat.txt\u0022 \u0022deep\\d1\\d2\\d3\\keep.txt\u0022\r\n\u0022sparse.bin\u0022 \u0022sparse.bin\u0022\r\n\u0022empty.txt\u0022 \u0022empty.txt\u0022\r\n\u0022exact.bin\u0022 \u0022exact.bin\u0022\r\n\u0022odd.bin\u0022 \u0022odd.bin\u0022\r\n"
+    },
+    {
+      "id": "Lzx15",
+      "template": "FileCat.Cab.Lzx15.cab",
+      "directive": ".Set DiskDirectoryTemplate=\u0022\u003Cout\u003E\u0022\r\n.Set SourceDir=\u0022\u003Cin\u003E\u0022\r\n.Set RptFileName=nul\r\n.Set InfFileName=nul\r\n.Set Cabinet=ON\r\n.Set MaxDiskSize=0\r\n.Set MaxCabinetSize=0\r\n.Set FolderSizeThreshold=0\r\n.Set UniqueFiles=OFF\r\n.Set CabinetNameTemplate=FileCat.Cab.Lzx15.cab\r\n.Set Compress=ON\r\n.Set CompressionType=LZX\r\n.Set CompressionMemory=15\r\n\u0022text.txt\u0022 \u0022text.txt\u0022\r\n\u0022small.txt\u0022 \u0022small.txt\u0022\r\n\u0022code.bin\u0022 \u0022bin\\code.bin\u0022\r\n\u0022random.bin\u0022 \u0022bin\\random.bin\u0022\r\n.New Folder\r\n\u0022repeat.txt\u0022 \u0022deep\\d1\\d2\\d3\\keep.txt\u0022\r\n\u0022sparse.bin\u0022 \u0022sparse.bin\u0022\r\n\u0022empty.txt\u0022 \u0022empty.txt\u0022\r\n\u0022exact.bin\u0022 \u0022exact.bin\u0022\r\n\u0022odd.bin\u0022 \u0022odd.bin\u0022\r\n.New Folder\r\n\u0022ladder.bin\u0022 \u0022ladder.bin\u0022\r\n"
+    },
+    {
+      "id": "Lzx16",
+      "template": "FileCat.Cab.Lzx16.cab",
+      "directive": ".Set DiskDirectoryTemplate=\u0022\u003Cout\u003E\u0022\r\n.Set SourceDir=\u0022\u003Cin\u003E\u0022\r\n.Set RptFileName=nul\r\n.Set InfFileName=nul\r\n.Set Cabinet=ON\r\n.Set MaxDiskSize=0\r\n.Set MaxCabinetSize=0\r\n.Set FolderSizeThreshold=0\r\n.Set UniqueFiles=OFF\r\n.Set CabinetNameTemplate=FileCat.Cab.Lzx16.cab\r\n.Set Compress=ON\r\n.Set CompressionType=LZX\r\n.Set CompressionMemory=16\r\n\u0022text.txt\u0022 \u0022text.txt\u0022\r\n\u0022small.txt\u0022 \u0022small.txt\u0022\r\n\u0022code.bin\u0022 \u0022bin\\code.bin\u0022\r\n\u0022random.bin\u0022 \u0022bin\\random.bin\u0022\r\n.New Folder\r\n\u0022repeat.txt\u0022 \u0022deep\\d1\\d2\\d3\\keep.txt\u0022\r\n\u0022sparse.bin\u0022 \u0022sparse.bin\u0022\r\n\u0022empty.txt\u0022 \u0022empty.txt\u0022\r\n\u0022exact.bin\u0022 \u0022exact.bin\u0022\r\n\u0022odd.bin\u0022 \u0022odd.bin\u0022\r\n.New Folder\r\n\u0022ladder.bin\u0022 \u0022ladder.bin\u0022\r\n"
+    },
+    {
+      "id": "Lzx17",
+      "template": "FileCat.Cab.Lzx17.cab",
+      "directive": ".Set DiskDirectoryTemplate=\u0022\u003Cout\u003E\u0022\r\n.Set SourceDir=\u0022\u003Cin\u003E\u0022\r\n.Set RptFileName=nul\r\n.Set InfFileName=nul\r\n.Set Cabinet=ON\r\n.Set MaxDiskSize=0\r\n.Set MaxCabinetSize=0\r\n.Set FolderSizeThreshold=0\r\n.Set UniqueFiles=OFF\r\n.Set CabinetNameTemplate=FileCat.Cab.Lzx17.cab\r\n.Set Compress=ON\r\n.Set CompressionType=LZX\r\n.Set CompressionMemory=17\r\n\u0022text.txt\u0022 \u0022text.txt\u0022\r\n\u0022small.txt\u0022 \u0022small.txt\u0022\r\n\u0022code.bin\u0022 \u0022bin\\code.bin\u0022\r\n\u0022random.bin\u0022 \u0022bin\\random.bin\u0022\r\n.New Folder\r\n\u0022repeat.txt\u0022 \u0022deep\\d1\\d2\\d3\\keep.txt\u0022\r\n\u0022sparse.bin\u0022 \u0022sparse.bin\u0022\r\n\u0022empty.txt\u0022 \u0022empty.txt\u0022\r\n\u0022exact.bin\u0022 \u0022exact.bin\u0022\r\n\u0022odd.bin\u0022 \u0022odd.bin\u0022\r\n.New Folder\r\n\u0022ladder.bin\u0022 \u0022ladder.bin\u0022\r\n"
+    },
+    {
+      "id": "Lzx18",
+      "template": "FileCat.Cab.Lzx18.cab",
+      "directive": ".Set DiskDirectoryTemplate=\u0022\u003Cout\u003E\u0022\r\n.Set SourceDir=\u0022\u003Cin\u003E\u0022\r\n.Set RptFileName=nul\r\n.Set InfFileName=nul\r\n.Set Cabinet=ON\r\n.Set MaxDiskSize=0\r\n.Set MaxCabinetSize=0\r\n.Set FolderSizeThreshold=0\r\n.Set UniqueFiles=OFF\r\n.Set CabinetNameTemplate=FileCat.Cab.Lzx18.cab\r\n.Set Compress=ON\r\n.Set CompressionType=LZX\r\n.Set CompressionMemory=18\r\n\u0022text.txt\u0022 \u0022text.txt\u0022\r\n\u0022small.txt\u0022 \u0022small.txt\u0022\r\n\u0022code.bin\u0022 \u0022bin\\code.bin\u0022\r\n\u0022random.bin\u0022 \u0022bin\\random.bin\u0022\r\n.New Folder\r\n\u0022repeat.txt\u0022 \u0022deep\\d1\\d2\\d3\\keep.txt\u0022\r\n\u0022sparse.bin\u0022 \u0022sparse.bin\u0022\r\n\u0022empty.txt\u0022 \u0022empty.txt\u0022\r\n\u0022exact.bin\u0022 \u0022exact.bin\u0022\r\n\u0022odd.bin\u0022 \u0022odd.bin\u0022\r\n.New Folder\r\n\u0022ladder.bin\u0022 \u0022ladder.bin\u0022\r\n"
+    },
+    {
+      "id": "Lzx19",
+      "template": "FileCat.Cab.Lzx19.cab",
+      "directive": ".Set DiskDirectoryTemplate=\u0022\u003Cout\u003E\u0022\r\n.Set SourceDir=\u0022\u003Cin\u003E\u0022\r\n.Set RptFileName=nul\r\n.Set InfFileName=nul\r\n.Set Cabinet=ON\r\n.Set MaxDiskSize=0\r\n.Set MaxCabinetSize=0\r\n.Set FolderSizeThreshold=0\r\n.Set UniqueFiles=OFF\r\n.Set CabinetNameTemplate=FileCat.Cab.Lzx19.cab\r\n.Set Compress=ON\r\n.Set CompressionType=LZX\r\n.Set CompressionMemory=19\r\n\u0022text.txt\u0022 \u0022text.txt\u0022\r\n\u0022small.txt\u0022 \u0022small.txt\u0022\r\n\u0022code.bin\u0022 \u0022bin\\code.bin\u0022\r\n\u0022random.bin\u0022 \u0022bin\\random.bin\u0022\r\n.New Folder\r\n\u0022repeat.txt\u0022 \u0022deep\\d1\\d2\\d3\\keep.txt\u0022\r\n\u0022sparse.bin\u0022 \u0022sparse.bin\u0022\r\n\u0022empty.txt\u0022 \u0022empty.txt\u0022\r\n\u0022exact.bin\u0022 \u0022exact.bin\u0022\r\n\u0022odd.bin\u0022 \u0022odd.bin\u0022\r\n.New Folder\r\n\u0022ladder.bin\u0022 \u0022ladder.bin\u0022\r\n"
+    },
+    {
+      "id": "Lzx20",
+      "template": "FileCat.Cab.Lzx20.cab",
+      "directive": ".Set DiskDirectoryTemplate=\u0022\u003Cout\u003E\u0022\r\n.Set SourceDir=\u0022\u003Cin\u003E\u0022\r\n.Set RptFileName=nul\r\n.Set InfFileName=nul\r\n.Set Cabinet=ON\r\n.Set MaxDiskSize=0\r\n.Set MaxCabinetSize=0\r\n.Set FolderSizeThreshold=0\r\n.Set UniqueFiles=OFF\r\n.Set CabinetNameTemplate=FileCat.Cab.Lzx20.cab\r\n.Set Compress=ON\r\n.Set CompressionType=LZX\r\n.Set CompressionMemory=20\r\n\u0022text.txt\u0022 \u0022text.txt\u0022\r\n\u0022small.txt\u0022 \u0022small.txt\u0022\r\n\u0022code.bin\u0022 \u0022bin\\code.bin\u0022\r\n\u0022random.bin\u0022 \u0022bin\\random.bin\u0022\r\n.New Folder\r\n\u0022repeat.txt\u0022 \u0022deep\\d1\\d2\\d3\\keep.txt\u0022\r\n\u0022sparse.bin\u0022 \u0022sparse.bin\u0022\r\n\u0022empty.txt\u0022 \u0022empty.txt\u0022\r\n\u0022exact.bin\u0022 \u0022exact.bin\u0022\r\n\u0022odd.bin\u0022 \u0022odd.bin\u0022\r\n.New Folder\r\n\u0022ladder.bin\u0022 \u0022ladder.bin\u0022\r\n"
+    },
+    {
+      "id": "Lzx21",
+      "template": "FileCat.Cab.Lzx21.cab",
+      "directive": ".Set DiskDirectoryTemplate=\u0022\u003Cout\u003E\u0022\r\n.Set SourceDir=\u0022\u003Cin\u003E\u0022\r\n.Set RptFileName=nul\r\n.Set InfFileName=nul\r\n.Set Cabinet=ON\r\n.Set MaxDiskSize=0\r\n.Set MaxCabinetSize=0\r\n.Set FolderSizeThreshold=0\r\n.Set UniqueFiles=OFF\r\n.Set CabinetNameTemplate=FileCat.Cab.Lzx21.cab\r\n.Set Compress=ON\r\n.Set CompressionType=LZX\r\n.Set CompressionMemory=21\r\n\u0022text.txt\u0022 \u0022text.txt\u0022\r\n\u0022small.txt\u0022 \u0022small.txt\u0022\r\n\u0022code.bin\u0022 \u0022bin\\code.bin\u0022\r\n\u0022random.bin\u0022 \u0022bin\\random.bin\u0022\r\n.New Folder\r\n\u0022repeat.txt\u0022 \u0022deep\\d1\\d2\\d3\\keep.txt\u0022\r\n\u0022sparse.bin\u0022 \u0022sparse.bin\u0022\r\n\u0022empty.txt\u0022 \u0022empty.txt\u0022\r\n\u0022exact.bin\u0022 \u0022exact.bin\u0022\r\n\u0022odd.bin\u0022 \u0022odd.bin\u0022\r\n.New Folder\r\n\u0022ladder.bin\u0022 \u0022ladder.bin\u0022\r\n"
+    },
+    {
+      "id": "Names",
+      "template": "FileCat.Cab.Names.cab",
+      "directive": ".Set DiskDirectoryTemplate=\u0022\u003Cout\u003E\u0022\r\n.Set SourceDir=\u0022\u003Cin\u003E\u0022\r\n.Set RptFileName=nul\r\n.Set InfFileName=nul\r\n.Set Cabinet=ON\r\n.Set MaxDiskSize=0\r\n.Set MaxCabinetSize=0\r\n.Set FolderSizeThreshold=0\r\n.Set UniqueFiles=OFF\r\n.Set CabinetNameTemplate=FileCat.Cab.Names.cab\r\n.Set Compress=ON\r\n.Set CompressionType=MSZIP\r\n\u0022small.txt\u0022 \u0022plain.txt\u0022\r\n\u0022small.txt\u0022 \u0022caf\u00E9.txt\u0022\r\n\u0022small.txt\u0022 \u0022\u0159e\u010D-\u65E5\u672C.txt\u0022\r\n\u0022small.txt\u0022 \u0022smile-\uD83D\uDE00.txt\u0022\r\n\u0022small.txt\u0022 \u0022UPPER and lower.TXT\u0022\r\n\u0022small.txt\u0022 \u0022dup.txt\u0022\r\n\u0022exact.bin\u0022 \u0022dup.txt\u0022\r\n\u0022attr-ra.txt\u0022 \u0022props\\P-ra.txt\u0022\r\n\u0022attr-ha.txt\u0022 \u0022props\\P-ha.txt\u0022\r\n\u0022attr-sa.txt\u0022 \u0022props\\P-sa.txt\u0022\r\n\u0022attr-rhs.txt\u0022 \u0022props\\P-rhs.txt\u0022\r\n\u0022attr-none.txt\u0022 \u0022props\\P-none.txt\u0022\r\n\u0022small.txt\u0022 \u0022nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn.txt\u0022\r\n\u0022small.txt\u0022 \u0022mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm.txt\u0022\r\n"
+    },
+    {
+      "id": "Names1252",
+      "template": "FileCat.Cab.Names1252.cab",
+      "directive": ".Set DiskDirectoryTemplate=\u0022\u003Cout\u003E\u0022\r\n.Set SourceDir=\u0022\u003Cin\u003E\u0022\r\n.Set RptFileName=nul\r\n.Set InfFileName=nul\r\n.Set Cabinet=ON\r\n.Set MaxDiskSize=0\r\n.Set MaxCabinetSize=0\r\n.Set FolderSizeThreshold=0\r\n.Set UniqueFiles=OFF\r\n.Set CabinetNameTemplate=FileCat.Cab.Names1252.cab\r\n.Set Compress=ON\r\n.Set CompressionType=MSZIP\r\n\u0022small.txt\u0022 \u0022caf\u00E9.txt\u0022\r\n\u0022small.txt\u0022 \u0022\u017Eena.txt\u0022\r\n"
+    },
+    {
+      "id": "EmptyFolder",
+      "template": "FileCat.Cab.EmptyFolder.cab",
+      "directive": ".Set DiskDirectoryTemplate=\u0022\u003Cout\u003E\u0022\r\n.Set SourceDir=\u0022\u003Cin\u003E\u0022\r\n.Set RptFileName=nul\r\n.Set InfFileName=nul\r\n.Set Cabinet=ON\r\n.Set MaxDiskSize=0\r\n.Set MaxCabinetSize=0\r\n.Set FolderSizeThreshold=0\r\n.Set UniqueFiles=OFF\r\n.Set CabinetNameTemplate=FileCat.Cab.EmptyFolder.cab\r\n.Set Compress=ON\r\n.Set CompressionType=MSZIP\r\n\u0022text.txt\u0022 \u0022text.txt\u0022\r\n.New Folder\r\n\u0022empty.txt\u0022 \u0022only-empty\\e1.txt\u0022\r\n\u0022empty.txt\u0022 \u0022only-empty\\e2.txt\u0022\r\n.New Folder\r\n\u0022small.txt\u0022 \u0022after.txt\u0022\r\n"
+    },
+    {
+      "id": "OnlyEmpty",
+      "template": "FileCat.Cab.OnlyEmpty.cab",
+      "directive": ".Set DiskDirectoryTemplate=\u0022\u003Cout\u003E\u0022\r\n.Set SourceDir=\u0022\u003Cin\u003E\u0022\r\n.Set RptFileName=nul\r\n.Set InfFileName=nul\r\n.Set Cabinet=ON\r\n.Set MaxDiskSize=0\r\n.Set MaxCabinetSize=0\r\n.Set FolderSizeThreshold=0\r\n.Set UniqueFiles=OFF\r\n.Set CabinetNameTemplate=FileCat.Cab.OnlyEmpty.cab\r\n.Set Compress=ON\r\n.Set CompressionType=MSZIP\r\n\u0022empty.txt\u0022 \u0022empty.txt\u0022\r\n"
+    },
+    {
+      "id": "Reserve",
+      "template": "FileCat.Cab.Reserve.cab",
+      "directive": ".Set DiskDirectoryTemplate=\u0022\u003Cout\u003E\u0022\r\n.Set SourceDir=\u0022\u003Cin\u003E\u0022\r\n.Set RptFileName=nul\r\n.Set InfFileName=nul\r\n.Set Cabinet=ON\r\n.Set MaxDiskSize=0\r\n.Set MaxCabinetSize=0\r\n.Set FolderSizeThreshold=0\r\n.Set UniqueFiles=OFF\r\n.Set CabinetNameTemplate=FileCat.Cab.Reserve.cab\r\n.Set Compress=ON\r\n.Set CompressionType=MSZIP\r\n.Set ReservePerCabinetSize=40\r\n.Set ReservePerFolderSize=3\r\n.Set ReservePerDataBlockSize=5\r\n\u0022text.txt\u0022 \u0022text.txt\u0022\r\n\u0022small.txt\u0022 \u0022one.txt\u0022\r\n.New Folder\r\n\u0022small.txt\u0022 \u0022a.txt\u0022\r\n\u0022small.txt\u0022 \u0022b.txt\u0022\r\n"
+    },
+    {
+      "id": "SetStored",
+      "template": "FileCat.CabSet.Stored.*.cab",
+      "directive": ".Set DiskDirectoryTemplate=\u0022\u003Cout\u003E\u0022\r\n.Set SourceDir=\u0022\u003Cin\u003E\u0022\r\n.Set RptFileName=nul\r\n.Set InfFileName=nul\r\n.Set Cabinet=ON\r\n.Set MaxDiskSize=307200\r\n.Set MaxCabinetSize=0\r\n.Set FolderSizeThreshold=900000\r\n.Set UniqueFiles=OFF\r\n.Set CabinetNameTemplate=FileCat.CabSet.Stored.*.cab\r\n.Set Compress=OFF\r\n.Set DiskLabelTemplate=Disk*\r\n\u0022f00.txt\u0022 \u0022f00.txt\u0022\r\n\u0022f01.txt\u0022 \u0022f01.txt\u0022\r\n\u0022f02.txt\u0022 \u0022f02.txt\u0022\r\n\u0022f03.txt\u0022 \u0022f03.txt\u0022\r\n\u0022f04.txt\u0022 \u0022f04.txt\u0022\r\n\u0022f05.txt\u0022 \u0022f05.txt\u0022\r\n\u0022f06.txt\u0022 \u0022f06.txt\u0022\r\n\u0022f07.txt\u0022 \u0022f07.txt\u0022\r\n\u0022f08.txt\u0022 \u0022f08.txt\u0022\r\n\u0022f09.txt\u0022 \u0022f09.txt\u0022\r\n"
+    },
+    {
+      "id": "SetMszip",
+      "template": "FileCat.CabSet.Mszip.*.cab",
+      "directive": ".Set DiskDirectoryTemplate=\u0022\u003Cout\u003E\u0022\r\n.Set SourceDir=\u0022\u003Cin\u003E\u0022\r\n.Set RptFileName=nul\r\n.Set InfFileName=nul\r\n.Set Cabinet=ON\r\n.Set MaxDiskSize=307200\r\n.Set MaxCabinetSize=0\r\n.Set FolderSizeThreshold=900000\r\n.Set UniqueFiles=OFF\r\n.Set CabinetNameTemplate=FileCat.CabSet.Mszip.*.cab\r\n.Set Compress=ON\r\n.Set DiskLabelTemplate=Disk*\r\n.Set CompressionType=MSZIP\r\n\u0022f00.txt\u0022 \u0022f00.txt\u0022\r\n\u0022f01.txt\u0022 \u0022f01.txt\u0022\r\n\u0022f02.txt\u0022 \u0022f02.txt\u0022\r\n\u0022f03.txt\u0022 \u0022f03.txt\u0022\r\n\u0022f04.txt\u0022 \u0022f04.txt\u0022\r\n\u0022f05.txt\u0022 \u0022f05.txt\u0022\r\n\u0022f06.txt\u0022 \u0022f06.txt\u0022\r\n\u0022f07.txt\u0022 \u0022f07.txt\u0022\r\n\u0022f08.txt\u0022 \u0022f08.txt\u0022\r\n\u0022f09.txt\u0022 \u0022f09.txt\u0022\r\n"
+    },
+    {
+      "id": "SetLzx",
+      "template": "FileCat.CabSet.Lzx.*.cab",
+      "directive": ".Set DiskDirectoryTemplate=\u0022\u003Cout\u003E\u0022\r\n.Set SourceDir=\u0022\u003Cin\u003E\u0022\r\n.Set RptFileName=nul\r\n.Set InfFileName=nul\r\n.Set Cabinet=ON\r\n.Set MaxDiskSize=307200\r\n.Set MaxCabinetSize=0\r\n.Set FolderSizeThreshold=900000\r\n.Set UniqueFiles=OFF\r\n.Set CabinetNameTemplate=FileCat.CabSet.Lzx.*.cab\r\n.Set Compress=ON\r\n.Set DiskLabelTemplate=Disk*\r\n.Set CompressionType=LZX\r\n.Set CompressionMemory=17\r\n\u0022f00.txt\u0022 \u0022f00.txt\u0022\r\n\u0022f01.txt\u0022 \u0022f01.txt\u0022\r\n\u0022f02.txt\u0022 \u0022f02.txt\u0022\r\n\u0022f03.txt\u0022 \u0022f03.txt\u0022\r\n\u0022f04.txt\u0022 \u0022f04.txt\u0022\r\n\u0022f05.txt\u0022 \u0022f05.txt\u0022\r\n\u0022f06.txt\u0022 \u0022f06.txt\u0022\r\n\u0022f07.txt\u0022 \u0022f07.txt\u0022\r\n\u0022f08.txt\u0022 \u0022f08.txt\u0022\r\n\u0022f09.txt\u0022 \u0022f09.txt\u0022\r\n"
+    }
+  ],
+  "cabinets": [
+    {
+      "recipe": "Stored",
+      "name": "FileCat.Cab.Stored.cab",
+      "length": 675015,
+      "sha256": "0067ef7a6a7897bc09d4b50af4b7b34a2149f2ac553e48f2bcbfc63deae6ecf1",
+      "header": {
+        "reserved1": 0,
+        "cabinetLength": 675015,
+        "reserved2": 0,
+        "filesAt": 52,
+        "reserved3": 0,
+        "versionMinor": 3,
+        "versionMajor": 1,
+        "folderCount": 2,
+        "fileCount": 9,
+        "flags": 0,
+        "setId": 9949,
+        "index": 0,
+        "headerReserve": "",
+        "folderReserve": 0,
+        "dataReserve": 0,
+        "previous": null,
+        "previousDisk": null,
+        "next": null,
+        "nextDisk": null,
+        "headerEnd": 36
+      },
+      "tablesBytes": 269,
+      "folders": [
+        {
+          "start": 305,
+          "typeCompress": 0,
+          "blockCount": 13,
+          "plainBytes": 396653,
+          "dataBytes": 396757,
+          "payloadBytes": 396653,
+          "zeroChecksums": 0
+        },
+        {
+          "start": 397062,
+          "typeCompress": 0,
+          "blockCount": 9,
+          "plainBytes": 277881,
+          "dataBytes": 277953,
+          "payloadBytes": 277881,
+          "zeroChecksums": 0
+        }
+      ],
+      "files": [
+        {
+          "nameBytes": "746578742e747874",
+          "length": 200000,
+          "offset": 0,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "nameBytes": "736d616c6c2e747874",
+          "length": 45,
+          "offset": 200000,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "nameBytes": "62696e5c636f64652e62696e",
+          "length": 131072,
+          "offset": 200045,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "nameBytes": "62696e5c72616e646f6d2e62696e",
+          "length": 65536,
+          "offset": 331117,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "nameBytes": "646565705c64315c64325c64335c6b6565702e747874",
+          "length": 100000,
+          "offset": 0,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "nameBytes": "7370617273652e62696e",
+          "length": 100000,
+          "offset": 100000,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "nameBytes": "656d7074792e747874",
+          "length": 0,
+          "offset": 200000,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "nameBytes": "65786163742e62696e",
+          "length": 32768,
+          "offset": 200000,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "nameBytes": "6f64642e62696e",
+          "length": 45113,
+          "offset": 232768,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        }
+      ]
+    },
+    {
+      "recipe": "Mszip",
+      "name": "FileCat.Cab.Mszip.cab",
+      "length": 219482,
+      "sha256": "3d1e0c9cedf48d5ddc46cbfa076c668db1fa1f62c1bfda258a43ccb528583cc6",
+      "header": {
+        "reserved1": 0,
+        "cabinetLength": 219482,
+        "reserved2": 0,
+        "filesAt": 52,
+        "reserved3": 0,
+        "versionMinor": 3,
+        "versionMajor": 1,
+        "folderCount": 2,
+        "fileCount": 9,
+        "flags": 0,
+        "setId": 9949,
+        "index": 0,
+        "headerReserve": "",
+        "folderReserve": 0,
+        "dataReserve": 0,
+        "previous": null,
+        "previousDisk": null,
+        "next": null,
+        "nextDisk": null,
+        "headerEnd": 36
+      },
+      "tablesBytes": 269,
+      "folders": [
+        {
+          "start": 305,
+          "typeCompress": 1,
+          "blockCount": 13,
+          "plainBytes": 396653,
+          "dataBytes": 198930,
+          "payloadBytes": 198826,
+          "zeroChecksums": 0
+        },
+        {
+          "start": 199235,
+          "typeCompress": 1,
+          "blockCount": 9,
+          "plainBytes": 277881,
+          "dataBytes": 20247,
+          "payloadBytes": 20175,
+          "zeroChecksums": 0
+        }
+      ],
+      "files": [
+        {
+          "nameBytes": "746578742e747874",
+          "length": 200000,
+          "offset": 0,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "nameBytes": "736d616c6c2e747874",
+          "length": 45,
+          "offset": 200000,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "nameBytes": "62696e5c636f64652e62696e",
+          "length": 131072,
+          "offset": 200045,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "nameBytes": "62696e5c72616e646f6d2e62696e",
+          "length": 65536,
+          "offset": 331117,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "nameBytes": "646565705c64315c64325c64335c6b6565702e747874",
+          "length": 100000,
+          "offset": 0,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "nameBytes": "7370617273652e62696e",
+          "length": 100000,
+          "offset": 100000,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "nameBytes": "656d7074792e747874",
+          "length": 0,
+          "offset": 200000,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "nameBytes": "65786163742e62696e",
+          "length": 32768,
+          "offset": 200000,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "nameBytes": "6f64642e62696e",
+          "length": 45113,
+          "offset": 232768,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        }
+      ]
+    },
+    {
+      "recipe": "Lzx15",
+      "name": "FileCat.Cab.Lzx15.cab",
+      "length": 275986,
+      "sha256": "72e5e90cde59188da90ec97903b57f4b3b5293e927ab72d419704de22d72bbea",
+      "header": {
+        "reserved1": 0,
+        "cabinetLength": 275986,
+        "reserved2": 0,
+        "filesAt": 60,
+        "reserved3": 0,
+        "versionMinor": 3,
+        "versionMajor": 1,
+        "folderCount": 3,
+        "fileCount": 10,
+        "flags": 0,
+        "setId": 10928,
+        "index": 0,
+        "headerReserve": "",
+        "folderReserve": 0,
+        "dataReserve": 0,
+        "previous": null,
+        "previousDisk": null,
+        "next": null,
+        "nextDisk": null,
+        "headerEnd": 36
+      },
+      "tablesBytes": 304,
+      "folders": [
+        {
+          "start": 340,
+          "typeCompress": 3843,
+          "blockCount": 13,
+          "plainBytes": 396653,
+          "dataBytes": 194272,
+          "payloadBytes": 194168,
+          "zeroChecksums": 0
+        },
+        {
+          "start": 194612,
+          "typeCompress": 3843,
+          "blockCount": 9,
+          "plainBytes": 277881,
+          "dataBytes": 19314,
+          "payloadBytes": 19242,
+          "zeroChecksums": 0
+        },
+        {
+          "start": 213926,
+          "typeCompress": 3843,
+          "blockCount": 97,
+          "plainBytes": 3149824,
+          "dataBytes": 62060,
+          "payloadBytes": 61284,
+          "zeroChecksums": 0
+        }
+      ],
+      "files": [
+        {
+          "nameBytes": "746578742e747874",
+          "length": 200000,
+          "offset": 0,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "nameBytes": "736d616c6c2e747874",
+          "length": 45,
+          "offset": 200000,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "nameBytes": "62696e5c636f64652e62696e",
+          "length": 131072,
+          "offset": 200045,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "nameBytes": "62696e5c72616e646f6d2e62696e",
+          "length": 65536,
+          "offset": 331117,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "nameBytes": "646565705c64315c64325c64335c6b6565702e747874",
+          "length": 100000,
+          "offset": 0,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "nameBytes": "7370617273652e62696e",
+          "length": 100000,
+          "offset": 100000,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "nameBytes": "656d7074792e747874",
+          "length": 0,
+          "offset": 200000,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "nameBytes": "65786163742e62696e",
+          "length": 32768,
+          "offset": 200000,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "nameBytes": "6f64642e62696e",
+          "length": 45113,
+          "offset": 232768,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        },
+        {
+          "nameBytes": "6c61646465722e62696e",
+          "length": 3149824,
+          "offset": 0,
+          "folder": 2,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "2fdc6be94ce09ad8384fc15511fd1935b4eb84d7fa159655058dee992c925acc"
+        }
+      ]
+    },
+    {
+      "recipe": "Lzx16",
+      "name": "FileCat.Cab.Lzx16.cab",
+      "length": 269002,
+      "sha256": "e1343bf9331529d2a18fa6e4d4db8c8a5d1a79f3b7061d19e5aafd0e555e0b41",
+      "header": {
+        "reserved1": 0,
+        "cabinetLength": 269002,
+        "reserved2": 0,
+        "filesAt": 60,
+        "reserved3": 0,
+        "versionMinor": 3,
+        "versionMajor": 1,
+        "folderCount": 3,
+        "fileCount": 10,
+        "flags": 0,
+        "setId": 10928,
+        "index": 0,
+        "headerReserve": "",
+        "folderReserve": 0,
+        "dataReserve": 0,
+        "previous": null,
+        "previousDisk": null,
+        "next": null,
+        "nextDisk": null,
+        "headerEnd": 36
+      },
+      "tablesBytes": 304,
+      "folders": [
+        {
+          "start": 340,
+          "typeCompress": 4099,
+          "blockCount": 13,
+          "plainBytes": 396653,
+          "dataBytes": 191622,
+          "payloadBytes": 191518,
+          "zeroChecksums": 0
+        },
+        {
+          "start": 191962,
+          "typeCompress": 4099,
+          "blockCount": 9,
+          "plainBytes": 277881,
+          "dataBytes": 19458,
+          "payloadBytes": 19386,
+          "zeroChecksums": 0
+        },
+        {
+          "start": 211420,
+          "typeCompress": 4099,
+          "blockCount": 97,
+          "plainBytes": 3149824,
+          "dataBytes": 57582,
+          "payloadBytes": 56806,
+          "zeroChecksums": 0
+        }
+      ],
+      "files": [
+        {
+          "nameBytes": "746578742e747874",
+          "length": 200000,
+          "offset": 0,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "nameBytes": "736d616c6c2e747874",
+          "length": 45,
+          "offset": 200000,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "nameBytes": "62696e5c636f64652e62696e",
+          "length": 131072,
+          "offset": 200045,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "nameBytes": "62696e5c72616e646f6d2e62696e",
+          "length": 65536,
+          "offset": 331117,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "nameBytes": "646565705c64315c64325c64335c6b6565702e747874",
+          "length": 100000,
+          "offset": 0,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "nameBytes": "7370617273652e62696e",
+          "length": 100000,
+          "offset": 100000,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "nameBytes": "656d7074792e747874",
+          "length": 0,
+          "offset": 200000,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "nameBytes": "65786163742e62696e",
+          "length": 32768,
+          "offset": 200000,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "nameBytes": "6f64642e62696e",
+          "length": 45113,
+          "offset": 232768,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        },
+        {
+          "nameBytes": "6c61646465722e62696e",
+          "length": 3149824,
+          "offset": 0,
+          "folder": 2,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "2fdc6be94ce09ad8384fc15511fd1935b4eb84d7fa159655058dee992c925acc"
+        }
+      ]
+    },
+    {
+      "recipe": "Lzx17",
+      "name": "FileCat.Cab.Lzx17.cab",
+      "length": 263362,
+      "sha256": "ba689843a09d439f2f7ab4ef730709da3b5d6224343e62fab7bfae4993ae3a62",
+      "header": {
+        "reserved1": 0,
+        "cabinetLength": 263362,
+        "reserved2": 0,
+        "filesAt": 60,
+        "reserved3": 0,
+        "versionMinor": 3,
+        "versionMajor": 1,
+        "folderCount": 3,
+        "fileCount": 10,
+        "flags": 0,
+        "setId": 10928,
+        "index": 0,
+        "headerReserve": "",
+        "folderReserve": 0,
+        "dataReserve": 0,
+        "previous": null,
+        "previousDisk": null,
+        "next": null,
+        "nextDisk": null,
+        "headerEnd": 36
+      },
+      "tablesBytes": 304,
+      "folders": [
+        {
+          "start": 340,
+          "typeCompress": 4355,
+          "blockCount": 13,
+          "plainBytes": 396653,
+          "dataBytes": 191546,
+          "payloadBytes": 191442,
+          "zeroChecksums": 0
+        },
+        {
+          "start": 191886,
+          "typeCompress": 4355,
+          "blockCount": 9,
+          "plainBytes": 277881,
+          "dataBytes": 19512,
+          "payloadBytes": 19440,
+          "zeroChecksums": 0
+        },
+        {
+          "start": 211398,
+          "typeCompress": 4355,
+          "blockCount": 97,
+          "plainBytes": 3149824,
+          "dataBytes": 51964,
+          "payloadBytes": 51188,
+          "zeroChecksums": 0
+        }
+      ],
+      "files": [
+        {
+          "nameBytes": "746578742e747874",
+          "length": 200000,
+          "offset": 0,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "nameBytes": "736d616c6c2e747874",
+          "length": 45,
+          "offset": 200000,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "nameBytes": "62696e5c636f64652e62696e",
+          "length": 131072,
+          "offset": 200045,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "nameBytes": "62696e5c72616e646f6d2e62696e",
+          "length": 65536,
+          "offset": 331117,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "nameBytes": "646565705c64315c64325c64335c6b6565702e747874",
+          "length": 100000,
+          "offset": 0,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "nameBytes": "7370617273652e62696e",
+          "length": 100000,
+          "offset": 100000,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "nameBytes": "656d7074792e747874",
+          "length": 0,
+          "offset": 200000,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "nameBytes": "65786163742e62696e",
+          "length": 32768,
+          "offset": 200000,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "nameBytes": "6f64642e62696e",
+          "length": 45113,
+          "offset": 232768,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        },
+        {
+          "nameBytes": "6c61646465722e62696e",
+          "length": 3149824,
+          "offset": 0,
+          "folder": 2,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "2fdc6be94ce09ad8384fc15511fd1935b4eb84d7fa159655058dee992c925acc"
+        }
+      ]
+    },
+    {
+      "recipe": "Lzx18",
+      "name": "FileCat.Cab.Lzx18.cab",
+      "length": 261322,
+      "sha256": "54b85a37df4e0cddd46373af38b9f467c5df75d1f88b361434f4ffaf1384ba0d",
+      "header": {
+        "reserved1": 0,
+        "cabinetLength": 261322,
+        "reserved2": 0,
+        "filesAt": 60,
+        "reserved3": 0,
+        "versionMinor": 3,
+        "versionMajor": 1,
+        "folderCount": 3,
+        "fileCount": 10,
+        "flags": 0,
+        "setId": 10928,
+        "index": 0,
+        "headerReserve": "",
+        "folderReserve": 0,
+        "dataReserve": 0,
+        "previous": null,
+        "previousDisk": null,
+        "next": null,
+        "nextDisk": null,
+        "headerEnd": 36
+      },
+      "tablesBytes": 304,
+      "folders": [
+        {
+          "start": 340,
+          "typeCompress": 4611,
+          "blockCount": 13,
+          "plainBytes": 396653,
+          "dataBytes": 193156,
+          "payloadBytes": 193052,
+          "zeroChecksums": 0
+        },
+        {
+          "start": 193496,
+          "typeCompress": 4611,
+          "blockCount": 9,
+          "plainBytes": 277881,
+          "dataBytes": 20068,
+          "payloadBytes": 19996,
+          "zeroChecksums": 0
+        },
+        {
+          "start": 213564,
+          "typeCompress": 4611,
+          "blockCount": 97,
+          "plainBytes": 3149824,
+          "dataBytes": 47758,
+          "payloadBytes": 46982,
+          "zeroChecksums": 0
+        }
+      ],
+      "files": [
+        {
+          "nameBytes": "746578742e747874",
+          "length": 200000,
+          "offset": 0,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "nameBytes": "736d616c6c2e747874",
+          "length": 45,
+          "offset": 200000,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "nameBytes": "62696e5c636f64652e62696e",
+          "length": 131072,
+          "offset": 200045,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "nameBytes": "62696e5c72616e646f6d2e62696e",
+          "length": 65536,
+          "offset": 331117,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "nameBytes": "646565705c64315c64325c64335c6b6565702e747874",
+          "length": 100000,
+          "offset": 0,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "nameBytes": "7370617273652e62696e",
+          "length": 100000,
+          "offset": 100000,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "nameBytes": "656d7074792e747874",
+          "length": 0,
+          "offset": 200000,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "nameBytes": "65786163742e62696e",
+          "length": 32768,
+          "offset": 200000,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "nameBytes": "6f64642e62696e",
+          "length": 45113,
+          "offset": 232768,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        },
+        {
+          "nameBytes": "6c61646465722e62696e",
+          "length": 3149824,
+          "offset": 0,
+          "folder": 2,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "2fdc6be94ce09ad8384fc15511fd1935b4eb84d7fa159655058dee992c925acc"
+        }
+      ]
+    },
+    {
+      "recipe": "Lzx19",
+      "name": "FileCat.Cab.Lzx19.cab",
+      "length": 257210,
+      "sha256": "3c360342c3a7d78cc7e216d103528410c39ac96c5b2b76afae9bdd9fcc407b91",
+      "header": {
+        "reserved1": 0,
+        "cabinetLength": 257210,
+        "reserved2": 0,
+        "filesAt": 60,
+        "reserved3": 0,
+        "versionMinor": 3,
+        "versionMajor": 1,
+        "folderCount": 3,
+        "fileCount": 10,
+        "flags": 0,
+        "setId": 10928,
+        "index": 0,
+        "headerReserve": "",
+        "folderReserve": 0,
+        "dataReserve": 0,
+        "previous": null,
+        "previousDisk": null,
+        "next": null,
+        "nextDisk": null,
+        "headerEnd": 36
+      },
+      "tablesBytes": 304,
+      "folders": [
+        {
+          "start": 340,
+          "typeCompress": 4867,
+          "blockCount": 13,
+          "plainBytes": 396653,
+          "dataBytes": 193158,
+          "payloadBytes": 193054,
+          "zeroChecksums": 0
+        },
+        {
+          "start": 193498,
+          "typeCompress": 4867,
+          "blockCount": 9,
+          "plainBytes": 277881,
+          "dataBytes": 20070,
+          "payloadBytes": 19998,
+          "zeroChecksums": 0
+        },
+        {
+          "start": 213568,
+          "typeCompress": 4867,
+          "blockCount": 97,
+          "plainBytes": 3149824,
+          "dataBytes": 43642,
+          "payloadBytes": 42866,
+          "zeroChecksums": 0
+        }
+      ],
+      "files": [
+        {
+          "nameBytes": "746578742e747874",
+          "length": 200000,
+          "offset": 0,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "nameBytes": "736d616c6c2e747874",
+          "length": 45,
+          "offset": 200000,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "nameBytes": "62696e5c636f64652e62696e",
+          "length": 131072,
+          "offset": 200045,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "nameBytes": "62696e5c72616e646f6d2e62696e",
+          "length": 65536,
+          "offset": 331117,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "nameBytes": "646565705c64315c64325c64335c6b6565702e747874",
+          "length": 100000,
+          "offset": 0,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "nameBytes": "7370617273652e62696e",
+          "length": 100000,
+          "offset": 100000,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "nameBytes": "656d7074792e747874",
+          "length": 0,
+          "offset": 200000,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "nameBytes": "65786163742e62696e",
+          "length": 32768,
+          "offset": 200000,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "nameBytes": "6f64642e62696e",
+          "length": 45113,
+          "offset": 232768,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        },
+        {
+          "nameBytes": "6c61646465722e62696e",
+          "length": 3149824,
+          "offset": 0,
+          "folder": 2,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "2fdc6be94ce09ad8384fc15511fd1935b4eb84d7fa159655058dee992c925acc"
+        }
+      ]
+    },
+    {
+      "recipe": "Lzx20",
+      "name": "FileCat.Cab.Lzx20.cab",
+      "length": 252800,
+      "sha256": "b2a993aa512bf6c97f2e36deb81e450c21b9e042fa800cb45f8669973abf2813",
+      "header": {
+        "reserved1": 0,
+        "cabinetLength": 252800,
+        "reserved2": 0,
+        "filesAt": 60,
+        "reserved3": 0,
+        "versionMinor": 3,
+        "versionMajor": 1,
+        "folderCount": 3,
+        "fileCount": 10,
+        "flags": 0,
+        "setId": 10928,
+        "index": 0,
+        "headerReserve": "",
+        "folderReserve": 0,
+        "dataReserve": 0,
+        "previous": null,
+        "previousDisk": null,
+        "next": null,
+        "nextDisk": null,
+        "headerEnd": 36
+      },
+      "tablesBytes": 304,
+      "folders": [
+        {
+          "start": 340,
+          "typeCompress": 5123,
+          "blockCount": 13,
+          "plainBytes": 396653,
+          "dataBytes": 193160,
+          "payloadBytes": 193056,
+          "zeroChecksums": 0
+        },
+        {
+          "start": 193500,
+          "typeCompress": 5123,
+          "blockCount": 9,
+          "plainBytes": 277881,
+          "dataBytes": 20070,
+          "payloadBytes": 19998,
+          "zeroChecksums": 0
+        },
+        {
+          "start": 213570,
+          "typeCompress": 5123,
+          "blockCount": 97,
+          "plainBytes": 3149824,
+          "dataBytes": 39230,
+          "payloadBytes": 38454,
+          "zeroChecksums": 0
+        }
+      ],
+      "files": [
+        {
+          "nameBytes": "746578742e747874",
+          "length": 200000,
+          "offset": 0,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "nameBytes": "736d616c6c2e747874",
+          "length": 45,
+          "offset": 200000,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "nameBytes": "62696e5c636f64652e62696e",
+          "length": 131072,
+          "offset": 200045,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "nameBytes": "62696e5c72616e646f6d2e62696e",
+          "length": 65536,
+          "offset": 331117,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "nameBytes": "646565705c64315c64325c64335c6b6565702e747874",
+          "length": 100000,
+          "offset": 0,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "nameBytes": "7370617273652e62696e",
+          "length": 100000,
+          "offset": 100000,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "nameBytes": "656d7074792e747874",
+          "length": 0,
+          "offset": 200000,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "nameBytes": "65786163742e62696e",
+          "length": 32768,
+          "offset": 200000,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "nameBytes": "6f64642e62696e",
+          "length": 45113,
+          "offset": 232768,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        },
+        {
+          "nameBytes": "6c61646465722e62696e",
+          "length": 3149824,
+          "offset": 0,
+          "folder": 2,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "2fdc6be94ce09ad8384fc15511fd1935b4eb84d7fa159655058dee992c925acc"
+        }
+      ]
+    },
+    {
+      "recipe": "Lzx21",
+      "name": "FileCat.Cab.Lzx21.cab",
+      "length": 248706,
+      "sha256": "4bfa77962d1eec36764979864a0c8dd43e6c9977ac5ba73e4b196ace6985b8b0",
+      "header": {
+        "reserved1": 0,
+        "cabinetLength": 248706,
+        "reserved2": 0,
+        "filesAt": 60,
+        "reserved3": 0,
+        "versionMinor": 3,
+        "versionMajor": 1,
+        "folderCount": 3,
+        "fileCount": 10,
+        "flags": 0,
+        "setId": 10928,
+        "index": 0,
+        "headerReserve": "",
+        "folderReserve": 0,
+        "dataReserve": 0,
+        "previous": null,
+        "previousDisk": null,
+        "next": null,
+        "nextDisk": null,
+        "headerEnd": 36
+      },
+      "tablesBytes": 304,
+      "folders": [
+        {
+          "start": 340,
+          "typeCompress": 5379,
+          "blockCount": 13,
+          "plainBytes": 396653,
+          "dataBytes": 193164,
+          "payloadBytes": 193060,
+          "zeroChecksums": 0
+        },
+        {
+          "start": 193504,
+          "typeCompress": 5379,
+          "blockCount": 9,
+          "plainBytes": 277881,
+          "dataBytes": 20072,
+          "payloadBytes": 20000,
+          "zeroChecksums": 0
+        },
+        {
+          "start": 213576,
+          "typeCompress": 5379,
+          "blockCount": 97,
+          "plainBytes": 3149824,
+          "dataBytes": 35130,
+          "payloadBytes": 34354,
+          "zeroChecksums": 0
+        }
+      ],
+      "files": [
+        {
+          "nameBytes": "746578742e747874",
+          "length": 200000,
+          "offset": 0,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "nameBytes": "736d616c6c2e747874",
+          "length": 45,
+          "offset": 200000,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "nameBytes": "62696e5c636f64652e62696e",
+          "length": 131072,
+          "offset": 200045,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "406322d14af2fcf2ef2e60a3225bcdc6cab8475ab67110dd5ebf60ad52598b33"
+        },
+        {
+          "nameBytes": "62696e5c72616e646f6d2e62696e",
+          "length": 65536,
+          "offset": 331117,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "992b62ac4a8b12551fcd72074ade678e6d6c127c8e7c89493b0b2f409d2c3590"
+        },
+        {
+          "nameBytes": "646565705c64315c64325c64335c6b6565702e747874",
+          "length": 100000,
+          "offset": 0,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "c9d08d0f9a489d173984660b4cc0edbc6f707a915678e9f4b700285bc013fbcd"
+        },
+        {
+          "nameBytes": "7370617273652e62696e",
+          "length": 100000,
+          "offset": 100000,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "cf13594eca8acc48f3b45b1fa147ea0a229a368b1a2e0f9489588dbca90e3381"
+        },
+        {
+          "nameBytes": "656d7074792e747874",
+          "length": 0,
+          "offset": 200000,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "nameBytes": "65786163742e62696e",
+          "length": 32768,
+          "offset": 200000,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "nameBytes": "6f64642e62696e",
+          "length": 45113,
+          "offset": 232768,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "4aa68614c094213159e9816a4e8beef1a084f33ef315d005b2e5d98f835dbbb0"
+        },
+        {
+          "nameBytes": "6c61646465722e62696e",
+          "length": 3149824,
+          "offset": 0,
+          "folder": 2,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "2fdc6be94ce09ad8384fc15511fd1935b4eb84d7fa159655058dee992c925acc"
+        }
+      ]
+    },
+    {
+      "recipe": "Names",
+      "name": "FileCat.Cab.Names.cab",
+      "length": 8960,
+      "sha256": "16285482893db681a026d5163abb7e67879577ee1df48f6a3b6fa9f02399c9f5",
+      "header": {
+        "reserved1": 0,
+        "cabinetLength": 8960,
+        "reserved2": 0,
+        "filesAt": 44,
+        "reserved3": 0,
+        "versionMinor": 3,
+        "versionMajor": 1,
+        "folderCount": 1,
+        "fileCount": 14,
+        "flags": 0,
+        "setId": 2368,
+        "index": 0,
+        "headerReserve": "",
+        "folderReserve": 0,
+        "dataReserve": 0,
+        "previous": null,
+        "previousDisk": null,
+        "next": null,
+        "nextDisk": null,
+        "headerEnd": 36
+      },
+      "tablesBytes": 909,
+      "folders": [
+        {
+          "start": 945,
+          "typeCompress": 1,
+          "blockCount": 2,
+          "plainBytes": 33353,
+          "dataBytes": 8015,
+          "payloadBytes": 7999,
+          "zeroChecksums": 0
+        }
+      ],
+      "files": [
+        {
+          "nameBytes": "706c61696e2e747874",
+          "length": 45,
+          "offset": 0,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "nameBytes": "636166c3a92e747874",
+          "length": 45,
+          "offset": 45,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 160,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "nameBytes": "c59965c48d2de697a5e69cac2e747874",
+          "length": 45,
+          "offset": 90,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 160,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "nameBytes": "736d696c652df09f98802e747874",
+          "length": 45,
+          "offset": 135,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 160,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "nameBytes": "555050455220616e64206c6f7765722e545854",
+          "length": 45,
+          "offset": 180,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "nameBytes": "6475702e747874",
+          "length": 45,
+          "offset": 225,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "nameBytes": "6475702e747874",
+          "length": 32768,
+          "offset": 270,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "30e2bd5ef61ac477ede025ad3cff23ed2abbca5445ec3c228cb1c4ebe6a530d2"
+        },
+        {
+          "nameBytes": "70726f70735c502d72612e747874",
+          "length": 45,
+          "offset": 33038,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 33,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "nameBytes": "70726f70735c502d68612e747874",
+          "length": 45,
+          "offset": 33083,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 34,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "nameBytes": "70726f70735c502d73612e747874",
+          "length": 45,
+          "offset": 33128,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 36,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "nameBytes": "70726f70735c502d7268732e747874",
+          "length": 45,
+          "offset": 33173,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 7,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "nameBytes": "70726f70735c502d6e6f6e652e747874",
+          "length": 45,
+          "offset": 33218,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 0,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "nameBytes": "6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e6e2e747874",
+          "length": 45,
+          "offset": 33263,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "nameBytes": "6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d2e747874",
+          "length": 45,
+          "offset": 33308,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        }
+      ]
+    },
+    {
+      "recipe": "Names1252",
+      "name": "FileCat.Cab.Names1252.cab",
+      "length": 127,
+      "sha256": "e4ca5e8bb5946092acd6405df5306851aa46564eb48911f5edb15b9fe73b2473",
+      "header": {
+        "reserved1": 0,
+        "cabinetLength": 127,
+        "reserved2": 0,
+        "filesAt": 44,
+        "reserved3": 0,
+        "versionMinor": 3,
+        "versionMajor": 1,
+        "folderCount": 1,
+        "fileCount": 2,
+        "flags": 0,
+        "setId": 1281,
+        "index": 0,
+        "headerReserve": "",
+        "folderReserve": 0,
+        "dataReserve": 0,
+        "previous": null,
+        "previousDisk": null,
+        "next": null,
+        "nextDisk": null,
+        "headerEnd": 36
+      },
+      "tablesBytes": 58,
+      "folders": [
+        {
+          "start": 94,
+          "typeCompress": 1,
+          "blockCount": 1,
+          "plainBytes": 90,
+          "dataBytes": 33,
+          "payloadBytes": 25,
+          "zeroChecksums": 0
+        }
+      ],
+      "files": [
+        {
+          "nameBytes": "636166e92e747874",
+          "length": 45,
+          "offset": 0,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "nameBytes": "9e656e612e747874",
+          "length": 45,
+          "offset": 45,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        }
+      ]
+    },
+    {
+      "recipe": "EmptyFolder",
+      "name": "FileCat.Cab.EmptyFolder.cab",
+      "length": 49298,
+      "sha256": "20a8e0688f99a0fbf399e62765d0cb3f264b943bfa4375493b246580f34c703e",
+      "header": {
+        "reserved1": 0,
+        "cabinetLength": 49298,
+        "reserved2": 0,
+        "filesAt": 60,
+        "reserved3": 0,
+        "versionMinor": 3,
+        "versionMajor": 1,
+        "folderCount": 3,
+        "fileCount": 4,
+        "flags": 0,
+        "setId": 5168,
+        "index": 0,
+        "headerReserve": "",
+        "folderReserve": 0,
+        "dataReserve": 0,
+        "previous": null,
+        "previousDisk": null,
+        "next": null,
+        "nextDisk": null,
+        "headerEnd": 36
+      },
+      "tablesBytes": 143,
+      "folders": [
+        {
+          "start": 179,
+          "typeCompress": 1,
+          "blockCount": 7,
+          "plainBytes": 200000,
+          "dataBytes": 49088,
+          "payloadBytes": 49032,
+          "zeroChecksums": 0
+        },
+        {
+          "start": 49267,
+          "typeCompress": 1,
+          "blockCount": 0,
+          "plainBytes": 0,
+          "dataBytes": 0,
+          "payloadBytes": 0,
+          "zeroChecksums": 0
+        },
+        {
+          "start": 49267,
+          "typeCompress": 1,
+          "blockCount": 1,
+          "plainBytes": 45,
+          "dataBytes": 31,
+          "payloadBytes": 23,
+          "zeroChecksums": 0
+        }
+      ],
+      "files": [
+        {
+          "nameBytes": "746578742e747874",
+          "length": 200000,
+          "offset": 0,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "nameBytes": "6f6e6c792d656d7074795c65312e747874",
+          "length": 0,
+          "offset": 0,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "nameBytes": "6f6e6c792d656d7074795c65322e747874",
+          "length": 0,
+          "offset": 0,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "nameBytes": "61667465722e747874",
+          "length": 45,
+          "offset": 0,
+          "folder": 2,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        }
+      ]
+    },
+    {
+      "recipe": "OnlyEmpty",
+      "name": "FileCat.Cab.OnlyEmpty.cab",
+      "length": 70,
+      "sha256": "282cf4658ac7994be6be1798a7bc323e09ecbcdc86c84500846bece11c112733",
+      "header": {
+        "reserved1": 0,
+        "cabinetLength": 70,
+        "reserved2": 0,
+        "filesAt": 44,
+        "reserved3": 0,
+        "versionMinor": 3,
+        "versionMajor": 1,
+        "folderCount": 1,
+        "fileCount": 1,
+        "flags": 0,
+        "setId": 957,
+        "index": 0,
+        "headerReserve": "",
+        "folderReserve": 0,
+        "dataReserve": 0,
+        "previous": null,
+        "previousDisk": null,
+        "next": null,
+        "nextDisk": null,
+        "headerEnd": 36
+      },
+      "tablesBytes": 34,
+      "folders": [
+        {
+          "start": 70,
+          "typeCompress": 1,
+          "blockCount": 0,
+          "plainBytes": 0,
+          "dataBytes": 0,
+          "payloadBytes": 0,
+          "zeroChecksums": 0
+        }
+      ],
+      "files": [
+        {
+          "nameBytes": "656d7074792e747874",
+          "length": 0,
+          "offset": 0,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ]
+    },
+    {
+      "recipe": "Reserve",
+      "name": "FileCat.Cab.Reserve.cab",
+      "length": 49381,
+      "sha256": "c16544c11018330df29ab83a65cb4449e6d51bf4c619a7872e5f5aa1aaf410c0",
+      "header": {
+        "reserved1": 0,
+        "cabinetLength": 49381,
+        "reserved2": 0,
+        "filesAt": 102,
+        "reserved3": 0,
+        "versionMinor": 3,
+        "versionMajor": 1,
+        "folderCount": 2,
+        "fileCount": 4,
+        "flags": 4,
+        "setId": 2562,
+        "index": 0,
+        "headerReserve": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+        "folderReserve": 3,
+        "dataReserve": 5,
+        "previous": null,
+        "previousDisk": null,
+        "next": null,
+        "nextDisk": null,
+        "headerEnd": 80
+      },
+      "tablesBytes": 115,
+      "folders": [
+        {
+          "start": 195,
+          "typeCompress": 1,
+          "blockCount": 7,
+          "plainBytes": 200045,
+          "dataBytes": 49148,
+          "payloadBytes": 49057,
+          "zeroChecksums": 0
+        },
+        {
+          "start": 49343,
+          "typeCompress": 1,
+          "blockCount": 1,
+          "plainBytes": 90,
+          "dataBytes": 38,
+          "payloadBytes": 25,
+          "zeroChecksums": 0
+        }
+      ],
+      "files": [
+        {
+          "nameBytes": "746578742e747874",
+          "length": 200000,
+          "offset": 0,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "9f97692f1964cfae853a40559ca37b6c5b3e982b38022bacc0e31253681813a5"
+        },
+        {
+          "nameBytes": "6f6e652e747874",
+          "length": 45,
+          "offset": 200000,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "nameBytes": "612e747874",
+          "length": 45,
+          "offset": 0,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        },
+        {
+          "nameBytes": "622e747874",
+          "length": 45,
+          "offset": 45,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "db0f1944ff6d2013a75ae1e0b91a27d3eabba5a252c29a9ddbf22fbb47c0af00"
+        }
+      ]
+    },
+    {
+      "recipe": "SetStored",
+      "name": "FileCat.CabSet.Stored.1.cab",
+      "length": 307200,
+      "sha256": "f86d7125ce41660c0e21c22f11dde6fbef0c2a5c29389ff7bd0c1377548da29c",
+      "header": {
+        "reserved1": 0,
+        "cabinetLength": 307200,
+        "reserved2": 0,
+        "filesAt": 78,
+        "reserved3": 0,
+        "versionMinor": 3,
+        "versionMajor": 1,
+        "folderCount": 1,
+        "fileCount": 3,
+        "flags": 2,
+        "setId": 6005,
+        "index": 0,
+        "headerReserve": "",
+        "folderReserve": 0,
+        "dataReserve": 0,
+        "previous": null,
+        "previousDisk": null,
+        "next": "FileCat.CabSet.Stored.2.cab",
+        "nextDisk": "Disk2",
+        "headerEnd": 70
+      },
+      "tablesBytes": 80,
+      "folders": [
+        {
+          "start": 150,
+          "typeCompress": 0,
+          "blockCount": 10,
+          "plainBytes": 294912,
+          "dataBytes": 307050,
+          "payloadBytes": 306970,
+          "zeroChecksums": 0
+        }
+      ],
+      "files": [
+        {
+          "nameBytes": "6630302e747874",
+          "length": 90000,
+          "offset": 0,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "bb4891f765c9bf5a42381882f96da4a7c301902dd155326a62427cfc97d5df0d"
+        },
+        {
+          "nameBytes": "6630312e747874",
+          "length": 5000,
+          "offset": 90000,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "5ea2cf7ef9eb5bf9a088eca84f6100e89b68b1d1c23b2563246a9596feee7e68"
+        },
+        {
+          "nameBytes": "6630322e747874",
+          "length": 400000,
+          "offset": 95000,
+          "folder": 65534,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "3ac963ac1ccad7afed9de82a9788416b78652ab11f6cfbc7750c6f76fb7833e0"
+        }
+      ]
+    },
+    {
+      "recipe": "SetStored",
+      "name": "FileCat.CabSet.Stored.2.cab",
+      "length": 307200,
+      "sha256": "68eea148f6eccd7930705b60bc7f56521b743ca61c8e0d958cea8c676f65bafa",
+      "header": {
+        "reserved1": 0,
+        "cabinetLength": 307200,
+        "reserved2": 0,
+        "filesAt": 120,
+        "reserved3": 0,
+        "versionMinor": 3,
+        "versionMajor": 1,
+        "folderCount": 2,
+        "fileCount": 3,
+        "flags": 3,
+        "setId": 6005,
+        "index": 1,
+        "headerReserve": "",
+        "folderReserve": 0,
+        "dataReserve": 0,
+        "previous": "FileCat.CabSet.Stored.1.cab",
+        "previousDisk": "Disk1",
+        "next": "FileCat.CabSet.Stored.3.cab",
+        "nextDisk": "Disk3",
+        "headerEnd": 104
+      },
+      "tablesBytes": 88,
+      "folders": [
+        {
+          "start": 192,
+          "typeCompress": 0,
+          "blockCount": 7,
+          "plainBytes": 200088,
+          "dataBytes": 188086,
+          "payloadBytes": 188030,
+          "zeroChecksums": 0
+        },
+        {
+          "start": 188278,
+          "typeCompress": 0,
+          "blockCount": 4,
+          "plainBytes": 98304,
+          "dataBytes": 118922,
+          "payloadBytes": 118890,
+          "zeroChecksums": 0
+        }
+      ],
+      "files": [
+        {
+          "nameBytes": "6630322e747874",
+          "length": 400000,
+          "offset": 95000,
+          "folder": 65533,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "3ac963ac1ccad7afed9de82a9788416b78652ab11f6cfbc7750c6f76fb7833e0"
+        },
+        {
+          "nameBytes": "6630332e747874",
+          "length": 30,
+          "offset": 0,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "8763af731bd008f1b53a7474451f2a3df3740cf2ab4c01c4bd8b0f89e81eae48"
+        },
+        {
+          "nameBytes": "6630342e747874",
+          "length": 250000,
+          "offset": 30,
+          "folder": 65534,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "d2fff2844da6e39054bbd37a9806d0e18802fe085bc4978f745c7f9e24e3649f"
+        }
+      ]
+    },
+    {
+      "recipe": "SetStored",
+      "name": "FileCat.CabSet.Stored.3.cab",
+      "length": 307200,
+      "sha256": "c059c72c42d705c7bc9acefcd4a0b084e4e056228f92fb3c1a62b4498e3a1257",
+      "header": {
+        "reserved1": 0,
+        "cabinetLength": 307200,
+        "reserved2": 0,
+        "filesAt": 120,
+        "reserved3": 0,
+        "versionMinor": 3,
+        "versionMajor": 1,
+        "folderCount": 2,
+        "fileCount": 4,
+        "flags": 3,
+        "setId": 6005,
+        "index": 2,
+        "headerReserve": "",
+        "folderReserve": 0,
+        "dataReserve": 0,
+        "previous": "FileCat.CabSet.Stored.2.cab",
+        "previousDisk": "Disk2",
+        "next": "FileCat.CabSet.Stored.4.cab",
+        "nextDisk": "Disk4",
+        "headerEnd": 104
+      },
+      "tablesBytes": 112,
+      "folders": [
+        {
+          "start": 216,
+          "typeCompress": 0,
+          "blockCount": 5,
+          "plainBytes": 151726,
+          "dataBytes": 131180,
+          "payloadBytes": 131140,
+          "zeroChecksums": 0
+        },
+        {
+          "start": 131396,
+          "typeCompress": 0,
+          "blockCount": 6,
+          "plainBytes": 163840,
+          "dataBytes": 175804,
+          "payloadBytes": 175756,
+          "zeroChecksums": 0
+        }
+      ],
+      "files": [
+        {
+          "nameBytes": "6630342e747874",
+          "length": 250000,
+          "offset": 30,
+          "folder": 65533,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "d2fff2844da6e39054bbd37a9806d0e18802fe085bc4978f745c7f9e24e3649f"
+        },
+        {
+          "nameBytes": "6630352e747874",
+          "length": 0,
+          "offset": 0,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "nameBytes": "6630362e747874",
+          "length": 120000,
+          "offset": 0,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "c70a8877b3b6b3fbb2aba550ba9d068d1ca16a1b09f0edf959ba5ee4b76b29a5"
+        },
+        {
+          "nameBytes": "6630372e747874",
+          "length": 700000,
+          "offset": 120000,
+          "folder": 65534,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "2b5a67a75699f8326ca07e245379a56c99fd45034fe7f77dbad678a90cce6a8e"
+        }
+      ]
+    },
+    {
+      "recipe": "SetStored",
+      "name": "FileCat.CabSet.Stored.4.cab",
+      "length": 307200,
+      "sha256": "5192f4939dbc6de44bdfab0836e517306a3802b81b21050fade51206c214e923",
+      "header": {
+        "reserved1": 0,
+        "cabinetLength": 307200,
+        "reserved2": 0,
+        "filesAt": 112,
+        "reserved3": 0,
+        "versionMinor": 3,
+        "versionMajor": 1,
+        "folderCount": 1,
+        "fileCount": 1,
+        "flags": 3,
+        "setId": 6005,
+        "index": 3,
+        "headerReserve": "",
+        "folderReserve": 0,
+        "dataReserve": 0,
+        "previous": "FileCat.CabSet.Stored.3.cab",
+        "previousDisk": "Disk3",
+        "next": "FileCat.CabSet.Stored.5.cab",
+        "nextDisk": "Disk5",
+        "headerEnd": 104
+      },
+      "tablesBytes": 32,
+      "folders": [
+        {
+          "start": 136,
+          "typeCompress": 0,
+          "blockCount": 10,
+          "plainBytes": 294912,
+          "dataBytes": 307064,
+          "payloadBytes": 306984,
+          "zeroChecksums": 0
+        }
+      ],
+      "files": [
+        {
+          "nameBytes": "6630372e747874",
+          "length": 700000,
+          "offset": 120000,
+          "folder": 65535,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "2b5a67a75699f8326ca07e245379a56c99fd45034fe7f77dbad678a90cce6a8e"
+        }
+      ]
+    },
+    {
+      "recipe": "SetStored",
+      "name": "FileCat.CabSet.Stored.5.cab",
+      "length": 307200,
+      "sha256": "ce2c9423af5676279840472e6296e28f3646f2978f338c0dfb97d30c1220c3ff",
+      "header": {
+        "reserved1": 0,
+        "cabinetLength": 307200,
+        "reserved2": 0,
+        "filesAt": 112,
+        "reserved3": 0,
+        "versionMinor": 3,
+        "versionMajor": 1,
+        "folderCount": 1,
+        "fileCount": 1,
+        "flags": 3,
+        "setId": 6005,
+        "index": 4,
+        "headerReserve": "",
+        "folderReserve": 0,
+        "dataReserve": 0,
+        "previous": "FileCat.CabSet.Stored.3.cab",
+        "previousDisk": "Disk3",
+        "next": "FileCat.CabSet.Stored.6.cab",
+        "nextDisk": "Disk6",
+        "headerEnd": 104
+      },
+      "tablesBytes": 32,
+      "folders": [
+        {
+          "start": 136,
+          "typeCompress": 0,
+          "blockCount": 11,
+          "plainBytes": 327680,
+          "dataBytes": 307064,
+          "payloadBytes": 306976,
+          "zeroChecksums": 0
+        }
+      ],
+      "files": [
+        {
+          "nameBytes": "6630372e747874",
+          "length": 700000,
+          "offset": 120000,
+          "folder": 65535,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "2b5a67a75699f8326ca07e245379a56c99fd45034fe7f77dbad678a90cce6a8e"
+        }
+      ]
+    },
+    {
+      "recipe": "SetStored",
+      "name": "FileCat.CabSet.Stored.6.cab",
+      "length": 230578,
+      "sha256": "dba35a33e194fc3404aade62f6db5dfe2ac2b0db33d46e3c5a940691df96ffc6",
+      "header": {
+        "reserved1": 0,
+        "cabinetLength": 230578,
+        "reserved2": 0,
+        "filesAt": 86,
+        "reserved3": 0,
+        "versionMinor": 3,
+        "versionMajor": 1,
+        "folderCount": 2,
+        "fileCount": 3,
+        "flags": 1,
+        "setId": 6005,
+        "index": 5,
+        "headerReserve": "",
+        "folderReserve": 0,
+        "dataReserve": 0,
+        "previous": "FileCat.CabSet.Stored.3.cab",
+        "previousDisk": "Disk3",
+        "next": null,
+        "nextDisk": null,
+        "headerEnd": 70
+      },
+      "tablesBytes": 88,
+      "folders": [
+        {
+          "start": 158,
+          "typeCompress": 0,
+          "blockCount": 2,
+          "plainBytes": 33568,
+          "dataBytes": 30300,
+          "payloadBytes": 30284,
+          "zeroChecksums": 0
+        },
+        {
+          "start": 30458,
+          "typeCompress": 0,
+          "blockCount": 7,
+          "plainBytes": 200064,
+          "dataBytes": 200120,
+          "payloadBytes": 200064,
+          "zeroChecksums": 0
+        }
+      ],
+      "files": [
+        {
+          "nameBytes": "6630372e747874",
+          "length": 700000,
+          "offset": 120000,
+          "folder": 65533,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "2b5a67a75699f8326ca07e245379a56c99fd45034fe7f77dbad678a90cce6a8e"
+        },
+        {
+          "nameBytes": "6630382e747874",
+          "length": 64,
+          "offset": 0,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "cc98b807d3c299be8a007537fa7bc5828f699e99ce7906157d9abb6bd11ba468"
+        },
+        {
+          "nameBytes": "6630392e747874",
+          "length": 200000,
+          "offset": 64,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "19d36bfea1810aaf691a4dbaecb0cbe83ae1db6233afa041719391fad9d7b6e9"
+        }
+      ]
+    },
+    {
+      "recipe": "SetMszip",
+      "name": "FileCat.CabSet.Mszip.1.cab",
+      "length": 307200,
+      "sha256": "28546c6841823d7c1bc125042871f85d034549dfebfc16d1365f999ea630328d",
+      "header": {
+        "reserved1": 0,
+        "cabinetLength": 307200,
+        "reserved2": 0,
+        "filesAt": 77,
+        "reserved3": 0,
+        "versionMinor": 3,
+        "versionMajor": 1,
+        "folderCount": 1,
+        "fileCount": 5,
+        "flags": 2,
+        "setId": 6005,
+        "index": 0,
+        "headerReserve": "",
+        "folderReserve": 0,
+        "dataReserve": 0,
+        "previous": null,
+        "previousDisk": null,
+        "next": "FileCat.CabSet.Mszip.2.cab",
+        "nextDisk": "Disk2",
+        "headerEnd": 69
+      },
+      "tablesBytes": 128,
+      "folders": [
+        {
+          "start": 197,
+          "typeCompress": 1,
+          "blockCount": 16,
+          "plainBytes": 491520,
+          "dataBytes": 307003,
+          "payloadBytes": 306875,
+          "zeroChecksums": 0
+        }
+      ],
+      "files": [
+        {
+          "nameBytes": "6630302e747874",
+          "length": 90000,
+          "offset": 0,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "bb4891f765c9bf5a42381882f96da4a7c301902dd155326a62427cfc97d5df0d"
+        },
+        {
+          "nameBytes": "6630312e747874",
+          "length": 5000,
+          "offset": 90000,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "5ea2cf7ef9eb5bf9a088eca84f6100e89b68b1d1c23b2563246a9596feee7e68"
+        },
+        {
+          "nameBytes": "6630322e747874",
+          "length": 400000,
+          "offset": 95000,
+          "folder": 65534,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "3ac963ac1ccad7afed9de82a9788416b78652ab11f6cfbc7750c6f76fb7833e0"
+        },
+        {
+          "nameBytes": "6630332e747874",
+          "length": 30,
+          "offset": 495000,
+          "folder": 65534,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "8763af731bd008f1b53a7474451f2a3df3740cf2ab4c01c4bd8b0f89e81eae48"
+        },
+        {
+          "nameBytes": "6630342e747874",
+          "length": 250000,
+          "offset": 495030,
+          "folder": 65534,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "d2fff2844da6e39054bbd37a9806d0e18802fe085bc4978f745c7f9e24e3649f"
+        }
+      ]
+    },
+    {
+      "recipe": "SetMszip",
+      "name": "FileCat.CabSet.Mszip.2.cab",
+      "length": 307200,
+      "sha256": "069278a32d1372c11bdaa31d73d93bf62187fb2fb32cfbb74d41fefd36e9ecee",
+      "header": {
+        "reserved1": 0,
+        "cabinetLength": 307200,
+        "reserved2": 0,
+        "filesAt": 118,
+        "reserved3": 0,
+        "versionMinor": 3,
+        "versionMajor": 1,
+        "folderCount": 2,
+        "fileCount": 6,
+        "flags": 3,
+        "setId": 6005,
+        "index": 1,
+        "headerReserve": "",
+        "folderReserve": 0,
+        "dataReserve": 0,
+        "previous": "FileCat.CabSet.Mszip.1.cab",
+        "previousDisk": "Disk1",
+        "next": "FileCat.CabSet.Mszip.3.cab",
+        "nextDisk": "Disk3",
+        "headerEnd": 102
+      },
+      "tablesBytes": 160,
+      "folders": [
+        {
+          "start": 262,
+          "typeCompress": 1,
+          "blockCount": 8,
+          "plainBytes": 253510,
+          "dataBytes": 159576,
+          "payloadBytes": 159512,
+          "zeroChecksums": 0
+        },
+        {
+          "start": 159838,
+          "typeCompress": 1,
+          "blockCount": 13,
+          "plainBytes": 393216,
+          "dataBytes": 147362,
+          "payloadBytes": 147258,
+          "zeroChecksums": 0
+        }
+      ],
+      "files": [
+        {
+          "nameBytes": "6630322e747874",
+          "length": 400000,
+          "offset": 95000,
+          "folder": 65533,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "3ac963ac1ccad7afed9de82a9788416b78652ab11f6cfbc7750c6f76fb7833e0"
+        },
+        {
+          "nameBytes": "6630332e747874",
+          "length": 30,
+          "offset": 495000,
+          "folder": 65533,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "8763af731bd008f1b53a7474451f2a3df3740cf2ab4c01c4bd8b0f89e81eae48"
+        },
+        {
+          "nameBytes": "6630342e747874",
+          "length": 250000,
+          "offset": 495030,
+          "folder": 65533,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "d2fff2844da6e39054bbd37a9806d0e18802fe085bc4978f745c7f9e24e3649f"
+        },
+        {
+          "nameBytes": "6630352e747874",
+          "length": 0,
+          "offset": 0,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "nameBytes": "6630362e747874",
+          "length": 120000,
+          "offset": 0,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "c70a8877b3b6b3fbb2aba550ba9d068d1ca16a1b09f0edf959ba5ee4b76b29a5"
+        },
+        {
+          "nameBytes": "6630372e747874",
+          "length": 700000,
+          "offset": 120000,
+          "folder": 65534,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "2b5a67a75699f8326ca07e245379a56c99fd45034fe7f77dbad678a90cce6a8e"
+        }
+      ]
+    },
+    {
+      "recipe": "SetMszip",
+      "name": "FileCat.CabSet.Mszip.3.cab",
+      "length": 307200,
+      "sha256": "de0d802e19b7813081c4c1ed2ed7557805e42caec7337af359613b91962cf9ff",
+      "header": {
+        "reserved1": 0,
+        "cabinetLength": 307200,
+        "reserved2": 0,
+        "filesAt": 110,
+        "reserved3": 0,
+        "versionMinor": 3,
+        "versionMajor": 1,
+        "folderCount": 1,
+        "fileCount": 1,
+        "flags": 3,
+        "setId": 6005,
+        "index": 2,
+        "headerReserve": "",
+        "folderReserve": 0,
+        "dataReserve": 0,
+        "previous": "FileCat.CabSet.Mszip.2.cab",
+        "previousDisk": "Disk2",
+        "next": "FileCat.CabSet.Mszip.4.cab",
+        "nextDisk": "Disk4",
+        "headerEnd": 102
+      },
+      "tablesBytes": 32,
+      "folders": [
+        {
+          "start": 134,
+          "typeCompress": 1,
+          "blockCount": 12,
+          "plainBytes": 360448,
+          "dataBytes": 307066,
+          "payloadBytes": 306970,
+          "zeroChecksums": 0
+        }
+      ],
+      "files": [
+        {
+          "nameBytes": "6630372e747874",
+          "length": 700000,
+          "offset": 120000,
+          "folder": 65535,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "2b5a67a75699f8326ca07e245379a56c99fd45034fe7f77dbad678a90cce6a8e"
+        }
+      ]
+    },
+    {
+      "recipe": "SetMszip",
+      "name": "FileCat.CabSet.Mszip.4.cab",
+      "length": 183667,
+      "sha256": "cc803ffea753381248bc2a7a839d27d11d2690c79682e5836bbc6587fbfa0c08",
+      "header": {
+        "reserved1": 0,
+        "cabinetLength": 183667,
+        "reserved2": 0,
+        "filesAt": 85,
+        "reserved3": 0,
+        "versionMinor": 3,
+        "versionMajor": 1,
+        "folderCount": 2,
+        "fileCount": 3,
+        "flags": 1,
+        "setId": 6005,
+        "index": 3,
+        "headerReserve": "",
+        "folderReserve": 0,
+        "dataReserve": 0,
+        "previous": "FileCat.CabSet.Mszip.2.cab",
+        "previousDisk": "Disk2",
+        "next": null,
+        "nextDisk": null,
+        "headerEnd": 69
+      },
+      "tablesBytes": 88,
+      "folders": [
+        {
+          "start": 157,
+          "typeCompress": 1,
+          "blockCount": 3,
+          "plainBytes": 66336,
+          "dataBytes": 58647,
+          "payloadBytes": 58623,
+          "zeroChecksums": 0
+        },
+        {
+          "start": 58804,
+          "typeCompress": 1,
+          "blockCount": 7,
+          "plainBytes": 200064,
+          "dataBytes": 124863,
+          "payloadBytes": 124807,
+          "zeroChecksums": 0
+        }
+      ],
+      "files": [
+        {
+          "nameBytes": "6630372e747874",
+          "length": 700000,
+          "offset": 120000,
+          "folder": 65533,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "2b5a67a75699f8326ca07e245379a56c99fd45034fe7f77dbad678a90cce6a8e"
+        },
+        {
+          "nameBytes": "6630382e747874",
+          "length": 64,
+          "offset": 0,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "cc98b807d3c299be8a007537fa7bc5828f699e99ce7906157d9abb6bd11ba468"
+        },
+        {
+          "nameBytes": "6630392e747874",
+          "length": 200000,
+          "offset": 64,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "19d36bfea1810aaf691a4dbaecb0cbe83ae1db6233afa041719391fad9d7b6e9"
+        }
+      ]
+    },
+    {
+      "recipe": "SetLzx",
+      "name": "FileCat.CabSet.Lzx.1.cab",
+      "length": 307200,
+      "sha256": "2cb4b483df2b53581354bf69c9ce45b5fdd541cae46341a61e1fedfddbe0f098",
+      "header": {
+        "reserved1": 0,
+        "cabinetLength": 307200,
+        "reserved2": 0,
+        "filesAt": 75,
+        "reserved3": 0,
+        "versionMinor": 3,
+        "versionMajor": 1,
+        "folderCount": 1,
+        "fileCount": 5,
+        "flags": 2,
+        "setId": 6005,
+        "index": 0,
+        "headerReserve": "",
+        "folderReserve": 0,
+        "dataReserve": 0,
+        "previous": null,
+        "previousDisk": null,
+        "next": "FileCat.CabSet.Lzx.2.cab",
+        "nextDisk": "Disk2",
+        "headerEnd": 67
+      },
+      "tablesBytes": 128,
+      "folders": [
+        {
+          "start": 195,
+          "typeCompress": 4355,
+          "blockCount": 16,
+          "plainBytes": 491520,
+          "dataBytes": 307005,
+          "payloadBytes": 306877,
+          "zeroChecksums": 0
+        }
+      ],
+      "files": [
+        {
+          "nameBytes": "6630302e747874",
+          "length": 90000,
+          "offset": 0,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "bb4891f765c9bf5a42381882f96da4a7c301902dd155326a62427cfc97d5df0d"
+        },
+        {
+          "nameBytes": "6630312e747874",
+          "length": 5000,
+          "offset": 90000,
+          "folder": 0,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "5ea2cf7ef9eb5bf9a088eca84f6100e89b68b1d1c23b2563246a9596feee7e68"
+        },
+        {
+          "nameBytes": "6630322e747874",
+          "length": 400000,
+          "offset": 95000,
+          "folder": 65534,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "3ac963ac1ccad7afed9de82a9788416b78652ab11f6cfbc7750c6f76fb7833e0"
+        },
+        {
+          "nameBytes": "6630332e747874",
+          "length": 30,
+          "offset": 495000,
+          "folder": 65534,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "8763af731bd008f1b53a7474451f2a3df3740cf2ab4c01c4bd8b0f89e81eae48"
+        },
+        {
+          "nameBytes": "6630342e747874",
+          "length": 250000,
+          "offset": 495030,
+          "folder": 65534,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "d2fff2844da6e39054bbd37a9806d0e18802fe085bc4978f745c7f9e24e3649f"
+        }
+      ]
+    },
+    {
+      "recipe": "SetLzx",
+      "name": "FileCat.CabSet.Lzx.2.cab",
+      "length": 307200,
+      "sha256": "dd9d0f30958362c6c5f52b2487dba5843fa7834ab6b3930f167289247ac38d4d",
+      "header": {
+        "reserved1": 0,
+        "cabinetLength": 307200,
+        "reserved2": 0,
+        "filesAt": 114,
+        "reserved3": 0,
+        "versionMinor": 3,
+        "versionMajor": 1,
+        "folderCount": 2,
+        "fileCount": 6,
+        "flags": 3,
+        "setId": 6005,
+        "index": 1,
+        "headerReserve": "",
+        "folderReserve": 0,
+        "dataReserve": 0,
+        "previous": "FileCat.CabSet.Lzx.1.cab",
+        "previousDisk": "Disk1",
+        "next": "FileCat.CabSet.Lzx.3.cab",
+        "nextDisk": "Disk3",
+        "headerEnd": 98
+      },
+      "tablesBytes": 160,
+      "folders": [
+        {
+          "start": 258,
+          "typeCompress": 4355,
+          "blockCount": 8,
+          "plainBytes": 253510,
+          "dataBytes": 149331,
+          "payloadBytes": 149267,
+          "zeroChecksums": 0
+        },
+        {
+          "start": 149589,
+          "typeCompress": 4355,
+          "blockCount": 15,
+          "plainBytes": 458752,
+          "dataBytes": 157611,
+          "payloadBytes": 157491,
+          "zeroChecksums": 0
+        }
+      ],
+      "files": [
+        {
+          "nameBytes": "6630322e747874",
+          "length": 400000,
+          "offset": 95000,
+          "folder": 65533,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "3ac963ac1ccad7afed9de82a9788416b78652ab11f6cfbc7750c6f76fb7833e0"
+        },
+        {
+          "nameBytes": "6630332e747874",
+          "length": 30,
+          "offset": 495000,
+          "folder": 65533,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "8763af731bd008f1b53a7474451f2a3df3740cf2ab4c01c4bd8b0f89e81eae48"
+        },
+        {
+          "nameBytes": "6630342e747874",
+          "length": 250000,
+          "offset": 495030,
+          "folder": 65533,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "d2fff2844da6e39054bbd37a9806d0e18802fe085bc4978f745c7f9e24e3649f"
+        },
+        {
+          "nameBytes": "6630352e747874",
+          "length": 0,
+          "offset": 0,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "nameBytes": "6630362e747874",
+          "length": 120000,
+          "offset": 0,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "c70a8877b3b6b3fbb2aba550ba9d068d1ca16a1b09f0edf959ba5ee4b76b29a5"
+        },
+        {
+          "nameBytes": "6630372e747874",
+          "length": 700000,
+          "offset": 120000,
+          "folder": 65534,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "2b5a67a75699f8326ca07e245379a56c99fd45034fe7f77dbad678a90cce6a8e"
+        }
+      ]
+    },
+    {
+      "recipe": "SetLzx",
+      "name": "FileCat.CabSet.Lzx.3.cab",
+      "length": 307200,
+      "sha256": "68767bb38592b262c182153fe9b66f03ed519eaeb6db5d16007ecaba41f8dcb8",
+      "header": {
+        "reserved1": 0,
+        "cabinetLength": 307200,
+        "reserved2": 0,
+        "filesAt": 106,
+        "reserved3": 0,
+        "versionMinor": 3,
+        "versionMajor": 1,
+        "folderCount": 1,
+        "fileCount": 1,
+        "flags": 3,
+        "setId": 6005,
+        "index": 2,
+        "headerReserve": "",
+        "folderReserve": 0,
+        "dataReserve": 0,
+        "previous": "FileCat.CabSet.Lzx.2.cab",
+        "previousDisk": "Disk2",
+        "next": "FileCat.CabSet.Lzx.4.cab",
+        "nextDisk": "Disk4",
+        "headerEnd": 98
+      },
+      "tablesBytes": 32,
+      "folders": [
+        {
+          "start": 130,
+          "typeCompress": 4355,
+          "blockCount": 10,
+          "plainBytes": 294912,
+          "dataBytes": 307070,
+          "payloadBytes": 306990,
+          "zeroChecksums": 0
+        }
+      ],
+      "files": [
+        {
+          "nameBytes": "6630372e747874",
+          "length": 700000,
+          "offset": 120000,
+          "folder": 65535,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "2b5a67a75699f8326ca07e245379a56c99fd45034fe7f77dbad678a90cce6a8e"
+        }
+      ]
+    },
+    {
+      "recipe": "SetLzx",
+      "name": "FileCat.CabSet.Lzx.4.cab",
+      "length": 160476,
+      "sha256": "402f3b516550dd86510f55761d1fc3d03affb0ac89ce6c301d728700fadbb39d",
+      "header": {
+        "reserved1": 0,
+        "cabinetLength": 160476,
+        "reserved2": 0,
+        "filesAt": 83,
+        "reserved3": 0,
+        "versionMinor": 3,
+        "versionMajor": 1,
+        "folderCount": 2,
+        "fileCount": 3,
+        "flags": 1,
+        "setId": 6005,
+        "index": 3,
+        "headerReserve": "",
+        "folderReserve": 0,
+        "dataReserve": 0,
+        "previous": "FileCat.CabSet.Lzx.2.cab",
+        "previousDisk": "Disk2",
+        "next": null,
+        "nextDisk": null,
+        "headerEnd": 67
+      },
+      "tablesBytes": 88,
+      "folders": [
+        {
+          "start": 155,
+          "typeCompress": 4355,
+          "blockCount": 3,
+          "plainBytes": 66336,
+          "dataBytes": 37425,
+          "payloadBytes": 37401,
+          "zeroChecksums": 0
+        },
+        {
+          "start": 37580,
+          "typeCompress": 4355,
+          "blockCount": 7,
+          "plainBytes": 200064,
+          "dataBytes": 122896,
+          "payloadBytes": 122840,
+          "zeroChecksums": 0
+        }
+      ],
+      "files": [
+        {
+          "nameBytes": "6630372e747874",
+          "length": 700000,
+          "offset": 120000,
+          "folder": 65533,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "2b5a67a75699f8326ca07e245379a56c99fd45034fe7f77dbad678a90cce6a8e"
+        },
+        {
+          "nameBytes": "6630382e747874",
+          "length": 64,
+          "offset": 0,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "cc98b807d3c299be8a007537fa7bc5828f699e99ce7906157d9abb6bd11ba468"
+        },
+        {
+          "nameBytes": "6630392e747874",
+          "length": 200000,
+          "offset": 64,
+          "folder": 1,
+          "date": 23599,
+          "time": 27740,
+          "attributes": 32,
+          "sha256": "19d36bfea1810aaf691a4dbaecb0cbe83ae1db6233afa041719391fad9d7b6e9"
+        }
+      ]
+    }
+  ],
+  "installer": {
+    "schema": "filecat-cab-installer/1",
+    "windowsBuild": "10.0.26320.10022",
+    "msiDll": {
+      "file": "msi.dll",
+      "version": "5.0.26100.10021",
+      "sha256": "35608abf26fb5d74ae2f1911c8894aa3a872c0a7fefa2d4b4b319c48b095c905"
+    },
+    "streams": [
+      "File",
+      "Media",
+      "_Columns",
+      "_StringData",
+      "_StringPool",
+      "_Tables",
+      "sample.cab"
+    ],
+    "normalization": "Root directory creation and modification FILETIME fields cleared after Commit",
+    "files": [
+      {
+        "name": "FileCat.Cab.Installer.msi",
+        "length": 20480,
+        "sha256": "7c6edb23957b4703bc23481d1da52040bcf40d4d793303d7f5d544e78ebc42e2"
+      },
+      {
+        "name": "FCEXT1.CAB",
+        "length": 116,
+        "sha256": "83f361fc183a2539284ca1ad997dbdec0306274f898b7f67aa27e44329c7fef1"
+      }
+    ],
+    "embeddedCabinetSha256": "9e9bc68a72571a25bc85f0ec9b02c1f0ff8a6faf505e52370b0889ae0143a422"
+  }
+}

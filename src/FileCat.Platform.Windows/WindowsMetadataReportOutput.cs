@@ -1,6 +1,8 @@
 using System.Text;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 using static FileCat.Platform.Windows.Elevation.NtFile;
 
@@ -13,22 +15,25 @@ internal static class WindowsMetadataReportOutput
     private const uint NoFollowFile = NonDirectoryFile | OpenReparsePoint;
     private const int WriteChunkSize = 64 * 1024;
 
-    internal static string? Save(string path, string text, Action directOutputStarted, CancellationToken ct,
-        Action? afterCommit = null, Action? beforeCommit = null, bool includeBom = true, bool atomicOutput = false)
+    internal static LocalizedText? Save(string path, string text, Action directOutputStarted, CancellationToken ct,
+        Action? afterCommit = null, Action? beforeCommit = null, bool includeBom = true, bool atomicOutput = false,
+        bool allowReplace = true)
     {
         ct.ThrowIfCancellationRequested();
+        if (!allowReplace && !atomicOutput)
+            throw Fault.Attach(new ArgumentException(Windows2Msg.NoReplaceReportMustUseAtomic, nameof(atomicOutput)), Windows2Msg.NoReplaceReportMustUseAtomicText);
         var contents = Encoding.UTF8.GetBytes(text);
         bool ordinary = StoragePaths.IsOrdinaryLocalPath(path);
         bool unc = PathUtil.IsUncPath(path) || path.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase);
         if (!ordinary && (!unc || !Path.IsPathFullyQualified(path) || path.Contains(':')))
-            throw new IOException("Choose a normal file path for this report.");
+            throw Fault.New<IOException>(Windows2Msg.ChooseNormalFilePathThisReportText);
         if (unc || PathUtil.IsOnNetwork(path))
         {
             // For a network destination, only a new file has qualified publication semantics.
             ct.ThrowIfCancellationRequested();
             if (atomicOutput)
             {
-                if (File.Exists(path)) throw new IOException("Choose a new file name for this network report destination.");
+                if (File.Exists(path)) throw Fault.New<IOException>(Windows2Msg.ChooseNewFileNameThisNetworkText);
                 WriteNewAtomic(path, contents, ct, includeBom);
                 return null;
             }
@@ -58,10 +63,11 @@ internal static class WindowsMetadataReportOutput
             return null;
         }
         if (atomicOutput && status >= 0) status = NameCollision;
-        if (status != NameCollision) throw Error(status, "Create the report file");
+        if (status != NameCollision) throw Error(status, Windows2Msg.CreateReportFileText);
+        if (!allowReplace) throw Fault.New<IOException>(Windows2Msg.FileAlreadyOccupiesSelectedReportNameText);
 
         ct.ThrowIfCancellationRequested();
-        using var expected = OpenOrThrow(null, native, ReadAttributes | Synchronize, ShareAll, Open, NoFollowFile, "Inspect the existing report destination");
+        using var expected = OpenOrThrow(null, native, ReadAttributes | Synchronize, ShareAll, Open, NoFollowFile, Windows2Msg.InspectExistingReportDestinationText);
         RequireClearFile(expected);
         var identity = ProtectedHexFile.Identity(expected);
         ct.ThrowIfCancellationRequested();
@@ -69,7 +75,7 @@ internal static class WindowsMetadataReportOutput
         if (WindowsFileTransaction.CanEncrypt(expected))
         {
             using var transaction = new WindowsFileTransaction("FileCat metadata report replacement");
-            using (var output = transaction.OpenExisting(extended, WriteAccess, ShareRead, "Hold the existing report destination"))
+            using (var output = transaction.OpenExisting(extended, WriteAccess, ShareRead, Windows2Msg.HoldExistingReportDestinationText))
             {
                 RequireClearFile(output);
                 if (ProtectedHexFile.Identity(output) != identity) throw Changed();
@@ -79,12 +85,12 @@ internal static class WindowsMetadataReportOutput
             }
             beforeCommit?.Invoke();
             ct.ThrowIfCancellationRequested();
-            transaction.Commit("Could not confirm the report replacement. Check the destination before retrying.");
+            transaction.Commit(Windows2Msg.CouldNotConfirmReportReplacementCheckText);
             afterCommit?.Invoke();
             try { VerifyDestination(native, identity); }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
             {
-                return "Windows committed the report replacement. FileCat could not verify the destination. Check it before retrying.";
+                return Windows2Msg.WindowsCommittedReportReplacementFileCatCouldText;
             }
         }
         else
@@ -104,7 +110,7 @@ internal static class WindowsMetadataReportOutput
                     }
                     ct.ThrowIfCancellationRequested();
                     using (var current = OpenOrThrow(null, native, ReadAttributes | Synchronize, ShareAll, Open,
-                        NoFollowFile, "Recheck the report destination"))
+                        NoFollowFile, Windows2Msg.RecheckReportDestinationText))
                     {
                         RequireClearFile(current);
                         if (ProtectedHexFile.Identity(current) != identity || WindowsFileTransaction.CanEncrypt(current)) throw Changed();
@@ -115,7 +121,7 @@ internal static class WindowsMetadataReportOutput
                 finally { if (createdTemporary && File.Exists(temporary)) File.Delete(temporary); }
                 return null;
             }
-            using var output = OpenOrThrow(null, native, WriteAccess, ShareRead, Open, NoFollowFile, "Open the existing report destination for writing");
+            using var output = OpenOrThrow(null, native, WriteAccess, ShareRead, Open, NoFollowFile, Windows2Msg.OpenExistingReportDestinationWritingText);
             RequireClearFile(output);
             if (ProtectedHexFile.Identity(output) != identity || WindowsFileTransaction.CanEncrypt(output)) throw Changed();
             ct.ThrowIfCancellationRequested();
@@ -147,22 +153,22 @@ internal static class WindowsMetadataReportOutput
     /// Publishes an already streamed sibling report without replacing an EFS destination. This
     /// guards the destination only; the caller remains responsible for classifying its content.
     /// </summary>
-    internal static string? PublishStaged(string path, string staged, CancellationToken ct)
+    internal static LocalizedText? PublishStaged(string path, string staged, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         path = Path.GetFullPath(path);
         staged = Path.GetFullPath(staged);
         if (!StringComparer.OrdinalIgnoreCase.Equals(Path.GetDirectoryName(path), Path.GetDirectoryName(staged)) ||
             StringComparer.OrdinalIgnoreCase.Equals(path, staged))
-            throw new IOException("The report stage must be a separate file in the destination folder.");
+            throw Fault.New<IOException>(Windows2Msg.ReportStageMustSeparateFileDestinationText);
         bool ordinary = StoragePaths.IsOrdinaryLocalPath(path);
         bool unc = PathUtil.IsUncPath(path) || path.StartsWith(@"\\?\UNC\", StringComparison.OrdinalIgnoreCase);
         if (!ordinary && (!unc || !Path.IsPathFullyQualified(path) || path.Contains(':')))
-            throw new IOException("Choose a normal file path for this report.");
+            throw Fault.New<IOException>(Windows2Msg.ChooseNormalFilePathThisReportText);
         if (unc || PathUtil.IsOnNetwork(path))
         {
             // Replacement on an unqualified network volume cannot preserve the destination's protection.
-            if (File.Exists(path)) throw new IOException("Choose a new file name for this network report destination.");
+            if (File.Exists(path)) throw Fault.New<IOException>(Windows2Msg.ChooseNewFileNameThisNetworkText);
             ct.ThrowIfCancellationRequested();
             File.Move(staged, path, overwrite: false);
             return null;
@@ -179,18 +185,18 @@ internal static class WindowsMetadataReportOutput
                 File.Move(staged, path, overwrite: false);
                 return null;
             }
-            if (status < 0) throw Error(status, "Inspect the report destination");
+            if (status < 0) throw Error(status, Windows2Msg.InspectReportDestinationText);
         }
 
         using var expected = OpenOrThrow(null, native, ReadAttributes | Synchronize, ShareAll, Open, NoFollowFile,
-            "Inspect the existing report destination");
+            Windows2Msg.InspectExistingReportDestinationText);
         RequireClearFile(expected);
         var identity = ProtectedHexFile.Identity(expected);
         ct.ThrowIfCancellationRequested();
         if (WindowsFileTransaction.CanEncrypt(expected))
         {
             using var transaction = new WindowsFileTransaction("FileCat operation report replacement");
-            using (var output = transaction.OpenExisting(extended, WriteAccess, ShareRead, "Hold the existing report destination"))
+            using (var output = transaction.OpenExisting(extended, WriteAccess, ShareRead, Windows2Msg.HoldExistingReportDestinationText))
             {
                 RequireClearFile(output);
                 if (ProtectedHexFile.Identity(output) != identity) throw Changed();
@@ -199,11 +205,11 @@ internal static class WindowsMetadataReportOutput
                 VerifyDestination(native, identity);
             }
             ct.ThrowIfCancellationRequested();
-            transaction.Commit("Could not confirm the report replacement. Check the destination before retrying.");
+            transaction.Commit(Windows2Msg.CouldNotConfirmReportReplacementCheckText);
             try { VerifyDestination(native, identity); }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
             {
-                return "Windows committed the report replacement. FileCat could not verify the destination. Check it before retrying.";
+                return Windows2Msg.WindowsCommittedReportReplacementFileCatCouldText;
             }
             return null;
         }
@@ -211,7 +217,7 @@ internal static class WindowsMetadataReportOutput
         // A non-encrypting volume keeps the existing atomic rename behavior. Recheck the exact
         // target and volume capability immediately before replacing its name.
         using (var current = OpenOrThrow(null, native, ReadAttributes | Synchronize, ShareAll, Open, NoFollowFile,
-            "Recheck the report destination"))
+            Windows2Msg.RecheckReportDestinationText))
         {
             RequireClearFile(current);
             if (ProtectedHexFile.Identity(current) != identity || WindowsFileTransaction.CanEncrypt(current)) throw Changed();
@@ -242,7 +248,7 @@ internal static class WindowsMetadataReportOutput
 
     private static void VerifyDestination(string native, FileIdentity identity)
     {
-        using var atPath = OpenOrThrow(null, native, ReadAttributes | Synchronize, ShareAll, Open, NoFollowFile, "Recheck the report destination");
+        using var atPath = OpenOrThrow(null, native, ReadAttributes | Synchronize, ShareAll, Open, NoFollowFile, Windows2Msg.RecheckReportDestinationText);
         RequireClearFile(atPath);
         if (ProtectedHexFile.Identity(atPath) != identity) throw Changed();
     }
@@ -251,12 +257,12 @@ internal static class WindowsMetadataReportOutput
     {
         var attributes = (FileAttributes)GetBasic(file).FileAttributes;
         if ((attributes & FileAttributes.Encrypted) != 0)
-            throw new IOException("Choose a different name. The existing file uses EFS protection.");
+            throw Fault.New<IOException>(Windows2Msg.ChooseDifferentNameExistingFileUsesText);
         if ((attributes & (FileAttributes.ReparsePoint | FileAttributes.Directory)) != 0)
-            throw new IOException("Choose an ordinary file for the report.");
+            throw Fault.New<IOException>(Windows2Msg.ChooseOrdinaryFileReportText);
     }
 
-    private static IOException Changed() => new("The report destination changed while it was being opened. Choose the file again.");
+    private static IOException Changed() => Fault.New<IOException>(Windows2Msg.ReportDestinationChangedWhileItBeingText);
 
     private static void Write(SafeFileHandle file, ReadOnlySpan<byte> contents, CancellationToken ct, bool includeBom)
     {

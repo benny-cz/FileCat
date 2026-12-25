@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using FileCat.Core.Records;
+using FileCat.Tests;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows.Tests;
@@ -64,7 +65,7 @@ public sealed partial class WindowsRetrievalDetailsTests
         }, TestContext.Current.CancellationToken);
         Assert.Equal(FactState.Partial, result.State);
         Assert.Equal(new NtfsRun(0, -1, 1), Assert.Single(result.Value!));
-        Assert.NotEmpty(result.Reason!);
+        Assert.NotEmpty(result.Reason!.ToString());
         Assert.Equal(2, calls);
 
         static (int Error, int Returned) RepeatEnd(byte[] output, long cursor)
@@ -152,7 +153,7 @@ public sealed partial class WindowsRetrievalDetailsTests
             Assert.DoesNotContain("extent records", summary.ToReport().ToText(), StringComparison.OrdinalIgnoreCase);
             var full = reader.ReadFull(file, FileDetailsPolicy.MetadataOnly, ct);
             var extents = Assert.Single(full.Technical.Sections, section => section.Title == "Main-stream extent records");
-            Assert.Contains(("Inventory", "Complete"), extents.Fields);
+            Assert.Contains(("Inventory", "Complete"), extents.Fields.Shown());
             Assert.NotEmpty(extents.Table!.Rows);
             if (sparse)
             {
@@ -160,9 +161,9 @@ public sealed partial class WindowsRetrievalDetailsTests
                 Assert.True(int.Parse(count, NumberStyles.Integer | NumberStyles.AllowThousands, CultureInfo.CurrentCulture) > 1023);
                 Assert.Contains(extents.Table.Rows, row => row[2] == "Unallocated or compressed");
                 var ranges = Assert.Single(full.Technical.Sections, section => section.Title == "Main-stream allocated byte ranges");
-                Assert.True(ranges.Fields.Contains(("Inventory", "Complete")), string.Join(" ", ranges.Lines));
-                Assert.Contains(("Returned ranges", sparseRanges.ToString("N0")), ranges.Fields);
-                Assert.Contains("These ranges can contain zero bytes.", ranges.Lines);
+                Assert.True(ranges.Fields.Shown().Contains(("Inventory", "Complete")), string.Join(" ", ranges.Lines));
+                Assert.Contains(("Returned ranges", sparseRanges.ToString("N0")), ranges.Fields.Shown());
+                Assert.Contains("These ranges can contain zero bytes.", ranges.Lines.Shown());
                 Assert.DoesNotContain("allocated byte ranges", summary.ToReport().ToText(), StringComparison.OrdinalIgnoreCase);
             }
             Assert.Equal(summary.Identity, full.Summary.Identity);

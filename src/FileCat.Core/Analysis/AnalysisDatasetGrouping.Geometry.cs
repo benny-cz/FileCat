@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -19,7 +20,7 @@ public sealed partial class AnalysisDatasetGrouping
     private const ulong GeometryBucket = 1UL << 63, GeometryReference = 1UL << 62;
     private static bool HasSharedBucket(AnalysisDatasetGroup group) => group.HasSharedAccounting;
     private static AnalysisTreeItem SharedGeometryItem(AnalysisDatasetGroup group, AnalysisMetric metric) =>
-        new("group-shared:" + group.Definition.Key, group.Definition.Key, "Shared files — charged once", null, AnalysisKind.Special, true, true,
+        new("group-shared:" + group.Definition.Key, group.Definition.Key, AnalysisMsg.SharedFilesChargedOnceText, null, AnalysisKind.Special, true, true,
             AnalysisGroupedChart.Area(group.Shared, metric), 0, 0, group.Shared.Missing.Count != 0 || metric == AnalysisMetric.UniqueFileSize && group.Shared.IdentityUnverified != 0,
             false, "shared", [], []) { IdentityUnverified = group.Shared.IdentityUnverified, LogicalUnknown = true };
     private static byte[] GeometryKey(AnalysisTreeItem item, bool overview)
@@ -99,7 +100,7 @@ public sealed partial class AnalysisDatasetGrouping
                 item = SharedGeometryItem(group, Metric);
             }
             else item = MemberGeometryItem(entry.Value, token, out bytes, out amount);
-            bytes += 512L + item.Name.Length * 2L + item.Key.Length * 2L + (item.NameEvidence?.Length ?? 0) * 2L;
+            bytes += 512L + item.Name.Length * 2L + item.Key.Length * 2L + (item.NameEvidence?.ToString().Length ?? 0) * 2L;
             item = item with { Unknown = entry.Key[^1] != 0 };
             if (!entry.Key.AsSpan().SequenceEqual(GeometryKey(item, overview))) throw Invalid(); return item;
         }

@@ -1,0 +1,156 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Platform.Windows",
+  "area": "Recovery",
+  "messages": {
+    "FileCatClosedSession": {
+      "text": "FileCat closed the session.",
+      "role": "status",
+      "deferred": true
+    },
+    "UnknownRequest": {
+      "text": "FileCat sent a request the helper does not know; it stopped.",
+      "role": "status",
+      "deferred": true
+    },
+    "SelectedDiskInterfaceNoLongerAvailable": {
+      "text": "The selected disk interface is no longer available. Select it again.",
+      "role": "error"
+    },
+    "SelectedSourcesBackingDiskCouldNot": {
+      "text": "The selected source's backing disk could not be verified. Select it again.",
+      "role": "error"
+    },
+    "SelectedVolumesBackingDiskCouldNot": {
+      "text": "The selected volume's backing disk could not be verified. Select it again.",
+      "role": "error"
+    },
+    "SelectedDiskInterfaceCouldNotVerified": {
+      "text": "The selected disk interface could not be verified. Select it again.",
+      "role": "error"
+    },
+    "SelectedDiskInterfaceChangedRemovedWhile": {
+      "text": "The selected disk interface changed or was removed while opening. Select it again.",
+      "role": "error"
+    },
+    "DriveStoppedServingBytes": {
+      "text": "The drive stopped serving bytes at {offset} before its reported end of {length}.",
+      "args": { "offset": { "type": "number", "style": "integer" }, "length": { "type": "number", "style": "integer" } },
+      "role": "error",
+      "note": "{offset}: a position on the drive in bytes. {length}: the size of the drive in bytes, as it says itself."
+    },
+    "AdministratorHelperDidNotDescribeDrive": {
+      "text": "The administrator helper did not describe the drive.",
+      "role": "error"
+    },
+    "DeviceIdentityIncomplete": {
+      "text": "The administrator helper did not give a complete device identity.",
+      "role": "error"
+    },
+    "DriveNoLongerBeingReadAdministrator": {
+      "text": "The drive is no longer being read: the administrator helper has stopped.",
+      "role": "error"
+    },
+    "AdministratorHelperSentMalformedReadAnswer": {
+      "text": "The administrator helper sent a malformed read answer.",
+      "role": "error"
+    },
+    "AdministratorHelperEndedDriveBeforeIts": {
+      "text": "The administrator helper ended the drive before its reported length.",
+      "role": "error"
+    },
+    "AdministratorHelperStoppedMidAnswer": {
+      "text": "The administrator helper stopped mid-answer.",
+      "role": "error"
+    },
+    "DiskIdentityIncomplete": {
+      "text": "The administrator helper did not give a complete disk identity.",
+      "role": "error"
+    },
+    "AdministratorHelperGaveInvalidDiskNumber": {
+      "text": "The administrator helper gave an invalid disk number.",
+      "role": "error"
+    },
+    "ReadingDriveDeclinedNothingRead": {
+      "text": "Reading the drive was declined; nothing was read.",
+      "role": "error",
+      "safety": true
+    },
+    "DriveHasNoSize": {
+      "text": "The drive's size could not be read.",
+      "role": "status",
+      "deferred": true
+    },
+    "FileCatDidNotConnect": {
+      "text": "FileCat did not connect.",
+      "role": "status",
+      "deferred": true
+    },
+    "AnotherProgramConnected": {
+      "text": "A program other than the FileCat that asked connected; nothing was read.",
+      "role": "status",
+      "deferred": true,
+      "safety": true
+    },
+    "DriveNotOpened": {
+      "text": "The drive could not be opened: {cause}",
+      "args": { "cause": "msg" },
+      "role": "error",
+      "note": "{cause}: what went wrong, a sentence of its own."
+    },
+    "ReadDriveTitle": {
+      "text": "Read {drive} to find deleted files",
+      "args": { "drive": { "type": "text", "example": "drive E:" } },
+      "role": "title",
+      "note": "The title of a request for administrator rights. {drive}: the name of the drive.",
+      "safety": true
+    },
+    "DriveSizeNotRead": {
+      "text": "The size of {drive} could not be read.",
+      "args": { "drive": { "type": "text", "example": "drive E:" } },
+      "role": "error",
+      "note": "{drive}: the name of the drive."
+    },
+    "ReadingNeedsAdministrator": {
+      "text": "Reading {drive} needs administrator rights.",
+      "args": { "drive": { "type": "text", "example": "drive E:" } },
+      "role": "error",
+      "note": "{drive}: the name of the drive."
+    },
+    "DriveNotOpenedForReading": {
+      "text": "{drive} could not be opened for reading: {cause}",
+      "args": { "drive": { "type": "text", "example": "drive E:" }, "cause": "msg" },
+      "role": "error",
+      "note": "{drive}: the name of the drive. {cause}: what went wrong, a sentence of its own."
+    },
+    "ImpossibleDriveSize": {
+      "text": "The administrator helper described {drive} as {size}, which no drive is.",
+      "args": { "drive": { "type": "text", "example": "drive E:" }, "size": { "type": "size", "style": "exact" } },
+      "role": "error",
+      "note": "{drive}: the name of the drive. The size cannot be right: it is less than nothing or more than any drive holds."
+    },
+    "ImpossibleSectorSize": {
+      "text": "The administrator helper described {drive} with sectors of {size}, which no drive has.",
+      "args": { "drive": { "type": "text", "example": "drive E:" }, "size": { "type": "size", "style": "exact" } },
+      "role": "error",
+      "note": "{drive}: the name of the drive. Sector: the smallest piece of a drive that can be read."
+    },
+    "DriveNotReadAt": {
+      "text": "The drive could not be read at byte {offset}: {cause}",
+      "args": { "offset": { "type": "number", "style": "integer" }, "cause": "msg" },
+      "role": "error",
+      "note": "{offset}: a position on the drive. {cause}: what went wrong, a sentence of its own."
+    },
+    "HelperRefusedToReadDrive": {
+      "text": "The administrator helper refused to read the drive: {cause}",
+      "args": { "cause": "msg" },
+      "role": "error",
+      "note": "{cause}: why, a sentence of its own."
+    },
+    "HelperEndedEarly": {
+      "text": "The administrator helper refused to read the drive: it ended early.",
+      "role": "error",
+      "note": "The helper gave no reason; its program is no longer running."
+    }
+  }
+}

@@ -1,6 +1,11 @@
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives.Unix;
+
+/// <summary>What of the original's outer metadata a replacement is given.</summary>
+internal enum UnixArchiveMetadataPart { Permissions, FileFlags, SelinuxContext, Acl, CreationTime }
 
 internal sealed partial class UnixArchiveFile
 {
@@ -24,10 +29,10 @@ internal sealed partial class UnixArchiveFile
         }
     }
 
-    internal const string GroupNotKept = "This archive's group cannot be kept by the current user, so it is read-only here.";
+    internal static LocalizedText GroupNotKept => ArchivesMsg.GroupNotKeptText;
 
-    internal const string MacDenyAcl =
-        "This archive has a macOS access-control entry that denies some access. FileCat cannot replace it safely, so it is read-only here.";
+    internal static LocalizedText MacDenyAcl =>
+        ArchivesMsg.MacDenyAclText;
 
     internal static unsafe bool MacAclHasDeny(int fd)
     {
@@ -35,7 +40,7 @@ internal sealed partial class UnixArchiveFile
         if (acl == 0)
         {
             if (Marshal.GetLastPInvokeError() == 2 /* ENOENT: no extended ACL */) return false;
-            throw new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable, "The archive's macOS ACL could not be read; retain it for review.");
+            throw new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable, ArchivesMsg.ArchivesMacOSAclCouldNotReadText);
         }
         try
         {
@@ -63,7 +68,7 @@ internal sealed partial class UnixArchiveFile
         ArgumentNullException.ThrowIfNull(verifiedStage); ArgumentNullException.ThrowIfNull(original);
         ArgumentNullException.ThrowIfNull(reviewedOriginal); ArgumentNullException.ThrowIfNull(requiredOrigin);
         if (ReferenceEquals(this, original) || ReferenceEquals(parent, original.parent))
-            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "Update metadata requires a stage in the private stage directory.");
+            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.UpdateMetadataRequiresStagePrivateStageText);
         lock (CrossDirectoryExchangeGate)
         lock (original.parent.Gate)
         lock (parent.Gate)
@@ -71,7 +76,7 @@ internal sealed partial class UnixArchiveFile
             Live(); original.Live(); ct.ThrowIfCancellationRequested();
             if (!artifact || !createdWritable || createdKind != UnixArchiveArtifactKind.Stage || !rebuildClaimed || !verificationSealed ||
                 evidenceClaimed || writable || namespaceChanged || updateMetadataApplied || original.artifact || original.writable || original.namespaceChanged)
-                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "Update metadata requires the sealed verified stage and the unchanged held original.");
+                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.UpdateMetadataRequiresSealedVerifiedStageText);
             parent.RequirePrivateStageOf(original.parent);
             parent.RequireName(KnownName, Identity); parent.CheckPrivate(held);
             ((IArchiveRetainedFile)this).Review(verifiedStage, ct);
@@ -80,27 +85,27 @@ internal sealed partial class UnixArchiveFile
             if (source.Digest != reviewedOriginal.MetadataDigest) throw Changed();
             ArchiveUnixUpdateMetadata.RequireAdmissible(source, UnixArchiveNative.GetEuid());
             if (UnixArchiveNative.Mac && MacAclHasDeny(UnixArchiveNative.Fd(original.held)))
-                throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature,
-                    "This archive has a macOS access-control entry that denies some access. FileCat cannot replace it safely, so it is read-only here.");
+                throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, MacDenyAcl);
             var before = CaptureOuterMetadata(ct); var version = CaptureVersion(ct);
             if (before.Origin.Digest != requiredOrigin.Digest || before.Native.Owner != source.Native.Owner)
-                throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "The stage's origin or owner differs from the reviewed update; retain it.");
+                throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.StagesOriginOwnerDiffersFromReviewedText);
             before.RequireSupportedExtendedAttributes();
             int fd = UnixArchiveNative.Fd(held); var target = source.Native;
             try
             {
                 ct.ThrowIfCancellationRequested();
                 if (before.Native.Group != target.Group && Fchown(fd, uint.MaxValue, target.Group) != 0)
-                    throw Unsupported("This archive's group cannot be kept by the current user, so it is read-only here.", Marshal.GetLastPInvokeError());
+                    throw GroupRefused(Marshal.GetLastPInvokeError());
+                ApplySelinuxLabel(fd, source, before);
                 ApplyAcl(fd, source, before);
-                if (Fchmod(fd, target.Mode & 0x1ff) != 0) throw Failed("permissions");
+                if (Fchmod(fd, target.Mode & 0x1ff) != 0) throw Failed(UnixArchiveMetadataPart.Permissions);
                 uint keep = ArchiveUnixUpdateMetadata.Preservable(target.Format);
                 var current = CaptureOuterMetadata(CancellationToken.None).Native;
                 uint flags = (current.Flags & ~keep) | (target.Flags & keep);
                 if (flags != current.Flags)
                 {
-                    if (UnixArchiveNative.Mac) { if (Fchflags(fd, flags) != 0) throw Failed("file flags"); }
-                    else { ulong value = flags; unsafe { if (LinuxSetFlags(fd, 0x40086602 /* FS_IOC_SETFLAGS */, &value) != 0) throw Failed("file flags"); } }
+                    if (UnixArchiveNative.Mac) { if (Fchflags(fd, flags) != 0) throw Failed(UnixArchiveMetadataPart.FileFlags); }
+                    else { ulong value = flags; unsafe { if (LinuxSetFlags(fd, 0x40086602 /* FS_IOC_SETFLAGS */, &value) != 0) throw Failed(UnixArchiveMetadataPart.FileFlags); } }
                 }
                 if (UnixArchiveNative.Mac && target.Created is { } created && CaptureOuterMetadata(CancellationToken.None).Native.Created != created)
                     SetMacBirthTime(fd, created);
@@ -108,7 +113,7 @@ internal sealed partial class UnixArchiveFile
             }
             catch (ArchiveWriteException) { throw; }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or EntryPointNotFoundException or DllNotFoundException)
-            { throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "The stage's outer metadata could not be completed; retain it without publication."); }
+            { throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.StagesOuterMetadataCouldNotCompletedText); }
             // Some native calls may already have happened. Finish the readback without cancellation.
             updateMetadataApplied = true;
             parent.VerifyNamespace(); parent.RequireName(KnownName, Identity);
@@ -122,28 +127,45 @@ internal sealed partial class UnixArchiveFile
             return observed;
         }
 
+        void ApplySelinuxLabel(int fd, ArchiveUnixOuterMetadata source, ArchiveUnixOuterMetadata stage)
+        {
+            if (UnixArchiveNative.Mac) return;
+            var originalLabel = source.ExtendedAttributes?.Attributes.FirstOrDefault(attribute => attribute.Name == "security.selinux");
+            var stageLabel = stage.ExtendedAttributes?.Attributes.FirstOrDefault(attribute => attribute.Name == "security.selinux");
+            if (originalLabel is null)
+            {
+                if (stageLabel is not null)
+                    throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, ArchivesMsg.StageHasSELinuxContextAbsentFromText);
+                return;
+            }
+            if (stageLabel is not null && stageLabel.Value.SequenceEqual(originalLabel.Value)) return;
+            byte[] value = originalLabel.Value.ToArray();
+            if (LinuxSetXattr(fd, "security.selinux", value, value.Length, 0) != 0)
+                throw Failed(UnixArchiveMetadataPart.SelinuxContext);
+        }
+
         void ApplyAcl(int fd, ArchiveUnixOuterMetadata source, ArchiveUnixOuterMetadata stage)
         {
             if (UnixArchiveNative.Mac)
             {
                 if (!source.AclPresent)
                 {
-                    if (stage.AclPresent) throw Unsupported("The private stage unexpectedly carries an extended ACL; retain it.", 0);
+                    if (stage.AclPresent) throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, ArchivesMsg.PrivateStageUnexpectedlyCarriesExtendedAclText);
                     return;
                 }
                 byte[] bytes = source.AclBytes.ToArray(); nint acl = MacAclFromExternal(bytes);
-                if (acl == 0) throw Failed("ACL");
-                try { if (MacSetAcl(fd, acl, 0x100 /* ACL_TYPE_EXTENDED */) != 0) throw Failed("ACL"); }
+                if (acl == 0) throw Failed(UnixArchiveMetadataPart.Acl);
+                try { if (MacSetAcl(fd, acl, 0x100 /* ACL_TYPE_EXTENDED */) != 0) throw Failed(UnixArchiveMetadataPart.Acl); }
                 finally { MacAclFree(acl); }
                 return;
             }
             if (source.AclPresent)
             {
                 byte[] bytes = source.AclBytes.ToArray();
-                if (LinuxSetXattr(fd, "system.posix_acl_access", bytes, bytes.Length, 0) != 0) throw Failed("ACL");
+                if (LinuxSetXattr(fd, "system.posix_acl_access", bytes, bytes.Length, 0) != 0) throw Failed(UnixArchiveMetadataPart.Acl);
             }
             else if (stage.AclPresent && LinuxRemoveXattr(fd, "system.posix_acl_access") != 0 && Marshal.GetLastPInvokeError() != 61 /* ENODATA */)
-                throw Failed("ACL");
+                throw Failed(UnixArchiveMetadataPart.Acl);
         }
     }
 
@@ -153,13 +175,13 @@ internal sealed partial class UnixArchiveFile
         byte* list = stackalloc byte[24]; new Span<byte>(list, 24).Clear();
         *(ushort*)list = 5 /* ATTR_BIT_MAP_COUNT */; *(uint*)(list + 4) = 0x200 /* ATTR_CMN_CRTIME */;
         long* value = stackalloc long[2]; value[0] = created.Seconds; value[1] = created.Nanoseconds;
-        if (MacSetAttributes(fd, list, value, 16, 0) != 0) throw Failed("creation time");
+        if (MacSetAttributes(fd, list, value, 16, 0) != 0) throw Failed(UnixArchiveMetadataPart.CreationTime);
     }
 
-    private static ArchiveWriteException Failed(string what) => new(ArchiveWriteReason.NeedsReview,
-        "The stage's " + what + " could not be set to the reviewed original's value (errno " + Marshal.GetLastPInvokeError() + "); retain it without publication.");
-    private static ArchiveWriteException Unsupported(string message, int errno) => new(ArchiveWriteReason.UnsupportedFeature,
-        errno == 0 ? message : message + " (errno " + errno + ")");
+    private static ArchiveWriteException Failed(UnixArchiveMetadataPart part) => new(ArchiveWriteReason.NeedsReview,
+        ArchivesMsg.MetadataPartNotSetText(part, Marshal.GetLastPInvokeError()));
+    private static ArchiveWriteException GroupRefused(int errno) => new(ArchiveWriteReason.UnsupportedFeature,
+        errno == 0 ? GroupNotKept : ArchivesMsg.GroupNotKeptByUserText(errno));
 
     [LibraryImport("libc", EntryPoint = "fchown", SetLastError = true)]
     private static partial int Fchown(int fd, uint owner, uint group);
@@ -170,9 +192,9 @@ internal sealed partial class UnixArchiveFile
     [LibraryImport("libc", EntryPoint = "ioctl", SetLastError = true)]
     private static unsafe partial int LinuxSetFlags(int fd, nuint request, ulong* value);
     [LibraryImport("libc", EntryPoint = "fsetxattr", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
-    private static partial int LinuxSetXattr(int fd, string name, byte[] value, nint size, int flags);
+    private static partial int LinuxSetXattr(int fd, [Technical] string name, byte[] value, nint size, int flags);
     [LibraryImport("libc", EntryPoint = "fremovexattr", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
-    private static partial int LinuxRemoveXattr(int fd, string name);
+    private static partial int LinuxRemoveXattr(int fd, [Technical] string name);
     [LibraryImport("libc", EntryPoint = "acl_copy_int", SetLastError = true)]
     private static partial nint MacAclFromExternal(byte[] external);
     [LibraryImport("libc", EntryPoint = "acl_set_fd_np", SetLastError = true)]

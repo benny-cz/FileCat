@@ -1,0 +1,1664 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Platform.Windows",
+  "area": "Elevation",
+  "messages": {
+    "OperationFailed": {
+      "text": "{operation} ({error}): {cause}",
+      "args": {
+        "operation": { "type": "msg", "example": "Open the reviewed file in a transaction" },
+        "error": { "type": "number", "style": "plain" },
+        "cause": { "type": "msg", "example": "The process cannot access the file because it is being used by another process." }
+      },
+      "role": "error",
+      "note": "{operation}: what FileCat was doing, a text of its own such as the example. {error}: the number of the Windows error. {cause}: the words of Windows for it.",
+      "deferred": true
+    },
+    "AdministratorCopyNotConfirmed": {
+      "text": "The administrator copy could not confirm its replacement ({error}). Check the destination before retrying.",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "{error}: the number of a Windows error. Replacement: a file that takes the place of an older one.",
+      "deferred": true
+    },
+    "HelperNeedsWindows": {
+      "text": "Administrator retry is available on Windows.",
+      "role": "error",
+      "note": "Administrator retry: FileCat runs the failed part of an operation again as administrator."
+    },
+    "HelperNotInPortable": {
+      "text": {
+        "administratorOperations": "Portable FileCat cannot run operations as administrator: its files are in a folder you can change, so a helper there could be replaced (ADR-14). The installed FileCat offers administrator retry.",
+        "directDriveReading": "Portable FileCat cannot read drives directly: its files are in a folder you can change, so a helper there could be replaced (ADR-14). The installed FileCat offers reading drives directly."
+      },
+      "args": {
+        "purpose": {
+          "type": "enum",
+          "of": "FileCat.Platform.Windows.Elevation.BrokerPurpose",
+          "members": ["administratorOperations", "directDriveReading"]
+        }
+      },
+      "select": "purpose",
+      "role": "error",
+      "note": "Portable FileCat: the build that runs from any folder without an installation. The second text is about reading the sectors of a drive without the drive's file system. ADR-14: the number of a design decision; keep it.",
+      "safety": true
+    },
+    "HelperMissing": {
+      "text": {
+        "administratorOperations": "This FileCat build has no administrator helper; administrator retry is part of the installed FileCat.",
+        "directDriveReading": "This FileCat build has no administrator helper; reading drives directly is part of the installed FileCat."
+      },
+      "args": {
+        "purpose": {
+          "type": "enum",
+          "of": "FileCat.Platform.Windows.Elevation.BrokerPurpose",
+          "members": ["administratorOperations", "directDriveReading"]
+        }
+      },
+      "select": "purpose",
+      "role": "error",
+      "note": "Administrator helper: FileCat's small program that asks for an approval and then works as administrator."
+    },
+    "HelperUntrusted": {
+      "text": "FileCat's administrator helper needs an administrator-protected executable and program folder in Program Files. Reinstall FileCat if their permissions could not be verified.",
+      "role": "error",
+      "note": "“Program Files” is the name of a folder of Windows."
+    },
+    "FastNtfsHelperMissing": {
+      "text": "The installed read-only NTFS helper is missing or its installation could not be verified. Use standard analysis here.",
+      "role": "error",
+      "note": "Standard analysis: the slower way to measure the use of a disk, which needs no helper."
+    },
+    "FastNtfsNeedsInstallation": {
+      "text": "Start the protected FileCat installation to use Fast NTFS. Use standard analysis here.",
+      "role": "error",
+      "note": "Fast NTFS: the name of a way to measure the use of a disk; keep it. Standard analysis: the slower way."
+    },
+    "RequesterClosed": {
+      "text": "The FileCat window that asked for this operation is no longer running.",
+      "role": "error"
+    },
+    "RequesterUnidentified": {
+      "text": "The requesting program could not be identified.",
+      "role": "error"
+    },
+    "RequesterNotInstalled": {
+      "text": "The request did not come from the installed FileCat.",
+      "role": "error"
+    },
+    "RequesterUserUnidentified": {
+      "text": "The requesting user could not be identified.",
+      "role": "error"
+    },
+    "RequesterUserDiffers": {
+      "text": "The plan names a different user than the FileCat that asked for it.",
+      "role": "error",
+      "note": "Plan: the list of steps that a person approves before the administrator helper runs them."
+    },
+    "PlanNotValid": {
+      "text": "The plan is not valid: {detail}",
+      "args": { "detail": { "type": "text", "max": 1000, "example": "The JSON value could not be converted." } },
+      "role": "error",
+      "note": "{detail}: the words of .NET about a file it could not read. Plan: the list of steps that a person approves."
+    },
+    "ResultNotValid": {
+      "text": "The result is not valid: {detail}",
+      "args": { "detail": { "type": "text", "max": 1000, "example": "The JSON value could not be converted." } },
+      "role": "error",
+      "note": "{detail}: the words of .NET about a file it could not read. Result: the report of the administrator helper."
+    },
+    "PlanVersionUnsupported": {
+      "text": "Unsupported plan version {version}.",
+      "args": { "version": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "{version}: the number of the form in which a plan is written. Plan: the list of steps that a person approves before the administrator helper runs them."
+    },
+    "PlanStepCount": {
+      "text": "A plan has 1 to {most} valid steps.",
+      "args": { "most": "count" },
+      "role": "error",
+      "note": "{most}: the largest number of steps that a plan may have, 10,000."
+    },
+    "PlanHasNoIdentifier": {
+      "text": "The plan has no valid identifier.",
+      "role": "error"
+    },
+    "PlanTooOld": {
+      "text": "The plan is too old or dated in the future; ask FileCat again.",
+      "role": "error"
+    },
+    "PlanHasNoUser": {
+      "text": "The plan does not name a valid requesting user.",
+      "role": "error"
+    },
+    "PlanHasNoTitle": {
+      "text": "The plan has no valid title.",
+      "role": "error"
+    },
+    "MetadataPlanFieldsInvalid": {
+      "text": "The NTFS metadata plan has invalid requester fields.",
+      "role": "error"
+    },
+    "ReadSessionAlone": {
+      "text": "A read session is a plan of its own: it cannot be combined with other steps.",
+      "role": "error",
+      "note": "Read session: the administrator helper hands the bytes of one drive to FileCat until FileCat ends it."
+    },
+    "StepProblem": {
+      "text": "Step {number}: {problem}",
+      "args": { "number": { "type": "number", "style": "plain" }, "problem": { "type": "msg", "example": "the name is not a valid file name." } },
+      "role": "error",
+      "note": "One of the steps of a plan and what is wrong with it. {problem}: a clause or a sentence."
+    },
+    "StepPathMissing": {
+      "text": {
+        "item": "the item is missing.",
+        "source": "the source is missing.",
+        "destinationFolder": "the destination folder is missing.",
+        "parentFolder": "the parent folder is missing."
+      },
+      "args": {
+        "path": {
+          "type": "enum",
+          "of": "FileCat.Platform.Windows.Elevation.PlanPath",
+          "members": ["item", "source", "destinationFolder", "parentFolder"]
+        }
+      },
+      "select": "path",
+      "role": "label",
+      "note": "What is wrong with a step of a plan for the administrator helper. It follows a colon, after “Step 3”.",
+      "deferred": true
+    },
+    "StepPathRefused": {
+      "text": {
+        "item": "the item is not acceptable: {reason}",
+        "source": "the source is not acceptable: {reason}",
+        "destinationFolder": "the destination folder is not acceptable: {reason}",
+        "parentFolder": "the parent folder is not acceptable: {reason}"
+      },
+      "args": {
+        "path": {
+          "type": "enum",
+          "of": "FileCat.Platform.Windows.Elevation.PlanPath",
+          "members": ["item", "source", "destinationFolder", "parentFolder"]
+        },
+        "reason": { "type": "msg", "example": "The path has an empty, relative, or invalid component." }
+      },
+      "select": "path",
+      "role": "label",
+      "note": "What is wrong with a step of a plan for the administrator helper. It follows a colon, after “Step 3”. {reason}: a sentence.",
+      "deferred": true
+    },
+    "StepNeedsMetadataVerb": {
+      "text": "NTFS metadata fields require their own read-only step.",
+      "role": "label",
+      "note": "What is wrong with a step of a plan for the administrator helper. It follows a colon, after “Step 3”.",
+      "deferred": true
+    },
+    "StepMixesFields": {
+      "text": "it mixes Registry and file fields.",
+      "role": "label",
+      "note": "What is wrong with a step of a plan for the administrator helper. It follows a colon, after “Step 3”.",
+      "deferred": true
+    },
+    "StepRegistryMissing": {
+      "text": "the Registry change is missing.",
+      "role": "label",
+      "note": "What is wrong with a step of a plan for the administrator helper. It follows a colon, after “Step 3”.",
+      "deferred": true
+    },
+    "StepDeletesVolume": {
+      "text": "a whole volume cannot be deleted.",
+      "role": "label",
+      "note": "What is wrong with a step of a plan for the administrator helper. It follows a colon, after “Step 3”.",
+      "deferred": true
+    },
+    "StepMovesVolume": {
+      "text": "a volume root cannot be copied or moved.",
+      "role": "label",
+      "note": "What is wrong with a step of a plan for the administrator helper. It follows a colon, after “Step 3”.",
+      "deferred": true
+    },
+    "StepMovesBetweenVolumes": {
+      "text": "a move must stay on one volume.",
+      "role": "label",
+      "note": "What is wrong with a step of a plan for the administrator helper. It follows a colon, after “Step 3”.",
+      "deferred": true
+    },
+    "StepRenamesVolume": {
+      "text": "a volume root cannot be renamed.",
+      "role": "label",
+      "note": "What is wrong with a step of a plan for the administrator helper. It follows a colon, after “Step 3”.",
+      "deferred": true
+    },
+    "StepSessionNameInvalid": {
+      "text": "the read session has no valid name.",
+      "role": "label",
+      "note": "What is wrong with a step of a plan for the administrator helper. It follows a colon, after “Step 3”.",
+      "deferred": true
+    },
+    "StepSessionFields": {
+      "text": "a read session takes only a device and a session name.",
+      "role": "label",
+      "note": "What is wrong with a step of a plan for the administrator helper. It follows a colon, after “Step 3”.",
+      "deferred": true
+    },
+    "StepAttributesRefused": {
+      "text": "only read-only, hidden, system, archive, and not-indexed attributes can be set or cleared.",
+      "role": "label",
+      "note": "What is wrong with a step of a plan for the administrator helper. It follows a colon, after “Step 3”.",
+      "deferred": true
+    },
+    "StepUnknown": {
+      "text": "unknown step.",
+      "role": "label",
+      "note": "What is wrong with a step of a plan for the administrator helper. It follows a colon, after “Step 3”.",
+      "deferred": true
+    },
+    "StepNameInvalid": {
+      "text": "the name is not a valid file name.",
+      "role": "label",
+      "note": "What is wrong with a step of a plan for the administrator helper. It follows a colon, after “Step 3”.",
+      "deferred": true
+    },
+    "StepRegistryKey": {
+      "text": "Registry changes must name an HKLM or HKU key.",
+      "role": "label",
+      "note": "What is wrong with a step of a plan for the administrator helper. It follows a colon, after “Step 3”. HKLM and HKU: names of parts of the Registry; keep them.",
+      "deferred": true
+    },
+    "StepRegistryTarget": {
+      "text": "the Registry destination must be an HKLM or HKU key.",
+      "role": "label",
+      "note": "What is wrong with a step of a plan for the administrator helper. It follows a colon, after “Step 3”. HKLM and HKU: names of parts of the Registry; keep them.",
+      "deferred": true
+    },
+    "StepRegistryView": {
+      "text": "unknown Registry view.",
+      "role": "label",
+      "note": "What is wrong with a step of a plan for the administrator helper. It follows a colon, after “Step 3”.",
+      "deferred": true
+    },
+    "StepRegistryBase64": {
+      "text": "the Registry data is not valid base64.",
+      "role": "label",
+      "note": "What is wrong with a step of a plan for the administrator helper. It follows a colon, after “Step 3”.",
+      "deferred": true
+    },
+    "StepRegistryNoExpected": {
+      "text": "the Registry change lacks the value it expects.",
+      "role": "label",
+      "note": "What is wrong with a step of a plan for the administrator helper. It follows a colon, after “Step 3”.",
+      "deferred": true
+    },
+    "StepRegistryNoValue": {
+      "text": "the Registry change lacks the new value.",
+      "role": "label",
+      "note": "What is wrong with a step of a plan for the administrator helper. It follows a colon, after “Step 3”.",
+      "deferred": true
+    },
+    "StepRegistryNoDestination": {
+      "text": "the Registry change lacks its destination.",
+      "role": "label",
+      "note": "What is wrong with a step of a plan for the administrator helper. It follows a colon, after “Step 3”.",
+      "deferred": true
+    },
+    "StepRegistryNoKeyName": {
+      "text": "the new key name is missing.",
+      "role": "label",
+      "note": "What is wrong with a step of a plan for the administrator helper. It follows a colon, after “Step 3”.",
+      "deferred": true
+    },
+    "StepRegistryNoScope": {
+      "text": "the Registry subtree change lacks its confirmed scope.",
+      "role": "label",
+      "note": "What is wrong with a step of a plan for the administrator helper. It follows a colon, after “Step 3”.",
+      "deferred": true
+    },
+    "StepRegistryTooLarge": {
+      "text": "the Registry data is too large.",
+      "role": "label",
+      "note": "What is wrong with a step of a plan for the administrator helper. It follows a colon, after “Step 3”.",
+      "deferred": true
+    },
+    "StepDeviceForm": {
+      "text": "the device must be a volume (\\\\?\\Volume{{…}}), a physical disk (\\\\.\\PhysicalDriveN), or a present disk interface.",
+      "role": "label",
+      "note": "What is wrong with a step of a plan for the administrator helper. It follows a colon, after “Step 3”. In parentheses: how Windows writes the path of a volume and of a disk; keep both.",
+      "deferred": true
+    },
+    "MetadataStepFields": {
+      "text": "A metadata request takes only its fixed whole-volume scope.",
+      "role": "error"
+    },
+    "MetadataStepVolume": {
+      "text": "The request must name a canonical whole local volume.",
+      "role": "error"
+    },
+    "MetadataStepEvidence": {
+      "text": "The volume or requesting process evidence is invalid.",
+      "role": "error"
+    },
+    "MetadataStepProtocol": {
+      "text": "The metadata protocol, limits, or field selection is unsupported.",
+      "role": "error"
+    },
+    "SecurityPlanVersion": {
+      "text": "File security uses version 2 and takes exactly one security step.",
+      "role": "error"
+    },
+    "SecurityPlanExpired": {
+      "text": "The file security request has expired or has an invalid identifier.",
+      "role": "error"
+    },
+    "SecurityPlanFieldsInvalid": {
+      "text": "The file security request has invalid requester fields.",
+      "role": "error"
+    },
+    "SecurityStepFields": {
+      "text": "A file security step takes only its bound target and typed security fields.",
+      "role": "error"
+    },
+    "SecurityTargetPath": {
+      "text": "The target must use a canonical local volume path.",
+      "role": "error"
+    },
+    "SecurityTargetComponent": {
+      "text": "The target has an invalid relative component.",
+      "role": "error"
+    },
+    "SecurityTargetIdentity": {
+      "text": "The file security target lacks valid held volume and object identities.",
+      "role": "error"
+    },
+    "SecurityRequesterEvidence": {
+      "text": "The file security request lacks valid installed requester evidence.",
+      "role": "error"
+    },
+    "SecurityInspectionScope": {
+      "text": "Inspection takes only an exact object and supported read sections.",
+      "role": "error"
+    },
+    "SecurityChangeScope": {
+      "text": "The security change lacks a supported scope and a distinct reviewed revision.",
+      "role": "error"
+    },
+    "SecurityVolumeRootScope": {
+      "text": "A volume-root change takes one reviewed discretionary access entry and selected-object scope.",
+      "role": "error"
+    },
+    "SecurityOwnerFields": {
+      "text": "An owner change takes only one canonical owner SID.",
+      "role": "error"
+    },
+    "SecurityOneAcl": {
+      "text": "An ACL change takes fields from exactly one ACL.",
+      "role": "error"
+    },
+    "SecurityRuleUnsupported": {
+      "text": "The rule has unsupported rights, flags, SID or type.",
+      "role": "error"
+    },
+    "SecurityFieldsMismatch": {
+      "text": "The security change fields do not match the selected operation.",
+      "role": "error"
+    },
+    "DeleteStep": {
+      "text": "Delete permanently: {path} (a folder with everything in it; links are removed as links and never followed)",
+      "args": { "path": { "type": "msg", "example": "C:\\Work\\old" } },
+      "role": "title",
+      "note": "One step of what the administrator helper will do, as the person approves it.",
+      "safety": true,
+      "deferred": true
+    },
+    "CopyStepReplacing": {
+      "text": "Copy {path} into {folder} as “{name}”, replacing existing files",
+      "args": { "path": { "type": "msg", "example": "C:\\Work\\old" }, "folder": { "type": "msg", "example": "D:\\Backup" }, "name": { "type": "name", "max": 1530 } },
+      "role": "title",
+      "note": "One step of what the administrator helper will do, as the person approves it.",
+      "safety": true,
+      "deferred": true
+    },
+    "CopyStepKeeping": {
+      "text": "Copy {path} into {folder} as “{name}”, keeping existing files",
+      "args": { "path": { "type": "msg", "example": "C:\\Work\\old" }, "folder": { "type": "msg", "example": "D:\\Backup" }, "name": { "type": "name", "max": 1530 } },
+      "role": "title",
+      "note": "One step of what the administrator helper will do, as the person approves it.",
+      "safety": true,
+      "deferred": true
+    },
+    "MoveStep": {
+      "text": "Move {path} into {folder} as “{name}”",
+      "args": { "path": { "type": "msg", "example": "C:\\Work\\old" }, "folder": { "type": "msg", "example": "D:\\Backup" }, "name": { "type": "name", "max": 1530 } },
+      "role": "title",
+      "note": "One step of what the administrator helper will do, as the person approves it.",
+      "safety": true,
+      "deferred": true
+    },
+    "RenameStep": {
+      "text": "Rename {path} to “{name}”",
+      "args": { "path": { "type": "msg", "example": "C:\\Work\\old" }, "name": { "type": "name", "max": 1530 } },
+      "role": "title",
+      "note": "One step of what the administrator helper will do, as the person approves it.",
+      "safety": true,
+      "deferred": true
+    },
+    "CreateFolderStep": {
+      "text": "Create folder “{name}” in {folder}",
+      "args": { "name": { "type": "name", "max": 1530 }, "folder": { "type": "msg", "example": "D:\\Backup" } },
+      "role": "title",
+      "note": "One step of what the administrator helper will do, as the person approves it.",
+      "safety": true,
+      "deferred": true
+    },
+    "AttributesStep": {
+      "text": "Attributes of {path}: set {set}; clear {clear}",
+      "args": {
+        "path": { "type": "msg", "example": "C:\\Work\\old" },
+        "set": { "type": "msg", "example": "read-only, hidden" },
+        "clear": { "type": "msg", "example": "archive" }
+      },
+      "role": "title",
+      "note": "One step of what the administrator helper will do, as the person approves it. {set}, {clear}: attributes, for example “read-only, hidden”.",
+      "safety": true,
+      "deferred": true
+    },
+    "AttributesStepSet": {
+      "text": "Attributes of {path}: set {set}; clear nothing",
+      "args": { "path": { "type": "msg", "example": "C:\\Work\\old" }, "set": { "type": "msg", "example": "read-only, hidden" } },
+      "role": "title",
+      "note": "One step of what the administrator helper will do, as the person approves it. {set}: attributes, for example “read-only, hidden”.",
+      "safety": true,
+      "deferred": true
+    },
+    "AttributesStepClear": {
+      "text": "Attributes of {path}: set nothing; clear {clear}",
+      "args": { "path": { "type": "msg", "example": "C:\\Work\\old" }, "clear": { "type": "msg", "example": "archive" } },
+      "role": "title",
+      "note": "One step of what the administrator helper will do, as the person approves it. {clear}: attributes, for example “read-only, hidden”.",
+      "safety": true,
+      "deferred": true
+    },
+    "AttributesStepNone": {
+      "text": "Attributes of {path}: set nothing; clear nothing",
+      "args": { "path": { "type": "msg", "example": "C:\\Work\\old" } },
+      "role": "title",
+      "note": "One step of what the administrator helper will do, as the person approves it.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReadDiskStep": {
+      "text": "Read physical disk {number} to find deleted files. The helper can only read it: nothing on it, or anywhere else, is written. It stops when FileCat ends the session.",
+      "args": { "number": { "type": "code", "example": "1" } },
+      "role": "dialogBody",
+      "note": "One step of what the administrator helper will do, as the person approves it. {number}: the number that Windows gives the disk.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReadSelectedDiskStep": {
+      "text": "Read the selected physical disk ({path}) to find deleted files. The helper can only read it: nothing on it, or anywhere else, is written. It stops when FileCat ends the session.",
+      "args": { "path": { "type": "path", "max": 4000 } },
+      "role": "dialogBody",
+      "note": "One step of what the administrator helper will do, as the person approves it.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReadVolumeStep": {
+      "text": "Read volume {path} to find deleted files. The helper can only read it: nothing on it, or anywhere else, is written. It stops when FileCat ends the session.",
+      "args": { "path": { "type": "path", "max": 4000 } },
+      "role": "dialogBody",
+      "note": "One step of what the administrator helper will do, as the person approves it.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReadDriveStep": {
+      "text": "Read drive {drive} ({path}) to find deleted files. The helper can only read it: nothing on it, or anywhere else, is written. It stops when FileCat ends the session.",
+      "args": { "drive": { "type": "path", "max": 4000 }, "path": { "type": "path", "max": 4000 } },
+      "role": "dialogBody",
+      "note": "One step of what the administrator helper will do, as the person approves it. {drive}: a drive letter such as “E:”; {path}: the same volume as Windows names it.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReadVolumeMetadataStep": {
+      "text": "Read names and metadata from the whole volume {path}.",
+      "args": { "path": { "type": "path", "max": 4000 } },
+      "role": "dialogBody",
+      "note": "One step of what the administrator helper will do, as the person approves it. Metadata: sizes, dates and the like, but not the contents of files.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReadDriveMetadataStep": {
+      "text": "Read names and metadata from the whole volume drive {drive} ({path}).",
+      "args": { "drive": { "type": "path", "max": 4000 }, "path": { "type": "path", "max": 4000 } },
+      "role": "dialogBody",
+      "note": "One step of what the administrator helper will do, as the person approves it. {drive}: a drive letter such as “E:”; {path}: the same volume as Windows names it. Metadata: sizes, dates and the like, but not the contents of files.",
+      "safety": true,
+      "deferred": true
+    },
+    "RegistryStepWithValue": {
+      "text": "{step} = {type} {data}",
+      "args": {
+        "step": { "type": "msg", "example": "Create value HKLM\\Software\\Example\\Color" },
+        "type": { "type": "code", "example": "REG_SZ" },
+        "data": { "type": "msg", "example": "blue" }
+      },
+      "role": "title",
+      "note": "One step of what the administrator helper will do, as the person approves it. {step}: a change of the Registry. {type}: the type of the new value as Windows names it. {data}: the new value.",
+      "safety": true,
+      "deferred": true
+    },
+    "StepWithOwners": {
+      "text": "{step} ({owners})",
+      "args": {
+        "step": { "type": "msg", "example": "Delete value HKU\\S-1-5-18\\Software\\Example\\Color" },
+        "owners": { "type": "msg", "example": "in the requesting user's own Registry" }
+      },
+      "role": "title",
+      "note": "One step of what the administrator helper will do, as the person approves it. {owners}: whose Registry the change is in, such as “in the requesting user's own Registry”.",
+      "safety": true,
+      "deferred": true
+    },
+    "HiveOfRequester": {
+      "text": "in the requesting user's own Registry",
+      "role": "label",
+      "note": "Whose part of the Registry a change is in; it stands in parentheses after the change. Requesting user: the account in which FileCat asked for the change.",
+      "safety": true,
+      "deferred": true
+    },
+    "HiveOfDefaultProfile": {
+      "text": "in the Registry of the default profile ({hive})",
+      "args": { "hive": { "type": "code", "example": "HKU\\.DEFAULT" } },
+      "role": "label",
+      "note": "Whose part of the Registry a change is in; it stands in parentheses after the change. {hive}: the name of that part of the Registry.",
+      "safety": true,
+      "deferred": true
+    },
+    "HiveOfAccount": {
+      "text": "in the Registry of {account} ({sid})",
+      "args": { "account": { "type": "name", "max": 256 }, "sid": { "type": "name", "max": 256, "example": "S-1-5-18" } },
+      "role": "label",
+      "note": "Whose part of the Registry a change is in; it stands in parentheses after the change. {sid}: the security identifier of the account.",
+      "safety": true,
+      "deferred": true
+    },
+    "HiveOther": {
+      "text": "in the Registry of {hive}",
+      "args": { "hive": { "type": "msg", "example": "HKU\\OldUser" } },
+      "role": "label",
+      "note": "Whose part of the Registry a change is in; it stands in parentheses after the change. {hive}: the name of a part of the Registry.",
+      "safety": true,
+      "deferred": true
+    },
+    "HiveOfDefaultProfileNotRequester": {
+      "text": "in the Registry of the default profile ({hive}), not the requesting user's",
+      "args": { "hive": { "type": "code", "example": "HKU\\.DEFAULT" } },
+      "role": "label",
+      "note": "Whose part of the Registry a change is in; it stands in parentheses after the change. {hive}: the name of that part of the Registry.",
+      "safety": true,
+      "deferred": true
+    },
+    "HiveOfAccountNotRequester": {
+      "text": "in the Registry of {account} ({sid}), not the requesting user's",
+      "args": { "account": { "type": "name", "max": 256 }, "sid": { "type": "name", "max": 256, "example": "S-1-5-18" } },
+      "role": "label",
+      "note": "Whose part of the Registry a change is in; it stands in parentheses after the change. {sid}: the security identifier of the account.",
+      "safety": true,
+      "deferred": true
+    },
+    "HiveOtherNotRequester": {
+      "text": "in the Registry of {hive}, not the requesting user's",
+      "args": { "hive": { "type": "msg", "example": "HKU\\OldUser" } },
+      "role": "label",
+      "note": "Whose part of the Registry a change is in; it stands in parentheses after the change. {hive}: the name of a part of the Registry.",
+      "safety": true,
+      "deferred": true
+    },
+    "StepsShown": {
+      "text": "Steps {first}–{last} of {total}:",
+      "args": { "first": "count", "last": "count", "total": "count" },
+      "role": "label",
+      "note": "The first line of a page of the consent window; the numbered steps follow.",
+      "deferred": true
+    },
+    "NumberedStep": {
+      "text": "{number}. {step}",
+      "args": { "number": { "type": "number", "style": "plain" }, "step": { "type": "msg", "example": "Rename C:\\Windows\\a.txt to “b.txt”" } },
+      "role": "label",
+      "note": "A line of a numbered list of steps.",
+      "deferred": true
+    },
+    "Coverage": {
+      "text": {
+        "one": "This approval covers only this {count} step: {kinds}; the helper exits when it finishes.",
+        "other": "This approval covers only these {count} steps: {kinds}; the helper exits when they finish."
+      },
+      "args": { "count": "count", "kinds": { "type": "msg", "example": "900 permanent deletions, 40 Registry changes" } },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "What one approval covers. {kinds}: how many steps of each kind there are. Helper: FileCat's small program that works as administrator.",
+      "safety": true,
+      "deferred": true
+    },
+    "StepKinds": {
+      "text": { "one": "{count} step: {kinds}", "other": "{count} steps: {kinds}" },
+      "args": { "count": "count", "kinds": { "type": "msg", "example": "900 permanent deletions, 40 Registry changes" } },
+      "plural": "count",
+      "role": "label",
+      "note": "How many steps a plan has and how many of each kind.",
+      "deferred": true
+    },
+    "KindRegistryChanges": {
+      "text": { "one": "{count} Registry change", "other": "{count} Registry changes" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "How many steps of a kind an approval covers; a part of a list after a colon, such as “900 permanent deletions, 40 Registry changes”.",
+      "safety": true,
+      "deferred": true
+    },
+    "KindPermanentDeletions": {
+      "text": { "one": "{count} permanent deletion", "other": "{count} permanent deletions" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "How many steps of a kind an approval covers; a part of a list after a colon, such as “900 permanent deletions, 40 Registry changes”.",
+      "safety": true,
+      "deferred": true
+    },
+    "KindCopies": {
+      "text": { "one": "{count} copy", "other": "{count} copies" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "How many steps of a kind an approval covers; a part of a list after a colon, such as “900 permanent deletions, 40 Registry changes”.",
+      "safety": true,
+      "deferred": true
+    },
+    "KindMoves": {
+      "text": { "one": "{count} move", "other": "{count} moves" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "How many steps of a kind an approval covers; a part of a list after a colon, such as “900 permanent deletions, 40 Registry changes”.",
+      "safety": true,
+      "deferred": true
+    },
+    "KindRenames": {
+      "text": { "one": "{count} rename", "other": "{count} renames" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "How many steps of a kind an approval covers; a part of a list after a colon, such as “900 permanent deletions, 40 Registry changes”.",
+      "safety": true,
+      "deferred": true
+    },
+    "KindNewFolders": {
+      "text": { "one": "{count} new folder", "other": "{count} new folders" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "How many steps of a kind an approval covers; a part of a list after a colon, such as “900 permanent deletions, 40 Registry changes”.",
+      "safety": true,
+      "deferred": true
+    },
+    "KindAttributeChanges": {
+      "text": { "one": "{count} attribute change", "other": "{count} attribute changes" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "How many steps of a kind an approval covers; a part of a list after a colon, such as “900 permanent deletions, 40 Registry changes”.",
+      "safety": true,
+      "deferred": true
+    },
+    "KindDriveReads": {
+      "text": { "one": "{count} drive read", "other": "{count} drive reads" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "How many steps of a kind an approval covers; a part of a list after a colon, such as “900 permanent deletions, 40 Registry changes”.",
+      "safety": true,
+      "deferred": true
+    },
+    "KindMetadataReads": {
+      "text": { "one": "{count} whole-volume metadata read", "other": "{count} whole-volume metadata reads" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "How many steps of a kind an approval covers; a part of a list after a colon, such as “900 permanent deletions, 40 Registry changes”.",
+      "safety": true,
+      "deferred": true
+    },
+    "KindOtherSteps": {
+      "text": { "one": "{count} other step", "other": "{count} other steps" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "How many steps of a kind an approval covers; a part of a list after a colon, such as “900 permanent deletions, 40 Registry changes”.",
+      "safety": true,
+      "deferred": true
+    },
+    "StepNotStarted": {
+      "text": "Stopped before this step; nothing was changed by it.",
+      "role": "status",
+      "note": "What became of a step that the administrator helper ran.",
+      "safety": true,
+      "deferred": true
+    },
+    "StepStopped": {
+      "text": "Stopped during this step; work completed before the stop was kept.",
+      "role": "status",
+      "note": "What became of a step that the administrator helper ran.",
+      "safety": true,
+      "deferred": true
+    },
+    "StepDone": {
+      "text": "Done.",
+      "role": "status",
+      "note": "What became of a step that the administrator helper ran.",
+      "deferred": true
+    },
+    "StepMoved": {
+      "text": "Moved.",
+      "role": "status",
+      "note": "What became of a step that the administrator helper ran.",
+      "deferred": true
+    },
+    "StepRenamed": {
+      "text": "Renamed.",
+      "role": "status",
+      "note": "What became of a step that the administrator helper ran.",
+      "deferred": true
+    },
+    "StepCreated": {
+      "text": "Created.",
+      "role": "status",
+      "note": "What became of a step that the administrator helper ran.",
+      "deferred": true
+    },
+    "StepAttributesChanged": {
+      "text": "Attributes changed.",
+      "role": "status",
+      "note": "What became of a step that the administrator helper ran.",
+      "deferred": true
+    },
+    "StepOfUnknownKind": {
+      "text": "Unknown step.",
+      "role": "status",
+      "note": "What became of a step that the administrator helper ran.",
+      "deferred": true
+    },
+    "ItemsDeleted": {
+      "text": { "one": "{count} item deleted", "other": "{count} items deleted" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "A part of what a step of the administrator helper did, such as “12 items deleted, 3 failed; 2 links not copied”.",
+      "deferred": true
+    },
+    "ItemsCopied": {
+      "text": { "one": "{count} item copied", "other": "{count} items copied" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "A part of what a step of the administrator helper did, such as “12 items deleted, 3 failed; 2 links not copied”.",
+      "deferred": true
+    },
+    "ItemsFailed": {
+      "text": { "one": "{count} failed", "other": "{count} failed" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "A part of what a step of the administrator helper did, such as “12 items deleted, 3 failed; 2 links not copied”.",
+      "deferred": true
+    },
+    "FilesKept": {
+      "text": { "one": "{count} existing file kept", "other": "{count} existing files kept" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "A part of what a step of the administrator helper did, such as “12 items deleted, 3 failed; 2 links not copied”.",
+      "safety": true,
+      "deferred": true
+    },
+    "LinksNotCopied": {
+      "text": { "one": "{count} link not copied", "other": "{count} links not copied" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "A part of what a step of the administrator helper did, such as “12 items deleted, 3 failed; 2 links not copied”.",
+      "deferred": true
+    },
+    "StreamsNotCopied": {
+      "text": { "one": "{count} alternate data stream not copied", "other": "{count} alternate data streams not copied" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "A part of what a step of the administrator helper did, such as “12 items deleted, 3 failed; 2 links not copied”. Alternate data stream: more data that NTFS keeps with a file.",
+      "deferred": true
+    },
+    "MarksLost": {
+      "text": { "one": "{count} download mark lost", "other": "{count} download marks lost" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "A part of what a step of the administrator helper did, such as “12 items deleted, 3 failed; 2 links not copied”. Download mark: the note of Windows that a file came from the internet.",
+      "safety": true,
+      "deferred": true
+    },
+    "StepCounts": {
+      "text": "{counts}.",
+      "args": { "counts": { "type": "msg", "example": "12 items deleted, 3 failed; 2 links not copied" } },
+      "role": "status",
+      "note": "What a step of the administrator helper did, as a sentence.",
+      "deferred": true
+    },
+    "LinkRootNotCopied": {
+      "text": "{path} is a link; links are not copied by the administrator helper.",
+      "args": { "path": { "type": "path", "max": 32000 } },
+      "role": "error"
+    },
+    "LinkNotCopied": {
+      "text": "{path} is a link; it was not copied or followed.",
+      "args": { "path": { "type": "path", "max": 32000 } },
+      "role": "error"
+    },
+    "StagedFileRemains": {
+      "text": "A staged file could not be removed: {detail}",
+      "args": { "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "error",
+      "note": "Staged file: an unfinished copy with a name of its own. {detail}: why, in the words of Windows."
+    },
+    "RegistryChangesTitle": {
+      "text": { "one": "Apply {count} Registry change", "other": "Apply {count} Registry changes" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "title",
+      "safety": true,
+      "deferred": true,
+      "note": "The title of an operation that is repeated as administrator."
+    },
+    "DeleteItemsTitle": {
+      "text": { "one": "Delete {count} item permanently", "other": "Delete {count} items permanently" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "title",
+      "safety": true,
+      "deferred": true,
+      "note": "The title of an operation that is repeated as administrator."
+    },
+    "CopyItemsTitle": {
+      "text": { "one": "Copy {count} item to {folder}", "other": "Copy {count} items to {folder}" },
+      "args": { "count": "count", "folder": "path" },
+      "plural": "count",
+      "role": "title",
+      "safety": true,
+      "deferred": true,
+      "note": "The title of an operation that is repeated as administrator. {folder}: the folder that gets the items."
+    },
+    "MoveItemsTitle": {
+      "text": { "one": "Move {count} item to {folder}", "other": "Move {count} items to {folder}" },
+      "args": { "count": "count", "folder": "path" },
+      "plural": "count",
+      "role": "title",
+      "safety": true,
+      "deferred": true,
+      "note": "The title of an operation that is repeated as administrator. {folder}: the folder that gets the items."
+    },
+    "CreateFolderTitle": {
+      "text": "Create folder “{name}” in {folder}",
+      "args": { "name": "name", "folder": "path" },
+      "role": "title",
+      "note": "The title of an operation that is repeated as administrator.",
+      "safety": true,
+      "deferred": true
+    },
+    "RenameTitle": {
+      "text": "Rename “{name}” to “{newName}”",
+      "args": { "name": "name", "newName": "name" },
+      "role": "title",
+      "note": "The title of an operation that is repeated as administrator.",
+      "safety": true,
+      "deferred": true
+    },
+    "ChangeAttributesTitle": {
+      "text": { "one": "Change attributes of {count} item", "other": "Change attributes of {count} items" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "title",
+      "safety": true,
+      "deferred": true,
+      "note": "The title of an operation that is repeated as administrator."
+    },
+    "RetryOperationRunning": {
+      "text": "The operation is still running.",
+      "role": "error",
+      "note": "Why FileCat cannot repeat an operation as administrator."
+    },
+    "RetryUserUnidentified": {
+      "text": "The current user could not be identified.",
+      "role": "error"
+    },
+    "RetryNotOnDrive": {
+      "text": "“{name}” is not a file on a drive, so it cannot be retried as administrator.",
+      "args": { "name": "name" },
+      "role": "error"
+    },
+    "RetryOnlyToFolderOnDrive": {
+      "text": "Only copies to a folder on a drive can be retried as administrator.",
+      "role": "error"
+    },
+    "RetryOnlyFromOneFolder": {
+      "text": "Retry as administrator supports items from one folder; retry the others from their own folders.",
+      "role": "error",
+      "quotes": ["App.MainWindow.RetryElevated"]
+    },
+    "RetryNotBetweenDrives": {
+      "text": "Moving between drives is not retried as administrator. Copy as administrator, then delete the originals.",
+      "role": "error"
+    },
+    "RetryLocationNotOnDrive": {
+      "text": "The folder's location is not on a drive.",
+      "role": "error"
+    },
+    "RetryFolderNameMissing": {
+      "text": "The folder name is missing.",
+      "role": "error",
+      "note": "Why FileCat cannot repeat an operation as administrator."
+    },
+    "RetryNewNameMissing": {
+      "text": "The new name is missing.",
+      "role": "error",
+      "note": "Why FileCat cannot repeat an operation as administrator."
+    },
+    "RetryOnlyOneRename": {
+      "text": "Only a single rename can be retried.",
+      "role": "error"
+    },
+    "RetryAttributesMissing": {
+      "text": "The attribute change is missing.",
+      "role": "error",
+      "note": "Why FileCat cannot repeat an operation as administrator."
+    },
+    "RetryOnlyPlainAttributes": {
+      "text": "Only non-recursive attribute changes without new times are retried as administrator.",
+      "role": "error"
+    },
+    "RetryOperationUnsupported": {
+      "text": "This kind of operation cannot be retried as administrator.",
+      "role": "error"
+    },
+    "RetryNothingLeft": {
+      "text": "No failed items are left to retry.",
+      "role": "error"
+    },
+    "PlanMissing": {
+      "text": "Missing administrator plan.",
+      "role": "error",
+      "note": "The job has no plan of what to do as administrator; a defect of FileCat."
+    },
+    "WaitingForApproval": {
+      "text": "Waiting for Windows to ask for administrator approval…",
+      "role": "status",
+      "deferred": true
+    },
+    "ReviewInHelperWindow": {
+      "text": "Review the plan in the FileCat administrator window, then it runs there.",
+      "role": "status",
+      "deferred": true
+    },
+    "StoppingAtSafeStep": {
+      "text": "Stopping at the next safe step…",
+      "role": "status",
+      "deferred": true
+    },
+    "HelperEndedWithoutReport": {
+      "text": "The administrator helper ended without a valid report for this plan, so its effect is unknown. Refresh the affected locations and review them.",
+      "role": "error",
+      "safety": true
+    },
+    "HelperRefusedPlan": {
+      "text": "The administrator helper refused the plan: {reason}",
+      "args": { "reason": { "type": "msg", "example": "The plan is empty." } },
+      "role": "error",
+      "note": "{reason}: one or more sentences of the administrator helper."
+    },
+    "PlanDeclined": {
+      "text": "The plan was declined in the administrator window; nothing was changed.",
+      "role": "error",
+      "safety": true
+    },
+    "HelperStoppedEarly": {
+      "text": {
+        "one": "The administrator helper stopped unexpectedly after {done} of {total} step; the rest was not reported. Review the affected locations.",
+        "other": "The administrator helper stopped unexpectedly after {done} of {total} steps; the rest were not reported. Review the affected locations."
+      },
+      "args": { "done": "count", "total": "count" },
+      "plural": "total",
+      "role": "error",
+      "safety": true
+    },
+    "SecurityRequester": {
+      "text": "Requester {account} ({sid}).",
+      "args": { "account": { "type": "name", "max": 256 }, "sid": { "type": "code", "example": "S-1-5-21-1000-2000-3000-1001" } },
+      "role": "dialogBody",
+      "note": "What a person approves before the administrator helper reads or changes the security of one file or folder. The account in which FileCat asked; {sid}: its security identifier.",
+      "safety": true,
+      "deferred": true
+    },
+    "SecurityAdministrator": {
+      "text": "Approving administrator {sid}.",
+      "args": { "sid": { "type": "code", "example": "S-1-5-21-1000-2000-3000-500" } },
+      "role": "dialogBody",
+      "note": "What a person approves before the administrator helper reads or changes the security of one file or folder. {sid}: the security identifier of the account that approves.",
+      "safety": true,
+      "deferred": true
+    },
+    "SecurityChangeOf": {
+      "text": "Change {path}",
+      "args": { "path": { "type": "msg", "example": "C:\\Work\\old" } },
+      "role": "dialogBody",
+      "note": "What a person approves before the administrator helper reads or changes the security of one file or folder. The first line of what will change; the change follows on the next lines.",
+      "safety": true,
+      "deferred": true
+    },
+    "SecurityInspectionOf": {
+      "text": "Inspect {path}",
+      "args": { "path": { "type": "msg", "example": "C:\\Work\\old" } },
+      "role": "dialogBody",
+      "note": "What a person approves before the administrator helper reads or changes the security of one file or folder. The first line of what will be read.",
+      "safety": true,
+      "deferred": true
+    },
+    "SecurityVolumeRootNote": {
+      "text": "This write targets the selected volume root. Existing child ACLs stay in place. New children can inherit these rules.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "SecurityLinkCount": {
+      "text": "Hard-link count {count}. Other names for this file are unknown.",
+      "args": { "count": { "type": "number", "style": "integer" } },
+      "role": "dialogBody",
+      "note": "{count}: how many names (hard links) the file has.",
+      "safety": true,
+      "deferred": true
+    },
+    "SecurityReadsOfVolumeRoot": {
+      "text": "Read {sections} on this volume root. Hard-link count {count}.",
+      "args": {
+        "sections": { "type": "msg", "example": "owner, group, discretionary ACL (DACL)" },
+        "count": { "type": "number", "style": "integer" }
+      },
+      "role": "dialogBody",
+      "note": "What a person approves before the administrator helper reads or changes the security of one file or folder. {sections}: a list of the parts of its security.",
+      "safety": true,
+      "deferred": true
+    },
+    "SecurityReadsOfFile": {
+      "text": "Read {sections} on this file. Hard-link count {count}.",
+      "args": {
+        "sections": { "type": "msg", "example": "owner, group, discretionary ACL (DACL)" },
+        "count": { "type": "number", "style": "integer" }
+      },
+      "role": "dialogBody",
+      "note": "What a person approves before the administrator helper reads or changes the security of one file or folder. {sections}: a list of the parts of its security.",
+      "safety": true,
+      "deferred": true
+    },
+    "SecurityReadsOfFolder": {
+      "text": "Read {sections} on this directory. Hard-link count {count}.",
+      "args": {
+        "sections": { "type": "msg", "example": "owner, group, discretionary ACL (DACL)" },
+        "count": { "type": "number", "style": "integer" }
+      },
+      "role": "dialogBody",
+      "note": "What a person approves before the administrator helper reads or changes the security of one file or folder. {sections}: a list of the parts of its security.",
+      "safety": true,
+      "deferred": true
+    },
+    "SectionOwner": {
+      "text": "owner",
+      "role": "label",
+      "note": "A part of the security of a file that is read; an item of a list after “Read”.",
+      "safety": true,
+      "deferred": true
+    },
+    "SectionGroup": {
+      "text": "group",
+      "role": "label",
+      "note": "A part of the security of a file that is read; an item of a list after “Read”.",
+      "safety": true,
+      "deferred": true
+    },
+    "SectionAccess": {
+      "text": "discretionary ACL (DACL)",
+      "role": "label",
+      "note": "A part of the security of a file that is read; an item of a list after “Read”.",
+      "safety": true,
+      "deferred": true
+    },
+    "SectionAudit": {
+      "text": "system audit ACL (SACL)",
+      "role": "label",
+      "note": "A part of the security of a file that is read; an item of a list after “Read”.",
+      "safety": true,
+      "deferred": true
+    },
+    "SecurityOwnerWriteOnly": {
+      "text": "The helper uses the administrator's right to write the owner. If Windows denies that access, the change fails: this administrator's token lacks restore privilege.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "SecurityOwnerWriteOrRestore": {
+      "text": "The helper uses the administrator's right to write the owner. If Windows denies that access, approval allows restore privilege for this same owner assignment.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "SecurityOwnerRestore": {
+      "text": "The helper uses restore privilege to assign the reviewed owner from the requesting Windows token.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "SecurityAuditPrivilege": {
+      "text": "The helper uses the system security privilege for this change. Windows audit policy determines whether events are recorded.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "SecurityOverridesVolumeRoot": {
+      "text": "The helper overrides discretionary permissions for this single volume-root access change.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "SecurityOverridesFile": {
+      "text": "The helper overrides the file's discretionary permissions for this one reviewed change.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "SecurityOneObject": {
+      "text": "This approval covers the listed security metadata for one object.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "SectionInheritance": {
+      "text": "inheritance",
+      "role": "label",
+      "note": "A part of the security of a file that is read; an item of a list after “Read”. Whether the file takes over rules from its folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "SecurityRequestsUnsupported": {
+      "text": "This installed FileCat cannot request Windows security operations.",
+      "role": "error"
+    },
+    "SecurityOperationUnsupported": {
+      "text": "This installed FileCat cannot request that Windows security operation.",
+      "role": "error"
+    },
+    "SecurityRequestNotOwned": {
+      "text": "This FileCat process does not own the security request.",
+      "role": "error"
+    },
+    "SecurityRequesterReplaced": {
+      "text": "The installed security requester has been replaced.",
+      "role": "error"
+    },
+    "SecurityRequestNotServed": {
+      "text": "This installed FileCat cannot serve that Windows security request.",
+      "role": "error"
+    },
+    "SecurityRequesterNotVerified": {
+      "text": "The installed security requester could not be verified.",
+      "role": "error"
+    },
+    "SecurityRequestExpired": {
+      "text": "The Windows security request has expired.",
+      "role": "error"
+    },
+    "PlanIdentifierMalformed": {
+      "text": "The plan identifier is malformed.",
+      "role": "error"
+    },
+    "MetadataScopeRequired": {
+      "text": "The broker requires one fixed NTFS metadata scope.",
+      "role": "error"
+    },
+    "MetadataProgramsNotVerified": {
+      "text": "The installed NTFS metadata helper and requester could not be verified.",
+      "role": "error"
+    },
+    "MetadataRequesterChanged": {
+      "text": "The recorded NTFS metadata requester has changed.",
+      "role": "error"
+    },
+    "RequesterIdentityChanged": {
+      "text": "The installed requester identity has changed.",
+      "role": "error"
+    },
+    "ImageIdentityUnavailable": {
+      "text": "The installed image identity is unavailable.",
+      "role": "error"
+    },
+    "MetadataConsentExpired": {
+      "text": "The NTFS metadata consent has expired.",
+      "role": "error"
+    },
+    "MetadataAdmissionEnded": {
+      "text": "This NTFS metadata admission has ended.",
+      "role": "error"
+    },
+    "HelperLocationNotVerified": {
+      "text": "The administrator helper's executable or program folder could not be verified as administrator-protected. Reinstall FileCat. Nothing was run.",
+      "role": "error",
+      "safety": true
+    },
+    "ApprovalNotGiven": {
+      "text": "Windows did not get administrator approval, so nothing was changed.",
+      "role": "error",
+      "safety": true
+    },
+    "HelperNotStarted": {
+      "text": "The administrator helper did not start.",
+      "role": "error"
+    },
+    "ReadSessionNotVerified": {
+      "text": "The administrator helper's read session could not be verified. Nothing was read.",
+      "role": "error",
+      "safety": true
+    },
+    "RequestTooLarge": {
+      "text": "The administrator request is too large.",
+      "role": "error"
+    },
+    "ReportTooLarge": {
+      "text": "The administrator helper's report is too large.",
+      "role": "error"
+    },
+    "PlanFileNameUnexpected": {
+      "text": "Unexpected plan file name.",
+      "role": "error"
+    },
+    "ReadPlan": {
+      "text": "Read the plan",
+      "role": "label",
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow.",
+      "deferred": true
+    },
+    "PlanFileIsLink": {
+      "text": "The plan file is a link.",
+      "role": "error"
+    },
+    "PlanTooLarge": {
+      "text": "The plan is too large.",
+      "role": "error"
+    },
+    "PlanReadIncomplete": {
+      "text": "The plan could not be read completely.",
+      "role": "error"
+    },
+    "WriteReport": {
+      "text": "Write the report",
+      "role": "label",
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow.",
+      "deferred": true
+    },
+    "NetworkLocationNotRetried": {
+      "text": "Administrator rights on this computer do not change access to network shares, so network locations are not retried as administrator.",
+      "role": "error"
+    },
+    "PathHasNoDriveRoot": {
+      "text": "The path has no drive root.",
+      "role": "error"
+    },
+    "FixedDrivePathRequired": {
+      "text": "A fixed local drive path is required for handle-bound deletion.",
+      "role": "error",
+      "note": "Handle-bound deletion: the item is opened first and then deleted through that handle, so that no other item can take its place."
+    },
+    "SecurityBindingInvalid": {
+      "text": "Invalid file security request binding.",
+      "role": "error"
+    },
+    "SecurityFrameMismatch": {
+      "text": "The file security frame does not match this request.",
+      "role": "error"
+    },
+    "SecurityReplyMismatch": {
+      "text": "The file security reply does not match this request.",
+      "role": "error"
+    },
+    "InvalidName": {
+      "text": "Invalid name.",
+      "role": "error",
+      "note": "A file or folder cannot have this name: it is empty or too long."
+    },
+    "HandleNeedsSynchronize": {
+      "text": "A handle without SYNCHRONIZE serves metadata and security calls only.",
+      "role": "error",
+      "note": "SYNCHRONIZE: the name of an access right of Windows; keep it. A defect of FileCat, which nobody should see."
+    },
+    "DirectoryEntryInvalid": {
+      "text": "Invalid native directory entry.",
+      "role": "error"
+    },
+    "DirectoryNameLengthInvalid": {
+      "text": "Invalid native directory name length.",
+      "role": "error"
+    },
+    "DirectoryEntryBudgetExceeded": {
+      "text": "The native directory exceeds its entry budget.",
+      "role": "error"
+    },
+    "DirectoryEntryOffsetInvalid": {
+      "text": "Invalid native directory entry offset.",
+      "role": "error"
+    },
+    "EncryptedCopySource": {
+      "text": "The administrator helper cannot copy EFS-encrypted items without preserving their protection.",
+      "role": "error",
+      "safety": true
+    },
+    "EncryptedCopyTarget": {
+      "text": "The administrator helper cannot replace an EFS-encrypted destination without preserving its protection.",
+      "role": "error",
+      "safety": true
+    },
+    "EncryptedCopyFolder": {
+      "text": "The administrator helper cannot create copies in a folder with an EFS encryption default.",
+      "role": "error",
+      "safety": true
+    },
+    "VolumePathRequired": {
+      "text": "A volume path (\\\\?\\Volume{{…}}\\…) is required.",
+      "role": "error",
+      "note": "In parentheses: how Windows writes such a path; keep it."
+    },
+    "PathComponentInvalid": {
+      "text": "The path has an empty, relative, or invalid component.",
+      "role": "error"
+    },
+    "VolumeRootNotAllowed": {
+      "text": "A volume root cannot be the item of this step.",
+      "role": "error"
+    },
+    "OpenVolume": {
+      "text": "Open the volume",
+      "role": "label",
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow.",
+      "deferred": true
+    },
+    "OpenItem": {
+      "text": "Open the item",
+      "role": "label",
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow.",
+      "deferred": true
+    },
+    "ItemNotReviewedObject": {
+      "text": "The item is no longer the fully reviewed object.",
+      "role": "error"
+    },
+    "OpenListedItem": {
+      "text": "Open",
+      "role": "label",
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow. “Open” an item that a folder lists.",
+      "deferred": true
+    },
+    "ListedItemBecameLink": {
+      "text": "The listed item became a link before deletion; it was left in place.",
+      "role": "error",
+      "safety": true
+    },
+    "ListedItemReplaced": {
+      "text": "The listed item's identity changed before deletion; it was left in place.",
+      "role": "error",
+      "safety": true
+    },
+    "IdentifyListedItem": {
+      "text": "Identify listed item",
+      "role": "label",
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow.",
+      "deferred": true
+    },
+    "OpenSource": {
+      "text": "Open the source",
+      "role": "label",
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow.",
+      "deferred": true
+    },
+    "CreateFolder": {
+      "text": "Create the folder",
+      "role": "label",
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow.",
+      "deferred": true
+    },
+    "FileNameTaken": {
+      "text": "A file with this name exists at the destination.",
+      "role": "error"
+    },
+    "OpenDestinationFolder": {
+      "text": "Open the destination folder",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "DestinationFolderIsLink": {
+      "text": "The destination folder is a link; nothing is copied through it.",
+      "role": "error"
+    },
+    "FolderNameTaken": {
+      "text": "A folder with this name exists at the destination.",
+      "role": "error"
+    },
+    "CheckDestination": {
+      "text": "Check the destination",
+      "role": "label",
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow.",
+      "deferred": true
+    },
+    "SourceIsDestination": {
+      "text": "The copy source and replacement destination identify the same file.",
+      "role": "error"
+    },
+    "HoldReviewedDestination": {
+      "text": "Hold the reviewed replacement destination",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "RecheckHeldName": {
+      "text": "Recheck the held replacement name",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "ReviewedDestinationChanged": {
+      "text": "The reviewed replacement destination changed while the administrator helper was opening it.",
+      "role": "error"
+    },
+    "HeldFolderChanged": {
+      "text": "The held replacement folder changed during staging.",
+      "role": "error"
+    },
+    "CreateReplacementCopy": {
+      "text": "Create the private replacement copy",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "StageOutsideHeldFolder": {
+      "text": "The replacement stage was opened outside the held destination folder.",
+      "role": "error"
+    },
+    "CreateFile": {
+      "text": "Create the file",
+      "role": "label",
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow.",
+      "deferred": true
+    },
+    "RecheckDestination": {
+      "text": "Recheck the replacement destination",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "DestinationChangedDuringCopy": {
+      "text": "The replacement destination changed while the source was copied.",
+      "role": "error"
+    },
+    "HoldCopySource": {
+      "text": "Hold the copy source",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "SourceChangedWhileOpening": {
+      "text": "The source changed while the administrator helper was opening it.",
+      "role": "error"
+    },
+    "ReadDownloadMark": {
+      "text": "Read the download mark",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "DownloadMarkTooLarge": {
+      "text": "The download mark exceeds the {size} copy limit; the file was not published.",
+      "args": { "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "error",
+      "note": "Download mark: the note of Windows that a file came from the internet. Published: given its final name.",
+      "safety": true
+    },
+    "CopyDownloadMark": {
+      "text": "Copy the download mark",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "CopyReplacementDownloadMark": {
+      "text": "Copy the private replacement download mark",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "DownloadMarkForeign": {
+      "text": "The private download mark does not belong to the staged copy.",
+      "role": "error",
+      "note": "Download mark: the note of Windows that a file came from the internet."
+    },
+    "DownloadMarkChanged": {
+      "text": "The copied download mark changed; the file was not published.",
+      "role": "error",
+      "note": "Download mark: the note of Windows that a file came from the internet. Published: given its final name.",
+      "safety": true
+    },
+    "DownloadMarkAppeared": {
+      "text": "A download mark appeared while copying; the file was not published.",
+      "role": "error",
+      "note": "Download mark: the note of Windows that a file came from the internet. Published: given its final name.",
+      "safety": true
+    },
+    "NameTaken": {
+      "text": "An item with this name already exists.",
+      "role": "error"
+    },
+    "FileNameInvalid": {
+      "text": "“{name}” is not a valid file name.",
+      "args": { "name": "name" },
+      "role": "error"
+    },
+    "HoldSourceAgainstEfsChanges": {
+      "text": "Hold the copy source against EFS changes",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "SourceChangedWhileHolding": {
+      "text": "The source changed while the administrator helper was holding its EFS state.",
+      "role": "error"
+    },
+    "OpenReviewedFile": {
+      "text": "Open the reviewed file in a transaction",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "CheckHeldFile": {
+      "text": "Check the file in the held directory",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "TransactedFileMoved": {
+      "text": "The transacted file is outside the held directory or its name changed.",
+      "role": "error"
+    },
+    "OrdinaryFileRequired": {
+      "text": "The administrator copy requires an ordinary file at this path.",
+      "role": "error"
+    },
+    "OpenNamedFolder": {
+      "text": "Open folder “{name}”",
+      "args": { "name": "name" },
+      "role": "label",
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow.",
+      "deferred": true
+    },
+    "FolderNowLink": {
+      "text": "The folder “{name}” is now a link, so the path changed after the plan was made. Nothing was done there.",
+      "args": { "name": "name" },
+      "role": "error",
+      "safety": true
+    },
+    "DestinationNameTaken": {
+      "text": "An item with this name already exists at the destination.",
+      "role": "error"
+    },
+    "DestinationOnAnotherDrive": {
+      "text": "The destination is on another drive; moving between drives is not supported here.",
+      "role": "error"
+    },
+    "PlanEmpty": {
+      "text": "The plan is empty.",
+      "role": "error",
+      "note": "Plan: the list of steps that a person approves before the administrator helper runs them."
+    },
+    "SecurityPlanTooLarge": {
+      "text": "The file security request exceeds its byte limit.",
+      "role": "error"
+    },
+    "SecurityPlanFormat": {
+      "text": "The file security request must use its fixed plan format.",
+      "role": "error"
+    },
+    "MetadataPlanFormat": {
+      "text": "The NTFS metadata plan must use the fixed plan format.",
+      "role": "error"
+    },
+    "ResultTooLarge": {
+      "text": "The result is too large.",
+      "role": "error",
+      "note": "Result: the report of the administrator helper."
+    },
+    "ResultEmpty": {
+      "text": "The result is empty.",
+      "role": "error",
+      "note": "Result: the report of the administrator helper."
+    },
+    "SecurityStepsElsewhere": {
+      "text": "File security requests cannot run in the legacy elevation runner.",
+      "role": "error",
+      "note": "A defect of FileCat, which nobody should see."
+    },
+    "StoppedByFileCat": {
+      "text": "Stopped by FileCat.",
+      "role": "error",
+      "note": "FileCat asked the administrator helper to stop before the next step."
+    }
+  }
+}

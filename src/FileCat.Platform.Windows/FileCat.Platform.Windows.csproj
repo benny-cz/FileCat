@@ -3,6 +3,7 @@
        OperatingSystem.IsWindows(), so one application build runs on every platform. -->
   <PropertyGroup>
     <RootNamespace>FileCat.Platform.Windows</RootNamespace>
+    <FileCatComponent>FileCat.Platform.Windows</FileCatComponent>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>
@@ -12,6 +13,7 @@
     <InternalsVisibleTo Include="FileCat.Platform.Windows.Tests" />
     <InternalsVisibleTo Include="FileCat.App.Tests" />
     <InternalsVisibleTo Include="FileCat.Rendering.Tests" />
+    <InternalsVisibleTo Include="FileCat.Terminal.Tests" />
     <InternalsVisibleTo Include="FileCat.PrivilegedHost" />
     <InternalsVisibleTo Include="FileCat.ShellHost" />
     <InternalsVisibleTo Include="FileCat" />

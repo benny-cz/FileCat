@@ -28,7 +28,7 @@ public sealed partial class DiskSpaceWindow
         private void RefreshRuntimeChangeHint()
         {
             if (_disposed) return;
-            PresentRuntimeChangeHint(_runtimeChangeHint, Model.RuntimeChangeHints());
+            PresentRuntimeChangeHint(_runtimeChangeHint, Model.RuntimeChangeHints(staleOnly: true));
         }
     }
 
@@ -45,7 +45,7 @@ public sealed partial class DiskSpaceWindow
             _runtimeChangeTimer.Tick += (_, _) =>
             {
                 if (!_disposed && IsEffectivelyVisible)
-                    PresentRuntimeChangeHint(_runtimeChangeHint, _runtimeAcquisition?.ReadRuntimeChangeHints());
+                    PresentRuntimeChangeHint(_runtimeChangeHint, _runtimeAcquisition?.ReadRuntimeChangeHints(staleOnly: true));
             };
         }
     }

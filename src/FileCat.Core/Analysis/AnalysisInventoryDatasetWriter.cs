@@ -2,6 +2,8 @@ using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text.Json;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -83,13 +85,13 @@ public static partial class AnalysisInventoryFormat
         private string ObjectId(string id, CancellationToken cancellation)
         {
             var range = _reader.Find(AnalysisIndexedGraphRevision.ObjectIds, AnalysisGraphKeys.Text(id), cancellation: cancellation);
-            if (range.Count != 1) throw Invalid("The captured object reference is ambiguous.");
+            if (range.Count != 1) throw Invalid(AnalysisMsg.CapturedObjectReferenceAmbiguousText);
             return Decimal(_reader.ReadIndex(AnalysisIndexedGraphRevision.ObjectIds, range.First, cancellation).Value);
         }
         internal void Prepare(CancellationToken cancellation)
         {
             cancellation.ThrowIfCancellationRequested();
-            if (HasPending) throw new InvalidOperationException("Drain the current inventory record before reading another.");
+            if (HasPending) throw Fault.New<InvalidOperationException>(AnalysisMsg.DrainCurrentInventoryRecordBeforeReadingText);
             var header = _reader.Header;
             while (_stage is >= 1 and <= 4 && _row > _reader.Count(_stage switch { 1 => AnalysisIndexedGraph.Objects, 2 => AnalysisIndexedGraph.Paths, 3 => AnalysisIndexedGraph.Facts, _ => AnalysisIndexedGraph.Issues }))
             { _stage++; _row = 1; }
@@ -115,7 +117,7 @@ public static partial class AnalysisInventoryFormat
                     var issue = _reader.ReadIssue(_row++, cancellation); CheckText(issue.Code, issue.RootId);
                     Record(4, w => WriteIssue(w, issue, id => _roots[id])); break;
                 case 5:
-                    var full = header.CoverageDetails ?? throw Invalid("Full indexed coverage is unavailable.");
+                    var full = header.CoverageDetails ?? throw Invalid(AnalysisMsg.FullIndexedCoverageUnavailableText);
                     var coverage = full.Observations with { Qualification = new(full.EnumerationKnown, full.EligibleDirectories, full.StaleScopesComplete, full.HasUnlocatedStaleScopes) };
                     Record(5, w => WriteCoverage(w, coverage, header.IssueTotals, id => _roots[id])); _stage = 6; break;
                 case 6:
@@ -126,7 +128,7 @@ public static partial class AnalysisInventoryFormat
                         for (int i = 0; i < Kinds.Length; i++) Number(w, Kinds[i], _counts[i]);
                         w.WriteEndObject(); w.WriteString("sha256", digest);
                     }, false); _stage = 7; break;
-                default: throw new InvalidOperationException("The inventory writer is complete.");
+                default: throw Fault.New<InvalidOperationException>(AnalysisMsg.InventoryWriterCompleteText);
             }
         }
         private void Record(int kind, Action<Utf8JsonWriter> write)
@@ -138,7 +140,7 @@ public static partial class AnalysisInventoryFormat
             {
                 using (var json = new Utf8JsonWriter(buffer)) { json.WriteStartObject(); write(json); json.WriteEndObject(); }
                 var line = buffer.GetBuffer().AsSpan(0, checked((int)buffer.Length)); ValidateJson(line);
-                if (++_records > AnalysisLimits.InventoryRecords || line.Length + 1L > AnalysisLimits.InventoryBytes - _bytes) throw Invalid("Inventory size limit reached.");
+                if (++_records > AnalysisLimits.InventoryRecords || line.Length + 1L > AnalysisLimits.InventoryBytes - _bytes) throw Invalid(AnalysisMsg.InventorySizeLimitReachedText);
                 _bytes += line.Length + 1L;
                 if (hashed) { _hash.AppendData(line); _hash.AppendData(Lf); }
                 _pending = buffer; _offset = 0;

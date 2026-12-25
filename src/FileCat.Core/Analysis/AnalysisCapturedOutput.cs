@@ -1,3 +1,5 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -25,7 +27,7 @@ public abstract class AnalysisCapturedOutput : IAsyncDisposable
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_active) throw new InvalidOperationException("This captured report already has an export in progress.");
+            if (_active) throw Fault.New<InvalidOperationException>(AnalysisMsg.ThisCapturedReportAlreadyHasExportText);
             _active = true;
         }
         bool published = false;

@@ -1,6 +1,8 @@
 using System.Buffers.Binary;
 using System.Collections.Immutable;
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.Permissions;
@@ -18,9 +20,9 @@ internal sealed unsafe partial class DarwinPermissionService
 
     private static (PermissionSnapshot Snapshot, byte[] Payload) ProjectAcl(PermissionSnapshot snapshot, DarwinAclDelta change, bool verifyExchange = true)
     {
-        if (!CanEditAcl(snapshot)) throw new NotSupportedException("An ACL edit requires a qualified Darwin binding.");
+        if (!CanEditAcl(snapshot)) throw Fault.New<NotSupportedException>(PermissionsMsg.AclEditRequiresQualifiedDarwinBindingText);
         if ((snapshot.Flags.Value.GetValueOrDefault().Bits & (UserProtection | SystemProtection)) != 0)
-            throw new NotSupportedException(ActiveProtectionRefusal);
+            throw Fault.New<NotSupportedException>(ActiveProtectionRefusal);
         bool directory = snapshot.Binding!.Identity.Kind is PermissionObjectKind.Directory or PermissionObjectKind.VolumeRoot;
         var baseline = snapshot.Access.Value?.Acl as DarwinAcl;
         string authority = snapshot.Subject.Authority.Id;
@@ -63,7 +65,7 @@ internal sealed unsafe partial class DarwinPermissionService
                     else CopyProjectedEntry(selected, projected, edit.Index);
                     break;
                 default:
-                    throw new InvalidOperationException("The ACL edit needs one reviewed occurrence.");
+                    throw Fault.New<InvalidOperationException>(PermissionsMsg.AclEditNeedsOneReviewedOccurrenceText);
             }
             return VerifyNativeAcl(clone, projected);
         }
@@ -75,17 +77,13 @@ internal sealed unsafe partial class DarwinPermissionService
         var roundTrip = new byte[projected.Length];
         fixed (byte* buffer = roundTrip)
             if (NativeCopyExternalAcl(buffer, clone, roundTrip.Length) != roundTrip.Length || !roundTrip.AsSpan().SequenceEqual(projected))
-                throw new NotSupportedException("Darwin's native ACL clone differs from the reviewed ACL.");
+                throw Fault.New<NotSupportedException>(PermissionsMsg.DarwinsNativeAclCloneDiffersFromText);
         return new(ImmutableArray.Create(roundTrip), Remove: false);
     }
 
-    private static string DescribeAclCall(DarwinAclDelta acl, bool descriptor)
-    {
-        string action = acl is RemoveDarwinAcl ? "remove extended ACL" : "edit ordered ACL";
-        return descriptor
-            ? acl is RemoveDarwinAcl ? $"fchmodx_np {action} (retained descriptor)" : $"acl_set_fd_np {action} (retained descriptor)"
-            : $"setattrlistat {action} (checked parent and name)";
-    }
+    private static LocalizedText DescribeAclCall(DarwinAclDelta acl, bool descriptor) => acl is RemoveDarwinAcl
+        ? NativeCallText.Darwin(descriptor, "fchmodx_np", "setattrlistat", PermissionsMsg.WorkRemoveExtendedAclText)
+        : NativeCallText.Darwin(descriptor, "acl_set_fd_np", "setattrlistat", PermissionsMsg.WorkEditOrderedAclText);
 
     private static nint CloneAcl(ReadOnlySpan<byte> bytes)
     {
@@ -113,13 +111,13 @@ internal sealed unsafe partial class DarwinPermissionService
 
     private static void CheckAclCall(int result)
     {
-        if (result != 0) throw new IOException($"The native Darwin ACL could not be prepared (errno {Marshal.GetLastPInvokeError()}).");
+        if (result != 0) throw Fault.New<IOException>(PermissionsMsg.NativeDarwinAclCouldNotPreparedText(Marshal.GetLastPInvokeError()));
     }
 
     private static int SetAcl(SafeFileHandle handle, string? leaf, ApplyDarwinAcl change)
     {
         if (change.FileSecurity.IsDefaultOrEmpty || change.FileSecurity.Length > DarwinPermissionAcl.NativePayloadLimit)
-            throw new InvalidOperationException("The reviewed Darwin ACL payload exceeds the native bounds.");
+            throw Fault.New<InvalidOperationException>(PermissionsMsg.ReviewedDarwinAclPayloadExceedsNativeText);
         if (leaf is not null)
         {
             Span<byte> values = stackalloc byte[8 + change.FileSecurity.Length];

@@ -3,6 +3,7 @@ using System.Collections.Immutable;
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -72,7 +73,7 @@ public sealed class StorageReviewOwnershipTests
     public void Ineligible_roots_and_a_different_composed_adapter_cannot_admit_a_partial_selection()
     {
         using var temp = new TempDir(); var adapter = new Adapter
-        { Ineligible = new(StorageReasonKind.PermissionOrPolicy, "denied", "Fixture refusal.", true) };
+        { Ineligible = new(StorageReasonKind.PermissionOrPolicy, "denied", LocalizedText.Rendered("Fixture refusal."), true) };
         var manager = Manager(temp, adapter);
         using var denied = manager.PrepareStorageReview([Source()], StorageAction.Compress, TestContext.Current.CancellationToken);
         Assert.Throws<InvalidOperationException>(() => denied.Approve(StorageAction.Compress, StorageScope.SelectedItems));

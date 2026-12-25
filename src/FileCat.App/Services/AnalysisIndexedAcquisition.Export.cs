@@ -1,5 +1,7 @@
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows;
 
 namespace FileCat.App.Services;
@@ -55,7 +57,7 @@ internal sealed partial class AnalysisIndexedAcquisition
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_close is not null, this);
-            if (_session is not null || _importStarted) throw new InvalidOperationException("This preparation already owns an acquisition or inventory operation.");
+            if (_session is not null || _importStarted) throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.ThisPreparationAlreadyOwnsAcquisitionInventoryText);
             actual = _imports.Enter(); _importStarted = true;
         }
         using (actual)
@@ -72,7 +74,7 @@ internal sealed partial class AnalysisIndexedAcquisition
                     : UnixAnalysisPrivateDirectory.OpenExportDestination(folder, () =>
                     {
                         CheckPreparation(1, cancellation); var scratch = OpenDirectory(_privatePaths[1]);
-                        try { RequireSamePrivateRoot(scratch, _protection[1] ?? throw new IOException("The private export staging boundary is unavailable.")); return scratch; }
+                        try { RequireSamePrivateRoot(scratch, _protection[1] ?? throw Fault.New<IOException>(DiskUsageServicesMsg.PrivateExportStagingBoundaryUnavailableText)); return scratch; }
                         catch { DisposePreparedOnWorker(scratch); throw; }
                     }, protectedIds);
             }, devices).ConfigureAwait(false);

@@ -1,6 +1,8 @@
 # FileCat on the Microsoft Store
 
-## Candidate and status
+For current updates, use the [manual FileCat.eu installer workflow](#subsequent-releases).
+
+## First submission and certification history
 
 On 2026-12-01, Microsoft’s certification report flagged the privacy-policy URL under policy 10.5.1. The released FileCat 1.0.0 policy is now published as a standalone HTML page on the existing download site. An anonymous GET returned HTTP 200 without a redirect, and the served HTML matched the reviewed page. After the corrected draft was resubmitted, Partner Center confirmed the submission was complete and showed **In review**. [Published policy](https://benny-cz.github.io/FileCat/privacy.html) · [Pages deployment](https://github.com/benny-cz/FileCat/actions/runs/46616140474)
 
@@ -108,7 +110,7 @@ The 1904 × 1017 PNGs come from the installed Windows release in the Windows 11 
 
 Paste the following plain text into Notes for certification.
 
-> FileCat is a file manager for Windows 11 x64. The signed, self-contained Inno Setup EXE installs for all users under Program Files. Windows can show its normal UAC prompt for administrator credentials. With the listed parameters, Setup suppresses its wizard and leaves the app closed. Start FileCat from the Start menu after installation. To test with local files, open two temporary folders in separate panels, use F3 on a text file, then F5 to copy it to the other panel. Local file management works offline and requires no account or separate runtime download. The optional local HTML/Markdown page viewer uses Windows 11’s Microsoft Edge WebView2 runtime. Remote features connect to servers the user selects. The optional GitHub update check reports availability and leaves installation to the user.
+> FileCat is a file manager for Windows 11 x64. The signed, self-contained Inno Setup EXE installs for all users under Program Files. Windows can show its normal UAC prompt for administrator credentials. With the listed parameters, Setup suppresses its wizard and leaves the app closed. Start FileCat from the Start menu after installation. To test with local files, open two temporary folders in separate panels, use F3 on a text file, then F5 to copy it to the other panel. Local file management works offline and requires no account or separate runtime download. The optional local HTML/Markdown page viewer uses Windows 11’s Microsoft Edge WebView2 runtime. Remote features connect to servers the user selects. The optional update check asks FileCat's website, www.filecat.eu, for the newest release, reports availability and leaves installation to the user.
 >
 > The signed administrator launcher opens a separate elevated window on request. The signed privileged helper runs with user approval for supported operations and exits afterward. The package installs no drivers or Windows services and needs no non-Microsoft drivers or services.
 >
@@ -118,7 +120,7 @@ Paste the following plain text into Notes for certification.
 
 Choose the utility/non-game questionnaire path. FileCat ships with no entertainment content, ads, purchases, gambling, location tracking, chat, public feeds or built-in social sharing. Users may open their own files, including HTML/Markdown with scripts and network fetching disabled in the local Page viewer, and transfer files to user-selected SMB/FTP/FTPS/SFTP servers. It can send credentials to the selected server and save them in the Windows Credential Manager when requested. Answer any broad network-transfer, sharing or third-party-content prompt against that behavior and the question’s own definition. Let IARC assign the rating. Use **No** for dependency on non-Microsoft drivers/NT services. Leave the optional pen/ink and accessibility claims unselected. [Age ratings](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msi/age-ratings) · [Support and privacy fields](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msi/support-info)
 
-The [release privacy policy](https://github.com/benny-cz/FileCat/blob/v1.0.0/docs/PRIVACY.md) covers user-selected remote traffic, OS credential storage, local logs and manually shared diagnostics, and default-on but optional GitHub update checks. The [uninstall guide](../DOWNLOAD.md#removing-filecat) explains the retained state. Include the retention notes for certification review and keep the helper’s replay protection intact.
+The [release privacy policy](https://github.com/benny-cz/FileCat/blob/v1.0.0/docs/PRIVACY.md) covers user-selected remote traffic, OS credential storage, local logs and manually shared diagnostics, and default-on but optional update checks. The [uninstall guide](../DOWNLOAD.md#removing-filecat) explains the retained state. Include the retention notes for certification review and keep the helper’s replay protection intact.
 
 ## Verification and first submission
 
@@ -158,6 +160,21 @@ $setup = (Resolve-Path .\FileCat-1.0.0-win-x64-setup.exe).Path
 
 ## Subsequent releases
 
-After first publication, select a new immutable stable asset from the same release pipeline. Append its version, bytes and SHA-256 to the mirror workflow in `store-downloads`, keeping every earlier version listed there. An explicit push to that branch deploys the mirror. GitHub Pages has a 1 GB site limit and a soft monthly bandwidth limit of 100 GB. Plan a direct host migration before either limit and keep URLs used by active Store submissions available. Run the preflight with the new pins and direct URL, use the existing release signature verifier for the installed payload, review changed behavior, and update this listing as needed. The EXE/MSI route leaves installed copies on their current version. FileCat’s existing GitHub check tells users when a new release is available and opens the release page on request. [GitHub Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) · [Distribution and updates](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/choose-distribution-path)
+Update the [existing Microsoft Store listing](https://apps.microsoft.com/detail/xpddh26h8bfntp)
+manually in [Partner Center](https://partner.microsoft.com/en-us/dashboard/win32apps/928c87d6-aec0-4117-81b4-51d92cfbfeaf/overview).
+Use the signed Windows x64 Setup from the version named in the
+[FileCat.eu stable feed](https://www.filecat.eu/update/v1/stable.json).
 
-Start subsequent Store updates manually in Partner Center. Once there is a published free product and a linked Microsoft Entra tenant, the CLI is an option. Use a dedicated Entra application with Microsoft’s required Partner Center Manager role and a credential held in a secure store. Confirm the installed CLI’s help and the current EXE/MSI docs before using `msstore reconfigure` with the actual tenant, seller, client and certificate or secret. Use `msstore submission status` and `msstore submission get` with the actual Partner Center ID. Resume any pending submission before starting another. Edit only the matching x64 installer URL in the fetched package JSON, preserve other package and listing fields, and review the diff. The documented mutation is `msstore submission update` with the Partner Center ID and the updated package JSON string. Use `msstore submission publish` as a separate operator action, then `msstore submission poll`. The CLI sends metadata and the Store fetches the hosted installer. This repository’s validation path uses no Store credentials and performs no Store mutations. [EXE/MSI CLI overview](https://learn.microsoft.com/en-us/windows/apps/publish/msstore-dev-cli/overview-exe) · [Commands](https://learn.microsoft.com/en-us/windows/apps/publish/msstore-dev-cli/commands-exe) · [Entra setup](https://learn.microsoft.com/en-us/windows/apps/publish/store-submission-api)
+1. Use the direct, versioned HTTPS installer link on the [release page](https://www.filecat.eu/releases/).
+   Verify that the link returns HTTP 200 directly, the download matches the published SHA-256, and
+   Windows reports a valid Authenticode signature from the FileCat signer. Retain the installers used
+   by previous certified releases.
+2. In **Update app**, review the existing draft and update the x64 package URL. Keep the existing
+   installer arguments and return-code mappings unless the new installer requires a change. Save the
+   package draft and then save all package changes.
+3. Review the English and Japanese listings, including the English-language interface disclosure in
+   the Japanese listing. Update the release notes and check the FileCat.eu website and privacy links.
+   Submit the update for certification and verify the resulting status in Partner Center.
+
+[Microsoft’s EXE update steps](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msi/publish-update-to-your-app-on-store)
+· [Package URL requirements](https://learn.microsoft.com/en-us/windows/apps/publish/publish-your-app/msi/upload-app-packages)

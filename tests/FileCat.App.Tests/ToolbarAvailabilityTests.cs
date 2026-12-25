@@ -8,6 +8,7 @@ using FileCat.App.ViewModels;
 using FileCat.App.Views;
 using FileCat.Core.Commands;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using Location = FileCat.Core.Resources.Location;
 
@@ -30,11 +31,49 @@ public sealed class ToolbarAvailabilityTests
         Assert.Equal(availability.Reason, palette.Reason);
         if (!availability.Enabled)
         {
-            string reason = Assert.IsType<string>(availability.Reason);
+            string reason = Assert.IsType<LocalizedText>(availability.Reason).ToString();
             Assert.Contains(reason, AutomationProperties.GetHelpText(button));
             var wrapper = Assert.IsType<Border>(button.GetVisualParent());
             Assert.Contains(reason, Assert.IsType<RichTip>(ToolTip.GetTip(wrapper)).Text);
         }
+    }
+
+    /// <summary>A tooltip names a key as the menus do. Its stored name ("Back") is for files.</summary>
+    [AvaloniaFact]
+    public void Tooltips_name_the_keys_as_the_menus_do()
+    {
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
+        try
+        {
+            services.Settings.KeyBindings[CommandIds.Parent] = ["Back"];
+            services.ReloadKeymap();
+            vm.View.ReloadChrome();
+            Dispatcher.UIThread.RunJobs();
+            var button = Button(window, CommandIds.Parent);
+            string tip = Assert.IsType<RichTip>(ToolTip.GetTip(button)).Text;
+            Assert.StartsWith($"{services.Commands.Get(CommandIds.Parent)!.Title} (Backspace)", tip, StringComparison.Ordinal);
+            Assert.DoesNotContain("(Back)", tip);
+            Assert.Equal(tip, AutomationProperties.GetHelpText(button));
+        }
+        finally { AccessibilityTests.Close(services, window, root); }
+    }
+
+    /// <summary>A description that names a command's key names the one that the person has given it, and the default without a window.</summary>
+    [AvaloniaFact]
+    public void Descriptions_name_the_key_that_a_command_has_now()
+    {
+        var description = CommandRegistry.CreateDefault().Get(CommandIds.ChooseTarget)!.Description!;
+        Assert.StartsWith("Where F5 and F6 copy and move to", description);
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
+        try
+        {
+            services.Settings.KeyBindings[CommandIds.Copy] = ["Ctrl+Shift+H"];
+            services.ReloadKeymap();
+            Assert.StartsWith("Where Ctrl+Shift+H and F6 copy and move to", description);
+            Assert.StartsWith("Where Ctrl+Shift+H and F6 copy and move to", vm.CommandSearchEntries().Single(e => e.Id == CommandIds.ChooseTarget).Description);
+        }
+        finally { AccessibilityTests.Close(services, window, root); }
+        Assert.StartsWith("Where F5 and F6 copy and move to", description);
     }
 
     [AvaloniaFact]

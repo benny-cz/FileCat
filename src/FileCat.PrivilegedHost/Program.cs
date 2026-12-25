@@ -2,7 +2,9 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.PrivilegedHost.Messages;
 
 namespace FileCat.PrivilegedHost;
 
@@ -20,9 +22,9 @@ internal static partial class Program
         // Never load code from the working directory or from a folder the requester chose.
         SetDllDirectory("");
         Directory.SetCurrentDirectory(Environment.SystemDirectory);
-        if (!TryParse(args, out var planPath, out var hash))
+        if (!TryParse(StartLanguage(args, out _), out var planPath, out var hash))
         {
-            ConsentDialog.Refuse("The administrator helper was started without a valid plan.");
+            ConsentDialog.Refuse(ConsentMsg.StartedWithoutPlanText);
             return 2;
         }
         using (var identity = WindowsIdentity.GetCurrent())
@@ -30,14 +32,14 @@ internal static partial class Program
         string self = Environment.ProcessPath ?? "";
         if (!ElevationBroker.IsProtectedLocation(self))
         {
-            ConsentDialog.Refuse("This administrator helper is not in the installed program folder (Program Files), so it does not run. Use the installed FileCat.");
+            ConsentDialog.Refuse(ConsentMsg.HelperNotInstalledText);
             return 2;
         }
         BrokerExchange exchange;
         try { exchange = BrokerExchange.Open(planPath); }
         catch (Exception ex) when (IsExpected(ex))
         {
-            ConsentDialog.Refuse("The plan folder could not be opened safely: " + ex.Message);
+            ConsentDialog.Refuse(ConsentMsg.PlanFolderNotOpenedText(ErrorText.ForPeople(ex)));
             return 2;
         }
         using (exchange) return Run(exchange, hash, Path.GetDirectoryName(self)!);
@@ -54,13 +56,13 @@ internal static partial class Program
     // ProcessCensus (I689): for a drive read, the census of other FileCat processes taken with this helper's rights; it
     // returns the refusal when the read must wait, or null when no other FileCat runs.
     internal sealed record RunServices(Func<DateTime> UtcNow,
-        Func<ElevationPlan, string, string?> CheckRequester, Func<string, DateTime, bool> ClaimNonce,
-        Func<string, string, IReadOnlyList<string>, string, bool> Ask, Action<string> Refuse,
-        Func<string, string, string, int, string> ReadDevice,
+        Func<ElevationPlan, string, LocalizedText?> CheckRequester, Func<string, DateTime, bool> ClaimNonce,
+        Func<string, string, IReadOnlyList<string>, string, bool> Ask, Action<LocalizedText> Refuse,
+        Func<string, string, string, int, LocalizedText> ReadDevice,
         Func<ElevationPlan, string, INtfsMetadataAdmission>? PrepareMetadata = null,
         AskMetadataConsent? AskMetadata = null,
-        Func<string, string, IReadOnlyList<string>, string, Func<bool>, bool>? AskFileSecurity = null,
-        Func<int, string, string?>? ProcessCensus = null);
+        Func<ElevatedVerb, string, IReadOnlyList<string>, string, Func<bool>, bool>? AskFileSecurity = null,
+        Func<int, string, LocalizedText?>? ProcessCensus = null);
 
     internal delegate bool AskMetadataConsent(string instruction, string content, IReadOnlyList<string> pages,
         string footer, Func<bool> isCurrent, Func<bool> stopRequested);
@@ -68,7 +70,7 @@ internal static partial class Program
     internal static int Run(BrokerExchange exchange, string hash, string brokerDirectory, RunServices services)
     {
         ElevationPlan? plan = null;
-        string? refusal = null;
+        LocalizedText? refusal = null;
         string? digest = null;
         try
         {
@@ -76,13 +78,13 @@ internal static partial class Program
             plan = ElevationPlanCodec.Parse(bytes);
             digest = ElevationPlanCodec.Hash(bytes);
             if (!string.Equals(digest, hash, StringComparison.OrdinalIgnoreCase))
-                refusal = "The plan changed after FileCat created it.";
+                refusal = ConsentMsg.PlanChangedText;
         }
-        catch (Exception ex) when (IsExpected(ex)) { refusal = "The plan could not be read: " + ex.Message; }
+        catch (Exception ex) when (IsExpected(ex)) { refusal = ConsentMsg.PlanNotReadText(ErrorText.ForPeople(ex)); }
         if (refusal is null && plan is not null)
         {
             var problems = ElevationPlanCodec.Validate(plan, services.UtcNow());
-            if (problems.Count > 0) refusal = string.Join(" ", problems);
+            if (problems.Count > 0) refusal = Fmt.Sentences([.. problems]);
         }
         if (plan is not null && ElevationPlanCodec.IsFileSecurityPlan(plan))
         {
@@ -107,7 +109,7 @@ internal static partial class Program
         using var admission = refusal is null && metadata ? PrepareMetadata(plan!) : null;
         if (refusal is null && plan is not null && !metadata) refusal = services.CheckRequester(plan, brokerDirectory);
         if (refusal is null && plan is not null && !services.ClaimNonce(plan.Nonce, services.UtcNow()))
-            refusal = "This plan was already used once. Ask FileCat again.";
+            refusal = ConsentMsg.PlanUsedText;
         // I689: a FileCat without administrator rights cannot see other accounts' processes on Windows, so it leaves a
         // drive read's process census to this helper. Taken here with full rights, before consent: a read that must wait
         // asks the person nothing.
@@ -115,36 +117,35 @@ internal static partial class Program
             refusal = census(plan.RequesterProcessId, brokerDirectory);
         if (refusal is not null || plan is null)
         {
-            refusal ??= "The plan is empty.";
-            Report(exchange, new ElevationResult { Nonce = plan?.Nonce ?? "", Refused = refusal });
+            refusal ??= ConsentMsg.PlanEmptyText;
+            Report(exchange, ElevationResult.RefusedWith(plan?.Nonce ?? "", refusal));
             services.Refuse(refusal);
             return 2;
         }
 
         var pages = ElevationConsent.Pages(plan);
-        string content = $"Requested by {ElevationPlanCodec.DisplayName(plan.UserSid)} from FileCat at {plan.CreatedUtc.ToLocalTime():t}. " +
-                         ElevationConsent.Coverage(plan) +
-                         (pages.Count > 1 ? $" The steps are shown {ElevationConsent.PageSize} at a time: Later steps and Earlier steps show every one of them." : "");
+        string content = Fmt.Sentences(ConsentMsg.RequestedByText(ElevationPlanCodec.DisplayName(plan.UserSid), plan.CreatedUtc.ToLocalTime()),
+            ElevationConsent.Coverage(plan), pages.Count > 1 ? ConsentMsg.StepsAtATimeText(ElevationConsent.PageSize) : null).ToString();
         bool reading = plan.Steps is [{ Verb: ElevatedVerb.ReadDevice }];
-        string footer = metadata ? "This read-only scan may include names and metadata you cannot normally access. Approval grants no cleanup or modification rights."
-            : reading ? "FileCat reads what it finds itself; this helper only hands it the drive's bytes, and has no way to write."
-            : "Completed steps are kept if a later step fails. Links are never followed." +
-              (plan.Steps.Any(s => s.Verb == ElevatedVerb.DeleteTree) ? " Deleted items do not go to the Recycle Bin." : "");
+        string footer = metadata ? ConsentMsg.MetadataFooter : reading ? ConsentMsg.ReadingFooter
+            : Fmt.Sentences(ConsentMsg.StepsFooterText,
+                plan.Steps.Any(s => s.Verb == ElevatedVerb.DeleteTree) ? ConsentMsg.DeletedForGoodText : null).ToString();
+        string headline = ConsentDialog.Headline(plan);
         bool accepted = admission is null
-            ? services.Ask(plan.Title, content, pages, footer)
+            ? services.Ask(headline, content, pages, footer)
             : MetadataConsentIsCurrent() && !exchange.StopRequested() && services.AskMetadata is { } askMetadata &&
-                askMetadata(plan.Title, content, pages, footer, MetadataConsentIsCurrent, exchange.StopRequested);
+                askMetadata(headline, content, pages, footer, MetadataConsentIsCurrent, exchange.StopRequested);
         // Bind approval again before reporting consent or doing privileged work, including a Stop racing the dialog.
         if (!accepted || (admission is not null && !MetadataConsentIsCurrent()) || exchange.StopRequested())
             return Declined(plan.Nonce);
         var currentProblems = ElevationPlanCodec.Validate(plan, services.UtcNow());
-        refusal = currentProblems.Count > 0 ? string.Join(" ", currentProblems)
+        refusal = currentProblems.Count > 0 ? Fmt.Sentences([.. currentProblems])
             : metadata ? VerifyMetadata(admission!) : services.CheckRequester(plan, brokerDirectory);
         if (admission is not null && (!MetadataConsentIsCurrent() || exchange.StopRequested()))
             return Declined(plan.Nonce);
         if (refusal is not null)
         {
-            Report(exchange, new ElevationResult { Nonce = plan.Nonce, Refused = refusal });
+            Report(exchange, ElevationResult.RefusedWith(plan.Nonce, refusal));
             services.Refuse(refusal);
             return 2;
         }
@@ -154,7 +155,7 @@ internal static partial class Program
             ElevatedStepResult result;
             try { result = admission.Run(exchange.StopRequested); }
             catch (Exception error) when (IsExpected(error) || error is TimeoutException or OperationCanceledException)
-            { result = new(0, ElevatedOutcome.Failed, "The NTFS metadata session could not finish."); }
+            { result = ElevatedStepResult.Of(0, ElevatedOutcome.Failed, ConsentMsg.MetadataSessionUnfinishedText); }
             Report(exchange, new ElevationResult { Nonce = plan.Nonce, Consented = true, Finished = true, Steps = [result] });
             return result.Outcome == ElevatedOutcome.Failed ? 2 : 0;
         }
@@ -162,10 +163,10 @@ internal static partial class Program
         {
             // A read session (P10, ADR-08): bytes of one device to the requesting FileCat, until it closes the session.
             var read = plan.Steps[0];
-            string ended;
+            LocalizedText ended;
             try { ended = services.ReadDevice(read.Path!, read.Name!, plan.UserSid, plan.RequesterProcessId); }
-            catch (Exception ex) when (IsExpected(ex)) { ended = "The read session failed: " + ex.Message; }
-            Report(exchange, new ElevationResult { Nonce = plan.Nonce, Consented = true, Finished = true, Steps = [new ElevatedStepResult(0, ElevatedOutcome.Committed, ended)] });
+            catch (Exception ex) when (IsExpected(ex)) { ended = ConsentMsg.ReadSessionFailedText(ErrorText.ForPeople(ex)); }
+            Report(exchange, new ElevationResult { Nonce = plan.Nonce, Consented = true, Finished = true, Steps = [ElevatedStepResult.Of(0, ElevatedOutcome.Committed, ended)] });
             return 0;
         }
         var results = ElevationPlanRunner.Run(plan, exchange.StopRequested,
@@ -180,7 +181,7 @@ internal static partial class Program
 
         int Declined(string nonce)
         {
-            Report(exchange, new ElevationResult { Nonce = nonce, Refused = ElevationMessages.Declined });
+            Report(exchange, ElevationResult.DeclinedFor(nonce));
             return ElevationBroker.ConsentDeclinedExitCode;
         }
 
@@ -197,15 +198,15 @@ internal static partial class Program
                 if (services.PrepareMetadata is { } prepare) return prepare(request, brokerDirectory);
             }
             catch (Exception error) when (IsExpected(error)) { }
-            refusal = "The installed requester or whole local NTFS volume could not be verified.";
+            refusal = ConsentMsg.MetadataNotVerifiedText;
             return null;
         }
 
-        static string? VerifyMetadata(INtfsMetadataAdmission approved)
+        static LocalizedText? VerifyMetadata(INtfsMetadataAdmission approved)
         {
             try { approved.Verify(); return null; }
             catch (Exception error) when (IsExpected(error))
-            { return "The NTFS metadata consent, requester or volume changed. Start a fresh review."; }
+            { return ConsentMsg.MetadataConsentChangedText; }
         }
     }
 
@@ -216,7 +217,20 @@ internal static partial class Program
         catch (Exception ex) when (IsExpected(ex)) { }
     }
 
-    private static bool TryParse(string[] args, out string planPath, out string hash)
+    /// <summary>
+    /// Takes off the language that FileCat puts after the plan, and starts the texts in it. No language is a reason to refuse a
+    /// plan: with one that this build does not have, the helper speaks English.
+    /// </summary>
+    internal static string[] StartLanguage(string[] args, out LanguageDecision decision)
+    {
+        var (language, remaining, _) = LanguageArguments.Take(args, 4);
+        decision = Loc.Start(language, StartKind.Application, ProcessCatalogs.All);
+        Loc.IsolationEnabled = true; // The consent is asked in a window. The report holds messages and not their texts.
+        Loc.Freeze();
+        return remaining;
+    }
+
+    internal static bool TryParse(string[] args, out string planPath, out string hash)
     {
         planPath = hash = "";
         if (args.Length != 4 || args[0] != "--plan" || args[2] != "--sha256") return false;

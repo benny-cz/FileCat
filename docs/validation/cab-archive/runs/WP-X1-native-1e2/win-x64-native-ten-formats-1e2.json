@@ -1,0 +1,105 @@
+{
+  "schema": "filecat-cab-evidence/1",
+  "caseId": "native-ten-formats",
+  "rid": "win-x64",
+  "testedCommit": "1e2ee6931d7314a8bdc4a80a62b36a68013a2b4c",
+  "testedTree": "a73f7269bf7589ee0211d42f5fa18e6affd3ca91",
+  "sourcePacketSha256": "d26c25a0a80aafc4bf64be0682748821e150df74871dbf707e512fb05b24deb0",
+  "result": "passed",
+  "suites": [
+    {
+      "project": "FileCat.Core.Tests",
+      "selection": "shared-contract-regressions",
+      "passed": 51,
+      "skipped": 0
+    },
+    {
+      "project": "FileCat.App.Tests",
+      "selection": "native-ten-formats",
+      "passed": 67,
+      "skipped": 25
+    },
+    {
+      "project": "FileCat.App.Tests",
+      "selection": "installed-or-packaged-route",
+      "passed": 13,
+      "skipped": 0
+    }
+  ],
+  "formats": [
+    {
+      "format": "Zip",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveZipWorkerNativeUiTests.Actual_workers_create_change_and_edit_a_ZIP_where_a_ZIP_route_is_composed",
+      "trx": "win-x64-app-ten-formats-1e2.trx"
+    },
+    {
+      "format": "Tar",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Tar, mode: 0)",
+      "trx": "win-x64-app-ten-formats-1e2.trx"
+    },
+    {
+      "format": "TarGzip",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: TarGzip, mode: 0)",
+      "trx": "win-x64-app-ten-formats-1e2.trx"
+    },
+    {
+      "format": "TarBzip2",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: TarBzip2, mode: 0)",
+      "trx": "win-x64-app-ten-formats-1e2.trx"
+    },
+    {
+      "format": "TarZstd",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: TarZstd, mode: 0)",
+      "trx": "win-x64-app-ten-formats-1e2.trx"
+    },
+    {
+      "format": "SevenZip",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: SevenZip, mode: 0)",
+      "trx": "win-x64-app-ten-formats-1e2.trx"
+    },
+    {
+      "format": "Gzip",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveStandaloneUiTests.Actual_Windows_workers_compress_replace_and_commit_one_file(format: Gzip)",
+      "trx": "win-x64-app-ten-formats-1e2.trx"
+    },
+    {
+      "format": "Bzip2",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveStandaloneUiTests.Actual_Windows_workers_compress_replace_and_commit_one_file(format: Bzip2)",
+      "trx": "win-x64-app-ten-formats-1e2.trx"
+    },
+    {
+      "format": "Zstd",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveStandaloneUiTests.Actual_Windows_workers_compress_replace_and_commit_one_file(format: Zstd)",
+      "trx": "win-x64-app-ten-formats-1e2.trx"
+    },
+    {
+      "format": "Rar5",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Rar5, mode: 0)",
+      "trx": "win-x64-app-ten-formats-1e2.trx"
+    }
+  ],
+  "sources": [
+    {
+      "file": "win-x64-core-ten-formats-1e2.trx",
+      "sha256": "cbdf2aab3f703d3437f3f69df0d4c5fa3de7a6b12919912d602212c9b5bd540f"
+    },
+    {
+      "file": "win-x64-app-ten-formats-1e2.trx",
+      "sha256": "b00557d7ebaf8a79b17ce27b5006341962e704df35fc50e816320c34262d5cfb"
+    },
+    {
+      "file": "win-x64-portable-package-route-1e2.trx",
+      "sha256": "5d76f1b5736bc08bcad12c54d7bb9893b99a87758ae5d4a45090327e9a2b6ced"
+    }
+  ]
+}

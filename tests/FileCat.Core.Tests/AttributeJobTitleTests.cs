@@ -23,10 +23,10 @@ public sealed class AttributeJobTitleTests
             Attributes = change,
         }).Title;
 
-        Assert.Equal("Change modified time of \"note.txt\"", Title(new(0, 0, time, null, false)));
-        Assert.Equal("Change creation time of \"note.txt\"", Title(new(0, 0, null, time, false)));
-        Assert.Equal("Change file times of \"note.txt\"", Title(new(0, 0, time, time, false)));
-        Assert.Equal("Change attributes of \"note.txt\"", Title(new(FileAttributes.ReadOnly, 0, null, null, false)));
-        Assert.Equal("Change attributes and times of \"note.txt\"", Title(new(FileAttributes.ReadOnly, 0, time, null, false)));
+        Assert.Equal("Change modified time of “note.txt”", Title(new(0, 0, time, null, false)));
+        Assert.Equal("Change creation time of “note.txt”", Title(new(0, 0, null, time, false)));
+        Assert.Equal("Change file times of “note.txt”", Title(new(0, 0, time, time, false)));
+        Assert.Equal("Change attributes of “note.txt”", Title(new(FileAttributes.ReadOnly, 0, null, null, false)));
+        Assert.Equal("Change attributes and times of “note.txt”", Title(new(FileAttributes.ReadOnly, 0, time, null, false)));
     }
 }

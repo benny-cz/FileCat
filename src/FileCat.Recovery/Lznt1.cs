@@ -1,4 +1,6 @@
 using System.Buffers.Binary;
+using FileCat.Core.Localization;
+using FileCat.Recovery.Messages;
 
 namespace FileCat.Recovery;
 
@@ -44,7 +46,7 @@ public static class Lznt1
                         output[outPos++] = input[inPos++];
                         continue;
                     }
-                    if (inPos + 2 > chunkEnd) throw new InvalidDataException("A compressed chunk ends inside a back-reference.");
+                    if (inPos + 2 > chunkEnd) throw Fault.New<InvalidDataException>(RecoveryMsg.ChunkEndsInsideReferenceText);
                     ushort token = BinaryPrimitives.ReadUInt16LittleEndian(input[inPos..]);
                     inPos += 2;
                     int position = outPos - chunkStart;
@@ -52,7 +54,7 @@ public static class Lznt1
                     for (int i = position - 1; i >= 0x10; i >>= 1) lengthBits--;
                     int offset = (token >> lengthBits) + 1;
                     int length = (token & ((1 << lengthBits) - 1)) + 3;
-                    if (offset > position) throw new InvalidDataException("A back-reference points before the start of its chunk.");
+                    if (offset > position) throw Fault.New<InvalidDataException>(RecoveryMsg.ReferenceBeforeChunkText);
                     // Byte by byte: a reference may overlap what it produces (a repeated run).
                     for (int k = 0; k < length && outPos < output.Length && outPos - chunkStart < ChunkSize; k++, outPos++)
                         output[outPos] = output[outPos - offset];

@@ -1,3 +1,6 @@
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
+using FileCat.Core.Metadata;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -68,33 +71,30 @@ public sealed class RichTip : StackPanel
 
 /// <summary>
 /// A column value's tooltip, so its explanation does not read as one wall of text: the column's name small and quiet,
-/// the value prominent, then the explanation a line each, styled by what the line is. A tag line ("Tag 0x…") reads as
-/// code in the theme's key color; the line saying where and when the value was read ("Scope: …", "Observed …") is
-/// small and quiet; the rest is text. Its plain <see cref="Text"/> is the column, the value and the lines, as before.
+/// the value prominent, then the explanation a line each, styled by what the line is (<see cref="TipLineKind"/>). A tag
+/// line ("Tag 0x…") reads as code in the theme's key color; the line saying where and when the value was read is small
+/// and quiet; the rest is text. Its plain <see cref="Text"/> is the column, the value and the lines, as before.
 /// </summary>
 public sealed class ValueTip : StackPanel
 {
-    public ValueTip(string column, string value, IReadOnlyList<string> lines)
+    public ValueTip([DisplayText] string column, [DisplayText] string value, IReadOnlyList<TipLine> lines)
     {
         Spacing = 2;
         Children.Add(new TextBlock { Classes = { "tipLabel" }, Text = column });
         Children.Add(new TextBlock { Classes = { "tipValue" }, Text = value, TextWrapping = TextWrapping.Wrap });
-        var text = new System.Text.StringBuilder(column).Append(": ").Append(value);
+        var text = new System.Text.StringBuilder(Fmt.LabelValue(LocalizedText.Rendered(column), LocalizedText.Rendered(value)));
         for (int i = 0; i < lines.Count; i++)
         {
-            var line = new TextBlock { Text = lines[i], TextWrapping = TextWrapping.Wrap, Margin = new(0, i == 0 ? 4 : 0, 0, 0) };
-            if (IsCode(lines[i])) line.Classes.Add("tipCode");
-            else if (IsSource(lines[i])) line.Classes.Add("tipSource");
+            var line = new TextBlock { Text = lines[i].Text, TextWrapping = TextWrapping.Wrap, Margin = new(0, i == 0 ? 4 : 0, 0, 0) };
+            // l10n: technical (a style class of the tooltip)
+            if (lines[i].Kind == TipLineKind.Code) line.Classes.Add("tipCode");
+            // l10n: technical (a style class of the tooltip)
+            else if (lines[i].Kind == TipLineKind.Source) line.Classes.Add("tipSource");
             Children.Add(line);
-            text.Append('\n').Append(lines[i]);
+            text.Append('\n').Append(lines[i].Text);
         }
         Text = text.ToString();
     }
-
-    internal static bool IsCode(string line) => line.StartsWith("Tag 0x", StringComparison.Ordinal);
-
-    internal static bool IsSource(string line) =>
-        line.StartsWith("Scope: ", StringComparison.Ordinal) || line.StartsWith("Observed ", StringComparison.Ordinal);
 
     /// <summary>The tip as plain text: "column: value", then the explanation's lines.</summary>
     public string Text { get; }

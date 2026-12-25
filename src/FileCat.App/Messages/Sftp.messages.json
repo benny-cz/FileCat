@@ -1,0 +1,611 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Sftp",
+  "messages": {
+    "NotConnectedYet": {
+      "text": "Not connected yet: FileCat asks for server keys and passwords only after you start working. Press {refresh} to connect.",
+      "args": { "refresh": { "type": "command", "id": "nav.refresh" } },
+      "role": "error",
+      "note": "In a panel that FileCat opened again at its start. {refresh}: a key, such as Ctrl+R."
+    },
+    "WorkgroupOptional": {
+      "text": "{example} (optional)",
+      "args": { "example": { "type": "code", "example": "WORKGROUP" } },
+      "role": "placeholderText",
+      "note": "In an empty text box for a domain or workgroup. {example}: the usual name of a Windows workgroup."
+    },
+    "UserName": {
+      "text": "User name",
+      "role": "label",
+      "note": "Above a text box, and its name for a screen reader: the account on a server."
+    },
+    "DomainOrWorkgroup": {
+      "text": "Domain or workgroup",
+      "role": "label",
+      "note": "Above a text box, and its name for a screen reader: the Windows domain or workgroup of an account."
+    },
+    "Password": {
+      "text": "Password",
+      "role": "label",
+      "note": "Above a text box, and its name for a screen reader. Also the title of the dialog that asks for a password, and the choice to sign in with one."
+    },
+    "SignInToServer": {
+      "text": "Sign in to {server}.",
+      "args": { "server": { "type": "name", "max": 400, "example": "files.example.com" } },
+      "role": "dialogBody",
+      "note": "{server}: the name of a server. A box for the password follows."
+    },
+    "SignInToShare": {
+      "text": "Sign in to “{share}” on {server}.",
+      "args": {
+        "share": { "type": "name", "max": 400, "example": "Projects" },
+        "server": { "type": "name", "max": 400, "example": "files.example.com" }
+      },
+      "role": "dialogBody",
+      "note": "{share}: a shared folder of a server."
+    },
+    "SignInTitle": {
+      "text": "Sign in",
+      "role": "title",
+      "note": "Title of a dialog that asks for a user name and a password."
+    },
+    "SignIn": {
+      "text": "Sign in",
+      "role": "button",
+      "note": "Button that sends the user name and the password to a server. The other button is Cancel."
+    },
+    "KeyChanged": {
+      "text": "The key of {server} is not the one that was remembered. Someone may be intercepting the connection, or the server was reinstalled or reconfigured.",
+      "args": { "server": { "type": "name", "max": 400, "example": "files.example.com" } },
+      "role": "dialogBody",
+      "note": "Key: what a server proves its identity with.",
+      "safety": true
+    },
+    "RememberedKey": {
+      "text": "Remembered:",
+      "role": "label",
+      "note": "Above the fingerprint of the key that FileCat remembers for a server.",
+      "safety": true
+    },
+    "RememberedKeyIn": {
+      "text": "Remembered (in {file}):",
+      "args": { "file": { "type": "path", "max": 32000, "example": "C:\\Users\\Eva\\.ssh\\known_hosts" } },
+      "role": "label",
+      "note": "Above the fingerprint of the key that {file} holds for a server.",
+      "safety": true
+    },
+    "OfferedKey": {
+      "text": "Offered now ({type}):",
+      "args": { "type": { "type": "code", "example": "ED25519" } },
+      "role": "label",
+      "note": "Above the fingerprint of the key that a server shows now. {type}: the kind of the key.",
+      "safety": true
+    },
+    "ConfirmNewKey": {
+      "text": "Connect only if the server's administrator confirms the new key.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "KeyChangedTitle": {
+      "text": "Server key changed",
+      "role": "title",
+      "note": "Title of a question whether to connect.",
+      "safety": true
+    },
+    "ReplaceKeyAndConnect": {
+      "text": "Replace the remembered key and connect",
+      "role": "button",
+      "note": "Button: trust the new key of a server. The other button is Cancel, which does not connect.",
+      "safety": true
+    },
+    "OtherKeyKnown": {
+      "text": "FileCat knows a different type of key for {server}. The server now identifies itself with this {type} key:",
+      "args": { "server": { "type": "name", "max": 400, "example": "files.example.com" }, "type": { "type": "code", "example": "ED25519" } },
+      "role": "dialogBody",
+      "note": "The fingerprint of the key stands in the next line.",
+      "safety": true
+    },
+    "FirstConnection": {
+      "text": "This is the first connection to {server}. The server identifies itself with this {type} key:",
+      "args": { "server": { "type": "name", "max": 400, "example": "files.example.com" }, "type": { "type": "code", "example": "ED25519" } },
+      "role": "dialogBody",
+      "note": "The fingerprint of the key stands in the next line.",
+      "safety": true
+    },
+    "CompareFingerprint": {
+      "text": "Compare it with the fingerprint from the server's administrator ({command} on the server's public key). If they differ, cancel.",
+      "args": { "command": { "type": "code", "example": "ssh-keygen -lf" } },
+      "role": "dialogBody",
+      "note": "{command}: the command of a terminal that shows a fingerprint.",
+      "safety": true
+    },
+    "NewKeyTitle": {
+      "text": "New server key",
+      "role": "title",
+      "note": "Title of a question whether to trust a server.",
+      "safety": true
+    },
+    "ConnectOnce": {
+      "text": "Connect once",
+      "role": "button",
+      "note": "Button: connect now, but do not remember the key or the certificate of the server. The other buttons trust it for later connections too, or cancel.",
+      "safety": true
+    },
+    "TrustAndConnect": {
+      "text": "Trust and connect",
+      "role": "button",
+      "note": "Button: connect and remember the key of the server. The other buttons are “Connect once” and Cancel.",
+      "safety": true
+    },
+    "CertificateChanged": {
+      "text": "The certificate of {server} is not the one you trusted. Someone may be intercepting the connection, or the server's certificate was replaced.",
+      "args": { "server": { "type": "name", "max": 400, "example": "files.example.com" } },
+      "role": "dialogBody",
+      "note": "Certificate: what a server proves its identity with.",
+      "safety": true
+    },
+    "TrustedFingerprint": {
+      "text": "Trusted ({algorithm}):",
+      "args": { "algorithm": { "type": "code", "example": "SHA-256" } },
+      "role": "label",
+      "note": "Above the fingerprint of the certificate that a person trusted before.",
+      "safety": true
+    },
+    "OfferedFingerprint": {
+      "text": "Offered now ({algorithm}):",
+      "args": { "algorithm": { "type": "code", "example": "SHA-256" } },
+      "role": "label",
+      "note": "Above the fingerprint of the certificate that a server shows now.",
+      "safety": true
+    },
+    "CertificateNotVerified": {
+      "text": "FileCat cannot verify the certificate of {server}:",
+      "args": { "server": { "type": "name", "max": 400, "example": "files.example.com" } },
+      "role": "dialogBody",
+      "note": "A list of reasons follows.",
+      "safety": true
+    },
+    "CertificateFingerprint": {
+      "text": "{algorithm} fingerprint:",
+      "args": { "algorithm": { "type": "code", "example": "SHA-256" } },
+      "role": "label",
+      "note": "Above the fingerprint of the certificate of a server.",
+      "safety": true
+    },
+    "CertificateFacts": {
+      "text": "Issued to {subject} by {issuer}, valid {from} to {to}.",
+      "args": {
+        "subject": { "type": "name", "max": 400, "example": "CN=files.example.com" },
+        "issuer": { "type": "name", "max": 400, "example": "CN=Contoso Root" },
+        "from": "date",
+        "to": "date"
+      },
+      "role": "dialogBody",
+      "note": "What a certificate says of itself.",
+      "safety": true
+    },
+    "TrustOnlyIfMatching": {
+      "text": "Trust it only if the fingerprint matches what the server's administrator gives you.",
+      "role": "dialogBody",
+      "note": "It: the certificate of a server.",
+      "safety": true
+    },
+    "CertificateChangedTitle": {
+      "text": "Server certificate changed",
+      "role": "title",
+      "note": "Title of a question whether to connect.",
+      "safety": true
+    },
+    "CertificateUnverifiedTitle": {
+      "text": "Unverified server certificate",
+      "role": "title",
+      "note": "Title of a question whether to trust a server.",
+      "safety": true
+    },
+    "TrustNewCertificate": {
+      "text": "Trust the new certificate and connect",
+      "role": "button",
+      "note": "Button: replaces the certificate that FileCat remembers for the server. The other buttons are “Connect once” and Cancel.",
+      "safety": true
+    },
+    "TrustCertificate": {
+      "text": "Trust this certificate",
+      "role": "button",
+      "note": "Button: connect and remember the certificate of the server. The other buttons are “Connect once” and Cancel.",
+      "safety": true
+    },
+    "UnencryptedTitle": {
+      "text": "Connect without encryption?",
+      "role": "title",
+      "safety": true,
+      "note": "Title of the question before FileCat connects to an FTP server without any encryption."
+    },
+    "UnencryptedWarning": {
+      "text": "FTP sends your password and files to {server} unencrypted: anyone on the network path can read or change them. If the server supports TLS, use an ftpes:// or ftps:// address instead.",
+      "args": { "server": { "type": "name", "max": 400, "example": "files.example.com" } },
+      "role": "dialogBody",
+      "note": "ftpes:// and ftps:// are the beginnings of addresses; they are not translated.",
+      "safety": true
+    },
+    "ConnectUnencrypted": {
+      "text": "Connect unencrypted",
+      "role": "button",
+      "note": "Button: the password and the files are sent without encryption. The other button is Cancel.",
+      "safety": true
+    },
+    "KeyPassphrase": {
+      "text": "Key passphrase",
+      "role": "title",
+      "note": "Title of a dialog, and the name of its text box for a screen reader: the words that protect a private key file."
+    },
+    "SaveSecretIn": {
+      "text": {
+        "passwordStore": "Save in Windows Credential Manager",
+        "keychain": "Save in the macOS keychain",
+        "desktopKeyring": "Save in the desktop keyring"
+      },
+      "args": { "store": { "type": "enum", "of": "FileCat.Core.State.SecretStoreKind", "members": ["passwordStore", "keychain", "desktopKeyring"] } },
+      "select": "store",
+      "role": "choice",
+      "note": "Check box below a password: where FileCat keeps it. Each is the password store of an operating system."
+    },
+    "KeyFileNeedsPassphrase": {
+      "text": "The key file {file} for {server} is protected by a passphrase.",
+      "args": {
+        "file": { "type": "name", "max": 400, "example": "id_ed25519" },
+        "server": { "type": "name", "max": 400, "example": "eva@files.example.com" }
+      },
+      "role": "dialogBody"
+    },
+    "PassphraseRefused": {
+      "text": "That passphrase did not open the key. Try again.",
+      "role": "dialogBody"
+    },
+    "PasswordRefused": {
+      "text": "The server did not accept that password. Try again.",
+      "role": "dialogBody"
+    },
+    "ServerAsks": {
+      "text": "{server} asks:",
+      "args": { "server": { "type": "name", "max": 400, "example": "eva@files.example.com" } },
+      "role": "dialogBody",
+      "note": "The questions of the server follow, each with a text box."
+    },
+    "SignInToTitle": {
+      "text": "Sign in to {server}",
+      "args": { "server": { "type": "name", "example": "files.example.com" } },
+      "role": "title",
+      "note": "Title of a dialog that shows the questions of a server."
+    },
+    "NewConnectionEntry": {
+      "text": "New connection…",
+      "role": "choice",
+      "note": "Entry of a list of saved connections: opens an empty form."
+    },
+    "NewConnectionDetail": {
+      "text": "SFTP, FTPS, or FTP: server, user, and how to sign in",
+      "role": "label"
+    },
+    "ConnectTitle": {
+      "text": "Connect to a server",
+      "role": "title"
+    },
+    "ConnectHint": {
+      "text": "Type to filter · {enter} connects · {shiftEnter} edits · {ctrlDel} removes",
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "shiftEnter": { "type": "key", "chord": "Shift+Enter" },
+        "ctrlDel": { "type": "key", "chord": "Ctrl+Delete" }
+      },
+      "role": "hint"
+    },
+    "RemoveTitle": {
+      "text": "Remove connections",
+      "role": "title",
+      "note": "Title of a question about saved connections to servers.",
+      "safety": true
+    },
+    "RemoveQuestion": {
+      "text": {
+        "one": "Remove {count} saved connection ({names}) and any saved password?",
+        "other": "Remove {count} saved connections ({names}) and any saved password?"
+      },
+      "args": { "count": "count", "names": { "type": "msg", "example": "Office, Home server" } },
+      "plural": "count",
+      "role": "question",
+      "safety": true,
+      "note": "{names}: a list of the names of the connections.",
+      "deferred": true
+    },
+    "ServerKeysStay": {
+      "text": "Remembered server keys stay.",
+      "role": "dialogBody",
+      "note": "Follows the question whether to remove saved connections.",
+      "safety": true,
+      "deferred": true
+    },
+    "ConnectionName": {
+      "text": "Connection name",
+      "role": "accessibleName",
+      "note": "Name of a text box: how a saved connection is called."
+    },
+    "Server": {
+      "text": "Server",
+      "role": "accessibleName",
+      "note": "Name of a text box: the name or the address of a server."
+    },
+    "ProtocolSftp": {
+      "text": "SFTP (SSH)",
+      "role": "choice",
+      "note": "How to talk to a server: files over SSH."
+    },
+    "ProtocolExplicitTls": {
+      "text": "FTPS: FTP with explicit TLS (usually port 21)",
+      "role": "choice",
+      "note": "How to talk to a server. Explicit TLS: the connection starts unencrypted and is encrypted before the password is sent."
+    },
+    "ProtocolImplicitTls": {
+      "text": "FTPS: implicit TLS (usually port 990)",
+      "role": "choice",
+      "note": "How to talk to a server. Implicit TLS: the connection is encrypted from its start."
+    },
+    "ProtocolPlainFtp": {
+      "text": "FTP without encryption",
+      "role": "choice",
+      "note": "How to talk to a server.",
+      "safety": true
+    },
+    "Protocol": {
+      "text": "Protocol",
+      "role": "accessibleName",
+      "note": "Name of a list: SFTP, FTPS or FTP."
+    },
+    "PlainFtpWarning": {
+      "text": "FTP without encryption sends your password and files in the clear: anyone on the network path can read or change them. Prefer FTPS or SFTP.",
+      "role": "dialogBody",
+      "note": "In the clear: without encryption.",
+      "safety": true
+    },
+    "Port": {
+      "text": "Port",
+      "role": "accessibleName",
+      "note": "Name of a text box: the number of a port of a server."
+    },
+    "AuthKeyFile": {
+      "text": "Private key file",
+      "role": "choice",
+      "note": "How to sign in to a server; also the name of the text box for the file, and the title of the system's file dialog."
+    },
+    "AuthInteractive": {
+      "text": "Keyboard-interactive (codes, prompts)",
+      "role": "choice",
+      "note": "How to sign in to a server: it asks questions, such as for a code of a phone."
+    },
+    "AuthAgent": {
+      "text": "SSH agent (ssh-agent, Pageant, password managers)",
+      "role": "choice",
+      "note": "How to sign in to a server: another program holds the key. ssh-agent and Pageant are names of programs."
+    },
+    "SignInWith": {
+      "text": "Sign in with",
+      "role": "accessibleName",
+      "note": "Name of a list: password, private key file, keyboard-interactive or SSH agent."
+    },
+    "Browse": {
+      "text": "Browse…",
+      "role": "button",
+      "note": "Button that opens the system's file dialog to choose a private key file."
+    },
+    "StartFolder": {
+      "text": "Start folder",
+      "role": "accessibleName",
+      "note": "Name of a text box: the folder of the server that opens first."
+    },
+    "HomeFolder": {
+      "text": "Home folder",
+      "role": "placeholderText",
+      "note": "In an empty text box: without a folder, the home folder of the account on the server opens."
+    },
+    "SavePasswordIn": {
+      "text": {
+        "passwordStore": "Save the password or passphrase in Windows Credential Manager",
+        "keychain": "Save the password or passphrase in the macOS keychain",
+        "desktopKeyring": "Save the password or passphrase in the desktop keyring"
+      },
+      "args": { "store": { "type": "enum", "of": "FileCat.Core.State.SecretStoreKind", "members": ["passwordStore", "keychain", "desktopKeyring"] } },
+      "select": "store",
+      "role": "choice",
+      "note": "Check box: where FileCat keeps the password. Each is the password store of an operating system.",
+      "safety": true
+    },
+    "NoDesktopKeyring": {
+      "text": "Passwords are kept only until FileCat closes (no desktop keyring answered: GNOME Keyring or KWallet provide one)",
+      "role": "choice",
+      "note": "Check box that cannot be changed.",
+      "safety": true
+    },
+    "NoSystemKeychain": {
+      "text": "Passwords are kept only until FileCat closes (no system keychain is available)",
+      "role": "choice",
+      "note": "Check box that cannot be changed.",
+      "safety": true
+    },
+    "SignInWithLabel": {
+      "text": "Sign in with:",
+      "role": "label",
+      "note": "Above a list: password, private key file, keyboard-interactive or SSH agent."
+    },
+    "EnterServer": {
+      "text": "Enter the server's name or address.",
+      "role": "error"
+    },
+    "OnlyServerName": {
+      "text": "Enter only the server's name (without sftp:// or ftp://, user, or path).",
+      "role": "error",
+      "note": "sftp:// and ftp:// are the beginnings of addresses; they are not translated."
+    },
+    "PortRange": {
+      "text": "The port is a number from {min} to {max}.",
+      "args": { "min": { "type": "number", "example": "1" }, "max": { "type": "number", "style": "plain", "example": "65535" } },
+      "role": "error"
+    },
+    "EnterUserName": {
+      "text": "Enter the user name.",
+      "role": "error"
+    },
+    "KeyFileMissing": {
+      "text": "The private key file does not exist.",
+      "role": "error"
+    },
+    "NameLabel": {
+      "text": "Name (optional):",
+      "role": "label",
+      "note": "Above a text box: how the saved connection is called."
+    },
+    "ProtocolLabel": {
+      "text": "Protocol:",
+      "role": "label",
+      "note": "Above a list: SFTP, FTPS or FTP."
+    },
+    "ServerLabel": {
+      "text": "Server:",
+      "role": "label",
+      "note": "Above a text box: the name or the address of a server."
+    },
+    "PortLabel": {
+      "text": "Port:",
+      "role": "label",
+      "note": "Above a text box: the number of a port of a server."
+    },
+    "UserLabel": {
+      "text": "User:",
+      "role": "label",
+      "note": "Above a text box: the account on a server."
+    },
+    "StartFolderLabel": {
+      "text": "Start folder (optional):",
+      "role": "label",
+      "note": "Above a text box: the folder of the server that opens first."
+    },
+    "NewConnectionTitle": {
+      "text": "New connection",
+      "role": "title",
+      "note": "Title of a form for a connection to a server."
+    },
+    "EditConnectionTitle": {
+      "text": "Edit connection",
+      "role": "title",
+      "note": "Title of a form for a connection to a server."
+    },
+    "Saved": {
+      "text": "Saved the connection “{name}”. Connect with {left} or {right}.",
+      "args": {
+        "name": { "type": "name", "example": "Office" },
+        "left": { "type": "command", "id": "nav.locationLeft" },
+        "right": { "type": "command", "id": "nav.locationRight" }
+      },
+      "role": "notification",
+      "note": "{left} and {right}: keys, such as Alt+F1 and Alt+F2, that open the lists of places."
+    },
+    "BadServerName": {
+      "text": "A name on a server cannot contain '/' or be \".\" or \"..\".",
+      "role": "error"
+    },
+    "NameExists": {
+      "text": "An item with this name exists here.",
+      "role": "error"
+    },
+    "FolderName": {
+      "text": "Folder name:",
+      "role": "label",
+      "note": "Above a text box: the name of a new folder on a server."
+    },
+    "ServersHaveNoBin": {
+      "text": { "recycleBin": "Servers have no Recycle Bin.", "macTrash": "Servers have no Trash.", "trash": "Servers have no Trash." },
+      "args": { "bin": { "type": "enum", "of": "FileCat.Core.Jobs.BinKind", "members": ["recycleBin", "macTrash", "trash"] } },
+      "select": "bin",
+      "role": "dialogBody",
+      "note": "The question whether to delete permanently follows.",
+      "safety": true,
+      "deferred": true
+    },
+    "DevicesHaveNoBin": {
+      "text": {
+        "recycleBin": "Phones and cameras have no Recycle Bin.",
+        "macTrash": "Phones and cameras have no Trash.",
+        "trash": "Phones and cameras have no Trash."
+      },
+      "args": { "bin": { "type": "enum", "of": "FileCat.Core.Jobs.BinKind", "members": ["recycleBin", "macTrash", "trash"] } },
+      "select": "bin",
+      "role": "dialogBody",
+      "note": "The question whether to delete permanently follows.",
+      "safety": true,
+      "deferred": true
+    },
+    "DeleteQuestion": {
+      "text": "Delete permanently from {server}: {summary}?",
+      "args": { "server": { "type": "msg", "example": "eva@files.example.com" }, "summary": { "type": "msg", "example": "3 files, 1 folder" } },
+      "role": "question",
+      "safety": true,
+      "note": "{summary}: a counted summary such as “3 files (2 MB)”. A server has no Recycle Bin.",
+      "deferred": true
+    },
+    "TheServer": {
+      "text": "the server",
+      "role": "label",
+      "note": "Stands in “Delete permanently from …” when FileCat does not know the name of the server.",
+      "safety": true,
+      "deferred": true
+    },
+    "DeleteTitle": {
+      "text": "Delete permanently?",
+      "role": "title",
+      "safety": true,
+      "note": "Title of the question before files on a server are deleted."
+    },
+    "TerminalNotElevated": {
+      "text": "Open the SSH terminal from an ordinary FileCat session; elevated sessions do not run user-profile SSH configuration.",
+      "role": "error",
+      "note": "Elevated: with administrator rights.",
+      "safety": true
+    },
+    "TerminalNotRoot": {
+      "text": "Open the SSH terminal from FileCat started as your usual user; FileCat running as root does not run user-profile SSH or terminal configuration.",
+      "role": "error",
+      "note": "root: the administrator account of Linux and macOS.",
+      "safety": true
+    },
+    "FtpHasNoTerminal": {
+      "text": "FTP servers have no terminal: SSH terminals open on SFTP connections.",
+      "role": "notification"
+    },
+    "SshNotFoundWindows": {
+      "text": "The OpenSSH client ({program}) was not found. Add it in Windows Settings → System → Optional features, then try again.",
+      "args": { "program": { "type": "code", "example": "ssh" } },
+      "role": "notification",
+      "note": "“Windows Settings → System → Optional features” is the way in the settings of Windows."
+    },
+    "SshNotFound": {
+      "text": "The system OpenSSH client ({program}) was not found in the OS tool directories.",
+      "args": { "program": { "type": "code", "example": "ssh" } },
+      "role": "notification",
+      "note": "OS tool directories: the folders of the operating system for its programs."
+    },
+    "TerminalNotStarted": {
+      "text": "The SSH terminal could not be started: {detail}",
+      "args": { "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences that say what went wrong."
+    },
+    "NotAnSftpPanel": {
+      "text": "The active panel does not show an SFTP server.",
+      "role": "notification"
+    },
+    "Disconnected": {
+      "text": "Disconnected from {server}. Refreshing a panel there connects again.",
+      "args": { "server": { "type": "name", "example": "eva@files.example.com" } },
+      "role": "notification"
+    }
+  }
+}

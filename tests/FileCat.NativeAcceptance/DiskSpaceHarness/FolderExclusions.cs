@@ -20,44 +20,42 @@ internal sealed partial class HarnessApp
 {
     private static Button? FindAnalysisButton(DiskSpaceWindow window, string caption)
     {
-        var buttons = window.GetVisualDescendants().OfType<Button>();
-        var visible = buttons.SingleOrDefault(button => button.IsEffectivelyVisible && Equals(button.Content, caption));
+        var buttons = window.GetVisualDescendants().OfType<Button>().ToArray();
+        // M-01: each tab closes from its own header button; "Close analysis" means the tab shown.
+        if (caption == "Close analysis" && window.GetVisualDescendants().OfType<TabControl>().FirstOrDefault()?.SelectedItem is TabItem shown)
+            return shown.GetVisualDescendants().OfType<Button>().FirstOrDefault(button => AutomationProperties.GetName(button)?.StartsWith("Close ", StringComparison.Ordinal) == true);
+        var visible = buttons.SingleOrDefault(button => button.IsEffectivelyVisible && Equals(button.Content, caption)) ??
+            buttons.SingleOrDefault(button => button.IsEffectivelyVisible && button.Content is not string && AutomationProperties.GetName(button) == caption) ??
+            buttons.SingleOrDefault(button => button.IsEffectivelyVisible && button.Content is "+" or "▾" && AutomationProperties.GetName(button) == caption);
         if (visible is not null) return visible;
-        foreach (var trigger in buttons.OfType<ToggleButton>().Where(button => button.IsEffectivelyVisible && Equals(button.Content, "Analysis actions")))
-        {
-            var command = (trigger.Parent as Panel)?.GetVisualDescendants().OfType<Button>()
-                .SingleOrDefault(button => button.IsVisible && Equals(button.Content, caption));
-            if (command is null) continue;
-            trigger.IsChecked = true;
-            return command.IsEffectivelyVisible ? command : null;
-        }
+        // Commands in a menu (Analysis actions, Mark…, Search options) are reached through the menu button the window shows.
+        foreach (var menu in window.GetVisualDescendants().OfType<DiskSpaceWindow.AnalysisCommandMenu>().Where(menu => menu.IsEffectivelyVisible))
+            if (menu.MenuCommand(caption) is Button command) return command;
         return null;
     }
 
     private async Task CheckResultControlsAsync(DiskSpaceWindow window, string expectedCoverage)
     {
-        var trigger = window.GetVisualDescendants().OfType<ToggleButton>().Single(button =>
-            button.IsEffectivelyVisible && Equals(button.Content, "Analysis actions"));
-        var commands = (Panel)trigger.Parent!;
-        var resourceLimits = commands.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, "Resource limits…"));
-        if (trigger.IsChecked == true || resourceLimits.IsEffectivelyVisible)
-            throw new InvalidOperationException("Secondary commands were displayed by default.");
-        trigger.IsChecked = true;
-        await ReadyAsync(() => resourceLimits.IsEffectivelyVisible && resourceLimits.Bounds.Height > 0);
-        if (!resourceLimits.Focus()) throw new InvalidOperationException("The keyboard could not reach the secondary command.");
-        resourceLimits.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Escape });
-        if (trigger.IsChecked == true || !ReferenceEquals(window.FocusManager?.GetFocusedElement(), trigger))
-            throw new InvalidOperationException("Dismissing Analysis actions did not restore keyboard focus.");
+        // M-01: Analysis actions is a menu button; its commands show only in its menu.
+        var trigger = window.GetVisualDescendants().OfType<DiskSpaceWindow.AnalysisCommandMenu>().Single(menu =>
+            menu.IsEffectivelyVisible && menu.Label == "Analysis actions");
+        if (trigger.IsMenuOpen || trigger.MenuCommand("Resource limits…") is not Button)
+            throw new InvalidOperationException("Secondary commands were displayed by default, or Resource limits… is missing.");
+        if (!trigger.Focus()) throw new InvalidOperationException("The keyboard could not reach Analysis actions.");
+        trigger.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter });
+        await ReadyAsync(() => trigger.IsMenuOpen);
+        trigger.Collapse();
+        await ReadyAsync(() => !trigger.IsMenuOpen && ReferenceEquals(window.FocusManager?.GetFocusedElement(), trigger));
 
         var coverage = FindAnalysisButton(window, "Coverage details") ?? throw new InvalidOperationException("Coverage details is missing.");
         coverage.BringIntoView();
         coverage.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        await ReadyAsync(() => FindAnalysisButton(window, "Close coverage details") is { IsDefault: true, IsCancel: true });
+        await ReadyAsync(() => FindAnalysisButton(window, "Close") is { IsDefault: true, IsCancel: true });
         if (!window.GetVisualDescendants().OfType<TextBlock>().Any(text => text.IsEffectivelyVisible &&
             text.Text?.Contains(expectedCoverage, StringComparison.Ordinal) == true))
             throw new InvalidOperationException("Coverage details did not expose the recorded scan evidence.");
-        FindAnalysisButton(window, "Close coverage details")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        await ReadyAsync(() => FindAnalysisButton(window, "Close coverage details") is null);
+        FindAnalysisButton(window, "Close")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        await ReadyAsync(() => FindAnalysisButton(window, "Close") is null);
     }
 
     private async Task FolderExclusionProbeAsync()
@@ -92,6 +90,8 @@ internal sealed partial class HarnessApp
             var windowTransitions = Environment.GetEnvironmentVariable("FILECAT_TEST_DSA_WINDOW_TRANSITIONS") == "1"
                 ? await CheckWindowTransitionsAsync(window, () => VisibleButton("Start analysis")) : null;
             bool compactDoubleText = Environment.GetEnvironmentVariable("FILECAT_TEST_DSA_DOUBLE_TEXT") == "1";
+            // M-09: the scan's choices (limits, exclusions, components) are under the setup form's Options.
+            window.GetVisualDescendants().OfType<Expander>().Single(item => item.Header as string == "Options").IsExpanded = true;
             if (compactDoubleText) await CheckLayoutAsync("setup", () => CheckSetupTypographyAsync(window));
             var limits = VisibleButton("Resource limits…") ?? throw new InvalidOperationException("Missing resource limits in setup.");
             var setup = limits.GetVisualAncestors().OfType<ScrollViewer>().First();
@@ -106,8 +106,8 @@ internal sealed partial class HarnessApp
             if (OperatingSystem.IsMacOS() && Program.ResourceKeyboardProbe)
                 window.Activate();
             Click("Resource limits…");
-            await ReadyAsync(() => VisibleButton("Close limits") is { IsDefault: true, IsCancel: true });
-            var closeLimits = VisibleButton("Close limits")!;
+            await ReadyAsync(() => VisibleButton("Close") is { IsDefault: true, IsCancel: true });
+            var closeLimits = VisibleButton("Close")!;
             if (closeLimits.TranslatePoint(default, window) is not { } closeTop || closeTop.Y < 0 ||
                 closeTop.Y + closeLimits.Bounds.Height > window.ClientSize.Height)
                 throw new InvalidOperationException("The resource limits close button was clipped.");
@@ -115,11 +115,11 @@ internal sealed partial class HarnessApp
             if (recordResourceSpeech)
             {
                 // Keep the first dialog available while the external screen reader processes its focus event.
-                File.WriteAllText(Path.Combine(_run, "resource-speech.request"), "Close limits");
+                File.WriteAllText(Path.Combine(_run, "resource-speech.request"), "Close");
                 await ReadyAsync(() => File.Exists(Path.Combine(_run, "resource-speech.response")));
             }
-            Click("Close limits");
-            await ReadyAsync(() => VisibleButton("Close limits") is null);
+            Click("Close");
+            await ReadyAsync(() => VisibleButton("Close") is null);
             if (model.Tree is not null) throw new InvalidOperationException("Viewing the limits started a scan.");
             var expander = window.GetVisualDescendants().OfType<Expander>().Single(item => item.Header as string == "Exclude folders…");
             expander.IsExpanded = true;
@@ -174,14 +174,15 @@ internal sealed partial class HarnessApp
             var tableTop = table.TranslatePoint(default, window);
             if (tableTop is null || table.Bounds.Height < 30 || tableTop.Value.Y + 30 > window.ClientSize.Height)
                 throw new InvalidOperationException("The ranked table was below the compact window viewport.");
-            if (!window.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text == "Value" &&
-                AutomationProperties.GetName(text) == "Active metric"))
+            // M-03: the value column is named after the measure, in compact and wide tables alike.
+            if (!window.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text?.StartsWith(DiskSpaceViewModel.MeasureHeading(model.Metric), StringComparison.Ordinal) == true &&
+                AutomationProperties.GetName(text) == "Measure"))
                 throw new InvalidOperationException("The compact table did not keep a complete value heading and its accessible name.");
             await CheckResultControlsAsync(window, "Folder exclusion rules: 1. Folders skipped: 1.");
             if (VisibleButton("Copy summary") is not { IsEnabled: true })
                 throw new InvalidOperationException("The compact result did not offer its summary as text.");
-            window.GetVisualDescendants().OfType<ToggleButton>().Single(button =>
-                button.IsEffectivelyVisible && Equals(button.Content, "Analysis actions")).IsChecked = false;
+            window.GetVisualDescendants().OfType<DiskSpaceWindow.AnalysisCommandMenu>().Single(menu =>
+                menu.IsEffectivelyVisible && menu.Label == "Analysis actions").Collapse();
             RenderNativeFrame("folder-exclusions-result.png");
             model.Focus(model.Rows[0].Key);
             var resultThemes = await CheckResultThemesAsync(window, model, warning: false, "compact");
@@ -211,13 +212,13 @@ internal sealed partial class HarnessApp
             await ReadyAsync(() => model.Selection.Scope == rootScope);
             model.Focus(packageScope);
             Click("Inspect selection");
-            await ReadyAsync(() => VisibleButton("Close details") is not null);
+            await ReadyAsync(() => VisibleButton("Close") is not null);
             bool packageHint = window.GetVisualDescendants().OfType<TextBlock>().Any(text => text.IsEffectivelyVisible &&
                 text.Text?.Contains("The recorded scan policy includes package contents where accessible.", StringComparison.Ordinal) == true);
             if (packageHint != OperatingSystem.IsMacOS()) throw new InvalidOperationException("The package hint did not match the captured platform.");
             await RecipeFrameAsync("folder-exclusions-package.png", true, _indexedLifetime.Token);
-            Click("Close details");
-            await ReadyAsync(() => VisibleButton("Close details") is null);
+            Click("Close");
+            await ReadyAsync(() => VisibleButton("Close") is null);
             model.Focus(packageScope, open: true);
             await ReadyAsync(() => model.Rows.Any(row => row.Name == "Contents"));
             model.NavigateToScope(rootScope);
@@ -229,9 +230,9 @@ internal sealed partial class HarnessApp
             if (VisibleButton("Copy details") is not { IsEnabled: true })
                 throw new InvalidOperationException("The compact inspector did not offer its selected details as text.");
             await RecipeFrameAsync("folder-exclusions-inspector.png", true, _indexedLifetime.Token);
-            Click("Close details");
+            Click("Close");
             await ReadyAsync(() => !window.GetVisualDescendants().OfType<Button>().Any(button =>
-                button.IsEffectivelyVisible && button.Content as string == "Close details"));
+                button.IsEffectivelyVisible && button.Content as string == "Close"));
             Click("New analysis");
             await ReadyAsync(() => window.SessionCount == 2 && _tabs?.SelectedIndex == 1);
             window.SelectTemporaryWork();
@@ -246,8 +247,8 @@ internal sealed partial class HarnessApp
             await ReadyAsync(() => VisibleButton("Inspect selection") is { IsEnabled: true });
             Click("Inspect selection");
             await ReadyAsync(() => VisibleButton("Bind current source…") is { IsEnabled: true });
-            Click("Close details");
-            await ReadyAsync(() => VisibleButton("Close details") is null);
+            Click("Close");
+            await ReadyAsync(() => VisibleButton("Close") is null);
             if (window.SessionCount != 4 || historical.Tree?.Snapshot.Origin == AnalysisOrigin.LiveSession)
                 throw new InvalidOperationException("The historical inspector did not preserve its offline source.");
             var comparison = await model.CompareSavedAsync(saved.Name, _indexedLifetime.Token);
@@ -318,8 +319,8 @@ internal sealed partial class HarnessApp
         var coverage = Reading("AnalysisReadingCoverage");
         var expansion = window.GetVisualDescendants().OfType<Expander>().SingleOrDefault(expander =>
             expander.IsEffectivelyVisible && Equals(expander.Header, "Measurement details"));
-        var trigger = window.GetVisualDescendants().OfType<ToggleButton>().Single(button =>
-            button.IsEffectivelyVisible && Equals(button.Content, "Analysis actions"));
+        var trigger = window.GetVisualDescendants().OfType<DiskSpaceWindow.AnalysisCommandMenu>().Single(menu =>
+            menu.IsEffectivelyVisible && menu.Label == "Analysis actions");
         var list = window.GetVisualDescendants().OfType<ListBox>().Single(control =>
             control.IsEffectivelyVisible && AutomationProperties.GetName(control) == "Ranked analysis entries");
         var viewport = scope.GetVisualAncestors().OfType<ScrollViewer>().First(control => control.Name == "AnalysisPageScroll");
@@ -345,7 +346,7 @@ internal sealed partial class HarnessApp
                     throw new InvalidOperationException($"{theme} lost focus, selection or expanded details.");
                 if (scope.FontSize >= amount.FontSize || amount.FontWeight != FontWeight.Bold ||
                     scope.TranslatePoint(default, window) is not { } scopeTop || amount.TranslatePoint(default, window) is not { } amountTop ||
-                    scopeTop.Y >= amountTop.Y)
+                    !(scopeTop.X < amountTop.X || scopeTop.Y + scope.Bounds.Height <= amountTop.Y))
                     throw new InvalidOperationException($"{theme} displayed the reading without a clear scope and emphasized amount: {scope.FontSize}/{amount.FontSize}.");
                 foreach (var reading in new[] { scope, amount, coverage })
                 {
@@ -486,7 +487,7 @@ internal sealed partial class HarnessApp
         Button? Ribbon() => window.GetVisualDescendants().OfType<Button>().SingleOrDefault(button =>
             button.IsEffectivelyVisible && AutomationProperties.GetAutomationId(button) == "AnalysisVolumeCapacity");
         Button? CloseCapacity() => window.GetVisualDescendants().OfType<Button>().SingleOrDefault(button =>
-            button.IsEffectivelyVisible && button.Content as string == "Close capacity");
+            button.IsEffectivelyVisible && button.Content as string == "Close");
         await ReadyAsync(() => Ribbon() is { IsEnabled: true });
         var ribbon = Ribbon()!;
         ribbon.BringIntoView();
@@ -498,7 +499,7 @@ internal sealed partial class HarnessApp
             !figures.Children.OfType<TextBlock>().Any(value => Grid.GetRow(value) == Grid.GetRow(freeLabel) && Grid.GetColumn(value) == 1 &&
                 value.Text?.Replace('\u00a0', ' ') == DiskSpaceViewModel.Bytes(sample.FreeBytes)) ||
             !text.Any(value => value?.Contains("Volume ID " + sample.VolumeIdentity, StringComparison.Ordinal) == true && value.Contains("scanned scope", StringComparison.Ordinal)) ||
-            text.Any(value => value?.Contains("Difference from reported used space", StringComparison.Ordinal) == true))
+            text.Any(value => value?.Contains("Reported used minus observed", StringComparison.Ordinal) == true))
             throw new InvalidDataException("The volume display changed the held sample or offered a whole-volume difference for a folder.");
         var close = CloseCapacity()!;
         if (close.TranslatePoint(default, window) is not { } top || top.Y < 0 || top.Y + close.Bounds.Height > window.ClientSize.Height)
@@ -566,13 +567,13 @@ internal sealed partial class HarnessApp
         if (reserved <= 0) throw new InvalidOperationException("The native recorded index held no scratch reservation.");
         if (Program.ResourceKeyboardProbe) limits.Focus();
         limits.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        await ReadyAsync(() => VisibleButton("Close limits") is { IsDefault: true, IsCancel: true });
+        await ReadyAsync(() => VisibleButton("Close") is { IsDefault: true, IsCancel: true });
         var rows = window.GetVisualDescendants().OfType<TextBlock>().Where(text => text.IsEffectivelyVisible).ToArray();
         var rules = OperatingSystem.IsWindows() ? AnalysisNameRules.Windows : AnalysisNameRules.Unix;
         var reservation = rows.SingleOrDefault(text => text.Text == $"{DiskSpaceViewModel.Bytes((UInt128)reserved)} for this index and its derived data.");
         if (!rows.Any(text => text.Text == AnalysisNames.DisplayPath(services.Paths.AnalysisScratchDirectory, rules)) || reservation is null)
             throw new InvalidOperationException("The limits overlay did not show the recorded index's scratch location and actual reservation.");
-        if (VisibleButton("Close limits") is not { } closeLimits || closeLimits.TranslatePoint(default, window) is not { } closeTop ||
+        if (VisibleButton("Close") is not { } closeLimits || closeLimits.TranslatePoint(default, window) is not { } closeTop ||
             closeTop.Y < 0 || closeTop.Y + closeLimits.Bounds.Height > window.ClientSize.Height)
             throw new InvalidOperationException("The recorded resource limits close button was clipped.");
         if (reservation.TranslatePoint(default, window) is not { } reservationTop || reservationTop.Y < 0 ||
@@ -588,7 +589,7 @@ internal sealed partial class HarnessApp
                 ThemeManager.Apply(theme);
                 await Task.Delay(100, cancellation);
                 window.UpdateLayout();
-                if (VisibleButton("Close limits") is not { IsDefault: true, IsCancel: true } close ||
+                if (VisibleButton("Close") is not { IsDefault: true, IsCancel: true } close ||
                     close.TranslatePoint(default, window) is not { } closePoint || closePoint.X < 0 || closePoint.Y < 0 ||
                     closePoint.X + close.Bounds.Width > window.ClientSize.Width + 1 || closePoint.Y + close.Bounds.Height > window.ClientSize.Height + 1 ||
                     reservation.TranslatePoint(default, window) is not { } amount || amount.Y + reservation.Bounds.Height >= closePoint.Y)
@@ -608,7 +609,7 @@ internal sealed partial class HarnessApp
             await CloseWithNativeKeyAsync("Escape");
         }
         else closeLimits.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        await ReadyAsync(() => VisibleButton("Close limits") is null);
+        await ReadyAsync(() => VisibleButton("Close") is null);
         var list = IndexedList()!;
         var root = list.Items.OfType<AnalysisHierarchyRow>().Single();
         list.SelectedItem = root;
@@ -634,7 +635,7 @@ internal sealed partial class HarnessApp
 
         async Task CloseWithNativeKeyAsync(string key)
         {
-            await ReadyAsync(() => VisibleButton("Close limits") is { } dismiss && ReferenceEquals(window.FocusManager?.GetFocusedElement(), dismiss));
+            await ReadyAsync(() => VisibleButton("Close") is { } dismiss && ReferenceEquals(window.FocusManager?.GetFocusedElement(), dismiss));
             if (OperatingSystem.IsWindows())
             {
                 WindowsGuestInput.Key(key == "Return" ? (ushort)0x0d : (ushort)0x1b);
@@ -672,13 +673,13 @@ internal sealed partial class HarnessApp
             }
             catch (TimeoutException error)
             {
-                bool open = VisibleButton("Close limits") is not null;
+                bool open = VisibleButton("Close") is not null;
                 throw new TimeoutException($"Native {key} did not dismiss and restore focus. Received key: {received ?? "none"}. Dialog open: {open}.", error);
             }
             finally { window.RemoveHandler(InputElement.KeyDownEvent, ObserveKey); }
         }
 
         Task WaitForDismissalAsync() => ReadyAsync(() =>
-            VisibleButton("Close limits") is null && ReferenceEquals(window.FocusManager?.GetFocusedElement(), limits));
+            VisibleButton("Close") is null && ReferenceEquals(window.FocusManager?.GetFocusedElement(), limits));
     }
 }

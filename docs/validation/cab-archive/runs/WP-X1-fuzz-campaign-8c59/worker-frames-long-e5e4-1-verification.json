@@ -1,0 +1,19 @@
+{
+  "image": "cab-fuzz-candidate-e5e4",
+  "run": "worker-frames-long-e5e4-1",
+  "target": "worker-frames",
+  "family": "shared",
+  "cpu_seconds": 10694.187147,
+  "executions": 38838367,
+  "accepted": 178723,
+  "refused": 38659644,
+  "oracle_skipped": 0,
+  "methods": 608,
+  "seeds": 13,
+  "slow_units": 0,
+  "reach": {
+    "record-kind-9": 172330,
+    "input-schema-4-attributes": 1182786
+  },
+  "transport_sha256": "e556200a91e9d77a631bb0122244787e2d587ad7f53733fa3c60f7c1fb6698e0"
+}

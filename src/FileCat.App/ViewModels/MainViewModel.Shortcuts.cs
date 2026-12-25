@@ -5,8 +5,10 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.Core.Commands;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.ViewModels;
 
@@ -27,7 +29,7 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>Uses the same capture dialog for a private Settings draft without applying it.</summary>
-    internal async Task<(Dictionary<string, string[]> Bindings, string Message)?> CaptureShortcutAsync(
+    internal async Task<(Dictionary<string, string[]> Bindings, LocalizedText Message)?> CaptureShortcutAsync(
         string id, IReadOnlyDictionary<string, string[]> current)
     {
         if (Services.Commands.Get(id) is not { } def) return null;
@@ -35,7 +37,7 @@ public sealed partial class MainViewModel
         var now = keymap.GetChords(id);
         KeyChord? pressed = null;
         string? taker = null;
-        var keys = new TextBlock { Text = "Press the new shortcut", FontSize = 18, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
+        var keys = new TextBlock { Text = ShortcutsMsg.PressNew, FontSize = 18, FontWeight = FontWeight.SemiBold, HorizontalAlignment = HorizontalAlignment.Center };
         var status = new TextBlock { Classes = { "muted" }, TextWrapping = TextWrapping.Wrap, HorizontalAlignment = HorizontalAlignment.Center };
         var capture = new Border
         {
@@ -48,7 +50,7 @@ public sealed partial class MainViewModel
             Child = keys,
             [!Border.BorderBrushProperty] = new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("FcFocusBorder"),
         };
-        AutomationProperties.SetName(capture, "New shortcut");
+        AutomationProperties.SetName(capture, ShortcutsMsg.NewShortcut);
         var closer = new DialogCloser();
         capture.AddHandler(InputElement.KeyDownEvent, (_, e) =>
         {
@@ -64,55 +66,59 @@ public sealed partial class MainViewModel
             if (KeyMapper.ToChord(e.Key, e.KeyModifiers) is not { } chord) return;
             e.Handled = true;
             pressed = chord;
-            keys.Text = chord.ToDisplayString();
+            keys.Text = KeyNames.Display(chord);
             taker = ShortcutOwner(chord, def, keymap);
             var otherContexts = keymap.Uses(chord)
                 .Where(other => other.Id != def.Id && other.Id != taker)
-                .Select(other => $"\"{other.Title}\" in {CommandContextNames.Display(other.Context)}")
+                .Select(other => ShortcutsMsg.CommandInContextText(other.ShownTitle, other.Context.DisplayName()))
                 .ToArray();
-            status.Text = now.Contains(chord) ? "Already this command's shortcut."
-                : taker is not null ? $"Used by \"{Services.Commands.Get(taker)?.Title}\" here; assigning takes it from there."
-                : "No command in this context must give up the shortcut.";
-            if (otherContexts.Length > 0)
-                status.Text += " It also runs " + string.Join(" and ", otherContexts) + "; those contextual bindings remain.";
+            status.Text = Fmt.Sentences(now.Contains(chord) ? ShortcutsMsg.AlreadyThisCommandsText
+                : taker is not null ? ShortcutsMsg.UsedByText(TitleOf(taker))
+                : ShortcutsMsg.NobodyGivesUpText,
+                otherContexts.Length > 0 ? ShortcutsMsg.AlsoRunsText(Fmt.List(otherContexts, ListKind.And)) : null);
             status.Classes.Set("warning", taker is not null);
         }, RoutingStrategies.Tunnel);
-        string currentText = now.Count == 0 ? "no shortcut" : string.Join(", ", now.Select(c => c.ToDisplayString()));
+        static LocalizedText Keys(IEnumerable<KeyChord> chords) => Fmt.List(chords.Select(chord => LocalizedText.Of(MessageArg.Key(chord))), ListKind.Plain);
+        var standard = new List<KeyChord>();
+        foreach (string stored in def.DefaultGestures)
+            if (KeyChord.TryParse(stored, out var chord)) standard.Add(chord);
         var body = new StackPanel
         {
             Spacing = 8,
             Children =
             {
-                new TextBlock { Text = $"\"{def.Title}\" · {CommandContextNames.Display(def.Context)} · now {currentText} · default " +
-                    (def.DefaultGestures.Length == 0 ? "unbound" : string.Join(", ", def.DefaultGestures)), TextWrapping = TextWrapping.Wrap },
+                new TextBlock { Text = ShortcutsMsg.Current(def.ShownTitle, def.Context.DisplayName(),
+                    now.Count == 0 ? ShortcutsMsg.NowNoneText : ShortcutsMsg.NowKeysText(Keys(now)),
+                    standard.Count == 0 ? ShortcutsMsg.DefaultNoneText : ShortcutsMsg.DefaultKeysText(Keys(standard))), TextWrapping = TextWrapping.Wrap },
                 capture,
                 status,
             },
         };
-        var result = await Dialogs.ShowCustomAsync("Change shortcut", body,
+        var result = await Dialogs.ShowCustomAsync(ShortcutsMsg.ChangeTitle, body,
         [
-            new DialogButton("Cancel", "cancel", IsCancel: true),
-            new DialogButton("No shortcut", "none") { IsAvailable = () => now.Count > 0 },
-            new DialogButton("Default", "default") { IsAvailable = () => current.ContainsKey(id) },
-            new DialogButton("Assign", "assign", IsDefault: true) { IsAvailable = () => pressed is not null },
+            new DialogButton(DialogContractsMsg.Cancel, "cancel", IsCancel: true),
+            new DialogButton(ShortcutsMsg.NoShortcut, "none") { IsAvailable = () => now.Count > 0 },
+            new DialogButton(ShortcutsMsg.Default, "default") { IsAvailable = () => current.ContainsKey(id) },
+            new DialogButton(ShortcutsMsg.Assign, "assign", IsDefault: true) { IsAvailable = () => pressed is not null },
         ], capture, closer: closer);
         var bindings = new Dictionary<string, string[]>(current, StringComparer.Ordinal);
-        string done;
+        LocalizedText done;
         switch (result as string)
         {
             case "assign" when pressed is { } chord:
-                bindings[id] = [chord.ToDisplayString()];
+                bindings[id] = [chord.ToInvariantString()];
                 if (taker is not null)
-                    bindings[taker] = keymap.GetChords(taker).Where(c => c != chord).Select(c => c.ToDisplayString()).ToArray();
-                done = $"\"{def.Title}\": {chord.ToDisplayString()}" + (taker is null ? "." : $" (no longer \"{Services.Commands.Get(taker)?.Title}\").");
+                    bindings[taker] = keymap.GetChords(taker).Where(c => c != chord).Select(c => c.ToInvariantString()).ToArray();
+                var keysNow = LocalizedText.Of(MessageArg.Key(chord));
+                done = taker is null ? ShortcutsMsg.AssignedText(def.ShownTitle, keysNow) : ShortcutsMsg.AssignedFromText(def.ShownTitle, keysNow, TitleOf(taker));
                 break;
             case "none":
                 bindings[id] = [];
-                done = $"\"{def.Title}\" has no shortcut now.";
+                done = ShortcutsMsg.NoShortcutNowText(def.ShownTitle);
                 break;
             case "default":
                 bindings.Remove(id);
-                done = $"\"{def.Title}\" has its default shortcut again.";
+                done = ShortcutsMsg.DefaultAgainText(def.ShownTitle);
                 break;
             default:
                 return null;

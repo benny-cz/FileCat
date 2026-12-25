@@ -1,0 +1,219 @@
+ApplyCommand-many	linux	Run a command for 3 items
+ApplyCommand-many	macos	Run a command for 3 items
+ApplyCommand-many	windows	Run a command for 3 items
+ApplyCommand-one	linux	Run a command for “report.txt”
+ApplyCommand-one	macos	Run a command for “report.txt”
+ApplyCommand-one	windows	Run a command for “report.txt”
+ArchiveTest-many	linux	Test 3 items
+ArchiveTest-many	macos	Test 3 items
+ArchiveTest-many	windows	Test 3 items
+ArchiveTest-one	linux	Test “report.txt”
+ArchiveTest-one	macos	Test “report.txt”
+ArchiveTest-one	windows	Test “report.txt”
+ArchiveUpdate-many	linux	Update “archive.zip”
+ArchiveUpdate-many	macos	Update “archive.zip”
+ArchiveUpdate-many	windows	Update “archive.zip”
+ArchiveUpdate-one	linux	Update “archive.zip”
+ArchiveUpdate-one	macos	Update “archive.zip”
+ArchiveUpdate-one	windows	Update “archive.zip”
+Attributes-attributes-many	linux	Change attributes of 3 items
+Attributes-attributes-many	macos	Change attributes of 3 items
+Attributes-attributes-many	windows	Change attributes of 3 items
+Attributes-attributes-one	linux	Change attributes of “report.txt”
+Attributes-attributes-one	macos	Change attributes of “report.txt”
+Attributes-attributes-one	windows	Change attributes of “report.txt”
+Attributes-attributesAndTimes-many	linux	Change attributes and times of 3 items
+Attributes-attributesAndTimes-many	macos	Change attributes and times of 3 items
+Attributes-attributesAndTimes-many	windows	Change attributes and times of 3 items
+Attributes-attributesAndTimes-one	linux	Change attributes and times of “report.txt”
+Attributes-attributesAndTimes-one	macos	Change attributes and times of “report.txt”
+Attributes-attributesAndTimes-one	windows	Change attributes and times of “report.txt”
+Attributes-creationTime-many	linux	Change creation time of 3 items
+Attributes-creationTime-many	macos	Change creation time of 3 items
+Attributes-creationTime-many	windows	Change creation time of 3 items
+Attributes-creationTime-one	linux	Change creation time of “report.txt”
+Attributes-creationTime-one	macos	Change creation time of “report.txt”
+Attributes-creationTime-one	windows	Change creation time of “report.txt”
+Attributes-fileTimes-many	linux	Change file times of 3 items
+Attributes-fileTimes-many	macos	Change file times of 3 items
+Attributes-fileTimes-many	windows	Change file times of 3 items
+Attributes-fileTimes-one	linux	Change file times of “report.txt”
+Attributes-fileTimes-one	macos	Change file times of “report.txt”
+Attributes-fileTimes-one	windows	Change file times of “report.txt”
+Attributes-many	linux	Change attributes of 3 items
+Attributes-many	macos	Change attributes of 3 items
+Attributes-many	windows	Change attributes of 3 items
+Attributes-modifiedTime-many	linux	Change modified time of 3 items
+Attributes-modifiedTime-many	macos	Change modified time of 3 items
+Attributes-modifiedTime-many	windows	Change modified time of 3 items
+Attributes-modifiedTime-one	linux	Change modified time of “report.txt”
+Attributes-modifiedTime-one	macos	Change modified time of “report.txt”
+Attributes-modifiedTime-one	windows	Change modified time of “report.txt”
+Attributes-one	linux	Change attributes of “report.txt”
+Attributes-one	macos	Change attributes of “report.txt”
+Attributes-one	windows	Change attributes of “report.txt”
+Checksum-many	linux	Checksum
+Checksum-many	macos	Checksum
+Checksum-many	windows	Checksum
+Checksum-one	linux	Checksum
+Checksum-one	macos	Checksum
+Checksum-one	windows	Checksum
+Copy-description	linux	Synchronize: copy new items
+Copy-description	macos	Synchronize: copy new items
+Copy-description	windows	Synchronize: copy new items
+Copy-many	linux	Copy 3 items to /fixture/destination
+Copy-many	macos	Copy 3 items to /fixture/destination
+Copy-many	windows	Copy 3 items to /fixture/destination
+Copy-one	linux	Copy “report.txt” to /fixture/destination
+Copy-one	macos	Copy “report.txt” to /fixture/destination
+Copy-one	windows	Copy “report.txt” to /fixture/destination
+CreateDirectory-many	linux	Create folder “new.txt”
+CreateDirectory-many	macos	Create folder “new.txt”
+CreateDirectory-many	windows	Create folder “new.txt”
+CreateDirectory-one	linux	Create folder “new.txt”
+CreateDirectory-one	macos	Create folder “new.txt”
+CreateDirectory-one	windows	Create folder “new.txt”
+CreateFile-many	linux	Create file “new.txt”
+CreateFile-many	macos	Create file “new.txt”
+CreateFile-many	windows	Create file “new.txt”
+CreateFile-one	linux	Create file “new.txt”
+CreateFile-one	macos	Create file “new.txt”
+CreateFile-one	windows	Create file “new.txt”
+CreateLink-Hard-many	linux	Create hard links to 3 items in /fixture/destination
+CreateLink-Hard-many	macos	Create hard links to 3 items in /fixture/destination
+CreateLink-Hard-many	windows	Create hard links to 3 items in /fixture/destination
+CreateLink-Hard-one	linux	Create a hard link to “report.txt” in /fixture/destination
+CreateLink-Hard-one	macos	Create a hard link to “report.txt” in /fixture/destination
+CreateLink-Hard-one	windows	Create a hard link to “report.txt” in /fixture/destination
+CreateLink-Junction-many	linux	Create junctions to 3 items in /fixture/destination
+CreateLink-Junction-many	macos	Create junctions to 3 items in /fixture/destination
+CreateLink-Junction-many	windows	Create junctions to 3 items in /fixture/destination
+CreateLink-Junction-one	linux	Create a junction to “report.txt” in /fixture/destination
+CreateLink-Junction-one	macos	Create a junction to “report.txt” in /fixture/destination
+CreateLink-Junction-one	windows	Create a junction to “report.txt” in /fixture/destination
+CreateLink-Symbolic-many	linux	Create symbolic links to 3 items in /fixture/destination
+CreateLink-Symbolic-many	macos	Create symbolic links to 3 items in /fixture/destination
+CreateLink-Symbolic-many	windows	Create symbolic links to 3 items in /fixture/destination
+CreateLink-Symbolic-one	linux	Create a symbolic link to “report.txt” in /fixture/destination
+CreateLink-Symbolic-one	macos	Create a symbolic link to “report.txt” in /fixture/destination
+CreateLink-Symbolic-one	windows	Create a symbolic link to “report.txt” in /fixture/destination
+CreateLink-many	linux	Create links to 3 items in /fixture/destination
+CreateLink-many	macos	Create links to 3 items in /fixture/destination
+CreateLink-many	windows	Create links to 3 items in /fixture/destination
+CreateLink-one	linux	Create a link to “report.txt” in /fixture/destination
+CreateLink-one	macos	Create a link to “report.txt” in /fixture/destination
+CreateLink-one	windows	Create a link to “report.txt” in /fixture/destination
+Delete-many	linux	Delete 3 items permanently
+Delete-many	macos	Delete 3 items permanently
+Delete-many	windows	Delete 3 items permanently
+Delete-one	linux	Delete “report.txt” permanently
+Delete-one	macos	Delete “report.txt” permanently
+Delete-one	windows	Delete “report.txt” permanently
+Elevated-many	linux	Run as administrator
+Elevated-many	macos	Run as administrator
+Elevated-many	windows	Run as administrator
+Elevated-one	linux	Run as administrator
+Elevated-one	macos	Run as administrator
+Elevated-one	windows	Run as administrator
+Elevated-plan	linux	Copy as administrator
+Elevated-plan	macos	Copy as administrator
+Elevated-plan	windows	Copy as administrator
+Extract-many	linux	Extract 3 items to /fixture/destination
+Extract-many	macos	Extract 3 items to /fixture/destination
+Extract-many	windows	Extract 3 items to /fixture/destination
+Extract-one	linux	Extract “report.txt” to /fixture/destination
+Extract-one	macos	Extract “report.txt” to /fixture/destination
+Extract-one	windows	Extract “report.txt” to /fixture/destination
+Move-many	linux	Move 3 items to /fixture/destination
+Move-many	macos	Move 3 items to /fixture/destination
+Move-many	windows	Move 3 items to /fixture/destination
+Move-one	linux	Move “report.txt” to /fixture/destination
+Move-one	macos	Move “report.txt” to /fixture/destination
+Move-one	windows	Move “report.txt” to /fixture/destination
+Permissions-many	linux	Review permission changes on 3 items
+Permissions-many	macos	Review permission changes on 3 items
+Permissions-many	windows	Review permission changes on 3 items
+Permissions-one	linux	Review permission changes on “report.txt”
+Permissions-one	macos	Review permission changes on “report.txt”
+Permissions-one	windows	Review permission changes on “report.txt”
+Recycle-many	linux	Move 3 items to the Trash
+Recycle-many	macos	Move 3 items to the Trash
+Recycle-many	windows	Move 3 items to the Recycle Bin
+Recycle-one	linux	Move “report.txt” to the Trash
+Recycle-one	macos	Move “report.txt” to the Trash
+Recycle-one	windows	Move “report.txt” to the Recycle Bin
+Registry-many	linux	Change Registry data
+Registry-many	macos	Change Registry data
+Registry-many	windows	Change Registry data
+Registry-one	linux	Change Registry data
+Registry-one	macos	Change Registry data
+Registry-one	windows	Change Registry data
+Rename-many	linux	Rename 3 items
+Rename-many	macos	Rename 3 items
+Rename-many	windows	Rename 3 items
+Rename-newNames	linux	Rename “report.txt”
+Rename-newNames	macos	Rename “report.txt”
+Rename-newNames	windows	Rename “report.txt”
+Rename-one	linux	Rename “report.txt” to “new.txt”
+Rename-one	macos	Rename “report.txt” to “new.txt”
+Rename-one	windows	Rename “report.txt” to “new.txt”
+Restore-many	linux	Restore
+Restore-many	macos	Restore
+Restore-many	windows	Restore
+Restore-one	linux	Restore
+Restore-one	macos	Restore
+Restore-one	windows	Restore
+ReviewedAnalysisCopy-many	linux	Copy reviewed entries (3) to /fixture/destination
+ReviewedAnalysisCopy-many	macos	Copy reviewed entries (3) to /fixture/destination
+ReviewedAnalysisCopy-many	windows	Copy reviewed entries (3) to /fixture/destination
+ReviewedAnalysisCopy-one	linux	Copy reviewed entries (1) to /fixture/destination
+ReviewedAnalysisCopy-one	macos	Copy reviewed entries (1) to /fixture/destination
+ReviewedAnalysisCopy-one	windows	Copy reviewed entries (1) to /fixture/destination
+StorageTransform-Compress-ExistingDescendants	linux	Compress “report.txt” · selected folders and existing contents
+StorageTransform-Compress-ExistingDescendants	macos	Compress “report.txt” · selected folders and existing contents
+StorageTransform-Compress-ExistingDescendants	windows	Compress “report.txt” · selected folders and existing contents
+StorageTransform-Compress-SelectedItems	linux	Compress “report.txt” · selected items only
+StorageTransform-Compress-SelectedItems	macos	Compress “report.txt” · selected items only
+StorageTransform-Compress-SelectedItems	windows	Compress “report.txt” · selected items only
+StorageTransform-DecryptEfs-ExistingDescendants	linux	Decrypt EFS from “report.txt” · selected folders and existing contents
+StorageTransform-DecryptEfs-ExistingDescendants	macos	Decrypt EFS from “report.txt” · selected folders and existing contents
+StorageTransform-DecryptEfs-ExistingDescendants	windows	Decrypt EFS from “report.txt” · selected folders and existing contents
+StorageTransform-DecryptEfs-SelectedItems	linux	Decrypt EFS from “report.txt” · selected items only
+StorageTransform-DecryptEfs-SelectedItems	macos	Decrypt EFS from “report.txt” · selected items only
+StorageTransform-DecryptEfs-SelectedItems	windows	Decrypt EFS from “report.txt” · selected items only
+StorageTransform-EncryptEfs-ExistingDescendants	linux	Encrypt with EFS “report.txt” · selected folders and existing contents
+StorageTransform-EncryptEfs-ExistingDescendants	macos	Encrypt with EFS “report.txt” · selected folders and existing contents
+StorageTransform-EncryptEfs-ExistingDescendants	windows	Encrypt with EFS “report.txt” · selected folders and existing contents
+StorageTransform-EncryptEfs-SelectedItems	linux	Encrypt with EFS “report.txt” · selected items only
+StorageTransform-EncryptEfs-SelectedItems	macos	Encrypt with EFS “report.txt” · selected items only
+StorageTransform-EncryptEfs-SelectedItems	windows	Encrypt with EFS “report.txt” · selected items only
+StorageTransform-RemoveCompression-ExistingDescendants	linux	Remove compression from “report.txt” · selected folders and existing contents
+StorageTransform-RemoveCompression-ExistingDescendants	macos	Remove compression from “report.txt” · selected folders and existing contents
+StorageTransform-RemoveCompression-ExistingDescendants	windows	Remove compression from “report.txt” · selected folders and existing contents
+StorageTransform-RemoveCompression-SelectedItems	linux	Remove compression from “report.txt” · selected items only
+StorageTransform-RemoveCompression-SelectedItems	macos	Remove compression from “report.txt” · selected items only
+StorageTransform-RemoveCompression-SelectedItems	windows	Remove compression from “report.txt” · selected items only
+StorageTransform-many	linux	Compress 3 items · selected items only
+StorageTransform-many	macos	Compress 3 items · selected items only
+StorageTransform-many	windows	Compress 3 items · selected items only
+StorageTransform-one	linux	Compress “report.txt” · selected items only
+StorageTransform-one	macos	Compress “report.txt” · selected items only
+StorageTransform-one	windows	Compress “report.txt” · selected items only
+Undo-many	linux	Undo: Copy 3 items
+Undo-many	macos	Undo: Copy 3 items
+Undo-many	windows	Undo: Copy 3 items
+Undo-one	linux	Undo: Copy 3 items
+Undo-one	macos	Undo: Copy 3 items
+Undo-one	windows	Undo: Copy 3 items
+VerifyBeside-many	linux	Verify 3 items
+VerifyBeside-many	macos	Verify 3 items
+VerifyBeside-many	windows	Verify 3 items
+VerifyBeside-one	linux	Verify “report.txt”
+VerifyBeside-one	macos	Verify “report.txt”
+VerifyBeside-one	windows	Verify “report.txt”
+VerifyChecksums-many	linux	Verify the checksums in 3 manifests
+VerifyChecksums-many	macos	Verify the checksums in 3 manifests
+VerifyChecksums-many	windows	Verify the checksums in 3 manifests
+VerifyChecksums-one	linux	Verify the checksums in “report.txt”
+VerifyChecksums-one	macos	Verify the checksums in “report.txt”
+VerifyChecksums-one	windows	Verify the checksums in “report.txt”

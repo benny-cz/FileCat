@@ -1,0 +1,48 @@
+{
+  "schema": "filecat-cab-test-run/1",
+  "lane": "WP-R6-SYSTEM",
+  "rid": "win-x64",
+  "testedCommit": "7e8a163c6c66cf6fd4ad52b606c50af12c6b1b97",
+  "testedTree": "6e31d96e13ccf7975fb8eabb8daafecbde85c097",
+  "sourcePacketSha256": null,
+  "inventorySha256": "2d0446dae8f3e17c79d8ba3eed0c68802e723801d6eb0122eb5fc71d74a8939d",
+  "suites": [
+    {
+      "project": "FileCat.Core.Tests",
+      "selection": "wp-r6-system",
+      "assemblySha256": "fe1bf0826a0cdb95223fd3711b78525a8b3ca74a12e1c31ad6457d3e834283ef",
+      "trxSha256": "7a720d6bc00481cfe2b164c3639841073e6de4d67e26cc10e3019ba27ab62b58",
+      "exitCode": 0,
+      "total": 6,
+      "passed": 6,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-CABAUTHENTICODEDIGEST-CASES-FILECAT-DOES-NOT-COMPARE-SAY-WHY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABAUTHENTICODEDIGEST-THE-DIGEST-COVERS-THE-FOUR-RANGES-OF-FORMAT-A-9-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABAUTHENTICODEDIGEST-THE-DIGEST-COVERS-THE-FOUR-RANGES-OF-FORMAT-A-9-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABAUTHENTICODEDIGEST-THE-DIGEST-COVERS-THE-FOUR-RANGES-OF-FORMAT-A-9-3",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABAUTHENTICODEDIGEST-THE-DIGEST-COVERS-THE-FOUR-RANGES-OF-FORMAT-A-9-4",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABAUTHENTICODEDIGEST-WINDOWS-OWN-SIGNED-CABINETS-MATCH-THEIR-SIGNED-DIGEST",
+          "outcome": "Passed"
+        }
+      ]
+    }
+  ]
+}

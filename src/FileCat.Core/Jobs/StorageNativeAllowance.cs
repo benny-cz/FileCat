@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Jobs;
 
 /// <summary>One storage-purpose native owner: 128 ancestor/traversal handles and 60 scratch handles, including its writer.</summary>
@@ -10,7 +13,7 @@ internal sealed class StorageNativeAllowance : IDisposable
     private bool _retiring;
     internal static StorageNativeAllowance? Current => _current;
     internal StorageNativeAllowance(Action release) { _release = release; _current = this; }
-    internal static StorageNativeAllowance RequireCurrent() => _current ?? throw new InvalidOperationException("No owned storage native allowance is active on this thread.");
+    internal static StorageNativeAllowance RequireCurrent() => _current ?? throw Fault.New<InvalidOperationException>(JobsMsg.NoOwnedStorageNativeAllowanceActiveText);
 
     internal IDisposable ClaimTraversal() => Claim(true);
     internal IDisposable ClaimScratch() => Claim(false);
@@ -18,9 +21,9 @@ internal sealed class StorageNativeAllowance : IDisposable
     {
         lock (_lock)
         {
-            if (_retiring || !ReferenceEquals(_current, this)) throw new InvalidOperationException("This storage native allowance cannot admit another handle.");
+            if (_retiring || !ReferenceEquals(_current, this)) throw Fault.New<InvalidOperationException>(JobsMsg.ThisStorageNativeAllowanceCannotAdmitText);
             ref int used = ref (traversal ? ref _traversal : ref _scratch);
-            if (used >= (traversal ? 128 : 60)) throw new InvalidOperationException("The storage native handle bound was reached.");
+            if (used >= (traversal ? 128 : 60)) throw Fault.New<InvalidOperationException>(JobsMsg.StorageNativeHandleBoundReachedText);
             used++;
         }
         return new Slot(this, traversal);

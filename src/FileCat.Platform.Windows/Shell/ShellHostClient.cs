@@ -1,4 +1,7 @@
 using FileCat.Core.Diagnostics;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows.Shell;
 
@@ -21,7 +24,9 @@ public enum ShellAnswer
 /// </summary>
 public sealed class ShellHostClient : IDisposable
 {
+    [Technical]
     public const string ExecutableName = "FileCat.ShellHost.exe";
+    // The text PicturesOffUntilRestart names this number and the window's length.
     private const int FailuresBeforeDisabling = 3;
     private static readonly TimeSpan FailureWindow = TimeSpan.FromMinutes(2);
     /// <summary>How long a new helper may take to say it is ready (a new process, the runtime, COM, on a busy computer).</summary>
@@ -55,7 +60,7 @@ public sealed class ShellHostClient : IDisposable
     }
 
     /// <summary>Set once the helper failed repeatedly; nothing more is asked this session.</summary>
-    public string? DisabledReason { get; private set; }
+    public LocalizedText? DisabledReason { get; private set; }
 
     /// <summary>How many helpers were started (a replacement after a hang or crash counts).</summary>
     public int Starts { get; private set; }
@@ -102,7 +107,7 @@ public sealed class ShellHostClient : IDisposable
             catch (IOException)
             {
                 // The helper was gone before the request even reached it: nothing was read, so nothing is known.
-                Failure("The Shell helper stopped unexpectedly.");
+                Failure(ShellMsg.ShellHelperStoppedUnexpectedlyText);
                 answer = ShellAnswer.Failed;
                 return null;
             }
@@ -113,14 +118,14 @@ public sealed class ShellHostClient : IDisposable
             catch (AggregateException) { finished = true; }
             if (!finished)
             {
-                Failed(key, $"A Shell handler did not answer within {timeout.TotalSeconds:0.#} seconds for {Path.GetFileName(path)}; the helper was ended.");
+                Failed(key, ShellMsg.HandlerDidNotAnswerText((long)timeout.TotalSeconds, Path.GetFileName(path)));
                 try { response.Wait(TimeSpan.FromSeconds(2)); } catch (AggregateException) { }
                 answer = ShellAnswer.Refused; // this item hung the helper: it is this file's answer, and its last
                 return null;
             }
             if (response.IsFaulted)
             {
-                Failed(key, $"The Shell helper ended while handling {Path.GetFileName(path)} (a handler crashed).");
+                Failed(key, ShellMsg.ShellHelperEndedWhileHandlingNameText(Path.GetFileName(path)));
                 answer = ShellAnswer.Refused; // this item crashed the helper: likewise
                 return null;
             }
@@ -149,33 +154,33 @@ public sealed class ShellHostClient : IDisposable
             try { ready = hello.Wait(StartupTimeout) && hello.Result is { Status: ShellHostProtocol.Status.Text, Message: ShellHostProtocol.ReadyMessage }; }
             catch (AggregateException) { ready = false; }
             if (ready) return true;
-            Failure($"The Shell helper did not say it was ready within {StartupTimeout.TotalSeconds:0} seconds; it was ended.");
+            Failure(ShellMsg.HelperNotReadyText((long)StartupTimeout.TotalSeconds));
             return false;
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException or UnauthorizedAccessException)
         {
-            DisabledReason = "The Shell helper could not be started: " + ex.Message;
-            AppLog.Error(DisabledReason, ex);
+            DisabledReason = ShellMsg.HelperNotStartedText(ErrorText.ForPeople(ex));
+            AppLog.Error(DisabledReason.ToEnglish(), ex);
             return false;
         }
     }
 
     /// <summary>A request that hung or crashed the helper: that item is not asked for again.</summary>
-    private void Failed(string key, string message)
+    private void Failed(string key, LocalizedText text)
     {
         _poisoned.Add(key);
-        Failure(message);
+        Failure(text);
     }
 
-    private void Failure(string message)
+    private void Failure(LocalizedText text)
     {
-        AppLog.Warn(message);
+        AppLog.Warn(text.ToEnglish());
         Reset();
         var now = DateTime.UtcNow;
         _failures.Enqueue(now);
         while (_failures.Count > 0 && now - _failures.Peek() > FailureWindow) _failures.Dequeue();
         if (_failures.Count >= FailuresBeforeDisabling)
-            DisabledReason = $"Shell pictures are off until FileCat restarts: the helper failed {FailuresBeforeDisabling} times within {FailureWindow.TotalMinutes:0} minutes. Last: {message}";
+            DisabledReason = ShellMsg.PicturesOffUntilRestartText(text);
     }
 
     private void Reset()

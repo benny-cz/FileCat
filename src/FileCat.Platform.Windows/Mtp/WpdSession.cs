@@ -1,5 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 using STATSTG = System.Runtime.InteropServices.ComTypes.STATSTG;
 
 namespace FileCat.Platform.Windows.Mtp;
@@ -139,7 +141,7 @@ public sealed class WpdSession : IDisposable
                 string id = Marshal.PtrToStringUni(ptr) ?? string.Empty;
                 Marshal.FreeCoTaskMem(ptr);
                 if (id.Length == 0 || id.Contains("wpdbusenum", StringComparison.OrdinalIgnoreCase)) continue;
-                list.Add(new PortableDeviceInfo(id, Text(manager.GetDeviceFriendlyName, id) is { Length: > 0 } name ? name : "Portable device",
+                list.Add(new PortableDeviceInfo(id, Text(manager.GetDeviceFriendlyName, id) is { Length: > 0 } name ? name : MtpMsg.PortableDevice,
                     Text(manager.GetDeviceManufacturer, id)));
             }
             return list;
@@ -171,6 +173,7 @@ public sealed class WpdSession : IDisposable
         var device = Wpd.Create<IPortableDevice>(Wpd.CLSID_PortableDeviceFTM);
         var info = Wpd.Create<IPortableDeviceValues>(Wpd.CLSID_PortableDeviceValues);
         var name = Wpd.ClientName;
+        // l10n: technical (the program's name, as the device sees it)
         info.SetStringValue(ref name, "FileCat");
         var major = Wpd.ClientMajorVersion;
         info.SetUnsignedIntegerValue(ref major, 1);
@@ -186,7 +189,7 @@ public sealed class WpdSession : IDisposable
         catch (Exception ex) when (Failed(ex))
         {
             Marshal.ReleaseComObject(device);
-            throw Explain(deviceId, ex, "open the device", out _, responds: () => false);
+            throw Explain(deviceId, ex, MtpMsg.CouldNotOpenDeviceText, out _, responds: () => false);
         }
         catch (UnauthorizedAccessException ex)
         {
@@ -200,11 +203,11 @@ public sealed class WpdSession : IDisposable
     }
 
     private static UnauthorizedAccessException Refused(Exception inner) =>
-        new("The device refused access. Unlock it and allow this computer (Trust on an iPhone, File transfer in an Android phone's USB options), then try again.", inner);
+        Fault.New<UnauthorizedAccessException>(MtpMsg.DeviceRefusedAccessText, inner);
 
-    private Exception Translate(Exception ex, string what)
+    private Exception Translate(Exception ex, LocalizedText failure)
     {
-        var translated = Explain(Id, ex, what, out bool broken, Responds);
+        var translated = Explain(Id, ex, failure, out bool broken, Responds);
         IsBroken |= broken;
         return translated;
     }
@@ -233,7 +236,7 @@ public sealed class WpdSession : IDisposable
     /// device, or it does not answer a request for its own description, that is what is said, whatever the code, and the
     /// session is not used again. Refusals, a busy device and requests it does not support are what they say.
     /// </summary>
-    internal static Exception Explain(string deviceId, Exception ex, string what, out bool broken, Func<bool>? responds = null)
+    internal static Exception Explain(string deviceId, Exception ex, LocalizedText failure, out bool broken, Func<bool>? responds = null)
     {
         const int AccessDenied = unchecked((int)0x80070005), DeviceNotConnected = unchecked((int)0x8007048F), NotFound = unchecked((int)0x80070002),
             Busy = unchecked((int)0x800700AA), GenFailure = unchecked((int)0x8007001F), Disconnected = unchecked((int)0x80042009),
@@ -245,23 +248,27 @@ public sealed class WpdSession : IDisposable
             bool? listed = Listed(deviceId);
             bool? answers = listed == false ? null : responds?.Invoke();
             gone = listed == false || answers == false;
-            Trace?.Invoke($"{what}: 0x{ex.HResult:X8}; Windows lists the device: {listed?.ToString() ?? "cannot say"}; it answers: {answers?.ToString() ?? "not asked"}");
+            // l10n: technical (a trace that only tests read)
+            Trace?.Invoke($"{failure.ToEnglish()}: 0x{ex.HResult:X8}; Windows lists the device: {listed?.ToString() ?? "cannot say"}; it answers: {answers?.ToString() ?? "not asked"}");
         }
-        else Trace?.Invoke($"{what}: 0x{ex.HResult:X8}");
+        // l10n: technical (a trace that only tests read)
+        else Trace?.Invoke($"{failure.ToEnglish()}: 0x{ex.HResult:X8}");
         if (gone)
         {
             broken = true;
-            return Gone(what, ex);
+            return Gone(failure, ex);
         }
         // COM's own message usually ends with the code already ("The request is not supported. (0x80070032)").
-        string message = ex.Message.Trim(), code = $"0x{ex.HResult:X8}";
+        var message = LocalizedText.Of(ex) ?? LocalizedText.Foreign(ex.Message.Trim());
+        // l10n: technical (the code as COM writes it in its messages)
+        string code = $"0x{ex.HResult:X8}";
         return ex.HResult switch
         {
             AccessDenied => Refused(ex),
-            NotFound => new FileNotFoundException($"Could not {what}: the item is no longer on the device.", ex),
-            Busy => new IOException($"Could not {what}: the device is busy with another transfer.", ex),
-            NotSupported => new IOException($"Could not {what}: the device does not support it.", ex),
-            _ => new IOException($"Could not {what}: {message}" + (message.Contains(code, StringComparison.OrdinalIgnoreCase) ? "" : $" ({code})"), ex),
+            NotFound => Fault.New<FileNotFoundException>(Fmt.LabelValue(failure, MtpMsg.ItemGoneReasonText), ex),
+            Busy => Fault.New<IOException>(Fmt.LabelValue(failure, MtpMsg.DeviceBusyReasonText), ex),
+            NotSupported => Fault.New<IOException>(Fmt.LabelValue(failure, MtpMsg.NotSupportedReasonText), ex),
+            _ => Fault.New<IOException>(Fmt.LabelValue(failure, ex.Message.Contains(code, StringComparison.OrdinalIgnoreCase) ? message : MtpMsg.MessageAndCodeText(message, code)), ex),
         };
     }
 
@@ -272,18 +279,18 @@ public sealed class WpdSession : IDisposable
     /// </summary>
     internal static bool Failed(Exception ex) => ex is COMException or FileNotFoundException or DirectoryNotFoundException;
 
-    private static IOException Gone(string what, Exception? inner) =>
-        new($"Could not {what}: the device was disconnected. Connect it again and unlock it, then try again.", inner);
+    private static IOException Gone(LocalizedText failure, Exception? inner) =>
+        Fault.New<IOException>(Fmt.LabelValue(failure, MtpMsg.DisconnectedReasonText), inner);
 
-    private T Call<T>(string what, Func<T> action)
+    private T Call<T>(LocalizedText failure, Func<T> action)
     {
         lock (_lock)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             try { return action(); }
-            catch (Exception ex) when (Failed(ex)) { throw Translate(ex, what); }
+            catch (Exception ex) when (Failed(ex)) { throw Translate(ex, failure); }
             catch (UnauthorizedAccessException ex) { throw Refused(ex); }
-            catch (InvalidCastException ex) { throw new IOException($"Could not {what}: the device answered unexpectedly.", ex); }
+            catch (InvalidCastException ex) { throw Fault.New<IOException>(Fmt.LabelValue(failure, MtpMsg.UnexpectedAnswerReasonText), ex); }
         }
     }
 
@@ -292,7 +299,7 @@ public sealed class WpdSession : IDisposable
     /// the listing with an error, or answers with nothing at all; a list cut short is never passed off as the folder's
     /// contents (an unplugged phone's folder looked empty, and the file being copied off it "no longer existed").
     /// </summary>
-    public IReadOnlyList<PortableObject> Children(string parentId, CancellationToken ct) => Call("list the folder", () =>
+    public IReadOnlyList<PortableObject> Children(string parentId, CancellationToken ct) => Call(MtpMsg.CouldNotListFolderText, () =>
     {
         _content.EnumObjects(0, parentId, IntPtr.Zero, out var enumerator);
         var ids = new List<string>();
@@ -310,7 +317,7 @@ public sealed class WpdSession : IDisposable
                     Marshal.FreeCoTaskMem(batch[i]);
                 }
                 // S_FALSE: fewer than asked for, the end. An error is an error, not the end of the folder.
-                if (hr < 0) throw new COMException("The device's listing failed.", hr);
+                if (hr < 0) throw Fault.Attach(new COMException(MtpMsg.ListingFailed, hr), MtpMsg.ListingFailedText);
                 if (hr != 0 || fetched == 0) break;
             }
         }
@@ -332,17 +339,18 @@ public sealed class WpdSession : IDisposable
         {
             bool? listed = Listed(Id);
             bool answers = listed != false && Responds();
+            // l10n: technical (a trace that only tests read)
             Trace?.Invoke($"list the folder: {ids.Count} items, {unreadable} unreadable; Windows lists the device: {listed?.ToString() ?? "cannot say"}; it answers: {answers}");
             if (listed == false || !answers)
             {
                 IsBroken = true;
-                throw Gone("list the folder", null);
+                throw Gone(MtpMsg.CouldNotListFolderText, null);
             }
         }
         return (IReadOnlyList<PortableObject>)list;
     });
 
-    public PortableObject? Get(string objectId) => Call("read the item's properties", () => Describe(objectId));
+    public PortableObject? Get(string objectId) => Call(MtpMsg.CouldNotReadPropertiesText, () => Describe(objectId));
 
     private PortableObject? Describe(string id)
     {
@@ -414,7 +422,7 @@ public sealed class WpdSession : IDisposable
     }
 
     /// <summary>Reads a file's content (sequential; the caller reopens to go back).</summary>
-    public Stream OpenRead(string objectId) => Call("read the file", () =>
+    public Stream OpenRead(string objectId) => Call(MtpMsg.CouldNotReadFileText, () =>
     {
         uint optimal = 0;
         var key = Wpd.ResourceDefault;
@@ -423,7 +431,7 @@ public sealed class WpdSession : IDisposable
     });
 
     /// <summary>A new folder; returns its object ID.</summary>
-    public string CreateFolder(string parentId, string name) => Call("create the folder", () =>
+    public string CreateFolder(string parentId, string name) => Call(MtpMsg.CouldNotCreateFolderText, () =>
     {
         var values = ObjectValues(parentId, name, Wpd.ContentFolder, Wpd.FormatPropertiesOnly, size: null);
         try
@@ -443,7 +451,7 @@ public sealed class WpdSession : IDisposable
     /// A new file of exactly <paramref name="size"/> bytes (MTP needs the size first). Disposing the stream commits the file
     /// only when all of it was written; anything less (a cancel, an error part way) is reverted, so no truncated file is left.
     /// </summary>
-    public Stream CreateFile(string parentId, string name, long size) => Call("create the file", () =>
+    public Stream CreateFile(string parentId, string name, long size) => Call(MtpMsg.CouldNotCreateFileText, () =>
     {
         var values = ObjectValues(parentId, name, Wpd.ContentGenericFile, Wpd.FormatUnspecified, (ulong)size);
         try
@@ -480,7 +488,7 @@ public sealed class WpdSession : IDisposable
     }
 
     /// <summary>Deletes one object; a folder with its contents only when <paramref name="recursive"/>.</summary>
-    public void Delete(string objectId, bool recursive) => Call("delete the item", () =>
+    public void Delete(string objectId, bool recursive) => Call(MtpMsg.CouldNotDeleteItemText, () =>
     {
         var ids = Wpd.Create<IPortableDevicePropVariantCollection>(Wpd.CLSID_PortableDevicePropVariantCollection);
         var pv = new PropVariant { VarType = Wpd.VT_LPWSTR, Pointer = Marshal.StringToCoTaskMemUni(objectId) };
@@ -498,7 +506,7 @@ public sealed class WpdSession : IDisposable
     });
 
     /// <summary>Renames one object; fails when the device does not allow it.</summary>
-    public void Rename(string objectId, string name) => Call("rename the item", () =>
+    public void Rename(string objectId, string name) => Call(MtpMsg.CouldNotRenameItemText, () =>
     {
         foreach (var key in new[] { Wpd.OriginalFileName, Wpd.Name })
         {
@@ -524,7 +532,7 @@ public sealed class WpdSession : IDisposable
                 Marshal.ReleaseComObject(values);
             }
         }
-        throw new IOException("The device does not allow renaming this item.");
+        throw Fault.New<IOException>(MtpMsg.RenamingNotAllowedText);
     });
 
     public void Dispose()
@@ -563,7 +571,7 @@ public sealed class WpdSession : IDisposable
             lock (owner._lock)
             {
                 try { stream.Read(chunk, count, (IntPtr)(&read)); }
-                catch (Exception ex) when (Failed(ex)) { throw owner.Translate(ex, "read the file"); }
+                catch (Exception ex) when (Failed(ex)) { throw owner.Translate(ex, MtpMsg.CouldNotReadFileText); }
             }
             if (offset != 0) Buffer.BlockCopy(chunk, 0, buffer, offset, read);
             _position += read;
@@ -577,9 +585,9 @@ public sealed class WpdSession : IDisposable
             lock (owner._lock)
             {
                 try { stream.Write(chunk, count, (IntPtr)(&written)); }
-                catch (Exception ex) when (Failed(ex)) { throw owner.Translate(ex, "write the file"); }
+                catch (Exception ex) when (Failed(ex)) { throw owner.Translate(ex, MtpMsg.CouldNotWriteFileText); }
             }
-            if (written != count) throw new IOException("The device accepted only part of the data.");
+            if (written != count) throw Fault.New<IOException>(MtpMsg.DeviceTookOnlyPartText);
             _position += count;
         }
 
@@ -597,7 +605,7 @@ public sealed class WpdSession : IDisposable
                             if (_position == expected)
                             {
                                 try { stream.Commit(0); }
-                                catch (Exception ex) when (Failed(ex)) { throw owner.Translate(ex, "finish writing the file"); }
+                                catch (Exception ex) when (Failed(ex)) { throw owner.Translate(ex, MtpMsg.CouldNotFinishFileText); }
                                 // The new object's ID, so its size can be checked without listing the whole folder.
                                 try
                                 {

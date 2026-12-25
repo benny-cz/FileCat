@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Analysis;
 
 /// <summary>One fresh runtime review over an existing complete unpublished-in-catalog history object.</summary>
@@ -18,7 +21,7 @@ internal sealed class AnalysisRollingRecoveryReview
     internal void Consume(OwnedAnalysisStore owner)
     {
         if (!ReferenceEquals(Owner, owner) || Interlocked.Exchange(ref _used, 1) != 0)
-            throw new InvalidOperationException("Obtain a fresh review of this history copy.");
+            throw Fault.New<InvalidOperationException>(Analysis2Msg.ObtainFreshReviewThisHistoryCopyText);
     }
 }
 
@@ -27,7 +30,7 @@ public sealed partial class OwnedAnalysisStore
     internal Task<AnalysisRollingRecoveryReview> PrepareRollingRecoveryAsync(string name, CancellationToken cancellation) =>
         _owned.UseAsync(async data =>
         {
-            if (!data.Rolling || !TryRollingName(name, out Guid id)) throw new InvalidOperationException("A generated history copy is required.");
+            if (!data.Rolling || !TryRollingName(name, out Guid id)) throw Fault.New<InvalidOperationException>(Analysis2Msg.GeneratedHistoryCopyRequiredText);
             AnalysisPrivateInventoryStore.DatasetRead? input = null;
             try
             {
@@ -40,13 +43,13 @@ public sealed partial class OwnedAnalysisStore
                     return catalog.CatalogId;
                 }, cancellation).ConfigureAwait(false);
                 var inspection = await AnalysisInventoryFormat.InspectContainerAsync(input!, _io, _device, cancellation).ConfigureAwait(false);
-                if (inspection.Id != id) throw new InvalidDataException("The history filename and complete inventory identity disagree. Existing data was kept.");
+                if (inspection.Id != id) throw Fault.New<InvalidDataException>(Analysis2Msg.HistoryFilenameCompleteInventoryIdentityDisagreeText);
                 return await AnalysisIo.Run(_io, _device, token =>
                 {
                     input!.Verify(); RequireProfile(data, token);
                     using var catalog = new AnalysisSavedCatalog(data.Store!).Read(token);
                     RequireUnindexed(data, catalog, name, token);
-                    if (catalog.CatalogId != catalogId) throw new InvalidDataException("History changed during inspection. Inspect it again.");
+                    if (catalog.CatalogId != catalogId) throw Fault.New<InvalidDataException>(Analysis2Msg.HistoryChangedDuringInspectionInspectItText);
                     return new AnalysisRollingRecoveryReview(this, catalogId, name, input.Identity, inspection);
                 }, cancellation).ConfigureAwait(false);
             }
@@ -57,7 +60,7 @@ public sealed partial class OwnedAnalysisStore
     {
         ArgumentNullException.ThrowIfNull(review); ArgumentNullException.ThrowIfNull(validated);
         if (validated.InventoryId != review.InventoryId || validated.SourceBytes != review.Bytes || validated.SourceSha256 != review.Sha256)
-            throw new InvalidDataException("Recovery requires graph validation of the exact reviewed complete bytes.");
+            throw Fault.New<InvalidDataException>(Analysis2Msg.RecoveryRequiresGraphValidationExactReviewedText);
         var retained = await validated.AcquireAsync(cancellation).ConfigureAwait(false);
         return await FinishRollingAsync(() =>
         {
@@ -73,23 +76,23 @@ public sealed partial class OwnedAnalysisStore
                     RequireProfile(data, token); work.Writer = data.Store!.OpenCatalogLock(token);
                     using var catalog = new AnalysisSavedCatalog(data.Store).Read(token);
                     RequireUnindexed(data, catalog, review.Name, token);
-                    if (catalog.CatalogId != review.CatalogId) throw new InvalidDataException("History changed after recovery review.");
+                    if (catalog.CatalogId != review.CatalogId) throw Fault.New<InvalidDataException>(Analysis2Msg.HistoryChangedAfterRecoveryReviewText);
                     UInt128 bytes = catalog.Entries.Concat(catalog.PendingDeletions.Where(pending => pending.PayloadPresent).Select(pending => pending.Entry))
                         .Aggregate((UInt128)review.Bytes, (sum, entry) => sum + (UInt128)entry.Bytes);
-                    if (bytes > (UInt128)AnalysisRollingHistoryPolicy.ByteHardLimit) throw new InvalidDataException("Recovering this entry would exceed the absolute history byte bound. Keep it and save an independent named copy before reviewing removal.");
+                    if (bytes > (UInt128)AnalysisRollingHistoryPolicy.ByteHardLimit) throw Fault.New<InvalidDataException>(Analysis2Msg.RecoveringThisEntryWouldExceedAbsoluteText);
                     work.Incoming = AnalysisPrivateInventoryStore.BeginDatasetRead(data.Store.BorrowDirectory(), review.Name, token);
-                    if (work.Incoming.Identity != review.NativeIdentity) throw new InvalidDataException("The reviewed history object changed.");
+                    if (work.Incoming.Identity != review.NativeIdentity) throw Fault.New<InvalidDataException>(Analysis2Msg.ReviewedHistoryObjectChangedText);
                     return true;
                 }, cancellation).ConfigureAwait(false);
                 var inspected = await AnalysisInventoryFormat.InspectContainerAsync(work.Incoming!, _io, _device, cancellation).ConfigureAwait(false);
-                if (inspected != review.Inspection) throw new InvalidDataException("The complete history bytes changed after review. Inspect them again.");
+                if (inspected != review.Inspection) throw Fault.New<InvalidDataException>(Analysis2Msg.CompleteHistoryBytesChangedAfterReviewText);
                 await AnalysisIo.Run(_io, _device, token =>
                 {
                     RequireProfile(data, token); work.Writer!.Verify(); work.Incoming!.Verify();
                     using (var current = new AnalysisSavedCatalog(data.Store!).Read(token))
                     {
                         RequireUnindexed(data, current, review.Name, token);
-                        if (current.CatalogId != review.CatalogId) throw new InvalidDataException("History changed during recovery.");
+                        if (current.CatalogId != review.CatalogId) throw Fault.New<InvalidDataException>(Analysis2Msg.HistoryChangedDuringRecoveryText);
                     }
                     using var writing = new AnalysisSavedCatalog(data.Store!).BeginPublishedWriteUnderLock(work.Writer, receipt,
                         inspected.Coverage, inspected.Taint, AnalysisSavedView.Default, token);
@@ -105,8 +108,8 @@ public sealed partial class OwnedAnalysisStore
             var outcome = new AnalysisRollingCaptureOutcome(failure is null ? AnalysisRollingCaptureState.Saved : AnalysisCloseUnconfirmedException.IsPresent(failure)
                 ? AnalysisRollingCaptureState.Uncertain : AnalysisRollingCaptureState.RecoveryRequired,
                 review.Name, receipt, cataloged, [], failure is null
-                    ? "The complete copy was added to history with default display settings. Retention uses its new catalog time; no other history or source file was removed."
-                    : "History recovery was not fully confirmed. Keep remaining files and inspect the current catalog state before retrying.");
+                    ? Analysis2Msg.CopyAddedToHistoryText
+                    : Analysis2Msg.HistoryRecoveryUnconfirmedText);
             if (failure is not null) throw new AnalysisRollingCaptureException(outcome, failure);
             return outcome;
             });
@@ -115,8 +118,8 @@ public sealed partial class OwnedAnalysisStore
 
     private static void RequireUnindexed(Contents data, AnalysisCatalogSnapshot catalog, string name, CancellationToken cancellation)
     {
-        if (!data.Rolling) throw new InvalidOperationException("An isolated history owner is required.");
+        if (!data.Rolling) throw Fault.New<InvalidOperationException>(Analysis2Msg.IsolatedHistoryOwnerRequiredText);
         ValidateRollingShape(data.Store!, catalog, null, cancellation, reviewUnindexed: true);
-        if (!catalog.UnindexedNames.Contains(name, StringComparer.Ordinal)) throw new InvalidDataException("That copy is no longer unindexed. Refresh history before reviewing it.");
+        if (!catalog.UnindexedNames.Contains(name, StringComparer.Ordinal)) throw Fault.New<InvalidDataException>(Analysis2Msg.ThatCopyNoLongerUnindexedRefreshText);
     }
 }

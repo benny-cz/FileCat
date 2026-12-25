@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -8,7 +10,7 @@ public sealed record AnalysisEnumerationProgress(ulong Requested, ulong Complete
     internal void Validate()
     {
         if (Requested > AnalysisLimits.Observations || Completed > Requested || Failed > Requested - Completed)
-            throw new InvalidDataException("Invalid enumeration coverage.");
+            throw Fault.New<InvalidDataException>(AnalysisMsg.InvalidEnumerationCoverageText);
     }
 }
 
@@ -38,7 +40,7 @@ public static class AnalysisCoverage
         .Select(i => BoundaryKind(i.Code)).Where(k => k.HasValue).GroupBy(k => k!.Value).ToImmutableDictionary(g => g.Key, g => (ulong)g.Count());
     public static AnalysisCoverageRecord Create(AnalysisSnapshot snapshot, ulong requested = 0, ulong completed = 0, ulong failed = 0)
     {
-        if (completed > requested || failed > requested - completed) throw new InvalidDataException("Invalid enumeration coverage.");
+        if (completed > requested || failed > requested - completed) throw Fault.New<InvalidDataException>(AnalysisMsg.InvalidEnumerationCoverageText);
         var objects = snapshot.Objects.ToDictionary(o => o.Id, StringComparer.Ordinal);
         ulong verified = 0, unverified = 0;
         foreach (var node in snapshot.Nodes.Where(n => n.Kind == AnalysisKind.File && n.IncludedByPolicy))

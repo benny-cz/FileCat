@@ -1,6 +1,7 @@
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Platform.Windows.Archives;
 using FileCat.Platform.Windows.Shell;
@@ -49,7 +50,7 @@ public sealed partial class ArchiveAppContainerTests
             }
             string issues = string.Join(" | ", job.Issues.Select(issue => issue.Message));
             Assert.True(job.State == JobState.Canceled, job.State + ": " + issues);
-            Assert.DoesNotContain(job.Issues, issue => issue.Message.Contains("kept them for review", StringComparison.Ordinal));
+            Assert.DoesNotContain(job.Issues, issue => issue.Message.ToString().Contains("kept them for review", StringComparison.Ordinal));
             if (update) Assert.Equal(original, File.ReadAllBytes(target));
             Assert.Equal(update ? new[] { "kept.7z" } : [], Directory.GetFileSystemEntries(folder).Select(Path.GetFileName).ToArray());
             Assert.Empty(JournalRecovery.Scan(journals, keepFinished: 0, maxAge: TimeSpan.Zero));
@@ -88,7 +89,7 @@ public sealed partial class ArchiveAppContainerTests
             }
             Assert.True(job.State == JobState.Canceled, job.State + ": " + string.Join(" | ", job.Issues.Select(issue => issue.Message)));
             // Kept for review and reported with a location; the journal stays open.
-            Assert.Contains(job.Issues, issue => issue.Message.Contains("kept them for review", StringComparison.Ordinal) && issue.TargetPath is not null);
+            Assert.Contains(job.Issues, issue => issue.Message.ToString().Contains("kept them for review", StringComparison.Ordinal) && issue.TargetPath is not null);
             var interrupted = Assert.Single(JournalRecovery.Scan(journals, keepFinished: 0, maxAge: TimeSpan.Zero));
             var facts = Assert.Single(JournalRecovery.ReadArchiveTransactions(interrupted.JournalPath).Transactions);
             Assert.True(ArchiveDiscardFacts.IsDiscardable(facts));
@@ -99,7 +100,7 @@ public sealed partial class ArchiveAppContainerTests
             {
                 Assert.Empty(discard.Observe().Absent);
                 Assert.True(discard.Execute(ct).IsResolved);
-                discard.Finish("Recovery removed the unfinished files of a cancelled creation.");
+                discard.Finish(LocalizedText.Rendered("Recovery removed the unfinished files of a cancelled creation."));
             }
             Assert.Equal(new[] { "neighbour.txt" }, Directory.GetFileSystemEntries(folder).Select(Path.GetFileName).ToArray());
             Assert.Equal("unrelated", File.ReadAllText(Path.Combine(folder, "neighbour.txt")));

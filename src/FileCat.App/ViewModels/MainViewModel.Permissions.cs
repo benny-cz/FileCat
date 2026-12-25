@@ -4,10 +4,13 @@ using Avalonia.Controls;
 using Avalonia.Input.Platform;
 using Avalonia.LogicalTree;
 using Avalonia.Media;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.Views;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Inspect;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
 using FileCat.Core.Resources;
 using FileCat.Core.Threading;
@@ -17,7 +20,7 @@ namespace FileCat.App.ViewModels;
 public sealed partial class MainViewModel
 {
     private readonly Dictionary<Job, PermissionSelection> _permissionOrigins = [];
-    private sealed record AttributePermissionTarget(ItemRef Source, PermissionInspection Inspection, string? Refusal);
+    private sealed record AttributePermissionTarget(ItemRef Source, PermissionInspection Inspection, LocalizedText? Refusal);
     private int UnixAttributeBindingLimit => Services.Permissions switch
     {
         LinuxPermissionService => ReviewedPermissionOperation.TargetLimit,
@@ -30,12 +33,12 @@ public sealed partial class MainViewModel
     {
         var targets = new List<AttributePermissionTarget>();
         bool darwin = Services.Permissions is DarwinPermissionService { WritesEnabled: true };
-        string? unavailable = PermissionChangeRefusal();
+        LocalizedText? unavailable = PermissionChangeRefusal();
         int targetLimit = UnixAttributeBindingLimit;
         if (unavailable is null && targetLimit == 0)
-            unavailable = "Mode editing is unavailable until this platform can bind the reviewed object.";
+            unavailable = PermissionsMsg.ModeEditingUnavailableText;
         if (unavailable is null && selection.Count > targetLimit)
-            unavailable = $"Select at most {targetLimit} objects to change mode.";
+            unavailable = PermissionsMsg.TooManyForModeText(targetLimit);
 
         try
         {
@@ -78,7 +81,7 @@ public sealed partial class MainViewModel
     }
 
     private async Task ShowUnixAttributesAsync(PermissionSelection origin, IReadOnlyList<ItemRef> selection, AttributeMetadata metadata,
-        PreparationScope scope, IReadOnlyList<AttributePermissionTarget> inspected, string? unavailable)
+        PreparationScope scope, IReadOnlyList<AttributePermissionTarget> inspected, LocalizedText? unavailable)
     {
         bool mac = OperatingSystem.IsMacOS();
         var admitted = inspected.Where(target => target.Refusal is null).ToArray();
@@ -95,13 +98,13 @@ public sealed partial class MainViewModel
         var editor = new UnixPermissionModeEditor(InitialBit, admitted.Any(target =>
             target.Inspection.Snapshot.Access.Value?.Acl is PosixAcl acl && acl.Entries.Any(row => row.Tag == PosixAclTag.Mask)))
         { IsEnabled = admitted.Length > 0 };
-        var includeBound = new CheckBox { Content = "Apply the combined change to bound items only", IsVisible = admitted.Length > 0 && refused.Length > 0 };
-        var acceptSetId = new CheckBox { Content = "Accept clearing the reviewed set-ID bits", IsVisible = false };
-        var resetMode = new Button { Content = "Discard mode changes", IsVisible = false };
+        var includeBound = new CheckBox { Content = PermissionsMsg.ApplyToBoundItemsOnly, IsVisible = admitted.Length > 0 && refused.Length > 0 };
+        var acceptSetId = new CheckBox { Content = PermissionsMsg.AcceptSetIdClear, IsVisible = false };
+        var resetMode = new Button { Content = PermissionsMsg.DiscardModeChanges, IsVisible = false };
         var modeDiff = new ListBox { MaxHeight = 155, IsVisible = false };
-        AutomationProperties.SetName(modeDiff, "Mode and group-class changes");
+        AutomationProperties.SetName(modeDiff, PermissionsMsg.ModeChanges);
         var maskDiff = new ListBox { MaxHeight = 145, IsVisible = false };
-        AutomationProperties.SetName(maskDiff, "Affected ACL entries and effective rights");
+        AutomationProperties.SetName(maskDiff, PermissionsMsg.AffectedEntries);
         modeDiff.SelectionChanged += (_, _) =>
         {
             var affected = (modeDiff.SelectedItem as ModeChangePreview)?.AffectedMaskEntries() ?? [];
@@ -110,39 +113,39 @@ public sealed partial class MainViewModel
         };
 
         bool? hiddenState = metadata.FinderHidden;
-        var hidden = new CheckBox { Content = "Hidden in Finder", IsChecked = hiddenState, IsThreeState = hiddenState is null, IsVisible = mac };
+        var hidden = new CheckBox { Content = PermissionsMsg.HiddenInFinder, IsChecked = hiddenState, IsThreeState = hiddenState is null, IsVisible = mac };
         DateTime? originalModified = metadata.Single?.ModifiedUtc;
-        var modified = TimeEditor("Modified", originalModified);
-        var created = TimeEditor("Created", metadata.Single?.CreatedUtc);
+        var modified = TimeEditor(PermissionsMsg.Modified, originalModified);
+        var created = TimeEditor(PermissionsMsg.Created, metadata.Single?.CreatedUtc);
         created.IsVisible = mac;
         var recursive = new CheckBox
         {
-            Content = mac ? "Also apply timestamps and Finder Hidden inside folders" : "Also apply timestamps inside folders",
+            Content = mac ? PermissionsMsg.TimesAndHiddenInside : PermissionsMsg.TimesInside,
             IsVisible = metadata.HasFolders
         };
-        var treeMode = new CheckBox { Content = "Also change mode inside selected folders", IsVisible = treeAvailable };
-        var exactExecute = new CheckBox { Content = "Set requested execute bits on regular files that have no execute bit", IsVisible = false };
-        var applyTimeOnly = new Button { Content = "Apply timestamp separately", IsVisible = false };
+        var treeMode = new CheckBox { Content = PermissionsMsg.ModeInside, IsVisible = treeAvailable };
+        var exactExecute = new CheckBox { Content = PermissionsMsg.ExactExecute, IsVisible = false };
+        var applyTimeOnly = new Button { Content = PermissionsMsg.ApplyTimestamp, IsVisible = false };
         var validation = PermissionNotice();
         var result = PermissionNotice();
-        var stop = new Button { Content = "Stop operation", IsVisible = false };
-        var inspectCurrent = new Button { Content = "Review current state…", IsVisible = false };
-        var footer = new DialogButtonPresentation(new("Cancel"));
-        var close = new DialogButtonPresentation(new("Close permissions and times"));
+        var stop = new Button { Content = PermissionsMsg.StopOperation, IsVisible = false };
+        var inspectCurrent = new Button { Content = PermissionsMsg.ReviewCurrentState, IsVisible = false };
+        var footer = new DialogButtonPresentation(new(DialogContractsMsg.Cancel));
+        var close = new DialogButtonPresentation(new(PermissionsMsg.ClosePermissions));
         var closer = new DialogCloser();
         var dialogs = Dialogs;
 
         var body = new StackPanel { Spacing = 7 };
         body.Children.Add(new TextBlock
         {
-            Text = selection.Count == 1 ? Formatters.SafeName(selection[0].Name) : Formatters.Plural(selection.Count, "selected object", "selected objects"),
+            Text = selection.Count == 1 ? Formatters.SafeName(selection[0].Name) : PermissionsMsg.SelectedObjects(selection.Count),
             FontWeight = FontWeight.SemiBold, TextWrapping = TextWrapping.Wrap
         });
         if (unavailable is not null)
             body.Children.Add(Wrapped(unavailable));
         else
         {
-            body.Children.Add(Wrapped($"Mode changes apply to the selected objects themselves. Bound objects {admitted.Length} of {selection.Count}."));
+            body.Children.Add(Wrapped(PermissionsMsg.ModeAppliesToSelected(admitted.Length, selection.Count)));
             if (admitted.Any(target => target.Inspection.Snapshot.Binding?.DarwinRoute == DarwinBindingRoute.ParentRelative))
                 body.Children.Add(Wrapped(DarwinPermissionService.ParentRelativeReviewNotice));
             if (admitted.Any(target => target.Inspection.Snapshot.Binding?.DarwinRoute == DarwinBindingRoute.Descriptor))
@@ -150,8 +153,8 @@ public sealed partial class MainViewModel
             if (refused.Length > 0)
             {
                 var refusals = new ListBox { MaxHeight = 120, ItemsSource = refused.Select(target =>
-                    $"{Formatters.SafeName(target.Source.Name)} · {Formatters.SafeName(target.Refusal!)}").ToArray() };
-                AutomationProperties.SetName(refusals, "Objects unavailable for mode changes");
+                    Fmt.Parts(DialogText.WholeName(target.Source.Name), target.Refusal).ToString()).ToArray() };
+                AutomationProperties.SetName(refusals, PermissionsMsg.RefusedObjects);
                 body.Children.Add(refusals);
             }
         }
@@ -165,9 +168,9 @@ public sealed partial class MainViewModel
         fields.Children.Add(treeMode);
         fields.Children.Add(exactExecute);
         fields.Children.Add(hidden);
-        fields.Children.Add(Wrapped("Modified"));
+        fields.Children.Add(Wrapped(PermissionsMsg.Modified));
         fields.Children.Add(modified);
-        if (mac) fields.Children.Add(Wrapped("Created"));
+        if (mac) fields.Children.Add(Wrapped(PermissionsMsg.Created));
         fields.Children.Add(created);
         fields.Children.Add(recursive);
         fields.Children.Add(applyTimeOnly);
@@ -191,7 +194,7 @@ public sealed partial class MainViewModel
             catch (OperationCanceledException) when (viewToken.IsCancellationRequested) { }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException)
             {
-                if (!viewToken.IsCancellationRequested) ShowResult("Could not read the current state. " + Formatters.SafeName(error.Message));
+                if (!viewToken.IsCancellationRequested) ShowResult(Fmt.Sentences(PermissionsMsg.CurrentStateUnreadableText, ErrorText.ForPeople(error)));
             }
             finally { if (!viewToken.IsCancellationRequested) inspectCurrent.IsEnabled = true; }
         };
@@ -209,8 +212,8 @@ public sealed partial class MainViewModel
 
         try
         {
-            await dialogs.ShowCustomAsync("Permissions and times", body,
-                [new("Cancel", "close", IsCancel: true) { Presentation = footer, Validate = MayClose }, new("Apply", "apply", IsDefault: true)
+            await dialogs.ShowCustomAsync(PermissionsMsg.PermissionsTitle, body,
+                [new(DialogContractsMsg.Cancel, "close", IsCancel: true) { Presentation = footer, Validate = MayClose }, new(DialogContractsMsg.Apply, "apply", IsDefault: true)
                     { IsAvailable = () => canApply, InvokeAsync = () => applying = ApplyAsync() }],
                 initialFocus: FirstField(body), resizable: true, closer: closer, behavior: new DialogBehavior
                 {
@@ -240,7 +243,7 @@ public sealed partial class MainViewModel
             checkingDiscard = true;
             try
             {
-                if (await dialogs.ConfirmAsync("Discard changes?", "Discard the unsent changes to permissions and times?", "Discard", cancelText: "Keep editing"))
+                if (await dialogs.ConfirmAsync(PermissionsMsg.DiscardTitle, PermissionsMsg.DiscardQuestion, DialogContractsMsg.Discard, cancelText: DialogContractsMsg.KeepEditing))
                     closer.Close("close");
             }
             finally { checkingDiscard = false; }
@@ -259,7 +262,7 @@ public sealed partial class MainViewModel
             modeDiff.SelectedIndex = position >= 0 ? position : preview.ModeRows.Length > 0 ? 0 : -1;
             acceptSetId.IsVisible = preview.ClearsSetId;
             exactExecute.IsVisible = treeAvailable && treeMode.IsChecked == true;
-            includeBound.Content = preview.TreeMode ? "Review only the bound items and their trees" : "Apply the combined change to bound items only";
+            includeBound.Content = preview.TreeMode ? PermissionsMsg.ReviewBoundItemsOnly : PermissionsMsg.ApplyToBoundItemsOnly;
             applyTimeOnly.IsVisible = preview.TreeMode && preview.Modification.HasValue;
             validation.Text = preview.Problem;
             validation.IsVisible = preview.Problem is not null;
@@ -275,18 +278,18 @@ public sealed partial class MainViewModel
             bool validMode = editor.TryGetChange(out var mode);
             bool modeDraft = !timestampOnly && (!validMode || mode.TouchedBits != 0);
             bool reviewTree = treeAvailable && modeDraft && treeMode.IsChecked == true;
-            string? problem = null;
+            LocalizedText? problem = null;
             if (modeDraft && admitted.Length > 0)
             {
                 if (!validMode)
-                    problem = "Correct the octal value or discard the mode changes.";
+                    problem = PermissionsMsg.CorrectOctalOrDiscardText;
                 else if (needsFreshBinding)
-                    problem = "Reopen this dialog to review fresh permissions, or discard the mode changes to apply timestamps separately.";
+                    problem = PermissionsMsg.ReopenForFreshPermissionsText;
                 else if (reviewTree)
                 {
-                    if (!singleTreeMount) problem = "Review a mode tree on one mounted filesystem at a time.";
+                    if (!singleTreeMount) problem = PermissionsMsg.OneFileSystemAtATimeText;
                     else if (includeBound.IsVisible && includeBound.IsChecked != true)
-                        problem = "Confirm the bound objects above before reviewing their folder trees.";
+                        problem = PermissionsMsg.ConfirmBoundBeforeTreesText;
                 }
                 else
                 {
@@ -304,31 +307,31 @@ public sealed partial class MainViewModel
                         }
                     }
                     catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException)
-                    { problem = Formatters.SafeName(error.Message); }
+                    { problem = ErrorText.ForPeople(error); }
                 }
                 if (problem is null && rows.Count != 0)
                 {
-                    if (deep) problem = treeAvailable ? "Use the folder-tree option for recursive mode changes, or turn off recursive timestamps."
-                        : "Mode changes cannot include descendants here. Turn off recursion or discard the mode changes.";
+                    if (deep) problem = treeAvailable ? PermissionsMsg.UseFolderTreeOptionText
+                        : PermissionsMsg.NoDescendantsHereText;
                     else if (includeBound.IsVisible && includeBound.IsChecked != true)
-                        problem = "Confirm the bound objects above or discard the mode changes to edit timestamps separately.";
+                        problem = PermissionsMsg.ConfirmBoundOrDiscardText;
                     else if (clearsSetId && acceptSetId.IsChecked != true)
-                        problem = "Accept the reviewed set-ID clearance to apply these changes.";
+                        problem = PermissionsMsg.AcceptSetIdClearanceText;
                 }
             }
             if (!TryReadTime(modified, originalModified, out var mod))
-                problem ??= "Enter a valid modified time or clear the field.";
+                problem ??= PermissionsMsg.InvalidModifiedTimeText;
             if (reviewTree && mod.HasValue)
-                problem ??= "Apply the timestamp separately or clear its field before reviewing tree mode.";
+                problem ??= PermissionsMsg.ApplyTimestampFirstText;
             DateTime? cre = null;
             if (mac && !TryReadTime(created, metadata.Single?.CreatedUtc, out cre))
-                problem ??= "Enter a valid creation time or clear the field.";
+                problem ??= PermissionsMsg.InvalidCreationTimeText;
             if (reviewTree && (cre.HasValue || finderHidden is not null))
-                problem ??= "Apply the creation time or Finder Hidden change separately before reviewing tree mode.";
+                problem ??= PermissionsMsg.ApplyCreationTimeFirstText;
             if (!mac && rows.Count != 0 && mod is { } time &&
                 (!LinuxPermissionService.CanWriteModifiedTime(time) || admitted.Any(target => target.Inspection.Snapshot.Times is not
                     { Status: PermissionReadStatus.Present, Value.Modified: not null })))
-                problem ??= "The modified time cannot be verified in the combined change. Apply it separately.";
+                problem ??= PermissionsMsg.ModifiedTimeNotVerifiedText;
             if (mac && (rows.Count > 0 || !deep && admitted.Length == selection.Count) && (mod.HasValue || cre.HasValue || finderHidden is not null))
             {
                 if (mod.HasValue || cre.HasValue)
@@ -338,7 +341,7 @@ public sealed partial class MainViewModel
                         .FirstOrDefault(reason => reason is not null);
                 }
                 if (rows.Any(row => row.Route == DarwinBindingRoute.ParentRelative && row.Source.Kind == EntryKind.Directory && (row.After & 0x12) != 0))
-                    problem ??= "Apply the mode change separately because it changes who can write a selected folder.";
+                    problem ??= PermissionsMsg.ApplyModeSeparatelyText;
             }
             return new(mode, modeDraft, rows.ToArray(), clearsSetId, mod, cre, finderHidden, deep, reviewTree, problem);
         }
@@ -358,7 +361,7 @@ public sealed partial class MainViewModel
             if (preview.Problem is not null || !available || !originalSelection || viewToken.IsCancellationRequested)
             {
                 if (!originalSelection && !viewToken.IsCancellationRequested)
-                    ShowResult("The original selection changed. Reopen the dialog to review it again.");
+                    ShowResult(PermissionsMsg.SelectionChangedReopen);
                 return;
             }
             preparing = true;
@@ -376,13 +379,13 @@ public sealed partial class MainViewModel
             {
                 if (useReview)
                 {
-                    ShowResult("Checking the reviewed objects…");
+                    ShowResult(PermissionsMsg.CheckingObjects);
                     using var operation = preview.TreeMode
                         ? await CaptureAttributeModeTreeAsync(admitted, preview.Mode, exactExecute.IsChecked == true, inspected.Count, dialogs, viewToken)
                         : await PrepareAttributePermissionsAsync(admitted, preview, viewToken);
                     if (operation is null) { result.IsVisible = false; return; }
                     viewToken.ThrowIfCancellationRequested();
-                    if (!origin.HasOriginalMarks) throw new PermissionBindingConflictException("The original selection changed before submission.");
+                    if (!origin.HasOriginalMarks) throw new PermissionBindingConflictException(PermissionsMsg.SelectionChangedBeforeSubmissionText);
                     Services.Jobs.SubmitPermissions(operation, job =>
                     {
                         Volatile.Write(ref submitted, job);
@@ -408,10 +411,10 @@ public sealed partial class MainViewModel
 
                 // Refreshes after an admitted job no longer cancel the dialog's result observer.
                 scope.Detach();
-                ShowResult("Applying changes. Follow progress in Operations.");
+                ShowResult(PermissionsMsg.ApplyingChanges);
                 stop.IsVisible = true;
                 stop.IsEnabled = true;
-                close.Update(new("Close view", "Close view and continue in Operations", "This keeps the running operation in Operations."));
+                close.Update(new(PermissionsMsg.CloseView, PermissionsMsg.CloseViewName, PermissionsMsg.CloseViewHelp));
                 var finished = await completion.Task.WaitAsync(viewToken);
                 stop.IsVisible = false;
                 ShowResult(DescribePermissionJobResult(finished));
@@ -419,20 +422,20 @@ public sealed partial class MainViewModel
                 {
                     if (finished.State == JobState.Completed && finished.ItemsFailed == 0 && finished.ItemsSkipped == 0)
                         originalModified = preview.Modification;
-                    close.Update(new("Close permissions and times"));
+                    close.Update(new(PermissionsMsg.ClosePermissions));
                     return;
                 }
                 complete = true;
                 inspectCurrent.IsVisible = finished.Kind == JobKind.Permissions;
-                footer.Update(new("Close"));
-                close.Update(new("Close permissions and times"));
+                footer.Update(new(DialogContractsMsg.Close));
+                close.Update(new(PermissionsMsg.ClosePermissions));
             }
             catch (OperationCanceledException) when (viewToken.IsCancellationRequested) { }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException or InvalidOperationException
                 or ArgumentException or InvalidDataException)
             {
                 if (preview.ChangeMode) needsFreshBinding = true;
-                if (!viewToken.IsCancellationRequested) ShowResult(Formatters.SafeName(error.Message));
+                if (!viewToken.IsCancellationRequested) ShowResult(ErrorText.ForPeople(error));
             }
             finally
             {
@@ -509,9 +512,9 @@ public sealed partial class MainViewModel
         ct.ThrowIfCancellationRequested();
         if (current.Count == 0) return;
         var clipboard = View.Clipboard;
-        await dialogs.ShowCustomAsync("Current permissions and times", new PermissionInspectorView(current.ToArray(),
-            clipboard is null ? null : clipboard.SetTextAsync, principalNames: Services.PermissionPrincipalNames),
-            [new("Close", "close", IsDefault: true, IsCancel: true)], resizable: true,
+        var inspector = new PermissionInspectorView(current.ToArray(),
+            clipboard is null ? null : clipboard.SetTextAsync, principalNames: Services.PermissionPrincipalNames);
+        await dialogs.ShowCustomAsync(PermissionsMsg.CurrentPermissionsTitle, inspector, [inspector.CloseButton()], resizable: true,
             behavior: new DialogBehavior { DismissOnBackdrop = false, PreferredSize = new Avalonia.Size(860, 640), SizeKey = "permissions.current" });
     }
 
@@ -534,7 +537,7 @@ public sealed partial class MainViewModel
                 // An alias has the same reviewed access and would otherwise require a second write on the same inode.
                 var identity = target.Inspection.Snapshot.Binding!.Identity;
                 if (!checkedObjects.Add((identity.Authority, identity.Object)))
-                    throw new NotSupportedException("Select one name for each hard-linked object in the same permissions review.");
+                    throw Fault.New<NotSupportedException>(PermissionsMsg.OneNamePerHardLinkText);
                 string device = Services.Providers.For(target.Source.Parent).GetDeviceKey(target.Source.Parent);
                 var review = await Services.Io.RunOwned(device, IoPriority.Interactive, token =>
                     Services.Permissions is DarwinPermissionService
@@ -553,7 +556,7 @@ public sealed partial class MainViewModel
     }
 
     private sealed record UnixAttributePreview(ChangePermissionMode Mode, bool ModeDraft, ModeChangePreview[] ModeRows, bool ClearsSetId,
-        DateTime? Modification, DateTime? Creation, bool? Hidden, bool Recursive, bool TreeMode, string? Problem)
+        DateTime? Modification, DateTime? Creation, bool? Hidden, bool Recursive, bool TreeMode, LocalizedText? Problem)
     {
         internal bool ChangeMode => TreeMode || ModeRows.Length > 0;
     }
@@ -565,31 +568,31 @@ public sealed partial class MainViewModel
         private int NewMask => (After >> 3) & 7;
         private bool ChangesMask => OldMask != NewMask && Access is { } acl && acl.Entries.Any(row => row.Tag == PosixAclTag.Mask);
 
-        public override string ToString()
-        {
-            string text = $"{Formatters.SafeName(DisplayPath ?? Source.Name)} · {UnixPermissions.Octal((UnixFileMode)Before)} → {UnixPermissions.Octal((UnixFileMode)After)}";
-            return ChangesMask ? $"{text} · group-class limit {Rights(OldMask)} → {Rights(NewMask)}" : text;
-        }
+        public override string ToString() => Fmt.Parts(DisplayPath is null ? DialogText.WholeName(Source.Name) : DialogText.WholePath(DisplayPath),
+            Fmt.Route(ReportValues.Code(UnixPermissions.Octal((UnixFileMode)Before)), ReportValues.Code(UnixPermissions.Octal((UnixFileMode)After))),
+            ChangesMask ? PermissionsMsg.GroupClassLimitText(Rights(OldMask), Rights(NewMask)) : null);
 
         internal string[] AffectedMaskEntries() => !ChangesMask ? [] : Access!.Entries
             .Where(row => (row.Tag is PosixAclTag.OwningGroup or PosixAclTag.NamedUser or PosixAclTag.NamedGroup) &&
                 (row.Rights & OldMask) != (row.Rights & NewMask))
-            .Select(row => $"{PrincipalLabel(row)} · configured {Rights(row.Rights)} · effective {Rights(row.Rights & OldMask)} → {Rights(row.Rights & NewMask)}")
+            .Select(row => Fmt.Parts(PrincipalLabel(row), PermissionsMsg.ConfiguredRightsText(Rights(row.Rights)),
+                PermissionsMsg.EffectiveRightsText(Rights(row.Rights & OldMask), Rights(row.Rights & NewMask))).ToString())
             .ToArray();
 
-        private static string PrincipalLabel(PosixAclEntry row) => row.Tag switch
+        private static LocalizedText PrincipalLabel(PosixAclEntry row) => row.Tag switch
         {
-            PosixAclTag.NamedUser => "User " + Formatters.SafeName(row.Principal!.Value.Id),
-            PosixAclTag.NamedGroup => "Group " + Formatters.SafeName(row.Principal!.Value.Id),
-            _ => "Owning group"
+            PosixAclTag.NamedUser => PermissionsMsg.UserEntryText(row.Principal!.Value.Id),
+            PosixAclTag.NamedGroup => PermissionsMsg.GroupEntryText(row.Principal!.Value.Id),
+            _ => PermissionsMsg.OwningGroupText
         };
 
+        [return: Technical]
         private static string Rights(int mask) => $"{((mask & 4) != 0 ? 'r' : '-')}{((mask & 2) != 0 ? 'w' : '-')}{((mask & 1) != 0 ? 'x' : '-')}";
     }
 
     private static TextBox TimeEditor(string name, DateTime? initial)
     {
-        var box = new TextBox { Text = initial?.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss") ?? string.Empty, PlaceholderText = "unchanged (yyyy-MM-dd HH:mm:ss)" };
+        var box = new TextBox { Text = initial?.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss") ?? string.Empty, PlaceholderText = ToolsMsg.UnchangedPattern("yyyy-MM-dd HH:mm:ss") };
         AutomationProperties.SetName(box, name);
         return box;
     }
@@ -612,8 +615,8 @@ public sealed partial class MainViewModel
     /// button"), so the sentence is also the button's description.
     /// </summary>
     internal static Task<object?> ShowAuthorizationWaitAsync(IDialogService dialogs, string path, string approval, DialogCloser closer) =>
-        dialogs.ShowCustomAsync("Inspect with authorization", new StackPanel { Spacing = 8, Children = { Wrapped(path), Wrapped(approval) } },
-            [new("Cancel", "cancel", IsDefault: true, IsCancel: true) { HelpText = approval }], closer: closer,
+        dialogs.ShowCustomAsync(PermissionsMsg.AuthorizationTitle, new StackPanel { Spacing = 8, Children = { Wrapped(path), Wrapped(approval) } },
+            [new(DialogContractsMsg.Cancel, "cancel", IsDefault: true, IsCancel: true) { HelpText = approval }], closer: closer,
             behavior: new DialogBehavior { DismissOnBackdrop = false });
 
     // An editor whose Apply is still unavailable opens on its first shown field, not on the dialog card: a screen reader
@@ -629,17 +632,16 @@ public sealed partial class MainViewModel
         return label;
     }
 
-    private static string DescribePermissionJobResult(Job job)
+    private static LocalizedText DescribePermissionJobResult(Job job)
     {
         if (job.Kind == JobKind.Permissions)
         {
             if (job.PermissionReviewScope == PermissionScope.NativePropagation)
                 return PermissionOperationReport.DescribePropagation(job.PermissionResults.FirstOrDefault());
-            var counts = job.PermissionResults.GroupBy(root => root.Verdict).Select(group =>
-                $"{PermissionOperationReport.Describe(group.Key)} {group.Count()}");
-            string detail = job.PermissionUsesServerPath ? "Review the server-path results in Operations." : "Review object details in Operations.";
-            return $"{string.Join(" · ", counts)}. {detail}";
+            var results = Fmt.Parts([.. job.PermissionResults.GroupBy(root => root.Verdict)
+                .Select(group => PermissionsMsg.VerdictCountText(PermissionOperationReport.Describe(group.Key), group.Count()))]);
+            return job.PermissionUsesServerPath ? PermissionsMsg.ReviewServerPathResultsText(results) : PermissionsMsg.ReviewObjectDetailsText(results);
         }
-        return $"{job.State.Describe()} · {job.Summary}";
+        return Fmt.Parts(job.State.Describe(), job.SummaryText);
     }
 }

@@ -3,13 +3,16 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia;
 using Avalonia.Platform.Storage;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.Views;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 using FileCat.Platform.Windows;
 using Location = FileCat.Core.Resources.Location;
+using System.Globalization;
 
 namespace FileCat.App.ViewModels;
 
@@ -25,6 +28,17 @@ public sealed partial class MainViewModel
         return item.Parent.Scheme == Schemes.Registry;
     }
 
+    /// <summary>A key as FileCat shows it, for a message.</summary>
+    private PathValue KeyPath(Location key) => PathValue.Shown(Services.Providers.Display(key));
+
+    /// <summary>A value by its whole path.</summary>
+    private LocalizedText ValuePath(Location key, string name) => name.Length == 0 ? RegistryMsg.DefaultValueOfText(KeyPath(key)) : ChildPath(key, name);
+
+    private LocalizedText ChildPath(Location key, string name) => DialogText.ShownPath(Services.Providers.Display(key) + "\\" + name);
+
+    /// <summary>A value's name whole; one without a name as Windows' Registry Editor shows it.</summary>
+    private static LocalizedText ValueName(string name) => name.Length == 0 ? ControlsMsg.DefaultValueNameText : DialogText.WholeName(name);
+
     private async Task ExportRegistryAsync()
     {
         var location = ActiveTab?.Location;
@@ -32,12 +46,12 @@ public sealed partial class MainViewModel
         if (selected is null && (location?.Scheme != Schemes.Registry || location.Path.Length == 0)) return;
         var choices = new List<ChoiceItem>();
         if (location?.Scheme == Schemes.Registry && location.Path.Length > 0)
-            choices.Add(new ChoiceItem("Current key and subtree", Services.Providers.Display(location)));
+            choices.Add(new ChoiceItem(RegistryMsg.CurrentKeyAndSubtree, Services.Providers.Display(location)));
         if (selected is not null)
-            choices.Add(new ChoiceItem(selected.Kind == EntryKind.RegistryValue ? "Selected value" : "Selected key and subtree",
-                Services.Providers.Display(selected.Parent) + "\\" + (selected.Name.Length == 0 ? "(Default)" : selected.Name)));
-        var pick = await Dialogs.ChooseAsync(new ChoiceOptions("Export Registry", choices.ToArray())
-        { Hint = "Exports raw types and bytes. .reg files do not contain ACLs or the 32/64-bit view." });
+            choices.Add(selected.Kind == EntryKind.RegistryValue
+                ? new ChoiceItem(RegistryMsg.SelectedValue, ValuePath(selected.Parent, selected.Name))
+                : new ChoiceItem(RegistryMsg.SelectedKeyAndSubtree, ChildPath(selected.Parent, selected.Name)));
+        var pick = await Dialogs.ChooseAsync(new ChoiceOptions(RegistryMsg.ExportTitle, choices.ToArray()) { Hint = RegistryMsg.ExportHint });
         if (pick.Index < 0) return;
         bool current = location?.Scheme == Schemes.Registry && location.Path.Length > 0 && pick.Index == 0;
         var key = current ? location! : selected!.Kind == EntryKind.RegistryKey
@@ -49,21 +63,22 @@ public sealed partial class MainViewModel
 
     private async Task ExportRegistrySelectionAsync(Location key, string? valueName)
     {
+        // l10n: technical (the key's or the value's own name, and the extension of the format)
         string suggested = (valueName ?? key.Path[(key.Path.LastIndexOf('\\') + 1)..]).Replace(' ', '_') + ".reg";
         var path = await ChooseRegistryExportPathAsync(suggested);
         if (path is null || !await ConfirmRegistryExportDestinationAsync(path)) return;
         try
         {
-            Notify("Exporting Registry selection…");
+            Notify(RegistryMsg.ExportingText);
             await Task.Run(() => RegistryInterchange.Export(key, valueName, path));
-            Notify($"Exported {Services.Providers.Display(key)} to {path}. Import must use the intended Registry view explicitly.");
+            Notify(RegistryMsg.ExportedText(KeyPath(key), PathValue.Local(path)));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or
                                    System.ComponentModel.Win32Exception or System.Security.SecurityException)
         {
             if (CanRequestAdministratorTask && AdministratorAccessDenied(ex))
                 await RequestAdministratorRegistryExportAsync([(key, valueName)], Path.GetFileName(path));
-            else Notify($"Registry export failed: {ex.Message}", true);
+            else Notify(RegistryMsg.ExportFailedText(ErrorText.ForPeople(ex)), true);
         }
     }
 
@@ -73,18 +88,19 @@ public sealed partial class MainViewModel
         if (top is null) return null;
         var file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = "Export Registry to .reg",
+            Title = RegistryMsg.SaveRegTitle,
             SuggestedFileName = suggested,
             DefaultExtension = "reg",
-            FileTypeChoices = [new FilePickerFileType("Registry files") { Patterns = ["*.reg"] }],
+            FileTypeChoices = [new FilePickerFileType(RegistryMsg.RegistryFiles) { Patterns = ["*.reg"] }],
         });
         string? path = file?.TryGetLocalPath();
-        if (path is null) { if (file is not null) Notify("Choose a local file path for Registry export.", true); return null; }
+        if (path is null) { if (file is not null) Notify(RegistryMsg.ChooseLocalExportText, true); return null; }
+        // l10n: technical (the extension of the format)
         return path.EndsWith(".reg", StringComparison.OrdinalIgnoreCase) ? path : path + ".reg";
     }
 
     private async Task<bool> ConfirmRegistryExportDestinationAsync(string path) => !File.Exists(path) ||
-        await Dialogs.ConfirmAsync("Replace export file?", $"Replace {path} with the export?", "Replace file", danger: true);
+        await Dialogs.ConfirmAsync(RegistryMsg.ReplaceExportTitle, RegistryMsg.ReplaceExportQuestion(PathValue.Local(path)), RegistryMsg.ReplaceFile, danger: true);
 
     private async Task ImportRegistryAsync()
     {
@@ -95,43 +111,60 @@ public sealed partial class MainViewModel
         if (top is null) return;
         var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = $"Import .reg within {scope.Path}",
+            Title = RegistryMsg.ImportTitle(PathValue.Shown(scope.Path)),
             AllowMultiple = false,
-            FileTypeFilter = [new FilePickerFileType("Registry files") { Patterns = ["*.reg"] }],
+            FileTypeFilter = [new FilePickerFileType(RegistryMsg.RegistryFiles) { Patterns = ["*.reg"] }],
         });
         var file = files.FirstOrDefault();
         string? path = file?.TryGetLocalPath();
-        if (path is null) { if (file is not null) Notify("Choose a local .reg file to import.", true); return; }
+        if (path is null) { if (file is not null) Notify(RegistryMsg.ChooseLocalRegText, true); return; }
         RegistryImportPlan plan;
         try
         {
-            Notify("Reading and checking Registry import…");
+            Notify(RegistryMsg.ReadingImportText);
             plan = await Task.Run(() => RegistryImport.Preview(path, scope));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or FormatException or NotSupportedException or System.ComponentModel.Win32Exception)
-        { Notify($"Cannot preview Registry import: {ex.Message}", true); return; }
-        if (plan.Changes.Count == 0) { Notify("This .reg file makes no changes within the selected Registry scope."); return; }
-        string Describe(RegistryChange c) => c.Action switch
+        { Notify(RegistryMsg.CannotPreviewImportText(ErrorText.ForPeople(ex)), true); return; }
+        if (plan.Changes.Count == 0) { Notify(RegistryMsg.ImportChangesNothingText); return; }
+        LocalizedText Describe(RegistryChange c)
         {
-            RegistryAction.CreateKey => $"+ key  {c.Key.Path}\\{c.Name}",
-            RegistryAction.DeleteKey => $"− tree {c.Key.Path}\\{c.Name}",
-            RegistryAction.DeleteValue => $"− value {c.Key.Path}\\{(c.Name.Length == 0 ? "(Default)" : c.Name)}",
-            RegistryAction.SetValue => $"{(c.Expected is null ? "+ value" : "↻ value")} {c.Key.Path}\\{(c.Name.Length == 0 ? "(Default)" : c.Name)} · {RegistryValueCodec.TypeName(c.Desired!.Type)}, {c.Desired.Data.Length:N0} bytes",
-            _ => c.Action.ToString(),
-        };
-        var detail = RegistryImportPreview(
-            string.Join(Environment.NewLine, plan.Changes.Take(200).Select(Describe)) +
-            (plan.Changes.Count > 200 ? $"{Environment.NewLine}… {plan.Changes.Count - 200:N0} more changes" : ""));
+            LocalizedText Value() => c.Name.Length == 0 ? RegistryMsg.DefaultValueOfText(PathValue.Shown(c.Key.Path)) : DialogText.ShownPath(c.Key.Path + "\\" + c.Name);
+            return c.Action switch
+            {
+                RegistryAction.CreateKey => RegistryMsg.StepAddKeyText(PathValue.Shown(c.Key.Path + "\\" + c.Name)),
+                RegistryAction.DeleteKey => RegistryMsg.StepDeleteTreeText(PathValue.Shown(c.Key.Path + "\\" + c.Name)),
+                RegistryAction.DeleteValue => RegistryMsg.StepDeleteValueText(Value()),
+                RegistryAction.SetValue when c.Expected is null => RegistryMsg.StepAddValueText(Value(), RegistryValueCodec.TypeName(c.Desired!.Type), c.Desired.Data.Length),
+                RegistryAction.SetValue => RegistryMsg.StepSetValueText(Value(), RegistryValueCodec.TypeName(c.Desired!.Type), c.Desired.Data.Length),
+                _ => LocalizedText.Of(MessageArg.Code(c.Action.ToString())),
+            };
+        }
+        const int shown = 200;
+        var detail = RegistryImportPreview(Fmt.Lines([.. plan.Changes.Take(shown).Select(Describe),
+            plan.Changes.Count > shown ? RegistryMsg.MoreChangesText(plan.Changes.Count - shown) : null]).ToString().ReplaceLineEndings());
+        static LocalizedText? Counted(params ReadOnlySpan<(int Count, Func<long, LocalizedText> Text)> parts)
+        {
+            var items = new List<LocalizedText>();
+            foreach (var (count, text) in parts)
+                if (count > 0) items.Add(text(count));
+            return items.Count == 0 ? null : Fmt.List(items, ListKind.Plain);
+        }
+        var counts = Fmt.Sentences(
+            Counted((plan.AddedKeys, RegistryMsg.KeysText), (plan.AddedValues, RegistryMsg.ValuesText)) is { } added ? RegistryMsg.ImportAddsText(added) : null,
+            Counted((plan.OverwrittenValues, RegistryMsg.ValuesText)) is { } overwritten ? RegistryMsg.ImportOverwritesText(overwritten) : null,
+            Counted((plan.DeletedValues, RegistryMsg.ValuesText), (plan.DeletedTrees, RegistryMsg.SubtreesText)) is { } deleted ? RegistryMsg.ImportDeletesText(deleted) : null,
+            RegistryMsg.IncomingBytesText(plan.DataBytes));
         var body = new StackPanel { Spacing = 8, Children =
         {
-            OverlayDialogService.ReviewLine($"Scope: {Services.Providers.Display(scope)}"),
-            OverlayDialogService.ReviewLine($"File: {path}"),
-            new TextBlock { Text = $"Add {plan.AddedKeys:N0} keys and {plan.AddedValues:N0} values; overwrite {plan.OverwrittenValues:N0} values; delete {plan.DeletedValues:N0} values and {plan.DeletedTrees:N0} subtrees. {plan.DataBytes:N0} incoming bytes.", TextWrapping = TextWrapping.Wrap, FontWeight = FontWeight.SemiBold },
-            new TextBlock { Text = "The file's paths must stay inside this scope. The selected Registry view applies to every change. Import is not atomic: completed steps remain if a later step fails. Existing values and subtrees are checked again before mutation.", TextWrapping = TextWrapping.Wrap },
+            OverlayDialogService.ReviewLine(RegistryMsg.ScopeText(KeyPath(scope))),
+            OverlayDialogService.ReviewLine(RegistryMsg.FileText(PathValue.Local(path))),
+            new TextBlock { Text = counts, TextWrapping = TextWrapping.Wrap, FontWeight = FontWeight.SemiBold },
+            new TextBlock { Text = RegistryMsg.ImportRules, TextWrapping = TextWrapping.Wrap },
             detail,
         } };
-        var result = await Dialogs.ShowCustomAsync("Review Registry import", body,
-            [new DialogButton("Cancel", "cancel", IsCancel: true), new DialogButton("Import changes", "import", IsDefault: true)],
+        var result = await Dialogs.ShowCustomAsync(RegistryMsg.ImportReviewTitle, body,
+            [new DialogButton(DialogContractsMsg.Cancel, "cancel", IsCancel: true), new DialogButton(RegistryMsg.ImportChanges, "import", IsDefault: true)],
             resizable: true, behavior: new DialogBehavior { SizeKey = "registry.import-review" });
         if (result as string != "import") return;
         var job = Services.Jobs.Submit(new JobRequest
@@ -139,7 +172,7 @@ public sealed partial class MainViewModel
             Kind = JobKind.Registry,
             RegistryChanges = plan.Changes,
             Destination = scope,
-            Description = $"Import {plan.Changes.Count:N0} Registry changes from {Path.GetFileName(path)}",
+            Description = RegistryMsg.ImportJobText(plan.Changes.Count, Path.GetFileName(path)),
         });
         Track(job, tab!);
     }
@@ -151,19 +184,19 @@ public sealed partial class MainViewModel
         MinWidth = 220, MinHeight = 220, MaxHeight = 350,
     };
 
-    private static string? RegistryNameError(string name, bool key) =>
+    private static LocalizedText? RegistryNameError(string name, bool key) =>
         name.Contains('\0') || name.Length > 16383 || key && (name.Length == 0 || name.Contains('\\'))
-            ? "Enter a valid Registry name (keys cannot contain \\)." : null;
+            ? RegistryMsg.InvalidNameText : null;
 
     private RegistryValueSnapshot ReadRegistrySnapshot(ItemRef item)
     {
         using var key = WindowsRegistryProvider.Open(item.Parent, false);
         var raw = RegistryRaw.Read(key, item.Name);
-        if (raw.Data.Length != raw.Length) throw new IOException("This value exceeds the 64 MiB edit limit.");
+        if (raw.Data.Length != raw.Length) throw Fault.New<IOException>(RegistryMsg.TooLargeToEditText(RegistryRaw.EditLimit));
         return new RegistryValueSnapshot(raw.Type, raw.Data);
     }
 
-    private void SubmitRegistry(RegistryChange change, string title, ItemRef? source = null, string? focus = null)
+    private void SubmitRegistry(RegistryChange change, LocalizedText title, ItemRef? source = null, string? focus = null)
     {
         var tab = ActiveTab;
         if (tab is null) return;
@@ -184,35 +217,35 @@ public sealed partial class MainViewModel
         var loc = ActiveTab?.Location;
         if (loc is null || (Services.Providers.For(loc).GetCapabilities(loc) & LocationCapabilities.CreateDirectory) == 0)
         {
-            Notify("Select a writable Registry key. HKCR and HKCC are merged or alias views; choose an explicit HKCU or HKLM target.", true);
+            Notify(RegistryMsg.CreateNeedsWritableKeyText, true);
             return;
         }
-        var choice = await Dialogs.ChooseAsync(new ChoiceOptions("Create in Registry", [
-            new ChoiceItem("Key", "A navigable subkey"), new ChoiceItem("Value", "A typed value; an empty name means (Default)"),
-        ]) { Hint = "F7 creates a key or value in this location" });
+        var choice = await Dialogs.ChooseAsync(new ChoiceOptions(RegistryMsg.CreateTitle, [
+            new ChoiceItem(RegistryMsg.KeyChoice, RegistryMsg.KeyChoiceDetail), new ChoiceItem(RegistryMsg.ValueChoice, RegistryMsg.ValueChoiceDetail),
+        ]) { Hint = RegistryMsg.CreateHint() });
         if (choice.Index < 0) return;
         bool key = choice.Index == 0;
-        var named = await Dialogs.PromptAsync(new PromptOptions(key ? "Create key" : "Create value", key ? "New key name:" : "Value name (empty for the default value):")
+        var named = await Dialogs.PromptAsync(new PromptOptions(key ? RegistryMsg.CreateKeyTitle : RegistryMsg.CreateValueTitle, key ? RegistryMsg.NewKeyName : RegistryMsg.ValueNamePrompt)
         {
             Validate = n => RegistryNameError(n, key),
-            ConfirmText = "Next",
+            ConfirmText = RegistryMsg.Next,
         });
         if (named is null) return;
         if (key)
         {
-            SubmitRegistry(new RegistryChange(RegistryAction.CreateKey, loc, named.Text), $"Create Registry key {named.Text}", focus: named.Text);
+            SubmitRegistry(new RegistryChange(RegistryAction.CreateKey, loc, named.Text), RegistryMsg.CreateKeyJobText(named.Text), focus: named.Text);
             return;
         }
         using (var opened = WindowsRegistryProvider.Open(loc, false))
             if (RegistryRaw.ReadIfPresent(opened, named.Text, RegistryRaw.PreviewLimit) is not null)
             {
-                Notify("That value already exists. Select it and use F4 to edit it.", true);
+                Notify(RegistryMsg.ValueExistsText(), true);
                 return;
             }
         var desired = await EditRegistryDialogAsync(named.Text, null, loc);
         if (desired is null) return;
         SubmitRegistry(new RegistryChange(RegistryAction.SetValue, loc, named.Text, Desired: desired),
-            $"Create Registry value {(named.Text.Length == 0 ? "(Default)" : named.Text)}", focus: named.Text);
+            RegistryMsg.CreateValueJobText(ValueName(named.Text)), focus: named.Text);
     }
 
     private async Task EditRegistryValueAsync(ItemRef item)
@@ -222,16 +255,16 @@ public sealed partial class MainViewModel
             var original = await Task.Run(() => ReadRegistrySnapshot(item));
             var desired = await EditRegistryDialogAsync(item.Name, original, item.Parent);
             if (desired is null || desired.Type == original.Type && desired.Data.AsSpan().SequenceEqual(original.Data)) return;
-            if (!await Dialogs.ConfirmAsync("Save Registry value",
-                $"Write {(item.Name.Length == 0 ? "(Default)" : item.Name)} in {Services.Providers.Display(item.Parent)}?\n\n" +
-                $"{RegistryValueCodec.TypeName(original.Type)} → {RegistryValueCodec.TypeName(desired.Type)}; {original.Data.Length:N0} → {desired.Data.Length:N0} bytes. " +
-                "FileCat rereads the original before writing and verifies the result. Another program can still race this best-effort check.", "Save value")) return;
+            if (!await Dialogs.ConfirmAsync(RegistryMsg.SaveValueTitle,
+                DialogText.Paragraphs(RegistryMsg.WriteValueQuestionText(ValueName(item.Name), KeyPath(item.Parent)), Fmt.Sentences(
+                    RegistryMsg.ValueChangeText(RegistryValueCodec.TypeName(original.Type), RegistryValueCodec.TypeName(desired.Type), original.Data.Length, desired.Data.Length),
+                    RegistryMsg.ValueChangeChecksText)), RegistryMsg.SaveValue)) return;
             SubmitRegistry(new RegistryChange(RegistryAction.SetValue, item.Parent, item.Name, original, desired),
-                $"Edit Registry value {(item.Name.Length == 0 ? "(Default)" : item.Name)}", item);
+                RegistryMsg.EditValueJobText(ValueName(item.Name)), item);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {
-            Notify($"Cannot edit Registry value: {ex.Message}", true);
+            Notify(RegistryMsg.CannotEditValueText(ErrorText.ForPeople(ex)), true);
         }
     }
 
@@ -243,16 +276,16 @@ public sealed partial class MainViewModel
         var types = RegistryValueCodec.EditableTypes.Concat(current is null ? [] : [current.Type]).Distinct().ToArray();
         var names = types.Select(RegistryValueCodec.TypeName).ToArray();
         var type = new ComboBox { ItemsSource = names, SelectedIndex = current is null ? 0 : Array.IndexOf(types, current.Type), MinWidth = 180 };
-        Avalonia.Automation.AutomationProperties.SetName(type, "Registry value type");
-        var input = new TextBox { Text = initial, MinWidth = 500, MaxHeight = 280, PlaceholderText = "Stored data" }; // lines: set per type below
-        Avalonia.Automation.AutomationProperties.SetName(input, "Registry value data");
-        var reinterpret = new CheckBox { Content = "Reinterpret original bytes as the selected type", IsVisible = original is not null };
+        Avalonia.Automation.AutomationProperties.SetName(type, RegistryMsg.ValueType);
+        var input = new TextBox { Text = initial, MinWidth = 500, MaxHeight = 280, PlaceholderText = RegistryMsg.StoredData }; // lines: set per type below
+        Avalonia.Automation.AutomationProperties.SetName(input, RegistryMsg.ValueData);
+        var reinterpret = new CheckBox { Content = RegistryMsg.Reinterpret, IsVisible = original is not null };
         var preview = new TextBlock { HorizontalAlignment = HorizontalAlignment.Left, TextWrapping = TextWrapping.Wrap, MaxWidth = 650, Classes = { "muted" } };
         // Shown only while they say something (empty lines would still take the dialog's spacing).
         var issue = new TextBlock { TextWrapping = TextWrapping.Wrap, Classes = { "error" }, IsVisible = false };
         var changed = new TextBlock { TextWrapping = TextWrapping.Wrap, Classes = { "error" }, IsVisible = false };
         var body = new StackPanel { Spacing = 8 };
-        body.Children.Add(new TextBlock { Text = $"{(name.Length == 0 ? "(Default)" : name)} · choose a type and edit its stored data. Changes are not applied until you confirm.", TextWrapping = TextWrapping.Wrap });
+        body.Children.Add(new TextBlock { Text = RegistryMsg.EditorHint(ValueName(name)), TextWrapping = TextWrapping.Wrap });
         body.Children.Add(type);
         body.Children.Add(input);
         body.Children.Add(reinterpret);
@@ -260,8 +293,8 @@ public sealed partial class MainViewModel
         body.Children.Add(issue);
         body.Children.Add(changed);
         using var monitor = watch is null ? null : new RegistryChangeMonitor(watch,
-            () => Services.Ui.Post(() => (changed.Text, changed.IsVisible) = ("This Registry key changed while the editor was open. Your input is preserved; save will recheck the original and may report a conflict.", true)),
-            _ => Services.Ui.Post(() => (changed.Text, changed.IsVisible) = ("Change notifications stopped. Save will still recheck the original value.", true)));
+            () => Services.Ui.Post(() => (changed.Text, changed.IsVisible) = (RegistryMsg.KeyChangedMeanwhile, true)),
+            _ => Services.Ui.Post(() => (changed.Text, changed.IsVisible) = (RegistryMsg.WatchStopped, true)));
         RegistryValueSnapshot? parsed = null;
         void Refresh()
         {
@@ -269,7 +302,7 @@ public sealed partial class MainViewModel
             bool retype = original is not null && selected != original.Type && reinterpret.IsChecked == true;
             reinterpret.IsVisible = original is not null && selected != original.Type;
             bool hex = selected == 3 || !RegistryValueCodec.EditableTypes.Contains(selected) || rawOnly && original?.Type == selected;
-            input.PlaceholderText = hex ? "Hex bytes, e.g. 00 FF 2A" : selected is 4 or 11 ? "Unsigned decimal or 0x hexadecimal" : selected == 7 ? "One string per line" : "Stored text (not expanded)";
+            input.PlaceholderText = hex ? RegistryMsg.HexExample("00 FF 2A") : selected is 4 or 11 ? RegistryMsg.NumberExample : selected == 7 ? RegistryMsg.StringPerLine : RegistryMsg.StoredText;
             // Lines only where the data has them (strings of a multi-string, rows of bytes): a number or a string is one
             // line, and Enter saves it.
             bool lines = hex || selected == 7;
@@ -281,14 +314,14 @@ public sealed partial class MainViewModel
             else { parsed = null; issue.Text = error; issue.IsVisible = true; preview.Text = ""; return; }
             issue.Text = "";
             issue.IsVisible = false;
-            preview.Text = $"Preview: {RegistryValueCodec.TypeName(selected)} · {parsed.Data.Length:N0} bytes · {RegistryRaw.Preview(new RegistryValueData(selected, parsed.Data, parsed.Data.Length))}";
+            preview.Text = RegistryMsg.Preview(RegistryValueCodec.TypeName(selected), parsed.Data.Length, RegistryRaw.Preview(new RegistryValueData(selected, parsed.Data, parsed.Data.Length)));
         }
         type.SelectionChanged += (_, _) => Refresh();
         input.TextChanged += (_, _) => Refresh();
         reinterpret.IsCheckedChanged += (_, _) => Refresh();
         Refresh();
-        var result = await Dialogs.ShowCustomAsync(original is null ? "Create Registry value" : "Edit Registry value", body,
-            [new DialogButton("Cancel", "cancel", IsCancel: true), new DialogButton("Save", "save", IsDefault: true)], input,
+        var result = await Dialogs.ShowCustomAsync(original is null ? RegistryMsg.CreateRegistryValueTitle : RegistryMsg.EditRegistryValueTitle, body,
+            [new DialogButton(DialogContractsMsg.Cancel, "cancel", IsCancel: true), new DialogButton(DialogContractsMsg.Save, "save", IsDefault: true)], input,
             () => parsed is not null);
         return result as string == "save" ? parsed : null;
     }
@@ -296,21 +329,21 @@ public sealed partial class MainViewModel
     private const int MaxRegistryBatch = 1000;
 
     /// <summary>Marked Registry items, or the focused one when none are marked (plan §4.3); null with a reason otherwise.</summary>
-    private IReadOnlyList<ItemRef>? RegistryBatch(string verb)
+    private IReadOnlyList<ItemRef>? RegistryBatch(bool delete)
     {
         var sel = SourceSelection();
         if (sel is null) return null;
         var items = sel.Value.Items;
         if (items.Count > MaxRegistryBatch)
         {
-            Notify($"{verb} at most {MaxRegistryBatch:N0} Registry items at a time; narrow the selection or use a key's subtree.", true);
+            Notify(delete ? RegistryMsg.DeleteAtMostText(MaxRegistryBatch) : RegistryMsg.CopyAtMostText(MaxRegistryBatch), true);
             return null;
         }
         var list = items.ToList();
         if (list.Any(i => i.Parent.Scheme != Schemes.Registry || i.Kind is not (EntryKind.RegistryKey or EntryKind.RegistryValue))) return null;
         if (list.Any(i => i.Kind == EntryKind.RegistryKey && i.Parent.Path.Length == 0))
         {
-            Notify("Registry roots are not items you can delete or copy; open one and work inside it.", true);
+            Notify(RegistryMsg.RootsAreNoItemsText, true);
             return null;
         }
         return list;
@@ -318,7 +351,14 @@ public sealed partial class MainViewModel
 
     private static Location KeyOf(ItemRef item) => item.Parent.WithPath(item.Parent.Path.Length == 0 ? item.Name : item.Parent.Path + "\\" + item.Name);
 
-    private static string Label(ItemRef item) => item.Kind == EntryKind.RegistryValue && item.Name.Length == 0 ? "(Default)" : item.Name;
+    /// <summary>A key's or a value's name, for a message.</summary>
+    private static LocalizedText Label(ItemRef item) => item.Kind == EntryKind.RegistryValue ? ValueName(item.Name) : DialogText.WholeName(item.Name);
+
+    /// <summary>The name that FileCat proposes for the file of an exported key or value.</summary>
+    private static string ProposedFileName(string name, [Technical] string extension) => name.Length == 0
+        ? RegistryMsg.DefaultValueFileName(extension) : FileStem(name) + extension;
+
+    internal static string FileStem(string name) => string.Concat(name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
 
     private sealed record RegistryPreflight(List<RegistryChange> Changes, int Keys, int Values, int NestedKeys, int NestedValues, long Bytes, int Links);
 
@@ -351,66 +391,70 @@ public sealed partial class MainViewModel
 
     private async Task DeleteRegistryAsync()
     {
-        var items = RegistryBatch("Delete");
+        var items = RegistryBatch(delete: true);
         if (items is null) return;
         if (items.Any(i => RegistryAliases.IsAliasPath(i.Parent.Path))) { Notify(RegistryAliases.ReadOnlyReason, true); return; }
         RegistryPreflight plan;
         try
         {
-            Notify("Inspecting the Registry items before deletion…");
+            Notify(RegistryMsg.InspectingBeforeDeleteText);
             plan = await Task.Run(() => PreflightDelete(items));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or System.Security.SecurityException)
         {
-            Notify($"Cannot inspect everything that would be deleted: {ErrorText.WithoutFinalPeriod(ex.Message)}. Nothing was deleted.", true);
+            Notify(RegistryMsg.CannotInspectDeleteText(ErrorText.ForPeople(ex)), true);
             return;
         }
-        string what = items.Count == 1
-            ? $"{Services.Providers.Display(items[0].Parent)}\\{Label(items[0])}" + (plan.Keys == 1 ? $" and everything beneath it ({plan.NestedKeys:N0} keys, {plan.NestedValues:N0} values)" : "")
-            : $"{Formatters.Plural(plan.Values, "value", "values")} and {Formatters.Plural(plan.Keys, "key", "keys")}" +
-              (plan.Keys > 0 ? $" with {plan.NestedKeys:N0} keys and {plan.NestedValues:N0} values beneath them" : "");
+        LocalizedText nested = Fmt.List([RegistryMsg.KeysText(plan.NestedKeys), RegistryMsg.ValuesText(plan.NestedValues)], ListKind.Plain);
+        var question = items.Count > 1
+            ? Fmt.Sentences(RegistryMsg.DeleteItemsQuestionText(
+                Fmt.List([.. plan.Values > 0 ? [RegistryMsg.ValuesText(plan.Values)] : Array.Empty<LocalizedText>(),
+                    .. plan.Keys > 0 ? [RegistryMsg.KeysText(plan.Keys)] : Array.Empty<LocalizedText>()], ListKind.Plain),
+                RegistryMsg.DataBytesText(plan.Bytes)), plan.Keys > 0 ? RegistryMsg.BeneathTheKeysText(nested) : null)
+            : plan.Keys == 1
+                ? RegistryMsg.DeleteKeyQuestionText(PathValue.Shown(Services.Providers.Display(items[0].Parent) + "\\" + items[0].Name),
+                    Fmt.List([RegistryMsg.KeysText(plan.NestedKeys), RegistryMsg.ValuesText(plan.NestedValues), RegistryMsg.DataBytesText(plan.Bytes)], ListKind.Plain))
+                : RegistryMsg.DeleteValueQuestionText(ValuePath(items[0].Parent, items[0].Name), RegistryMsg.DataBytesText(plan.Bytes));
         var body = new StackPanel { Spacing = 8 };
-        body.Children.Add(new TextBlock { HorizontalAlignment = HorizontalAlignment.Left, TextWrapping = TextWrapping.Wrap, MaxWidth = 640, Text = $"Delete {what} ({plan.Bytes:N0} bytes of data) permanently?" });
+        body.Children.Add(new TextBlock { HorizontalAlignment = HorizontalAlignment.Left, TextWrapping = TextWrapping.Wrap, MaxWidth = 640, Text = question });
         body.Children.Add(new TextBlock
         {
             HorizontalAlignment = HorizontalAlignment.Left,
             TextWrapping = TextWrapping.Wrap, MaxWidth = 640, Classes = { "muted" },
-            Text = "Registry data does not go to the Recycle Bin. Undo (Ctrl+Z) restores deleted values while nothing else changed them; deleted keys can be restored only from a backup. " +
-                   "FileCat checks everything again right before deleting and stops at the first change it finds; deleting several items is not atomic." +
-                   (plan.Links > 0 ? $" {Formatters.Plural(plan.Links, "Registry link is", "Registry links are")} deleted as links; their targets are kept." : ""),
+            Text = Fmt.Sentences(RegistryMsg.DeleteNotesText(), plan.Links > 0 ? RegistryMsg.LinksDeletedText(plan.Links) : null),
         });
         var backup = new CheckBox
         {
-            Content = $"Save a .reg backup first (in {Services.Paths.RegistryBackupDirectory})",
+            Content = RegistryMsg.BackupFirst(PathValue.Local(Services.Paths.RegistryBackupDirectory)),
             IsChecked = plan.Keys > 0 && plan.Links == 0,
             IsVisible = plan.Links == 0,
         };
         body.Children.Add(backup);
         if (plan.Links > 0)
-            body.Children.Add(new TextBlock { HorizontalAlignment = HorizontalAlignment.Left, TextWrapping = TextWrapping.Wrap, MaxWidth = 640, Classes = { "muted" }, Text = "No backup is offered: a .reg file cannot represent Registry links." });
-        var answer = await Dialogs.ShowCustomAsync("Delete from the Registry", body,
-            [new DialogButton("Cancel", "cancel", IsCancel: true), new DialogButton("Delete permanently", "delete", IsDefault: true, IsDanger: true)]);
+            body.Children.Add(new TextBlock { HorizontalAlignment = HorizontalAlignment.Left, TextWrapping = TextWrapping.Wrap, MaxWidth = 640, Classes = { "muted" }, Text = RegistryMsg.NoBackupForLinks });
+        var answer = await Dialogs.ShowCustomAsync(RegistryMsg.DeleteTitle, body,
+            [new DialogButton(DialogContractsMsg.Cancel, "cancel", IsCancel: true), new DialogButton(DialogContractsMsg.DeletePermanently, "delete", IsDefault: true, IsDanger: true)]);
         if (answer as string != "delete") return;
         if (WindowsTokenAuthority.IsHighIntegrity && backup.IsChecked == true && backup.IsVisible)
         {
-            Notify("A Registry backup cannot be saved in the user profile while FileCat runs as administrator. " +
-                   "Cancel or explicitly turn off the backup before deleting.", true);
+            Notify(RegistryMsg.BackupNeedsUserText, true);
             return;
         }
         string? backupPath = null;
         if (backup.IsChecked == true && backup.IsVisible)
         {
-            string stem = string.Concat(Label(items[0]).Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
-            backupPath = Path.Combine(Services.Paths.RegistryBackupDirectory, $"{DateTime.Now:yyyyMMdd-HHmmss} {(stem.Length == 0 ? "Default" : stem)}.reg");
+            string stem = items[0].Name.Length == 0 ? "(Default)" : FileStem(items[0].Name); // l10n: stored-form (the name of the backup file)
+            backupPath = Path.Combine(Services.Paths.RegistryBackupDirectory, DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + " " + stem + ".reg");
             try
             {
-                Notify("Saving the .reg backup…");
+                Notify(RegistryMsg.SavingBackupText);
                 await Task.Run(() => RegistryInterchange.ExportMany(
                     items.Select(i => i.Kind == EntryKind.RegistryKey ? (KeyOf(i), (string?)null) : (i.Parent, (string?)i.Name)).ToList(), backupPath));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.ComponentModel.Win32Exception)
             {
-                if (!await Dialogs.ConfirmAsync("Backup failed", $"The .reg backup could not be saved: {ex.Message}\n\nDelete without a backup?", "Delete without backup", danger: true))
+                if (!await Dialogs.ConfirmAsync(RegistryMsg.BackupFailedTitle, DialogText.Paragraphs(RegistryMsg.BackupNotSavedText(ErrorText.ForPeople(ex)),
+                    RegistryMsg.DeleteWithoutBackupQuestionText), RegistryMsg.DeleteWithoutBackup, danger: true))
                     return;
                 backupPath = null;
             }
@@ -421,44 +465,42 @@ public sealed partial class MainViewModel
             RegistryChanges = plan.Changes,
             Sources = items,
             Destination = items[0].Parent,
-            Description = items.Count == 1
-                ? $"Delete Registry {(plan.Keys == 1 ? "subtree" : "value")} {Label(items[0])}"
-                : $"Delete {items.Count:N0} Registry items",
+            Description = items.Count > 1 ? RegistryMsg.DeleteItemsJobText(items.Count)
+                : plan.Keys == 1 ? RegistryMsg.DeleteSubtreeJobText(items[0].Name) : RegistryMsg.DeleteValueJobText(ValueName(items[0].Name)),
         });
         if (ActiveTab is { } tab) Track(job, tab);
         if (backupPath is not null)
-            Notify($"Backup saved to {backupPath}. To restore, open the parent key and use File → Import .reg.");
+            Notify(RegistryMsg.BackupSavedText(PathValue.Local(backupPath)));
     }
 
     private async Task RenameRegistryAsync()
     {
         if (!TryGetFocusedRegistryItem(out var item)) return;
-        var named = await Dialogs.PromptAsync(new PromptOptions("Rename Registry item", "New name in this key:")
+        var named = await Dialogs.PromptAsync(new PromptOptions(RegistryMsg.RenameTitle, RegistryMsg.NewNamePrompt)
         {
             Text = item.Name,
-            Validate = n => RegistryNameError(n, item.Kind == EntryKind.RegistryKey) ?? (n == item.Name ? "The name is unchanged." : null),
-            ConfirmText = "Rename",
+            Validate = n => RegistryNameError(n, item.Kind == EntryKind.RegistryKey) ?? (n == item.Name ? RegistryMsg.NameUnchangedText : null),
+            ConfirmText = DialogContractsMsg.Rename,
         });
         if (named is null) return;
         if (item.Kind == EntryKind.RegistryKey)
             SubmitRegistry(new RegistryChange(RegistryAction.RenameKey, item.Parent, item.Name, TargetName: named.Text),
-                $"Rename Registry key {item.Name} to {named.Text}", item, named.Text);
+                RegistryMsg.RenameKeyJobText(item.Name, named.Text), item, named.Text);
         else
         {
             var original = await Task.Run(() => ReadRegistrySnapshot(item));
-            if (!await Dialogs.ConfirmAsync("Rename Registry value",
-                "Value rename creates the new name and then deletes the old one. If deletion fails, both values remain; the operation report identifies that outcome.", "Rename value")) return;
+            if (!await Dialogs.ConfirmAsync(RegistryMsg.RenameValueTitle, RegistryMsg.RenameValueRules, RegistryMsg.RenameValue)) return;
             SubmitRegistry(new RegistryChange(RegistryAction.RenameValue, item.Parent, item.Name, original, TargetKey: item.Parent, TargetName: named.Text),
-                $"Rename Registry value {item.Name} to {named.Text}", item, named.Text);
+                RegistryMsg.RenameValueJobText(ValueName(item.Name), ValueName(named.Text)), item, named.Text);
         }
     }
 
     private async Task CopyRegistryAsync()
     {
-        var items = RegistryBatch("Copy");
+        var items = RegistryBatch(delete: false);
         if (items is null) return;
         var target = Workspace.ActiveTarget?.ActiveTab?.Location;
-        if (target is null) { Notify("Choose a target panel for the Registry copy."); return; }
+        if (target is null) { Notify(RegistryMsg.ChooseTargetPanelText); return; }
         await CopyRegistryItemsAsync(items, target);
     }
 
@@ -468,7 +510,7 @@ public sealed partial class MainViewModel
             items.Any(i => i.Parent.Scheme != Schemes.Registry || i.Kind is not (EntryKind.RegistryKey or EntryKind.RegistryValue) ||
                 i.Kind == EntryKind.RegistryKey && i.Parent.Path.Length == 0))
         {
-            Notify($"Copy at most {MaxRegistryBatch:N0} Registry keys or values at a time.", true);
+            Notify(RegistryMsg.CopyAtMostKeysOrValuesText(MaxRegistryBatch), true);
             return;
         }
         if (target is { IsFileSystem: true })
@@ -479,7 +521,7 @@ public sealed partial class MainViewModel
         }
         if (target.Scheme != Schemes.Registry || target.Path.Length == 0)
         {
-            Notify("Choose a Registry key (or a folder, to export a .reg file) in the target panel.");
+            Notify(RegistryMsg.ChooseKeyOrFolderText);
             return;
         }
         if (RegistryAliases.IsAliasPath(target.Path)) { Notify(RegistryAliases.ReadOnlyReason, true); return; }
@@ -489,21 +531,22 @@ public sealed partial class MainViewModel
 
     private async Task ExportRegistryToFolderAsync(IReadOnlyList<ItemRef> items, Location folder)
     {
-        if (items.Select(i => i.Parent.Session ?? "default").Distinct().Count() > 1)
+        if (items.Select(i => WindowsRegistryProvider.ViewOf(i.Parent.Session)).Distinct().Count() > 1)
         {
-            Notify("A .reg file holds one Registry view; export each view separately.", true);
+            Notify(RegistryMsg.OneViewPerFileText, true);
             return;
         }
-        string stem = items.Count == 1 ? Label(items[0]) : Path.GetFileName(items[0].Parent.Path);
-        stem = string.Concat(stem.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
-        var named = await Dialogs.PromptAsync(new PromptOptions("Export to a .reg file",
-            $"Registry data is typed, so F5 does not copy it into a folder. Export {(items.Count == 1 ? Label(items[0]) : Formatters.Plural(items.Count, "item", "items"))} as a .reg file in {folder.Path}:")
+        string parent = Path.GetFileName(items[0].Parent.Path);
+        // l10n: technical (the key's own name, and the extension of the format)
+        string proposed = parent.Length == 0 ? RegistryMsg.RegistryFileName(".reg") : FileStem(parent) + ".reg";
+        var named = await Dialogs.PromptAsync(new PromptOptions(RegistryMsg.ExportToFileTitle,
+            items.Count == 1 ? RegistryMsg.ExportOnePrompt(Label(items[0]), PathValue.Local(folder.Path)) : RegistryMsg.ExportManyPrompt(items.Count, PathValue.Local(folder.Path)))
         {
-            Text = (stem.Length == 0 ? "registry" : stem) + ".reg",
+            Text = items.Count == 1 ? ProposedFileName(items[0].Name, ".reg") : proposed,
             SelectStem = true,
-            ConfirmText = "Export",
+            ConfirmText = DialogContractsMsg.Export,
             Validate = n => n.EndsWith(".reg", StringComparison.OrdinalIgnoreCase) && n.Length > 4 && n.IndexOfAny(Path.GetInvalidFileNameChars()) < 0
-                ? null : "Enter a file name ending in .reg.",
+                ? null : RegistryMsg.EnterRegName,
         });
         if (named is null) return;
         string path = Path.Combine(folder.Path, named.Text);
@@ -511,9 +554,9 @@ public sealed partial class MainViewModel
         var selection = items.Select(i => i.Kind == EntryKind.RegistryKey ? (KeyOf(i), (string?)null) : (i.Parent, (string?)i.Name)).ToArray();
         try
         {
-            Notify("Exporting to .reg…");
+            Notify(RegistryMsg.ExportingToRegText);
             await Task.Run(() => RegistryInterchange.ExportMany(selection, path));
-            Notify($"Exported to {path}. It holds raw types and data, not permissions or the 32/64-bit view.");
+            Notify(RegistryMsg.ExportedToFileText(PathValue.Local(path)));
             RefreshTabsShowing(folder.Path);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or
@@ -521,22 +564,22 @@ public sealed partial class MainViewModel
         {
             if (CanRequestAdministratorTask && AdministratorAccessDenied(ex))
                 await RequestAdministratorRegistryExportAsync(selection, named.Text);
-            else Notify($"Registry export failed: {ex.Message}", true);
+            else Notify(RegistryMsg.ExportFailedText(ErrorText.ForPeople(ex)), true);
         }
     }
 
     /// <summary>Several items keep their names; existing destination items are reported and never overwritten.</summary>
     private async Task CopyRegistryBatchAsync(IReadOnlyList<ItemRef> items, Location target)
     {
-        (List<RegistryChange> Changes, List<ItemRef> Copied, List<string> Existing, int NestedKeys, int NestedValues, int Links) plan;
+        (List<RegistryChange> Changes, List<ItemRef> Copied, List<LocalizedText> Existing, int NestedKeys, int NestedValues, int Links) plan;
         try
         {
-            Notify("Inspecting the Registry items before copying…");
+            Notify(RegistryMsg.InspectingBeforeCopyText);
             plan = await Task.Run(() =>
             {
                 var changes = new List<RegistryChange>();
                 var copied = new List<ItemRef>();
-                var existing = new List<string>();
+                var existing = new List<LocalizedText>();
                 int nestedKeys = 0, nestedValues = 0, links = 0;
                 using var destination = WindowsRegistryProvider.Open(target, writable: false);
                 foreach (var item in items)
@@ -548,7 +591,7 @@ public sealed partial class MainViewModel
                     }
                     else
                     {
-                        if (RegistryRaw.SubKeyExists(destination, item.Name)) { existing.Add(item.Name); continue; }
+                        if (RegistryRaw.SubKeyExists(destination, item.Name)) { existing.Add(Label(item)); continue; }
                         var scope = RegistryTree.Scan(KeyOf(item));
                         if (scope.LinkCount > 0) { links += scope.LinkCount; continue; }
                         nestedKeys += scope.KeyCount - 1;
@@ -563,22 +606,21 @@ public sealed partial class MainViewModel
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or System.Security.SecurityException)
         {
-            Notify($"Cannot inspect everything that would be copied: {ErrorText.WithoutFinalPeriod(ex.Message)}. Nothing was copied.", true);
+            Notify(RegistryMsg.CannotInspectCopyText(ErrorText.ForPeople(ex)), true);
             return;
         }
         if (plan.Changes.Count == 0)
         {
-            Notify(plan.Existing.Count > 0 ? "Every selected name already exists at the destination; nothing was copied." :
-                "The selected keys contain Registry links, which FileCat does not copy or follow; nothing was copied.", true);
+            Notify(plan.Existing.Count > 0 ? RegistryMsg.AllNamesExistText : RegistryMsg.OnlyLinksSelectedText, true);
             return;
         }
-        var notes = new List<string>();
-        if (plan.Existing.Count > 0) notes.Add($"{Formatters.Plural(plan.Existing.Count, "name already exists", "names already exist")} at the destination and {(plan.Existing.Count == 1 ? "is" : "are")} skipped: {string.Join(", ", plan.Existing.Take(5))}{(plan.Existing.Count > 5 ? ", …" : "")}.");
-        if (plan.Links > 0) notes.Add("Keys containing Registry links are skipped; links are never copied or followed.");
-        if (!await Dialogs.ConfirmAsync("Copy Registry items",
-                $"Copy {Formatters.Plural(plan.Changes.Count, "item", "items")}" +
-                (plan.NestedKeys + plan.NestedValues > 0 ? $" (with {plan.NestedKeys:N0} keys and {plan.NestedValues:N0} values beneath them)" : "") +
-                $" to {Services.Providers.Display(target)}? The copies inherit the destination's permissions. " + string.Join(" ", notes), "Copy"))
+        if (!await Dialogs.ConfirmAsync(RegistryMsg.CopyItemsTitle, Fmt.Sentences(
+                RegistryMsg.CopyItemsQuestionText(KeyPath(target), RegistryMsg.ItemsText(plan.Changes.Count)),
+                plan.NestedKeys + plan.NestedValues > 0
+                    ? RegistryMsg.BeneathThemText(Fmt.List([RegistryMsg.KeysText(plan.NestedKeys), RegistryMsg.ValuesText(plan.NestedValues)], ListKind.Plain)) : null,
+                RegistryMsg.CopiesInheritText,
+                plan.Existing.Count > 0 ? RegistryMsg.NamesSkippedText(plan.Existing.Count, Fmt.List(plan.Existing, ListKind.Plain, 5, plan.Existing.Count - 5)) : null,
+                plan.Links > 0 ? RegistryMsg.LinkKeysSkippedText : null), DialogContractsMsg.Copy))
             return;
         var job = Services.Jobs.Submit(new JobRequest
         {
@@ -586,7 +628,7 @@ public sealed partial class MainViewModel
             RegistryChanges = plan.Changes,
             Sources = plan.Copied,
             Destination = target,
-            Description = $"Copy {plan.Changes.Count:N0} Registry items",
+            Description = RegistryMsg.CopyItemsJobText(plan.Changes.Count),
         });
         if (ActiveTab is { } tab) Track(job, tab);
     }
@@ -598,42 +640,44 @@ public sealed partial class MainViewModel
             RegistryTreeSnapshot scope;
             try
             {
-                Notify("Inspecting the Registry subtree before copying…");
+                Notify(RegistryMsg.InspectingSubtreeText);
                 scope = await Task.Run(() => RegistryTree.Scan(item.Parent.WithPath(item.Parent.Path + "\\" + item.Name)));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
             {
-                Notify($"Cannot inspect the full key subtree: {ErrorText.WithoutFinalPeriod(ex.Message)}. Nothing was copied.", true);
+                Notify(RegistryMsg.CannotInspectSubtreeText(ErrorText.ForPeople(ex)), true);
                 return;
             }
             if (scope.LinkCount > 0)
             {
-                Notify($"This subtree contains {scope.LinkCount:N0} Registry links. FileCat will not copy links or follow their targets implicitly.", true);
+                Notify(RegistryMsg.SubtreeHasLinksText(scope.LinkCount), true);
                 return;
             }
-            var targetName = await Dialogs.PromptAsync(new PromptOptions("Copy Registry key", $"Destination: {Services.Providers.Display(target)}\nNew key name:")
+            var targetName = await Dialogs.PromptAsync(new PromptOptions(RegistryMsg.CopyKeyTitle, Fmt.Lines(RegistryMsg.CopyKeyDestinationText(KeyPath(target)), RegistryMsg.NewKeyNameText))
             {
-                Text = item.Name, Validate = n => RegistryNameError(n, true), ConfirmText = "Review copy",
+                Text = item.Name, Validate = n => RegistryNameError(n, true), ConfirmText = RegistryMsg.ReviewCopy,
             });
             if (targetName is null) return;
-            if (!await Dialogs.ConfirmAsync("Copy Registry subtree",
-                $"Copy {scope.KeyCount:N0} keys and {scope.ValueCount:N0} values ({scope.DataBytes:N0} bytes) to {Services.Providers.Display(target)}\\{targetName.Text}? " +
-                "The destination inherits its parent's permissions. Existing keys are not merged or overwritten. A partial copy remains visible if work stops.", "Copy subtree")) return;
+            if (!await Dialogs.ConfirmAsync(RegistryMsg.CopySubtreeTitle, Fmt.Sentences(
+                RegistryMsg.CopyItemsQuestionText(PathValue.Shown(Services.Providers.Display(target) + "\\" + targetName.Text),
+                    Fmt.List([RegistryMsg.KeysText(scope.KeyCount), RegistryMsg.ValuesText(scope.ValueCount), RegistryMsg.DataBytesText(scope.DataBytes)], ListKind.Plain)),
+                RegistryMsg.CopySubtreeRulesText), RegistryMsg.CopySubtree)) return;
             SubmitRegistry(new RegistryChange(RegistryAction.CopyKey, item.Parent, item.Name,
                 TargetKey: target, TargetName: targetName.Text, TreeDigest: RegistryTree.Digest(scope)),
-                $"Copy Registry subtree {item.Name}", item);
+                RegistryMsg.CopySubtreeJobText(item.Name), item);
             return;
         }
-        var name = await Dialogs.PromptAsync(new PromptOptions("Copy Registry value", $"Destination: {Services.Providers.Display(target)}\nName:")
+        var name = await Dialogs.PromptAsync(new PromptOptions(RegistryMsg.CopyValueTitle, Fmt.Lines(RegistryMsg.CopyKeyDestinationText(KeyPath(target)), RegistryMsg.NamePromptText))
         {
-            Text = item.Name, Validate = n => RegistryNameError(n, false), ConfirmText = "Copy",
+            Text = item.Name, Validate = n => RegistryNameError(n, false), ConfirmText = DialogContractsMsg.Copy,
         });
         if (name is null) return;
         var original = await Task.Run(() => ReadRegistrySnapshot(item));
-        if (!await Dialogs.ConfirmAsync("Copy Registry value",
-            $"Copy {RegistryValueCodec.TypeName(original.Type)} ({original.Data.Length:N0} bytes) to {Services.Providers.Display(target)}\\{(name.Text.Length == 0 ? "(Default)" : name.Text)}? Existing values are never overwritten silently.", "Copy value")) return;
+        if (!await Dialogs.ConfirmAsync(RegistryMsg.CopyValueTitle, Fmt.Sentences(
+            RegistryMsg.CopyValueQuestionText(RegistryValueCodec.TypeName(original.Type), original.Data.Length, ValuePath(target, name.Text)),
+            RegistryMsg.NoSilentOverwriteText), RegistryMsg.CopyValue)) return;
         SubmitRegistry(new RegistryChange(RegistryAction.CopyValue, item.Parent, item.Name, original, TargetKey: target, TargetName: name.Text),
-            $"Copy Registry value {item.Name}", item);
+            RegistryMsg.CopyValueJobText(ValueName(item.Name)), item);
     }
 
     private void ViewRegistryValue(ItemRef item, bool raw) => _ = ViewRegistryValueAsync(item, raw);
@@ -647,7 +691,9 @@ public sealed partial class MainViewModel
             {
                 using var parent = WindowsRegistryProvider.Open(item.Parent, false);
                 string? target = await Task.Run(() => RegistryRaw.LinkTarget(parent, item.Name));
-                await Dialogs.AlertAsync("Registry link", $"{Services.Providers.Display(location)}\nTarget: {target ?? "unavailable"}\n\nOpen the target explicitly with Enter. Subtree operations do not follow it.");
+                await Dialogs.AlertAsync(RegistryMsg.LinkTitle, DialogText.Paragraphs(
+                    Fmt.Lines(DialogText.ShownPath(Services.Providers.Display(location)), target is null ? RegistryMsg.LinkTargetUnavailableText : RegistryMsg.LinkTargetText(PathValue.Shown(target))),
+                    RegistryMsg.LinkOpenHintText()));
                 return;
             }
             var details = await Task.Run(() =>
@@ -655,14 +701,17 @@ public sealed partial class MainViewModel
                 using var key = WindowsRegistryProvider.Open(location, false);
                 return (key.SubKeyCount, key.ValueCount, Acl: RegistryAcl.Inspect(location));
             });
-            await Dialogs.AlertAsync("Registry key · read only",
-                $"{Services.Providers.Display(location)}\n{details.SubKeyCount:N0} direct subkeys · {details.ValueCount:N0} direct values\n\n" +
-                $"Owner SID: {details.Acl.OwnerSid ?? "not available"}\nGroup SID: {details.Acl.GroupSid ?? "not available"}\n" +
-                $"DACL: {details.Acl.AceCount:N0} access entries\nSDDL: {details.Acl.Sddl}\n\n" +
-                "The system audit ACL is not read; it requires extra privilege. Key ACL editing is not available here.");
+            await Dialogs.AlertAsync(RegistryMsg.KeyTitle, DialogText.Paragraphs(
+                Fmt.Lines(DialogText.ShownPath(Services.Providers.Display(location)),
+                    Fmt.Parts(RegistryMsg.DirectSubkeysText(details.SubKeyCount), RegistryMsg.DirectValuesText(details.ValueCount))),
+                Fmt.Lines(RegistryMsg.OwnerSidText(Sid(details.Acl.OwnerSid)), RegistryMsg.GroupSidText(Sid(details.Acl.GroupSid)),
+                    RegistryMsg.AccessEntriesText(details.Acl.AceCount), RegistryMsg.SddlText(details.Acl.Sddl)),
+                RegistryMsg.SystemAclNotReadText));
+
+            static LocalizedText Sid(string? sid) => sid is null ? RegistryMsg.SidNotAvailableText : LocalizedText.Of(MessageArg.Code(sid));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
-        { Notify($"Cannot inspect Registry key: {ex.Message}", true); }
+        { Notify(RegistryMsg.CannotInspectKeyText(ErrorText.ForPeople(ex)), true); }
     }
 
     private async Task OpenRegistryLinkFromResultAsync(ItemRef item, TabViewModel tab)
@@ -674,11 +723,11 @@ public sealed partial class MainViewModel
                 using var parent = WindowsRegistryProvider.Open(item.Parent, false);
                 return RegistryRaw.LinkTarget(parent, item.Name);
             });
-            if (target is null) { Notify("This Registry key is no longer a link. Refresh the results."); return; }
+            if (target is null) { Notify(RegistryMsg.NoLongerALinkText); return; }
             await OpenRegistryLinkAsync(target, tab);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
-        { Notify($"Cannot inspect Registry link: {ex.Message}", true); }
+        { Notify(RegistryMsg.CannotInspectLinkText(ErrorText.ForPeople(ex)), true); }
     }
 
     /// <summary>Explicit conversion (REG-003): a value's stored bytes, exactly, into a file. The type is not part of the file.</summary>
@@ -689,15 +738,14 @@ public sealed partial class MainViewModel
         try { value = await Task.Run(() => ReadRegistrySnapshot(item)); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {
-            Notify($"Cannot read the value: {ex.Message}", true);
+            Notify(RegistryMsg.CannotReadValueText(ErrorText.ForPeople(ex)), true);
             return;
         }
         if (View.TopLevel is not { } top) return;
-        string stem = string.Concat(Label(item).Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c));
         var file = await top.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = "Save the value's raw data",
-            SuggestedFileName = (stem.Length == 0 ? "value" : stem) + ".bin",
+            Title = RegistryMsg.SaveDataTitle,
+            SuggestedFileName = ProposedFileName(item.Name, ".bin"),
         });
         string? path = file?.TryGetLocalPath();
         if (path is null) return;
@@ -705,15 +753,17 @@ public sealed partial class MainViewModel
         {
             await Task.Run(() =>
             {
+                using var owner = Services.Jobs.BeginDirectMutation();
+                // l10n: technical (the name of a temporary file)
                 string temp = path + ".filecat-" + Guid.NewGuid().ToString("N") + ".tmp";
                 File.WriteAllBytes(temp, value.Data);
                 File.Move(temp, path, overwrite: true);
             });
-            Notify($"Saved {value.Data.Length:N0} bytes of {RegistryValueCodec.TypeName(value.Type)} data to {path}. The file holds the stored bytes exactly; the value type is not part of it.");
+            Notify(RegistryMsg.SavedDataText(value.Data.Length, RegistryValueCodec.TypeName(value.Type), PathValue.Local(path)));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Notify($"Cannot save the value data: {ex.Message}", true);
+            Notify(RegistryMsg.CannotSaveDataText(ErrorText.ForPeople(ex)), true);
         }
     }
 
@@ -734,22 +784,22 @@ public sealed partial class MainViewModel
             try { expected = await Task.Run(() => ReadRegistrySnapshot(existing)); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
             {
-                Notify($"Cannot read the value: {ex.Message}", true);
+                Notify(RegistryMsg.CannotReadValueText(ErrorText.ForPeople(ex)), true);
                 return;
             }
         }
         else
         {
-            var named = await Dialogs.PromptAsync(new PromptOptions("Load value data", "Name of the new REG_BINARY value (empty for the default value):")
+            var named = await Dialogs.PromptAsync(new PromptOptions(RegistryMsg.LoadDataTitle, RegistryMsg.NewValuePrompt)
             {
                 Validate = n => RegistryNameError(n, false),
-                ConfirmText = "Choose file",
+                ConfirmText = RegistryMsg.ChooseFile,
             });
             if (named is null) return;
             name = named.Text;
         }
         if (View.TopLevel is not { } top) return;
-        var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = "Load value data from a file", AllowMultiple = false });
+        var files = await top.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions { Title = RegistryMsg.LoadFromFileTitle, AllowMultiple = false });
         string? path = files.FirstOrDefault()?.TryGetLocalPath();
         if (path is null) return;
         byte[] data;
@@ -759,24 +809,24 @@ public sealed partial class MainViewModel
         }
         catch (InvalidDataException ex)
         {
-            Notify(ex.Message, true);
+            Notify(ErrorText.ForPeople(ex), true);
             return;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Notify($"Cannot read the file: {ex.Message}", true);
+            Notify(RegistryMsg.CannotReadFileText(ErrorText.ForPeople(ex)), true);
             return;
         }
         uint type = expected?.Type ?? 3;
-        string label = name.Length == 0 ? "(Default)" : name;
-        if (!await Dialogs.ConfirmAsync("Load value data",
-                $"Store the {data.Length:N0} bytes of {Path.GetFileName(path)} as the data of {label} ({RegistryValueCodec.TypeName(type)}) in {Services.Providers.Display(key)}?" +
-                (expected is null ? " A new value is created." : $" This replaces its {expected.Data.Length:N0} bytes; FileCat checks they are unchanged first, and Undo restores them.") +
-                (data.Length > 1024 * 1024 ? " Values over 1 MB slow down Windows; programs usually keep such data in files." : ""),
-                expected is null ? "Create value" : "Replace data"))
+        const int large = 1024 * 1024;
+        if (!await Dialogs.ConfirmAsync(RegistryMsg.LoadDataTitle, Fmt.Sentences(
+                RegistryMsg.StoreDataQuestionText(data.Length, Path.GetFileName(path), ValueName(name), RegistryValueCodec.TypeName(type), KeyPath(key)),
+                expected is null ? RegistryMsg.NewValueCreatedText : RegistryMsg.DataReplacedText(expected.Data.Length),
+                data.Length > large ? RegistryMsg.LargeValueWarningText(large) : null),
+                expected is null ? RegistryMsg.CreateValue : RegistryMsg.ReplaceData))
             return;
         SubmitRegistry(new RegistryChange(RegistryAction.SetValue, key, name, expected, new RegistryValueSnapshot(type, data)),
-            $"Load data into Registry value {label}", existing, name);
+            RegistryMsg.LoadDataJobText(ValueName(name)), existing, name);
     }
 
     internal static byte[] ReadRegistryImportBytes(string path)
@@ -786,11 +836,11 @@ public sealed partial class MainViewModel
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         long length = stream.Length;
         if (length > RegistryRaw.EditLimit)
-            throw new InvalidDataException($"The file is {length:N0} bytes; Registry values are limited to {RegistryRaw.EditLimit:N0} bytes here.");
+            throw Fault.New<InvalidDataException>(RegistryMsg.FileTooLargeText(length, RegistryRaw.EditLimit));
         var bytes = new byte[checked((int)length)];
         stream.ReadExactly(bytes);
         if (stream.ReadByte() != -1)
-            throw new InvalidDataException($"The file grew beyond its initial {length:N0} bytes while being read. Save it and choose it again.");
+            throw Fault.New<InvalidDataException>(RegistryMsg.FileGrewText(length));
         return bytes;
     }
 
@@ -803,18 +853,19 @@ public sealed partial class MainViewModel
         var tab = ActiveTab;
         var current = tab?.Location;
         if (tab is null || current?.Scheme != Schemes.Registry) return;
+        // l10n: technical (the views of the Registry, as a location keeps them)
         string[] views = ["default", "64", "32"];
-        var items = views.Select(v => new ChoiceItem($"{WindowsRegistryProvider.ViewLabel(v)}{((current.Session ?? "default") == v ? " (current)" : "")}",
+        var items = views.Select(v => new ChoiceItem((current.Session ?? "default") == v ? RegistryMsg.CurrentView(WindowsRegistryProvider.ViewLabel(v)) : WindowsRegistryProvider.ViewLabel(v),
             v switch
             {
-                "64" => "The 64-bit keys, as 64-bit programs see them.",
-                "32" => "The 32-bit keys (WOW64), as 32-bit programs see them.",
-                _ => "The view of FileCat's own process.",
+                "64" => RegistryMsg.View64Detail,
+                "32" => RegistryMsg.View32Detail,
+                _ => RegistryMsg.ViewDefaultDetail,
             })).ToList();
-        var pick = await Dialogs.ChooseAsync(new ChoiceOptions("Registry view", items)
+        var pick = await Dialogs.ChooseAsync(new ChoiceOptions(RegistryMsg.ViewTitle, items)
         {
             SelectedIndex = Math.Max(0, Array.IndexOf(views, current.Session ?? "default")),
-            Hint = "Keys such as HKLM\\SOFTWARE differ between the 32-bit and 64-bit views; the view is shown in the path.",
+            Hint = RegistryMsg.ViewHint(@"HKLM\SOFTWARE"),
         });
         if (pick.Index < 0 || views[pick.Index] == (current.Session ?? "default")) return;
         var target = new Location(Schemes.Registry, current.Path, session: views[pick.Index]);
@@ -832,7 +883,8 @@ public sealed partial class MainViewModel
         });
         tab.Navigate(existing);
         if (!Equals(existing, target))
-            Notify($"{current.Path} does not exist in the {WindowsRegistryProvider.ViewLabel(views[pick.Index])}; opened {existing.Path} instead.");
+            Notify(RegistryMsg.PathNotInViewText(views[pick.Index] switch { "32" => RegistryViewKind.Bits32, "64" => RegistryViewKind.Bits64, _ => RegistryViewKind.Default },
+                PathValue.Shown(current.Path), PathValue.Shown(existing.Path)));
     }
 
     /// <summary>
@@ -848,29 +900,30 @@ public sealed partial class MainViewModel
         try { targets = await Task.Run(() => RegistryAliases.WritableTargets(alias)); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {
-            Notify($"Cannot resolve the key behind {Services.Providers.Display(alias)}: {ex.Message}", true);
+            Notify(RegistryMsg.CannotResolveKeyText(KeyPath(alias), ErrorText.ForPeople(ex)), true);
             return;
         }
         if (targets.Count == 0)
         {
-            Notify("This alias resolves outside the local machine and user hives, so FileCat does not open it for writing.", true);
+            Notify(RegistryMsg.AliasOutsideHivesText, true);
             return;
         }
         var chosen = targets[0];
         if (targets.Count > 1)
         {
-            var items = targets.Select(t => new ChoiceItem($"{t.Label} — {t.Target.Path}", (t.Exists ? "Exists. " : "Does not exist yet. ") + t.Note)).ToList();
-            var pick = await Dialogs.ChooseAsync(new ChoiceOptions("Open writable Registry location", items)
+            var items = targets.Select(t => new ChoiceItem(RegistryMsg.WritableTarget(t.Label, PathValue.Shown(t.Target.Path)),
+                Fmt.Sentences(t.Exists ? RegistryMsg.TargetExistsText : RegistryMsg.TargetNotYetText, t.Note))).ToList();
+            var pick = await Dialogs.ChooseAsync(new ChoiceOptions(RegistryMsg.WritableTitle, items)
             {
-                Hint = "HKCR merges these keys; the per-user entry wins where both exist. Choose which one to edit.",
+                Hint = RegistryMsg.WritableHint,
             });
             if (pick.Index < 0) return;
             chosen = targets[pick.Index];
         }
         tab.Navigate(chosen.Existing);
         Notify(chosen.Exists
-            ? $"Opened {Services.Providers.Display(chosen.Target)}, the {chosen.Label.ToLowerInvariant()} key behind the merged view."
-            : $"{chosen.Target.Path} does not exist yet; opened {chosen.Existing.Path}. Create the missing keys with F7.");
+            ? RegistryMsg.OpenedTargetText(chosen.Kind, KeyPath(chosen.Target))
+            : RegistryMsg.TargetMissingText(PathValue.Shown(chosen.Target.Path), PathValue.Shown(chosen.Existing.Path)));
     }
 
     private async Task OpenRegistryLinkAsync(string target, TabViewModel tab)
@@ -878,11 +931,12 @@ public sealed partial class MainViewModel
         string? path = RegistryAliases.MapNativePath(target);
         if (path is null || !Services.Providers.For(tab.Location!).TryParse(path, tab.Location, out var location) || location is null)
         {
-            await Dialogs.AlertAsync("Registry link", $"Target: {target}\n\nThis target cannot be opened as a local Registry location. No target was followed.");
+            await Dialogs.AlertAsync(RegistryMsg.LinkTitle, DialogText.Paragraphs(RegistryMsg.LinkTargetText(PathValue.Shown(target)), RegistryMsg.LinkNotLocalText));
             return;
         }
-        if (await Dialogs.ConfirmAsync("Follow Registry link?",
-            $"This key is a Registry link to:\n{target}\n\nOpen {Services.Providers.Display(location)} explicitly? Subtree jobs never follow Registry links.", "Open target"))
+        if (await Dialogs.ConfirmAsync(RegistryMsg.FollowLinkTitle, DialogText.Paragraphs(
+            Fmt.Lines(RegistryMsg.LinkToText, DialogText.ShownPath(target)),
+            Fmt.Sentences(RegistryMsg.OpenTargetQuestionText(KeyPath(location)), RegistryMsg.JobsNeverFollowText)), RegistryMsg.OpenTarget))
             tab.Navigate(location);
     }
 
@@ -897,30 +951,31 @@ public sealed partial class MainViewModel
             });
             if (value.Data.Length != value.Length)
             {
-                Notify($"This Registry value is {value.Length:N0} bytes; the editor/viewer limit is {RegistryRaw.EditLimit:N0} bytes.", true);
+                Notify(RegistryMsg.ValueTooLargeToViewText(value.Length, RegistryRaw.EditLimit), true);
                 return;
             }
-            var display = $"{item.Parent.Path}\\{(item.Name.Length == 0 ? "(Default)" : item.Name)}";
+            LocalizedText display = item.Name.Length == 0 ? RegistryMsg.DefaultValueOfText(PathValue.Shown(item.Parent.Path)) : DialogText.ShownPath(item.Parent.Path + "\\" + item.Name);
+            void ShowBytes() => new ViewerWindow(Services, new MemoryContentSource(Fmt.Parts(display, LocalizedText.Of(MessageArg.Code(value.TypeName))), value.Data), display,
+                hex: true, deviceKey: null, preparedReader: null, viewedPath: display, viewedPathIsProvider: true).Show();
             if (raw)
             {
-                new ViewerWindow(Services, new MemoryContentSource(display + " · " + value.TypeName, value.Data), display, hex: true).Show();
+                ShowBytes();
                 return;
             }
-            var result = await Dialogs.ShowCustomAsync("Registry value · read only",
+            var result = await Dialogs.ShowCustomAsync(RegistryMsg.ValueTitle,
                 new TextBlock
                 {
                     HorizontalAlignment = HorizontalAlignment.Left,
-                    Text = $"{display}\n{value.TypeName} · {value.Length:N0} bytes\n\n{RegistryRaw.Preview(value)}\n\nStored data is shown without expanding variables or executing it.",
+                    Text = DialogText.Paragraphs(Fmt.Lines(display, RegistryMsg.TypeAndSizeText(value.TypeName, value.Length)), RegistryRaw.Preview(value), RegistryMsg.NotExpandedText),
                     TextWrapping = TextWrapping.Wrap,
                     MaxWidth = 640,
                 },
-                [new DialogButton("Close", "close", IsDefault: true, IsCancel: true), new DialogButton("View raw bytes", "raw")]);
-            if (result as string == "raw")
-                new ViewerWindow(Services, new MemoryContentSource(display + " · " + value.TypeName, value.Data), display, hex: true).Show();
+                [new DialogButton(DialogContractsMsg.Close, "close", IsDefault: true, IsCancel: true), new DialogButton(RegistryMsg.ViewRawBytes, "raw")]);
+            if (result as string == "raw") ShowBytes();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {
-            Notify($"Cannot read Registry value: {ex.Message}", true);
+            Notify(RegistryMsg.CannotReadRegistryValueText(ErrorText.ForPeople(ex)), true);
         }
     }
 }

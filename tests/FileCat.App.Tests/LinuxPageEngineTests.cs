@@ -1,5 +1,6 @@
 using FileCat.App.Controls;
 using FileCat.Core.Content;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.App.Tests;
@@ -27,7 +28,7 @@ public sealed class LinuxPageEngineTests
         // Review finding R-M7: FileCat read back the sandbox flag it had set, which WebKitGTK reports as enabled also where
         // it starts the page process without bubblewrap.
         static string? Here(string[] files, params (string Name, string Value)[] variables) =>
-            LinuxPageEngine.SandboxSkippedHere(files.Contains, name => variables.FirstOrDefault(v => v.Name == name).Value);
+            LinuxPageEngine.SandboxSkippedHere(files.Contains, name => variables.FirstOrDefault(v => v.Name == name).Value, () => true);
         Assert.Null(Here([]));
         Assert.Contains("WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS", Here([], ("WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS", "1")));
         Assert.Null(Here([], ("WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS", "0")));
@@ -35,6 +36,50 @@ public sealed class LinuxPageEngineTests
         Assert.Contains("Snap", Here([], ("SNAP", "/snap/filecat/1"), ("SNAP_NAME", "filecat"), ("SNAP_REVISION", "1")));
         Assert.Null(Here([], ("SNAP", "/home/user/snap")));
         Assert.Null(Here(["/.flatpak-info"]));
+        // In a Flatpak whose Flatpak starts no second sandbox, WebKit drew the page without one and said nothing. Nobody
+        // is asked outside a Flatpak.
+        Assert.Contains("Flatpak gave WebKitGTK no sandbox", LinuxPageEngine.SandboxSkippedHere(path => path == "/.flatpak-info", _ => null, () => false));
+        Assert.Null(LinuxPageEngine.SandboxSkippedHere(_ => false, _ => null, () => throw new InvalidOperationException()));
+    }
+
+    [Theory]
+    [InlineData(352u, 360u, 360u, 8, true)]
+    [InlineData(176u, 180u, 180u, 4, true)]
+    [InlineData(352u, 368u, 360u, 8, false)]
+    [InlineData(352u, 360u, 352u, 8, false)]
+    [InlineData(350u, 358u, 358u, 8, false)]
+    [InlineData(0u, 8u, 8u, 8, false)]
+    public void GTK_s_bridge_hooks_are_cleared_only_in_the_ATK_class_layout_FileCat_knows(
+        uint objectClass, uint plugClass, uint socketClass, int pointerSize, bool known)
+    {
+        // Release finding F12: the hooks sit right after AtkObjectClass in AtkPlugClass and AtkSocketClass (Ubuntu 24.04
+        // and 26.04: 352, 360, 360 bytes). Any other layout leaves the bridge as GTK started it.
+        Assert.Equal(known, LinuxPageEngine.HookAfterObjectClass(objectClass, plugClass, socketClass, pointerSize));
+    }
+
+    [Fact]
+    public async Task Before_its_first_page_FileCat_closes_GTK_s_own_accessibility_bridge_and_clears_its_hooks()
+    {
+        // Release finding F12: with GTK's AT-SPI bridge running, a screen reader or another AT-SPI client that disconnects
+        // while a key reaches the page view can make GTK read a key listener the bridge has just freed. The bridge offers
+        // screen readers nothing in the page view, so FileCat closes it; at-spi2-core 2.52 leaves its plug and socket
+        // hooks pointing at freed data, which crashed the page's GtkPlug as it was shown, so they are cleared too. The
+        // page here is a real GtkPlug, the window the viewer takes in.
+        if (!OperatingSystem.IsLinux()) { Assert.Skip("WebKitGTK is Linux's."); return; }
+        bool required = Environment.GetEnvironmentVariable("FILECAT_REQUIRE_WEBKIT") == "1";
+        if (!required && Environment.GetEnvironmentVariable("DISPLAY") is null) { Assert.Skip("No X display."); return; }
+        if (LinuxPageEngine.Unavailable is { } why)
+        {
+            if (required) Assert.Fail(why);
+            Assert.Skip(why);
+            return;
+        }
+
+        using var engine = LinuxPageEngine.Create(offscreen: false, out var unavailable);
+        Assert.True(engine is not null, unavailable);
+        Assert.Equal(GtkAccessibilityBridge.Closed, LinuxPageEngine.AccessibilityBridge);
+        Assert.True(await LinuxPageEngine.AtkHooksClearForTestsAsync().WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken),
+            "The AT-SPI bridge's plug and socket hooks must be cleared with the bridge.");
     }
 
     [Fact]
@@ -72,7 +117,7 @@ public sealed class LinuxPageEngineTests
                 </body></html>
                 """);
             var page = new HtmlPage(new FileContentSource(Path.Combine(folder, "index.html")), "index.html");
-            using var engine = LinuxPageEngine.Create(offscreen: true, out string? unavailable);
+            using var engine = LinuxPageEngine.Create(offscreen: true, out var unavailable);
             Assert.True(engine is not null, unavailable);
             Assert.True(engine.SandboxEnabled, "WebKitGTK must report its native web-process sandbox before FileCat loads the page.");
             var loaded = new TaskCompletionSource<(bool Ok, string? Why)>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -107,14 +152,14 @@ public sealed class LinuxPageEngineTests
             return;
         }
 
-        using var engine = LinuxPageEngine.Create(offscreen: true, out string? unavailable);
+        using var engine = LinuxPageEngine.Create(offscreen: true, out var unavailable);
         Assert.NotNull(engine);
         Assert.True(engine.SandboxEnabled, unavailable);
         var ct = TestContext.Current.CancellationToken;
         async Task Load(string html)
         {
             var loaded = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-            void Completed(bool ok, string? reason) => loaded.TrySetResult(ok);
+            void Completed(bool ok, LocalizedText? reason) => loaded.TrySetResult(ok);
             engine.Loaded += Completed;
             try
             {
@@ -124,12 +169,26 @@ public sealed class LinuxPageEngineTests
             finally { engine.Loaded -= Completed; }
         }
 
+        // The engine gives a page three seconds to answer and then goes on without its position; a busy machine needs longer.
+        async Task<(double X, double Y)?> Position()
+        {
+            for (int i = 0; i < 10; i++)
+                if (await engine.CaptureScrollPositionAsync(ct) is { } position) return position;
+            return null;
+        }
+        async Task<bool> Restored(double y)
+        {
+            for (int i = 0; i < 10; i++)
+                if (await engine.RestoreScrollPositionAsync((0, y), ct)) return true;
+            return false;
+        }
+
         await Load("<html><title>Safe page</title><body onload=\"document.title='SCRIPT RAN'\">" +
                    "<script>document.title='SCRIPT RAN'</script><div style='height:6000px'>Long page</div></body></html>");
         for (int i = 0; i < 100 && engine.Title is null; i++) await Task.Delay(20, ct);
         Assert.Equal("Safe page", engine.Title);
-        Assert.True(await engine.RestoreScrollPositionAsync((0, 1200), ct));
-        var before = await engine.CaptureScrollPositionAsync(ct);
+        Assert.True(await Restored(1200));
+        var before = await Position();
         Assert.NotNull(before);
         Assert.InRange(before.Value.Y, 1100, 1300);
 
@@ -137,8 +196,8 @@ public sealed class LinuxPageEngineTests
                    "<script>document.title='SCRIPT RAN'</script></body></html>");
         for (int i = 0; i < 100 && engine.Title != "Short safe page"; i++) await Task.Delay(20, ct);
         Assert.Equal("Short safe page", engine.Title);
-        Assert.True(await engine.RestoreScrollPositionAsync(before.Value, ct));
-        var after = await engine.CaptureScrollPositionAsync(ct);
+        Assert.True(await Restored(before.Value.Y));
+        var after = await Position();
         Assert.NotNull(after);
         Assert.InRange(after.Value.Y, 0, 100);
     }
@@ -172,7 +231,7 @@ public sealed class LinuxPageEngineTests
             File.WriteAllBytes(Path.Combine(root, "pic.png"), Convert.FromBase64String(Png));
             string readme = Path.Combine(root, "README.md");
             File.WriteAllText(readme, "# Notes\n\n![local](pic.png) ![remote](https://example.com/remote.png)\n\n<script>document.title = 'SCRIPT RAN';</script>\n");
-            using var engine = LinuxPageEngine.Create(offscreen: true, out string? unavailable);
+            using var engine = LinuxPageEngine.Create(offscreen: true, out var unavailable);
             Assert.True(engine is not null, unavailable);
             var loaded = new TaskCompletionSource<(bool Ok, string? Why)>(TaskCreationOptions.RunContinuationsAsynchronously);
             engine.Loaded += (ok, reason) => loaded.TrySetResult((ok, reason));
@@ -214,7 +273,7 @@ public sealed class LinuxPageEngineTests
             File.WriteAllText(next, "# Next");
             File.WriteAllText(reviewed, "# Review");
             using var source = new FileContentSource(current);
-            using var engine = LinuxPageEngine.Create(offscreen: true, out string? unavailable);
+            using var engine = LinuxPageEngine.Create(offscreen: true, out var unavailable);
             Assert.NotNull(engine);
             var loaded = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             engine.Loaded += (ok, _) => loaded.TrySetResult(ok);
@@ -264,7 +323,7 @@ public sealed class LinuxPageEngineTests
             string path = Path.Combine(root, "README.md");
             File.WriteAllText(path, "# Search\n\nAlpha one. Alpha two.\n<script>document.title='SCRIPT RAN'</script>\n");
             using var source = new FileContentSource(path);
-            using var engine = LinuxPageEngine.Create(offscreen: true, out string? unavailable);
+            using var engine = LinuxPageEngine.Create(offscreen: true, out var unavailable);
             Assert.NotNull(engine);
             var loaded = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             engine.Loaded += (ok, _) => loaded.TrySetResult(ok);

@@ -247,7 +247,7 @@ internal sealed class StrictSevenZipFolderDecoder : Stream
     public override long Length => last.Length; public override long Position { get => last.Position; set => throw new NotSupportedException(); }
     public override void Flush() { } public override long Seek(long o, SeekOrigin s) => throw new NotSupportedException();
     public override void SetLength(long n) => throw new NotSupportedException(); public override void Write(byte[] b, int o, int c) => throw new NotSupportedException();
-    private static ArchiveWriteException Invalid() => new(ArchiveWriteReason.InvalidArchive, "The 7z graph has invalid bindings, sizes, incomplete nodes or trailing input.");
-    private static ArchiveWriteException Unsupported() => new(ArchiveWriteReason.UnsupportedFeature, "The 7z graph method or properties need a separately qualified decoder profile.");
-    private static ArchiveWriteException Limit() => new(ArchiveWriteReason.BudgetExceeded, "The complete 7z graph exceeds its size, work, expansion or simultaneous decoder-memory budget.");
+    private static ArchiveWriteException Invalid() => new ArchiveWriteException(ArchiveWriteReason.InvalidArchive, WritingMsg.N7zGraphHasInvalidBindingsSizesText);
+    private static ArchiveWriteException Unsupported() => new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, WritingMsg.N7zGraphMethodPropertiesNeedSeparatelyText);
+    private static ArchiveWriteException Limit() => new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, WritingMsg.Complete7zGraphExceedsItsSizeText);
 }

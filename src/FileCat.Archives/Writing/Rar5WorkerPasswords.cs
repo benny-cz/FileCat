@@ -15,7 +15,7 @@ internal sealed class Rar5WorkerPasswords : IDisposable
         var result = new Rar5WorkerPasswords();
         if (profile.Encryption.Mode == ArchiveEncryptionMode.None) return result;
         if (protocol.ProtocolVersion != ArchiveWorkerProtocol.SecretVersion)
-            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "An encrypted RAR job requires the fixed protocol-2 endpoint.");
+            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, WritingMsg.EncryptedRarJobRequiresFixedProtocolText);
         using var grant = ArchiveWorkerSecretWire.ReadGrant(protocol, input, role, binding, ct);
         try
         {

@@ -3,7 +3,9 @@ using System.Diagnostics;
 using System.Buffers.Binary;
 using System.Globalization;
 using System.Text;
+using FileCat.App.Messages;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
 using FileCat.Platform.Windows;
 
@@ -140,6 +142,7 @@ internal static class GitStatusReader
     /// Windows keeps core.autocrlf=true in its system file, so files Git calls clean read changed. Each is read from Git's
     /// ordinary configuration and passed back with "-c" at the value Git would use there. Names are Git's canonical ones.
     /// </summary>
+    [Technical]
     internal static readonly string[] ComparisonSettings =
     [
         "core.autocrlf",          // line endings converted before contents are compared
@@ -157,6 +160,7 @@ internal static class GitStatusReader
     /// "git config --get-regexp": the comparison settings and the commands of clean filters (whose values are only noted,
     /// never passed on or run). Git matches it against canonical names, whose section and key are lower case.
     /// </summary>
+    [Technical]
     private static readonly string ConfigurationPattern =
         "^(" + string.Join('|', ComparisonSettings.Select(name => name.Replace(".", @"\.", StringComparison.Ordinal))) + @"|filter\..+\.(clean|process))$";
 
@@ -511,6 +515,7 @@ internal static class GitStatusReader
     /// The [core] settings whose value Git opens while it compares files: the ignore and attribute rules, the work
     /// tree, the hooks directory. (core.fsmonitor is overridden on Git's command line, so this one is never read.)
     /// </summary>
+    [Technical]
     private static readonly string[] OpenedByGit = ["excludesfile", "attributesfile", "worktree", "hookspath"];
 
     /// <summary>
@@ -694,6 +699,7 @@ internal static class GitStatusReader
             if (visited.Count > maxDirectories || !IsLocalPath(directory)) return false;
             if (!Directory.Exists(directory)) continue; // Missing local stores cannot redirect a read.
             if (!TreeIsLocal(directory)) return false;
+            // l10n: technical (files of Git's object store)
             foreach (string name in new[] { "alternates", "http-alternates" })
             {
                 string path = Path.Join(directory, "info", name);
@@ -734,6 +740,7 @@ internal static class GitStatusReader
     /// </summary>
     internal static string? FindGit(string? path)
     {
+        // l10n: technical (the file name of Git's program)
         string name = OperatingSystem.IsWindows() ? "git.exe" : "git";
         foreach (string entry in (path ?? string.Empty).Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
@@ -752,13 +759,14 @@ internal static class GitStatusReader
     internal static string? FindAutomaticGit()
     {
         if (!OperatingSystem.IsWindows())
-            return new[] { "/usr/bin/git", "/bin/git" }.FirstOrDefault(File.Exists);
+            return FileCat.Core.Platform.SystemPrograms.Find("git");
         foreach (string programFiles in new[]
                  {
                      Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
                      Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
                  }.Where(path => !string.IsNullOrEmpty(path)).Distinct(StringComparer.OrdinalIgnoreCase))
         {
+            // l10n: technical (where Git for Windows installs its program)
             foreach (string subpath in new[] { @"Git\cmd\git.exe", @"Git\bin\git.exe" })
             {
                 string candidate = Path.Combine(programFiles, subpath);
@@ -900,6 +908,7 @@ internal static class GitStatusReader
     /// </summary>
     private static List<(string Path, uint Size)> RecordedSizes(string debug)
     {
+        // l10n: technical (a field of Git's own output)
         const string sizeField = "  size: ";
         var sizes = new List<(string, uint)>();
         for (int position = 0; position < debug.Length;)
@@ -942,6 +951,7 @@ internal static class GitStatusReader
             }
             // filter.<driver>.clean or .process with a command: Git would run it to compare files. Drivers keep their case.
             var filters = new HashSet<string>(StringComparer.Ordinal);
+            // l10n: technical (a section of Git's configuration)
             const string section = "filter.";
             foreach (var (name, value) in values)
             {
@@ -986,6 +996,7 @@ internal static class GitStatusReader
         foreach (string key in start.Environment.Keys.Where(key => key.StartsWith("GIT_", StringComparison.OrdinalIgnoreCase)).ToArray())
             start.Environment.Remove(key);
         // Git's documented null path also works with Git for Windows. The Windows ARM64 runner's Git rejects "NUL".
+        // l10n: technical (a file name that Git knows)
         const string emptyFile = "/dev/null";
         if (!run.OrdinaryConfiguration)
         {
@@ -1067,7 +1078,7 @@ internal static class GitStatusReader
         int count, characters = 0;
         while ((count = await reader.ReadAsync(buffer.AsMemory(), cancellationToken).ConfigureAwait(false)) > 0)
         {
-            if (count > MaxOutputChars - characters) throw new InvalidDataException("Git status output exceeds the icon budget.");
+            if (count > MaxOutputChars - characters) throw Fault.New<InvalidDataException>(ServicesMsg.GitStatusOutputTooLongText);
             characters += count;
             text?.Append(buffer, 0, count);
         }

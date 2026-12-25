@@ -1,0 +1,132 @@
+{
+  "schema": "filecat-cab-test-run/1",
+  "lane": "WP-W1",
+  "rid": "osx-arm64",
+  "testedCommit": "f00ccbc1ed8d3451a01e698ec3cdc3d526ef5316",
+  "testedTree": "9c8fb083ffbecc624fbb0311f718b2b1ba26ce4b",
+  "sourcePacketSha256": "2c2db0652e721c821064648ff20e837bb626b9579aa2dcfce6b80d57482bd013",
+  "inventorySha256": "061dd420475ada8877f46da40928d1173881007f0d13df6d41977f47b342ae52",
+  "suites": [
+    {
+      "project": "FileCat.Core.Tests",
+      "selection": "wp-w1-core",
+      "assemblySha256": "70326c265b941eed412523cd965ae12afd61785dba5385e936e0a0c1c5d6632b",
+      "trxSha256": "ec7ccb5f883c23c2cb31881b1d7aa04db6c557af3beab10a757229a1a2518f43",
+      "exitCode": 0,
+      "total": 27,
+      "passed": 27,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-W1-A-CHANGED-OPTION-CHANGES-DIGESTS-AND-IS-NOT-ACCEPTED-BY-READERS-OF-THE-OTHER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-FORCAB-MAPS-THE-EXPONENT-TO-BYTES-AND-0-TO-0",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-ONLY-THE-COMBINATIONS-OF-THE-VALIDATION-TABLE-ARE-PROFILES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-60",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-61",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-62",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-63",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-64",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-65",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-66",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-67",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-68",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-69",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-70",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-71",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-72",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-73",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-74",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-75",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-76",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-77",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-78",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-COPY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-RESERVED-SLOTS-MUST-BE-ZERO-WHEN-DECODING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-THE-FOUR-VECTORS-OF-THE-PLAN-ARE-THE-ENCODING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-THE-REFLECTION-JSON-OF-A-PROFILE-KEEPS-THE-PERSISTED-NAMES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-THE-SMALLEST-OUTPUT-OF-A-CABINET-TRANSFORM-IS-36-BYTES",
+          "outcome": "Passed"
+        }
+      ]
+    }
+  ]
+}

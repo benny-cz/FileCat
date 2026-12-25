@@ -1,5 +1,6 @@
 using Avalonia.Automation;
 using Avalonia.Controls;
+using FileCat.App.Messages;
 
 namespace FileCat.App.Views;
 
@@ -14,8 +15,8 @@ internal static class ViewerSearchFeedback
         box.Classes.Set("searchMissing", found == false);
         AutomationProperties.SetHelpText(box, found switch
         {
-            true => "Matches found.",
-            false => "No matches found.",
+            true => ViewerMsg.MatchesFound,
+            false => ViewerMsg.NoMatchesFound,
             _ => string.Empty,
         });
     }

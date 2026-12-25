@@ -1,0 +1,22 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "C11",
+  "messages": {
+    "FolderNameEmpty": {
+      "text": "The folder “{name}” is empty.",
+      "args": { "name": "name" },
+      "role": "label"
+    },
+    "FolderNameDeleted": {
+      "text": "The folder “{name}” was deleted.",
+      "args": { "name": "name" },
+      "role": "label"
+    },
+    "FolderNameMoved": {
+      "text": "The folder “{name}” was moved.",
+      "args": { "name": "name" },
+      "role": "label"
+    }
+  }
+}

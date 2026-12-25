@@ -1,0 +1,33 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "C04",
+  "messages": {
+    "LinkCopied": {
+      "text": "The link was copied.",
+      "role": "label"
+    },
+    "FileCopied": {
+      "text": "The file was copied.",
+      "role": "label"
+    },
+    "CopyLinkToOtherPanel": {
+      "text": "Copy the link to the other panel.",
+      "role": "label"
+    },
+    "CopyFileToOtherPanel": {
+      "text": "Copy the file to the other panel.",
+      "role": "label"
+    },
+    "LeftPanelShowsName": {
+      "text": "The left panel shows “{name}”.",
+      "args": { "name": "name" },
+      "role": "label"
+    },
+    "RightPanelShowsName": {
+      "text": "The right panel shows “{name}”.",
+      "args": { "name": "name" },
+      "role": "label"
+    }
+  }
+}

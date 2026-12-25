@@ -1,4 +1,11 @@
+using FileCat.Core.Archives.Cab;
+using FileCat.Core.Diagnostics;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Archives;
+
+internal sealed record ArchiveCabConsents(bool OmittedDirectories, bool AdjustedTimes);
 
 /// <summary>Explicit recursive scope, including an implicit archive folder without its own physical directory row.</summary>
 internal sealed record ArchiveFolderChange
@@ -15,7 +22,7 @@ internal sealed record ArchiveFolderChange
         if (kind == ArchiveChangeKind.Rename) ArchiveWritePolicy.ValidateName(newPath!, ArchiveMemberType.Directory);
         Kind = kind; CatalogRevision = catalogRevision; Path = path.TrimEnd('/'); NewPath = newPath?.TrimEnd('/');
     }
-    private static ArchiveWriteException Invalid() => new(ArchiveWriteReason.InvalidRequest, "The recursive archive operation is invalid.");
+    private static ArchiveWriteException Invalid() => new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.RecursiveArchiveOperationInvalidText);
 }
 
 /// <summary>
@@ -30,6 +37,7 @@ internal sealed class ArchiveWorkflowReview
     private readonly ArchiveTransformEdit[] edits;
     private readonly ArchiveTransformEdit[] replacements;
     private readonly ArchiveTransformAddition[] additions;
+    private readonly string[] namedFolders;
     private readonly ArchiveCapturedDirectoryMerge[] merges;
     private readonly long retainedHeapBytes;
     internal int ReplacementNames { get; }
@@ -44,11 +52,12 @@ internal sealed class ArchiveWorkflowReview
 
     private ArchiveWorkflowReview(ArchiveCapturedInputs captured, ArchiveWriteProfile profile, ArchiveAssessment? source,
         ArchiveTransformEdit[] edits, ArchiveTransformEdit[] replacements, ArchiveTransformAddition[] additions,
-        ArchiveCapturedDirectoryMerge[] merges, int conflicts, int occurrences, int excluded, int precisionChanges, string[] samples, long retainedHeapBytes,
+        ArchiveCapturedDirectoryMerge[] merges, string[] namedFolders, int conflicts, int occurrences, int excluded, int precisionChanges, string[] samples, long retainedHeapBytes,
         int duplicateNames = 0, int mandatorySkippedNames = 0, string[]? mandatorySkipSamples = null)
     {
         this.captured = captured; this.profile = profile; this.source = source; this.edits = edits; this.replacements = replacements;
-        this.additions = additions; this.merges = merges; ReplacementNames = conflicts; ReplacedOccurrences = occurrences;
+        this.additions = additions; this.merges = merges; this.namedFolders = namedFolders;
+        ReplacementNames = conflicts; ReplacedOccurrences = occurrences;
         ExcludedCount = excluded; InputTimePrecisionChanges = precisionChanges;
         ReplacementSamples = Array.AsReadOnly(samples); this.retainedHeapBytes = retainedHeapBytes;
         DuplicateReplacementNames = duplicateNames; MandatorySkippedNames = mandatorySkippedNames;
@@ -67,6 +76,13 @@ internal sealed class ArchiveWorkflowReview
             folderEdits.Count > ArchiveWritePolicy.MaxMembers || incoming.Count > ArchiveWritePolicy.MaxMembers) throw ArchiveWriteBudget.Limit();
         if (source is not null && (source.Manifest.Profile != profile || source.CatalogRevision != source.SourceSha256)) throw Changed();
         if (source is null && (memberEdits.Count != 0 || folderEdits.Count != 0)) throw Changed();
+        if (profile.Format == ArchiveWriteFormat.Cab && incoming.Count != 0 &&
+            !incoming.Any(addition => addition.Type == ArchiveMemberType.File) &&
+            memberEdits.Count == 0 && folderEdits.Count == 0)
+        {
+            AppLog.Warn("CAB operation refused: CAB-OP-09");
+            throw ArchiveWriteMessages.RefuseCab("CAB-OP-09", CabTexts.OnlyFolders, ArchiveWriteReason.InvalidRequest);
+        }
         var members = source?.Manifest.Members ?? []; var cost = captured.Cost;
         var budget = new ArchiveWriteBudget(); budget.RetainCapturedInputs(cost);
         budget.AddMetadata(0, operationHeapBytes);
@@ -106,7 +122,7 @@ internal sealed class ArchiveWorkflowReview
                 ct.ThrowIfCancellationRequested(); var (name, key) = ordered[i];
                 if (name != folder.Path && !name.StartsWith(prefix, StringComparison.Ordinal))
                 { if (StringComparer.Ordinal.Compare(name, prefix) >= 0) break; continue; }
-                if (name == folder.Path && key.Type != ArchiveMemberType.Directory) throw Invalid("A file cannot be selected as a recursive archive folder.");
+                if (name == folder.Path && key.Type != ArchiveMemberType.Directory) throw Invalid(ArchivesMsg.FileCannotSelectedAsRecursiveArchiveText);
                 string? destination = null;
                 if (folder.Kind == ArchiveChangeKind.Rename)
                 {
@@ -136,14 +152,14 @@ internal sealed class ArchiveWorkflowReview
         int conflicts = 0, replaced = 0;
         foreach (var addition in requestedIncoming)
         {
-            ct.ThrowIfCancellationRequested(); if (addition is null) throw Invalid("An archive addition is missing.");
+            ct.ThrowIfCancellationRequested(); if (addition is null) throw Invalid(ArchivesMsg.ArchiveAdditionMissingText);
             if (addition.Type == ArchiveMemberType.File && !captured.Bindings.ContainsKey(addition.InputId!.Value))
-                throw Invalid("An archive addition must use a sealed captured input.");
+                throw Invalid(ArchivesMsg.ArchiveAdditionMustUseSealedCapturedText);
             if (addition.CapturedDirectory is { } owned && !ReferenceEquals(owned.Owner, captured))
-                throw Invalid("The incoming directory belongs to a different captured selection.");
+                throw Invalid(ArchivesMsg.IncomingDirectoryBelongsToDifferentCapturedText);
             if (addition.Type == ArchiveMemberType.Directory) budget.AddMetadata(0, addition.Name.Length * 2L);
             string name = addition.Type == ArchiveMemberType.Directory ? addition.Name.TrimEnd('/') : addition.Name;
-            if (!names.Add(name)) throw Invalid("Two incoming archive members have the same name.");
+            if (!names.Add(name)) throw Invalid(ArchivesMsg.TwoIncomingArchiveMembersHaveSameText);
             bool hasExisting = active.TryGetValue(name, out var existing);
             if (allowSkippedTypeConflicts)
             {
@@ -167,9 +183,9 @@ internal sealed class ArchiveWorkflowReview
                 }
             }
             if (!hasExisting) { additions.Add(addition); continue; }
-            if (existing is null) throw Invalid("An existing archive group is missing.");
-            if (existing.Any(key => key.Type != addition.Type)) throw Invalid("A file and a folder use the same archive name. Choose a different name.");
-            if (existing.Any(changes.ContainsKey)) throw Invalid("A member cannot be edited and replaced or merged in the same reviewed operation.");
+            if (existing is null) throw Invalid(ArchivesMsg.ExistingArchiveGroupMissingText);
+            if (existing.Any(key => key.Type != addition.Type)) throw Invalid(ArchivesMsg.FileFolderUseSameArchiveNameText);
+            if (existing.Any(changes.ContainsKey)) throw Invalid(ArchivesMsg.MemberCannotEditedReplacedMergedSameText);
             if (addition.Type == ArchiveMemberType.Directory)
             {
                 if (addition.CapturedDirectory is { } directory) merges.Add(new(directory.Id, existing[0]));
@@ -183,14 +199,15 @@ internal sealed class ArchiveWorkflowReview
         if (changes.Count + replacements.Count > ArchiveWritePolicy.MaxMembers) throw ArchiveWriteBudget.Limit();
         int precisionChanges = profile.Format == ArchiveWriteFormat.SevenZip ? additions.Count(a =>
             (a.Type == ArchiveMemberType.File ? captured.Bindings[a.InputId!.Value].Reviewed.Input(a.InputId.Value).ModifiedTimestamp : a.DirectoryMetadata!.Modified).Nanoseconds % 100 != 0) : 0;
-        return new(captured, profile, source, changes.Values.ToArray(), replacements.ToArray(), additions.ToArray(), merges.ToArray(), conflicts,
+        return new(captured, profile, source, changes.Values.ToArray(), replacements.ToArray(), additions.ToArray(), merges.ToArray(),
+            requestedFolders.Select(folder => folder.Path).ToArray(), conflicts,
             replaced, excludedCount, precisionChanges, samples.ToArray(), budget.RetainedHeapBytes - cost.HeapBytes - sourceHeapBytes,
             duplicateNames, mandatorySkipped, mandatorySamples.ToArray());
 
         void AddEdit(ArchiveTransformEdit edit, bool reserved = false)
         {
             if (changes.Count >= ArchiveWritePolicy.MaxMembers) throw ArchiveWriteBudget.Limit();
-            if (!changes.TryAdd(edit.Key, edit)) throw Invalid("Overlapping archive selections target the same physical member more than once.");
+            if (!changes.TryAdd(edit.Key, edit)) throw Invalid(ArchivesMsg.OverlappingArchiveSelectionsTargetSamePhysicalText);
             if (!reserved) budget.AddMetadata(0, checked(256L + (edit.NewName?.Length ?? 0) * 2L));
         }
         int Lower(string name)
@@ -201,25 +218,62 @@ internal sealed class ArchiveWorkflowReview
         }
     }
 
-    internal ArchiveContainerTransformPlan CreatePlan(bool replaceExisting, bool acceptExclusions, CancellationToken ct, bool acceptTimestampPrecision = false)
+    internal ArchiveContainerTransformPlan CreatePlan(bool replaceExisting, bool acceptExclusions, CancellationToken ct,
+        bool acceptTimestampPrecision = false, ArchiveCabConsents? cab = null)
     {
         ct.ThrowIfCancellationRequested();
-        if (MandatorySkippedNames != 0) throw Invalid("Review skipped archive type conflicts before continuing.");
-        if (ReplacementNames != 0 && !replaceExisting) throw Invalid("Review and accept the listed archive replacements before continuing.");
-        if (ExcludedCount != 0 && !acceptExclusions) throw Invalid("Review and accept excluded source items before continuing.");
+        if (MandatorySkippedNames != 0) throw Invalid(ArchivesMsg.ReviewSkippedArchiveTypeConflictsBeforeText);
+        if (ReplacementNames != 0 && !replaceExisting) throw Invalid(ArchivesMsg.ReviewAcceptListedArchiveReplacementsBeforeText);
+        if (ExcludedCount != 0 && !acceptExclusions) throw Invalid(ArchivesMsg.ReviewAcceptExcludedSourceItemsBeforeContinuingText);
         if (InputTimePrecisionChanges != 0 && !acceptTimestampPrecision)
-            throw Invalid("7z stores added timestamps to 100 ns precision. Review that format conversion before continuing.");
+            throw Invalid(ArchivesMsg.N7zStoresAddedTimestampsTo100Text);
         var combined = new ArchiveTransformEdit[edits.Length + replacements.Length]; edits.CopyTo(combined, 0); replacements.CopyTo(combined, edits.Length);
-        return captured.CreatePlan(profile, source, combined, additions, ct, merges, retainedHeapBytes);
+        var plan = captured.CreatePlan(profile, source, combined, additions, ct, merges, retainedHeapBytes);
+        RequireCabConsents(plan, cab);
+        return plan;
+    }
+
+    internal ArchiveCabReviewFacts? CabFacts(bool selected, bool replaceExisting, CancellationToken ct)
+    {
+        if (profile.Format != ArchiveWriteFormat.Cab) return null;
+        try { return CabFactsCore(selected, replaceExisting, ct); }
+        catch (ArchiveWriteException error) when (error.Data[CabTexts.RefusalIdKey] is string id &&
+                                                   id.StartsWith("CAB-OP-", StringComparison.Ordinal))
+        {
+            AppLog.Warn("CAB operation refused: " + error.Data[CabTexts.RefusalIdKey]);
+            throw;
+        }
+    }
+
+    private ArchiveCabReviewFacts? CabFactsCore(bool selected, bool replaceExisting, CancellationToken ct)
+    {
+        var consents = new ArchiveCabConsents(true, true);
+        ArchiveCabTransformPlan plan;
+        if (selected)
+        {
+            using var view = CreateSelectedPlan(replaceExisting, true, ct, cab: consents);
+            if (!view.HasChanges) return null;
+            plan = (ArchiveCabTransformPlan)view.Plan;
+        }
+        else
+        {
+            plan = (ArchiveCabTransformPlan)CreatePlan(replaceExisting, true, ct, cab: consents);
+            if (plan.Edits.Count == 0 && !plan.Additions.Any(addition => addition.Type == ArchiveMemberType.File))
+                return null;
+        }
+        var vanished = ArchiveCabTransformPlan.VanishedDirectories(source?.Manifest.Members.Select(member => member.Name).ToArray() ?? [],
+            plan.Expected.Members.Select(member => member.Name).ToArray(), namedFolders,
+            ArchiveCapturedSelection.MaximumExclusionSamples);
+        return plan.Facts with { VanishedDirectories = vanished.Count, VanishedDirectorySamples = vanished.Samples };
     }
 
     /// <summary>Skip policies reduce read grants; they never delete an unarchived captured source.</summary>
     internal ArchiveWorkflowSelection CreateSelectedPlan(bool replaceUniqueNames, bool acceptExclusions, CancellationToken ct,
-        bool acceptTimestampPrecision = false)
+        bool acceptTimestampPrecision = false, ArchiveCabConsents? cab = null)
     {
         ct.ThrowIfCancellationRequested();
-        if (ExcludedCount != 0 && !acceptExclusions) throw Invalid("Review excluded source items before continuing.");
-        if (InputTimePrecisionChanges != 0 && !acceptTimestampPrecision) throw Invalid("Review 7z timestamp precision before continuing.");
+        if (ExcludedCount != 0 && !acceptExclusions) throw Invalid(ArchivesMsg.ReviewExcludedSourceItemsBeforeContinuingText);
+        if (InputTimePrecisionChanges != 0 && !acceptTimestampPrecision) throw Invalid(ArchivesMsg.Review7zTimestampPrecisionBeforeContinuingText);
         var selectedReplacements = replacements.GroupBy(edit => edit.Key.RawPath, StringComparer.Ordinal)
             .Where(group => replaceUniqueNames && group.Count() == 1).SelectMany(group => group).ToArray();
         var combined = edits.Concat(selectedReplacements).ToArray();
@@ -233,14 +287,33 @@ internal sealed class ArchiveWorkflowReview
             var rebound = additions.Select(addition => addition.CapturedDirectory is { } directory
                 ? view.DirectoryAddition(addition.Name, directory.Id) : addition).ToArray();
             var plan = view.CreatePlan(profile, source, combined, rebound, ct, merges, retainedHeapBytes);
+            RequireCabConsents(plan, cab);
             int skipped = checked(MandatorySkippedNames + (replaceUniqueNames ? DuplicateReplacementNames : ReplacementNames));
-            return new(view, plan, fileIds.Concat(directoryIds).ToHashSet(), skipped,
-                combined.Length != 0 || rebound.Length != 0 || directoryIds.Count != 0);
+            var committed = fileIds.Concat(directoryIds).ToHashSet();
+            if (plan is ArchiveCabTransformPlan cabPlan) committed.ExceptWith(cabPlan.OmittedDirectoryIds);
+            return new(view, plan, committed, skipped,
+                plan is ArchiveCabTransformPlan
+                    ? combined.Length != 0 || rebound.Any(addition => addition.Type == ArchiveMemberType.File)
+                    : combined.Length != 0 || rebound.Length != 0 || directoryIds.Count != 0);
         }
         catch { view.Dispose(); throw; }
     }
-    private static ArchiveWriteException Invalid(string message) => new(ArchiveWriteReason.InvalidRequest, message);
-    private static ArchiveWriteException Changed() => new(ArchiveWriteReason.SourceChanged, "An exact member or recursive folder scope no longer belongs to the reviewed archive catalog.");
+    private static void RequireCabConsents(ArchiveContainerTransformPlan plan, ArchiveCabConsents? consent)
+    {
+        if (plan is not ArchiveCabTransformPlan cab) return;
+        if (cab.Facts.OmittedDirectories > 0 && consent?.OmittedDirectories != true)
+            throw Guard("CAB-RV-G2", CabTexts.FoldersGuard);
+        if (cab.Facts.AdjustedTimes > 0 && consent?.AdjustedTimes != true)
+            throw Guard("CAB-RV-G3", CabTexts.TimesGuard);
+    }
+    private static ArchiveWriteException Invalid(LocalizedText text) => new(ArchiveWriteReason.InvalidRequest, text);
+    internal static ArchiveWriteException Guard(string id, LocalizedText text)
+    {
+        var error = Invalid(text);
+        error.Data[CabTexts.RefusalIdKey] = id;
+        return error;
+    }
+    private static ArchiveWriteException Changed() => new ArchiveWriteException(ArchiveWriteReason.SourceChanged, ArchivesMsg.ExactMemberRecursiveFolderScopeNoText);
 }
 
 internal sealed class ArchiveWorkflowSelection(ArchiveCapturedInputs inputs, ArchiveContainerTransformPlan plan,

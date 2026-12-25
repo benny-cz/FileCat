@@ -1,3 +1,5 @@
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Analysis;
 
 public sealed partial class AnalysisSavedCatalog
@@ -9,7 +11,7 @@ public sealed partial class AnalysisSavedCatalog
         if (!current.Entries.Contains(previous) || current.PendingReplacements.Any(p => p.Previous.Name.Equals(previous.Name, StringComparison.OrdinalIgnoreCase)) ||
             current.Entries.Any(e => e.InventoryId == incoming) || current.PendingDeletions.Any(p => p.Entry.InventoryId == incoming) ||
             current.PendingReplacements.Any(p => p.Previous.InventoryId == incoming || p.IncomingId == incoming))
-            throw Invalid("The named analysis is no longer available for this replacement.");
+            throw Invalid(AnalysisMsg.NamedAnalysisNoLongerAvailableThisText);
         var planned = new AnalysisSavedEntry(incoming, previous.Name, bytes, DateTimeOffset.UtcNow, coverage, taint, view);
         RequireBytes(current, current.CatalogId!.Value, planned);
     }
@@ -17,7 +19,7 @@ public sealed partial class AnalysisSavedCatalog
     // Do not reopen its exclusively held metadata through a whole-catalog read.
     internal void CompleteReplacement(Guid catalog, AnalysisSavedEntry entry, CancellationToken cancellation)
     {
-        if (ReadIdentity(cancellation) != catalog) throw Invalid("The replacement catalog identity changed.");
+        if (ReadIdentity(cancellation) != catalog) throw Invalid(AnalysisMsg.ReplacementCatalogIdentityChangedText);
         ValidateView(entry.View);
         store.WriteMetadataNew(AnalysisPrivateNames.CatalogEntry(catalog, entry.InventoryId), EncodeEntry(catalog, entry), cancellation);
     }
@@ -25,7 +27,7 @@ public sealed partial class AnalysisSavedCatalog
         AnalysisTaint taint, CancellationToken cancellation)
     {
         using var current = Read(cancellation);
-        if (current.CatalogId != catalog || !current.PendingReplacements.Contains(pending)) throw Invalid("The pending replacement changed before recovery.");
+        if (current.CatalogId != catalog || !current.PendingReplacements.Contains(pending)) throw Invalid(AnalysisMsg.PendingReplacementChangedBeforeRecoveryText);
         if (pending.Current is null) RequireBytes(current, catalog,
             new(pending.IncomingId, pending.Previous.Name, bytes, DateTimeOffset.UtcNow, coverage, taint, AnalysisSavedView.Default));
     }

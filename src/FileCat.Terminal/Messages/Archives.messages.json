@@ -1,0 +1,2820 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Terminal",
+  "area": "Archives",
+  "messages": {
+    "WaitCompleteLocalSourceListingBefore": {
+      "text": "Wait for a complete local source listing before {f5}.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "status",
+      "deferred": true
+    },
+    "MovingIntoCompressedStreamUnavailableF5": {
+      "text": "Moving into a compressed stream is unavailable. {f5} reviews replacement of its one payload.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "status",
+      "deferred": true
+    },
+    "FocusMarkOrdinaryLocalFilesFolders": {
+      "text": "Focus or mark ordinary local files and folders for {f5}.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "status",
+      "deferred": true
+    },
+    "ArchiveAdditionAcceptsUpToLimit": {
+      "text": "Archive addition accepts up to {limit} marked roots at once. Narrow the marks and retry.",
+      "args": { "limit": { "type": "number", "style": "integer" } },
+      "role": "status",
+      "deferred": true
+    },
+    "NoOuterArchiveFileAvailable": {
+      "text": "No outer archive file is available.",
+      "role": "error",
+      "deferred": true
+    },
+    "EnterExistingArchivePasswordEscTo": {
+      "text": "Enter the existing archive password or {esc} to keep it.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "status",
+      "deferred": true
+    },
+    "PasswordInputMustOneLineAt": {
+      "text": "Password input must be one line of at most {limit} characters.",
+      "args": { "limit": { "type": "number", "style": "integer" } },
+      "role": "error",
+      "deferred": true
+    },
+    "NoVisibleMarkedFileF4Can": {
+      "text": "No visible marked file. {f4} can include hidden marks.",
+      "args": { "f4": { "type": "key", "chord": "F4" } },
+      "role": "status",
+      "deferred": true
+    },
+    "CompressedStreamHoldsExactlyOneFile": {
+      "text": "A compressed stream holds exactly one file. Narrow the marks or choose TAR with {altF5}.",
+      "args": { "altF5": { "type": "key", "chord": "Alt+F5" } },
+      "role": "status",
+      "deferred": true
+    },
+    "OneLocalFileCompleteCompressedStream": {
+      "text": "One local file and the complete compressed stream are reviewed.",
+      "role": "status",
+      "deferred": true
+    },
+    "NoVisibleMarkedRootsF4Can": {
+      "text": "No visible marked roots. {f4} can include hidden marks.",
+      "args": { "f4": { "type": "key", "chord": "F4" } },
+      "role": "status",
+      "deferred": true
+    },
+    "SourceRootsReviewedAgainEnterStarts": {
+      "text": "Source roots reviewed again. {enter} starts; {f9} queues this exact selection.",
+      "args": { "f9": { "type": "key", "chord": "F9" }, "enter": { "type": "key", "chord": "Enter" } },
+      "role": "status",
+      "deferred": true
+    },
+    "LocalRootsCompleteArchiveReviewedF2": {
+      "text": "Local roots and the complete archive are reviewed. {f2} chooses the conflict decision.",
+      "args": { "f2": { "type": "key", "chord": "F2" } },
+      "role": "status",
+      "deferred": true
+    },
+    "FinishingAdmissionOperationsOpensWhenThis": {
+      "text": "Finishing admission; Operations opens when this job is registered.",
+      "role": "status",
+      "deferred": true
+    },
+    "ExactSourceReviewLost": {
+      "text": "The exact source review was lost.",
+      "role": "error",
+      "deferred": true
+    },
+    "NativeArchiveReviewLost": {
+      "text": "The native archive review was lost.",
+      "role": "error",
+      "deferred": true
+    },
+    "PanelSelectionChangedPressEscReview": {
+      "text": "A panel or selection changed. Press {esc} and review this archive addition again.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "error",
+      "deferred": true
+    },
+    "ThisArchiveWriterUnavailableNow": {
+      "text": "This archive writer is unavailable now.",
+      "role": "error",
+      "deferred": true
+    },
+    "WrongPasswordArchiveChangedTryAgain": {
+      "text": "Wrong password or archive changed. Try again or {esc}.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "label",
+      "deferred": true
+    },
+    "ExistingArchivePasswordHeldOnlyThis": {
+      "fit": ["Existing archive password; held only for this reviewed command.", "Archive password; held only for this reviewed command."],
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "CheckingLocalRootIdentitiesCompleteNative": {
+      "fit": ["Checking local root identities and the complete native archive…", "Checking local roots and the whole native archive…"],
+      "role": "status",
+      "deferred": true
+    },
+    "PasswordMaskedNeverStoredWorkspaceJournal": {
+      "fit": ["Password is masked and never stored in the workspace or journal.", "The password is masked; no workspace or journal keeps it."],
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "OldPayloadStaysUntilVerifiedReplacement": {
+      "fit": [
+        "The old payload stays until a verified replacement is published. Local input stays.",
+        "Old payload stays until a verified swap; local input stays."
+      ],
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "OnlyVerifiedArchivedRootsRemovedLocally": {
+      "fit": [
+        "Only verified archived roots are removed locally; skipped or failed roots stay. No Trash.",
+        "Removes only verified local roots; the rest stay. No Trash."
+      ],
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "LocalRootsStayJobChecksThem": {
+      "fit": [
+        "Local roots stay. The job checks them again, then stages and verifies the archive.",
+        "Local roots stay; the job rechecks, stages and verifies."
+      ],
+      "role": "status",
+      "deferred": true
+    },
+    "CheckingNativeWorkerSubmittingThisExact": {
+      "fit": ["Checking the native worker and submitting this exact selection…", "Checking the worker; submitting this exact selection…"],
+      "role": "status",
+      "deferred": true
+    },
+    "ThisArchiveAdditionRefusedArchiveLocal": {
+      "fit": [
+        "This archive addition was refused; the archive and local roots stay available.",
+        "This addition was refused; archive and local roots stay."
+      ],
+      "role": "status",
+      "deferred": true
+    },
+    "EnterUnlockBackspaceEraseCtrlUClear": {
+      "text": "{enter} Unlock   {backspace} Erase   {ctrlU} Clear   {esc} Cancel",
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "backspace": { "type": "key", "chord": "Back" },
+        "ctrlU": { "type": "key", "chord": "Ctrl+U" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "cells": 59,
+      "deferred": true
+    },
+    "CheckingReviewedRootsArchiveEscCancel": {
+      "text": "Checking reviewed roots and archive…   {esc} Cancel",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "cells": 59,
+      "deferred": true
+    },
+    "SubmittingF12OpensOperationsAfterAdmission": {
+      "fit": ["Submitting…   {f12} opens Operations after admission   {esc} Close", "Submitting…  {f12} Operations  {esc} Close"],
+      "args": { "f12": { "type": "key", "chord": "F12" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Under a page while FileCat hands its job over. \"Operations\" is the page of all jobs; \"after admission\": as soon as the job is registered there.",
+      "cells": 59,
+      "deferred": true
+    },
+    "ArchiveAdditionRefusedEscBack": {
+      "text": "Archive addition refused   {esc} Back",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "cells": 59,
+      "deferred": true
+    },
+    "ExactSelectedSourceArchiveDestinationEnter": {
+      "fit": [
+        "Exact selected source and archive destination; {enter}/{esc} returns to review.",
+        "Exact source and archive target. {enter}/{f3}/{esc} returns."
+      ],
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" }, "f3": { "type": "key", "chord": "F3" } },
+      "role": "status",
+      "deferred": true
+    },
+    "SourceSelectedOriginal": {
+      "text": "SOURCE · selected original",
+      "role": "status",
+      "note": "In the details of a file that is about to be packed, before its path.",
+      "safety": true,
+      "deferred": true
+    },
+    "Unavailable": {
+      "text": "(unavailable)",
+      "role": "label",
+      "note": "Stands in place of a path that cannot be shown.",
+      "deferred": true
+    },
+    "ArchiveReviewedFileTarget": {
+      "text": "ARCHIVE · reviewed file in TARGET",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "MemberExactNameInsideArchive": {
+      "text": "MEMBER · exact name inside archive",
+      "role": "status",
+      "deferred": true
+    },
+    "LocalOriginalRemovedOnlyAfterVerified": {
+      "text": "Local original is removed only after verified publication.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ExistingPayloadReplacedOnlyAfterNative": {
+      "text": "The existing payload is replaced only after native verification.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "LocalOriginalRemainsAfterVerifiedPublication": {
+      "text": "Local original remains after verified publication.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "LeftRightRootUpDownPgUp": {
+      "fit": ["{left}/{right} Root  {up}/{down}/{pgUp}/{pgDn} Scroll  {enter}/{f3}/{esc} Review", "{key:Arrows} Root/Scroll  {f3}/{esc} Review"],
+      "args": {
+        "left": { "type": "key", "chord": "Left" },
+        "right": { "type": "key", "chord": "Right" },
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "enter": { "type": "key", "chord": "Enter" },
+        "f3": { "type": "key", "chord": "F3" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page that shows the whole paths of one of the marked files and folders. \"Root\": the one before or after it. \"Review\": back to the page that creates the archive.",
+      "deferred": true
+    },
+    "WaitCompleteArchiveListingBeforeRemoving": {
+      "text": "Wait for a complete archive listing before removing members.",
+      "role": "status",
+      "deferred": true
+    },
+    "FocusMarkOrdinaryArchiveMembersF8": {
+      "text": "Focus or mark ordinary archive members for {f8}.",
+      "args": { "f8": { "type": "key", "chord": "F8" } },
+      "role": "status",
+      "deferred": true
+    },
+    "EveryMarkedRootHiddenByCurrent": {
+      "text": "Every marked root is hidden by the current filter. {f4} includes them after a fresh scope review.",
+      "args": { "f4": { "type": "key", "chord": "F4" } },
+      "role": "status",
+      "deferred": true
+    },
+    "CompleteArchiveSelectedMemberScopesReviewed": {
+      "text": "The complete archive and selected member scopes are reviewed.",
+      "role": "status",
+      "deferred": true
+    },
+    "NoVisibleMarkedRootsF4CanInclude": {
+      "text": "No visible marked roots. {f4} can include hidden marks.",
+      "args": { "f4": { "type": "key", "chord": "F4" } },
+      "role": "status",
+      "deferred": true
+    },
+    "ScopeReviewed": {
+      "text": "Scope reviewed.",
+      "role": "status",
+      "note": "FileCat has checked what in the archive would be removed.",
+      "deferred": true
+    },
+    "RemoveArchiveMembers": {
+      "text": "REMOVE ARCHIVE MEMBERS",
+      "role": "title",
+      "note": "Title of the page that asks before files and folders are removed from an archive.",
+      "safety": true,
+      "deferred": true
+    },
+    "NoEffectiveMemberRootsSelected": {
+      "text": "No effective member roots are selected.",
+      "role": "error",
+      "deferred": true
+    },
+    "ExactArchiveScopeLost": {
+      "text": "The exact archive scope was lost.",
+      "role": "error",
+      "deferred": true
+    },
+    "PanelMarksChangedPressEscReview": {
+      "text": "The panel or marks changed. Press {esc} and review this archive again.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "error",
+      "deferred": true
+    },
+    "CheckingCompleteArchiveItsSelectedMember": {
+      "fit": ["Checking the complete archive and its selected member scopes…", "Checking the whole archive and the selected members…"],
+      "role": "status",
+      "deferred": true
+    },
+    "PermanentRemovalThereNoTrashMembers": {
+      "fit": ["Permanent removal. There is no Trash for members inside an archive.", "Permanent removal: archive members have no Trash."],
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "CheckingNativeWorkerSubmittingThisExactScope": {
+      "text": "Checking the native worker and submitting this exact scope…",
+      "role": "label",
+      "deferred": true
+    },
+    "ThisArchiveCommandRefusedArchiveRemains": {
+      "fit": [
+        "This archive command was refused; the archive remains available for reading and extraction.",
+        "This command was refused; the archive stays readable."
+      ],
+      "role": "status",
+      "deferred": true
+    },
+    "CheckingArchiveEscKeepArchiveUnchanged": {
+      "text": "Checking the archive…   {esc} Keep archive unchanged",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "cells": 59,
+      "deferred": true
+    },
+    "SubmittingEscClose": {
+      "text": "Submitting…   {esc} Close",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Under a page while FileCat hands its job over to the page Operations.",
+      "cells": 59,
+      "deferred": true
+    },
+    "ArchiveRemovalRefusedEscBack": {
+      "text": "Archive removal refused   {esc} Back",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "cells": 59,
+      "deferred": true
+    },
+    "ZipReaderUnavailable": {
+      "text": "ZIP reader is unavailable.",
+      "role": "error",
+      "deferred": true
+    },
+    "ArchiveReaderUnavailable": {
+      "text": "Archive reader is unavailable.",
+      "role": "error",
+      "deferred": true
+    },
+    "FocusOneOrdinaryArchiveFileMember": {
+      "text": "Focus one ordinary archive file member for {f4}.",
+      "args": { "f4": { "type": "key", "chord": "F4" } },
+      "role": "status",
+      "deferred": true
+    },
+    "WaitCompleteArchiveListingThenReview": {
+      "text": "Wait for a complete archive listing, then review {f4} again.",
+      "args": { "f4": { "type": "key", "chord": "F4" } },
+      "role": "status",
+      "deferred": true
+    },
+    "ThisMemberNeedsFreshWritableArchive": {
+      "text": "This member needs a fresh writable archive listing.",
+      "role": "status",
+      "deferred": true
+    },
+    "SelectedMemberLost": {
+      "text": "The selected member was lost.",
+      "role": "error",
+      "deferred": true
+    },
+    "PrivateCopyRetainedEnterOpensYour": {
+      "text": "A private copy is retained. {enter} opens your editor; {f4} later resumes it.",
+      "args": { "f4": { "type": "key", "chord": "F4" }, "enter": { "type": "key", "chord": "Enter" } },
+      "role": "status",
+      "note": "A file of an archive is edited as a private copy. The copy of an earlier edit is still there; {enter} opens it in your editor.",
+      "safety": true,
+      "deferred": true
+    },
+    "WorkingCopyDiffersFromItsArchive": {
+      "text": "Working copy differs from its archive baseline. {enter} reviews Commit.",
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "status",
+      "note": "A file of an archive is edited as a private copy; it has been changed. \"Commit\" writes it back into the archive.",
+      "deferred": true
+    },
+    "WorkingFileMissingThisRetainedEdit": {
+      "text": "The working file is missing. This retained edit needs recovery or discard.",
+      "role": "error",
+      "safety": true,
+      "deferred": true
+    },
+    "WorkingFileUnavailableNowCloseEditor": {
+      "text": "The working file is unavailable now. Close the editor and review again.",
+      "role": "error",
+      "deferred": true
+    },
+    "NoUncommittedChangesEnterOpensEditor": {
+      "text": "No uncommitted changes. {enter} opens the editor again.",
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "status",
+      "deferred": true
+    },
+    "RetainedWorkingFileUnavailableReopenF4": {
+      "text": "The retained working file is unavailable; reopen {f4} after checking it.",
+      "args": { "f4": { "type": "key", "chord": "F4" } },
+      "role": "error",
+      "deferred": true
+    },
+    "FilecatTuiPrivateEditMemberDisplayArchivePath": {
+      "text": "filecat-tui: private edit of {memberDisplay} in {archivePath}. Saving in the editor changes only the private copy; return to FileCat to review Commit.",
+      "args": { "memberDisplay": "msg", "archivePath": "msg" },
+      "role": "label",
+      "note": "Written to the terminal while the editor is open. {memberDisplay}: the file inside the archive. {archivePath}: the archive. \"Commit\" writes the edited copy back into the archive. \"filecat-tui\" is the program's name.",
+      "deferred": true
+    },
+    "OriginalMemberChangedVanishedBecameAmbiguous": {
+      "text": "The original member changed, vanished or became ambiguous. Save a separate copy with {f5}.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "error",
+      "deferred": true
+    },
+    "ArchiveChangedAfterReviewReturnTo": {
+      "text": "The archive changed after review. Return to {f4} and review Commit again.",
+      "args": { "f4": { "type": "key", "chord": "F4" } },
+      "role": "error",
+      "deferred": true
+    },
+    "NoSealedEditCopyExists": {
+      "text": "No sealed edit copy exists.",
+      "role": "error",
+      "deferred": true
+    },
+    "IdAcceptedF12OpensItsOperation": {
+      "text": "{id} accepted. {f12} opens its operation and journal.",
+      "args": { "id": "code", "f12": { "type": "key", "chord": "F12" } },
+      "role": "status",
+      "note": "{id}: the job's number, such as \"op-12\". The key opens the page of that job.",
+      "deferred": true
+    },
+    "ArchiveCommitNotConfirmedPreviousEdit": {
+      "text": "The archive commit was not confirmed. The previous edit baseline and private copy are kept; inspect {f12}.",
+      "args": { "f12": { "type": "key", "chord": "F12" } },
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "EnterExistingArchivePasswordEscToKeep": {
+      "text": "Enter the existing archive password, or {esc} to keep the private edit.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "status",
+      "deferred": true
+    },
+    "WaitThisPrivateFileOperationTo": {
+      "text": "Wait for this private-file operation to finish.",
+      "role": "status",
+      "deferred": true
+    },
+    "CommitReviewCanceledPrivateEditKept": {
+      "text": "Commit review canceled. The private edit is kept.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "PrivateFileCannotReadCompletelyCheck": {
+      "text": "The private file cannot be read completely; check it before Save copy.",
+      "role": "error",
+      "deferred": true
+    },
+    "OpenOrdinaryLocalFolderTargetPanel": {
+      "text": "Open an ordinary local folder in the TARGET panel for Save copy.",
+      "role": "error",
+      "deferred": true
+    },
+    "NothingDonePageChangedWhileFolder": {
+      "text": "Nothing was done: the page changed while the folder was checked.",
+      "role": "error",
+      "deferred": true
+    },
+    "LocalDestinationPathInvalid": {
+      "text": "The local destination path is invalid.",
+      "role": "error",
+      "deferred": true
+    },
+    "ChooseNewFileUnderOrdinaryLocal": {
+      "text": "Choose a new file under an ordinary local folder. Save copy never replaces an existing name.",
+      "role": "error",
+      "safety": true,
+      "deferred": true
+    },
+    "DestinationFolderNewNameChangedNo": {
+      "text": "The destination folder or new name changed; no copy was published.",
+      "role": "error",
+      "safety": true,
+      "deferred": true
+    },
+    "DestinationFolderChangedDuringSaveCopy": {
+      "text": "The destination folder changed during Save copy.",
+      "role": "error",
+      "deferred": true
+    },
+    "CommitStillOwnsThisPrivateEdit": {
+      "text": "A commit still owns this private edit; inspect {f12} before discarding.",
+      "args": { "f12": { "type": "key", "chord": "F12" } },
+      "role": "error",
+      "safety": true,
+      "deferred": true
+    },
+    "WorkingCopyCannotReviewedCompletelyIt": {
+      "text": "The working copy cannot be reviewed completely. It is kept for recovery.",
+      "role": "error",
+      "safety": true,
+      "deferred": true
+    },
+    "DiscardedPrivateEditArchiveNotChanged": {
+      "text": "Discarded the private edit. The archive was not changed.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "WorkingCopyChangedAfterReviewF4": {
+      "text": "The working copy changed after review. {f4} again before discarding; nothing was deleted.",
+      "args": { "f4": { "type": "key", "chord": "F4" } },
+      "role": "error",
+      "safety": true,
+      "deferred": true
+    },
+    "DiscardDidNotFinishRemainingFiles": {
+      "text": "Discard did not finish. The remaining files are kept for recovery.",
+      "role": "error",
+      "safety": true,
+      "deferred": true
+    },
+    "YourEditorChangesRetainedPrivateCopy": {
+      "text": "Your editor changes a retained private copy. FileCat writes the archive only after Commit.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "WrongPasswordArchiveChangedTryAgainEsc": {
+      "text": "Wrong password or archive changed. Try again or {esc} to keep the edit.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "status",
+      "deferred": true
+    },
+    "ExistingArchivePasswordHeldOnlyThisReview": {
+      "text": "Existing archive password; held only for this review and the verified Commit.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "CompleteArchiveMemberMatchBaselineEnter": {
+      "text": "The complete archive and member match the baseline. {enter} commits the sealed private copy.",
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "SaveIndependentNewLocalFileArchive": {
+      "text": "Save an independent new local file; the archive and edit session stay as they are.",
+      "role": "status",
+      "deferred": true
+    },
+    "DiscardDeletesReviewedPrivateWorkingFile": {
+      "text": "Discard deletes the reviewed private working file. It does not change the archive.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "CheckingCompleteArchiveMakingPrivateMember": {
+      "text": "Checking the complete archive and making a private member copy…",
+      "role": "status",
+      "deferred": true
+    },
+    "CheckingCompletePrivateWorkingFile": {
+      "text": "Checking the complete private working file…",
+      "role": "status",
+      "deferred": true
+    },
+    "ReadingCompleteCurrentArchiveItsMember": {
+      "text": "Reading the complete current archive and its member metadata…",
+      "role": "status",
+      "deferred": true
+    },
+    "RecheckingArchiveSealingPrivateCommitSnapshot": {
+      "text": "Rechecking the archive and sealing a private commit snapshot…",
+      "role": "status",
+      "deferred": true
+    },
+    "CommitJobAcceptedF12ShowsIts": {
+      "text": "Commit job accepted. {f12} shows its journal and archive outcome.",
+      "args": { "f12": { "type": "key", "chord": "F12" } },
+      "role": "status",
+      "deferred": true
+    },
+    "WritingSeparateLocalCopy": {
+      "text": "Writing a separate local copy…",
+      "role": "status",
+      "deferred": true
+    },
+    "RemovingReviewedPrivateEdit": {
+      "text": "Removing the reviewed private edit…",
+      "role": "status",
+      "deferred": true
+    },
+    "ThisEditCouldNotOpenedRetained": {
+      "text": "This edit could not be opened; retained private files remain for recovery.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "EnterOpensEditorReviewsModifiedCopy": {
+      "text": "{enter} opens the editor or reviews a modified copy for Commit.",
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "status",
+      "deferred": true
+    },
+    "F3PathsFullArchiveMemberCopy": {
+      "text": "{f3} Paths: full archive, member, copy and SHA-256 evidence",
+      "args": { "f3": { "type": "key", "chord": "F3" } },
+      "role": "label",
+      "deferred": true
+    },
+    "ReadOnlyEvidenceEnterCannotCommit": {
+      "text": "Read-only evidence. {enter} cannot commit from this page.",
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "label",
+      "deferred": true
+    },
+    "ArchiveCommitWritesThisFile": {
+      "text": "ARCHIVE (Commit writes this file)",
+      "role": "label",
+      "safety": true,
+      "deferred": true
+    },
+    "MemberInsideArchive": {
+      "text": "MEMBER (inside archive)",
+      "role": "label",
+      "note": "Heading above the path of a file inside an archive.",
+      "deferred": true
+    },
+    "PrivateCopyCommitReadsThisFile": {
+      "text": "PRIVATE COPY (Commit reads this file)",
+      "role": "label",
+      "safety": true,
+      "deferred": true
+    },
+    "BaseMemberSha256": {
+      "text": "BASE MEMBER SHA-256",
+      "role": "status",
+      "deferred": true
+    },
+    "ReviewedArchiveSha256": {
+      "text": "REVIEWED ARCHIVE SHA-256",
+      "role": "status",
+      "deferred": true
+    },
+    "UpDownPgUpPgDnScrollHome": {
+      "text": "{up}/{down} {pgUp}/{pgDn} Scroll  {home}/{end} Jump  {esc}/{f3} Review",
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "home": { "type": "key", "chord": "Home" },
+        "end": { "type": "key", "chord": "End" },
+        "esc": { "type": "key", "chord": "Escape" },
+        "f3": { "type": "key", "chord": "F3" }
+      },
+      "role": "hint",
+      "note": "Keys of a page of details. \"Jump\": to the first and the last line. \"Review\": back to the page before.",
+      "cells": 59,
+      "deferred": true
+    },
+    "WaitCompleteArchiveListingBeforeCreating": {
+      "text": "Wait for a complete archive listing before creating a folder.",
+      "role": "status",
+      "deferred": true
+    },
+    "WaitCompleteArchiveListingBeforeRenaming": {
+      "text": "Wait for a complete archive listing before renaming a member.",
+      "role": "status",
+      "deferred": true
+    },
+    "FocusOneOrdinaryArchiveMemberClear": {
+      "text": "Focus one ordinary archive member and clear marks before renaming it.",
+      "role": "status",
+      "deferred": true
+    },
+    "RefreshThisArchiveBeforeRenamingIts": {
+      "text": "Refresh this archive before renaming its member.",
+      "role": "status",
+      "deferred": true
+    },
+    "EnterExistingArchivePasswordEscToLeave": {
+      "text": "Enter the existing archive password or {esc} to leave it unchanged.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "status",
+      "deferred": true
+    },
+    "SubmissionClosedCheckF12RegisteredArchive": {
+      "text": "Submission closed; check {f12} for a registered archive job.",
+      "args": { "f12": { "type": "key", "chord": "F12" } },
+      "role": "status",
+      "deferred": true
+    },
+    "RenameArchiveMember": {
+      "text": "RENAME ARCHIVE MEMBER",
+      "role": "title",
+      "note": "Title of the page that gives a file or folder in an archive another name.",
+      "deferred": true
+    },
+    "NewArchiveFolder": {
+      "text": "NEW ARCHIVE FOLDER",
+      "role": "title",
+      "note": "Title of the page that makes a new folder in an archive.",
+      "deferred": true
+    },
+    "CompleteArchiveReviewStillRunningWait": {
+      "text": "The complete archive review is still running; wait before creating a folder.",
+      "role": "error",
+      "deferred": true
+    },
+    "ArchiveReviewLost": {
+      "text": "The archive review was lost.",
+      "role": "error",
+      "deferred": true
+    },
+    "PanelSelectionChangedPressEscReviewThis": {
+      "text": "The panel or selection changed. Press {esc} and review this archive again.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "error",
+      "deferred": true
+    },
+    "RenameOneExactMemberFolderTree": {
+      "fit": [
+        "Rename one exact member or folder tree. Siblings remain; an occupied name is refused.",
+        "Rename one member or tree; an occupied name is refused."
+      ],
+      "role": "status",
+      "deferred": true
+    },
+    "CreateOneStoredFolderEntryUse": {
+      "fit": [
+        "Create one stored folder entry. Use / for nested folders; existing files and folders stay.",
+        "Create one folder entry (a/b nests); existing items stay."
+      ],
+      "role": "status",
+      "deferred": true
+    },
+    "WrongPasswordArchiveChangedTryAgainEscTo": {
+      "fit": ["Wrong password or archive changed. Try again or {esc} to leave it unchanged.", "Wrong password or archive changed. Try again or {esc}."],
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "status",
+      "deferred": true
+    },
+    "CheckingCompleteArchiveItsConfinedWriter": {
+      "text": "Checking the complete archive and its confined writer…",
+      "role": "label",
+      "deferred": true
+    },
+    "PasswordMaskedNeverStoredWorkspaceJournal2": {
+      "fit": ["The password is masked and never stored in the workspace or journal.", "The password is masked; no workspace or journal keeps it."],
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ReadyToReviewThisExactRename": {
+      "fit": ["Ready to review this exact rename; {enter} submits its native job.", "Ready: {enter} submits this exact rename as a native job."],
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ReadyToReviewThisExactNew": {
+      "fit": [
+        "Ready to review this exact new folder; {enter} submits its native job.",
+        "Ready: {enter} submits this exact new folder as a native job."
+      ],
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "CheckingResultingMemberScopeSubmittingJob": {
+      "text": "Checking the resulting member scope and submitting the job…",
+      "role": "label",
+      "deferred": true
+    },
+    "ArchiveReaderReadyItsPasswordStays": {
+      "text": "Archive reader ready. Its password stays only in this tab while you browse it.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ArchiveOpeningStoppedCurrentFolderKept": {
+      "text": "Archive opening stopped; the current folder was kept.",
+      "role": "status",
+      "deferred": true
+    },
+    "ArchiveUnlockCanceledSourceArchiveNot": {
+      "text": "Archive unlock canceled. The source archive was not changed.",
+      "role": "status",
+      "deferred": true
+    },
+    "EnterPasswordEscToLeaveThis": {
+      "text": "Enter a password, or {esc} to leave this archive.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "status",
+      "deferred": true
+    },
+    "OnlyOnePasswordLineCanPasted": {
+      "text": "Only one password line can be pasted.",
+      "role": "error",
+      "deferred": true
+    },
+    "CheckingArchiveItsPrivateReadView": {
+      "text": "Checking the archive and its private read view…",
+      "role": "label",
+      "deferred": true
+    },
+    "EscCancelOpening": {
+      "text": "{esc} Cancel opening",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "label",
+      "note": "Under the page that opens an archive: the key stops it.",
+      "deferred": true
+    },
+    "ThatPasswordDidNotOpenArchive": {
+      "fit": ["That password did not open the archive. Try again or {esc} to leave.", "That password did not open the archive. Try again or {esc}."],
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "status",
+      "deferred": true
+    },
+    "ThisArchiveNeedsPasswordToRead": {
+      "text": "This archive needs a password to read its members.",
+      "role": "label",
+      "deferred": true
+    },
+    "PasswordHiddenHeldOnlyThisArchive": {
+      "fit": [
+        "The password is hidden, held only for this archive view and forgotten when you leave it.",
+        "Hidden; held for this view only, forgotten when you leave."
+      ],
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "NoQualifiedNativeArchiveCleanupAvailable": {
+      "text": "No qualified native archive cleanup is available. No file was removed; keep the records.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "NothingHasRemovedNativeCleanupRechecks": {
+      "text": "Nothing has been removed. Native cleanup rechecks identities and recorded sealed bytes.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "NothingRemovedEveryRecordedFileKept": {
+      "text": "Nothing was removed; every recorded file is kept.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ThisRemovesRetainedPreviousVersion": {
+      "text": "This removes the retained previous version.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ExactNativeArchiveCleanupFinishedPublic": {
+      "text": "Exact native archive cleanup finished; the public archive was kept and its journal closed.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "KeptEveryRecordedArchiveFileNo": {
+      "text": "Kept every recorded archive file; no cleanup was approved.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "CautionBAcknowledgesThenDRemoves": {
+      "fit": [
+        "CAUTION · {b} acknowledges, then {d} removes the retained previous archive version.",
+        "CAUTION · {b} acknowledges; {d} removes previous version"
+      ],
+      "args": { "b": { "type": "key", "chord": "B" }, "d": { "type": "key", "chord": "D" } },
+      "role": "status",
+      "note": "Warning above the page that finishes an interrupted change of an archive. The previous version of the archive has been kept until now; the key {d} removes it.",
+      "safety": true,
+      "deferred": true
+    },
+    "NativeProtocolChecksIdentitiesRecordedSealed": {
+      "text": "The native protocol checks identities, recorded sealed bytes and journal state after approval. A changed object is retained.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "NativeCleanupProgressWaitItsResult": {
+      "text": "Native cleanup in progress · wait for its result",
+      "role": "label",
+      "deferred": true
+    },
+    "DRemoveExactPrivateFilesPgUp": {
+      "fit": [
+        "{d} Remove exact private files  {pgUp}/{pgDn} Inspect  {esc} Keep all",
+        "{d} Remove reviewed files  {pgUp}/{pgDn} Inspect  {esc} Keep"
+      ],
+      "args": {
+        "d": { "type": "key", "chord": "D" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "ChooseFileMemberReadOnlyViewer": {
+      "text": "Choose a file member for the read-only viewer.",
+      "role": "status",
+      "deferred": true
+    },
+    "ThisMemberCannotReadFromIts": {
+      "text": "This member cannot be read from its archive.",
+      "role": "error",
+      "deferred": true
+    },
+    "ReadingMemberFromItsArchive": {
+      "text": "Reading the member from its archive…",
+      "role": "status",
+      "deferred": true
+    },
+    "ArchiveReadOnly": {
+      "text": "Archives are read-only for this command: {f3} reads a member, {f5} extracts it to TARGET.",
+      "args": { "f3": { "type": "key", "chord": "F3" }, "f5": { "type": "key", "chord": "F5" } },
+      "role": "status",
+      "deferred": true
+    },
+    "RecoverIntoLocalFolderOpenOne": {
+      "text": "Recover into a local folder: open one in the TARGET panel.",
+      "role": "status",
+      "deferred": true
+    },
+    "CopyDeviceItemsIntoLocalFolder": {
+      "text": "Copy device items into a local folder: open one in the TARGET panel.",
+      "role": "status",
+      "deferred": true
+    },
+    "ExtractIntoLocalFolderOpenOne": {
+      "text": "Extract into a local folder: open one in the TARGET panel.",
+      "role": "status",
+      "deferred": true
+    },
+    "CollectedLocalFileChangedSinceIts": {
+      "text": "A collected local file changed since its reference was saved. Refresh the original and review again.",
+      "role": "error",
+      "deferred": true
+    },
+    "SourceDestinationCouldNotCheckedReview": {
+      "text": "The source and destination could not be checked; review again.",
+      "role": "error",
+      "deferred": true
+    },
+    "PanelMovedSinceThisReviewPress": {
+      "text": "A panel moved since this review; press {esc} and review again.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "error",
+      "deferred": true
+    },
+    "CollectedReferenceChangedReviewWorkingSet": {
+      "text": "A collected reference changed. Review the working set again.",
+      "role": "error",
+      "deferred": true
+    },
+    "FolderContentsReadDuringCopyThey": {
+      "fit": ["Folder contents are read during copy; they may change before publication.", "Folder contents are read during copy and may change."],
+      "role": "status",
+      "deferred": true
+    },
+    "CheckingSelectedSourcesDestinationFolder": {
+      "text": "Checking selected sources and the destination folder…",
+      "role": "status",
+      "deferred": true
+    },
+    "ReadyEachFileAppearsTargetOnly": {
+      "text": "Ready. Each file appears in TARGET only once it is fully written.",
+      "role": "status",
+      "deferred": true
+    },
+    "ReadyEachFileAppearsTargetOnlyOnce": {
+      "text": "Ready. Each file appears in TARGET only once it is fully written; {f3} Details shows each root's source and state.",
+      "args": { "f3": { "type": "key", "chord": "F3" } },
+      "role": "status",
+      "deferred": true
+    },
+    "ReadyDeviceIdentitySizeRecheckedContent": {
+      "text": "Ready. Device identity and size are rechecked; content is not a frozen snapshot.",
+      "role": "status",
+      "deferred": true
+    },
+    "ReadyFilesUseHeldLinuxStaging": {
+      "text": "Ready. Files use held Linux staging; each source and destination is checked again.",
+      "role": "status",
+      "deferred": true
+    },
+    "ReadyMembersStagedLinksSkipped": {
+      "text": "Ready. Members are staged; links are skipped.",
+      "role": "status",
+      "deferred": true
+    },
+    "DestinationProposedNameTarget": {
+      "text": "DESTINATION · proposed name in TARGET",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ZeroFilledAtFileOffsetsOffset": {
+      "text": "Zero-filled at file offsets {offset}-{offset2} ({size})",
+      "args": {
+        "offset": { "type": "number", "style": "hex" },
+        "offset2": { "type": "number", "style": "hex" },
+        "size": { "type": "size", "style": "binary" }
+      },
+      "role": "status",
+      "deferred": true
+    },
+    "ExistingFilesAskOperationsFoldersMerge": {
+      "fit": ["Existing files ASK in Operations; folders MERGE into matching folders.", "Files ASK in Operations; folders MERGE."],
+      "role": "status",
+      "deferred": true
+    },
+    "ExistingFilesSkipFoldersMergeInto": {
+      "fit": ["Existing files SKIP; folders MERGE into matching folders.", "Files SKIP; folders MERGE."],
+      "role": "status",
+      "deferred": true
+    },
+    "ExistingNamesAskJobWaitsOperations": {
+      "fit": ["Existing names: ASK. The job waits in Operations for each decision.", "Existing names: ASK, each decided in Operations."],
+      "role": "status",
+      "deferred": true
+    },
+    "ExistingNamesSkipExistingItemsStay": {
+      "fit": ["Existing names: SKIP. Existing items stay as they are.", "Existing names: SKIP; they stay."],
+      "role": "status",
+      "deferred": true
+    },
+    "PackLocalFilesFoldersLeaveThis": {
+      "text": "Pack local files and folders; leave this archive first.",
+      "role": "status",
+      "deferred": true
+    },
+    "PackReviewAcceptsUpToLimit": {
+      "text": "Pack review accepts up to {limit} marked roots at once. Narrow the marks and retry.",
+      "args": { "limit": { "type": "number", "style": "integer" } },
+      "role": "status",
+      "deferred": true
+    },
+    "MarkFocusLocalFilesFoldersTo": {
+      "text": "Mark or focus local files and folders to pack.",
+      "role": "status",
+      "deferred": true
+    },
+    "PackOrdinaryFilesFoldersLinkSpecial": {
+      "text": "Pack ordinary files and folders; a link or special item is selected.",
+      "role": "status",
+      "deferred": true
+    },
+    "TwoSelectedRootsHaveSameName": {
+      "text": "Two selected roots have the same name; pack them from their own folders.",
+      "role": "status",
+      "deferred": true
+    },
+    "ThisArchiveNameExceeds255Utf": {
+      "text": "This archive name exceeds 255 UTF-8 bytes.",
+      "role": "error",
+      "deferred": true
+    },
+    "CompressedFileHoldsExactlyOneOrdinary": {
+      "text": "A compressed file holds exactly one ordinary file. Choose TAR + compression for several roots or a folder.",
+      "role": "error",
+      "deferred": true
+    },
+    "ArchiveCannotCreatedInsideFolderBeing": {
+      "text": "The archive cannot be created inside a folder being packed.",
+      "role": "error",
+      "deferred": true
+    },
+    "SelectedSourceChangedSinceItListed": {
+      "text": "A selected source changed since it was listed. Refresh it and review again.",
+      "role": "error",
+      "deferred": true
+    },
+    "SelectedSourceDisappearedRefreshItReview": {
+      "text": "A selected source disappeared. Refresh it and review again.",
+      "role": "error",
+      "deferred": true
+    },
+    "SelectedSourceChangedTypeRefreshIt": {
+      "text": "A selected source changed type. Refresh it and review again.",
+      "role": "error",
+      "deferred": true
+    },
+    "ThatArchiveNameAlreadyExistsChoose": {
+      "text": "That archive name already exists. Choose a new name before packing.",
+      "role": "error",
+      "deferred": true
+    },
+    "ThisArchiveWriterUnavailableHere": {
+      "text": "This archive writer is unavailable here.",
+      "role": "error",
+      "deferred": true
+    },
+    "PanelSelectionChangedPressEscReviewAgain": {
+      "text": "A panel or selection changed; press {esc} and review again.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "error",
+      "deferred": true
+    },
+    "DestinationFolderChangedPressEscReview": {
+      "text": "The destination folder changed; press {esc} and review again.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "error",
+      "deferred": true
+    },
+    "ThatArchiveNameNowExistsChoose": {
+      "text": "That archive name now exists. Choose a new name.",
+      "role": "error",
+      "deferred": true
+    },
+    "CreateNameArchivePath": {
+      "text": "Create {format} archive {name}",
+      "args": { "format": { "type": "msg", "example": "ZIP" }, "name": "name" },
+      "role": "title",
+      "note": "Title of a job. {format}: ZIP, TAR + gzip, \"gzip file\" and the like. {name}: the name of the new archive.",
+      "deferred": true
+    },
+    "FormatNameF2CyclesFormatsAvailability": {
+      "fit": ["Format  {format}   {f2} cycles formats; availability is checked below", "Format  {format}   {f2} next format"],
+      "args": { "format": { "type": "msg", "example": "ZIP" }, "f2": { "type": "key", "chord": "F2" } },
+      "role": "hint",
+      "note": "On the page that creates an archive. {format}: ZIP, TAR + gzip, \"gzip file\" and the like. The key chooses the next format; the lines below say whether FileCat can write it here.",
+      "deferred": true
+    },
+    "NewNameOnlySourcesStayWorker": {
+      "text": "New name only. Sources stay; worker stages and verifies.",
+      "role": "label",
+      "deferred": true
+    },
+    "NewNameOnlySourcesStayWorkerStages": {
+      "text": "New name only. Sources stay; the worker stages and verifies before publication.",
+      "role": "label",
+      "deferred": true
+    },
+    "EnterPackF2FormatF3Paths": {
+      "fit": [
+        "{enter} Pack  {f2} Format  {f3} Paths  {pgUp}/{pgDn} Detail  {ctrlU} Clear  {esc} Cancel",
+        "{enter} Pack  {f2} Format  {f3} Paths  {esc} Cancel"
+      ],
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "f2": { "type": "key", "chord": "F2" },
+        "f3": { "type": "key", "chord": "F3" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "ctrlU": { "type": "key", "chord": "Ctrl+U" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "cells": 59,
+      "deferred": true
+    },
+    "PackUnavailableF2FormatF3Paths": {
+      "fit": [
+        "Pack unavailable  {f2} Format  {f3} Paths  {pgUp}/{pgDn} Detail  {ctrlU} Clear  {esc} Cancel",
+        "Pack unavailable  {f2} Format  {f3} Paths  {esc} Cancel"
+      ],
+      "args": {
+        "f2": { "type": "key", "chord": "F2" },
+        "f3": { "type": "key", "chord": "F3" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "ctrlU": { "type": "key", "chord": "Ctrl+U" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "cells": 59,
+      "deferred": true
+    },
+    "ExactSelectedSourceProposedArchiveTarget": {
+      "fit": [
+        "Exact selected source and proposed archive target; {enter}/{esc} returns to Pack.",
+        "Exact source and archive target. {enter}/{f3}/{esc} returns."
+      ],
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" }, "f3": { "type": "key", "chord": "F3" } },
+      "role": "status",
+      "deferred": true
+    },
+    "DestinationProposedArchiveTarget": {
+      "text": "DESTINATION · proposed archive in TARGET",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "FormatNameOriginalRemainsAfterPack": {
+      "text": "Format {format}; the original remains after Pack.",
+      "args": { "format": { "type": "msg", "example": "ZIP" } },
+      "role": "status",
+      "note": "{format}: ZIP, TAR + gzip, \"gzip file\" and the like. \"Pack\": creating the archive.",
+      "safety": true,
+      "deferred": true
+    },
+    "CommittedVerifiedMemberDisplayArchivePathPrivate": {
+      "text": "Committed and verified {memberDisplay} in {archivePath}. The private edit stays open.",
+      "args": { "memberDisplay": "msg", "archivePath": "msg" },
+      "role": "status",
+      "note": "The edited copy has been written into the archive and read back. {memberDisplay}: the file inside the archive. {archivePath}: the archive.",
+      "safety": true,
+      "deferred": true
+    },
+    "CommitFinishedButSavedMemberNot": {
+      "text": "Commit finished, but the saved member was not acknowledged: {text} The private edit is kept.",
+      "args": { "text": "msg" },
+      "role": "status",
+      "note": "The edited copy has been written into the archive, but FileCat could not note that. {text}: a sentence that says why.",
+      "safety": true,
+      "deferred": true
+    },
+    "SavedSeparateCopyToPathPrivate": {
+      "text": "Saved a separate copy to {path}. The private edit stays open.",
+      "args": { "path": "msg" },
+      "role": "status",
+      "note": "The edited copy of a file of an archive has been saved as a file of its own. {path}: that file.",
+      "safety": true,
+      "deferred": true
+    },
+    "CannotReviewArchiveAdditionDetail": {
+      "text": "Cannot review archive addition: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "Files cannot be added to the archive. {detail}: a sentence that says why.",
+      "deferred": true
+    },
+    "ArchiveAdditionRefusedDetail": {
+      "text": "Archive addition was refused: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "Files were not added to the archive. {detail}: a sentence that says why.",
+      "deferred": true
+    },
+    "ArchiveAdditionNotSubmittedDetail": {
+      "text": "Archive addition was not submitted: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "The job that adds files to the archive was not started. {detail}: a sentence that says why.",
+      "deferred": true
+    },
+    "CannotReviewArchiveRemovalDetail": {
+      "text": "Cannot review archive removal: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "Files and folders cannot be removed from the archive. {detail}: a sentence that says why.",
+      "deferred": true
+    },
+    "ArchiveScopeRefusedDetail": {
+      "text": "Archive scope was refused: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "FileCat could not find out what in the archive would be removed. {detail}: a sentence that says why.",
+      "deferred": true
+    },
+    "ArchiveRemovalNotSubmittedDetail": {
+      "text": "Archive removal was not submitted: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "The job that removes files and folders from the archive was not started. {detail}: a sentence that says why.",
+      "deferred": true
+    },
+    "CannotReviewThisArchiveCommitDetail": {
+      "text": "Cannot review this archive for Commit: {detail} The private edit is kept.",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "\"Commit\" writes the edited copy of a file back into its archive. {detail}: a sentence that says why this cannot be done.",
+      "safety": true,
+      "deferred": true
+    },
+    "CommitNotAdmittedDetailPrivateEdit": {
+      "text": "Commit was not admitted: {detail} The private edit is kept.",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "\"Commit\" writes the edited copy of a file back into its archive. {detail}: a sentence that says why the job was not started.",
+      "safety": true,
+      "deferred": true
+    },
+    "CannotRenameThisMemberDetail": {
+      "text": "Cannot rename this member: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "\"Member\": a file or folder in the archive. {detail}: a sentence that says why it cannot be renamed.",
+      "deferred": true
+    },
+    "CannotCreateFolderHereDetail": {
+      "text": "Cannot create a folder here: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "No new folder can be made in this archive. {detail}: a sentence that says why.",
+      "deferred": true
+    },
+    "RenameNotSubmittedDetail": {
+      "text": "Rename was not submitted: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "The job that renames a file or folder in an archive was not started. {detail}: a sentence that says why.",
+      "deferred": true
+    },
+    "FolderNotSubmittedDetail": {
+      "text": "Folder was not submitted: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "The job that makes a new folder in an archive was not started. {detail}: a sentence that says why.",
+      "deferred": true
+    },
+    "CheckingArchiveCtrlUClearEscKeep": {
+      "fit": ["Checking the archive…   {ctrlU} Clear   {esc} Keep archive unchanged", "Checking…  {ctrlU} Clear  {esc} Keep"],
+      "args": { "ctrlU": { "type": "key", "chord": "Ctrl+U" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Keys of the pages that change an archive, while the archive is still being checked. \"Clear\" empties the field; \"Keep\" leaves the archive as it is.",
+      "cells": 59,
+      "deferred": true
+    },
+    "RenameRefusedEscBack": {
+      "text": "Rename refused   {esc} Back",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Under the page that renames a file or folder in an archive, when that cannot be done.",
+      "cells": 59,
+      "deferred": true
+    },
+    "FolderRefusedEscBack": {
+      "text": "Folder refused   {esc} Back",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Under the page that makes a new folder in an archive, when that cannot be done.",
+      "cells": 59,
+      "deferred": true
+    },
+    "EnterRenameReviewedMemberCtrlUClear": {
+      "fit": ["{enter} Rename reviewed member   {ctrlU} Clear   {esc} Keep archive unchanged", "{enter} Rename member  {ctrlU} Clear  {esc} Keep"],
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "ctrlU": { "type": "key", "chord": "Ctrl+U" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "cells": 59,
+      "deferred": true
+    },
+    "EnterCreateReviewedFolderCtrlUClear": {
+      "fit": ["{enter} Create reviewed folder   {ctrlU} Clear   {esc} Keep archive unchanged", "{enter} Create folder  {ctrlU} Clear  {esc} Keep"],
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "ctrlU": { "type": "key", "chord": "Ctrl+U" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "cells": 59,
+      "deferred": true
+    },
+    "ArchiveCleanupRefusedDetail": {
+      "text": "Archive cleanup refused: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "An interrupted change of an archive cannot be finished. {detail}: a sentence that says why.",
+      "safety": true,
+      "deferred": true
+    },
+    "RecoveryReviewClosedNothingWritten": {
+      "text": "Recovery review closed; nothing was written.",
+      "role": "status",
+      "deferred": true
+    },
+    "CopyReviewClosedNothingWritten": {
+      "text": "Copy review closed; nothing was written.",
+      "role": "status",
+      "deferred": true
+    },
+    "ExtractionReviewClosedNothingWritten": {
+      "text": "Extraction review closed; nothing was written.",
+      "role": "status",
+      "deferred": true
+    },
+    "ThatPasswordDidNotUnlockVerifiable": {
+      "text": "That password did not unlock a verifiable archive. Try again or {esc} to keep it.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "error",
+      "deferred": true
+    },
+    "EnterThisArchivesExistingPasswordComplete": {
+      "text": "Enter this archive's existing password for a complete native review.",
+      "role": "status",
+      "deferred": true
+    },
+    "ArchiveLocalSourcesUnchanged": {
+      "text": "Archive and local sources unchanged.",
+      "role": "status",
+      "deferred": true
+    },
+    "ArchiveUnchanged": {
+      "text": "Archive unchanged.",
+      "role": "status",
+      "note": "The person has left a page that would have changed the archive.",
+      "deferred": true
+    },
+    "ThatPasswordDidNotUnlockVerifiableArchive": {
+      "text": "That password did not unlock a verifiable archive. Try again or {esc} to keep the edit.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "error",
+      "deferred": true
+    },
+    "EnterThisArchivesExistingPasswordTo": {
+      "text": "Enter this archive's existing password to review its complete member set.",
+      "role": "status",
+      "deferred": true
+    },
+    "SaveCopyNotConfirmedDetailPrivate": {
+      "text": "Save copy was not confirmed: {detail} The private edit is kept.",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "The edited copy of a file of an archive could not be saved as a file of its own. {detail}: a sentence that says why.",
+      "safety": true,
+      "deferred": true
+    },
+    "DiscardDidNotFinishDetailPrivate": {
+      "text": "Discard did not finish: {detail} The private edit is kept.",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "The edited copy of a file of an archive could not be thrown away. {detail}: a sentence that says why.",
+      "safety": true,
+      "deferred": true
+    },
+    "CompleteArchiveExactMemberScopeChecked": {
+      "text": "The complete archive and exact member scope are checked. {enter} reviews the new name.",
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "status",
+      "deferred": true
+    },
+    "CompleteArchiveCheckedEnterCreatesThis": {
+      "text": "The complete archive is checked. {enter} creates this exact folder after one final plan review.",
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "status",
+      "deferred": true
+    },
+    "ThatPasswordDidNotUnlockVerifiableArchiveTry": {
+      "text": "That password did not unlock a verifiable archive. Try again or {esc} to leave it unchanged.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "error",
+      "deferred": true
+    },
+    "EnterNewMemberName": {
+      "text": "Enter a new member name.",
+      "role": "status",
+      "note": "\"Enter\": type. \"Member\": a file or folder in the archive. Said when its new name is missing.",
+      "deferred": true
+    },
+    "EnterFolderName": {
+      "text": "Enter a folder name.",
+      "role": "status",
+      "note": "\"Enter\": type. Said when the name of the new folder is missing.",
+      "deferred": true
+    },
+    "CannotOpenArchiveDetail": {
+      "text": "Cannot open the archive: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "{detail}: a sentence that says why the archive cannot be opened.",
+      "deferred": true
+    },
+    "ThatPasswordCannotUsedDetail": {
+      "text": "That password cannot be used: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "{detail}: a sentence that says why the password for the archive cannot be used.",
+      "deferred": true
+    },
+    "ArchiveCleanupStoppedDetailInspectRetained": {
+      "text": "Archive cleanup stopped: {detail} Inspect the retained journal and files.",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "Finishing an interrupted change of an archive failed. {detail}: a sentence that says why. \"Journal\": the file that says what has to be done.",
+      "safety": true,
+      "deferred": true
+    },
+    "MarkFocusDeletedItemsToRecover": {
+      "text": "Mark or focus deleted items to recover.",
+      "role": "status",
+      "deferred": true
+    },
+    "MarkFocusDeviceFilesFoldersTo": {
+      "text": "Mark or focus device files or folders to copy.",
+      "role": "status",
+      "deferred": true
+    },
+    "MarkFocusMembersToExtract": {
+      "text": "Mark or focus the members to extract.",
+      "role": "status",
+      "deferred": true
+    },
+    "FileCatCouldNotReadThisVolumes": {
+      "fit": [
+        "FileCat could not read this volume's file system; nothing in it can be recovered.",
+        "This volume's file system is unknown; nothing to recover."
+      ],
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "OnlyThisItemsNameSurvivesThere": {
+      "fit": ["Only this item's name survives; there is no content to recover.", "Only the name survives; nothing to recover."],
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ItsFirstClusterHoldsOtherData": {
+      "fit": [
+        "Its first cluster holds other data now, and FileCat cannot locate the rest; nothing to recover.",
+        "Its start holds other data now; the rest cannot be located. Nothing to recover.",
+        "Its start is overwritten; nothing to recover."
+      ],
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "OtherDataUsesThisItemsSpace": {
+      "fit": ["Other data uses this item's space now; there is no content to recover.", "Overwritten; nothing to recover."],
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ThisItemHasNoContentTo": {
+      "text": "This item has no content to recover.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "SelectedItemNameOnlyOverwrittenClear": {
+      "fit": [
+        "A selected item is name-only or overwritten. Clear that mark and review recoverable items.",
+        "A selected item is name-only or overwritten; clear that mark first.",
+        "A selected item has no content; clear that mark."
+      ],
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "SelectedImageDeletedItemEvidenceChanged": {
+      "text": "The selected image or deleted-item evidence changed or lacks a stable identity. Rescan and review again.",
+      "role": "error",
+      "deferred": true
+    },
+    "SelectedDeviceObjectChangedCouldNot": {
+      "text": "A selected device object changed or could not be checked. Refresh the device and review again.",
+      "role": "error",
+      "deferred": true
+    },
+    "SelectedLocalArchiveOriginalChangedCould": {
+      "text": "A selected local or archive original changed or could not be checked. Refresh it and review again.",
+      "role": "error",
+      "deferred": true
+    },
+    "SelectedArchiveMemberChangedCouldNot": {
+      "text": "A selected archive member changed or could not be checked. Refresh its original and review again.",
+      "role": "error",
+      "deferred": true
+    },
+    "SourceDestinationCheckFailedDetail": {
+      "text": "Source or destination check failed: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "Before files are taken out of an archive or an image. {detail}: a sentence that says why.",
+      "deferred": true
+    },
+    "ArchiveAddTitle": {
+      "text": { "add": "ADD TO ARCHIVE", "move": "MOVE INTO ARCHIVE", "replacePayload": "REPLACE COMPRESSED PAYLOAD" },
+      "args": { "action": { "type": "enum", "of": "FileCat.Terminal.ArchiveAddition", "members": ["add", "move", "replacePayload"] } },
+      "select": "action",
+      "role": "title",
+      "note": "The title of the page that shows an addition to an archive before it starts. \"Payload\": the one file that a compressed stream, such as a .gz file, holds.",
+      "safety": true,
+      "deferred": true
+    },
+    "ArchiveAddRootTitle": {
+      "text": {
+        "add": "ADD TO ARCHIVE / ROOT {index}/{count}",
+        "move": "MOVE INTO ARCHIVE / ROOT {index}/{count}",
+        "replacePayload": "REPLACE PAYLOAD / ROOT {index}/{count}"
+      },
+      "args": {
+        "action": { "type": "enum", "of": "FileCat.Terminal.ArchiveAddition", "members": ["add", "move", "replacePayload"] },
+        "index": { "type": "number", "style": "integer" },
+        "count": { "type": "number", "style": "integer" }
+      },
+      "select": "action",
+      "role": "title",
+      "note": "The title of the page that shows the paths of one item that is added to an archive. \"Root\": a marked file or folder with all it holds; {index} of {count} says which one.",
+      "safety": true,
+      "deferred": true
+    },
+    "AddRootsToArchiveJob": {
+      "text": { "one": "Add {count} local root to {archive}", "other": "Add {count} local roots to {archive}" },
+      "args": { "count": "count", "archive": { "type": "name", "example": "backup.zip" } },
+      "plural": "count",
+      "role": "title",
+      "note": "The title of a job. \"Local root\": a marked file or folder of this computer, with all it holds.",
+      "safety": true,
+      "deferred": true
+    },
+    "MoveIntoArchiveJob": {
+      "text": "Move {archive}",
+      "args": { "archive": { "type": "name", "example": "backup.zip" } },
+      "role": "title",
+      "note": "The title of a job that moves marked files and folders into the archive {archive}. The archive itself stays where it is.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReplacePayloadJob": {
+      "text": "Replace payload of {archive}",
+      "args": { "archive": { "type": "name", "example": "notes.txt.gz" } },
+      "role": "title",
+      "note": "The title of a job. \"Payload\": the one file that a compressed stream, such as a .gz file, holds.",
+      "safety": true,
+      "deferred": true
+    },
+    "PayloadReplacementQueued": {
+      "text": "{id} queues {path}. {f12} shows its journal.",
+      "args": {
+        "id": { "type": "code", "example": "J-12" },
+        "path": { "type": "msg", "example": "\"C:\\Data\\notes.txt.gz\"" },
+        "f12": { "type": "key", "chord": "F12" }
+      },
+      "role": "status",
+      "note": "{id} is the number of a new job that waits for the jobs before it. It will replace the one file inside the compressed file {path}.",
+      "deferred": true
+    },
+    "RootsQueuedForArchive": {
+      "text": {
+        "one": "{id} queues {count} local root in {path}. {f12} shows its journal.",
+        "other": "{id} queues {count} local roots in {path}. {f12} shows its journal."
+      },
+      "args": {
+        "id": { "type": "code", "example": "J-12" },
+        "count": "count",
+        "path": { "type": "msg", "example": "\"C:\\Data\\backup.zip\"" },
+        "f12": { "type": "key", "chord": "F12" }
+      },
+      "plural": "count",
+      "role": "status",
+      "note": "{id} is the number of a new job that waits for the jobs before it. It will add {count} marked files and folders to the archive {path}.",
+      "deferred": true
+    },
+    "PayloadReplacementStarted": {
+      "text": "{id} replaces payload in {path}. {f12} shows its journal.",
+      "args": {
+        "id": { "type": "code", "example": "J-12" },
+        "path": { "type": "msg", "example": "\"C:\\Data\\notes.txt.gz\"" },
+        "f12": { "type": "key", "chord": "F12" }
+      },
+      "role": "status",
+      "note": "{id} is the number of the job that began. \"Payload\": the one file that the compressed file {path} holds.",
+      "safety": true,
+      "deferred": true
+    },
+    "RootsMovedIntoArchive": {
+      "text": {
+        "one": "{id} moves {count} local root in {path}. {f12} shows its journal.",
+        "other": "{id} moves {count} local roots in {path}. {f12} shows its journal."
+      },
+      "args": {
+        "id": { "type": "code", "example": "J-12" },
+        "count": "count",
+        "path": { "type": "msg", "example": "\"C:\\Data\\backup.zip\"" },
+        "f12": { "type": "key", "chord": "F12" }
+      },
+      "plural": "count",
+      "role": "status",
+      "note": "{id} is the number of the job that began: it moves {count} marked files and folders into the archive {path}.",
+      "safety": true,
+      "deferred": true
+    },
+    "RootsAddedToArchive": {
+      "text": {
+        "one": "{id} adds {count} local root in {path}. {f12} shows its journal.",
+        "other": "{id} adds {count} local roots in {path}. {f12} shows its journal."
+      },
+      "args": {
+        "id": { "type": "code", "example": "J-12" },
+        "count": "count",
+        "path": { "type": "msg", "example": "\"C:\\Data\\backup.zip\"" },
+        "f12": { "type": "key", "chord": "F12" }
+      },
+      "plural": "count",
+      "role": "status",
+      "note": "{id} is the number of the job that began: it adds {count} marked files and folders to the archive {path}.",
+      "safety": true,
+      "deferred": true
+    },
+    "FromLabel": {
+      "text": "FROM",
+      "role": "inspectorLabel",
+      "note": "Before the folder from which marked files are added to an archive. The labels ARCHIVE and INSIDE stand under it.",
+      "safety": true,
+      "deferred": true
+    },
+    "ArchiveLabel": {
+      "text": "ARCHIVE",
+      "role": "inspectorLabel",
+      "note": "Before the path of the archive file that a page is about.",
+      "safety": true,
+      "deferred": true
+    },
+    "InsideLabel": {
+      "text": "INSIDE",
+      "role": "inspectorLabel",
+      "note": "Before the folder inside the archive that a page is about. The label ARCHIVE stands above it.",
+      "safety": true,
+      "deferred": true
+    },
+    "PayloadLabel": {
+      "text": "PAYLOAD",
+      "role": "inspectorLabel",
+      "note": "Before what a compressed stream, such as a .gz file, holds: one file. The label ARCHIVE stands above it.",
+      "safety": true,
+      "deferred": true
+    },
+    "OneFileWillBeReplaced": {
+      "text": "one file; existing contents will be replaced",
+      "role": "inspectorValue",
+      "note": "Stands behind the label PAYLOAD: the compressed file holds one file, and that file gets new contents.",
+      "safety": true,
+      "deferred": true
+    },
+    "PolicyLabel": {
+      "text": "POLICY",
+      "role": "inspectorLabel",
+      "note": "Before the sentence that says what happens to the file that is already inside a compressed file.",
+      "deferred": true
+    },
+    "PayloadReplacedAfterVerification": {
+      "text": "full payload replacement after native verification",
+      "role": "inspectorValue",
+      "note": "Stands behind the label POLICY: the one file inside the compressed file is replaced whole, once the new archive has been checked.",
+      "safety": true,
+      "deferred": true
+    },
+    "ArchivePasswordLabel": {
+      "text": "Password",
+      "role": "inspectorLabel",
+      "note": "In front of the field in which a person types the password of an archive. A prompt mark follows it.",
+      "deferred": true
+    },
+    "NoticeHeading": {
+      "text": "NOTICE",
+      "role": "label",
+      "note": "A heading above a message that a review page shows in full length.",
+      "deferred": true
+    },
+    "FolderOfRoots": {
+      "text": "Folder {index}/{count}",
+      "args": { "index": { "type": "number", "style": "integer" }, "count": { "type": "number", "style": "integer" } },
+      "role": "label",
+      "note": "A heading on a page of paths: which of the {count} marked items is shown, and that it is a folder.",
+      "deferred": true
+    },
+    "FileOfRoots": {
+      "text": "File {index}/{count}",
+      "args": { "index": { "type": "number", "style": "integer" }, "count": { "type": "number", "style": "integer" } },
+      "role": "label",
+      "note": "A heading on a page of paths: which of the {count} marked items is shown, and that it is a file.",
+      "deferred": true
+    },
+    "DirectEditRefused": {
+      "text": "Direct edit was refused: {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "FileCat could not open a file inside an archive in an editor. {reason} is the sentence that says why.",
+      "safety": true,
+      "deferred": true
+    },
+    "ExtractToEditSeparateCopy": {
+      "text": "Extract with {f5} to edit a separate copy.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "status",
+      "deferred": true
+    },
+    "PrivateEditKept": {
+      "text": "The private edit is kept.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "CommitMemberJob": {
+      "text": "Commit {member} in {archive}",
+      "args": { "member": { "type": "path", "example": "docs/plan.txt" }, "archive": { "type": "name", "example": "backup.zip" } },
+      "role": "title",
+      "note": "The title of a job that writes an edited file back into the archive {archive}. {member} is the file's path inside the archive.",
+      "safety": true,
+      "deferred": true
+    },
+    "SealedCommitCopyNotRetired": {
+      "text": "The sealed commit copy could not be retired: {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "An edited file was written into its archive, but FileCat could not delete the private copy that it made for that. {reason} is the sentence that says why.",
+      "deferred": true
+    },
+    "MemberLabel": {
+      "text": "MEMBER",
+      "role": "inspectorLabel",
+      "note": "Before the path of a file inside an archive. The label ARCHIVE stands above it, and COPY below.",
+      "deferred": true
+    },
+    "CopyLabel": {
+      "text": "COPY",
+      "role": "inspectorLabel",
+      "note": "Before the path of the private copy that the editor changes. The label MEMBER stands above it.",
+      "deferred": true
+    },
+    "NewLocalPathLabel": {
+      "text": "New local path",
+      "role": "inspectorLabel",
+      "note": "In front of the field in which a person types where a separate copy of an edited file goes. A prompt mark follows it.",
+      "safety": true,
+      "deferred": true
+    },
+    "PrivateArchiveEditTitle": {
+      "text": "PRIVATE ARCHIVE EDIT",
+      "role": "title",
+      "note": "The title of the page about a file of an archive that is edited in a private copy. The archive changes only when the person commits.",
+      "safety": true,
+      "deferred": true
+    },
+    "PrivateArchivePathsTitle": {
+      "text": "PRIVATE ARCHIVE / PATHS",
+      "role": "title",
+      "note": "The title of the page that shows all paths and checksums of an edit of an archive's file.",
+      "deferred": true
+    },
+    "EvidenceLinesShown": {
+      "text": "Evidence lines {first}-{last}/{count}",
+      "args": {
+        "first": { "type": "number", "style": "integer" },
+        "last": { "type": "number", "style": "integer" },
+        "count": { "type": "number", "style": "integer" }
+      },
+      "role": "status",
+      "note": "Under a page of paths and checksums: which of its lines are on the screen, and how many it has.",
+      "deferred": true
+    },
+    "RemoveRootsFromArchiveJob": {
+      "text": { "one": "Remove {count} archive root from {archive}", "other": "Remove {count} archive roots from {archive}" },
+      "args": { "count": "count", "archive": { "type": "name", "example": "backup.zip" } },
+      "plural": "count",
+      "role": "title",
+      "note": "The title of a job that deletes files and folders inside the archive {archive}. \"Archive root\": a marked file or folder with all it holds.",
+      "safety": true,
+      "deferred": true
+    },
+    "RootsRemovedFromArchive": {
+      "text": {
+        "one": "{id} removes {count} reviewed archive root from {path}. {f12} shows its journal.",
+        "other": "{id} removes {count} reviewed archive roots from {path}. {f12} shows its journal."
+      },
+      "args": {
+        "id": { "type": "code", "example": "J-12" },
+        "count": "count",
+        "path": { "type": "msg", "example": "\"C:\\Data\\backup.zip\"" },
+        "f12": { "type": "key", "chord": "F12" }
+      },
+      "plural": "count",
+      "role": "status",
+      "note": "{id} is the number of the job that began. It deletes {count} marked files and folders inside the archive {path}.",
+      "safety": true,
+      "deferred": true
+    },
+    "LogicalBytes": {
+      "text": { "one": "{count} logical byte", "other": "{count} logical bytes" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "On the page that removes files from an archive, behind the number of files: how large their contents are. \"Logical\": before they were compressed.",
+      "safety": true,
+      "deferred": true
+    },
+    "RenameMemberJob": {
+      "text": "Rename {name} to {newName} in {archive}",
+      "args": {
+        "name": { "type": "name", "example": "plan.txt" },
+        "newName": { "type": "name", "example": "final.txt" },
+        "archive": { "type": "name", "example": "backup.zip" }
+      },
+      "role": "title",
+      "note": "The title of a job that renames a file or folder inside an archive.",
+      "safety": true,
+      "deferred": true
+    },
+    "CreateArchiveFolderJob": {
+      "text": "Create folder {name} in {archive}",
+      "args": { "name": { "type": "name", "example": "docs" }, "archive": { "type": "name", "example": "backup.zip" } },
+      "role": "title",
+      "note": "The title of a job that adds a folder to an archive.",
+      "deferred": true
+    },
+    "MemberBeingRenamed": {
+      "text": "{id} renames to {name} in {path}. {f12} shows its journal.",
+      "args": {
+        "id": { "type": "code", "example": "J-12" },
+        "name": { "type": "msg", "example": "final.txt" },
+        "path": { "type": "msg", "example": "\"C:\\Data\\backup.zip\"" },
+        "f12": { "type": "key", "chord": "F12" }
+      },
+      "role": "status",
+      "note": "{id} is the number of the job that began. It gives a file or folder inside the archive {path} the new name {name}.",
+      "deferred": true
+    },
+    "ArchiveFolderBeingCreated": {
+      "text": "{id} creates {name} in {path}. {f12} shows its journal.",
+      "args": {
+        "id": { "type": "code", "example": "J-12" },
+        "name": { "type": "msg", "example": "docs" },
+        "path": { "type": "msg", "example": "\"C:\\Data\\backup.zip\"" },
+        "f12": { "type": "key", "chord": "F12" }
+      },
+      "role": "status",
+      "note": "{id} is the number of the job that began. It adds the folder {name} to the archive {path}.",
+      "deferred": true
+    },
+    "NewMemberNameLabel": {
+      "text": "New name",
+      "role": "inspectorLabel",
+      "note": "In front of the field in which a person types the new name of a file or folder inside an archive. A prompt mark follows it.",
+      "deferred": true
+    },
+    "ArchiveFolderNameLabel": {
+      "text": "Name",
+      "role": "inspectorLabel",
+      "note": "In front of the field in which a person types the name of a new folder inside an archive. A prompt mark follows it.",
+      "deferred": true
+    },
+    "OpeningArchiveReader": {
+      "text": "Opening the archive reader…",
+      "role": "status",
+      "deferred": true
+    },
+    "OpeningArchiveTitle": {
+      "text": "OPENING ARCHIVE",
+      "role": "title",
+      "note": "The title of the page that shows while FileCat opens an archive.",
+      "deferred": true
+    },
+    "UnlockArchiveTitle": {
+      "text": "UNLOCK ARCHIVE",
+      "role": "title",
+      "note": "The title of the page that asks for the password of an archive.",
+      "deferred": true
+    },
+    "ArchivePasswordKeys": {
+      "fit": ["{enter} Unlock   {backspace} Erase   {ctrlU} Clear   {esc} Cancel", "{enter} Unlock  {backspace} Erase  {ctrlU} Clear  {esc} Cancel"],
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "backspace": { "type": "key", "chord": "Back" },
+        "ctrlU": { "type": "key", "chord": "Ctrl+U" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "deferred": true
+    },
+    "OpeningCleanupReview": {
+      "text": "Opening the identity-bound native archive and journal review…",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "NativeReviewUnavailable": {
+      "text": "The native review was unavailable.",
+      "role": "error",
+      "deferred": true
+    },
+    "FinishingCleanup": {
+      "text": "Rechecking identities and bytes, then finishing the journal…",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ExactArchiveRecoveryTitle": {
+      "text": "Exact archive recovery",
+      "role": "title",
+      "note": "The title of the page that offers to remove the private files that an unfinished archive job left behind.",
+      "safety": true,
+      "deferred": true
+    },
+    "PublicArchiveKept": {
+      "text": "PUBLIC ARCHIVE · KEEP",
+      "role": "inspectorLabel",
+      "note": "Before the path of the archive that the cleanup does not touch.",
+      "safety": true,
+      "deferred": true
+    },
+    "RemovedAfterRecheck": {
+      "text": "REMOVE AFTER RECHECK",
+      "role": "inspectorLabel",
+      "note": "Before the path of a private file that the cleanup removes once it has checked it again.",
+      "safety": true,
+      "deferred": true
+    },
+    "AbsentLabel": {
+      "text": "ABSENT",
+      "role": "inspectorLabel",
+      "note": "Before the path of a private file that is gone already.",
+      "deferred": true
+    },
+    "RegistryNeedsWindows": {
+      "text": "Registry browsing requires Windows.",
+      "role": "error",
+      "deferred": true
+    },
+    "PhonesNeedWindows": {
+      "text": "Phones and cameras require Windows.",
+      "role": "error",
+      "deferred": true
+    },
+    "LiveDiskNeedsReview": {
+      "text": "A live disk is scanned only after {key} on its device in /dev and its review; open a disk image here.",
+      "args": { "key": { "type": "msg", "example": "R" } },
+      "role": "error",
+      "note": "{key} is the key, or the keys one after the other, that opens the review.",
+      "deferred": true
+    },
+    "DeletedItemLocationWithoutImage": {
+      "text": "This deleted-item location has no image file.",
+      "role": "error",
+      "deferred": true
+    },
+    "LocationWithoutProvider": {
+      "text": "This location has no registered provider.",
+      "role": "error",
+      "deferred": true
+    },
+    "RootsOfAll": {
+      "text": "ROOTS {count} of {total}",
+      "args": { "count": { "type": "number", "style": "integer" }, "total": { "type": "number", "style": "integer" } },
+      "role": "status",
+      "note": "On the page of an archive job: how many of the marked files and folders take part. Marked items that the panel's filter hides can be left out.",
+      "deferred": true
+    },
+    "HiddenMarksState": {
+      "text": { "leftOut": "HIDDEN EXCLUDED", "included": "HIDDEN INCLUDED" },
+      "args": { "hidden": { "type": "enum", "of": "FileCat.Terminal.HiddenMarks", "members": ["leftOut", "included"] } },
+      "select": "hidden",
+      "role": "label",
+      "note": "On the page of an archive job: whether marked items that the panel's filter hides take part.",
+      "safety": true,
+      "deferred": true
+    },
+    "ToggleHiddenMarksKey": {
+      "text": "{f4} toggles hidden marks",
+      "args": { "f4": { "type": "key", "chord": "F4" } },
+      "role": "hint",
+      "note": "On the page of an archive job, beside HIDDEN EXCLUDED or HIDDEN INCLUDED: the key that changes it.",
+      "deferred": true
+    },
+    "ConflictsLabel": {
+      "text": "CONFLICTS",
+      "role": "inspectorLabel",
+      "note": "On the page of an addition to an archive, before what happens when the archive already holds a file of the same name.",
+      "deferred": true
+    },
+    "ArchiveConflictWay": {
+      "text": { "ask": "ASK (decide in Operations)", "skip": "SKIP (keep existing)", "replace": "REPLACE (replace existing, no question)" },
+      "args": { "policy": { "type": "enum", "of": "FileCat.Core.Archives.ArchiveAddConflictPolicy", "members": ["ask", "skip", "replace"] } },
+      "select": "policy",
+      "role": "inspectorValue",
+      "note": "Stands behind the label CONFLICTS: what happens when the archive already holds a file of the same name. Operations: the page that lists FileCat's jobs.",
+      "safety": true,
+      "deferred": true
+    },
+    "NextConflictWayKey": {
+      "text": "{f2} cycles",
+      "args": { "f2": { "type": "key", "chord": "F2" } },
+      "role": "hint",
+      "note": "Beside what happens on a conflict (ask, skip, replace): the key that chooses the next of the three.",
+      "deferred": true
+    },
+    "RootPosition": {
+      "text": "Root {index}/{count}",
+      "args": { "index": { "type": "number", "style": "integer" }, "count": { "type": "number", "style": "integer" } },
+      "role": "status",
+      "note": "Under a page of paths: which of the {count} marked files and folders is shown.",
+      "deferred": true
+    },
+    "LinePositions": {
+      "text": "Lines {first}-{last}/{total}",
+      "args": {
+        "first": { "type": "number", "style": "integer" },
+        "last": { "type": "number", "style": "integer" },
+        "total": { "type": "number", "style": "integer" }
+      },
+      "role": "status",
+      "note": "Under a text that is longer than the screen: which of its {total} lines are shown.",
+      "deferred": true
+    },
+    "WorkingCopyState": {
+      "text": {
+        "unchanged": "Working copy: Unchanged",
+        "modified": "Working copy: Modified",
+        "missing": "Working copy: Missing",
+        "unavailable": "Working copy: Unavailable"
+      },
+      "args": { "state": { "type": "enum", "of": "FileCat.Core.Edit.EditState", "members": ["unchanged", "modified", "missing", "unavailable"] } },
+      "select": "state",
+      "role": "status",
+      "note": "On the page of an edited file: whether the private copy still is what it was when the edit began.",
+      "safety": true,
+      "deferred": true
+    },
+    "WorkingCopyBeingChecked": {
+      "text": "Working copy: checking",
+      "role": "status",
+      "note": "On the page of an edited file, while FileCat still reads the private copy.",
+      "deferred": true
+    },
+    "BaseHash": {
+      "text": "Base SHA-256 {hash}",
+      "args": { "hash": { "type": "code", "example": "9f86d081884c7d65…" } },
+      "role": "status",
+      "note": "On the page of an edited file: the beginning of the checksum of the file from which the edit began.",
+      "deferred": true
+    },
+    "ExactScopeLabel": {
+      "text": "EXACT SCOPE",
+      "role": "inspectorLabel",
+      "note": "On the page that removes files from an archive, before how many files and folders the archive loses.",
+      "safety": true,
+      "deferred": true
+    },
+    "StoredEntries": {
+      "text": { "one": "{count} stored entry", "other": "{count} stored entries" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "Behind the label EXACT SCOPE: how many files and folders the archive loses.",
+      "safety": true,
+      "deferred": true
+    },
+    "ScopeBeingReviewed": {
+      "text": "reviewing complete native catalog…",
+      "role": "inspectorValue",
+      "note": "Behind the label EXACT SCOPE, while FileCat still reads the archive's list of files.",
+      "deferred": true
+    },
+    "ProtocolLabel": {
+      "text": "PROTOCOL",
+      "role": "inspectorLabel",
+      "note": "On the page that cleans up after an unfinished archive job, before the way in which it is done.",
+      "deferred": true
+    },
+    "CleanupKindWords": {
+      "text": { "creationCleanup": "Creation cleanup", "exchangeCleanup": "Exchange cleanup", "discardUnpublished": "Discard unpublished" },
+      "args": {
+        "kind": {
+          "type": "enum",
+          "of": "FileCat.Core.Archives.ArchiveRetainedRecoveryKind",
+          "members": ["creationCleanup", "exchangeCleanup", "discardUnpublished"]
+        }
+      },
+      "select": "kind",
+      "role": "inspectorValue",
+      "note": "Behind the label PROTOCOL. \"Creation\": the archive was new. \"Exchange\": the new archive had taken the place of the old one. \"Unpublished\": the new archive never got its place.",
+      "safety": true,
+      "deferred": true
+    },
+    "PrivateNamesPresent": {
+      "text": "RECORDED PRIVATE NAMES PRESENT",
+      "role": "inspectorLabel",
+      "note": "Before a number: how many of the private files that the job's journal names are still there. Their paths follow.",
+      "safety": true,
+      "deferred": true
+    },
+    "AlreadyAbsentNames": {
+      "text": "ALREADY ABSENT",
+      "role": "inspectorLabel",
+      "note": "Before a number: how many of the private files that the job's journal names are gone already. Their paths follow.",
+      "deferred": true
+    },
+    "PrivateEditKeys": {
+      "fit": [
+        "{enter} Edit or review the write   {f4} Editor   {f5} Save copy   {f8} Discard   {esc} Keep edit",
+        "{enter} Review  {f4} Edit  {f5} Copy  {f8} Discard  {esc} Keep"
+      ],
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "f4": { "type": "key", "chord": "F4" },
+        "f5": { "type": "key", "chord": "F5" },
+        "f8": { "type": "key", "chord": "F8" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page of an edited file from an archive: the first opens the editor, or the review before the edit is written into the archive. \"Copy\": saves the edit as another file. \"Keep\": leaves the page, the edit stays.",
+      "safety": true,
+      "deferred": true
+    },
+    "PrivateEditPasswordKeys": {
+      "fit": ["{enter} Unlock   {bksp} Erase   {ctrlU} Clear   {esc} Keep edit", "{enter} Unlock  {bksp} Erase  {ctrlU} Clear  {esc} Keep"],
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "bksp": { "type": "key", "chord": "Back" },
+        "ctrlU": { "type": "key", "chord": "Ctrl+U" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys while an archive's password is asked for. \"Erase\": the last character. \"Clear\": the whole field. \"Keep edit\": leaves the page, the private edit stays.",
+      "safety": true,
+      "deferred": true
+    },
+    "CommitAfterReviewKeys": {
+      "text": "{enter} Commit after review   {esc} Keep edit",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Keys of the review of an edit: the first writes the edited file into the archive, the second leaves the page and the private edit stays.",
+      "safety": true,
+      "deferred": true
+    },
+    "SaveNewCopyKeys": {
+      "text": "{enter} Save new copy   {esc} Back",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Keys while an edit is saved as another file.",
+      "deferred": true
+    },
+    "DiscardAfterTypingKeys": {
+      "text": "{enter} Discard after typing   {esc} Back",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Keys while an edit is about to be thrown away: that works only once a word is typed.",
+      "safety": true,
+      "deferred": true
+    },
+    "CommitRunsKeys": {
+      "text": "{f12} Operations   {esc} Leave review (job continues)",
+      "args": { "f12": { "type": "key", "chord": "F12" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Keys while an edit is being written into the archive. \"Operations\": the page that lists the jobs.",
+      "safety": true,
+      "deferred": true
+    },
+    "KeepPrivateEditKeys": {
+      "text": "{f12} Operations   {esc} Keep private edit",
+      "args": { "f12": { "type": "key", "chord": "F12" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Keys of the page of an edited file from an archive. \"Operations\": the page that lists the jobs. The second leaves the page, the edit stays.",
+      "safety": true,
+      "deferred": true
+    },
+    "CopyOutTitle": {
+      "text": { "recover": "RECOVER / IMAGE", "device": "COPY / DEVICE", "workingSet": "COPY / WORKING SET", "extract": "EXTRACT" },
+      "args": { "what": { "type": "enum", "of": "FileCat.Terminal.CopyOut", "members": ["recover", "device", "workingSet", "extract"] } },
+      "select": "what",
+      "role": "title",
+      "note": "Title of a review; how many files, and from where, follow. \"Recover\": deleted files from the image of a disk. \"Device\": from a phone or a camera. \"Working set\": files that were collected from several places. \"Extract\": from an archive.",
+      "safety": true,
+      "deferred": true
+    },
+    "CopyOutItems": {
+      "text": {
+        "recover": { "one": "{count} item from {source}", "other": "{count} items from {source}" },
+        "device": { "one": "{count} item from {source}", "other": "{count} items from {source}" },
+        "workingSet": { "one": "{count} file from {source}", "other": "{count} files from {source}" },
+        "extract": { "one": "{count} member of {source}", "other": "{count} members of {source}" }
+      },
+      "args": {
+        "what": { "type": "enum", "of": "FileCat.Terminal.CopyOut", "members": ["recover", "device", "workingSet", "extract"] },
+        "count": "count",
+        "source": { "type": "msg", "example": "photos.zip" }
+      },
+      "plural": "count",
+      "select": "what",
+      "role": "title",
+      "note": "Behind a title such as EXTRACT. {source}: the name of an archive or of a disk image, a folder of a phone, or \"local files + 2 archives\". \"Member\": a file or folder in an archive.",
+      "safety": true,
+      "deferred": true
+    },
+    "CopyOutJob": {
+      "text": {
+        "recover": { "one": "Recover {count} item from {source}", "other": "Recover {count} items from {source}" },
+        "device": { "one": "Copy {count} device item from {source}", "other": "Copy {count} device items from {source}" },
+        "workingSet": { "one": "Copy {count} local + archive original", "other": "Copy {count} local + archive originals" },
+        "extract": { "one": "Extract {count} member of {source}", "other": "Extract {count} members of {source}" }
+      },
+      "args": {
+        "what": { "type": "enum", "of": "FileCat.Terminal.CopyOut", "members": ["recover", "device", "workingSet", "extract"] },
+        "count": "count",
+        "source": { "type": "msg", "example": "photos.zip" }
+      },
+      "plural": "count",
+      "select": "what",
+      "role": "title",
+      "note": "Title of a job in the list of jobs. {source}: the name of an archive or of a disk image, or a folder of a phone. \"Local + archive originals\": files from disk and from archives.",
+      "safety": true,
+      "deferred": true
+    },
+    "CopyOutStarted": {
+      "text": {
+        "recover": { "one": "{id} recovers {count} item - {f12} shows it.", "other": "{id} recovers {count} items - {f12} shows it." },
+        "device": { "one": "{id} copies {count} item - {f12} shows it.", "other": "{id} copies {count} items - {f12} shows it." },
+        "workingSet": { "one": "{id} copies {count} item - {f12} shows it.", "other": "{id} copies {count} items - {f12} shows it." },
+        "extract": { "one": "{id} extracts {count} item - {f12} shows it.", "other": "{id} extracts {count} items - {f12} shows it." }
+      },
+      "args": {
+        "what": { "type": "enum", "of": "FileCat.Terminal.CopyOut", "members": ["recover", "device", "workingSet", "extract"] },
+        "id": { "type": "code", "example": "J12" },
+        "count": "count",
+        "f12": { "type": "key", "chord": "F12" }
+      },
+      "plural": "count",
+      "select": "what",
+      "role": "status",
+      "note": "A job has begun. {id}: its short name.",
+      "safety": true,
+      "deferred": true
+    },
+    "ArchivesCounted": {
+      "text": { "one": "{count} archive", "other": "{count} archives" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Where the files of a job come from: \"12 files from 2 archives\".",
+      "deferred": true
+    },
+    "LocalFilesAndArchives": {
+      "text": "local files + {archives}",
+      "args": { "archives": { "type": "msg", "example": "2 archives" } },
+      "role": "label",
+      "note": "Where the files of a job come from: \"12 files from local files + 2 archives\". Local files: files on this computer that are in no archive.",
+      "deferred": true
+    },
+    "MtpCopyNeedsKnownItems": {
+      "fit": [
+        "MTP copy needs available files or folders with object IDs; file sizes must be known. Clear other marks.",
+        "MTP copy needs available items with object IDs and known sizes.",
+        "MTP copy needs items with IDs and known sizes."
+      ],
+      "role": "status",
+      "note": "MTP: the way in which phones and cameras offer their files. \"Object ID\": the number that the phone gives a file.",
+      "deferred": true
+    },
+    "RootFiles": {
+      "text": { "one": "{count} file ({size})", "other": "{count} files ({size})" },
+      "args": { "count": "count", "size": { "type": "size", "style": "binary" } },
+      "plural": "count",
+      "role": "label",
+      "note": "An item of a list such as \"3 files (1.2 KB), 2 folders\".",
+      "deferred": true
+    },
+    "RootsListed": {
+      "fit": {
+        "files": ["Roots: {roots}", "Roots: {roots}", "{roots}"],
+        "withFolders": ["Roots: {roots} with their contents", "Roots: {roots} with contents", "{roots}"]
+      },
+      "args": {
+        "what": { "type": "enum", "of": "FileCat.Terminal.RootsAre", "members": ["files", "withFolders"] },
+        "roots": { "type": "msg", "example": "3 files (1.2 KB), 2 folders" }
+      },
+      "select": "what",
+      "role": "status",
+      "note": "In the review of an extraction: which files and folders are copied. \"Roots\": the marked ones, as opposed to what the folders hold.",
+      "deferred": true
+    },
+    "CautionSentence": {
+      "text": "{facts}.",
+      "args": {
+        "facts": { "type": "msg", "example": "3 files partly lost: missing ranges are zero-filled; 1 file uncertain: check the recovered bytes" }
+      },
+      "role": "status",
+      "note": "Only the final period of a sentence. {facts}: what is wrong with files that are about to be recovered.",
+      "safety": true,
+      "deferred": true
+    },
+    "FilesPartlyLost": {
+      "text": {
+        "one": "{count} file partly lost: missing ranges are zero-filled",
+        "other": "{count} files partly lost: missing ranges are zero-filled"
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A part of a sentence about files that are about to be recovered; others can follow after a semicolon.",
+      "safety": true,
+      "deferred": true
+    },
+    "FilesIncomplete": {
+      "text": {
+        "one": "{count} file incomplete: bytes not found are zero-filled",
+        "other": "{count} files incomplete: bytes not found are zero-filled"
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A part of a sentence about files that are about to be recovered; others can follow after a semicolon.",
+      "safety": true,
+      "deferred": true
+    },
+    "FilesUncertain": {
+      "text": { "one": "{count} file uncertain: check the recovered bytes", "other": "{count} files uncertain: check the recovered bytes" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A part of a sentence about files that are about to be recovered; others can follow after a semicolon.",
+      "safety": true,
+      "deferred": true
+    },
+    "CountPartlyLost": {
+      "text": { "one": "{count} partly lost (zero-filled gaps)", "other": "{count} partly lost (zero-filled gaps)" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "An item of a list about files that are about to be recovered: \"3 partly lost (zero-filled gaps), 1 uncertain\".",
+      "safety": true,
+      "deferred": true
+    },
+    "CountIncomplete": {
+      "text": { "one": "{count} incomplete (zero-filled gaps)", "other": "{count} incomplete (zero-filled gaps)" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "An item of a list about files that are about to be recovered: \"3 incomplete (zero-filled gaps), 1 uncertain\".",
+      "safety": true,
+      "deferred": true
+    },
+    "CountUncertain": {
+      "text": { "one": "{count} uncertain", "other": "{count} uncertain" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "An item of a list about files that are about to be recovered: \"3 partly lost (zero-filled gaps), 1 uncertain\".",
+      "safety": true,
+      "deferred": true
+    },
+    "SourceCaps": {
+      "text": "SOURCE",
+      "role": "inspectorLabel",
+      "note": "In the details of a file that is about to be copied: what follows is about the original, as opposed to DESTINATION.",
+      "safety": true,
+      "deferred": true
+    },
+    "RecoveredRootWords": {
+      "text": {
+        "file": "file of the read-only image",
+        "fileInVolume": "file in volume {volume} of the read-only image",
+        "fileInNamedVolume": "file in volume {volume} ({fileSystem}) of the read-only image",
+        "folder": "folder of the read-only image",
+        "folderInVolume": "folder in volume {volume} of the read-only image",
+        "folderInNamedVolume": "folder in volume {volume} ({fileSystem}) of the read-only image"
+      },
+      "args": {
+        "root": {
+          "type": "enum",
+          "of": "FileCat.Terminal.RecoveredRoot",
+          "members": ["file", "fileInVolume", "fileInNamedVolume", "folder", "folderInVolume", "folderInNamedVolume"]
+        },
+        "volume": { "type": "code", "example": "2" },
+        "fileSystem": { "type": "code", "example": "NTFS" }
+      },
+      "select": "root",
+      "role": "inspectorValue",
+      "note": "Behind SOURCE: what is recovered from the image of a disk, which holds one or more volumes.",
+      "deferred": true
+    },
+    "ReviewedRootWords": {
+      "text": {
+        "deviceFile": "device file: its object, size and time",
+        "deviceFolder": "device folder: its object, size and time",
+        "localFile": "exact reviewed local file",
+        "archiveFolder": "exact archive folder",
+        "archiveMember": "exact archive member"
+      },
+      "args": {
+        "root": {
+          "type": "enum",
+          "of": "FileCat.Terminal.ReviewedRoot",
+          "members": ["deviceFile", "deviceFolder", "localFile", "archiveFolder", "archiveMember"]
+        }
+      },
+      "select": "root",
+      "role": "inspectorValue",
+      "note": "Behind SOURCE: what is copied, and that FileCat checked it. \"Device\": a phone or a camera. \"Object\": the phone's record of the file.",
+      "deferred": true
+    },
+    "MemberOccurrence": {
+      "text": "occurrence {number}",
+      "args": { "number": "ordinal" },
+      "role": "inspectorValue",
+      "note": "Behind \"SOURCE · exact archive member\": an archive can hold several files of the same name; this is the second, third and so on.",
+      "deferred": true
+    },
+    "ObjectIdLabel": {
+      "text": "Object ID",
+      "role": "inspectorLabel",
+      "note": "In the details of a file on a phone or camera: before the number that the phone gives it.",
+      "deferred": true
+    },
+    "ObjectIdUnavailable": {
+      "text": "unavailable",
+      "role": "inspectorValue",
+      "note": "Behind \"Object ID\" or \"Listed UTC\": the phone or camera did not say it.",
+      "deferred": true
+    },
+    "ListedBytesLabel": {
+      "text": "Listed bytes",
+      "role": "inspectorLabel",
+      "note": "In the details of a file on a phone or camera: before its size as the phone lists it, in bytes.",
+      "deferred": true
+    },
+    "FolderContentsCheckedAsCopied": {
+      "text": "folder contents are checked as copied",
+      "role": "inspectorValue",
+      "note": "Behind \"Listed bytes\", for a folder, which has no size of its own.",
+      "deferred": true
+    },
+    "ListedUtcLabel": {
+      "text": "Listed UTC",
+      "role": "inspectorLabel",
+      "note": "In the details of a file on a phone or camera: before its time as the phone lists it, in UTC.",
+      "deferred": true
+    },
+    "AndMoreRanges": {
+      "text": { "one": "and {count} more range", "other": "and {count} more ranges" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "Under a list of the parts of a file that are filled with zeros because their bytes are lost.",
+      "safety": true,
+      "deferred": true
+    },
+    "RootDetailKeys": {
+      "fit": [
+        "{up}/{down} {pgUp}/{pgDn} Scroll  {home}/{end} Jump   {left}/{right} Root",
+        "{up}/{down} {pgUp}/{pgDn} {home}/{end}  {left}/{right} Root",
+        "{up}/{down} {pgUp}/{pgDn}  {left}/{right} Root",
+        "{up}/{down} {left}/{right}"
+      ],
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "home": { "type": "key", "chord": "Home" },
+        "end": { "type": "key", "chord": "End" },
+        "left": { "type": "key", "chord": "Left" },
+        "right": { "type": "key", "chord": "Right" }
+      },
+      "role": "hint",
+      "note": "Beside \"Root 1/3   Lines 1-10/20\": keys for the details of one of several files or folders that are about to be copied. \"Root\": the file or folder before or after this one.",
+      "deferred": true
+    },
+    "RootsShown": {
+      "text": "Roots {first}-{last}/{total}",
+      "args": {
+        "first": { "type": "number", "style": "integer" },
+        "last": { "type": "number", "style": "integer" },
+        "total": { "type": "number", "style": "integer" }
+      },
+      "role": "status",
+      "note": "Under a list of marked files and folders that is longer than the screen: which of them are shown.",
+      "deferred": true
+    },
+    "RootListKeys": {
+      "fit": [
+        "{up}/{down} Select   {pgUp}/{pgDn} Page   {home}/{end} First/Last",
+        "{up}/{down} Select   {pgUp}/{pgDn} Page   {home}/{end}",
+        "{up}/{down} Select   {pgUp}/{pgDn} Page",
+        "{up}/{down} {pgUp}/{pgDn}"
+      ],
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "home": { "type": "key", "chord": "Home" },
+        "end": { "type": "key", "chord": "End" }
+      },
+      "role": "hint",
+      "note": "Beside \"Roots 1-10/20\": keys for a list of files and folders that are about to be copied.",
+      "deferred": true
+    },
+    "CopyOutKeys": {
+      "fit": {
+        "recover": [
+          "{enter} Recover  {f2} Ask/Skip existing  {f3} Details  {esc} Cancel",
+          "{enter} Recover  {f2} Ask/Skip  {f3} Details  {esc} Cancel"
+        ],
+        "device": ["{enter} Copy  {f2} Ask/Skip existing  {f3} Details  {esc} Cancel", "{enter} Copy  {f2} Ask/Skip  {f3} Details  {esc} Cancel"],
+        "workingSet": ["{enter} Copy  {f2} Ask/Skip existing  {f3} Details  {esc} Cancel", "{enter} Copy  {f2} Ask/Skip  {f3} Details  {esc} Cancel"],
+        "extract": [
+          "{enter} Extract  {f2} Ask/Skip existing  {f3} Details  {esc} Cancel",
+          "{enter} Extract  {f2} Ask/Skip  {f3} Details  {esc} Cancel"
+        ]
+      },
+      "args": {
+        "what": { "type": "enum", "of": "FileCat.Terminal.CopyOut", "members": ["recover", "device", "workingSet", "extract"] },
+        "enter": { "type": "key", "chord": "Enter" },
+        "f2": { "type": "key", "chord": "F2" },
+        "f3": { "type": "key", "chord": "F3" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "select": "what",
+      "role": "hint",
+      "note": "Keys of the review of files that are copied out of an archive, a disk image or a phone. \"Ask/Skip existing\": what happens to a file whose name is taken already; the key changes between the two.",
+      "safety": true,
+      "deferred": true
+    },
+    "CopyOutDetailKeys": {
+      "fit": {
+        "recover": ["{enter} Recover  {f2} Ask/Skip existing  {f3}/{esc} List", "{enter} Recover  {f2} Ask/Skip  {f3}/{esc} List"],
+        "device": ["{enter} Copy  {f2} Ask/Skip existing  {f3}/{esc} List", "{enter} Copy  {f2} Ask/Skip  {f3}/{esc} List"],
+        "workingSet": ["{enter} Copy  {f2} Ask/Skip existing  {f3}/{esc} List", "{enter} Copy  {f2} Ask/Skip  {f3}/{esc} List"],
+        "extract": ["{enter} Extract  {f2} Ask/Skip existing  {f3}/{esc} List", "{enter} Extract  {f2} Ask/Skip  {f3}/{esc} List"]
+      },
+      "args": {
+        "what": { "type": "enum", "of": "FileCat.Terminal.CopyOut", "members": ["recover", "device", "workingSet", "extract"] },
+        "enter": { "type": "key", "chord": "Enter" },
+        "f2": { "type": "key", "chord": "F2" },
+        "f3": { "type": "key", "chord": "F3" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "select": "what",
+      "role": "hint",
+      "note": "Keys of the details of one file that is copied out of an archive, a disk image or a phone. \"Ask/Skip existing\": what happens to a file whose name is taken already. \"List\": back to the list of all files.",
+      "safety": true,
+      "deferred": true
+    },
+    "GzipFile": {
+      "text": "gzip file",
+      "role": "label",
+      "note": "The kind of a new archive: one file, compressed with gzip.",
+      "deferred": true
+    },
+    "Bzip2File": {
+      "text": "bzip2 file",
+      "role": "label",
+      "note": "The kind of a new archive: one file, compressed with bzip2.",
+      "deferred": true
+    },
+    "ZstandardFile": {
+      "text": "Zstandard file",
+      "role": "label",
+      "note": "The kind of a new archive: one file, compressed with Zstandard.",
+      "deferred": true
+    },
+    "PackIntoTargetFolder": {
+      "text": "Pack into an ordinary folder in the TARGET panel.",
+      "role": "status",
+      "deferred": true
+    },
+    "DefaultArchiveName": {
+      "text": "archive",
+      "role": "placeholderText",
+      "note": "The name that FileCat proposes for a new archive, before an ending such as .zip. Letters and digits only.",
+      "deferred": true
+    },
+    "FormatNeedsEnding": {
+      "text": "This format needs a filename ending in {suffix}.",
+      "args": { "suffix": { "type": "code", "example": ".zip" } },
+      "role": "status",
+      "note": "On the page that creates an archive: the name that was typed does not fit the chosen format. {suffix}: an ending such as .zip or .tar.gz.",
+      "deferred": true
+    },
+    "NameDescribesTarArchive": {
+      "text": "That name describes a TAR archive. Choose TAR + compression for a {ending} file.",
+      "args": { "ending": { "type": "code", "example": ".tar.gz" } },
+      "role": "status",
+      "note": "On the page that creates an archive, when one file is to be compressed but the typed name ends like a TAR archive, such as .tar.gz (that is {ending}). “TAR + compression” stands for the formats TAR + gzip, TAR + bzip2 and TAR + Zstandard.",
+      "deferred": true
+    },
+    "CheckingArchiveTarget": {
+      "text": "Checking this archive target…",
+      "role": "status",
+      "deferred": true
+    },
+    "PackingRoots": {
+      "text": { "one": "{id} packs {count} root into {path}. {f12} shows it.", "other": "{id} packs {count} roots into {path}. {f12} shows it." },
+      "args": {
+        "id": { "type": "code", "example": "J12" },
+        "count": "count",
+        "path": { "type": "msg", "example": "“C:\\\\Users\\\\Anna\\\\photos.zip”" },
+        "f12": { "type": "key", "chord": "F12" }
+      },
+      "plural": "count",
+      "role": "status",
+      "note": "A job that creates an archive has begun. {id}: its short name. \"Roots\": the marked files and folders, as opposed to what the folders hold.",
+      "safety": true,
+      "deferred": true
+    },
+    "PackTitle": {
+      "text": "PACK / NEW ARCHIVE",
+      "role": "title",
+      "note": "Title of the page that creates an archive from the marked files.",
+      "deferred": true
+    },
+    "IntoLabel": {
+      "text": "Into",
+      "role": "inspectorLabel",
+      "note": "On the page that creates an archive, before the path of the folder that gets it.",
+      "safety": true,
+      "deferred": true
+    },
+    "RootsLabel": {
+      "text": "Roots",
+      "role": "inspectorLabel",
+      "note": "On the page that creates an archive, before how many files and folders are marked.",
+      "deferred": true
+    },
+    "RootsSelected": {
+      "text": { "one": "{count} selected; {folders}.", "other": "{count} selected; {folders}." },
+      "args": { "count": "count", "folders": { "type": "msg", "example": "2 folders" } },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "Behind the label Roots: how many files and folders are marked, and how many of them are folders.",
+      "deferred": true
+    },
+    "HiddenMarksStayOut": {
+      "text": "Hidden marks stay out.",
+      "role": "inspectorValue",
+      "note": "Behind \"3 selected; 1 folder.\": marked files that the panel's filter hides do not go into the archive.",
+      "safety": true,
+      "deferred": true
+    },
+    "ArchiveNameField": {
+      "text": "Name",
+      "role": "inspectorLabel",
+      "note": "The field for the name of a new archive.",
+      "deferred": true
+    },
+    "AndMoreRoots": {
+      "text": { "one": "… and {count} more", "other": "… and {count} more" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Under a list of files and folders that has no room for all of them.",
+      "deferred": true
+    },
+    "CheckingTargetAndWorker": {
+      "text": "Checking target and worker…",
+      "role": "status",
+      "note": "On the page that creates an archive. \"Worker\": the separate program that writes it.",
+      "deferred": true
+    },
+    "ReadyToPack": {
+      "text": "Ready to pack this exact selection.",
+      "role": "status",
+      "deferred": true
+    },
+    "PackRootTitle": {
+      "text": "PACK / ROOT {index}/{count}",
+      "args": { "index": { "type": "number", "style": "integer" }, "count": { "type": "number", "style": "integer" } },
+      "role": "title",
+      "note": "Title of the page that shows the whole paths of one of the marked files and folders.",
+      "deferred": true
+    },
+    "WriterDetailLines": {
+      "text": "Writer detail {first}-{last}/{total}  {pgUp}/{pgDn} scroll",
+      "args": {
+        "first": { "type": "number", "style": "integer" },
+        "last": { "type": "number", "style": "integer" },
+        "total": { "type": "number", "style": "integer" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" }
+      },
+      "role": "hint",
+      "note": "Above a message of the program that writes the archive that needs more than four lines: which of its lines are shown.",
+      "deferred": true
+    }
+  }
+}

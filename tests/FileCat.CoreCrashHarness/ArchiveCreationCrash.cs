@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 // Actual externally killed parent, with two real (unconfined test) child roles reaped before publication.
 // Test-only wrapper checkpoints observe the coordinator's durable facts; production code has no crash hooks.
@@ -15,7 +16,7 @@ internal static class ArchiveCreationCrash
         using var store = ArchiveCrashNativeStore.Open(root, windowsAssembly);
         string target = Path.Combine(root, "result.tar");
         using var journal = JobJournal.Create(Path.Combine(root, "journals"), new Job(new JobRequest { Kind = JobKind.ArchiveUpdate,
-            Archive = new(target, null, [], Profile: new(ArchiveWriteFormat.Tar)) }, "owned creation crash", "owned", [], []));
+            Archive = new(target, null, [], Profile: new(ArchiveWriteFormat.Tar)) }, LocalizedText.Rendered("owned creation crash"), "owned", [], []));
         var plan = ArchiveTarTransformPlan.Create(null, [], [], [], CancellationToken.None);
         var children = new List<Worker>();
         using var prepared = await ArchiveJournaledContainerPreparation.PrepareAsync(journal, target, plan, null,

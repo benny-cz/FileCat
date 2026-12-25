@@ -1,5 +1,8 @@
 using System.Text.Json;
 using FileCat.Core.Archives;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Edit;
 
@@ -7,8 +10,8 @@ public sealed partial class EditSessionStore
 {
     // A creation marker names its edit, its working file, the two folders the creation made and the working length it was
     // admitted with. Markers of earlier native builds name only the first three.
-    private static readonly string[] CreationMarkerFields=["Id","Version","WorkingPath","SessionDirectoryIdentity","WorkingDirectoryIdentity","Length"];
-    private static readonly string[] EarlierCreationMarkerFields=["Id","Version","WorkingPath"];
+    [Technical] private static readonly string[] CreationMarkerFields=["Id","Version","WorkingPath","SessionDirectoryIdentity","WorkingDirectoryIdentity","Length"];
+    [Technical] private static readonly string[] EarlierCreationMarkerFields=["Id","Version","WorkingPath"];
 
     /// <summary>Whether this store can remove an interrupted native copy (the review action for one).</summary>
     public bool SupportsInterruptedCopyRemoval=>nativeOpen is not null;
@@ -29,17 +32,17 @@ public sealed partial class EditSessionStore
     public EditDiscardResult RemoveInterruptedCopy(EditSessionRecord row,CancellationToken ct=default,Action? check=null)
     {
         RefuseElevatedSession();ct.ThrowIfCancellationRequested();check?.Invoke();
-        if(nativeOpen is null||row.IsSupported||row.UnsupportedReason!=InterruptedCreationReason)
-            throw new NotSupportedException("This edit is not an interrupted copy FileCat can remove. Its files are kept.");
-        if(IsCreating(row.Id))throw new IOException("This copy is still being made. Its files are kept.");
+        if(nativeOpen is null||row.IsSupported||row.UnsupportedKind!=EditUnsupportedKind.InterruptedCreation)
+            throw Fault.New<NotSupportedException>(EditMsg.ThisEditNotInterruptedCopyFileCatText);
+        if(IsCreating(row.Id))throw Fault.New<IOException>(EditMsg.ThisCopyStillBeingMadeItsText);
         using var root=OpenNativeRoot(ct,false);
-        if(!root.CanDiscardReviewedSession)throw new NotSupportedException("FileCat cannot safely remove this copy on this system. Its files are kept.");
+        if(!root.CanDiscardReviewedSession)throw Fault.New<NotSupportedException>(EditMsg.FileCatCannotSafelyRemoveThisCopyText);
         EditDirectoryLease opened;
         try{opened=root.OpenDiscardDirectory(row.Id,null,ct);}
         catch(Exception error)when(IsMissing(error)){return new(true,false);} // Already gone: nothing of it is left.
         // On Windows a folder another process holds for deletion refuses this open (a creation it still runs, a removal).
         catch(IOException error)when(OperatingSystem.IsWindows()&&(error.HResult&0xFFFF)==32)
-        {return new(false,false,"This edit's folder is in use (another FileCat window may still be copying it). Its files are kept.");}
+        {return new(false,false,EditMsg.ThisEditsFolderUseAnotherFileCatText);}
         using var session=opened;
         EditStorageAdmission? admission=null;EditDirectoryLease? files=null;
         void Check(){ct.ThrowIfCancellationRequested();check?.Invoke();admission?.Review(ct);}
@@ -48,7 +51,7 @@ public sealed partial class EditSessionStore
         {
             Check();
             // On Unix a creation that another FileCat process still runs holds its folder's lock.
-            if(CreationHeldElsewhere(session))throw new IOException("Another FileCat window is still copying this edit.");
+            if(CreationHeldElsewhere(session))throw Fault.New<IOException>(EditMsg.AnotherFileCatWindowStillCopyingThisText);
             var names=session.Names(ct,8192).ToArray();
             bool marked=names.Contains(CreationMarker,StringComparer.Ordinal);
             // Anything else (an editor's backup, say) is named for the user to remove first: FileCat removes only
@@ -57,19 +60,15 @@ public sealed partial class EditSessionStore
             // there, so it is named for what it is, with the way out, instead of as something unknown.
             var other=names.Where(name=>name!=CreationMarker&&name!="files"&&!IsRecordStage(name)&&!IsSetAside(name)).ToArray();
             if(other.Length!=0)
-                throw new IOException(other.All(IsDesktopArtifact)
-                    ?"This folder also holds "+Listing(other)+", which the desktop wrote when the folder was opened, and FileCat removes only what it "+
-                        "made. Delete "+(other.Length==1?"that file":"those files")+" in the Finder (Command-Shift-Period shows hidden files), then try "+
-                        "again. Its files are kept."
-                    :"This folder also holds "+Listing(other)+", which "+(other.Length==1?"is":"are")+" not part of the unfinished copy: remove "+
-                        (other.Length==1?"it":"them")+" yourself if not needed, then try again. Its files are kept.");
+                throw Fault.New<IOException>(other.All(IsDesktopArtifact)?DesktopFiles(new(EditFolderKind.ThisFolder),other)
+                    :EditMsg.FolderHoldsNotPartOfCopyText(Count.OneOrMany(other.Length),Listing(other)));
             (string Name,ArchiveFileObservation Observed)? marker=null;string? leaf=null,filesIdentity=null;long? admitted=null;
             if(marked)
             {
                 var observed=ReviewFile(session,CreationMarker,MaxRecordBytes,out byte[] markerBytes);
                 (leaf,string? sessionIdentity,filesIdentity,admitted)=RequireCreationMarker(markerBytes,row.Id);
                 if(sessionIdentity is not null&&session.Identity!=sessionIdentity)
-                    throw new IOException("The interrupted copy's folder is not the one its creation made.");
+                    throw Fault.New<IOException>(EditMsg.InterruptedCopysFolderNotOneItsText);
                 marker=(CreationMarker,observed);
             }
             var loose=names.Where(name=>IsRecordStage(name)||IsSetAside(name))
@@ -82,32 +81,26 @@ public sealed partial class EditSessionStore
                 // The partly copied working file (none without a marker) and what an interrupted removal set aside.
                 var extra=entries.Where(name=>name!=leaf&&!IsSetAside(name)).ToArray();
                 if(extra.Length!=0)
-                    throw new IOException(extra.All(IsDesktopArtifact)
-                        ?"The unfinished copy's working folder also holds "+Listing(extra)+", which the desktop wrote when the folder was opened, and "+
-                            "FileCat removes only what it made. Delete "+(extra.Length==1?"that file":"those files")+" in the Finder "+
-                            "(Command-Shift-Period shows hidden files), then try again. Its files are kept."
-                        :"The unfinished copy's working folder also holds "+Listing(extra)+": remove "+(extra.Length==1?"it":"them")+
-                            " yourself if not needed, then try again. Its files are kept.");
+                    throw Fault.New<IOException>(extra.All(IsDesktopArtifact)?DesktopFiles(new(EditFolderKind.UnfinishedCopyFiles),extra)
+                        :EditMsg.UnfinishedCopyFolderHoldsOthersText(Count.OneOrMany(extra.Length),Listing(extra)));
                 foreach(string name in entries)inside.Add((name,ReviewFile(files,name,MaxMemberBytes,out _)));
                 // A copy a creation did not finish is shorter than it was admitted to be. One that is already that long (or
                 // longer, so changed since; or whose marker does not say) is only an unfinished copy while its record was
                 // being published; otherwise FileCat cannot tell it from an edit of the user's and keeps it whole.
                 if(inside.FirstOrDefault(file=>file.Name==leaf) is { Name: not null } working&&!names.Any(IsCreationStage)&&
                     working.Observed.Version.Length!=0&&!(admitted is { } most&&working.Observed.Version.Length<most))
-                    throw new IOException(admitted is null
-                        ?"This copy may be complete, and its record does not say how long it was made to be, so FileCat cannot tell it from an edit "+
-                            "of yours: its files are kept. Open the working folder to review them."
-                        :"This copy is already as long as the file it was made from, so FileCat cannot tell it from an edit of yours: "+
-                            "its files are kept. Open the working folder to review them.");
+                    throw Fault.New<IOException>(admitted is null
+                        ?EditMsg.ThisCopyMayCompleteItsRecordText
+                        :EditMsg.ThisCopyAlreadyAsLongAsText);
             }
             // Removal takes the gate: no creation is then between its folder and its hold, and no other removal runs. The
             // folder must still be exactly what was reviewed, and no creation may hold it.
             admission=EditStorageAdmission.Acquire(root,ct);
             try{session.Review(ct);}catch(Exception error)when(IsMissing(error)){return new(true,false);} // Removed meanwhile.
             Check();
-            if(CreationHeldElsewhere(session))throw new IOException("Another FileCat window is still copying this edit.");
+            if(CreationHeldElsewhere(session))throw Fault.New<IOException>(EditMsg.AnotherFileCatWindowStillCopyingThisText);
             if(!Same(session.Names(ct,8192),names)||files is not null&&!Same(files.Names(ct,8192),entries))
-                throw new IOException("The interrupted copy's folder changed while it was reviewed. Try again.");
+                throw Fault.New<IOException>(EditMsg.InterruptedCopysFolderChangedWhileItText);
             // The working folder's files first, then the folder, the loose files, the marker and the folder itself.
             foreach(var file in inside){attempted=true;Remove(files!,file.Name,file.Observed);}
             if(files is not null){Check();attempted=true;files.RemoveEmpty(ct);files=null;}
@@ -120,9 +113,9 @@ public sealed partial class EditSessionStore
             JsonException or ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
             if(error is OperationCanceledException&&!attempted)throw;
-            string message=attempted?"Removing the interrupted copy stopped part way. Its remaining files are kept at "+session.Path:
-                "The interrupted copy could not be removed safely. Its files are kept at "+session.Path;
-            return new(false,attempted,message+". "+error.Message);
+            var at=PathValue.Local(session.Path);
+            return new(false,attempted,Fmt.Sentences(attempted?EditMsg.InterruptedCopyRemovalStoppedText(at):EditMsg.InterruptedCopyNotRemovedText(at),
+                ErrorText.ForPeople(error)));
         }
         finally{try{files?.Dispose();}finally{admission?.Dispose();}}
 
@@ -165,8 +158,14 @@ public sealed partial class EditSessionStore
     }
 
     // Up to three names, quoted, for a message.
-    private static string Listing(string[] names)=>string.Join(", ",names.Take(3).Select(name=>"\u201c"+name+"\u201d"))+
-        (names.Length>3?" and "+(names.Length-3)+" more":"");
+    private static LocalizedText Listing(string[] names)=>Fmt.List(names.Take(3).Select(EditMsg.QuotedNameText),names.Length>3?ListKind.And:ListKind.Plain,3,names.Length-3);
+
+    // The desktop's own files in a folder of an edit, and how to delete them.
+    private static LocalizedText DesktopFiles(EditFolder folder,string[] names)=>Fmt.Sentences(
+        EditMsg.FolderHoldsDesktopFilesText(folder.Kind,folder.Name,Listing(names)),EditMsg.DeleteDesktopFilesText(Count.OneOrMany(names.Length)));
+
+    // A folder that a message names: by its own name only where its kind does not say which it is.
+    private readonly record struct EditFolder(EditFolderKind Kind,string Name="");
 
     // The Finder's own folder settings (macOS writes one into a folder a user opens): no part of an edit. A folder holding
     // one is still listed as an unfinished copy; its removal names the file for the user to remove first, since FileCat
@@ -179,13 +178,13 @@ public sealed partial class EditSessionStore
     // The marker's bytes exactly as observed.
     private static byte[] MarkerContent(FileStream file,ArchiveFileObservation observed)
     {
-        if(observed.Version.Length>MaxRecordBytes)throw new IOException("An interrupted copy's marker exceeds its budget.");
+        if(observed.Version.Length>MaxRecordBytes)throw Fault.New<IOException>(EditMsg.InterruptedCopysMarkerExceedsItsBudgetText);
         byte[] content=new byte[checked((int)observed.Version.Length)];file.Position=0;file.ReadExactly(content);
-        if(file.ReadByte()!=-1||Digest(content)!=observed.Version.Sha256)throw new IOException("An interrupted copy's marker changed during review.");
+        if(file.ReadByte()!=-1||Digest(content)!=observed.Version.Sha256)throw Fault.New<IOException>(EditMsg.InterruptedCopysMarkerChangedDuringReviewText);
         return content;
     }
 
-    internal const string CreationStagePrefix=".record-create-";
+    [Technical] internal const string CreationStagePrefix=".record-create-";
 
     // A record FileCat was publishing when it ended: a creation's own (".record-create-<guid>.tmp") or any other record's
     // (".record-<guid>.tmp", a revision's say).
@@ -211,21 +210,21 @@ public sealed partial class EditSessionStore
     {
         _=ArchiveWritePolicy.Utf8.GetCharCount(bytes);
         using var json=JsonDocument.Parse(bytes,new(){MaxDepth=4});var value=json.RootElement;
-        if(value.ValueKind!=JsonValueKind.Object)throw new IOException("The interrupted copy's creation marker cannot be reviewed.");
+        if(value.ValueKind!=JsonValueKind.Object)throw Fault.New<IOException>(EditMsg.InterruptedCopysCreationMarkerCannotReviewedText);
         var fields=value.EnumerateObject().Select(p=>p.Name).Order(StringComparer.Ordinal).ToArray();
         bool current=fields.SequenceEqual(CreationMarkerFields.Order(StringComparer.Ordinal));
         if(!current&&!fields.SequenceEqual(EarlierCreationMarkerFields.Order(StringComparer.Ordinal))||
             value.GetProperty("Id").GetString()!=id||!value.GetProperty("Version").TryGetInt32(out int version)||version!=int.MaxValue||
             value.GetProperty("WorkingPath").GetString() is not { } working||
             Path.GetFileName(Path.GetDirectoryName(working))!="files")
-            throw new IOException("The interrupted copy's creation marker cannot be reviewed.");
+            throw Fault.New<IOException>(EditMsg.InterruptedCopysCreationMarkerCannotReviewedText);
         string leaf=Path.GetFileName(working);EditDirectoryLease.ValidateLeaf(leaf);
         if(!current)return (leaf,null,null,null);
         if(value.GetProperty("SessionDirectoryIdentity").GetString() is not { Length:>0 } session||
             value.GetProperty("WorkingDirectoryIdentity").GetString() is not { Length:>0 } files||
             value.GetProperty("Length") is not { ValueKind:JsonValueKind.Number } admitted||!admitted.TryGetInt64(out long length)||
             length is <0 or >MaxMemberBytes)
-            throw new IOException("The interrupted copy's creation marker cannot be reviewed.");
+            throw Fault.New<IOException>(EditMsg.InterruptedCopysCreationMarkerCannotReviewedText);
         return (leaf,session,files,length);
     }
 }

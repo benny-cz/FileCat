@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -6,11 +8,11 @@ namespace FileCat.Core.Analysis;
 internal sealed partial class AnalysisIndexedComparison
 {
     internal async Task<AnalysisCapturedIndexedComparisonBundle> CaptureBundleAsync(AnalysisComparisonView view,
-        string previousLabel = "Previous observations", ImmutableDictionary<string, string>? previousRootDisplayIds = null,
+        string previousLabel = AnalysisPreviousLabel.Observations, ImmutableDictionary<string, string>? previousRootDisplayIds = null,
         ImmutableDictionary<string, string>? currentRootDisplayIds = null, CancellationToken cancellation = default)
     {
         AnalysisComparisonView.Validate(view);
-        if (view.Metric != Metric) throw new ArgumentException("Choose the applied comparison metric.", nameof(view));
+        if (view.Metric != Metric) throw Fault.Attach(new ArgumentException(AnalysisMsg.ChooseAppliedComparisonMetric, nameof(view)), AnalysisMsg.ChooseAppliedComparisonMetricText);
         cancellation.ThrowIfCancellationRequested(); var retained = Retain(); bool transferred = false;
         try
         {
@@ -46,7 +48,7 @@ internal sealed partial class AnalysisCapturedIndexedComparisonBundle : Analysis
         Func<AnalysisExportDestination> createDestination, bool redactPaths, CancellationToken cancellation)
     {
         AnalysisPrivateInventoryStore.ValidateComparisonName(name);
-        if (redactPaths) throw new ArgumentException("A comparison bundle contains both entire inventories and exact names. Choose a human report to omit paths.", nameof(redactPaths));
+        if (redactPaths) throw Fault.Attach(new ArgumentException(AnalysisMsg.ComparisonBundleContainsBothEntireInventories, nameof(redactPaths)), AnalysisMsg.ComparisonBundleContainsBothEntireInventoriesText);
         var inputs = _inputs ?? throw new ObjectDisposedException(nameof(AnalysisCapturedIndexedComparisonBundle));
         var allDevices = devices; foreach (string key in _devices.Keys) allDevices = allDevices.Include(key);
         return AnalysisInventoryFormat.ExportNewAsync(Io, allDevices, name, createDestination,

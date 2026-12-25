@@ -1,4 +1,5 @@
 using FileCat.Core.Jobs;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -111,8 +112,8 @@ internal static class ArchiveNewFilePublication
             if (required.Digest != prepared.Verified.Stage.Origin.Digest) throw Unsupported();
         }
     }
-    private static ArchiveWriteException Unsupported() => new(ArchiveWriteReason.PublicationUnavailable,
-        "This transaction does not qualify for private new-file publication with its required provenance; retain its evidence without replacement.");
+    private static ArchiveWriteException Unsupported() => new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable,
+        ArchivesMsg.ThisTransactionDoesNotQualifyPrivateText);
 
     private sealed class LiveLease<T>(JobJournal journal, ArchiveCreationCleanupFacts catalog, T target, ArchiveFileObservation published,
         IReadOnlyList<ArchiveSealedSidecar<T>> files) : IArchiveCreationCleanupLease where T : class, IArchiveRetainedStage

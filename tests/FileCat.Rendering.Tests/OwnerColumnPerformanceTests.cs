@@ -10,6 +10,7 @@ using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Metadata;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
@@ -32,7 +33,7 @@ public sealed class OwnerColumnPerformanceTests
         try
         {
             using var services = AppServices.CreateForPathsWithOwnership(AppPaths.Resolve(overrideRoot: root), source);
-            services.Metadata.Register(new MetadataField("owner-plain", "Owner", MetadataCost.Cheap, _ => true,
+            services.Metadata.Register(new MetadataField("owner-plain", LocalizedText.Rendered("Owner"), MetadataCost.Cheap, _ => true,
                 (path, _) => source.Plain(path), value => (string)value!, Folders: true, RefreshAfter: TimeSpan.FromSeconds(5)));
             services.Providers.Register(new SyntheticListingProvider(services.Providers.Get(Schemes.FileSystem), root, 1_000_000));
             var workspace = new WorkspaceViewModel(services);
@@ -58,7 +59,7 @@ public sealed class OwnerColumnPerformanceTests
                 foreach (string id in new[] { "owner-plain", "owner" })
                 {
                     ColumnSpec[] columns = [.. ColumnProfiles.Defaults[0].Columns,
-                        new(ColumnField.Metadata, "Owner", 160) { MetadataId = id }];
+                        new(ColumnField.Metadata, LocalizedText.Rendered("Owner"), 160) { MetadataId = id }];
                     services.Columns.Replace(new[] { ("Measured", columns) });
                     foreach (var tab in tabs) tab.ColumnProfile = 0;
                     window.UpdateLayout();
@@ -152,6 +153,6 @@ public sealed class OwnerColumnPerformanceTests
         public string Plain(string path) { Interlocked.Increment(ref PlainReads); return _names[Index(path)]; }
         public OwnerRead ReadOwner(string path) { Interlocked.Increment(ref OwnerReads); return new(OwnerReadStatus.Ok, _principals[Index(path)]); }
         public OwnerRead ReadGroup(string path) => new(OwnerReadStatus.Unsupported);
-        public PrincipalName LookUp(Principal principal) { Interlocked.Increment(ref Names); return new(NameStatus.Resolved, _names[principal.Id[^1] - '0'], "User account"); }
+        public PrincipalName LookUp(Principal principal) { Interlocked.Increment(ref Names); return new(NameStatus.Resolved, _names[principal.Id[^1] - '0'], LocalizedText.Rendered("User account")); }
     }
 }

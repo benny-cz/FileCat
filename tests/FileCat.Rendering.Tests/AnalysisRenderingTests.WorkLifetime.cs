@@ -21,7 +21,7 @@ public sealed partial class AnalysisRenderingTests
         try
         {
             window.AddSession(model); window.Show(); Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
-            window.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Open saved…").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            FindAnalysisButton(window, "Open saved…")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
             var browse = window.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Browse saved analyses");
             window.ForceClose(); browse.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

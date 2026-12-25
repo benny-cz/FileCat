@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.Analysis;
@@ -51,7 +53,7 @@ internal sealed partial class AnalysisNativeHandle : SafeHandle
     internal AnalysisNativeHandle TransferToDirectory(nint stream)
     {
         ObjectDisposedException.ThrowIf(IsClosed, this);
-        if (_kind != Kind.UnixFile || stream == 0 || _reservation is null) throw new InvalidOperationException("Invalid directory ownership transfer.");
+        if (_kind != Kind.UnixFile || stream == 0 || _reservation is null) throw Fault.New<InvalidOperationException>(AnalysisMsg.InvalidDirectoryOwnershipTransferText);
         var result = new AnalysisNativeHandle(stream, Kind.UnixDirectory, _reservation, _quarantine);
         SetHandleAsInvalid(); _reservation = null; Volatile.Write(ref _closeState, 1);
         return result;
@@ -62,7 +64,7 @@ internal sealed partial class AnalysisNativeHandle : SafeHandle
         Dispose();
         if (Volatile.Read(ref _closeState) == 1) return;
         _quarantine.Hold(this);
-        throw AnalysisCloseUnconfirmedException.From(_failure ?? new IOException("Native release is still owned by an active caller."));
+        throw AnalysisCloseUnconfirmedException.From(_failure ?? Fault.New<IOException>(AnalysisMsg.NativeReleaseStillOwnedByActiveText));
     }
     protected override bool ReleaseHandle()
     {
@@ -74,7 +76,11 @@ internal sealed partial class AnalysisNativeHandle : SafeHandle
                 Kind.UnixDirectory => CloseDirectory(handle) == 0,
                 _ => CloseUnix(checked((int)handle)) == 0
             });
-            if (!confirmed) throw new IOException("Native resource release was not confirmed.", new Win32Exception(Marshal.GetLastPInvokeError()));
+            if (!confirmed)
+            {
+                var native = new Win32Exception(Marshal.GetLastPInvokeError()); // before the text: the first text of a process changes the last error
+                throw Fault.New<IOException>(AnalysisMsg.NativeResourceReleaseNotConfirmedText, native);
+            }
             _reservation?.Dispose(); _reservation = null; Volatile.Write(ref _closeState, 1);
             return true;
         }

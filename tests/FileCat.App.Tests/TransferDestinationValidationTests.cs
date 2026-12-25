@@ -1,22 +1,231 @@
+using System.Diagnostics;
 using System.Globalization;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using FileCat.App.Services;
 using FileCat.App.Views;
 using FileCat.Core.Commands;
 using FileCat.Core.Jobs;
+using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
+using FileCat.Core.Selection;
 using FileCat.Core.State;
 using FileCat.Remote.Sftp;
+using Location = FileCat.Core.Resources.Location;
 
 namespace FileCat.App.Tests;
 
 public sealed class TransferDestinationValidationTests
 {
+    [AvaloniaTheory]
+    [InlineData("Only files matching:", "*.txt")]
+    [InlineData("Speed limit (MB/s):", "0.1")]
+    public async Task Enter_in_a_transfer_option_starts_the_ready_copy(string fieldName, string value)
+    {
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
+        try
+        {
+            string source = Path.Combine(root, "files", "a.txt");
+            string target = Directory.CreateDirectory(Path.Combine(root, "target")).FullName;
+            var pending = OperationDialogs.ShowTransferAsync(vm, new TransferDialogInput(JobKind.Copy,
+                [ItemRef.ForFileSystemPath(source, EntryKind.File)], LocalizedText.Foreign("1 file"),
+                target + Path.DirectorySeparatorChar, null, 0, false)
+                { BaseLocation = vm.ActiveTab?.Location });
+            var dialogs = (OverlayDialogService)vm.Dialogs;
+            await Until(() => dialogs.IsOpen);
+            window.UpdateLayout();
+            window.GetVisualDescendants().OfType<Expander>()
+                .Single(e => Equals(e.Header, "Options")).IsExpanded = true;
+            window.UpdateLayout();
+            var field = window.GetVisualDescendants().OfType<TextBox>()
+                .Single(c => AutomationProperties.GetName(c) == fieldName);
+            var start = window.GetVisualDescendants().OfType<Button>()
+                .Single(b => Equals(b.Content, "Copy"));
+            field.Text = value;
+            await Until(() => start.IsEnabled);
+            Assert.True(field.Focus(NavigationMethod.Tab));
+            window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+            var result = Assert.IsType<TransferDialogResult>(await pending.WaitAsync(
+                TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+            Assert.False(result.Queue);
+            Assert.Equal(target, result.ResolvedDestination!.Path.TrimEnd(Path.DirectorySeparatorChar));
+            if (fieldName == "Speed limit (MB/s):") Assert.True(result.Options.RateLimit > 0);
+            else Assert.NotNull(result.Options.Filter);
+            Assert.Empty(services.Jobs.Jobs);
+
+            async Task Until(Func<bool> ready)
+            {
+                for (int i = 0; i < 250 && !ready(); i++)
+                    await Task.Delay(20, TestContext.Current.CancellationToken);
+                Assert.True(ready(), "The transfer form did not settle.");
+            }
+        }
+        finally { AccessibilityTests.Close(services, window, root); }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task Windows_panel_move_reviews_an_explicit_case_change(bool directory, bool distinctTarget)
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows() && DesktopReleaseFeatures.DestinationPanelReview,
+            "Use a Windows H staging build.");
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow(nativeWindowsOriginMarks: true);
+        try
+        {
+            var ct = TestContext.Current.CancellationToken;
+            string folder = Directory.CreateDirectory(Path.Combine(root, "move-review")).FullName;
+            if (distinctTarget)
+            {
+                using var enable = Process.Start(new ProcessStartInfo("fsutil.exe")
+                {
+                    ArgumentList = { "file", "setCaseSensitiveInfo", folder, "enable" },
+                    UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
+                })!;
+                string details = await enable.StandardOutput.ReadToEndAsync(ct) + await enable.StandardError.ReadToEndAsync(ct);
+                await enable.WaitForExitAsync(ct);
+                Assert.SkipUnless(enable.ExitCode == 0, "Needs a case-sensitive NTFS folder. " + details.Trim());
+            }
+            string source = Path.Combine(folder, "item"), target = Path.Combine(folder, "ITEM");
+            if (directory) File.WriteAllText(Path.Combine(Directory.CreateDirectory(source).FullName, "child"), "source");
+            else File.WriteAllText(source, "source");
+            if (distinctTarget) File.WriteAllText(target, "existing");
+            // NTFS refreshes a folder's times in its parent's entry lazily; an explicit time settles both copies before
+            // the panels list it, so a refresh between listing and review cannot make the row stale.
+            if (directory) Directory.SetLastWriteTimeUtc(source, DateTime.UtcNow.AddMinutes(-1));
+
+            var tab = vm.ActiveTab!;
+            var targetTab = vm.Workspace.Panels.Single(panel => panel != tab.Panel).ActiveTab!;
+            tab.Navigate(Location.FileSystem(folder));
+            targetTab.Navigate(Location.FileSystem(folder));
+            await Until(() => tab.Listing.State == ListingState.Complete && targetTab.Listing.State == ListingState.Complete);
+            Assert.True(tab.Listing.FocusName("item"));
+            Assert.True(tab.Listing.TryGetFocused(out var focused));
+            Assert.Equal("item", focused.Name);
+
+            var operation = vm.ExecuteAsync(CommandIds.Move);
+            await Until(() => vm.Dialogs.IsOpen);
+            window.UpdateLayout();
+            var controls = window.GetVisualDescendants().ToArray();
+            var destination = controls.OfType<TextBox>().Single(box => AutomationProperties.GetName(box) == "Destination");
+            var mapping = controls.OfType<ComboBox>().Single(box => AutomationProperties.GetName(box) == "Destination interpretation");
+            var move = controls.OfType<Button>().Single(button => Equals(button.Content, "Move"));
+            await Until(() => window.GetVisualDescendants().OfType<TextBlock>()
+                .Any(label => label.Text?.Contains("already in this folder", StringComparison.Ordinal) == true));
+            Assert.False(move.IsEnabled);
+            Assert.Empty(services.Jobs.Jobs);
+
+            mapping.SelectedIndex = 2;
+            destination.Text = target;
+            await Until(() => move.IsEnabled);
+            move.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await operation;
+            var job = Assert.Single(services.Jobs.Jobs);
+            if (distinctTarget)
+            {
+                await Until(() => job.Decision is not null || job.State.IsFinished());
+                var pending = Assert.IsType<PendingDecision>(job.Decision);
+                var conflict = Assert.IsType<ConflictRequest>(pending.Request);
+                Assert.False(conflict.SameItem);
+                Assert.True(pending.TryResolve(new(DecisionAction.Skip)));
+            }
+            await Until(() => job.State.IsFinished() && !services.Jobs.HasActiveWork);
+            if (distinctTarget)
+            {
+                Assert.Equal(JobState.CompletedWithIssues, job.State);
+                Assert.Equal("source", File.ReadAllText(source));
+                Assert.Equal("existing", File.ReadAllText(target));
+                return;
+            }
+            Assert.Equal(JobState.Completed, job.State);
+            Assert.Equal(["ITEM"], Directory.GetFileSystemEntries(folder).Select(Path.GetFileName));
+            Assert.Equal("source", File.ReadAllText(directory ? Path.Combine(target, "child") : target));
+
+            async Task Until(Func<bool> ready)
+            {
+                for (int i = 0; i < 250 && !ready(); i++) await Task.Delay(20, ct);
+                Assert.True(ready());
+            }
+        }
+        finally
+        {
+            ((OverlayDialogService)vm.Dialogs).CancelAll();
+            AccessibilityTests.Close(services, window, root);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Desktop_copy_reviews_the_visible_mark_as_an_exact_name_and_writes_only_that_copy()
+    {
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
+        try
+        {
+            string source = Directory.CreateDirectory(Path.Combine(root, "review-source")).FullName;
+            string target = Directory.CreateDirectory(Path.Combine(root, "review-target")).FullName;
+            File.WriteAllBytes(Path.Combine(source, "a.bin"), [0x41, 0, 0x61]);
+            File.WriteAllBytes(Path.Combine(source, "b.bin"), [0x42, 0, 0x62]);
+            var tab = vm.ActiveTab!;
+            var targetTab = vm.Workspace.Panels.Single(panel => panel != tab.Panel).ActiveTab!;
+            tab.Navigate(Location.FileSystem(source));
+            targetTab.Navigate(Location.FileSystem(target));
+            await Until(() => tab.Listing.State == ListingState.Complete && targetTab.Listing.State == ListingState.Complete);
+            tab.Listing.MarkNames(["a.bin", "b.bin"], true);
+            Assert.True(Mask.TryParse("a.bin", out var filter, out _));
+            tab.Listing.Filter = filter;
+            await Until(() => tab.Listing.ViewSpecVersion == tab.Listing.AppliedViewSpecVersion);
+
+            var operation = vm.ExecuteAsync(CommandIds.Copy);
+            await Until(() => vm.Dialogs.IsOpen);
+            window.UpdateLayout();
+            var controls = window.GetVisualDescendants().ToArray();
+            var input = controls.OfType<TextBox>().Single(box => AutomationProperties.GetName(box) == "Destination");
+            string exact = Path.Combine(target, "only-label");
+            input.Text = exact;
+            var include = controls.OfType<CheckBox>().Single(box => box.Content?.ToString()?.Contains("hidden by the filter") == true);
+            include.IsChecked = false;
+            await Until(() => window.GetVisualDescendants().OfType<TextBlock>()
+                .Any(label => label.Text?.Contains("Choose Into folder or Use exact name") == true));
+            var copy = controls.OfType<Button>().Single(button => Equals(button.Content, "Copy"));
+            Assert.False(copy.IsEnabled);
+            Assert.Empty(services.Jobs.Jobs);
+            var mapping = controls.OfType<ComboBox>().Single(box => AutomationProperties.GetName(box) == "Destination interpretation");
+            mapping.SelectedIndex = 2;
+            await Until(() => copy.IsEnabled);
+            copy.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await operation;
+            await Until(() => services.Jobs.Jobs.Count == 1 && services.Jobs.Jobs[0].State.IsFinished());
+            var job = Assert.Single(services.Jobs.Jobs);
+            Assert.Equal(JobState.Completed, job.State);
+            Assert.Equal([exact], Directory.GetFileSystemEntries(target));
+            Assert.Equal(new byte[] { 0x41, 0, 0x61 }, File.ReadAllBytes(exact));
+            var journal = JobJournal.ReadAll(Assert.Single(Directory.GetFiles(services.Paths.JournalDirectory, "*.fcj")));
+            var begin = Assert.Single(journal, record => record.Type == "begin");
+            Assert.Equal("only-label", begin.Get("newName"));
+            Assert.Equal(1, begin.Node["sourceCount"]!.GetValue<int>());
+            Assert.Equal("Completed", journal[^1].Get("state"));
+        }
+        finally
+        {
+            ((OverlayDialogService)vm.Dialogs).CancelAll();
+            AccessibilityTests.Close(services, window, root);
+        }
+
+        static async Task Until(Func<bool> ready)
+        {
+            for (int i = 0; i < 250 && !ready(); i++) await Task.Delay(20, TestContext.Current.CancellationToken);
+            Assert.True(ready());
+        }
+    }
+
     [AvaloniaTheory]
     [InlineData(RemoteProtocols.Sftp)]
     [InlineData(RemoteProtocols.Ftp)]
@@ -38,7 +247,7 @@ public sealed class TransferDestinationValidationTests
             string local = Directory.CreateDirectory(Path.Combine(root, "local-target")).FullName;
             var pending = OperationDialogs.ShowTransferAsync(vm, new TransferDialogInput(JobKind.Copy,
                 [ItemRef.ForFileSystemPath(Path.Combine(root, "files", "a.txt"), EntryKind.File)],
-                "1 file", "/owned", null, 0, false)
+                LocalizedText.Foreign("1 file"), "/owned", null, 0, false)
             {
                 BaseLocation = remote, InitialLocation = remote,
             });
@@ -57,7 +266,7 @@ public sealed class TransferDestinationValidationTests
                     spokenWarnings.Add((string)e.NewValue!);
             };
             var conflicts = window.GetVisualDescendants().OfType<ComboBox>()
-                .Single(c => c.ItemsSource?.Cast<object>().Any(item => Equals(item, "Replace if newer")) == true);
+                .Single(c => c.ItemsSource?.Cast<object>().Any(item => Equals(item, "Replace if the incoming item is newer")) == true);
             var destination = window.GetVisualDescendants().OfType<TextBox>()
                 .Single(t => AutomationProperties.GetName(t) == "Destination");
             Assert.False(warning.IsVisible);
@@ -163,7 +372,7 @@ public sealed class TransferDestinationValidationTests
             string source = Path.Combine(root, "files", "a.txt");
             string target = Directory.CreateDirectory(Path.Combine(root, "target")).FullName;
             var pending = OperationDialogs.ShowTransferAsync(vm, new TransferDialogInput(JobKind.Copy,
-                [ItemRef.ForFileSystemPath(source, EntryKind.File)], "1 file",
+                [ItemRef.ForFileSystemPath(source, EntryKind.File)], LocalizedText.Foreign("1 file"),
                 target + Path.DirectorySeparatorChar, null, 0, false)
                 { BaseLocation = vm.ActiveTab?.Location });
             var dialogs = (OverlayDialogService)vm.Dialogs;
@@ -224,7 +433,7 @@ public sealed class TransferDestinationValidationTests
             string source = Path.Combine(root, "files", "a.txt");
             string target = Directory.CreateDirectory(Path.Combine(root, "target")).FullName;
             var pending = OperationDialogs.ShowTransferAsync(vm, new TransferDialogInput(JobKind.Copy,
-                [ItemRef.ForFileSystemPath(source, EntryKind.File)], "1 file",
+                [ItemRef.ForFileSystemPath(source, EntryKind.File)], LocalizedText.Foreign("1 file"),
                 target + Path.DirectorySeparatorChar, null, 0, false)
                 { BaseLocation = vm.ActiveTab?.Location });
             var dialogs = (OverlayDialogService)vm.Dialogs;
@@ -285,7 +494,7 @@ public sealed class TransferDestinationValidationTests
             string source = Path.Combine(root, "files", "a.txt");
             string target = Directory.CreateDirectory(Path.Combine(root, "target")).FullName;
             var input = new TransferDialogInput(JobKind.Copy, [ItemRef.ForFileSystemPath(source, EntryKind.File)],
-                "1 file", target + Path.DirectorySeparatorChar, null, 0, false) { BaseLocation = vm.ActiveTab?.Location };
+                LocalizedText.Foreign("1 file"), target + Path.DirectorySeparatorChar, null, 0, false) { BaseLocation = vm.ActiveTab?.Location };
             var pending = OperationDialogs.ShowTransferAsync(vm, input);
             var dialogs = (OverlayDialogService)vm.Dialogs;
             await Until(() => dialogs.IsOpen);
@@ -298,7 +507,7 @@ public sealed class TransferDestinationValidationTests
             options.IsExpanded = true;
             window.UpdateLayout();
             var combos = window.GetVisualDescendants().OfType<ComboBox>().ToArray();
-            var conflict = combos.Single(c => c.ItemsSource?.Cast<object>().Any(x => x as string == "Replace if newer") == true);
+            var conflict = combos.Single(c => c.ItemsSource?.Cast<object>().Any(x => x as string == "Replace if the incoming item is newer") == true);
             var verify = combos.Single(c => c.ItemsSource?.Cast<object>().Any(x => x as string == "Read back and compare content") == true);
             var filter = Named<TextBox>("Only files matching:");
             var speed = Named<TextBox>("Speed limit (MB/s):");
@@ -354,7 +563,7 @@ public sealed class TransferDestinationValidationTests
             string parent = Directory.CreateDirectory(Path.Combine(root, "target")).FullName;
             string newName = "renamed.txt";
             var input = new TransferDialogInput(JobKind.Move,
-                [ItemRef.ForFileSystemPath(Path.Combine(root, "files", "a.txt"), EntryKind.File)], "1 file",
+                [ItemRef.ForFileSystemPath(Path.Combine(root, "files", "a.txt"), EntryKind.File)], LocalizedText.Foreign("1 file"),
                 Path.Combine(parent, newName), null, 0, false) { BaseLocation = vm.ActiveTab?.Location };
             var pending = OperationDialogs.ShowTransferAsync(vm, input);
             var dialogs = (OverlayDialogService)vm.Dialogs;
@@ -396,7 +605,7 @@ public sealed class TransferDestinationValidationTests
                 return Directory.Exists(path);
             };
             var pending = OperationDialogs.ShowTransferAsync(vm, new TransferDialogInput(JobKind.Copy,
-                [ItemRef.ForFileSystemPath(Path.Combine(root, "files", "a.txt"), EntryKind.File)], "1 file",
+                [ItemRef.ForFileSystemPath(Path.Combine(root, "files", "a.txt"), EntryKind.File)], LocalizedText.Foreign("1 file"),
                 target + Path.DirectorySeparatorChar, null, 0, false) { BaseLocation = vm.ActiveTab?.Location });
             var dialogs = (OverlayDialogService)vm.Dialogs;
             for (int i = 0; i < 250 && !entered.IsSet; i++) await Task.Delay(20, TestContext.Current.CancellationToken);
@@ -435,7 +644,7 @@ public sealed class TransferDestinationValidationTests
                 return Directory.Exists(path);
             };
             var input = new TransferDialogInput(JobKind.Copy,
-                [ItemRef.ForFileSystemPath(Path.Combine(root, "files", "a.txt"), EntryKind.File)], "1 file",
+                [ItemRef.ForFileSystemPath(Path.Combine(root, "files", "a.txt"), EntryKind.File)], LocalizedText.Foreign("1 file"),
                 target + Path.DirectorySeparatorChar, null, 0, false) { BaseLocation = vm.ActiveTab?.Location };
             var pending = OperationDialogs.ShowTransferAsync(vm, input);
             var dialogs = (OverlayDialogService)vm.Dialogs;
@@ -492,7 +701,7 @@ public sealed class TransferDestinationValidationTests
                 return Directory.Exists(path);
             };
             var pending = OperationDialogs.ShowTransferAsync(vm, new TransferDialogInput(JobKind.Copy,
-                [ItemRef.ForFileSystemPath(source, EntryKind.File)], "1 file",
+                [ItemRef.ForFileSystemPath(source, EntryKind.File)], LocalizedText.Foreign("1 file"),
                 current + Path.DirectorySeparatorChar, null, 0, false)
                 { BaseLocation = vm.ActiveTab?.Location });
             var dialogs = (OverlayDialogService)vm.Dialogs;

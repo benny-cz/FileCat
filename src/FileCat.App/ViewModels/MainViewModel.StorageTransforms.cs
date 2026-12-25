@@ -3,6 +3,8 @@ using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
 using FileCat.Core.Listing;
 using FileCat.Core.Resources;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.ViewModels;
 
@@ -10,7 +12,7 @@ namespace FileCat.App.ViewModels;
 internal sealed record StorageSelectionOrigin(TabViewModel Tab, Location Location, long Navigation, long Marks)
 {
     internal static StorageSelectionOrigin Capture(TabViewModel tab) => new(tab,
-        tab.Location ?? throw new InvalidOperationException("The selected listing is unavailable."), tab.NavigationGeneration, tab.Listing.MarkRevision);
+        tab.Location ?? throw Fault.New<InvalidOperationException>(StorageTransformsMsg.ListingUnavailableText), tab.NavigationGeneration, tab.Listing.MarkRevision);
 
     internal bool SameNavigation => !Tab.Listing.IsDisposed && Tab.Location == Location && Tab.NavigationGeneration == Navigation;
 
@@ -30,6 +32,7 @@ public sealed partial class MainViewModel
 {
     private readonly Dictionary<Job, StorageSelectionOrigin> _storageOrigins = [];
     internal int StorageOriginCount => _storageOrigins.Count;
+    private const int MaxStorageItems = 64;
 
     internal static bool StorageIncludesFolder(Job job, Location location) =>
         job.Kind == JobKind.StorageTransform && job.Request.StorageTransform?.Scope == StorageScope.ExistingDescendants && location.IsFileSystem &&
@@ -38,19 +41,18 @@ public sealed partial class MainViewModel
     /// <summary>Bound before allocation, using marked store indices instead of a full-list selection scan.</summary>
     internal static (ItemRef[] Items, bool[] Hidden) CaptureStorageItems(ListingModel listing, bool efs = false)
     {
-        const string limit = "Select at most 64 items. A selected folder can include its existing contents.";
-        if (listing.MarkedCount > 64) throw new ArgumentException(limit);
-        Span<int> indices = stackalloc int[65];
+        if (listing.MarkedCount > MaxStorageItems) throw Fault.New<ArgumentException>(StorageTransformsMsg.SelectAtMostText(MaxStorageItems));
+        Span<int> indices = stackalloc int[MaxStorageItems + 1];
         int count;
         if (listing.HasMarks)
         {
             count = listing.CopyMarkedStoreIndices(-1, indices);
-            if (count > 64) throw new ArgumentException(limit);
+            if (count > MaxStorageItems) throw Fault.New<ArgumentException>(StorageTransformsMsg.SelectAtMostText(MaxStorageItems));
         }
         else if (listing.TryGetFocused(out var focused) && focused.Kind != EntryKind.Parent)
         { indices[0] = listing.FocusedStoreIndex; count = 1; }
-        else throw new ArgumentException(efs ? "Focus or mark items to review their EFS protection." : "Focus or mark files or folders to change NTFS compression.");
-        if (count == 0) throw new ArgumentException("The captured selection is no longer available.");
+        else throw Fault.New<ArgumentException>(efs ? StorageTransformsMsg.FocusForEfsText : StorageTransformsMsg.FocusForCompressionText);
+        if (count == 0) throw Fault.New<ArgumentException>(StorageTransformsMsg.SelectionGoneText);
         var items = new ItemRef[count]; var hidden = new bool[count];
         for (int i = 0; i < count; i++)
         {
@@ -63,10 +65,9 @@ public sealed partial class MainViewModel
     private async Task ChangeStorageAttributesAsync(bool efs = false)
     {
         string command = efs ? Core.Commands.CommandIds.EfsProtection : Core.Commands.CommandIds.StorageAttributes;
-        string feature = efs ? "EFS protection" : "NTFS compression";
         // Dispatch also reaches this guard directly from scoped Find commands.
         if (GetAvailability(command) is { Enabled: false } unavailable)
-        { Notify(unavailable.Reason ?? feature + " is unavailable here."); return; }
+        { Notify(unavailable.Reason ?? (efs ? StorageTransformsMsg.EfsUnavailableText : StorageTransformsMsg.CompressionUnavailableText)); return; }
         if (ActiveTab is not { Location: not null } tab) return;
         var origin = StorageSelectionOrigin.Capture(tab);
         using var initial = new PreparationScope(tab, Services.Io);
@@ -82,7 +83,7 @@ public sealed partial class MainViewModel
             {
                 if (form.RequestedOperation is { } blocker && _view.TopLevel is MainWindow main && main.RevealStorageBlocker(blocker)) return;
                 if (!form.Ready && initial.Stop.IsCancellationRequested && origin.SameNavigation && !Services.Io.IsStopped)
-                    Notify("The selected listing changed while checking. Nothing was changed.");
+                    Notify(StorageTransformsMsg.ChangedWhileCheckingText);
                 return;
             }
             _ = Operations; // Subscribe to terminal events before the manager can schedule this job.
@@ -103,6 +104,9 @@ public sealed partial class MainViewModel
         }
         catch (OperationCanceledException) { }
         catch (Exception error) when (error is ArgumentException or IOException or UnauthorizedAccessException or NotSupportedException)
-        { Notify("Could not prepare " + feature + ". " + error.Message, true); }
+        {
+            var detail = ErrorText.ForPeople(error);
+            Notify(efs ? StorageTransformsMsg.EfsNotPreparedText(detail) : StorageTransformsMsg.CompressionNotPreparedText(detail), true);
+        }
     }
 }

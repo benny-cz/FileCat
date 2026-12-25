@@ -2,7 +2,9 @@ using System.Buffers.Binary;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows;
@@ -13,6 +15,7 @@ namespace FileCat.Platform.Windows;
 /// </summary>
 internal static partial class WindowsStorageCloudQuery
 {
+    [Technical]
     internal const string WorkerArgument = "--storage-cloud-query";
     private const int RequestLimit = 256;
     private const int Unavailable = unchecked((int)0x80004005);
@@ -30,7 +33,7 @@ internal static partial class WindowsStorageCloudQuery
         start.ArgumentList.Add(WorkerArgument);
         var worker = new Worker(start);
         if (Interlocked.CompareExchange(ref _active, worker, null) is not null)
-            throw new InvalidOperationException("A Cloud Files query worker is already installed.");
+            throw Fault.New<InvalidOperationException>(Windows2Msg.CloudFilesQueryWorkerAlreadyInstalledText);
         return worker;
     }
 
@@ -81,7 +84,7 @@ internal static partial class WindowsStorageCloudQuery
                 if (_unavailable) return Unavailable;
                 if (_child is null)
                 {
-                    _child = Process.Start(start) ?? throw new IOException("Windows did not start the Cloud Files query worker.");
+                    _child = Process.Start(start) ?? throw Fault.New<IOException>(Windows2Msg.WindowsDidNotStartCloudFilesText);
                     _input = _child.StandardInput.BaseStream;
                     _output = _child.StandardOutput.BaseStream;
                 }
@@ -118,7 +121,7 @@ internal static partial class WindowsStorageCloudQuery
             if (!child.WaitForExit(250))
             {
                 child.Kill();
-                if (!child.WaitForExit(1000)) throw new IOException("The Cloud Files query worker did not exit.");
+                if (!child.WaitForExit(1000)) throw Fault.New<IOException>(Windows2Msg.CloudFilesQueryWorkerDidNotText);
             }
             _output?.Dispose();
             child.Dispose();

@@ -1,0 +1,44 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "CommandLine",
+  "messages": {
+    "NotALocation": {
+      "text": "cd: “{place}” is not a location FileCat can open.",
+      "args": { "place": { "type": "text", "max": 200, "example": "D:\\Missing" } },
+      "role": "label",
+      "note": "“cd” is the command that the person typed; it goes to a folder.",
+      "deferred": true
+    },
+    "NotInFolder": {
+      "text": "Commands run in a file-system folder; this location is not one.",
+      "role": "notification"
+    },
+    "TerminalNotStarted": {
+      "text": "Could not start the terminal: {detail}",
+      "args": { "detail": { "type": "msg", "example": "The program was not found." } },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences that say what went wrong."
+    },
+    "NoCommandsYet": {
+      "text": "No commands yet. The command line ({focus}) remembers what you run.",
+      "args": { "focus": { "type": "command", "id": "cmdline.focus" } },
+      "role": "notification",
+      "note": "{focus}: a key, such as Ctrl+E, that goes to the command line."
+    },
+    "HistoryTitle": {
+      "text": "Command history",
+      "role": "title",
+      "note": "Title of the list of the commands that were run from FileCat’s command line."
+    },
+    "HistoryHint": {
+      "text": "Type to filter · {enter} puts it on the command line · {run} runs it · {delete} removes",
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "run": { "type": "key", "chord": "Shift+Enter" },
+        "delete": { "type": "key", "chord": "Delete" }
+      },
+      "role": "hint"
+    }
+  }
+}

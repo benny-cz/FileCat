@@ -72,7 +72,7 @@ public sealed class ArchiveWindowsOriginZoneTests
         var refusal = Assert.Throws<ArchiveWriteException>(() => ArchiveWindowsOriginZone.Parse(Present(Encoding.UTF8.GetBytes(text))));
         Assert.Equal(ArchiveWriteReason.UnsupportedFeature, refusal.Reason);
         // The user is told the cause, not that an archive (which may not exist yet) holds unpreservable metadata (I688).
-        Assert.Equal(ArchiveWindowsOriginZone.UnreadableMarkText, refusal.Data[ArchiveWriteMessages.UserMessageKey]);
+        Assert.Equal(ArchiveWindowsOriginZone.UnreadableMarkText, ArchiveWriteMessages.Attached(refusal));
     }
 
     /// <summary>

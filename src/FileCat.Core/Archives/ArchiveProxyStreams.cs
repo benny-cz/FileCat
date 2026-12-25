@@ -1,4 +1,6 @@
 using System.Buffers.Binary;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -17,6 +19,7 @@ public sealed class ArchiveIoAuthority : IDisposable
     private readonly Func<int, Stream> _openSource;
     private readonly ArchiveStageProxy _stage;
     private readonly long _maximumSourceIo;
+    private readonly CancellationToken _cancellation;
     private long _sourceIo;
     private long _sourceOpens;
     private Stream? _current;
@@ -24,7 +27,7 @@ public sealed class ArchiveIoAuthority : IDisposable
     private bool _poisoned;
 
     public ArchiveIoAuthority(IReadOnlyList<ArchiveInputGrant> grants, Func<int, Stream> openSource,
-        ArchiveStageProxy stage, long maximumSourceIo)
+        ArchiveStageProxy stage, long maximumSourceIo, CancellationToken cancellation = default)
     {
         // Complete 7z observation/reuse/final revision checks need six source passes; BCJ2 needs four capture passes.
         // The caller still fixes the actual role/profile allowance, and the derivation below binds it to real grants.
@@ -35,16 +38,17 @@ public sealed class ArchiveIoAuthority : IDisposable
         foreach (var grant in grants)
         {
             if (grant.Id < 0 || grant.Length < 0 || grant.Length > ArchiveWritePolicy.MaxPhysicalBytes || !frozen.TryAdd(grant.Id, grant))
-                throw new ArgumentException("Input grants must have distinct nonnegative IDs and bounded lengths.", nameof(grants));
+                throw FileCat.Core.Localization.Fault.Attach(new ArgumentException(ArchivesMsg.InputGrantsMustHaveDistinctNonnegative, nameof(grants)), ArchivesMsg.InputGrantsMustHaveDistinctNonnegativeText);
             ArchiveWriteBudget.Reserve(inputBytes, grant.Length, ArchiveWritePolicy.MaxPhysicalBytes + ArchiveWritePolicy.MaxLogicalBytes);
             inputBytes += grant.Length;
         }
         if (maximumSourceIo > 6 * inputBytes + (16 << 20))
-            throw new ArgumentOutOfRangeException(nameof(maximumSourceIo), "The IO allowance must derive from the actual granted input lengths.");
+            throw FileCat.Core.Localization.Fault.Attach(new ArgumentOutOfRangeException(nameof(maximumSourceIo), ArchivesMsg.IoAllowanceMustDeriveFromActual), ArchivesMsg.IoAllowanceMustDeriveFromActualText);
         _grants = frozen;
         _openSource = openSource;
         _stage = stage;
         _maximumSourceIo = maximumSourceIo;
+        _cancellation = cancellation;
     }
 
     public ArchiveWorkerFrame Handle(ArchiveWorkerFrame request)
@@ -96,7 +100,14 @@ public sealed class ArchiveIoAuthority : IDisposable
                             catch { opened.Dispose(); throw; }
                         }
                         _current!.Position = offset;
-                        read = _current.Read(reply.AsSpan(12));
+                        // A short native completion is filled inside this request, so that it never spends the grant a
+                        // second time (CAB plan §5.7.1); a read of nothing stops the filling: the file ended early.
+                        read = 0;
+                        for (int got = -1; read < count && got != 0; read += got)
+                        {
+                            if (read != 0) _cancellation.ThrowIfCancellationRequested();
+                            got = _current.Read(reply.AsSpan(12 + read));
+                        }
                         if (read == 0 && count != 0) throw Changed();
                     }
                     if (read != count) Array.Resize(ref reply, 12 + read);
@@ -125,8 +136,8 @@ public sealed class ArchiveIoAuthority : IDisposable
         BinaryPrimitives.WriteInt64LittleEndian(payload, length);
         return new ArchiveWorkerFrame(ArchiveWorkerMessage.Data, payload);
     }
-    private static ArchiveWriteException Fault() => new(ArchiveWriteReason.ProtocolViolation, "The archive worker requested IO outside its granted input or stage.");
-    private static ArchiveWriteException Changed() => new(ArchiveWriteReason.SourceChanged, "A captured archive input changed while it was being read.");
+    private static ArchiveWriteException Fault() => new ArchiveWriteException(ArchiveWriteReason.ProtocolViolation, ArchivesMsg.ArchiveWorkerRequestedIoOutsideItsText);
+    private static ArchiveWriteException Changed() => new ArchiveWriteException(ArchiveWriteReason.SourceChanged, ArchivesMsg.CapturedArchiveInputChangedWhileItText);
     public void Dispose() { _poisoned = true; _current?.Dispose(); _current = null; }
 }
 
@@ -140,7 +151,7 @@ public sealed class ArchiveProxyConnection(Func<ArchiveWorkerFrame, ArchiveWorke
     {
         lock (_gate)
         {
-            if (_poisoned) throw new ArchiveWriteException(ArchiveWriteReason.ProtocolViolation, "The archive worker connection is closed.");
+            if (_poisoned) throw new ArchiveWriteException(ArchiveWriteReason.ProtocolViolation, ArchivesMsg.ArchiveWorkerConnectionClosedText);
             try { return exchange(request); }
             catch { _poisoned = true; throw; }
         }
@@ -164,7 +175,7 @@ public sealed class ArchiveProxyStream : Stream
     {
         if (id < 0 && id != ArchiveIoAuthority.StageId || writable && id != ArchiveIoAuthority.StageId ||
             length < 0 || maximumLength < length || maximumLength > ArchiveWritePolicy.MaxPhysicalBytes ||
-            !writable && maximumLength != length) throw new ArgumentException("The stream grant is invalid.");
+            !writable && maximumLength != length) throw Fault.New<ArgumentException>(ArchivesMsg.StreamGrantInvalidText);
         _connection = connection;
         _id = id;
         _length = length;
@@ -250,7 +261,7 @@ public sealed class ArchiveProxyStream : Stream
     private void Refuse()
     {
         _connection.Poison();
-        throw new ArchiveWriteException(ArchiveWriteReason.ProtocolViolation, "The archive proxy received an invalid response or stream offset.");
+        throw new ArchiveWriteException(ArchiveWriteReason.ProtocolViolation, ArchivesMsg.ArchiveProxyReceivedInvalidResponseStreamText);
     }
     public override void Flush() { Check(); } // durability belongs to the real parent-owned descriptor
     protected override void Dispose(bool disposing) { _disposed = true; base.Dispose(disposing); }

@@ -15,7 +15,7 @@ internal sealed class Rar5MemberDecryption : Stream
         Action<Rar5MemberDecryption> closed)
     {
         // Packed streams can be forward-only; the checked header/segment descriptor owns the physical extent.
-        if (packedLength < 0 || (packedLength & 15) != 0) throw RarData.Corrupt("encrypted member block alignment");
+        if (packedLength < 0 || (packedLength & 15) != 0) throw RarData.Corrupt(WritingMsg.EncryptedMemberBlockAlignmentText);
         _checksumKey = parameters.UseMac ? password.Keys(parameters).ChecksumKey.ToArray() : [];
         ICryptoTransform? decoder = null;
         try

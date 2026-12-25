@@ -1,8 +1,11 @@
 using System.ComponentModel;
 using System.Text;
 using FileCat.Core.Archives;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Archives;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 using FileCat.Platform.Windows.Shell;
 using Microsoft.Win32.SafeHandles;
 using static FileCat.Platform.Windows.Elevation.NtFile;
@@ -21,9 +24,9 @@ public partial class WindowsFileOperations
         string folder = Path.GetDirectoryName(archive)!;
         if (folder != Path.GetDirectoryName(backup) || folder != Path.GetDirectoryName(stage) ||
             published.Encrypted || published.Version.Identity == original.Version.Identity)
-            return new(false, false, "The legacy ZIP rollback does not have a valid local folder and two distinct files.");
+            return new(false, false, WindowsMsg.LegacyZipRollbackDoesNotHaveText);
         using var parent = LocalIconFileLease.TryOpenPlainDirectory(folder);
-        if (parent is null) return new(false, false, "The legacy ZIP folder could not be held.");
+        if (parent is null) return new(false, false, WindowsMsg.LegacyZipFolderCouldNotHeldText);
         string archiveName = Path.GetFileName(archive);
         try
         {
@@ -44,10 +47,10 @@ public partial class WindowsFileOperations
                 catch (Exception restore) when (restore is IOException or UnauthorizedAccessException or Win32Exception)
                 {
                     WriteThrough(folder);
-                    return new(false, true, "The original could not return to its name. The rebuilt ZIP remains at its temporary name. " + error.Message);
+                    return new(false, true, Fmt.Sentences(WindowsMsg.OriginalLostItsNameRebuiltAtTemporaryNameText, ErrorText.ForPeople(error)));
                 }
                 WriteThrough(folder);
-                return new(false, false, "The original could not return to its name. The rebuilt ZIP returned to the archive name. " + error.Message);
+                return new(false, false, Fmt.Sentences(WindowsMsg.OriginalLostItsNameRebuiltAtArchiveNameText, ErrorText.ForPeople(error)));
             }
 
             rebuild.Dispose();
@@ -57,13 +60,13 @@ public partial class WindowsFileOperations
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or Win32Exception)
         {
-            return new(false, false, error.Message);
+            return new(false, false, ErrorText.ForPeople(error));
         }
     }
 
     private static SafeFileHandle OpenLegacyZipRollbackFile(SafeFileHandle parent, string name, bool allowDelete = true) =>
         OpenOrThrow(parent, name, ReadData | ReadAttributes | Synchronize | (allowDelete ? Delete : 0), ShareRead, Open,
-            NonDirectoryFile | OpenReparsePoint, "Open held ZIP file");
+            NonDirectoryFile | OpenReparsePoint, WindowsMsg.OpenHeldZipFileText);
 
     private static ArchiveOriginSnapshot VerifyLegacyZipRollbackFile(SafeFileHandle file, LegacyZipRollbackFile expected,
         bool allowMissingOrigin, Func<ArchiveOriginSnapshot>? readOrigin = null, Action? checkpoint = null)
@@ -76,7 +79,7 @@ public partial class WindowsFileOperations
                     checkpoint?.Invoke();
                     CheckLegacyZipRollbackProtection(file, expected.Encrypted);
                 }))
-            throw new IOException("A ZIP object's identity or bytes changed before recovery or cleanup.");
+            throw Fault.New<IOException>(WindowsMsg.ZipObjectsIdentityBytesChangedBeforeText);
         var mark = readOrigin?.Invoke() ?? ReadLegacyZipRollbackOrigin(file, expected.Encrypted);
         RequireZipOrigin(mark, expected.Origin, allowMissingOrigin);
         return mark;
@@ -91,7 +94,7 @@ public partial class WindowsFileOperations
             text = reader.ReadToEnd();
         }
         if ((!allowMissingOrigin || text is not null) && !string.Equals(text, expected, StringComparison.Ordinal))
-            throw new IOException("A ZIP object's download mark changed before recovery or cleanup.");
+            throw Fault.New<IOException>(WindowsMsg.ZipObjectsDownloadMarkChangedBeforeText);
     }
 
     private static ArchiveOriginSnapshot ReadLegacyZipRollbackOrigin(SafeFileHandle file, bool encrypted) =>
@@ -109,7 +112,7 @@ public partial class WindowsFileOperations
                 checkProtection(file);
                 return ArchiveOriginSnapshot.Absent(format);
             }
-            if (status < 0) throw Error(status, "Open held download mark");
+            if (status < 0) throw Error(status, WindowsMsg.OpenHeldDownloadMarkText);
             return ReadHeldFileOrigin(file, zone, checkProtection);
         }
     }
@@ -117,9 +120,9 @@ public partial class WindowsFileOperations
     private static ArchiveOriginSnapshot ReadHeldFileOrigin(SafeFileHandle file, SafeFileHandle zone, Action<SafeFileHandle> checkProtection)
     {
         if (ProtectedHexFile.Identity(zone) != ProtectedHexFile.Identity(file))
-            throw new IOException("The download mark does not belong to the held file.");
+            throw Fault.New<IOException>(WindowsMsg.DownloadMarkDoesNotBelongToHeldText);
         long size = RandomAccess.GetLength(zone);
-        if (size < 0 || size > MaxOriginMarkBytes) throw new IOException("The download mark exceeds the inspection limit.");
+        if (size < 0 || size > MaxOriginMarkBytes) throw Fault.New<IOException>(WindowsMsg.DownloadMarkExceedsInspectionLimitText);
         var bytes = new byte[(int)size];
         int offset = 0;
         while (offset < bytes.Length)
@@ -127,12 +130,12 @@ public partial class WindowsFileOperations
             checkProtection(file);
             checkProtection(zone);
             int count = RandomAccess.Read(zone, bytes.AsSpan(offset), offset);
-            if (count == 0) throw new IOException("The download mark changed during review.");
+            if (count == 0) throw Fault.New<IOException>(WindowsMsg.DownloadMarkChangedDuringReviewText);
             offset += count;
         }
         checkProtection(file);
         checkProtection(zone);
-        if (RandomAccess.GetLength(zone) != size) throw new IOException("The download mark changed during review.");
+        if (RandomAccess.GetLength(zone) != size) throw Fault.New<IOException>(WindowsMsg.DownloadMarkChangedDuringReviewText);
         return ArchiveOriginSnapshot.Present(ArchiveOriginFormat.WindowsZoneIdentifier, bytes);
     }
 
@@ -141,6 +144,6 @@ public partial class WindowsFileOperations
         var attributes = (FileAttributes)GetBasic(file).FileAttributes;
         if ((attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0 ||
             attributes.HasFlag(FileAttributes.Encrypted) != encrypted)
-            throw new IOException("A held ZIP object's protection changed before recovery or cleanup.");
+            throw Fault.New<IOException>(WindowsMsg.HeldZipObjectsProtectionChangedBeforeText);
     }
 }

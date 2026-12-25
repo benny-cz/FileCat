@@ -48,7 +48,7 @@ public sealed partial class MainViewModel
         catch (Exception ex)
         {
             Core.Diagnostics.AppLog.Error($"Command {id} failed", ex);
-            Notify($"{Services.Commands.Get(id)?.Title ?? id} failed: {ex.Message}", true);
+            Notify(CommandFailed(id, ex), true);
         }
         finally
         {

@@ -1,4 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.Views;
 using FileCat.Core.Commands;
@@ -15,6 +16,12 @@ public sealed partial class MainViewModel
     /// <summary>Applies changed settings to every open tab and the window chrome, then saves them.</summary>
     public void ApplySettings()
     {
+        ApplySettingsToView();
+        Services.SaveSettings();
+    }
+
+    private void ApplySettingsToView()
+    {
         var s = Services.Settings;
         ShowHiddenItems = s.ShowHidden;
         AppLog.DiagnosticMode = s.DiagnosticMode;
@@ -24,17 +31,18 @@ public sealed partial class MainViewModel
             {
                 t.Listing.ShowHidden = s.ShowHidden;
                 t.Listing.Sort = t.Listing.Sort with { MixDirectories = !s.DirectoriesFirst, Ordinal = !s.NaturalSort };
+                t.RefreshQuickSearchFilter();
             }
         }
         Services.ReloadKeymap();
-        foreach (var c in Services.Keymap.Conflicts) Notify("Key binding: " + c, true);
+        foreach (var c in Services.Keymap.Conflicts) Notify(SettingsMsg.KeyBindingText(c), true);
         RefreshAppearance();
-        Services.SaveSettings();
     }
 
     internal void RefreshAppearance()
     {
         var s = Services.Settings;
+        ThemeManager.ConfigureAppearance(s.Appearance, s.FontFamily);
         ThemeManager.Apply(s.Theme);
         ReadabilityPolicy.ApplyDensity(s.RowDensity);
         ThemeAnimation.SetAllowed(s.ThemeAnimations);
@@ -42,7 +50,7 @@ public sealed partial class MainViewModel
         ListFontSize = s.FontSize;
         ComfortableDensity = ReadabilityPolicy.Comfortable(s.RowDensity);
         ShowKeyBar = s.ShowFunctionKeyBar;
-        ShowCommandLine = s.ShowCommandLine;
+        ShowCommandLine = s.ShowCommandLine && NotInFlatpak(CommandIds.CommandLineFocus) is null;
         ShowToolbar = s.ShowToolbar;
         ShowDriveButtons = s.ShowDriveButtons;
         Formatters.DateFormat = s.DateFormat;

@@ -1,5 +1,7 @@
 using System.Buffers.Binary;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Records;
 
@@ -19,21 +21,21 @@ public sealed record CloudPlaceholderInfo(long OnDiskDataSize, long ValidatedDat
     /// shorter than its fixed part. An identity longer than what came with it, or than any placeholder can have, is said
     /// in <paramref name="problems"/>.
     /// </summary>
-    public static CloudPlaceholderInfo? Parse(ReadOnlySpan<byte> info, List<string> problems)
+    public static CloudPlaceholderInfo? Parse(ReadOnlySpan<byte> info, List<LocalizedText> problems)
     {
         if (info.Length < FixedSize)
         {
-            problems.Add($"The Cloud Files API returned {info.Length:N0} bytes, fewer than the {FixedSize} of a placeholder's standard information.");
+            problems.Add(RecordsMsg.PlaceholderInformationTooShortText(info.Length, FixedSize));
             return null;
         }
         uint length = BinaryPrimitives.ReadUInt32LittleEndian(info[56..]);
         int available = info.Length - FixedSize;
         byte[] identity = [];
         if (length > MaxIdentity)
-            problems.Add($"Its identity is said to be {length:N0} bytes, more than the {MaxIdentity:N0} a placeholder can have; it is not shown.");
+            problems.Add(RecordsMsg.PlaceholderIdentityTooLongText(length, MaxIdentity));
         else
         {
-            if (length > available) problems.Add($"Its identity is said to be {length:N0} bytes, but only {available:N0} came with it; those are shown.");
+            if (length > available) problems.Add(RecordsMsg.PlaceholderIdentityCutShortText(length, available));
             identity = info.Slice(FixedSize, (int)Math.Min(length, available)).ToArray();
         }
         return new CloudPlaceholderInfo(
@@ -44,22 +46,22 @@ public sealed record CloudPlaceholderInfo(long OnDiskDataSize, long ValidatedDat
     }
 
     /// <summary>CF_PIN_STATE in words.</summary>
-    public static string PinStateText(int state) => state switch
+    public static LocalizedText PinStateText(int state) => state switch
     {
-        0 => "unspecified (its provider decides)",
-        1 => "keep locally (pin policy; residency is separate)",
-        2 => "allow removal (pin policy; residency is separate)",
-        3 => "excluded (not synced)",
-        4 => "inherited from its folder",
-        _ => $"unknown ({state})",
+        0 => RecordsMsg.PinStateUnspecifiedText,
+        1 => RecordsMsg.PinStateKeepLocallyText,
+        2 => RecordsMsg.PinStateAllowRemovalText,
+        3 => RecordsMsg.PinStateExcludedText,
+        4 => RecordsMsg.PinStateInheritedText,
+        _ => RecordsMsg.UnknownStateText(state),
     };
 
     /// <summary>CF_IN_SYNC_STATE in words.</summary>
-    public static string InSyncText(int state) => state switch
+    public static LocalizedText InSyncText(int state) => state switch
     {
-        0 => "not in sync (provider-reported)",
-        1 => "in sync (provider-reported)",
-        _ => $"unknown ({state})",
+        0 => RecordsMsg.NotInSyncText,
+        1 => RecordsMsg.InSyncText,
+        _ => RecordsMsg.UnknownStateText(state),
     };
 }
 
@@ -75,16 +77,16 @@ public sealed record CloudSyncRootInfo(long FileId, ushort Hydration, ushort Hyd
     private const int NameAt = 28, VersionAt = 540, TextChars = 256;
 
     /// <summary>The structure as the API returned it, or null when it is shorter than its fixed part.</summary>
-    public static CloudSyncRootInfo? Parse(ReadOnlySpan<byte> info, List<string> problems)
+    public static CloudSyncRootInfo? Parse(ReadOnlySpan<byte> info, List<LocalizedText> problems)
     {
         if (info.Length < FixedSize)
         {
-            problems.Add($"The Cloud Files API returned {info.Length:N0} bytes of the sync root's information, fewer than the {FixedSize:N0} of its fixed part.");
+            problems.Add(RecordsMsg.SyncRootInformationTooShortText(info.Length, FixedSize));
             return null;
         }
         uint identity = BinaryPrimitives.ReadUInt32LittleEndian(info[1052..]);
         if (identity > info.Length - FixedSize)
-            problems.Add($"The sync root's identity is said to be {identity:N0} bytes, but only {info.Length - FixedSize:N0} came with it.");
+            problems.Add(RecordsMsg.SyncRootIdentityCutShortText(identity, info.Length - FixedSize));
         return new CloudSyncRootInfo(BinaryPrimitives.ReadInt64LittleEndian(info),
             BinaryPrimitives.ReadUInt16LittleEndian(info[8..]), BinaryPrimitives.ReadUInt16LittleEndian(info[10..]),
             BinaryPrimitives.ReadUInt16LittleEndian(info[12..]), BinaryPrimitives.ReadUInt16LittleEndian(info[14..]),
@@ -107,47 +109,54 @@ public sealed record CloudSyncRootInfo(long FileId, ushort Hydration, ushort Hyd
     }
 
     /// <summary>CF_HYDRATION_POLICY: when a placeholder's data is downloaded, and what its provider allows.</summary>
-    public string HydrationText
+    public LocalizedText HydrationText
     {
         get
         {
-            string primary = Hydration switch
+            var primary = Hydration switch
             {
-                0 => "partial (only the parts read)",
-                1 => "progressive (the parts read first, then the rest)",
-                2 => "full (all of it before a read completes)",
-                3 => "always full (all of it, and never freed up)",
-                _ => $"policy {Hydration}",
+                0 => RecordsMsg.HydrationPartialText,
+                1 => RecordsMsg.HydrationProgressiveText,
+                2 => RecordsMsg.HydrationFullText,
+                3 => RecordsMsg.HydrationAlwaysFullText,
+                _ => RecordsMsg.UnknownPolicyText(Hydration),
             };
-            var modifiers = new List<string>();
-            if ((HydrationModifier & 1) != 0) modifiers.Add("data validated");
-            if ((HydrationModifier & 2) != 0) modifiers.Add("streaming allowed");
-            if ((HydrationModifier & 4) != 0) modifiers.Add("freed up automatically");
-            if ((HydrationModifier & 8) != 0) modifiers.Add("full restart allowed");
-            if ((HydrationModifier & ~15) != 0) modifiers.Add($"modifier bits 0x{HydrationModifier & ~15:X}");
-            return modifiers.Count > 0 ? primary + "; " + string.Join(", ", modifiers) : primary;
+            var modifiers = new List<LocalizedText>();
+            if ((HydrationModifier & 1) != 0) modifiers.Add(RecordsMsg.DataValidatedText);
+            if ((HydrationModifier & 2) != 0) modifiers.Add(RecordsMsg.StreamingAllowedText);
+            if ((HydrationModifier & 4) != 0) modifiers.Add(RecordsMsg.FreedUpAutomaticallyText);
+            if ((HydrationModifier & 8) != 0) modifiers.Add(RecordsMsg.FullRestartAllowedText);
+            if ((HydrationModifier & ~15) != 0) modifiers.Add(RecordsMsg.UnknownModifierBitsText($"0x{HydrationModifier & ~15:X}"));
+            return modifiers.Count > 0 ? Fmt.Clauses(primary, Fmt.List(modifiers, ListKind.Plain)) : primary;
         }
     }
 
     /// <summary>CF_POPULATION_POLICY: whether listing a folder asks the provider for its contents.</summary>
-    public string PopulationText => Population switch
+    public LocalizedText PopulationText => Population switch
     {
-        0 => "partial (folders are filled in as they are opened)",
-        2 => "full (a folder's whole listing comes from its provider when first opened)",
-        3 => "always full (folders are always complete on this device)",
-        _ => $"policy {Population}",
+        0 => RecordsMsg.PopulationPartialText,
+        2 => RecordsMsg.PopulationFullText,
+        3 => RecordsMsg.PopulationAlwaysFullText,
+        _ => RecordsMsg.UnknownPolicyText(Population),
     };
 
     /// <summary>CF_SYNC_PROVIDER_STATUS in words.</summary>
-    public string StatusText => ProviderStatus switch
+    public LocalizedText StatusText
     {
-        0 => "not connected",
-        0xFFFF_FFFE => "terminated",
-        0xFFFF_FFFF => "in error",
-        _ => string.Join(", ", new (uint Flag, string Text)[]
+        get
         {
-            (0x1, "idle"), (0x2, "listing folders"), (0x4, "fetching metadata"), (0x8, "fetching content"),
-            (0x10, "syncing changes"), (0x20, "syncing everything"), (0x40, "offline (connectivity lost)"),
-        }.Where(s => (ProviderStatus & s.Flag) != 0).Select(s => s.Text).DefaultIfEmpty($"status 0x{ProviderStatus:X8}")),
-    };
+            if (ProviderStatus == 0) return RecordsMsg.ProviderNotConnectedText;
+            if (ProviderStatus == 0xFFFF_FFFE) return RecordsMsg.ProviderTerminatedText;
+            if (ProviderStatus == 0xFFFF_FFFF) return RecordsMsg.ProviderInErrorText;
+            var work = new List<LocalizedText>();
+            if ((ProviderStatus & 0x1) != 0) work.Add(RecordsMsg.ProviderIdleText);
+            if ((ProviderStatus & 0x2) != 0) work.Add(RecordsMsg.ProviderListingFoldersText);
+            if ((ProviderStatus & 0x4) != 0) work.Add(RecordsMsg.ProviderFetchingMetadataText);
+            if ((ProviderStatus & 0x8) != 0) work.Add(RecordsMsg.ProviderFetchingContentText);
+            if ((ProviderStatus & 0x10) != 0) work.Add(RecordsMsg.ProviderSyncingChangesText);
+            if ((ProviderStatus & 0x20) != 0) work.Add(RecordsMsg.ProviderSyncingEverythingText);
+            if ((ProviderStatus & 0x40) != 0) work.Add(RecordsMsg.ProviderOfflineText);
+            return work.Count > 0 ? Fmt.List(work, ListKind.Plain) : RecordsMsg.UnknownProviderStatusText($"0x{ProviderStatus:X8}");
+        }
+    }
 }

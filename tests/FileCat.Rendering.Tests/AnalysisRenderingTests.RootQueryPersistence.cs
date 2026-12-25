@@ -75,7 +75,7 @@ public sealed partial class AnalysisRenderingTests
             await source.ReleaseInitialLeaseAsync();
             window.Show(); Frame(window); Assert.Equal(300UL, explorer.Filter!.DefinitePaths);
             if (grouped) await SelectGrouping(window, AnalysisGroupingDimension.Extension);
-            Click(window, "Save named analysis"); await Until(() => HasFilename(window));
+            Click(window, "Save…"); await Until(() => HasFilename(window));
             IndexedPersistenceControl<TextBox>(window, "Inventory filename").Text = "roots-indexed.fcdsa"; Click(window, "Save new inventory");
             await Until(() => IndexedStatus(window, "Saved roots-indexed.fcdsa"));
             AnalysisSavedEntry entry;
@@ -94,8 +94,8 @@ public sealed partial class AnalysisRenderingTests
             IndexedPersistenceControl<TextBox>(window, "Filter indexed observations").Text = revisedQuery;
             Click(window, "Apply filter");
             await Until(() => window.GetVisualDescendants().OfType<TextBlock>().Any(c => c.IsEffectivelyVisible &&
-                AutomationLabel(c) == "Indexed analysis status" && c.Text?.Contains(" 1 definite matches;", StringComparison.Ordinal) == true));
-            Click(window, "Save named analysis"); await Until(() => HasFilename(window));
+                AutomationLabel(c) == "Indexed analysis coverage" && c.Text?.Contains(" 1 definite match;", StringComparison.Ordinal) == true));
+            Click(window, "Save…"); await Until(() => HasFilename(window));
             IndexedPersistenceControl<TextBox>(window, "Inventory filename").Text = "roots-again.fcdsa"; Click(window, "Save new inventory");
             await Until(() => IndexedStatus(window, "Saved roots-again.fcdsa"));
             window.ForceClose(); await window.WaitForIndexedCloseAsync();
@@ -126,13 +126,13 @@ public sealed partial class AnalysisRenderingTests
         try
         {
             await window.AddIndexedSessionAsync(source.Lease!, cancellation: token, services: profile.Services); window.Show(); Frame(window);
-            Click(window, "Save named analysis");
+            Click(window, "Save…");
             await Until(() => window.GetVisualDescendants().OfType<TextBox>().Any(t => t.IsEffectivelyVisible && AutomationLabel(t) == "Inventory filename"));
             IndexedPersistenceControl<TextBox>(window, "Inventory filename").Text = "refused.fcdsa"; Click(window, "Save new inventory");
             await Until(() => window.GetVisualDescendants().OfType<TextBlock>().Any(t => t.IsEffectivelyVisible &&
                 AutomationLabel(t) == "Indexed analysis status" && t.Text?.StartsWith("Inventory was not saved:", StringComparison.Ordinal) == true));
             Assert.Equal(original, File.ReadAllBytes(privatePath));
-            Assert.True(window.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && Equals(b.Content, "Save named analysis")).IsEnabled);
+            Assert.True(window.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && Equals(b.Content, "Save…")).IsEnabled);
             Assert.Equal(source.Payload, File.ReadAllBytes(source.PayloadPath)); Assert.Equal(1, window.SessionCount);
         }
         finally { window.ForceClose(); await window.WaitForIndexedCloseAsync(); }

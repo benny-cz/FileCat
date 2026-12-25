@@ -91,7 +91,9 @@ public sealed partial class ArchiveUnixOriginTests
     public void Explicit_input_directories_have_their_own_native_origin_evidence()
     {
         RequireUnix(); using var root = new TempDir();
-        int flags = OperatingSystem.IsMacOS() ? 0x01000000 | 0x00100000 | 0x100 | 4 : 0x80000 | 0x10000 | 0x20000 | 0x800;
+        // Linux's O_DIRECTORY and O_NOFOLLOW differ by architecture: x64's values mean O_DIRECT and O_LARGEFILE on ARM64.
+        int flags = OperatingSystem.IsMacOS() ? 0x01000000 | 0x00100000 | 0x100 | 4
+            : LinuxOpenFlags.CloseOnExec | LinuxOpenFlags.Current.Directory | LinuxOpenFlags.Current.NoFollow | 0x800 /* O_NONBLOCK */;
         int fd = OpenNative(root.Path, flags); Assert.True(fd >= 0, "Open owned fixture directory");
         using var handle = new SafeFileHandle((nint)fd, ownsHandle: true);
         Assert.Equal(ArchiveOriginState.Absent, ArchiveUnixOrigin.Read(handle, TestContext.Current.CancellationToken).State);

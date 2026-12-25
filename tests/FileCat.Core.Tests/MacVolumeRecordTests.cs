@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using FileCat.Core.Inspect;
+using FileCat.Core.Localization;
 using FileCat.Core.Records;
 using FileCat.Recovery.Unix;
 
@@ -184,7 +185,7 @@ public sealed partial class MacVolumeRecordTests(ITestOutputHelper output)
             else
             {
                 Assert.Equal("yes (the system says so)", Field(journal, "Journaled"));
-                Assert.Contains(journal.Lines, l => l.Contains("which needs root.", StringComparison.Ordinal));
+                Assert.Contains(journal.Lines, l => l.ToString().Contains("which needs root.", StringComparison.Ordinal));
             }
 
             // A copy taken while it is mounted, attached without mounting: fsck_hfs reads the same journal header. (cp,
@@ -252,18 +253,18 @@ public sealed partial class MacVolumeRecordTests(ITestOutputHelper output)
             Assert.Equal(type, Field(volume, "File system"));
             Assert.Equal(device, Field(volume, "Source"));
             Assert.Empty(volume.Children);
-            var entry = report.Sections.Single(s => s.Title.StartsWith("Directory entry", StringComparison.Ordinal));
+            var entry = report.Sections.Single(s => s.Title.ToString().StartsWith("Directory entry", StringComparison.Ordinal));
             output.WriteLine(new InspectionReport(report.Format, [entry], []).ToText());
-            if (!IsRoot) Assert.Contains(entry.Lines, l => l.Contains("which needs root.", StringComparison.Ordinal));
+            if (!IsRoot) Assert.Contains(entry.Lines, l => l.ToString().Contains("which needs root.", StringComparison.Ordinal));
 
             // Unmounted (so all of it is on the disk) and attached again without mounting: the raw device in whole sectors.
             Detach(device, attached);
             string again = Attach(image, null, attached);
             InspectionSection? section;
-            string? problem;
+            LocalizedText? problem;
             using (var disk = OpenDevice(again, image, out _)) section = FatEntries.Describe(disk.Read, "sub folder/Report Final.txt", out problem);
             Assert.Null(problem);
-            output.WriteLine(new InspectionReport("", [section!], []).ToText());
+            output.WriteLine(new InspectionReport(LocalizedText.Rendered(""), [section!], []).ToText());
             Assert.Equal(title, section!.Title);
             Assert.Equal(RecordText.Bytes(5000), Field(section, "Size"));
             if (type == "exfat")
@@ -319,7 +320,7 @@ public sealed partial class MacVolumeRecordTests(ITestOutputHelper output)
                 while (true)
                 {
                     report = new UnixFileRecords().Read(file, ct);
-                    entry = report.Sections.Single(s => s.Title.StartsWith("Directory entry", StringComparison.Ordinal));
+                    entry = report.Sections.Single(s => s.Title.ToString().StartsWith("Directory entry", StringComparison.Ordinal));
                     if (!IsRoot || entry.Title != "Directory entry" || waited.Elapsed > TimeSpan.FromSeconds(30)) break;
                     Thread.Sleep(250);
                 }
@@ -327,7 +328,7 @@ public sealed partial class MacVolumeRecordTests(ITestOutputHelper output)
                 output.WriteLine(new InspectionReport(report.Format, [entry, report.Sections.Single(s => s.Title == "Volume")], []).ToText());
                 string type = Field(report.Sections.Single(s => s.Title == "Volume"), "File system");
                 string kept = Path.GetFileName(file).Normalize(System.Text.NormalizationForm.FormC); // the volume keeps names composed
-                if (!IsRoot) Assert.Contains(entry.Lines, l => l.Contains("which needs root.", StringComparison.Ordinal));
+                if (!IsRoot) Assert.Contains(entry.Lines, l => l.ToString().Contains("which needs root.", StringComparison.Ordinal));
                 else if (type == "exfat")
                 {
                     Assert.Equal("Directory entry (exFAT)", entry.Title);
@@ -344,7 +345,7 @@ public sealed partial class MacVolumeRecordTests(ITestOutputHelper output)
             }
             // The volume's own root folder has no entry of its own: its record has the volume only.
             var top = new UnixFileRecords().Read(mount, ct);
-            Assert.DoesNotContain(top.Sections, s => s.Title.StartsWith("Directory entry", StringComparison.Ordinal));
+            Assert.DoesNotContain(top.Sections, s => s.Title.ToString().StartsWith("Directory entry", StringComparison.Ordinal));
             Assert.Contains(top.Sections, s => s.Title == "Volume");
         }
         if (!string.IsNullOrEmpty(hfs))
@@ -363,12 +364,12 @@ public sealed partial class MacVolumeRecordTests(ITestOutputHelper output)
                 Assert.Equal("yes (volume attribute bit 13)", Field(journal, "Journaled"));
                 Assert.EndsWith(", correct", Field(journal, "Checksum"), StringComparison.Ordinal);
                 Assert.Contains(journal.Fields, f => f.Name == "To replay");
-                Assert.DoesNotContain(journal.Lines, l => l.StartsWith('⚠'));
+                Assert.DoesNotContain(journal.Lines, l => l.ToString().StartsWith('⚠'));
             }
             else
             {
                 Assert.Equal("yes (the system says so)", Field(journal, "Journaled"));
-                Assert.Contains(journal.Lines, l => l.Contains("which needs root.", StringComparison.Ordinal));
+                Assert.Contains(journal.Lines, l => l.ToString().Contains("which needs root.", StringComparison.Ordinal));
             }
         }
     }

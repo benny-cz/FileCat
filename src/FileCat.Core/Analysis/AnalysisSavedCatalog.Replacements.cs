@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -13,13 +14,13 @@ public sealed partial class AnalysisSavedCatalog
         {
             cancellation.ThrowIfCancellationRequested();
             if (!AnalysisPrivateNames.TryPendingReplacement(name, out var owner, out var previous, out var incoming, out var operation)) continue;
-            if (catalog != owner) throw Invalid("A replacement record has no matching supported catalog header.");
-            if (result.Count >= EntryLimit) throw Invalid("The saved replacement record limit was reached.");
+            if (catalog != owner) throw Invalid(AnalysisMsg.ReplacementRecordHasNoMatchingSupportedText);
+            if (result.Count >= EntryLimit) throw Invalid(AnalysisMsg.SavedReplacementRecordLimitReachedText);
             byte[] data = store.ReadMetadata(name, cancellation, EntryBytes); bytes = checked(bytes + data.Length);
-            if (bytes > TotalBytes) throw Invalid("The saved analysis catalog exceeds its metadata budget.");
+            if (bytes > TotalBytes) throw Invalid(AnalysisMsg.SavedAnalysisCatalogExceedsItsMetadataText);
             var entry = DecodeEntry(data, owner);
             if (entry.InventoryId != previous || !identities.Add(previous) || !identities.Add(incoming) || !operations.Add(operation) || !logicalNames.Add(entry.Name))
-                throw Invalid("Saved replacement records have conflicting generated identities or names.");
+                throw Invalid(AnalysisMsg.SavedReplacementRecordsHaveConflictingGeneratedText);
             result.Add(new(operation, incoming, entry, null, present.Contains(entry.Name),
                 present.Contains(AnalysisPrivateNames.ReplacementIncoming(incoming, operation)),
                 present.Contains(AnalysisPrivateNames.ReplacementPrevious(previous, operation))));
@@ -35,20 +36,20 @@ public sealed partial class AnalysisSavedCatalog
         for (int index = 0; index < replacements.Count; index++)
         {
             var replacement = replacements[index]; var previous = replacement.Previous;
-            if (!ids.Add(previous.InventoryId)) throw Invalid("A previous replacement identity is also cataloged independently.");
+            if (!ids.Add(previous.InventoryId)) throw Invalid(AnalysisMsg.PreviousReplacementIdentityAlsoCatalogedText);
             var current = entries.SingleOrDefault(entry => entry.InventoryId == replacement.IncomingId);
             if (current is null)
             {
-                if (!ids.Add(replacement.IncomingId) || !indexed.Add(previous.Name)) throw Invalid("A pending replacement conflicts with another saved analysis.");
+                if (!ids.Add(replacement.IncomingId) || !indexed.Add(previous.Name)) throw Invalid(AnalysisMsg.PendingReplacementConflictsWithAnotherSavedText);
                 slots++;
             }
             else
             {
                 if (current.Name != previous.Name || deletions.Any(deletion => deletion.Entry.InventoryId == replacement.IncomingId))
-                    throw Invalid("The current replacement record does not match its pending previous version.");
+                    throw Invalid(AnalysisMsg.CurrentReplacementRecordDoesNotMatchText);
                 replacements[index] = replacement with { Current = current };
             }
         }
-        if (slots > EntryLimit) throw Invalid("The saved analysis catalog entry limit was reached.");
+        if (slots > EntryLimit) throw Invalid(AnalysisMsg.SavedAnalysisCatalogEntryLimitReachedText);
     }
 }

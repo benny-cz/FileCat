@@ -1,6 +1,8 @@
 using System.Globalization;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
+using FileCat.Remote.Messages;
 using FileCat.Remote.Sftp;
 
 namespace FileCat.Remote.Ftp;
@@ -13,7 +15,7 @@ internal sealed partial class FtpChannel
         Safe(folder);
         if (!folder.StartsWith('/') || folder.Contains('\uFFFD') || folder.Contains("//", StringComparison.Ordinal) ||
             folder.Split('/').Any(part => part is "." or ".."))
-            throw new IOException("The server folder does not have an unambiguous absolute path.");
+            throw Fault.New<IOException>(FtpMsg.FolderPathNotAbsoluteText);
         var names = subjects.Where(subject => CanInspectName(subject.RawLocator)).Select(subject => subject.RawLocator).ToHashSet(StringComparer.Ordinal);
         var found = names.Count == 0 ? null : List(folder, cancellation, job: false, permissionNames: names).Cast<FtpEntry>()
             .Where(entry => names.Contains(entry.Name)).ToLookup(entry => entry.Name, StringComparer.Ordinal);
@@ -25,7 +27,7 @@ internal sealed partial class FtpChannel
             var subject = subjects[i];
             if (!names.Contains(subject.RawLocator))
             {
-                results[i] = Unavailable(subject, PermissionReadStatus.Unsupported, "FTP cannot inspect this exact name.");
+                results[i] = Unavailable(subject, PermissionReadStatus.Unsupported, FtpMsg.NameNotInspectedText);
                 continue;
             }
             var current = subject with { Authority = authority, DisplayPath = RemotePath.Combine(folder, subject.RawLocator) };
@@ -33,44 +35,44 @@ internal sealed partial class FtpChannel
             if (entries.Length != 1)
             {
                 results[i] = Unavailable(current, entries.Length == 0 ? PermissionReadStatus.Gone : PermissionReadStatus.Stale, entries.Length == 0
-                    ? "The selected name is missing from the server listing." : "The server listed the selected name more than once.");
+                    ? FtpMsg.NameMissingFromListingText : FtpMsg.NameListedMoreThanOnceText);
                 continue;
             }
             var entry = entries[0];
             if (entry.IsLink || entry.IsDirectory != (subject.Kind == PermissionObjectKind.Directory) ||
                 !PermissionSnapshots.MatchesListing(subject, entry.Size, entry.ModifiedUtc.Ticks))
             {
-                results[i] = Unavailable(current, PermissionReadStatus.Stale, "The selected entry could not be corroborated in the current server listing.");
+                results[i] = Unavailable(current, PermissionReadStatus.Stale, FtpMsg.EntryNotCorroboratedText);
                 continue;
             }
             if (entry.PermissionFacts is not { } facts)
             {
                 results[i] = Unavailable(current, PermissionReadStatus.Unsupported,
-                    "The server listing did not provide qualified permission information for this name.");
+                    FtpMsg.ListingWithoutPermissionsText);
                 continue;
             }
 
             var snapshot = PermissionSnapshots.Create(current, PermissionModel.ServerAttributes, null, PermissionSections.Ordinary, now, facts.Source,
-                missingReason: "The server did not report this field.") with
+                missingReason: RemoteMsg.FieldNotReportedText) with
             {
                 Ftp = new(protocol, facts.Source, now, facts.TransferRights, facts.Unique, facts.OwnerName, facts.GroupName)
             };
             if (facts.Mode is ushort mode) snapshot = snapshot with { Mode = new(PermissionReadStatus.Present, facts.Source, now, mode) };
             if (facts.ListedAccessRules)
                 snapshot = snapshot with { Access = new(PermissionReadStatus.Incomplete, facts.Source, now,
-                    Reason: "The server listing marks access rules beyond the mode that FTP does not describe.") };
-            else if (facts.InvalidMode) snapshot = snapshot with { Mode = new(PermissionReadStatus.Incomplete, facts.Source, now, Reason: "The server supplied an invalid or repeated mode fact.") };
+                    Reason: FtpMsg.AccessRulesNotDescribedText) };
+            else if (facts.InvalidMode) snapshot = snapshot with { Mode = new(PermissionReadStatus.Incomplete, facts.Source, now, Reason: FtpMsg.ModeFactInvalidText) };
             if (facts.Owner is uint uid) snapshot = snapshot with { Owner = PrincipalObservation(PrincipalKind.UnixUser, uid, facts.Source) };
             if (facts.Group is uint gid) snapshot = snapshot with { Group = PrincipalObservation(PrincipalKind.UnixGroup, gid, facts.Source) };
             results[i] = PermissionSnapshots.WithCapabilities(snapshot, PermissionSections.Ordinary);
         }
         return results;
 
-        PermissionObservation<Principal> PrincipalObservation(PrincipalKind kind, uint id, string source) =>
+        PermissionObservation<Principal> PrincipalObservation(PrincipalKind kind, uint id, [Technical] string source) =>
             new(PermissionReadStatus.Present, source, now, new Principal(kind, id.ToString(CultureInfo.InvariantCulture), authority.Id));
     }
 
-    internal static PermissionSnapshot Unavailable(PermissionSubject subject, PermissionReadStatus status, string reason)
+    internal static PermissionSnapshot Unavailable(PermissionSubject subject, PermissionReadStatus status, LocalizedText reason)
     {
         using var unavailable = PermissionSnapshots.Unavailable(subject, PermissionSections.Ordinary, status, reason);
         return unavailable.Snapshot;

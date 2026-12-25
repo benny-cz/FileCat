@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 using FileCat.Core.Archives;
 using FileCat.Core.Archives.Unix;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.Core.Tests;
 
@@ -41,7 +42,7 @@ public sealed partial class UnixArchiveStorageTests
         using (var cleanup = new ArchiveCreationCleanup(lease))
         {
             Assert.True(cleanup.Execute(ct).IsResolved);
-            cleanup.Finish("The interrupted Unix creation cleanup was reconciled exactly.");
+            cleanup.Finish(LocalizedText.Rendered("The interrupted Unix creation cleanup was reconciled exactly."));
         }
 
         Assert.False(JournalRecovery.ReadArchiveTransactions(job.JournalPath).RequiresReview);
@@ -86,13 +87,8 @@ public sealed partial class UnixArchiveStorageTests
     {
         string mode = process == "creation" ? "--archive-unix-creation-crash" : "--archive-unix-update-discard-crash";
         string announced = process == "creation" ? "archive-unix-creation-checkpoint:" : "archive-unix-update-discard-checkpoint:";
-        var checkout = new DirectoryInfo(AppContext.BaseDirectory);
-        while (checkout is not null && !File.Exists(Path.Combine(checkout.FullName, "FileCat.slnx"))) checkout = checkout.Parent;
-        Assert.NotNull(checkout);
-        string configuration = new DirectoryInfo(AppContext.BaseDirectory).Parent!.Name;
-        string harness = Path.Combine(checkout.FullName, "tests", "FileCat.CoreCrashHarness", "bin", configuration, "net10.0", "FileCat.CoreCrashHarness.dll");
-        string probe = Path.Combine(checkout.FullName, "tests", "FileCat.WorkerProbe", "bin", configuration, "net10.0", "FileCat.WorkerProbe.dll");
-        Assert.True(File.Exists(harness), harness); Assert.True(File.Exists(probe), probe);
+        string harness = ProjectOutput.CrashHarness;
+        string probe = ProjectOutput.WorkerProbe;
         string runtime = new DirectoryInfo(RuntimeEnvironment.GetRuntimeDirectory()).Parent!.Parent!.Parent!.FullName;
         var start = new ProcessStartInfo(Path.Combine(runtime, "dotnet"))
         { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };

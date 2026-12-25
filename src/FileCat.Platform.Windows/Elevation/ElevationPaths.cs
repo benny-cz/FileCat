@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows.Elevation;
@@ -24,7 +26,7 @@ public static partial class ElevationPaths
     {
         string full = Path.GetFullPath(path);
         if (PathUtil.IsUncPath(full) || GetDriveType(Path.GetPathRoot(full) ?? full) == DriveRemote)
-            throw new NotSupportedException("Administrator rights on this computer do not change access to network shares, so network locations are not retried as administrator.");
+            throw Fault.New<NotSupportedException>(ElevationMsg.NetworkLocationNotRetriedText);
         string native = full.Length >= 248 && !full.StartsWith(@"\\?\", StringComparison.Ordinal) ? @"\\?\" + full : full;
         using var handle = CreateFile(native, 0, 7, 0, OpenExisting, followLast ? BackupSemantics : BackupSemantics | OpenReparsePoint, 0);
         if (handle.IsInvalid)
@@ -39,9 +41,9 @@ public static partial class ElevationPaths
     public static string ToVolumePathWithoutFollowing(string path)
     {
         string full = Path.GetFullPath(path);
-        string root = Path.GetPathRoot(full) ?? throw new IOException("The path has no drive root.");
+        string root = Path.GetPathRoot(full) ?? throw Fault.New<IOException>(ElevationMsg.PathHasNoDriveRootText);
         if (root.Length != 3 || root[1] != ':' || root[2] != '\\')
-            throw new NotSupportedException("A fixed local drive path is required for handle-bound deletion.");
+            throw Fault.New<NotSupportedException>(ElevationMsg.FixedDrivePathRequiredText);
         string volumeRoot = ToVolumePath(root);
         string rest = full[root.Length..];
         // A volume's root resolves with its trailing separator (\\?\Volume{…}\), but a SUBST drive's root resolves to the

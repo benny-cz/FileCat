@@ -1,0 +1,14 @@
+[
+  {
+    "run": "rar5-strict-long-17e-1",
+    "image": "cab-fuzz-17e",
+    "target": "rar5-strict",
+    "minimum_cpu_seconds": 15120
+  },
+  {
+    "run": "rar5-strict-long-17e-2",
+    "image": "cab-fuzz-17e",
+    "target": "rar5-strict",
+    "minimum_cpu_seconds": 15120
+  }
+]

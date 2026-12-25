@@ -1,0 +1,46 @@
+{
+  "schema": "filecat-cab-direct-suite-envelope/1",
+  "sourceCommit": "e5e4a4f476d8cf620c65c4773e82c294ecf016a7",
+  "sourcePacketSha256": "4e4b65f8c27dde9449ff5108674746be5df57f33e7353d9bbfa9281581191879",
+  "runnerScriptSha256": "581a59d142b0f3e00910b6939e4de2197e224d36d9b5f3f4f4ccb0ccb6847fcb",
+  "integrity": "medium",
+  "originals": [
+    {
+      "project": "FileCat.Core.Tests",
+      "originalTrxSha256": "caa1396057921147583d07a6431f7846d654a58ce39f72a925f948d14749bb07",
+      "originalTestLogSha256": "5fe9f38de2f3c0270dc37caa264c8edabdc12480e27c96c05b3ce0aa1e83e12e",
+      "assemblySha256": "8cf66e9d9f98ac20d05c0015ddd5de231e1f177005b28fff6b8acf8d3c91d479"
+    },
+    {
+      "project": "FileCat.App.Tests",
+      "originalTrxSha256": "d28d67f0e2c4b72daa22e824c59ad165495d23af46e0929c616eb8da84dca73f",
+      "originalTestLogSha256": "d519169558d97e007d0f45c31378178a11da0b1b2d6f9823dacf0b06ca7643a8",
+      "assemblySha256": "6e0c5df2011fe751aa4c24f9fb7c066f76a9f1d1b961851569c8c7fc530e4e59"
+    },
+    {
+      "project": "FileCat.Platform.Windows.Tests",
+      "originalTrxSha256": "53d56dc6efbee6b58be63cc274be885de4f1a3b4db72af8ca1a34ccc1a922683",
+      "originalTestLogSha256": "afe3ce3ea320718d80e42f65029e45610476bfc0956f57bdfc7a03f4c20dcb43",
+      "assemblySha256": "47268076a2696f1d2faaf58cfe19f37a1af2adb6eba702726546cb159c9b7c95"
+    },
+    {
+      "project": "FileCat.Remote.Tests",
+      "originalTrxSha256": "a577df547dce3f7e5020ac022a3fc2c4fd4be5d449699d25a41336a2ad2a00e3",
+      "originalTestLogSha256": "4ae699852429be7c77344c067c420a4ab62205f463aff7e6d28046d8d3c51d15",
+      "assemblySha256": "e53b5fe9bf843d29d6142ee17a9e28fb360776a30a826a1d0088402e33c48654"
+    },
+    {
+      "project": "FileCat.Rendering.Tests",
+      "originalTrxSha256": "7fe5877cfa2306659cb3e04a479ee123b1f0d760ed550479509ae60e4e18bb06",
+      "originalTestLogSha256": "936389517c0a06f34261c7885218737cf348cf1420ecef2fcf3f42d1ea3efca5",
+      "assemblySha256": "758cd496c40c1030aa564800d8f7e43d7a02308746401ef658f000d3cf6782be",
+      "run": "alone, after the chain (rendering-rerun)",
+      "rerunScriptSha256": "dc56c4de10f0b3fabfd2f98265acc14e85db6afee1f5082d0d45baa184068b4b",
+      "firstRunTrxSha256": "e66834ef1acfe9cd552b06764a08ad9ffb3c43fcf6c6a411a15ff4fda207efc6",
+      "firstRunFailed": [
+        "FileCat.Rendering.Tests.AnalysisRenderingTests.NativeIndexedComparisonPersistenceControlsRestoreAppliedOfflineViewAndCrossPageFocus(mode: 0, previous: False)"
+      ],
+      "firstRunCause": "the device I/O watchdog reported the device not responding while the host was loaded"
+    }
+  ]
+}

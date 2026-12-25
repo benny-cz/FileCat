@@ -57,7 +57,7 @@ public sealed class AttributeColorTests
             foreach (var theme in ThemeManager.Names)
             {
                 ThemeManager.Apply(theme);
-                Color Resource(string key) => ((ISolidColorBrush)Application.Current!.FindResource(key)!).Color;
+                Color Resource(string key) => ((ISolidColorBrush)Avalonia.Application.Current!.FindResource(key)!).Color;
                 Color Name(EntryKind kind, string name, EntryFlags flags, bool marked = false, bool cursor = false) =>
                     ((ISolidColorBrush)list.NameBrush(new EntryData(name, kind) { Flags = flags }, marked, cursor)).Color;
                 Color compressed = Resource("FcTextCompressed"), encrypted = Resource("FcTextEncrypted");

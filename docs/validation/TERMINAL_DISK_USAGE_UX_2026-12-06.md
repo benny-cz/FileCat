@@ -1,0 +1,21 @@
+# Terminal disk-usage evidence and narrow Unix UX
+
+Source checkpoint: 82866ea156ff91c67f4c1b84a3ffacd4c71ce01b on codex/filecat-terminal-frontend. The human-check payloads use Terminal.Gui 2.6.0 and are scoped UX builds, not signed release packages.
+
+## Finding and change
+
+A real 60×18 WSL PTY review of the preceding candidate showed the on-disk measure clipped mid-definition, a footer reduced to bare letters, and an issues list that shortened a path without a full-path action. Its ASCII issues footer mapped arrows to ambiguous ^v. The output path field marked a hidden prefix with a single dot. A native Mac arm64 PTY with 1,006 disposable paths exposed a separate locale issue: the header showed 1?006 because its grouping separator was not printable in an ASCII terminal. The pre-fix WSL receipts are .tmp/human-check/bcdd36fb-disk-usage-*.log; the Mac failure is .tmp/human-check/mac-bcdd36fb-disk-usage-ascii-many.log.
+
+The current screen uses short measure labels, explains on-disk accounting and full issue paths in Help, names each 60-column action, and opens an issue detail with the complete original path and reason. All disk-usage counts use visible invariant grouping; the editable path field uses < or > in ASCII to mark clipped text. No scan or export authority changed. The new Linux regression opens a boundary issue at 60 columns, checks its complete name and reason, returns to the table and panels, and verifies unchanged source bytes and no journal.
+
+## Checks at this source
+
+- Linux Terminal project in the private WSL mirror: focused disk-usage/text-field filter 13 passed, zero failed; full project 324 passed, 18 platform skips, zero failed, exit 0. Logs: .tmp/final-suite/wsl-disk-ux-{restore,focused,full}.log.
+- Windows Terminal project under a fresh private user temp root: 74 passed, 268 platform skips, zero failed, exit 0; the fixture root was removed. Log: .tmp/final-suite/disk-ux-terminal.log.
+- Self-contained Linux human-check tar SHA-256: fbe11248dc13c5289eb82701a1746a7e2f21ff70ff4920bab04b9c0114542acc. Direct no-argument WSL launch and F10 exit passed, as did narrow ASCII F5/F6 review and cancel. Four real WSL disk-usage PTY lanes passed in color and ASCII at 80×24 and 60×18. Logs: .tmp/human-check/82866ea1-{bare,copy,move}-pty.log and .tmp/human-check/82866ea1-disk-usage-*.log.
+- Self-contained macOS arm64 human-check tar SHA-256: bd2294a66377fe86295d94c2645668d82c691e3439b86316dbe3b9137b06d23c. The copied hash matched, the apphost reported this source and Terminal.Gui 2.6.0, and strict ad hoc signature verification passed. Four native Mac PTY lanes with 1,006 disposable paths passed in color and ASCII at 80×24 and 60×18. The narrow ASCII header now reads 1,006 paths. Copied logs: .tmp/human-check/mac-82866ea1-disk-logs/.
+- The same Linux archive passed four native PTY lanes with 1,006 disposable paths on the dedicated Ubuntu 24.04 x64/ext4 Hyper-V VM, using its pinned SSH host key. Copied logs: .tmp/human-check/ubuntu-82866ea1-disk-logs/.
+
+Every PTY lane checked that the analyzed folder and share remain visible, the metric changes, a link boundary is counted, its full path and reason can be opened, the proposed export destination is reviewed exactly, Esc cancels and returns to the panels, source bytes remain unchanged, no transfer journal appears, and the process exits cleanly. The narrow Mac and Ubuntu frames show visible grouping, named keys and the complete issue path. Independent frame inspection found no low-or-higher issue in these inspected disk-usage paths. This does not qualify every terminal feature or clean release package.
+
+The superseded bcdd36fb WSL runnable was checked idle and removed; 82866ea1 is the only retained WSL runnable. It starts at /mnt/e/FileCat/.tmp/worktrees/terminal-frontend/.tmp/human-check/builds/82866ea1/filecat-tui-linux-x64/filecat-tui. The owner-only Mac and Ubuntu test stages were verified idle and removed after their logs were copied. The dedicated Ubuntu VM remains until the user's final cleanup approval. Developer ID/notarization, the signed Windows clean install, physical mixed-version live-device interlock, and physical MTP in-flight disconnect remain open release gates.

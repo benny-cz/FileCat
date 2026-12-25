@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -104,6 +106,7 @@ public static partial class AnalysisValidation
                 (f.ObjectId is null) == (f.DirectoryId is null)) throw Invalid();
             if (f.ObjectId is { } o && !objects.Contains(o) || f.DirectoryId is { } d && (!nodes.TryGetValue(d, out var n) || n.Kind != AnalysisKind.Directory)) throw Invalid();
             Measurement(f.Measurement);
+            // l10n: technical (keys of recorded facts)
             string key = f.ObjectId is { } objectId ? "o:" + objectId : "d:" + f.DirectoryId;
             if (!factObjects.TryGetValue(key, out var list)) factObjects[key] = list = [];
             if (list.Count >= AnalysisLimits.Components) throw Invalid();
@@ -175,5 +178,5 @@ public static partial class AnalysisValidation
     {
         if (!Enum.IsDefined(m.State) || m.State == MeasurementState.Known != m.Value.HasValue) throw Invalid();
     }
-    private static InvalidDataException Invalid() => new("Invalid analysis record or relationship.");
+    private static InvalidDataException Invalid() => Fault.New<InvalidDataException>(Analysis2Msg.InvalidAnalysisRecordRelationshipText);
 }

@@ -3,6 +3,8 @@ using FileCat.App.Views;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
 using FileCat.Core.Resources;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.ViewModels;
 
@@ -15,19 +17,19 @@ public sealed partial class MainViewModel
         var jobs = Services.Jobs.Jobs;
         if (_undoReviews.Count > 0 || jobs.Any(j => j.Request.UndoPlan is not null && !j.State.IsFinished()))
         {
-            Notify("An Undo is being reviewed or is still running. Review it in Operations (Ctrl+J) before starting another Undo.");
+            Notify(UndoMsg.UndoRunningText());
             return;
         }
         var job = jobs.Where(j => j.CanUndo).OrderByDescending(j => j.FinishedUtc).FirstOrDefault();
         var latest = jobs.Where(j => j.State.IsFinished()).OrderByDescending(j => j.FinishedUtc).FirstOrDefault();
         if (latest is { UndoTruncated: true } && !ReferenceEquals(latest, job))
         {
-            Notify($"\"{Formatters.SafeName(latest.Title)}\" changed more than {Job.UndoLimit:N0} items, so no undo steps were recorded for it. Items moved to {RecycleText.Destination} can still be restored there.", true);
+            Notify(Fmt.Sentences(UndoMsg.NoStepsRecordedText(latest.TitleText, Job.UndoLimit), UndoMsg.RestoreFromBinText(RecycleText.Kind)), true);
             return;
         }
         if (job is null)
         {
-            Notify("There is no operation that can be undone safely. Permanent deletions, overwrites, and copies are never undone automatically.");
+            Notify(UndoMsg.NothingToUndoText);
             return;
         }
         await UndoJobAsync(job, mostRecentUndoable: true, newerOperationsExist: latest is not null && !ReferenceEquals(latest, job));
@@ -51,12 +53,11 @@ public sealed partial class MainViewModel
                 var lines = inverses.Select(Platform.Windows.RegistryChangeRunner.Describe);
                 int irreversible = job.Request.RegistryChanges.Count(c => c.Action == RegistryAction.DeleteKey) +
                                    (job.Request.Registry is { Action: RegistryAction.DeleteKey } ? 1 : 0);
-                approved = await Dialogs.ConfirmAsync(mostRecentUndoable ? "Review most recent undoable Registry operation" : "Undo Registry changes",
-                    (newerOperationsExist ? "More recent finished operations are not covered by this Undo.\n\n" : "") +
-                    $"Undo \"{Formatters.SafeName(job.Title)}\"? FileCat applies these changes only where the data is still exactly what the operation left:\n" +
-                    string.Join("\n", lines.Select(Formatters.SafeName)) +
-                    (irreversible > 0 ? $"\n\n{Formatters.Plural(irreversible, "deleted key subtree is", "deleted key subtrees are")} not restored: their data was not retained." : ""),
-                    "Undo", danger: true);
+                approved = await Dialogs.ConfirmAsync(mostRecentUndoable ? UndoMsg.RecentRegistryTitle : UndoMsg.RegistryTitle,
+                    DialogText.Paragraphs(newerOperationsExist ? UndoMsg.NewerNotCoveredText : null,
+                        Fmt.Lines([UndoMsg.RegistryQuestionText(job.TitleText), .. lines]),
+                        irreversible > 0 ? UndoMsg.SubtreesNotRestoredText(irreversible) : null),
+                    UndoMsg.Undo, danger: true);
             }
             else approved = await UndoReviewDialog.ShowAsync(this, plan, mostRecentUndoable, newerOperationsExist);
             if (!approved || !EditSessionsActive) return;
@@ -64,11 +65,11 @@ public sealed partial class MainViewModel
             var undo = Services.Jobs.SubmitUndo(reservation);
             if (ActiveTab is { } tab) Track(undo, tab);
             Operations.IsOpen = true;
-            Notify($"{Formatters.SafeName(undo.Title)}: {undo.State.Describe().ToLowerInvariant()}. Progress and the complete result are kept in Operations (Ctrl+J).");
+            Notify(UndoMsg.StartedText(undo.TitleText, UndoMsg.StateWordText(undo.State)));
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or NotSupportedException)
         {
-            Notify("Undo could not be started: " + Formatters.SafeName(ex.Message) + " The original steps remain available if admission did not complete.", true);
+            Notify(Fmt.Sentences(UndoMsg.NotStartedText(ErrorText.ForPeople(ex)), UndoMsg.StepsRemainText), true);
         }
         finally { _undoReviews.Remove(job.Id); }
     }
@@ -78,12 +79,12 @@ public sealed partial class MainViewModel
         if (!EditSessionsActive) return null;
         if (job.UndoReport is not { } report)
         {
-            Notify("The Undo report is available after this attempt finishes.");
+            Notify(UndoMsg.ReportLaterText);
             return null;
         }
         // The user explicitly opens this retained report. Background completion never takes keyboard focus.
-        var window = new ReportWindow("Undo report", Formatters.SafeName(report.Plan.OriginalTitle),
-            _ => Task.FromResult(report.ToText(Formatters.SafeName)));
+        var window = new ReportWindow(UndoMsg.ReportTitleText, report.Plan.OriginalTitle,
+            _ => Task.FromResult(report.ToText()), Services.Jobs);
         window.Show();
         return window;
     }
@@ -115,10 +116,10 @@ public sealed partial class MainViewModel
         if (!EditSessionsActive) return;
         if (files.Count == 0)
         {
-            Notify("None of the affected paths currently exists. The Undo report keeps the recorded paths and outcomes.");
+            Notify(UndoMsg.AffectedGoneText);
             return;
         }
-        var set = Services.ResultSets.Create("Undo affected files", "Existing affected paths from " + report.Plan.OriginalTitle);
+        var set = Services.ResultSets.Create(UndoMsg.AffectedTitle, UndoMsg.AffectedFrom(report.Plan.OriginalTitle));
         set.FullFolders = true;
         foreach (var file in files) set.Add(file, file.Parent.Path);
         set.IsComplete = true;

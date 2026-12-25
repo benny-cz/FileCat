@@ -146,13 +146,13 @@ public sealed partial class WindowsFileRecordsTests
             Assert.True(Volatile.Read(ref _fetches) == fetchesBefore, "The provider received a data request.");
             using (var handle = CreateFile(Path.Join(root, "cloud.txt"), 0x0010_0080, 7, 0, 3, 0x0220_0000, 0))
             {
-                var after = WindowsFileRecords.PlaceholderInfo(handle, [], out string? failed);
+                var after = WindowsFileRecords.PlaceholderInfo(handle, [], out var failed);
                 Assert.True(after is not null, failed);
                 Assert.Equal(0L, after.OnDiskDataSize); // still only in the cloud
             }
             // Moved inside the sync root, the placeholder stayed one.
             using (var handle = CreateFile(Path.Join(root, "folder", "moved.txt"), 0x0010_0080, 7, 0, 3, 0x0220_0000, 0))
-                Assert.True(WindowsFileRecords.PlaceholderInfo(handle, [], out string? failed) is not null, failed);
+                Assert.True(WindowsFileRecords.PlaceholderInfo(handle, [], out var failed) is not null, failed);
         }
         finally
         {

@@ -1,0 +1,13 @@
+using Avalonia.Controls;
+
+namespace FileCat.App.Rules;
+
+static class C11
+{
+    static void Show(TextBlock block, string name)
+    {
+        block.Text = $"The folder \"{name}\" is empty.";
+        block.Text = $"The folder '{name}' was deleted.";
+        block.Text = $"The folder “{name}” was moved.";
+    }
+}

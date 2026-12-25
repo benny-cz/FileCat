@@ -1,6 +1,8 @@
 using FileCat.Core.Archives.Unix;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 using Microsoft.Win32.SafeHandles;
 
@@ -86,11 +88,11 @@ internal sealed partial class UnixEditDirectoryLease : EditDirectoryLease
         lock(Gate)
         {
             RequireOpen();Leaf(name);ReviewCore(ct);
-            if(!isPrivate)throw new UnauthorizedAccessException("Working bytes need a private edit directory.");
+            if(!isPrivate)throw Fault.New<UnauthorizedAccessException>(EditMsg.WorkingBytesNeedPrivateEditDirectoryText);
             Microsoft.Win32.SafeHandles.SafeFileHandle handle;
             // A working copy that is not there is missing (its edit can then be discarded), as on Windows, not unreadable.
             try{handle=UnixArchiveNative.Child(directory,name);}
-            catch(IOException error)when(error.HResult==2 /* ENOENT */){throw new FileNotFoundException("The working copy is missing.",name,error);}
+            catch(IOException error)when(error.HResult==2 /* ENOENT */){throw Fault.Attach(new FileNotFoundException(EditMsg.WorkingCopyMissing,name,error), EditMsg.WorkingCopyMissingText);}
             var file=new FileStream(handle,FileAccess.Read);
             try{ReviewWorkingFile(file,name,ct);return file;}catch{file.Dispose();throw;}
         }
@@ -101,19 +103,19 @@ internal sealed partial class UnixEditDirectoryLease : EditDirectoryLease
         {
             RequireOpen();Leaf(name);ReviewCore(ct);
             if(!isPrivate||UnixFiles.Stat(file.SafeFileHandle) is not {IsRegular:true,Owner:var owner,Mode:var mode}||owner!=user||
-                (mode&~0x1ffu)!=0)throw new IOException("The working file is not an ordinary creator-owned file in its private directory.");
+                (mode&~0x1ffu)!=0)throw Fault.New<IOException>(EditMsg.WorkingFileNotOrdinaryCreatorOwnedText);
             // Unix traversal requires access to the retained 0700 parent. Normal editor umasks may leave group/other
             // read/write bits on a replacement, and an editor or the user may make a script being edited executable;
             // those bits confer no access through this private namespace, and FileCat never runs the copy. Set-user-ID,
             // set-group-ID and sticky bits are still refused, as is anything but an ordinary file this user owns.
             var metadata=ArchiveUnixOuterMetadata.Capture(file.SafeFileHandle,ct);var facts=metadata.Native;
-            if(facts.LinkCount!=1||facts.Length>EditSessionStore.MaxMemberBytes)throw new IOException("The working file is linked or exceeds its byte budget.");
+            if(facts.LinkCount!=1||facts.Length>EditSessionStore.MaxMemberBytes)throw Fault.New<IOException>(EditMsg.WorkingFileLinkedExceedsItsByteText);
             // The name binding is read without opening the name: under a Linux removal lease another open of the file (even
             // this process's own) is refused and would start a break of that lease.
-            if(UnixFiles.StatChild(directory,name)?.Identity!=facts.Identity)throw new IOException("The editor replaced the working file during its review.");
+            if(UnixFiles.StatChild(directory,name)?.Identity!=facts.Identity)throw Fault.New<IOException>(EditMsg.EditorReplacedWorkingFileDuringItsText);
             ReviewCore(ct);
             Int128 ticks=(Int128)DateTime.UnixEpoch.Ticks+(Int128)facts.Modified.Seconds*TimeSpan.TicksPerSecond+facts.Modified.Nanoseconds/100;
-            if(ticks<DateTime.MinValue.Ticks||ticks>DateTime.MaxValue.Ticks)throw new IOException("The editor's modification time is outside the supported range.");
+            if(ticks<DateTime.MinValue.Ticks||ticks>DateTime.MaxValue.Ticks)throw Fault.New<IOException>(EditMsg.EditorsModificationTimeOutsideSupportedRangeText);
             return new(facts.Length,(long)ticks,facts.Identity+":"+metadata.Digest);
         }
     }
@@ -125,7 +127,7 @@ internal sealed partial class UnixEditDirectoryLease : EditDirectoryLease
             if(maximum is <0 or >100000)throw new ArgumentOutOfRangeException(nameof(maximum));
             RequireOpen();ReviewCore(ct);var names=new List<string>();
             UnixArchiveNative.EnumerateSelection(directory,entry=>
-            {if(names.Count>=maximum)throw new IOException("The edit namespace exceeds its entry budget.");names.Add(entry.Leaf);},ct);
+            {if(names.Count>=maximum)throw Fault.New<IOException>(EditMsg.EditNamespaceExceedsItsEntryBudgetText);names.Add(entry.Leaf);},ct);
             ReviewCore(ct);return names;
         }
     }
@@ -141,7 +143,7 @@ internal sealed partial class UnixEditDirectoryLease : EditDirectoryLease
             // (UnixEditDirectoryLease.Discard.cs). The removal reviews the complete content itself, under the Linux lease.
             if(discard){RemoveReviewedFile(file,name,expected,ct,working);return;}
             ReviewCore(ct); // No unlink is attempted; retaining an artifact does not need another full payload read.
-            throw new IOException("The private commit snapshot is kept for native cleanup review: "+Path);
+            throw Fault.New<IOException>(EditMsg.CommitSnapshotKeptText(PathValue.Local(Path)));
         }
     }
     internal override void RemoveEmpty(CancellationToken ct)
@@ -149,7 +151,7 @@ internal sealed partial class UnixEditDirectoryLease : EditDirectoryLease
         lock(Gate)
         {
             if(discard){RemoveReviewedFolder(ct);return;}
-            RequireNoChildren();ReviewCore(ct);throw new IOException("The private edit directory is kept for cleanup review: "+Path);
+            RequireNoChildren();ReviewCore(ct);throw Fault.New<IOException>(EditMsg.EditDirectoryKeptText(PathValue.Local(Path)));
         }
     }
     internal override string Identify(SafeFileHandle file)
@@ -161,16 +163,16 @@ internal sealed partial class UnixEditDirectoryLease : EditDirectoryLease
         lock(Gate)
         {
             RequireOpen();Leaf(source);Leaf(target);ReviewCore(ct);
-            if(!isPrivate||source==target||Inspect(file,ct)!=expected)throw new IOException("The new edit record does not match its owned artifact.");
+            if(!isPrivate||source==target||Inspect(file,ct)!=expected)throw Fault.New<IOException>(EditMsg.NewEditRecordDoesNotMatchText);
             using(var named=UnixArchiveNative.Child(directory,source))
-                if(UnixFiles.Stat(named)?.Identity.ToString()!=expected.Identity)throw new IOException("The edit record's source name changed.");
+                if(UnixFiles.Stat(named)?.Identity.ToString()!=expected.Identity)throw Fault.New<IOException>(EditMsg.EditRecordsSourceNameChangedText);
             file.Flush(true);UnixArchiveNative.SyncFile(file.SafeFileHandle);ct.ThrowIfCancellationRequested();
             UnixArchiveNative.PublishEditFile(directory,source,target);
             // The exclusive rename may already have happened. An uncertain post-review retains both names; no pathname rollback/deletion.
             ReviewCore(CancellationToken.None);
             using(var named=UnixArchiveNative.Child(directory,target))
-                if(UnixFiles.Stat(named)?.Identity.ToString()!=expected.Identity)throw new IOException("The published edit record needs review.");
-            if(Inspect(file,CancellationToken.None)!=expected)throw new IOException("The published edit record bytes changed.");
+                if(UnixFiles.Stat(named)?.Identity.ToString()!=expected.Identity)throw Fault.New<IOException>(EditMsg.PublishedEditRecordNeedsReviewText);
+            if(Inspect(file,CancellationToken.None)!=expected)throw Fault.New<IOException>(EditMsg.PublishedEditRecordBytesChangedText);
             UnixArchiveNative.SyncDirectory(directory);
         }
     }
@@ -179,7 +181,7 @@ internal sealed partial class UnixEditDirectoryLease : EditDirectoryLease
         lock(Gate)
         {
             RequireOpen();Leaf(name);ReviewCore(ct);
-            if(!isPrivate) throw new UnauthorizedAccessException("Working bytes need a private edit directory.");
+            if(!isPrivate) throw Fault.New<UnauthorizedAccessException>(EditMsg.WorkingBytesNeedPrivateEditDirectoryText);
             var file=create?UnixArchiveNative.CreateEditFile(directory,name):UnixArchiveNative.Child(directory,name);
             try
             {

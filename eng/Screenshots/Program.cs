@@ -4,23 +4,30 @@ using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 using System.Text.Json;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.App.Views;
+using FileCat.Core.Localization;
 using FileCat.Core.Platform;
 using FileCat.Core.State;
 using Location = FileCat.Core.Resources.Location;
 
 // Renders FileCat's main window off-screen to PNG files, one per theme, for visual checks of the whole app.
-// Usage: Screenshots <out-folder> <left> [<right>] [--workspace saved-workspace.json]
+// Usage: Screenshots [--ui-language id] <out-folder> <left> [<right>] [--workspace saved-workspace.json]
 //        [--themes Classic,Cyberpunk] [--size 1400x900] [--wait 3] [--dismiss-notification]
 //        [--frames 3 --every 700]   (several frames per theme, for animated themes)
 //        [--check "label"]   (tick a check box, in the window --in-window chooses)
 //        [--focus name] [--focus-right name] [--mark a;b] [--commands id,id]   (a scene: focus and mark items in the
 //        left panel (the right one's focus too), run commands; every window a command opens is captured as well)
-if (args.Length < 2)
+(string? language, args, bool isInvalid) = LanguageArguments.Take(args, 0);
+Loc.Start(language, StartKind.Application, ProcessCatalogs.All);
+Loc.IsolationEnabled = true; // As in the program that is pictured.
+Loc.OpenProfile(null);
+Loc.FlushDiagnostics(Console.Error.WriteLine);
+if (isInvalid || args.Length < 2)
 {
-    Console.Error.WriteLine("Screenshots <out-folder> <left-folder> [<right-folder>] [--themes a,b] [--size WxH] [--wait seconds] [--frames n --every ms]");
+    Console.Error.WriteLine("Screenshots [--ui-language id] <out-folder> <left-folder> [<right-folder>] [--themes a,b] [--size WxH] [--wait seconds] [--frames n --every ms]");
     return 2;
 }
 if (args.Contains("--glitch"))
@@ -70,7 +77,7 @@ if (Option("--workspace", "") is { Length: > 0 } workspacePath)
         throw new ArgumentException("A showcase workspace needs four panels with at least three tabs each.");
 }
 
-AppBuilder.Configure<ShotApp>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }).SetupWithoutStarting();
+LocalizedApplication.Configure(AppBuilder.Configure<ShotApp>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })).SetupWithoutStarting();
 if (OperatingSystem.IsWindows()) PlatformFactory.WindowsFactory = () => new FileCat.Platform.Windows.WindowsPlatform();
 string state = Path.Combine(Path.GetTempPath(), "filecat-shots", Guid.NewGuid().ToString("N"));
 var services = AppServices.CreateForPaths(AppPaths.Resolve(overrideRoot: state));
@@ -232,5 +239,6 @@ internal sealed class ShotApp : Application
         Name = "FileCat";
         Styles.Add(new FluentTheme { DensityStyle = DensityStyle.Compact });
         Styles.Add(new StyleInclude(new Uri("avares://FileCat/")) { Source = new Uri("avares://FileCat/Themes/Styles.axaml") });
+        LocalizedApplication.Install(this);
     }
 }

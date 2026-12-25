@@ -1,7 +1,12 @@
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Input.Platform;
+using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using Avalonia.VisualTree;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.App.Views;
@@ -119,7 +124,7 @@ public sealed partial class AnalysisRenderingTests
         OrdinaryPreparation();
         var selected = Enumerable.Range(1, AnalysisPanelFolder.MaximumEntries + 1).Select(id => (ulong)id).ToHashSet();
         bool read = false;
-        var error = await Assert.ThrowsAsync<NotSupportedException>(() => AnalysisPanelResults.ReadAsync(selected, "Marked entries", [],
+        var error = await Assert.ThrowsAsync<NotSupportedException>(() => AnalysisPanelResults.ReadAsync(selected, DiskUsageWindowMsg.MarkedEntriesText, [],
             AnalysisTaint.OrdinarySensitive,
             (_, _) => { read = true; throw new InvalidOperationException(); }, TestContext.Current.CancellationToken));
         Assert.Equal(AnalysisPanelResults.LimitMessage, error.Message);
@@ -290,9 +295,20 @@ public sealed partial class AnalysisRenderingTests
     private static async Task<TabViewModel> ShowSelectionInPanelAsync(DiskSpaceWindow analysis, MainViewModel vm)
     {
         var previous = vm.ActiveTab;
-        await Until(() => analysis.GetVisualDescendants().OfType<Button>().Any(button =>
-            button.IsEffectivelyVisible && button.IsEnabled && Equals(button.Content, "Show selection in results")));
-        Click(analysis, "Show selection in results");
+        // M-13: with nothing marked the marks panel may never have been shown, so its button is found in the logical tree.
+        Button Results() => analysis.GetLogicalDescendants().OfType<Button>().First(button => Equals(button.Content, "Show selection in results"));
+        await Until(() => Results().IsEnabled);
+        if (Results().IsEffectivelyVisible && TopLevel.GetTopLevel(Results()) is not null) Click(analysis, "Show selection in results");
+        else
+        {
+            // M-01: with nothing marked the marks panel is hidden, and the command is in the entry menu (Shift+F10).
+            var table = analysis.GetVisualDescendants().OfType<ListBox>().First(list => list.IsEffectivelyVisible && AutomationLabel(list) == "Ranked analysis entries");
+            Assert.True(table.Focus());
+            analysis.KeyPress(Key.F10, RawInputModifiers.Shift, PhysicalKey.F10, null); analysis.KeyRelease(Key.F10, RawInputModifiers.Shift, PhysicalKey.F10, null); Frame(analysis);
+            var item = Assert.IsType<ContextMenu>(table.ContextMenu).Items.OfType<MenuItem>().Single(entry => Equals(entry.Header, "Show selection in results"));
+            Assert.True(item.IsEnabled);
+            item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)); Frame(analysis);
+        }
         await Until(() => vm.ActiveTab is { Location.Scheme: Schemes.AnalysisFolder, Listing.State: ListingState.Complete } shown &&
             !ReferenceEquals(shown, previous), () => ComparisonText(analysis), TimeSpan.FromSeconds(25));
         return vm.ActiveTab!;
@@ -304,7 +320,7 @@ public sealed partial class AnalysisRenderingTests
         OrdinaryPreparation();
         var snapshot = Fixture();
         var taint = AnalysisTaint.OrdinarySensitive | AnalysisTaint.ImportedUnverified | AnalysisTaint.PrivilegedDerived;
-        var listing = await AnalysisPanelResults.ReadAsync(new HashSet<ulong> { 4 }, "Focused entry", snapshot.Roots, taint,
+        var listing = await AnalysisPanelResults.ReadAsync(new HashSet<ulong> { 4 }, DiskUsageWindowMsg.FocusedEntryText, snapshot.Roots, taint,
             (id, _) => Task.FromResult(AnalysisPathMetadata.From(snapshot.Nodes.Single(node => node.Id == id))),
             TestContext.Current.CancellationToken, (_, _) => throw new InvalidOperationException("Historical results must stay offline."));
         var provider = new AnalysisPanelFolderProvider();

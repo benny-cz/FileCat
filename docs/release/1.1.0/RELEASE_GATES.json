@@ -1,0 +1,24 @@
+{
+  "schema": "filecat-cab-release-gates/1",
+  "release": "1.1.0",
+  "gates": [
+    "G-READ (a)",
+    "G-READ (b)",
+    "G-READ (c)",
+    "G-READ (d)",
+    "G-READ (e)",
+    "G-LZX-1",
+    "G-LZX-2",
+    "G-LZX-3",
+    "G-LZX-4",
+    "G-LZX-5",
+    "G-WRITE (a)",
+    "G-WRITE (b)",
+    "G-WRITE (c)",
+    "G-WRITE (d)",
+    "G-WRITE (e)",
+    "G-WRITE (f)",
+    "G-REQUAL",
+    "ROUTE-FINAL"
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "C03",
+  "messages": {
+    "FirstHalfSentenceAnotherLine": {
+      "text": "The first half of the sentence is on another line.",
+      "role": "label"
+    },
+    "CouldNotReadNameCheckProfile": {
+      "text": "Could not read {name}. Check the profile folder or select the file separately.",
+      "args": { "name": "name" },
+      "role": "label"
+    },
+    "CopyDone": {
+      "text": "The copy is done.",
+      "role": "label",
+      "deferred": true
+    },
+    "SomeFilesLeftOut": {
+      "text": "Some files were left out.",
+      "role": "label",
+      "deferred": true
+    }
+  }
+}

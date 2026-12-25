@@ -1,0 +1,16 @@
+{
+  "image": "cab-fuzz-913",
+  "run": "authenticode-signature-long-913-1",
+  "target": "authenticode-signature",
+  "family": "cab-read",
+  "cpu_seconds": 9440.650304,
+  "executions": 60609312,
+  "accepted": 3768959,
+  "refused": 56840353,
+  "oracle_skipped": 0,
+  "methods": 39,
+  "seeds": 5,
+  "slow_units": 0,
+  "reach": {},
+  "transport_sha256": "3b70bd4f484908eabd4a1b175183c8dd1d0247c656a6922a61528e673a3f3033"
+}

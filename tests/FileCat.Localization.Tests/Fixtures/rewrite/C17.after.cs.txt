@@ -1,0 +1,30 @@
+using Avalonia.Controls;
+using FileCat.App.Messages;
+
+namespace FileCat.App.Rules;
+
+internal enum C17Metric { Size, Count, Age }
+
+static class C17
+{
+    static string[] s_orders => [C17Msg.LargestFirst, C17Msg.NewestFirst];
+
+    static string Name(C17Metric metric) => metric switch
+    {
+        C17Metric.Size => C17Msg.SizeDrive,
+        C17Metric.Count => C17Msg.NumberFiles,
+        _ => C17Msg.AgeNewestFile,
+    };
+
+    static void Show(TextBlock block, C17Metric metric)
+    {
+        block.Text = Name(metric);
+        block.Text = metric switch
+        {
+            C17Metric.Size => C17Msg.LargestFolderComesFirst,
+            C17Metric.Count => C17Msg.FullestFolderComesFirst,
+            _ => C17Msg.OldestFolderComesFirst,
+        };
+        block.Text = s_orders[0];
+    }
+}

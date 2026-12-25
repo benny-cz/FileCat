@@ -1,5 +1,8 @@
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
 using FileCat.App.Services;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.ViewModels;
 
@@ -7,12 +10,12 @@ public enum AnalysisDeferredSelectionState { None, WaitingForScan, Materializing
 
 /// <summary>Captured review data. It grants no source binding or filesystem authority.</summary>
 internal sealed class AnalysisDeferredSelectionReview(Guid request, AnalysisSelection selection, AnalysisSavedView view,
-    string scopeLabel, AnalysisSnapshotLease owner) : IDisposable
+    LocalizedText scopeLabel, AnalysisSnapshotLease owner) : IDisposable
 {
     internal Guid Request { get; } = request;
     internal AnalysisSelection Selection { get; } = selection;
     internal AnalysisSavedView View { get; } = view;
-    internal string ScopeLabel { get; } = scopeLabel;
+    internal LocalizedText ScopeLabel { get; } = scopeLabel;
     internal AnalysisSnapshot Snapshot => owner.Snapshot;
     internal AnalysisNode Node(ulong id)
     {
@@ -23,7 +26,7 @@ internal sealed class AnalysisDeferredSelectionReview(Guid request, AnalysisSele
             if (node.Id == id) return node;
             if (node.Id < id) first = at + 1; else last = at - 1;
         }
-        throw new InvalidDataException("The reviewed path is absent from its captured revision.");
+        throw Fault.New<InvalidDataException>(DiskUsageMsg.ReviewedPathAbsentFromItsCapturedText);
     }
     internal AnalysisDeferredSelectionReview Retain() => new(Request, Selection, View, ScopeLabel, owner.Retain());
     public void Dispose() => owner.Dispose();
@@ -31,13 +34,13 @@ internal sealed class AnalysisDeferredSelectionReview(Guid request, AnalysisSele
 
 public sealed partial class DiskSpaceViewModel
 {
-    private sealed class DeferredRequest(AnalysisSession session, SessionIdentity identity, AnalysisSavedView view, string label) : IDisposable
+    private sealed class DeferredRequest(AnalysisSession session, SessionIdentity identity, AnalysisSavedView view, LocalizedText label) : IDisposable
     {
         internal readonly Guid Id = Guid.NewGuid();
         internal readonly AnalysisSession Session = session;
         internal readonly SessionIdentity Identity = identity;
         internal readonly AnalysisSavedView View = view;
-        internal readonly string Label = label;
+        internal readonly LocalizedText Label = label;
         internal readonly CancellationTokenSource Cancellation = new();
         private bool _closed;
         internal void Cancel() { if (!_closed) Cancellation.Cancel(); }
@@ -48,29 +51,28 @@ public sealed partial class DiskSpaceViewModel
     private AnalysisDeferredIndexedReview? _deferredIndexedReady;
     private bool _deferredWorkerRunning;
     public AnalysisDeferredSelectionState DeferredSelectionState { get; private set; }
-    public string? DeferredSelectionText { get; private set; }
+    public LocalizedText? DeferredSelectionText { get; private set; }
     public bool HasDeferredSelection => _deferredRequest is not null;
     public bool CanReviewDeferredSelection => !_disposed && (_deferredReady is not null || _deferredIndexedReady is not null);
     public int DeferredSelectionCount => _deferredIndexedReady?.Selection.NodeIds.Length ?? _deferredReady?.Selection.NodeIds.Length ?? 0;
     internal bool HasIndexedDeferredReview => !_disposed && _deferredIndexedReady is not null;
     public bool CanRequestDeferredSelection => DeferredSelectionUnavailableReason is null;
-    public string? DeferredSelectionUnavailableReason => _disposed ? "This analysis is closed."
-        : _actualWork.HasUnconfirmedClose ? "Captured storage cleanup is unconfirmed."
-        : _session is null || !Running || _session.Completion.IsCompleted ? "Available while this analysis is scanning or paused. Captured inventories have no future scan results."
-        : Tree is null || _publishedView is null ? "Wait for a displayed observation revision."
+    public LocalizedText? DeferredSelectionUnavailableReason => _disposed ? DiskUsageMsg.ThisAnalysisClosedText
+        : _actualWork.HasUnconfirmedClose ? DiskUsageMsg.CapturedStorageCleanupUnconfirmedText
+        : _session is null || !Running || _session.Completion.IsCompleted ? DiskUsageMsg.AvailableWhileThisAnalysisScanningPausedText
+        : Tree is null || _publishedView is null ? DiskUsageMsg.WaitDisplayedObservationRevisionText
         : null;
 
     public bool RequestSelectionAfterScan()
     {
         if (DeferredSelectionUnavailableReason is { } reason) { SetStatus(reason); return false; }
         var tree = Tree!; var view = _publishedView! with { Scope = Selection.Scope };
-        string label = tree.NameOf(view.Scope) + (view.Scope.StartsWith("other:", StringComparison.Ordinal)
-            ? " within " + tree.NameOf(tree.ParentOf(view.Scope)) + " using the final observed ranking" : "");
+        var label = view.Scope.StartsWith("other:", StringComparison.Ordinal)
+            ? DiskUsageMsg.SmallItemsWithinText(tree.NameOf(view.Scope), tree.NameOf(tree.ParentOf(view.Scope))) : LocalizedText.Of(MessageArg.Name(tree.NameOf(view.Scope), 120));
         var request = new DeferredRequest(_session!, tree.Snapshot.Identity, view, label);
         RetireDeferredRequest(); _deferredRequest = request;
         DeferredSelectionState = AnalysisDeferredSelectionState.WaitingForScan;
-        DeferredSelectionText = "After the scan completes: matching files in " + AnalysisNames.Display(request.Label, 120) +
-            ". The displayed query and scope were captured. Review is required before marks change.";
+        DeferredSelectionText = DiskUsageMsg.AfterScanCompletesText(request.Label);
         Changed?.Invoke();
         if (!_deferredWorkerRunning && !_disposed) _ = MaterializeDeferredSelectionAsync();
         return true;
@@ -79,7 +81,7 @@ public sealed partial class DiskSpaceViewModel
     {
         if (_disposed) return;
         RetireDeferredRequest(); DeferredSelectionState = AnalysisDeferredSelectionState.None;
-        DeferredSelectionText = "Deferred selection canceled. Current marks and the review basket are unchanged.";
+        DeferredSelectionText = DiskUsageMsg.DeferredSelectionCanceledCurrentMarksReviewText;
         Changed?.Invoke();
     }
     private void RetireDeferredRequest()
@@ -110,11 +112,11 @@ public sealed partial class DiskSpaceViewModel
                     }
                     owner = request.Session.AcquireSnapshot(); var snapshot = owner.Snapshot;
                     if (snapshot.Identity.SessionId != request.Identity.SessionId || snapshot.Identity.Epoch != request.Identity.Epoch)
-                        throw new InvalidOperationException("The scan session or epoch changed. Request a new deferred selection.");
+                        throw Fault.New<InvalidOperationException>(DiskUsageMsg.ScanSessionEpochChangedRequestNewText);
                     if (snapshot.Phase != AnalysisPhase.Finished)
-                        throw new InvalidOperationException("The scan did not complete. No deferred matches were selected; inspect the partial results explicitly.");
+                        throw Fault.New<InvalidOperationException>(DiskUsageMsg.ScanDidNotCompleteNoDeferredText);
                     DeferredSelectionState = AnalysisDeferredSelectionState.Materializing;
-                    DeferredSelectionText = "Preparing captured matches for review… Current marks and the review basket remain unchanged.";
+                    DeferredSelectionText = DiskUsageMsg.PreparingCapturedMatchesText;
                     Changed?.Invoke();
                     var selection = await Task.Run(() =>
                     {
@@ -122,24 +124,23 @@ public sealed partial class DiskSpaceViewModel
                         foreach (var node in snapshot.Nodes)
                         {
                             token.ThrowIfCancellationRequested();
-                            if (node.Id <= previous) throw new InvalidDataException("The completed live observation has invalid path ordering.");
+                            if (node.Id <= previous) throw Fault.New<InvalidDataException>(DiskUsageMsg.CompletedLiveObservationHasInvalidPathText);
                             previous = node.Id;
                         }
                         var tree = BuildCapturedTree(snapshot, request.View, _zone, token);
                         if (!tree.CanExplore(request.View.Scope))
-                            throw new InvalidOperationException("The requested captured scope is absent from the final revision. Choose a scope and capture its current matches.");
+                            throw Fault.New<InvalidOperationException>(DiskUsageMsg.RequestedCapturedScopeAbsentFromFinalText);
                         return tree.CaptureMatchingFiles(request.View.Scope, token) with
                         {
-                            FilterSummary = request.View.Query + (request.View.PanelFilter is not null ? " · captured panel filter" : "") + (request.View.Root is { } root ? " · captured location " + root : "") +
-                                (request.View.CaseSensitive ? " · case sensitive" : "") + (request.View.ShowUnknown ? " · uncertain results" : "")
+                            FilterSummary = QuerySummary(request.View)
                         };
                     }, token);
                     token.ThrowIfCancellationRequested(); if (!ReferenceEquals(request, _deferredRequest) || _disposed) continue;
                     _deferredReady = new(request.Id, selection, request.View, request.Label, owner); owner = null;
                     DeferredSelectionState = AnalysisDeferredSelectionState.Ready;
-                    DeferredSelectionText = $"{selection.NodeIds.Length:N0} captured matching file paths ready for review in " + AnalysisNames.Display(request.Label, 120) +
-                        $" · final revision {selection.Revision:N0}" + (snapshot.Coverage == NamespaceCoverage.CompleteUnderPolicy ? "." : " · partial results; unread locations remain unknown.") +
-                        " No marks or basket entries were added.";
+                    DeferredSelectionText = snapshot.Coverage == NamespaceCoverage.CompleteUnderPolicy
+                        ? DiskUsageMsg.CapturedMatchesReadyText(selection.NodeIds.Length, request.Label, selection.Revision)
+                        : DiskUsageMsg.CapturedMatchesReadyPartialText(selection.NodeIds.Length, request.Label, selection.Revision);
                     Changed?.Invoke();
                 }
                 catch (OperationCanceledException) when (token.IsCancellationRequested) { }
@@ -152,7 +153,7 @@ public sealed partial class DiskSpaceViewModel
                         _deferredReady?.Dispose(); _deferredReady = null;
                         _deferredIndexedReady?.Dispose(); _deferredIndexedReady = null;
                         DeferredSelectionState = AnalysisDeferredSelectionState.Unavailable;
-                        DeferredSelectionText = "Deferred selection unavailable. " + AnalysisNames.Display(error.Message, 400) + " Current marks and the review basket are unchanged.";
+                        DeferredSelectionText = DiskUsageMsg.DeferredSelectionUnavailableText(ErrorText.ForPeople(error));
                         Changed?.Invoke();
                     }
                 }
@@ -165,21 +166,27 @@ public sealed partial class DiskSpaceViewModel
         }
         finally { _deferredWorkerRunning = false; }
     }
+    /// <summary>What a selection was filtered by, in one line.</summary>
+    internal static LocalizedText QuerySummary(AnalysisSavedView view) => Fmt.Parts(LocalizedText.Of(MessageArg.Text(view.Query, ushort.MaxValue)),
+        view.PanelFilter is not null ? DiskUsageMsg.QueryPanelFilterText : null,
+        view.Root is { } root ? DiskUsageMsg.QueryLocationText(root) : null,
+        view.CaseSensitive ? DiskUsageMsg.QueryCaseSensitiveText : null,
+        view.ShowUnknown ? DiskUsageMsg.QueryUncertainResultsText : null);
+
     private async Task MaterializeIndexedDeferredSelectionAsync(DeferredRequest request, CancellationToken token)
     {
         AnalysisDatasetLease? owner = null;
         try
         {
             DeferredSelectionState = AnalysisDeferredSelectionState.Materializing;
-            DeferredSelectionText = "Preparing all recorded matches for review. The preview's marks and review basket remain unchanged.";
+            DeferredSelectionText = DiskUsageMsg.PreparingAllRecordedMatchesReviewPreviewsText;
             Changed?.Invoke(); token.ThrowIfCancellationRequested();
-            owner = await request.Session.AcquireDatasetAsync(token) ?? throw new InvalidOperationException("The completed recorded result is unavailable.");
+            owner = await request.Session.AcquireDatasetAsync(token) ?? throw Fault.New<InvalidOperationException>(DiskUsageMsg.CompletedRecordedResultUnavailableText);
             var selection = await AnalysisDeferredIndexedMatches.CaptureAsync(owner, request.Identity, request.View, token);
             token.ThrowIfCancellationRequested(); if (!ReferenceEquals(request, _deferredRequest) || _disposed) return;
             _deferredIndexedReady = new(request.Id, selection, request.View, request.Label, owner, _actualWork); owner = null;
             DeferredSelectionState = AnalysisDeferredSelectionState.Ready;
-            DeferredSelectionText = $"{selection.NodeIds.Length:N0} recorded matching file paths ready for review in " + AnalysisNames.Display(request.Label, 120) +
-                ". After review, open the matches as marks in a new recorded-result tab. This preview's marks and review basket stay unchanged.";
+            DeferredSelectionText = DiskUsageMsg.RecordedMatchesReadyText(selection.NodeIds.Length, request.Label);
             Changed?.Invoke();
         }
         finally
@@ -198,7 +205,7 @@ public sealed partial class DiskSpaceViewModel
     internal AnalysisDeferredIndexedReview CaptureIndexedDeferredSelectionReview()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        return _deferredIndexedReady?.Retain() ?? throw new InvalidOperationException("No completed recorded matches are ready for review.");
+        return _deferredIndexedReady?.Retain() ?? throw Fault.New<InvalidOperationException>(DiskUsageMsg.NoCompletedRecordedMatchesReadyReviewText);
     }
     private bool CurrentIndexedDeferredReview(AnalysisDeferredIndexedReview review) => !_disposed && !_actualWork.HasUnconfirmedClose &&
         _deferredRequest?.Id == review.Request && _deferredIndexedReady is { } ready && ready.Request == review.Request && ReferenceEquals(ready.Selection, review.Selection);
@@ -206,26 +213,26 @@ public sealed partial class DiskSpaceViewModel
         !IsPreparing && !IsRescanning && !_building && _session is { Completion.IsCompletedSuccessfully: true, SourceCloseFailures: 0 };
     internal void AcceptIndexedDeferredPublication(AnalysisDeferredIndexedReview review)
     {
-        if (!CurrentIndexedDeferredReview(review)) throw new InvalidOperationException("This deferred review was canceled or replaced.");
+        if (!CurrentIndexedDeferredReview(review)) throw Fault.New<InvalidOperationException>(DiskUsageMsg.ThisDeferredReviewCanceledReplacedText);
         int count = review.Selection.NodeIds.Length; RetireDeferredRequest(); DeferredSelectionState = AnalysisDeferredSelectionState.None;
-        DeferredSelectionText = $"Opened {count:N0} reviewed matching file paths as marks in another recorded-result tab. This preview's marks and review basket were kept.";
+        DeferredSelectionText = DiskUsageMsg.OpenedReviewedMatchesText(count);
         Changed?.Invoke();
     }
     internal AnalysisDeferredSelectionReview CaptureDeferredSelectionReview()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        return _deferredReady?.Retain() ?? throw new InvalidOperationException("No completed deferred selection is ready for review.");
+        return _deferredReady?.Retain() ?? throw Fault.New<InvalidOperationException>(DiskUsageMsg.NoCompletedDeferredSelectionReadyReviewText);
     }
     internal bool CanApplyDeferredSelection(AnalysisDeferredSelectionReview review) => !_disposed && _deferredReady is { } ready &&
         ready.Request == review.Request && ReferenceEquals(ready.Selection, review.Selection);
     internal void ApplyReviewedDeferredSelection(AnalysisDeferredSelectionReview review)
     {
-        if (!CanApplyDeferredSelection(review)) throw new InvalidOperationException("This deferred review was canceled, replaced or already applied. No marks were added.");
+        if (!CanApplyDeferredSelection(review)) throw Fault.New<InvalidOperationException>(DiskUsageMsg.ThisDeferredReviewCanceledReplacedAlreadyText);
         var selection = _deferredReady!.Selection;
         if (Tree is not { } current || current.Snapshot.Identity.SessionId != selection.SessionId || current.Snapshot.Identity.Epoch != selection.Epoch)
-            throw new InvalidOperationException("The current observation domain changed. No deferred marks were added.");
+            throw Fault.New<InvalidOperationException>(DiskUsageMsg.CurrentObservationDomainChangedNoDeferredText);
         Selection.MarkCaptured(selection.NodeIds); RetireDeferredRequest(); DeferredSelectionState = AnalysisDeferredSelectionState.None;
-        DeferredSelectionText = $"Added {selection.NodeIds.Length:N0} reviewed matching file paths from final revision {selection.Revision:N0}. The review basket is unchanged.";
+        DeferredSelectionText = DiskUsageMsg.AddedReviewedMatchesText(selection.NodeIds.Length, selection.Revision);
         Changed?.Invoke();
     }
 }

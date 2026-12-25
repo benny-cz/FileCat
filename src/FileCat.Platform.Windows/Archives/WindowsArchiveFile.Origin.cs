@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 using static FileCat.Platform.Windows.Elevation.NtFile;
 
@@ -26,7 +28,7 @@ internal sealed partial class WindowsArchiveFile
                     // Only this exact native missing-stream status, after proving the base name still identifies the
                     // held file, means absent. Inaccessible/locked/oversized/unsupported streams remain unavailable.
                     if (status == NameNotFound) return ArchiveOriginSnapshot.Absent(OriginFormat);
-                    if (status < 0) throw Error(status, "Read held archive origin stream");
+                    if (status < 0) throw Error(status, ArchivesMsg.ReadHeldArchiveOriginStreamText);
                     WindowsArchiveNative.Regular(stream, ArchiveOriginSnapshot.MaxBytes, artifact: false, mayRename: false);
                     if (ProtectedHexFile.Identity(stream) != Identity) return Unavailable(ArchiveOriginFailure.Changed);
                     long length = RandomAccess.GetLength(stream);
@@ -64,14 +66,14 @@ internal sealed partial class WindowsArchiveFile
         lock (parent.Gate)
         {
             EnsureLive(); cancellationToken.ThrowIfCancellationRequested();
-            if (!artifact || !createdWritable || writable || namespaceChanged) throw new InvalidOperationException("Origin writes require this transaction's sealed new private artifact before publication.");
+            if (!artifact || !createdWritable || writable || namespaceChanged) throw Fault.New<InvalidOperationException>(ArchivesMsg.OriginWritesRequireThisTransactionsSealedText);
             if (origin.Format != OriginFormat || origin.State == ArchiveOriginState.Unavailable)
-                throw new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable, "The required archive origin mark cannot be represented or read.");
+                throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable, ArchivesMsg.RequiredArchiveOriginMarkCannotRepresented), ArchivesMsg.RequiredArchiveOriginMarkCannotRepresentedText);
             Validate(); parent.CheckPrivate(handle);
             using var name = HoldCurrentName();
             var existing = ReadOrigin(cancellationToken);
             if (existing.State != ArchiveOriginState.Absent)
-                throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "The archive artifact already has an origin mark, or its mark could not be read; retain it.");
+                throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.ArchiveArtifactAlreadyHasOriginMark), ArchivesMsg.ArchiveArtifactAlreadyHasOriginMarkText);
             if (origin.State == ArchiveOriginState.Absent) return;
             var before = GetBasic(handle);
             int status = TryOpen(parent.Handle, KnownName + ":Zone.Identifier", GenericRead | GenericWrite | Synchronize,
@@ -79,10 +81,10 @@ internal sealed partial class WindowsArchiveFile
             using (stream)
             {
                 if (status == NameCollision)
-                    throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "A new archive origin mark appeared; retain it without replacement.");
-                if (status < 0) throw Error(status, "Create exclusive archive origin stream");
+                    throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.NewArchiveOriginMarkAppearedRetain), ArchivesMsg.NewArchiveOriginMarkAppearedRetainText);
+                if (status < 0) throw Error(status, ArchivesMsg.CreateExclusiveArchiveOriginStreamText);
                 if (ProtectedHexFile.Identity(stream) != Identity)
-                    throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "The archive origin stream belongs to a different file; retain the evidence.");
+                    throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.ArchiveOriginStreamBelongsToDifferent), ArchivesMsg.ArchiveOriginStreamBelongsToDifferentText);
                 cancellationToken.ThrowIfCancellationRequested();
                 CheckSourceProtection(stream);
                 RandomAccess.Write(stream, origin.Bytes, 0);
@@ -96,7 +98,7 @@ internal sealed partial class WindowsArchiveFile
             var observed = ReadOrigin(CancellationToken.None);
             parent.CheckPrivate(handle);
             if (observed.Digest != origin.Digest || GetBasic(handle).LastWriteTime != before.LastWriteTime)
-                throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "The archive origin mark or timestamp could not be verified; retain the artifact.");
+                throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.ArchiveOriginMarkTimestampCouldNot), ArchivesMsg.ArchiveOriginMarkTimestampCouldNotText);
             cancellationToken.ThrowIfCancellationRequested();
         }
     }
@@ -106,11 +108,11 @@ internal sealed partial class WindowsArchiveFile
         // The original handle excludes external namespace mutation. This additional relative name open protects
         // against stale in-memory naming after an uncertain native failure, before any ADS creation can affect a path.
         var name = OpenOrThrow(parent.Handle, KnownName, ReadAttributes | Synchronize, ShareAll, NtFile.Open,
-            NonDirectoryFile | OpenReparsePoint, "Check held archive origin owner");
+            NonDirectoryFile | OpenReparsePoint, ArchivesMsg.CheckHeldArchiveOriginOwnerText);
         try
         {
             if (IsReparsePoint(GetBasic(name).FileAttributes) || ProtectedHexFile.Identity(name) != Identity)
-                throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "The archive name no longer identifies its held object.");
+                throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.ArchiveNameNoLongerIdentifiesIts), ArchivesMsg.ArchiveNameNoLongerIdentifiesItsText);
             return name;
         }
         catch { name.Dispose(); throw; }

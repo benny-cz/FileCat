@@ -1,3 +1,4 @@
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Elevation;
 using Microsoft.Win32.SafeHandles;
 
@@ -35,7 +36,7 @@ public sealed partial class AnalysisRenderingTests
                 share, NtFile.Open, NtFile.NonDirectoryFile | NtFile.OpenReparsePoint | 0x00400000, out var handle);
             if (status >= 0) return handle;
             handle.Dispose();
-            throw NtFile.Error(status, "Open the reviewed move test binding");
+            throw NtFile.Error(status, LocalizedText.Rendered("Open the reviewed move test binding"));
         }
     }
 }

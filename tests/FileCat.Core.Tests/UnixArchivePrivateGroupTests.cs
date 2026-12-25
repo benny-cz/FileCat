@@ -35,7 +35,7 @@ public sealed partial class UnixArchiveStorageTests
         Assert.Equal(privateGroup ? JobState.Completed : JobState.Failed, created.State);
         Assert.Equal(privateGroup, File.Exists(Path.Combine(folder, "private.tar")));
         Assert.Empty(Directory.GetDirectories(folder, ArchiveExchangeUpdateFacts.PrivateDirectoryPrefix + "*"));
-        if (!privateGroup) Assert.Contains(created.Issues, issue => issue.Message.Contains("no other user or shared group", StringComparison.Ordinal));
+        if (!privateGroup) Assert.Contains(created.Issues, issue => issue.Message.ToString().Contains("no other user or shared group", StringComparison.Ordinal));
         else
         {
             // An update in the same folder goes through the private exchange and keeps the archive's own mode.
@@ -55,7 +55,7 @@ public sealed partial class UnixArchiveStorageTests
         Assert.Equal(JobState.Failed, refused.State);
         Assert.False(File.Exists(Path.Combine(folder, "shared.tar")));
         Assert.Empty(Directory.GetDirectories(folder, ArchiveExchangeUpdateFacts.PrivateDirectoryPrefix + "*"));
-        Assert.Contains(refused.Issues, issue => issue.Message.Contains("no other user or shared group", StringComparison.Ordinal));
+        Assert.Contains(refused.Issues, issue => issue.Message.ToString().Contains("no other user or shared group", StringComparison.Ordinal));
     }
 
     private static async Task FinishJob(Job job, CancellationToken ct)

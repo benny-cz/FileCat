@@ -1,7 +1,10 @@
 using Avalonia.Input.Platform;
+using FileCat.App.Messages;
 using FileCat.Core.Commands;
 using FileCat.Core.Diagnostics;
+using FileCat.Core.Jobs;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.App.Services;
 
@@ -10,11 +13,11 @@ namespace FileCat.App.ViewModels;
 public sealed partial class MainViewModel
 {
     /// <summary>A background write must not use a folder whose current listing has not established availability.</summary>
-    internal static string? LocationWriteBlockReason(TabViewModel tab, Location location)
+    internal static LocalizedText? LocationWriteBlockReason(TabViewModel tab, Location location)
     {
-        if (tab.Location != location) return "This location changed. Open its menu again.";
+        if (tab.Location != location) return LocationContextMsg.ChangedText;
         if (tab.Listing.State == ListingState.Failed || tab.Listing.LastRefreshError is not null)
-            return "This location is not available. Reread it (Ctrl+R) to retry before changing it.";
+            return LocationContextMsg.NotAvailableText();
         return null;
     }
 
@@ -86,7 +89,7 @@ public sealed partial class MainViewModel
     {
         if (!panel.Tabs.Contains(tab) || tab.Listing.IsDisposed || tab.Location != location)
         {
-            Notify("This location changed before the menu action ran. Open its menu again.");
+            Notify(LocationContextMsg.ChangedBeforeActionText);
             return;
         }
         try
@@ -104,7 +107,7 @@ public sealed partial class MainViewModel
                 case CommandIds.PasteFromClipboard:
                     if (!location.IsFileSystem || (caps & LocationCapabilities.TransferTarget) == 0)
                     {
-                        Notify("Paste items into a writable file-system folder.", true);
+                        Notify(LocationContextMsg.PasteIntoWritableText, true);
                         return;
                     }
                     await PasteAsync(tab);
@@ -121,32 +124,33 @@ public sealed partial class MainViewModel
                 case CommandIds.Refresh:
                     Services.PrincipalNames.Invalidate();
                     Services.Metadata.Invalidate();
-                    if (location.Scheme == Schemes.Recovery) Services.Recovery.Forget(location);
+                    // Off the UI thread: the provider's lock waits while a scan in another tab runs.
+                    if (location.Scheme == Schemes.Recovery) await Task.Run(() => Services.Recovery.Forget(location));
                     tab.Refresh();
                     break;
                 case CommandIds.OpenTerminal when location.IsFileSystem:
                     Services.Shell.OpenTerminal(location.Path, Services.Settings.Terminal.Shell);
                     break;
                 case CommandIds.OpenTerminal:
-                    Notify("Open terminal here requires a file-system folder.", true);
+                    Notify(LocationContextMsg.TerminalNeedsFolderText, true);
                     break;
                 case "location.copyPath":
                     if (View.Clipboard is not { } clipboard)
                     {
-                        Notify("The clipboard is unavailable.", true);
+                        Notify(LocationContextMsg.ClipboardUnavailableText, true);
                         return;
                     }
-                    await clipboard.SetTextAsync(location.IsFileSystem ? location.Path : provider.GetDisplayPath(location));
+                    await TextClipboard.SetExactAsync(clipboard, location.IsFileSystem ? location.Path : provider.GetDisplayPath(location));
                     break;
                 default:
-                    Notify("This location action is unavailable.", true);
+                    Notify(LocationContextMsg.ActionUnavailableText, true);
                     break;
             }
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
             AppLog.Error($"Location context action {id} failed", ex);
-            Notify("This location action could not finish: " + Formatters.SafeName(ex.Message), true);
+            Notify(LocationContextMsg.ActionFailedText(ErrorText.ForPeople(ex)), true);
         }
     }
 }

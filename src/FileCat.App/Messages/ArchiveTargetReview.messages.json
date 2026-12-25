@@ -1,0 +1,31 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "ArchiveTargetReview",
+  "messages": {
+    "CheckTitle": {
+      "text": "Check archive for update",
+      "role": "title",
+      "note": "Title of the dialog that shows a check of an archive while it runs.",
+      "deferred": true
+    },
+    "ReadingArchive": {
+      "text": "Reading the complete archive and checking whether its contents and metadata can be preserved.",
+      "role": "status",
+      "note": "In the dialog “Check archive for update”, while the check runs.",
+      "deferred": true
+    },
+    "Checking": {
+      "text": "Checking {archive}",
+      "args": { "archive": { "type": "name", "max": 400 } },
+      "role": "status",
+      "note": "In a dialog above a progress bar, and the bar's name for a screen reader. {archive}: the file name of an archive."
+    },
+    "OperationsStayAvailable": {
+      "text": "Operations stay available meanwhile ({operations}).",
+      "args": { "operations": { "type": "command", "id": "app.operations" } },
+      "role": "dialogBody",
+      "note": "In the dialog that shows a check of an archive. Operations: the pane with the list of file operations."
+    }
+  }
+}

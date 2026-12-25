@@ -1,0 +1,20 @@
+{
+  "schema": "filecat-cab-lzx-size-extractors/1",
+  "sourceCommit": "4b0d34bd4eb1e735471edff90e86d4bdbf6021bc",
+  "corpusRecordSha256": "91c91ca53f0062d6472dc0a41b3998caf52331e9cb218ab8bd383cc9c728fdd0",
+  "packetSha256": "98405063c20993b31bdc42f5640138b7f8bb25079cdc1bf76d65409c411d6e42",
+  "windowsReceiptSha256": "14d896ca4b58393b6b33dd43d8bee50344f7739eafd9ed94f54e7aa694df9c3a",
+  "ubuntuReceiptSha256": "d0fc81fe6da050f0990d6c1218eb5434165f1e3070c32b071efe7d5d02496ce8",
+  "sizeReports": 28,
+  "cabinets": 98,
+  "windowsCells": 392,
+  "ubuntuCells": 98,
+  "maxPayloadRatios": {
+    "bestSolid": 0.9971395423176247,
+    "bestPerFile": 0.9964386063407555,
+    "normalSolid": 1.0009178403646974
+  },
+  "G-LZX-1": true,
+  "G-LZX-2": true,
+  "G-LZX-3": true
+}

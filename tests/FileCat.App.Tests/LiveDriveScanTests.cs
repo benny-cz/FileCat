@@ -47,7 +47,7 @@ public sealed class LiveDriveScanTests
             Assert.True(RecoveryProvider.IsDevice(scan.Location!));
             for (int i = 0; i < 3000 && scan.Listing.State == Core.Listing.ListingState.Loading; i++) await Task.Delay(20, ct);
             Assert.True(scan.Listing.State == Core.Listing.ListingState.Complete, scan.Listing.Error);
-            Assert.Contains(scan.Listing.Issues, issue => issue.Contains("This drive is in use while FileCat reads it", StringComparison.Ordinal));
+            Assert.Contains(scan.Listing.Issues, issue => issue.ToString().Contains("This drive is in use while FileCat reads it", StringComparison.Ordinal));
         }
         finally
         {

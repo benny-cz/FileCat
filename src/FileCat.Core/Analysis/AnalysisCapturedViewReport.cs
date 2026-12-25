@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -25,28 +27,29 @@ public sealed class AnalysisCapturedViewReport : AnalysisCapturedReport
         AnalysisDatasetExplorer? folders, AnalysisDatasetGroupExplorer? groups, ulong parent, string? group, AnalysisReportFormat format,
         AnalysisTableSort sort, AnalysisHierarchySort folderSort, bool descending, CancellationToken cancellation)
     {
-        if ((folders is null) == (groups is null)) throw new ArgumentException("Choose one captured view.");
+        if ((folders is null) == (groups is null)) throw Fault.New<ArgumentException>(AnalysisMsg.ChooseOneCapturedViewText);
         if (!Enum.IsDefined(format) || !Enum.IsDefined(sort) || !Enum.IsDefined(folderSort)) throw new ArgumentOutOfRangeException(nameof(format));
         var descriptor = folders?.Descriptor ?? groups!.Descriptor;
         if (source.Descriptor.Identity != descriptor.Identity || !source.Descriptor.Roots.Equals(descriptor.Roots))
-            throw new InvalidOperationException("The report owner and view must share the same captured source revision.");
+            throw Fault.New<InvalidOperationException>(AnalysisMsg.ReportOwnerViewMustShareSameText);
         AnalysisDatasetLease? retained = await source.RetainAsync(cancellation).ConfigureAwait(false);
         AnalysisDatasetExplorer? folderScope = null; AnalysisDatasetGroupExplorer? groupScope = null; Exception? failure = null;
         try
         {
             AnalysisTotals totals; AnalysisLogicalTotals logical; ulong totalRows; bool unknown, logicalUnknown, references = false;
-            string label; AnalysisReportViewKind kind; AnalysisFilterSummary? filter; AnalysisReportBases? bases;
+            LocalizedText label; AnalysisReportViewKind kind; AnalysisFilterSummary? filter; AnalysisReportBases? bases;
             if (folders is not null)
             {
                 folderScope = await folders.CreateScopeAsync(parent, folders.GeometrySkipped, cancellation).ConfigureAwait(false);
                 var folder = await folderScope.ReportParentAsync(parent, cancellation).ConfigureAwait(false);
-                if (folder is not null && (folder.Path.Kind != AnalysisKind.Directory || !folder.IsVisible)) throw new InvalidOperationException("Choose a visible captured folder.");
+                if (folder is not null && (folder.Path.Kind != AnalysisKind.Directory || !folder.IsVisible)) throw Fault.New<InvalidOperationException>(AnalysisMsg.ChooseVisibleCapturedFolderText);
                 var first = await folderScope.ReadChildRowsAsync(parent, folderSort, 0, 1, cancellation, descending).ConfigureAwait(false); totalRows = first.Total;
                 totals = folderScope.ReportIsSubset ? folderScope.Totals : folder?.Totals ?? folderScope.Totals;
                 logical = folderScope.ReportIsSubset ? folderScope.LogicalTotals : folder?.Logical ?? folderScope.LogicalTotals;
                 unknown = folderScope.ReportIsSubset ? folderScope.ReportUnknown : folder?.HasUnmeasuredEvidence ?? folderScope.ReportUnknown;
                 logicalUnknown = folderScope.ReportIsSubset ? folderScope.ReportLogicalUnknown : folder?.HasUnmeasuredLogicalEvidence ?? folderScope.ReportLogicalUnknown;
-                label = (folderScope.ReportIsSubset ? "Other small items in " : "") + (folder is null ? "All captured locations" : AnalysisNames.DisplayName(folder.Path));
+                label = folder is null ? AnalysisMsg.AllCapturedLocationsText : AnalysisNames.Value(AnalysisNames.DisplayName(folder.Path));
+                if (folderScope.ReportIsSubset) label = AnalysisMsg.OtherSmallItemsInText(label);
                 kind = folderScope.ReportIsSubset ? AnalysisReportViewKind.SmallItems : AnalysisReportViewKind.NamespaceRows;
                 filter = folderScope.Filter; bases = folderScope.ReportBases;
             }
@@ -62,7 +65,8 @@ public sealed class AnalysisCapturedViewReport : AnalysisCapturedReport
                 references = selected?.Kind == AnalysisGroupKind.SharedAcrossGroups;
                 unknown = totals.Missing.Count != 0 || !totals.CompatibleBasis || descriptor.Coverage != NamespaceCoverage.CompleteUnderPolicy;
                 logicalUnknown = logical.UnknownFiles != 0;
-                label = (groupScope.GeometrySkipped != 0 ? "Other small items in " : "") + (selected?.Definition.Label ?? "All " + AnalysisGroupingRules.Title(groupScope.Dimension) + " groups");
+                label = selected?.Definition.Label ?? AnalysisMsg.AllGroupsOfText(groupScope.Dimension);
+                if (groupScope.GeometrySkipped != 0) label = AnalysisMsg.OtherSmallItemsInText(label);
                 kind = group is null ? groupScope.GeometrySkipped == 0 ? AnalysisReportViewKind.GroupOverview : AnalysisReportViewKind.SmallGroups
                     : groupScope.GeometrySkipped == 0 ? AnalysisReportViewKind.GroupMembers : AnalysisReportViewKind.SmallGroupMembers;
                 filter = groupScope.Filter; bases = groupScope.ReportBases;
@@ -97,8 +101,11 @@ public sealed class AnalysisCapturedViewReport : AnalysisCapturedReport
             {
                 var page = await _folders.ReadChildRowsAsync(_parent, _folderSort, offset, cancellation: cancellation, descending: _descending).ConfigureAwait(false); next = page.NextOffset;
                 foreach (var row in page.Rows.Take((int)Math.Min(Header.Rows - offset, (ulong)page.Rows.Length)))
-                    yield return new(row.Path, locations ? await LocationAsync(row.Path, cancellation).ConfigureAwait(false) : null, row.Totals, row.Logical, row.NamespaceIncomplete, row.HasChargesElsewhere, row.IsFilterContext)
-                    { HasUnmeasuredEvidence = row.HasUnmeasuredEvidence, HasUnmeasuredLogicalEvidence = row.HasUnmeasuredLogicalEvidence };
+                {
+                    string? location = locations ? await LocationAsync(row.Path, cancellation).ConfigureAwait(false) : null;
+                    yield return new(row.Path, location, row.Totals, row.Logical, row.NamespaceIncomplete, row.HasChargesElsewhere, row.IsFilterContext)
+                    { LocationTooLong = locations && location is null, HasUnmeasuredEvidence = row.HasUnmeasuredEvidence, HasUnmeasuredLogicalEvidence = row.HasUnmeasuredLogicalEvidence };
+                }
             }
             else if (_group is null)
             {
@@ -109,21 +116,24 @@ public sealed class AnalysisCapturedViewReport : AnalysisCapturedReport
             {
                 var page = await _groups!.ReadMemberRowsAsync(_group, offset, sort: _sort, descending: _descending, cancellation: cancellation).ConfigureAwait(false); next = page.NextOffset;
                 foreach (var row in page.Rows.Take((int)Math.Min(Header.Rows - offset, (ulong)page.Rows.Length)))
-                    yield return AnalysisReportGroupRows.Member(row, locations ? await LocationAsync(row.Member.Path, cancellation).ConfigureAwait(false) : null, _references);
+                {
+                    string? location = locations ? await LocationAsync(row.Member.Path, cancellation).ConfigureAwait(false) : null;
+                    yield return AnalysisReportGroupRows.Member(row, location, _references) with { LocationTooLong = locations && location is null };
+                }
             }
-            if (next <= offset) throw new InvalidDataException("The captured view report made no progress."); offset = next;
+            if (next <= offset) throw Fault.New<InvalidDataException>(AnalysisMsg.CapturedViewReportMadeNoProgressText); offset = next;
         }
     }
-    private async Task<string> LocationAsync(AnalysisPathMetadata path, CancellationToken cancellation)
+    private async Task<string?> LocationAsync(AnalysisPathMetadata path, CancellationToken cancellation)
     {
         var names = new List<string>(); var current = path; int length = 0;
         for (int depth = 0; current.ParentId != 0; depth++)
         {
-            if (depth >= AnalysisLimits.Depth) throw new InvalidDataException("The report lineage exceeds its bound.");
+            if (depth >= AnalysisLimits.Depth) throw Fault.New<InvalidDataException>(AnalysisMsg.ReportLineageExceedsItsBoundText);
             string name = AnalysisNames.DisplayName(current); length = checked(length + name.Length + 1);
-            if (length > AnalysisLimits.LocatorBytes) return "[Displayed location exceeds the report bound; use the full inventory for raw names.]";
+            if (length > AnalysisLimits.LocatorBytes) return null;
             names.Add(name); current = await _source.ReadPathAsync(current.ParentId, cancellation).ConfigureAwait(false);
-            if (current.RootId != path.RootId) throw new InvalidDataException("The captured report lineage changed roots.");
+            if (current.RootId != path.RootId) throw Fault.New<InvalidDataException>(AnalysisMsg.CapturedReportLineageChangedRootsText);
         }
         names.Reverse(); return AnalysisReportLocations.Append(_source.Descriptor.Roots.Single(root => root.Id == path.RootId), names);
     }
@@ -139,9 +149,9 @@ public sealed class AnalysisCapturedViewReport : AnalysisCapturedReport
 internal static class AnalysisReportGroupRows
 {
     internal static AnalysisReportRow Group(AnalysisDatasetGroup group) => new(
-        new(0, "", 0, group.Definition.Label, AnalysisKind.Special, null, null, null, null, MeasurementState.Known, true, "utf8", [], null, null),
+        new(0, "", 0, "", AnalysisKind.Special, null, null, null, null, MeasurementState.Known, true, "utf8", [], null, null),
         null, group.Totals, group.MemberLogical, false, false)
-    { IsAccountingGroup = true, IsAccountingReference = group.Kind == AnalysisGroupKind.SharedAcrossGroups, LogicalNotApplicable = group.Kind == AnalysisGroupKind.DirectoryAllocation,
+    { IsAccountingGroup = true, GroupLabel = group.Definition.Label, IsAccountingReference = group.Kind == AnalysisGroupKind.SharedAcrossGroups, LogicalNotApplicable = group.Kind == AnalysisGroupKind.DirectoryAllocation,
         HasUnmeasuredEvidence = group.Totals.Missing.Count != 0, HasUnmeasuredLogicalEvidence = group.MemberLogical.UnknownFiles != 0 };
     internal static AnalysisReportRow Member(AnalysisDatasetGroupRow row, string? location, bool reference) => new(row.Member.Path, location, row.Assigned,
         Logical(row.Member), row.Member.Path.MetadataState is not (MeasurementState.Known or MeasurementState.Excluded), row.SharedElsewhere)

@@ -1,6 +1,7 @@
 using System.Reflection;
 using Avalonia.Headless.XUnit;
 using FileCat.App.ViewModels;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.App.Tests;
@@ -40,7 +41,7 @@ public sealed class EditUnopenedStorageUiTests
             // An edit kept in that storage: its folder is named by its own id, and FileCat does not read it.
             string kept = Directory.CreateDirectory(Path.Combine(native, Guid.NewGuid().ToString("N"))).FullName;
             File.WriteAllText(Path.Combine(kept, "session.json"), "{}");
-            string? startup = await vm.RestoreEditSessionsAsync();
+            LocalizedText? startup = await vm.RestoreEditSessionsAsync();
             Assert.NotNull(startup);
             Assert.Contains("could not open its own edit storage", startup, StringComparison.Ordinal);
             Assert.Contains("are not listed", startup, StringComparison.Ordinal);
@@ -71,8 +72,8 @@ public sealed class EditUnopenedStorageUiTests
     }
 
     // What the list says above its rows, composed where the list composes it.
-    private static string Hint(string? unopened) => (string)typeof(MainViewModel)
-        .GetMethod("EditSessionsListHint", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, [unopened])!;
+    private static string Hint(LocalizedText? unopened) => typeof(MainViewModel)
+        .GetMethod("EditSessionsListHint", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, [unopened])!.ToString()!;
 
     // The list the user opens from File → Edit sessions, which says what is open or that nothing is.
     private static Task ShowList(MainViewModel vm) => (Task)typeof(MainViewModel)

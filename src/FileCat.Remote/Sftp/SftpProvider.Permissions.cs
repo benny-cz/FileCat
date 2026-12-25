@@ -1,8 +1,11 @@
 using System.Globalization;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
+using FileCat.Remote.Messages;
 using Renci.SshNet.Sftp;
 
 namespace FileCat.Remote.Sftp;
@@ -27,20 +30,20 @@ public sealed partial class SftpProvider
         if (snapshot.Sftp is not { ChangeRefusal: null } || snapshot.ServerState is not { } expected ||
             selected.Parent != subject.OriginalLocation || selected.Name != subject.RawLocator || selected.Flags.HasFlag(EntryFlags.Link) ||
             selected.Kind != (subject.Kind == PermissionObjectKind.File ? EntryKind.File : EntryKind.Directory))
-            throw new RefusedOperationException("Inspect the original SFTP file or folder before reviewing changes.");
+            throw Fault.New<RefusedOperationException>(SftpMsg.InspectOriginalBeforeReviewText);
         string device = GetDeviceKey(selected.Parent);
         var review = PrepareSftpPermissionPathReview(subject, ct);
         try
         {
             if (!review.EditorQualified)
-                throw new RefusedOperationException(SftpServerQualification.EditorRefusal);
+                throw Fault.New<RefusedOperationException>(SftpServerQualification.EditorRefusal);
             var leaf = review.Evidence.Leaf;
             var target = SftpPermissionMutation.Target(review.Authority, subject, review.Evidence.Path, device);
             if (expected != SftpPermissionMutation.ServerState(target, leaf) ||
                 snapshot.Mode.Value != (ushort)(leaf.Permissions!.Value & 0xfff) ||
                 snapshot.Owner.Value?.Id != leaf.UserId?.ToString(CultureInfo.InvariantCulture) ||
                 snapshot.Group.Value?.Id != leaf.GroupId?.ToString(CultureInfo.InvariantCulture))
-                throw new SftpPermissionPathConflictException("The original server path, connection or permissions changed. Inspect the item again.");
+                throw Fault.New<SftpPermissionPathConflictException>(SftpMsg.OriginalPathOrPermissionsChangedText);
             return new(review, subject, selected, device);
         }
         catch { review.Dispose(); throw; }
@@ -49,21 +52,21 @@ public sealed partial class SftpProvider
     internal SftpPermissionPathReview PrepareSftpPermissionPathReview(PermissionSubject subject, CancellationToken cancellation)
     {
         if (ReviewedPermissionOperation.ProcessRefusal() is { } processRefusal)
-            throw new RefusedOperationException(processRefusal);
+            throw Fault.New<RefusedOperationException>(processRefusal);
         var location = subject.OriginalLocation;
         if (location.Scheme != Schemes.Sftp || Profile(location) is not { Protocol: RemoteProtocols.Sftp } profile ||
             subject.Authority.Kind != PermissionAuthorityKind.RemoteSession || subject.Authority.Id != profile.Id ||
             subject.LinkPolicy != PermissionLinkPolicy.NoFollow ||
             subject.Kind is not (PermissionObjectKind.File or PermissionObjectKind.Directory) ||
             RemotePath.ProblemWithName(subject.RawLocator) is not null)
-            throw new RefusedOperationException("SFTP permission review requires a selected file or folder and its connection.");
+            throw Fault.New<RefusedOperationException>(SftpMsg.ReviewNeedsFileOrFolderText);
 
         var lease = Lease(location, cancellation);
         try
         {
             var folder = Resolve(location, lease.Channel);
             if (!folder.StartsWith('/'))
-                throw new RefusedOperationException("This SFTP review requires the selected folder's absolute server path.");
+                throw Fault.New<RefusedOperationException>(SftpMsg.ReviewNeedsAbsoluteFolderText);
             return new(lease, profile, () => Profile(location), ct => Lease(location, ct), subject,
                 RemotePath.Combine(folder, subject.RawLocator), cancellation);
         }
@@ -80,52 +83,52 @@ public sealed partial class SftpProvider
         if (Profile(location) is not { Protocol: RemoteProtocols.Sftp } profile ||
             subjects.Any(subject => subject.OriginalLocation != location || subject.Authority.Kind != PermissionAuthorityKind.RemoteSession ||
                 subject.Authority.Id != profile.Id || subject.Kind is not (PermissionObjectKind.File or PermissionObjectKind.Directory or PermissionObjectKind.Link)))
-            return AllUnavailable(PermissionReadStatus.Unsupported, "These entries lack a configured SFTP authority.");
+            return AllUnavailable(PermissionReadStatus.Unsupported, SftpMsg.EntriesWithoutAuthorityText);
 
         try
         {
             using var lease = Lease(location, ct);
             if (lease.Channel is not SshNetChannel channel)
-                return AllUnavailable(PermissionReadStatus.Unsupported, "This connection has no exact-path SFTP permissions reader.");
+                return AllUnavailable(PermissionReadStatus.Unsupported, SftpMsg.NoPermissionsReaderText);
             try
             {
                 var authority = channel.CaptureAuthority(profile, lease.Generation);
                 var extensions = channel.SecurityExtensions();
-                string? changeRefusal = SftpServerQualification.Refusal(channel.ServerVersion, extensions)
+                LocalizedText? changeRefusal = SftpServerQualification.Refusal(channel.ServerVersion, extensions)
                     ?? (SftpServerQualification.SupportsUnchangedUid(channel.ServerVersion) ? null : SftpServerQualification.EditorRefusal);
-                string? modeRefusal = lease.ModeWritesRefused ? "The server has refused mode changes in this session." : null;
+                LocalizedText? modeRefusal = lease.ModeWritesRefused ? SftpMsg.ModeChangesRefusedText : null;
                 string folder = Resolve(location, channel);
                 var names = new Dictionary<(uint User, uint Group), SftpAccountNames?>();
                 var observations = subjects.Select(subject => Read(subject, folder, channel, authority, GetDeviceKey(location),
                     changeRefusal, modeRefusal, names, ct)).ToArray();
                 if (!lease.IsCurrent || Profile(location) != profile || channel.CaptureAuthority(profile, lease.Generation) != authority)
-                    return AllUnavailable(PermissionReadStatus.Stale, "The SFTP connection changed during inspection. Refresh the folder and try again.");
+                    return AllUnavailable(PermissionReadStatus.Stale, SftpMsg.SftpConnectionChangedText);
                 return observations;
             }
             catch (RemoteDisconnectedException) { lease.Broken = true; throw; }
         }
-        catch (NotSupportedException error) { return AllUnavailable(PermissionReadStatus.Unsupported, error.Message); }
-        catch (UnauthorizedAccessException) { return AllUnavailable(PermissionReadStatus.Denied, "The server denied the permissions read."); }
-        catch (IOException error) { return AllUnavailable(PermissionReadStatus.Failed, error.Message); }
+        catch (NotSupportedException error) { return AllUnavailable(PermissionReadStatus.Unsupported, ErrorText.ForPeople(error)); }
+        catch (UnauthorizedAccessException) { return AllUnavailable(PermissionReadStatus.Denied, SftpMsg.PermissionsReadDeniedText); }
+        catch (IOException error) { return AllUnavailable(PermissionReadStatus.Failed, ErrorText.ForPeople(error)); }
 
-        PermissionSnapshot[] AllUnavailable(PermissionReadStatus status, string reason) =>
+        PermissionSnapshot[] AllUnavailable(PermissionReadStatus status, LocalizedText reason) =>
             subjects.Select(subject => Unavailable(subject, status, reason)).ToArray();
     }
 
     private static PermissionSnapshot Read(PermissionSubject subject, string folder, SshNetChannel channel, SftpServerAuthority authority,
-        string device, string? changeRefusal, string? modeRefusal, Dictionary<(uint User, uint Group), SftpAccountNames?> names, CancellationToken ct)
+        string device, LocalizedText? changeRefusal, LocalizedText? modeRefusal, Dictionary<(uint User, uint Group), SftpAccountNames?> names, CancellationToken ct)
     {
         if (RemotePath.ProblemWithName(subject.RawLocator) is not null)
-            return Unavailable(subject, PermissionReadStatus.Unsupported, "The selected name cannot be addressed exactly.");
+            return Unavailable(subject, PermissionReadStatus.Unsupported, SftpMsg.NameNotAddressedExactlyText);
         string path = RemotePath.Combine(folder, subject.RawLocator);
         var current = subject with { DisplayPath = path, Authority = subject.Authority with { Generation = authority.Generation } };
         RemoteSecurityAttributes observed;
         try { observed = channel.ReadExactSecurity(path, ct); }
-        catch (ArgumentException) { return Unavailable(current, PermissionReadStatus.Unsupported, "The selected SFTP path cannot be encoded exactly."); }
-        catch (FileNotFoundException) { return Unavailable(current, PermissionReadStatus.Gone, "The selected SFTP path is gone."); }
-        catch (UnauthorizedAccessException) { return Unavailable(current, PermissionReadStatus.Denied, "The server denied the permissions read."); }
+        catch (ArgumentException) { return Unavailable(current, PermissionReadStatus.Unsupported, SftpMsg.PathNotEncodedExactlyText); }
+        catch (FileNotFoundException) { return Unavailable(current, PermissionReadStatus.Gone, SftpMsg.PathGoneText); }
+        catch (UnauthorizedAccessException) { return Unavailable(current, PermissionReadStatus.Denied, SftpMsg.PermissionsReadDeniedText); }
         catch (IOException error) when (error is not RemoteDisconnectedException)
-        { return Unavailable(current, PermissionReadStatus.Failed, error.Message); }
+        { return Unavailable(current, PermissionReadStatus.Failed, ErrorText.ForPeople(error)); }
 
         uint? type = observed.Permissions & 0xf000u;
         bool typeMatches = type switch
@@ -138,28 +141,28 @@ public sealed partial class SftpProvider
         if (!typeMatches ||
             subject.ListedSize is long expectedSize && observed.Size is ulong size && (ulong)expectedSize != size ||
             subject.ListedModifiedUtcTicks is long expectedTime && observed.ModifiedUtc is DateTime mtime && expectedTime != mtime.Ticks)
-            return Unavailable(current, PermissionReadStatus.Stale, "The current SFTP attributes differ from the selected listing.");
+            return Unavailable(current, PermissionReadStatus.Stale, SftpMsg.AttributesDifferFromListingText);
 
-        const string source = "SFTP LSTAT";
+        const string source = SftpPermissionMutation.Source;
         var now = DateTimeOffset.UtcNow;
         bool ordinary = (type is 0x4000 or 0x8000) && (subject.Kind is PermissionObjectKind.File or PermissionObjectKind.Directory);
         bool complete = (observed.Flags & 0xfu) == 0xfu && observed.Size.HasValue && observed.ModifiedUtc.HasValue &&
             observed.UserId is < uint.MaxValue && observed.GroupId is < uint.MaxValue;
-        changeRefusal ??= !ordinary ? "SFTP changes require an ordinary file or folder."
-            : !complete ? "The server must report the complete mode, owner, group, size and modification time."
-            : authority.User == "root" || observed.UserId == 0 ? "SFTP permission changes require a non-root owner and account."
+        changeRefusal ??= !ordinary ? SftpMsg.ChangesNeedOrdinaryItemText
+            : !complete ? SftpMsg.ChangesNeedCompleteReportText
+            : authority.User == "root" || observed.UserId == 0 ? SftpMsg.ChangesNeedNonRootOwnerText
             : null;
         var snapshot = PermissionSnapshots.Create(current, PermissionModel.ServerAttributes, null, PermissionSections.Ordinary, now, source,
-            missingReason: "The server did not report this field.") with
+            missingReason: RemoteMsg.FieldNotReportedText) with
         {
             Sftp = new(now, type switch
             {
-                0x4000 => "Folder",
-                0x8000 => "File",
-                0xa000 => "Symbolic link",
-                0x1000 => "FIFO",
-                null or 0 => "Type unreported",
-                _ => "Special object"
+                0x4000 => SftpMsg.TypeFolderText,
+                0x8000 => SftpMsg.TypeFileText,
+                0xa000 => SftpMsg.TypeSymbolicLinkText,
+                0x1000 => SftpMsg.TypeFifoText,
+                null or 0 => SftpMsg.TypeUnreportedText,
+                _ => SftpMsg.TypeSpecialObjectText
             }, changeRefusal, Connection: authority.Display, ModeChangeRefusal: modeRefusal),
             ServerState = ordinary && complete
                 ? SftpPermissionMutation.ServerState(SftpPermissionMutation.Target(authority, current, path, device), observed) : null
@@ -188,9 +191,9 @@ public sealed partial class SftpProvider
             new Principal(kind, id.ToString(CultureInfo.InvariantCulture), authority.ProfileId));
     }
 
-    private static PermissionSnapshot Unavailable(PermissionSubject subject, PermissionReadStatus status, string reason)
+    private static PermissionSnapshot Unavailable(PermissionSubject subject, PermissionReadStatus status, LocalizedText reason)
     {
-        using var inspection = PermissionSnapshots.Unavailable(subject, PermissionSections.Ordinary, status, reason, "SFTP LSTAT");
+        using var inspection = PermissionSnapshots.Unavailable(subject, PermissionSections.Ordinary, status, reason, SftpPermissionMutation.Source);
         return inspection.Snapshot;
     }
 }

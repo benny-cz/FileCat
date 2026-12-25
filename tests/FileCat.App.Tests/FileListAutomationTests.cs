@@ -11,6 +11,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using System.Reflection;
 using FileCat.App.Controls;
+using FileCat.App.Services;
 using FileCat.App.Views;
 using FileCat.Core.Commands;
 using FileCat.Core.Jobs;
@@ -694,7 +695,7 @@ public sealed class FileListAutomationTests
             await FileListFixture.Wait(() => vm.ActiveTab!.Listing.State == ListingState.Complete);
             vm.ActiveTab!.Listing.SetMark(1, true);
             window.ActiveList!.Focus();
-            window.KeyPress(Key.M, RawInputModifiers.Control | RawInputModifiers.Alt, PhysicalKey.M, "m");
+            window.KeyPress(Key.M, RawInputModifiers.Control | RawInputModifiers.Shift, PhysicalKey.M, "M");
             await FileListFixture.Wait(() => vm.Dialogs.IsOpen);
             window.UpdateLayout(); // Realize the modal's scrollable body before querying the review surface.
             Assert.Single(window.GetVisualDescendants().OfType<MarkedItemsReview>());
@@ -702,7 +703,13 @@ public sealed class FileListAutomationTests
             window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
             await FileListFixture.Wait(() => !vm.Dialogs.IsOpen);
             Assert.Equal(1, vm.ActiveTab.Listing.MarkedCount);
-            Assert.NotEmpty(services.Keymap.GetChords(CommandIds.ReviewMarks));
+
+            // The panels and the Find window know the chord, on macOS with the Command key as well.
+            var chord = new KeyChord("M", KeyMods.Ctrl | KeyMods.Shift);
+            Assert.Equal([chord], services.Keymap.GetChords(CommandIds.ReviewMarks));
+            Assert.Equal(chord, KeyMapper.MacCommandAlias(new KeyChord("M", KeyMods.Meta | KeyMods.Shift)));
+            Assert.Equal(CommandIds.ReviewMarks, services.Keymap.Resolve(chord, CommandContext.Panel));
+            Assert.Equal(CommandIds.ReviewMarks, services.Keymap.Resolve(chord, CommandContext.FindResults, CommandContext.Find, CommandContext.Panel));
         }
         finally { AccessibilityTests.Close(services, window, root); }
     }

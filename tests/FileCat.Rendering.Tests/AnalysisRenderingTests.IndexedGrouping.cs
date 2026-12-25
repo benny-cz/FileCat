@@ -51,7 +51,7 @@ public sealed partial class AnalysisRenderingTests
             Click(window, "Next entries"); await Until(() => MemberReady(window) && !list.Items.OfType<AnalysisDatasetGroupRow>().Any(row => row.Member.Path.Id == target.Member.Path.Id)); Frame(window);
             Assert.DoesNotContain(list.Items.OfType<AnalysisDatasetGroupRow>(), row => first.Any(previous => previous.Member.Path.Id == row.Member.Path.Id));
             Click(window, "Previous entries"); await Until(() => MemberReady(window) && list.Items.OfType<AnalysisDatasetGroupRow>().Any(row => row.Member.Path.Id == target.Member.Path.Id)); Frame(window);
-            Click(window, "Parent"); await Until(() => GroupReady(window) && list.Items.OfType<AnalysisDatasetGroup>().Any());
+            Click(window, "Up"); await Until(() => GroupReady(window) && list.Items.OfType<AnalysisDatasetGroup>().Any());
             Click(window, "Back"); await Until(() => MemberReady(window));
             Click(window, "Forward"); await Until(() => GroupReady(window) && list.Items.OfType<AnalysisDatasetGroup>().Any()); Frame(window);
             list.SelectedItem = Assert.Single(list.Items.OfType<AnalysisDatasetGroup>());
@@ -70,12 +70,12 @@ public sealed partial class AnalysisRenderingTests
                 // Focus and activation are separate; opening a geometry suffix starts its
                 // own sorted table at offset zero.
                 chart.Focus(); window.KeyPress(Key.End, RawInputModifiers.None, PhysicalKey.End, null); window.KeyRelease(Key.End, RawInputModifiers.None, PhysicalKey.End, null);
-                Assert.DoesNotContain("Exact Other subset.", CapturedScopeStatus(window));
+                Assert.DoesNotContain("Exact Other subset.", CapturedScopeCoverage(window));
                 window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null); window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
-                await Until(() => CapturedScopeStatus(window).Contains("Exact Other subset.", StringComparison.Ordinal));
+                await Until(() => CapturedScopeCoverage(window).Contains("Exact Other subset.", StringComparison.Ordinal));
                 Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), text => text.Text?.StartsWith("Entries 1", StringComparison.Ordinal) == true);
-                Click(window, "Parent"); await Until(() => MemberReady(window) && !CapturedScopeStatus(window).Contains("Exact Other subset.", StringComparison.Ordinal));
-                Click(window, "Parent"); await Until(() => GroupReady(window) && list.Items.OfType<AnalysisDatasetGroup>().Any()); Frame(window);
+                Click(window, "Up"); await Until(() => MemberReady(window) && !CapturedScopeCoverage(window).Contains("Exact Other subset.", StringComparison.Ordinal));
+                Click(window, "Up"); await Until(() => GroupReady(window) && list.Items.OfType<AnalysisDatasetGroup>().Any()); Frame(window);
             }
             GroupingSelector(window).SelectedIndex = 0;
             await Until(() => list.Items.OfType<AnalysisHierarchyRow>().Any()); Frame(window);
@@ -103,7 +103,7 @@ public sealed partial class AnalysisRenderingTests
             foreach (bool direction in new[] { false, true })
             {
                 object? old = list.ItemsSource; order.SelectedIndex = sort; descending.IsChecked = direction;
-                string label = (sort switch { 2 => "File size", 3 => "Name", 1 => "File paths", 4 => "Metadata state", _ => "Active metric" }) + (direction ? " · Descending" : " · Ascending");
+                string label = " · " + (sort switch { 2 => "File size", 3 => "Name", 1 => "Files", 4 => "State", _ => FileCat.App.ViewModels.DiskSpaceViewModel.MeasureHeading(AnalysisMetric.FileSize) }) + (direction ? " · Descending" : " · Ascending");
                 await Until(() => MemberReady(window) && !ReferenceEquals(old, list.ItemsSource) && window.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text?.EndsWith(label, StringComparison.Ordinal) == true)); Frame(window);
                 var rows = list.Items.OfType<AnalysisDatasetGroupRow>().ToArray(); Assert.InRange(rows.Length, 1, 128);
                 for (int index = 1; index < rows.Length; index++)
@@ -169,16 +169,16 @@ public sealed partial class AnalysisRenderingTests
             {
                 var old = list.ItemsSource; metricSelector.SelectedIndex = (int)metric;
                 await Until(() => GroupReady(window) && !ReferenceEquals(old, list.ItemsSource)); Frame(window);
-                Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), text => text.Text?.Contains("1 definite matches; 0 uncertain results", StringComparison.Ordinal) == true);
+                Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), text => text.Text?.Contains("1 definite match; 0 uncertain results", StringComparison.Ordinal) == true);
                 var group = Assert.Single(list.Items.OfType<AnalysisDatasetGroup>()); Assert.Equal(1UL, group.Members);
                 if (metric == AnalysisMetric.Files) Assert.Equal((UInt128)1, group.Totals.Known);
                 else if (metric != AnalysisMetric.OnDisk) Assert.Equal((UInt128)3, group.Totals.Known);
                 list.SelectedItem = group; Click(window, "Explore selected group"); await Until(() => MemberReady(window)); Frame(window);
                 var row = Assert.Single(list.Items.OfType<AnalysisDatasetGroupRow>()); Assert.Equal(group.Totals.Known, row.Assigned.Known);
                 list.SelectedItem = row;
-                string value = row.Assigned.Known.ToString(System.Globalization.CultureInfo.InvariantCulture) + (metric == AnalysisMetric.Files ? "" : " bytes");
+                string value = ((ulong)row.Assigned.Known).ToString("N0", System.Globalization.CultureInfo.CurrentCulture) + (metric == AnalysisMetric.Files ? "" : " bytes");
                 await Until(() => IndexedDetails(window).Text?.Contains($": {value}\nFile size: 3 bytes", StringComparison.Ordinal) == true);
-                Click(window, "Parent"); await Until(() => GroupReady(window) && list.Items.OfType<AnalysisDatasetGroup>().Any()); Frame(window);
+                Click(window, "Up"); await Until(() => GroupReady(window) && list.Items.OfType<AnalysisDatasetGroup>().Any()); Frame(window);
             }
             Assert.Equal(fixture.Payload, File.ReadAllBytes(fixture.PayloadPath));
         }
@@ -196,7 +196,7 @@ public sealed partial class AnalysisRenderingTests
             await SelectGrouping(window, AnalysisGroupingDimension.Extension); var list = IndexedList(window);
             list.SelectedItem = Assert.Single(list.Items.OfType<AnalysisDatasetGroup>()); Click(window, "Explore selected group"); await Until(() => MemberReady(window)); Frame(window);
             var target = list.Items.OfType<AnalysisDatasetGroupRow>().Single(row => row.Member.Path.Name == "match-target.bin");
-            Click(window, "Parent"); list.SelectedItem = target;
+            Click(window, "Up"); list.SelectedItem = target;
             await Until(() => GroupReady(window) && list.Items.OfType<AnalysisDatasetGroup>().Any()); Frame(window);
             await Until(() => !window.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text == "Loading captured metadata…"));
             Assert.DoesNotContain("match-target.bin", IndexedDetails(window).Text);
@@ -224,9 +224,9 @@ public sealed partial class AnalysisRenderingTests
                 ThemeManager.Apply(theme.Name); window.Width = width;
                 window.GetVisualDescendants().OfType<ComboBox>().Single(combo => AutomationLabel(combo) == "Indexed chart mode").SelectedIndex = mode;
                 Frame(window); list.ScrollIntoView(target); Frame(window);
-                var grid = window.GetVisualDescendants().OfType<Grid>().Single(grid => AutomationLabel(grid)?.StartsWith("match-target.bin;", StringComparison.Ordinal) == true);
+                var grid = window.GetVisualDescendants().OfType<Grid>().Single(grid => AutomationLabel(grid)?.StartsWith("match-target.bin,", StringComparison.Ordinal) == true); // M-07 row name
                 Assert.True(grid.Bounds.Width <= list.Bounds.Width + 0.5);
-                Assert.All(grid.Children.OfType<TextBlock>(), cell => Assert.True(cell.Bounds.Right <= grid.Bounds.Width + 0.5));
+                Assert.All(grid.Children.OfType<TextBlock>().Where(cell => cell.IsVisible), cell => Assert.True(cell.Bounds.Right <= grid.Bounds.Width + 0.5));
                 Assert.Contains("3 B", AutomationLabel(grid));
                 var chart = window.GetVisualDescendants().OfType<AnalysisChartControl>().Single(chart => chart.IsVisible);
                 Assert.Contains(AnalysisChartColors.Title(AnalysisColorDimension.FileType), AutomationLabel(chart));
@@ -248,7 +248,7 @@ public sealed partial class AnalysisRenderingTests
             var chart = window.GetVisualDescendants().OfType<TreemapControl>().Single(); var point = chart.TranslatePoint(new Point(30, 30), window)!.Value;
             window.MouseMove(point); window.MouseDown(point, MouseButton.Left); pressed = true;
             GroupingSelector(window).SelectedIndex = (int)AnalysisGroupingDimension.Extension;
-            await Until(() => window.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text == "Query ready. Finish the current interaction to display it."));
+            await Until(() => window.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text == "Grouping ready. Finish the current interaction to display it."));
             Assert.Same(original, list.ItemsSource);
             window.MouseUp(point, MouseButton.Left); pressed = false; await Until(() => GroupReady(window)); Frame(window);
             original = list.ItemsSource;

@@ -1,0 +1,15 @@
+<!--
+  Measures what a text costs (docs/design/FILECAT_LOCALIZATION_IMPLEMENTATION_PLAN.md §4.13).
+  eng/validation/Measure-Lookups.ps1 publishes and runs it.
+-->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <FileCatComponent>FileCat.Localization.Benchmark</FileCatComponent>
+    <FileCatPinUiLanguage>false</FileCatPinUiLanguage>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\FileCat.Core\FileCat.Core.csproj" />
+  </ItemGroup>
+</Project>

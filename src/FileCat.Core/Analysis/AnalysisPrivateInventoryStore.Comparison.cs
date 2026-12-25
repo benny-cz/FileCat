@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -9,7 +11,7 @@ public sealed partial class AnalysisPrivateInventoryStore
         AnalysisComparisonView view, IReadOnlyDictionary<string, string>? structuralRoots, string previousLabel, CancellationToken cancellation = default,
         IReadOnlyDictionary<string, string>? previousRootDisplayIds = null, IReadOnlyDictionary<string, string>? currentRootDisplayIds = null)
     {
-        ValidateComparisonName(name); if (id == Guid.Empty) throw new ArgumentException("A generated comparison identity is required.", nameof(id));
+        ValidateComparisonName(name); if (id == Guid.Empty) throw Fault.Attach(new ArgumentException(AnalysisMsg.GeneratedComparisonIdentityRequired, nameof(id)), AnalysisMsg.GeneratedComparisonIdentityRequiredText);
         lock (_gate)
         {
             Guard(); cancellation.ThrowIfCancellationRequested();
@@ -19,7 +21,7 @@ public sealed partial class AnalysisPrivateInventoryStore
                 using var writing = new AnalysisWorkerClose(OpenCatalogLock(cancellation));
                 var names = ComparisonNames(cancellation);
                 if (names.Length >= AnalysisSavedCatalog.EntryLimit || names.Any(existing => existing.Equals(name, StringComparison.OrdinalIgnoreCase)))
-                    throw new IOException("That comparison name exists. Keep the existing comparison and choose another name.");
+                    throw Fault.New<IOException>(AnalysisMsg.ThatComparisonNameExistsKeepExistingText);
                 long bytes = WriteNew(name, stream => AnalysisComparisonFormat.Write(stream, id, previous, current, view, structuralRoots, previousLabel, cancellation, previousRootDisplayIds, currentRootDisplayIds), cancellation);
                 receipt = new(id, name, bytes); return receipt;
             }
@@ -36,7 +38,7 @@ public sealed partial class AnalysisPrivateInventoryStore
             try
             {
                 var file = directory.OpenRead(name); using var close = new AnalysisWorkerClose(file); file.Verify();
-                if (file.Stream.Length is < 1 or > AnalysisLimits.InventoryBytes) throw new InvalidDataException("Saved comparison exceeds its size limit.");
+                if (file.Stream.Length is < 1 or > AnalysisLimits.InventoryBytes) throw Fault.New<InvalidDataException>(AnalysisMsg.SavedComparisonExceedsItsSizeLimitText);
                 using var stream = new GuardedReadStream(file.Stream, () => { Guard(); file.Verify(); }, cancellation);
                 loaded = AnalysisComparisonFormat.Read(stream, cancellation); file.Verify(); return loaded;
             }
@@ -52,7 +54,7 @@ public sealed partial class AnalysisPrivateInventoryStore
             {
                 cancellation.ThrowIfCancellationRequested(); if (!name.EndsWith(".fcdsc", StringComparison.Ordinal)) continue;
                 ValidateComparisonName(name);
-                if (result.Count >= AnalysisSavedCatalog.EntryLimit || !seen.Add(name)) throw new InvalidDataException("Saved comparison names conflict or exceed the catalog limit.");
+                if (result.Count >= AnalysisSavedCatalog.EntryLimit || !seen.Add(name)) throw Fault.New<InvalidDataException>(AnalysisMsg.SavedComparisonNamesConflictExceedCatalogText);
                 result.Add(name);
             }
             return result.Order(StringComparer.Ordinal).ToImmutableArray();
@@ -61,7 +63,7 @@ public sealed partial class AnalysisPrivateInventoryStore
     public static void ValidateComparisonName(string name)
     {
         ArgumentNullException.ThrowIfNull(name);
-        if (!name.EndsWith(".fcdsc", StringComparison.Ordinal)) throw new ArgumentException("Choose a portable filename ending in .fcdsc.", nameof(name));
+        if (!name.EndsWith(".fcdsc", StringComparison.Ordinal)) throw Fault.Attach(new ArgumentException(AnalysisMsg.ChoosePortableFilenameEndingFcdsc, nameof(name)), AnalysisMsg.ChoosePortableFilenameEndingFcdscText);
         ValidateName(name[..^6] + ".fcdsa");
     }
 }

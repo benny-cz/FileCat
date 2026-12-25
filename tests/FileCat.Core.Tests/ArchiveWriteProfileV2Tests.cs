@@ -8,11 +8,16 @@ namespace FileCat.Core.Tests;
 
 public sealed class ArchiveWriteProfileV2Tests
 {
+    private static readonly object ExportRuntimeLock = new();
     private static readonly Guid Nonce = new("23af5afc-4407-49e2-a838-428293110001");
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
     private static string Sha(ReadOnlySpan<byte> data) => Convert.ToHexString(SHA256.HashData(data));
-    private static ArchiveWriteManifest Manifest(ArchiveWriteProfile profile) => new(profile,
-        [new("é.bin", ArchiveMemberType.File, 0, 3, Sha([1, 2, 3]), [1, 2])], [1]);
+    private static ArchiveWriteManifest Manifest(ArchiveWriteProfile profile) => profile.Format == ArchiveWriteFormat.Cab
+        ? new(profile,
+            [new("a.bin", ArchiveMemberType.File, 0, 3, Sha([1, 2, 3]), ArchiveCabMetadata.Encode(0x20, 0, 0, "a.bin"u8))],
+            ArchiveCabFeatures.Encode(false, 0, 0, 0, 0, 0, 0, [],
+                new (ushort TypeCompress, ushort CCFData, uint Size, ushort Files)[] { (0, 1, 3, 1) }))
+        : new(profile, [new("é.bin", ArchiveMemberType.File, 0, 3, Sha([1, 2, 3]), [1, 2])], [1]);
     private static ArchiveTransactionFacts Facts(ArchiveWriteProfile profile, int sequence = 1,
         ArchiveTransactionPhase phase = ArchiveTransactionPhase.Reserved) => new(Nonce, sequence, profile, phase,
         Path.GetFullPath("profile-contract-archive"), "parent", null, Path.GetFullPath(".profile-contract-stage"), null, stageMaximumLength: 4096);
@@ -30,14 +35,20 @@ public sealed class ArchiveWriteProfileV2Tests
     [MemberData(nameof(Profiles))]
     public void Every_current_codec_header_method_and_password_mode_round_trips_all_public_contracts(int index)
     {
-        var profile = AllProfiles()[index]; byte[] encoding = Encode(profile); Assert.Equal(52, encoding.Length);
+        CheckPublicContracts(index, AllProfiles()[index]);
+    }
+
+    internal static void CheckPublicContracts(int index, ArchiveWriteProfile profile)
+    {
+        byte[] encoding = Encode(profile); Assert.Equal(52, encoding.Length);
         Assert.Equal(profile, ArchiveWriteProfileEncoding.Decode(encoding));
         Assert.Equal(profile, ArchiveWriteProfileEncoding.FromJson(ArchiveWriteProfileEncoding.ToJson(profile)));
         Assert.Equal(profile, JsonSerializer.Deserialize<ArchiveWriteProfile>(JsonSerializer.Serialize(profile)));
         var request = new ArchiveAssessmentRequest(profile, 1, Sha([]));
         byte[] requestBytes = ArchiveAssessmentWire.Request(request); Assert.Equal(94, requestBytes.Length);
         Assert.Equal(request, ArchiveAssessmentWire.ReadRequest(requestBytes));
-        var manifest = Manifest(profile); var assessment = new ArchiveAssessment(manifest, Sha([4]), 1, Sha([]));
+        var manifest = Manifest(profile); var assessment = new ArchiveAssessment(manifest,
+            profile.Format == ArchiveWriteFormat.Cab ? Sha([]) : Sha([4]), 1, Sha([]));
         var envelope = ArchiveAssessmentWire.ReadCatalog(ArchiveAssessmentWire.Catalog(assessment), request, new());
         ArchiveAssessmentWire.VerifyComplete(envelope, manifest);
         using var sidecar = new MemoryStream(); var info = ArchiveManifestSidecar.Write(sidecar, Nonce, ArchiveManifestPurpose.ExpectedOutput, manifest, Ct);
@@ -55,7 +66,7 @@ public sealed class ArchiveWriteProfileV2Tests
         Assert.Equal(encoding, creationBytes.ToArray().AsSpan(28, encoding.Length).ToArray());
         creationBytes.Position = 0; creation.Readback(creationBytes, Ct);
         if (profile.Format == ArchiveWriteFormat.Rar5) Assert.Equal(profile.CompressionLevel, (int)ArchiveWriterProfileAdapter.Rar5(profile));
-        else
+        else if (profile.Format == ArchiveWriteFormat.SevenZip)
         {
             var options = ArchiveWriterProfileAdapter.SevenZip(profile); Assert.Equal((int)profile.SevenZip!.Codec, (int)options.Codec);
             Assert.Equal(profile.DictionaryBytes, options.DictionaryBytes); Assert.Equal((int)profile.SevenZip.HeaderCompression, (int)ArchiveWriterProfileAdapter.SevenZipHeader(profile));
@@ -241,12 +252,13 @@ public sealed class ArchiveWriteProfileV2Tests
         File.WriteAllBytes(Path.Combine(directory, "manifest.bin"), manifestSidecar); File.WriteAllBytes(Path.Combine(directory, "origin.bin"), origin);
         File.WriteAllText(Path.Combine(directory, "profile.json"), ArchiveWriteProfileEncoding.ToJson(profile).ToJsonString());
         File.WriteAllText(Path.Combine(directory, "digests.json"), JsonSerializer.Serialize(new { manifest.Digest, manifest.ContentDigest, manifest.MetadataDigest }));
-        File.WriteAllText(Path.Combine(Path.GetDirectoryName(root)!, "runtime-profile.json"), JsonSerializer.Serialize(new
-        {
-            runtime = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription,
-            runtime_directory = System.Runtime.InteropServices.RuntimeEnvironment.GetRuntimeDirectory(),
-            os = System.Runtime.InteropServices.RuntimeInformation.OSDescription,
-            architecture = System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString(),
-        }));
+        lock (ExportRuntimeLock)
+            File.WriteAllText(Path.Combine(Path.GetDirectoryName(root)!, "runtime-profile.json"), JsonSerializer.Serialize(new
+            {
+                runtime = System.Runtime.InteropServices.RuntimeInformation.FrameworkDescription,
+                runtime_directory = System.Runtime.InteropServices.RuntimeEnvironment.GetRuntimeDirectory(),
+                os = System.Runtime.InteropServices.RuntimeInformation.OSDescription,
+                architecture = System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString(),
+            }));
     }
 }

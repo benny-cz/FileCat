@@ -3,6 +3,7 @@ using FileCat.App.Services;
 using FileCat.App.Views;
 using FileCat.Core.Analysis;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows;
 
 namespace FileCat.Rendering.Tests;
@@ -98,7 +99,7 @@ public sealed partial class AnalysisRenderingTests
         using var styles = new ProductStyles(); using var ui = new HistoryDialogFixture(480, 620, 20);
         var options = new DiskSpaceWindow.ReportOptions(AnalysisReportFormat.Markdown, AnalysisReportScope.EntireResult, false) { ComparisonBundle = true };
         Assert.Equal(".fcdsc", options.Extension); Assert.Contains("both entire", options.Description); Assert.Contains("cannot omit paths", options.Description);
-        var pending = DiskSpaceWindow.ReviewExternalOutputAsync(ui.Dialogs, "/chosen", "Previous and current captured intervals", "Both.fcdsc", options, TestContext.Current.CancellationToken);
+        var pending = DiskSpaceWindow.ReviewExternalOutputAsync(ui.Dialogs, "/chosen", LocalizedText.Rendered("Previous and current captured intervals"), "Both.fcdsc", options, TestContext.Current.CancellationToken);
         await Until(() => ui.Dialogs.IsOpen); Frame(ui.Window); Assert.True(ui.Find("Cancel").IsDefault); Assert.True(ui.Find("Cancel").IsCancel);
         Assert.True(ui.Find("Export new comparison bundle").IsEffectivelyEnabled); ui.Click("Cancel"); Assert.Null(await pending);
     }

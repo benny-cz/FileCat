@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Numerics;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -82,7 +84,7 @@ internal sealed class AnalysisCleanupTotalsBuilder
     internal static void Validate(ImmutableHashSet<ulong> paths)
     {
         if (paths.Count is < 1 or > AnalysisLimits.ReviewPaths || paths.Contains(0))
-            throw new ArgumentException("Cleanup totals require a bounded set of real captured path IDs.", nameof(paths));
+            throw Fault.Attach(new ArgumentException(AnalysisMsg.CleanupTotalsRequireBoundedSetReal, nameof(paths)), AnalysisMsg.CleanupTotalsRequireBoundedSetRealText);
     }
 }
 

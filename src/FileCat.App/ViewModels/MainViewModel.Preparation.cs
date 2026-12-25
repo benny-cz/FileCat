@@ -3,6 +3,9 @@ using FileCat.Core.Listing;
 using FileCat.Core.Permissions;
 using FileCat.Core.Resources;
 using FileCat.Core.Threading;
+using FileCat.App.Messages;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.ViewModels;
 
@@ -26,7 +29,7 @@ public sealed partial class MainViewModel
         public bool Current => !Stop.IsCancellationRequested && !_io.IsStopped && !_tab.Listing.IsDisposed && _tab.Listing.Generation == _generation;
         private void Changed(object? sender, ListingChange change) { if (!Current) Stop.Cancel(); }
         private void Closed() => Stop.Cancel();
-        public void Check() { if (!Current) throw new OperationCanceledException("Preparation no longer belongs to the current listing."); }
+        public void Check() { if (!Current) throw new OperationCanceledException(); }
         public void Detach()
         {
             if (_detached) return;
@@ -66,20 +69,20 @@ public sealed partial class MainViewModel
         foreach (var item in selection)
         {
             scope.Check();
-            if (item.FileSystemPath is not { } path) throw new NotSupportedException("Attributes can be changed for file-system items.");
+            if (item.FileSystemPath is not { } path) throw Fault.New<NotSupportedException>(PreparationMsg.AttributesNeedFileSystemText);
             var provider = Services.Providers.For(item.Parent);
             var data = await Services.Io.RunOwned(provider.GetDeviceKey(item.Parent), IoPriority.Normal, ct =>
             {
                 scope.Check();
                 if (OperatingSystem.IsMacOS())
-                    return MacMaterializationPolicy.Run(ct, Read, (_, reason) => throw new NotSupportedException(reason));
+                    return MacMaterializationPolicy.Run(ct, Read, (_, reason) => throw Fault.New<NotSupportedException>(reason));
                 return Read();
 
                 AttributeInfo Read()
                 {
-                    var info = files.TryGetInfo(path) ?? throw new IOException("The marked items no longer exist or cannot be read.");
+                    var info = files.TryGetInfo(path) ?? throw Fault.New<IOException>(PreparationMsg.MarkedItemsGoneText);
                     UnixStat? unix = OperatingSystem.IsWindows() ? null :
-                        UnixFiles.Stat(path) ?? throw new IOException("The marked items no longer exist or cannot be read.");
+                        UnixFiles.Stat(path) ?? throw Fault.New<IOException>(PreparationMsg.MarkedItemsGoneText);
                     bool? finderHidden = OperatingSystem.IsMacOS() ? MacFinderHidden.Observe(path, ct) : null;
                     return new(info, unix, finderHidden);
                 }
@@ -113,7 +116,7 @@ public sealed partial class MainViewModel
         public override int Read(Span<byte> buffer)
         {
             check(); int n = source.Read(Position, buffer);
-            if (n < 0 || n > buffer.Length) throw new InvalidDataException("The signature source returned an invalid byte count.");
+            if (n < 0 || n > buffer.Length) throw Fault.New<InvalidDataException>(PreparationMsg.InvalidByteCountText);
             Position += n; return n;
         }
         public override long Seek(long offset, SeekOrigin origin) => Position = origin switch

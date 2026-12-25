@@ -132,15 +132,18 @@ public static class ThemeLayers
     public static Border OpaqueControls(Control content) => new()
     {
         Child = content,
-        [!Border.BackgroundProperty] = new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("FcWindow"),
+        [!Border.BackgroundProperty] = FromTheme("FcWindow"),
     };
+
+    /// <summary>A resource of the current theme, which follows a change of the theme.</summary>
+    internal static Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension FromTheme(string key) => new(key);
 
     /// <summary><paramref name="content"/> over the backdrop; each of <paramref name="surfaces"/> gets the card color.</summary>
     public static Control Over(Control content, params Control[] surfaces)
     {
         foreach (var surface in surfaces)
         {
-            var card = new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("FcCard");
+            var card = FromTheme("FcCard");
             switch (surface)
             {
                 case Panel panel: panel[!Panel.BackgroundProperty] = card; break;

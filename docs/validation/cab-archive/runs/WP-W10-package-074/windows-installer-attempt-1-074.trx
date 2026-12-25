@@ -1,0 +1,210 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="4811c030-3474-4fa1-9b8b-ada3c1e32be3" name="filecatcab074@windows-test 2026-12-01 20:29:35" runUser="windows-test\filecatcab074" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-01T20:29:35.8832885+01:00" queuing="2026-12-01T20:29:35.8832895+01:00" start="2026-12-01T20:28:57.2450556+01:00" finish="2026-12-01T20:32:57.3639530+01:00" />
+  <TestSettings name="default" id="7d54c232-cdfa-4435-9746-14bf1dfea07e">
+    <Deployment runDeploymentRoot="filecatcab074_windows-test_2026-12-01_20_29_35" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="f6f5cf49-e1a9-4c0e-a80c-d47ddccdc163" testId="42aee3f6-ecd4-bbaf-ccdd-96302bdc36c4" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: TarGzip, mode: 0)" computerName="windows-test" duration="00:00:06.9625264" startTime="2026-12-01T20:32:26.6767809+01:00" endTime="2026-12-01T20:32:33.6394551+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f6f5cf49-e1a9-4c0e-a80c-d47ddccdc163" />
+    <UnitTestResult executionId="2e48f0c9-a410-44d9-b6da-8900f338088b" testId="d3b71ed5-d892-6ee4-7bb2-f146276c5f4a" testName="FileCat.App.Tests.ArchiveZipWorkerNativeUiTests.Actual_workers_create_change_and_edit_a_ZIP_where_a_ZIP_route_is_composed" computerName="windows-test" duration="00:00:12.9376282" startTime="2026-12-01T20:32:43.4665668+01:00" endTime="2026-12-01T20:32:56.4043183+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2e48f0c9-a410-44d9-b6da-8900f338088b" />
+    <UnitTestResult executionId="c8aed303-90fc-4d03-a4ba-ba705a8cceba" testId="76e9714a-7a9c-cb8d-4f70-2d0b61244565" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: SevenZip, mode: 0)" computerName="windows-test" duration="00:00:20.7017693" startTime="2026-12-01T20:29:57.0115487+01:00" endTime="2026-12-01T20:30:17.7150135+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c8aed303-90fc-4d03-a4ba-ba705a8cceba">
+      <Output>
+        <ErrorInfo>
+          <Message>System.TimeoutException : Archive creation UI did not reach the expected state.</Message>
+          <StackTrace>   at FileCat.App.Tests.ArchiveCreationWorkflowTests.Wait(Func`1 condition) in {repo}\.tmp\worktrees\cab-074-package\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs:line 349&#xD;
+   at FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(ArchiveWriteFormat format, Int32 mode) in {repo}\.tmp\worktrees\cab-074-package\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs:line 265&#xD;
+--- End of stack trace from previous location ---</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="2a311c96-b54e-4e86-bbd8-571ace792297" testId="eaee492a-bab5-3028-7abb-535228b2262e" testName="FileCat.App.Tests.ArchiveZipWorkerNativeUiTests.A_ZIP_the_strict_catalog_refuses_stays_read_only_and_says_why" computerName="windows-test" duration="00:00:00.6073758" startTime="2026-12-01T20:32:56.4127101+01:00" endTime="2026-12-01T20:32:57.0201981+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2a311c96-b54e-4e86-bbd8-571ace792297" />
+    <UnitTestResult executionId="0ce8036b-63a0-4d3f-9254-ea3797dacdeb" testId="e7c3f13b-c499-aabc-40a7-cf3bb06379e4" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Rar5, mode: 0)" computerName="windows-test" duration="00:00:22.8586305" startTime="2026-12-01T20:31:22.5264914+01:00" endTime="2026-12-01T20:31:45.3864434+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0ce8036b-63a0-4d3f-9254-ea3797dacdeb" />
+    <UnitTestResult executionId="594ad773-9726-4b6c-a48e-bf54edb9fd2d" testId="38f20127-e75a-36ae-564c-72bf5704368c" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: SevenZip, mode: 1)" computerName="windows-test" duration="00:00:21.2045749" startTime="2026-12-01T20:30:17.7221526+01:00" endTime="2026-12-01T20:30:38.9280073+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="594ad773-9726-4b6c-a48e-bf54edb9fd2d">
+      <Output>
+        <ErrorInfo>
+          <Message>System.TimeoutException : Archive creation UI did not reach the expected state.</Message>
+          <StackTrace>   at FileCat.App.Tests.ArchiveCreationWorkflowTests.Wait(Func`1 condition) in {repo}\.tmp\worktrees\cab-074-package\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs:line 349&#xD;
+   at FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(ArchiveWriteFormat format, Int32 mode) in {repo}\.tmp\worktrees\cab-074-package\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs:line 265&#xD;
+--- End of stack trace from previous location ---</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="5b35bcfa-7220-487e-b924-7dbb4d6b714d" testId="17383bd7-3c6c-c487-fc6d-39da2ab02a64" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Cab, mode: 0)" computerName="windows-test" duration="00:00:21.1651914" startTime="2026-12-01T20:29:35.8178242+01:00" endTime="2026-12-01T20:29:56.9859231+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5b35bcfa-7220-487e-b924-7dbb4d6b714d">
+      <Output>
+        <ErrorInfo>
+          <Message>System.TimeoutException : Archive creation UI did not reach the expected state.</Message>
+          <StackTrace>   at FileCat.App.Tests.ArchiveCreationWorkflowTests.Wait(Func`1 condition) in {repo}\.tmp\worktrees\cab-074-package\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs:line 349&#xD;
+   at FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(ArchiveWriteFormat format, Int32 mode) in {repo}\.tmp\worktrees\cab-074-package\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs:line 265&#xD;
+--- End of stack trace from previous location ---</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="7f78ea04-8fae-4456-82ea-06b3fda3a96c" testId="0747cf7a-1eea-1808-5184-153660c862f0" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Tar, mode: 0)" computerName="windows-test" duration="00:00:21.4521621" startTime="2026-12-01T20:31:45.4303616+01:00" endTime="2026-12-01T20:32:06.8826960+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="7f78ea04-8fae-4456-82ea-06b3fda3a96c" />
+    <UnitTestResult executionId="144fe724-b28d-4dda-a43a-78de154fb5d5" testId="602fead1-a103-45ba-38c2-7704bcf5653f" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: SevenZip, mode: 2)" computerName="windows-test" duration="00:00:19.7785062" startTime="2026-12-01T20:32:06.8864001+01:00" endTime="2026-12-01T20:32:26.6650583+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="144fe724-b28d-4dda-a43a-78de154fb5d5" />
+    <UnitTestResult executionId="6f9a3718-2dbb-4a7e-a20c-84a7ae5f3c42" testId="41087fb3-cb6c-872f-f5dc-07cfe63b048e" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Rar5, mode: 2)" computerName="windows-test" duration="00:00:09.7841252" startTime="2026-12-01T20:32:33.6437928+01:00" endTime="2026-12-01T20:32:43.4281585+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6f9a3718-2dbb-4a7e-a20c-84a7ae5f3c42" />
+    <UnitTestResult executionId="a8c2437f-9504-4402-8970-fdc1a9418192" testId="e688cfab-c206-c4e9-e994-1b5f8269d45a" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: TarBzip2, mode: 0)" computerName="windows-test" duration="00:00:20.9137038" startTime="2026-12-01T20:31:01.5870052+01:00" endTime="2026-12-01T20:31:22.5036178+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a8c2437f-9504-4402-8970-fdc1a9418192">
+      <Output>
+        <ErrorInfo>
+          <Message>System.TimeoutException : Archive creation UI did not reach the expected state.</Message>
+          <StackTrace>   at FileCat.App.Tests.ArchiveCreationWorkflowTests.Wait(Func`1 condition) in {repo}\.tmp\worktrees\cab-074-package\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs:line 349&#xD;
+   at FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(ArchiveWriteFormat format, Int32 mode) in {repo}\.tmp\worktrees\cab-074-package\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs:line 265&#xD;
+--- End of stack trace from previous location ---</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="d66a1948-e730-42bb-848f-914acaeef6bb" testId="7ce93302-0078-40c8-2493-ea05791cca8e" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: TarZstd, mode: 0)" computerName="windows-test" duration="00:00:28.1437386" startTime="2026-12-01T20:29:07.2088397+01:00" endTime="2026-12-01T20:29:35.7033546+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d66a1948-e730-42bb-848f-914acaeef6bb">
+      <Output>
+        <ErrorInfo>
+          <Message>System.TimeoutException : Archive creation UI did not reach the expected state.</Message>
+          <StackTrace>   at FileCat.App.Tests.ArchiveCreationWorkflowTests.Wait(Func`1 condition) in {repo}\.tmp\worktrees\cab-074-package\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs:line 349&#xD;
+   at FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(ArchiveWriteFormat format, Int32 mode) in {repo}\.tmp\worktrees\cab-074-package\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs:line 265&#xD;
+--- End of stack trace from previous location ---</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="a1f91a95-b9ce-4436-a407-ed3440c676f6" testId="0bc4730d-bcb8-637d-8175-10bd9efb7b34" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Rar5, mode: 1)" computerName="windows-test" duration="00:00:22.5988615" startTime="2026-12-01T20:30:38.9531075+01:00" endTime="2026-12-01T20:31:01.5538570+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="a1f91a95-b9ce-4436-a407-ed3440c676f6">
+      <Output>
+        <ErrorInfo>
+          <Message>System.TimeoutException : Archive creation UI did not reach the expected state.</Message>
+          <StackTrace>   at FileCat.App.Tests.ArchiveCreationWorkflowTests.Wait(Func`1 condition) in {repo}\.tmp\worktrees\cab-074-package\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs:line 349&#xD;
+   at FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(ArchiveWriteFormat format, Int32 mode) in {repo}\.tmp\worktrees\cab-074-package\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs:line 265&#xD;
+--- End of stack trace from previous location ---</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Cab, mode: 0)" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="17383bd7-3c6c-c487-fc6d-39da2ab02a64">
+      <Execution id="5b35bcfa-7220-487e-b924-7dbb4d6b714d" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_confined_application_workers_create_from_the_real_format_and_password_dialog" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Rar5, mode: 2)" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="41087fb3-cb6c-872f-f5dc-07cfe63b048e">
+      <Execution id="6f9a3718-2dbb-4a7e-a20c-84a7ae5f3c42" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_confined_application_workers_create_from_the_real_format_and_password_dialog" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveZipWorkerNativeUiTests.A_ZIP_the_strict_catalog_refuses_stays_read_only_and_says_why" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="eaee492a-bab5-3028-7abb-535228b2262e">
+      <Execution id="2a311c96-b54e-4e86-bbd8-571ace792297" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveZipWorkerNativeUiTests" name="A_ZIP_the_strict_catalog_refuses_stays_read_only_and_says_why" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveZipWorkerNativeUiTests.Actual_workers_create_change_and_edit_a_ZIP_where_a_ZIP_route_is_composed" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="d3b71ed5-d892-6ee4-7bb2-f146276c5f4a">
+      <Execution id="2e48f0c9-a410-44d9-b6da-8900f338088b" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveZipWorkerNativeUiTests" name="Actual_workers_create_change_and_edit_a_ZIP_where_a_ZIP_route_is_composed" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: SevenZip, mode: 1)" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="38f20127-e75a-36ae-564c-72bf5704368c">
+      <Execution id="594ad773-9726-4b6c-a48e-bf54edb9fd2d" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_confined_application_workers_create_from_the_real_format_and_password_dialog" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Tar, mode: 0)" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="0747cf7a-1eea-1808-5184-153660c862f0">
+      <Execution id="7f78ea04-8fae-4456-82ea-06b3fda3a96c" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_confined_application_workers_create_from_the_real_format_and_password_dialog" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Rar5, mode: 1)" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="0bc4730d-bcb8-637d-8175-10bd9efb7b34">
+      <Execution id="a1f91a95-b9ce-4436-a407-ed3440c676f6" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_confined_application_workers_create_from_the_real_format_and_password_dialog" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: SevenZip, mode: 2)" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="602fead1-a103-45ba-38c2-7704bcf5653f">
+      <Execution id="144fe724-b28d-4dda-a43a-78de154fb5d5" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_confined_application_workers_create_from_the_real_format_and_password_dialog" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: TarZstd, mode: 0)" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="7ce93302-0078-40c8-2493-ea05791cca8e">
+      <Execution id="d66a1948-e730-42bb-848f-914acaeef6bb" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_confined_application_workers_create_from_the_real_format_and_password_dialog" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: SevenZip, mode: 0)" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="76e9714a-7a9c-cb8d-4f70-2d0b61244565">
+      <Execution id="c8aed303-90fc-4d03-a4ba-ba705a8cceba" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_confined_application_workers_create_from_the_real_format_and_password_dialog" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: TarBzip2, mode: 0)" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="e688cfab-c206-c4e9-e994-1b5f8269d45a">
+      <Execution id="a8c2437f-9504-4402-8970-fdc1a9418192" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_confined_application_workers_create_from_the_real_format_and_password_dialog" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: TarGzip, mode: 0)" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="42aee3f6-ecd4-bbaf-ccdd-96302bdc36c4">
+      <Execution id="f6f5cf49-e1a9-4c0e-a80c-d47ddccdc163" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_confined_application_workers_create_from_the_real_format_and_password_dialog" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Rar5, mode: 0)" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="e7c3f13b-c499-aabc-40a7-cf3bb06379e4">
+      <Execution id="0ce8036b-63a0-4d3f-9254-ea3797dacdeb" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_confined_application_workers_create_from_the_real_format_and_password_dialog" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="42aee3f6-ecd4-bbaf-ccdd-96302bdc36c4" executionId="f6f5cf49-e1a9-4c0e-a80c-d47ddccdc163" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d3b71ed5-d892-6ee4-7bb2-f146276c5f4a" executionId="2e48f0c9-a410-44d9-b6da-8900f338088b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="76e9714a-7a9c-cb8d-4f70-2d0b61244565" executionId="c8aed303-90fc-4d03-a4ba-ba705a8cceba" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="eaee492a-bab5-3028-7abb-535228b2262e" executionId="2a311c96-b54e-4e86-bbd8-571ace792297" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e7c3f13b-c499-aabc-40a7-cf3bb06379e4" executionId="0ce8036b-63a0-4d3f-9254-ea3797dacdeb" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="38f20127-e75a-36ae-564c-72bf5704368c" executionId="594ad773-9726-4b6c-a48e-bf54edb9fd2d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="17383bd7-3c6c-c487-fc6d-39da2ab02a64" executionId="5b35bcfa-7220-487e-b924-7dbb4d6b714d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0747cf7a-1eea-1808-5184-153660c862f0" executionId="7f78ea04-8fae-4456-82ea-06b3fda3a96c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="602fead1-a103-45ba-38c2-7704bcf5653f" executionId="144fe724-b28d-4dda-a43a-78de154fb5d5" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="41087fb3-cb6c-872f-f5dc-07cfe63b048e" executionId="6f9a3718-2dbb-4a7e-a20c-84a7ae5f3c42" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e688cfab-c206-c4e9-e994-1b5f8269d45a" executionId="a8c2437f-9504-4402-8970-fdc1a9418192" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7ce93302-0078-40c8-2493-ea05791cca8e" executionId="d66a1948-e730-42bb-848f-914acaeef6bb" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0bc4730d-bcb8-637d-8175-10bd9efb7b34" executionId="a1f91a95-b9ce-4436-a407-ed3440c676f6" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Failed">
+    <Counters total="13" executed="13" passed="7" failed="6" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.5+1b188a7b0a (64-bit .NET 10.0.15)&#xD;
+[xUnit.net 00:00:02.30]   Discovering: FileCat.App.Tests&#xD;
+[xUnit.net 00:00:06.32]   Discovered:  FileCat.App.Tests&#xD;
+[xUnit.net 00:00:07.36]   Starting:    FileCat.App.Tests&#xD;
+[xUnit.net 00:00:36.48]       System.TimeoutException : Archive creation UI did not reach the expected state.&#xD;
+[xUnit.net 00:00:36.48]       Stack Trace:&#xD;
+[xUnit.net 00:00:36.49]         {repo}\.tmp\worktrees\cab-074-package\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs(349,0): at FileCat.App.Tests.ArchiveCreationWorkflowTests.Wait(Func`1 condition)&#xD;
+[xUnit.net 00:00:36.49]         {repo}\.tmp\worktrees\cab-074-package\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs(265,0): at FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(ArchiveWriteFormat format, Int32 mode)&#xD;
+[xUnit.net 00:00:36.49]         --- End of stack trace from previous location ---&#xD;
+[xUnit.net 00:00:57.76]       System.TimeoutException : Archive creation UI did not reach the expected state.&#xD;
+[xUnit.net 00:00:57.76]       Stack Trace:&#xD;
+[xUnit.net 00:00:57.76]         {repo}\.tmp\worktrees\cab-074-package\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs(349,0): at FileCat.App.Tests.ArchiveCreationWorkflowTests.Wait(Func`1 condition)&#xD;
+[xUnit.net 00:00:57.76]         {repo}\.tmp\worktrees\cab-074-package\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs(265,0): at FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(ArchiveWriteFormat format, Int32 mode)&#xD;
+[xUnit.net 00:00:57.76]         --- End of stack trace from previous location ---&#xD;
+[xUnit.net 00:01:18.48]       System.TimeoutException : Archive creation UI did not reach the expected state.&#xD;
+[xUnit.net 00:01:18.48]       Stack Trace:&#xD;
+[xUnit.net 00:01:18.48]         {repo}\.tmp\worktrees\cab-074-package\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs(349,0): at FileCat.App.Tests.ArchiveCreationWorkflowTests.Wait(Func`1 condition)&#xD;
+[xUnit.net 00:01:18.48]         {repo}\.tmp\worktrees\cab-074-package\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs(265,0): at FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(ArchiveWriteFormat format, Int32 mode)&#xD;
+[xUnit.net 00:01:18.48]         --- End of stack trace from previous location ---&#xD;
+[xUnit.net 00:01:39.70]       System.TimeoutException : Archive creation UI did not reach the expected state.&#xD;
+[xUnit.net 00:01:39.70]       Stack Trace:&#xD;
+[xUnit.net 00:01:39.70]         {repo}\.tmp\worktrees\cab-074-package\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs(349,0): at FileCat.App.Tests.ArchiveCreationWorkflowTests.Wait(Func`1 condition)&#xD;
+[xUnit.net 00:01:39.70]         {repo}\.tmp\worktrees\cab-074-package\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs(265,0): at FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(ArchiveWriteFormat format, Int32 mode)&#xD;
+[xUnit.net 00:01:39.70]         --- End of stack trace from previous location ---&#xD;
+[xUnit.net 00:02:02.33]       System.TimeoutException : Archive creation UI did not reach the expected state.&#xD;
+[xUnit.net 00:02:02.33]       Stack Trace:&#xD;
+[xUnit.net 00:02:02.33]         {repo}\.tmp\worktrees\cab-074-package\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs(349,0): at FileCat.App.Tests.ArchiveCreationWorkflowTests.Wait(Func`1 condition)&#xD;
+[xUnit.net 00:02:02.33]         {repo}\.tmp\worktrees\cab-074-package\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs(265,0): at FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(ArchiveWriteFormat format, Int32 mode)&#xD;
+[xUnit.net 00:02:02.33]         --- End of stack trace from previous location ---&#xD;
+[xUnit.net 00:02:23.27]       System.TimeoutException : Archive creation UI did not reach the expected state.&#xD;
+[xUnit.net 00:02:23.27]       Stack Trace:&#xD;
+[xUnit.net 00:02:23.27]         {repo}\.tmp\worktrees\cab-074-package\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs(349,0): at FileCat.App.Tests.ArchiveCreationWorkflowTests.Wait(Func`1 condition)&#xD;
+[xUnit.net 00:02:23.27]         {repo}\.tmp\worktrees\cab-074-package\tests\FileCat.App.Tests\ArchiveCreationWorkflowTests.cs(265,0): at FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(ArchiveWriteFormat format, Int32 mode)&#xD;
+[xUnit.net 00:02:23.27]         --- End of stack trace from previous location ---&#xD;
+[xUnit.net 00:03:57.80]   Finished:    FileCat.App.Tests (ID = '235b348289cd2bec98d63013f305a28f03500ca6fce893969b347ae254653d3e')&#xD;
+</StdOut>
+    </Output>
+    <RunInfos>
+      <RunInfo computerName="windows-test" outcome="Error" timestamp="2026-12-01T20:29:35.7167428+01:00">
+        <Text>[xUnit.net 00:00:36.48]     FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: TarZstd, mode: 0) [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="windows-test" outcome="Error" timestamp="2026-12-01T20:29:56.9910798+01:00">
+        <Text>[xUnit.net 00:00:57.76]     FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Cab, mode: 0) [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="windows-test" outcome="Error" timestamp="2026-12-01T20:30:17.7182850+01:00">
+        <Text>[xUnit.net 00:01:18.48]     FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: SevenZip, mode: 0) [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="windows-test" outcome="Error" timestamp="2026-12-01T20:30:38.9304215+01:00">
+        <Text>[xUnit.net 00:01:39.70]     FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: SevenZip, mode: 1) [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="windows-test" outcome="Error" timestamp="2026-12-01T20:31:01.6353728+01:00">
+        <Text>[xUnit.net 00:02:02.33]     FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Rar5, mode: 1) [FAIL]</Text>
+      </RunInfo>
+      <RunInfo computerName="windows-test" outcome="Error" timestamp="2026-12-01T20:31:22.5058299+01:00">
+        <Text>[xUnit.net 00:02:23.27]     FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: TarBzip2, mode: 0) [FAIL]</Text>
+      </RunInfo>
+    </RunInfos>
+  </ResultSummary>
+</TestRun>

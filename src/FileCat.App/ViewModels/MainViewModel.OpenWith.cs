@@ -1,5 +1,7 @@
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.Views;
+using FileCat.Core.Jobs;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 
@@ -7,7 +9,7 @@ namespace FileCat.App.ViewModels;
 
 public sealed partial class MainViewModel
 {
-    internal bool SupportsOpenWith => OperatingSystem.IsWindows() || Services.Shell.FileApplications is not null;
+    internal bool SupportsOpenWith => OperatingSystem.IsWindows() || Services.Shell.AsksForProgram || Services.Shell.FileApplications is not null;
 
     internal static ItemRef? OpenWithTarget(TabViewModel? tab, int? invokedStoreIndex = null)
     {
@@ -21,10 +23,10 @@ public sealed partial class MainViewModel
 
     internal CommandAvailability OpenWithAvailability(ItemRef? target)
     {
-        if (!SupportsOpenWith) return CommandAvailability.No("Application selection is unavailable on this system.");
-        if (Services.Shell.IsElevated) return CommandAvailability.No(ProcessAuthority.UsualProcessAdvice);
+        if (!SupportsOpenWith) return CommandAvailability.No(OpenWithMsg.NotOnThisSystemText);
+        if (Services.Shell.IsElevated) return CommandAvailability.No(OpenWithMsg.UsualProcessText(ProcessAuthority.Account));
         return target is { Kind: EntryKind.File, FileSystemPath: not null }
-            ? CommandAvailability.Yes : CommandAvailability.No("Focus a local file to choose an application.");
+            ? CommandAvailability.Yes : CommandAvailability.No(OpenWithMsg.FocusLocalFileText);
     }
 
     internal async Task OpenWithAsync(ItemRef? target)
@@ -32,7 +34,7 @@ public sealed partial class MainViewModel
         var availability = OpenWithAvailability(target);
         if (!availability.Enabled) { Notify(availability.Reason!); return; }
         string path = target!.FileSystemPath!;
-        string name = Formatters.SafeName(target.Name);
+
         var dialogs = Dialogs;
         if (dialogs.IsOpen) return;
         try
@@ -44,12 +46,19 @@ public sealed partial class MainViewModel
             {
                 var result = await WindowsContextMenu.ShowOpenWithAsync(path, NativeOwner());
                 if (result is not (WindowsContextMenu.Result.Handled or WindowsContextMenu.Result.Cancelled))
-                    Notify($"Could not open the Windows application chooser for \"{name}\".", true);
+                    Notify(OpenWithMsg.ChooserFailedText(target.Name), true);
+                return;
+            }
+
+            if (Services.Shell.AsksForProgram)
+            {
+                Services.Shell.OpenAsking(path);
+                Services.RecordFile(target.Parent, target.Name);
                 return;
             }
 
             var applications = Services.Shell.FileApplications!;
-            var choice = await OpenWithDialog.ChooseAsync(dialogs, View.TopLevel, name, () => Task.Run(() => applications.Find(path)));
+            var choice = await OpenWithDialog.ChooseAsync(dialogs, View.TopLevel, target.Name, () => Task.Run(() => applications.Find(path)));
             if (choice is not { } selected) return;
             if (analysisResult && (ActiveTab != tab || !await VerifyAnalysisPanelItemsAsync(tab!, [target]))) return;
             await Task.Run(() => applications.Launch(path, selected.File, selected.ApplicationId));
@@ -57,7 +66,7 @@ public sealed partial class MainViewModel
         }
         catch (Exception ex)
         {
-            Notify($"Could not open \"{name}\": {Formatters.SafeName(ex.Message)}", true);
+            Notify(OpenWithMsg.CannotOpenText(target.Name, ErrorText.ForPeople(ex)), true);
         }
     }
 }

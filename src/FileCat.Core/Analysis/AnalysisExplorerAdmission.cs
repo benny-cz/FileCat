@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Analysis;
 
 /// <summary>Process-wide admission for accepted explorer builds and requests, through actual completion.</summary>
@@ -11,7 +14,7 @@ internal static class AnalysisExplorerAdmission
         {
             int active = Volatile.Read(ref s_active);
             if (active >= AnalysisLimits.IoRequests)
-                throw new InvalidOperationException("Eight explorer requests are still completing across open analyses. Wait before starting more explorer work.");
+                throw Fault.New<InvalidOperationException>(AnalysisMsg.EightExplorerRequestsStillCompletingAcrossText);
             if (Interlocked.CompareExchange(ref s_active, active + 1, active) == active) return new Owner();
         }
     }

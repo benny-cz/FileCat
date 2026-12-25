@@ -1,6 +1,8 @@
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 using FileCat.Platform.Windows.Permissions;
 using Microsoft.Win32.SafeHandles;
 
@@ -180,7 +182,7 @@ internal sealed unsafe partial class NtfsMetadataPeer : IDisposable
         return value;
     }
 
-    private static IOException Unverified() => new("The NTFS metadata process identity could not be verified.");
+    private static IOException Unverified() => Fault.New<IOException>(AnalysisMsg.NtfsMetadataProcessIdentityCouldNotText);
     public void Dispose() => _process.Dispose();
 
     [LibraryImport("kernel32.dll", SetLastError = true)]

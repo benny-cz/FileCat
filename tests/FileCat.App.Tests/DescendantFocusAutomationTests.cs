@@ -13,6 +13,7 @@ using FileCat.App.ViewModels;
 using FileCat.App.Views;
 using FileCat.Core.Commands;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Tests;
 
@@ -755,14 +756,14 @@ public sealed class DescendantFocusAutomationTests
             var node = new FakeBridgeNode(new FakeBridgeServer(), peer);
             peer.AtSpi = Assert.IsType<AtSpiBridge>(AtSpiBridge.ForNode(node));
 
-            vm.Notify("First notice", false);
+            vm.Notify(LocalizedText.Rendered("First notice"), false);
             Dispatcher.UIThread.RunJobs();
-            vm.Notify("Then an error", true);
+            vm.Notify(LocalizedText.Rendered("Then an error"), true);
             Dispatcher.UIThread.RunJobs();
-            vm.Notify("A notice again", false);
+            vm.Notify(LocalizedText.Rendered("A notice again"), false);
             Dispatcher.UIThread.RunJobs();
             // A repeated notice keeps its text but is still a new event for the listener.
-            vm.Notify("A notice again", false);
+            vm.Notify(LocalizedText.Rendered("A notice again"), false);
             Dispatcher.UIThread.RunJobs();
             var spoken = node.EventObjectHandler.Signals.Select(s => (Assert.IsType<FakeVariant>(s.Body[3]).Value, s.Body[1])).ToArray();
             Assert.Equal(new (object, object)[] { ("First notice", 1), ("Then an error", 2), ("A notice again", 1), ("A notice again", 1) }, spoken);

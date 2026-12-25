@@ -1,5 +1,7 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -20,7 +22,7 @@ public sealed class ArchiveWorkerProtocol(Guid nonce, long maximumPayloadBytes, 
     public const ushort SecretVersion = 2;
     public const int HeaderBytes = 36;
     public const uint MaximumFrames = 8_000_000;
-    private readonly Guid _nonce = nonce != Guid.Empty ? nonce : throw new ArgumentException("A task nonce is required.", nameof(nonce));
+    private readonly Guid _nonce = nonce != Guid.Empty ? nonce : throw FileCat.Core.Localization.Fault.Attach(new ArgumentException(ArchivesMsg.TaskNonceRequired, nameof(nonce)), ArchivesMsg.TaskNonceRequiredText);
     private readonly long _maximumPayloadBytes = maximumPayloadBytes is >= 0 and <= ArchiveWritePolicy.MaxWorkerWireBytes
         ? maximumPayloadBytes : throw new ArgumentOutOfRangeException(nameof(maximumPayloadBytes));
     public ushort ProtocolVersion { get; } = protocolVersion is Version or SecretVersion
@@ -103,7 +105,7 @@ public sealed class ArchiveWorkerProtocol(Guid nonce, long maximumPayloadBytes, 
     // IO command shapes/offsets are checked by the phase authority, with independent payload/frame/IO ceilings.
     // Their fixed framing must not spend the complete semantic metadata allowance of a large valid catalog.
     private static bool IsMetadata(ArchiveWorkerMessage kind) => kind is not (ArchiveWorkerMessage.Data or ArchiveWorkerMessage.Write or ArchiveWorkerMessage.Read or ArchiveWorkerMessage.Seek or ArchiveWorkerMessage.SetLength);
-    private static ArchiveWriteException Fault() => new(ArchiveWriteReason.ProtocolViolation, "The archive worker sent an invalid or over-budget message.");
+    private static ArchiveWriteException Fault() => new ArchiveWriteException(ArchiveWriteReason.ProtocolViolation, ArchivesMsg.ArchiveWorkerSentInvalidOverBudgetText);
 }
 
 public sealed record ArchiveWorkerFrame(ArchiveWorkerMessage Kind, byte[] Payload);
@@ -126,7 +128,7 @@ public sealed class ArchiveStageProxy
     {
         ArgumentNullException.ThrowIfNull(stage);
         if (!stage.CanSeek || !stage.CanRead || !stage.CanWrite || stage.Length != 0)
-            throw new ArgumentException("An empty parent-owned seekable stage is required.", nameof(stage));
+            throw Fault.Attach(new ArgumentException(ArchivesMsg.EmptyParentOwnedSeekableStageRequired, nameof(stage)), ArchivesMsg.EmptyParentOwnedSeekableStageRequiredText);
         if (maximumLength < 0 || maximumLength > ArchiveWritePolicy.MaxPhysicalBytes || maximumIo < maximumLength ||
             maximumIo > 4 * maximumLength + (16 << 20))
             throw new ArgumentOutOfRangeException(nameof(maximumLength));
@@ -177,6 +179,6 @@ public sealed class ArchiveStageProxy
     private void Refuse()
     {
         _poisoned = true;
-        throw new ArchiveWriteException(ArchiveWriteReason.ProtocolViolation, "The archive worker exceeded its granted stage or IO allowance.");
+        throw new ArchiveWriteException(ArchiveWriteReason.ProtocolViolation, ArchivesMsg.ArchiveWorkerExceededItsGrantedStageText);
     }
 }

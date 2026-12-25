@@ -1,3 +1,5 @@
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Archives;
 
 /// <summary>Exact UTC instant with nanosecond precision. Seconds use floor division, including before the epoch.</summary>
@@ -11,14 +13,14 @@ public readonly record struct ArchiveTimestamp
     public ArchiveTimestamp(long seconds, int nanoseconds)
     {
         if (seconds is < -62135596800L or > 253402300799L || nanoseconds is < 0 or >= 1_000_000_000)
-            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "The archive timestamp is outside the supported UTC nanosecond range.");
+            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, ArchivesMsg.ArchiveTimestampOutsideSupportedUtcNanosecondText);
         Seconds = seconds; Nanoseconds = nanoseconds;
     }
 
     public static ArchiveTimestamp FromUnixSeconds(decimal value)
     {
         if (value < -62135596800m || value >= 253402300800m || value * 1_000_000_000m != decimal.Truncate(value * 1_000_000_000m))
-            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "The archive timestamp cannot be represented exactly in nanoseconds.");
+            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, ArchivesMsg.ArchiveTimestampCannotRepresentedExactlyText);
         long seconds = (long)decimal.Floor(value);
         return new(seconds, (int)((value - seconds) * 1_000_000_000m));
     }
@@ -34,7 +36,7 @@ public readonly record struct ArchiveTimestamp
     /// <summary>Exact conversion; callers cannot accidentally round native nanoseconds.</summary>
     public DateTimeOffset ToDateTimeOffset()
     {
-        if (!FitsTicks) throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "The exact archive timestamp is finer than DateTimeOffset ticks.");
+        if (!FitsTicks) throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, ArchivesMsg.ExactArchiveTimestampFinerThanDateTimeOffsetText);
         return DateTimeOffset.FromUnixTimeSeconds(Seconds).AddTicks(Nanoseconds / 100);
     }
 }

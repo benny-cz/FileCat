@@ -1,0 +1,106 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="6af775c5-2365-4c32-b364-449ab2672f5f" name="filecatcab3103@windows-test 2026-12-06 13:16:24" runUser="windows-test\filecatcab3103" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-06T13:16:24.3275501+01:00" queuing="2026-12-06T13:16:24.3275507+01:00" start="2026-12-06T13:15:36.6739300+01:00" finish="2026-12-06T13:16:59.1494849+01:00" />
+  <TestSettings name="default" id="6aa2fed2-bcc4-4561-84b4-482425b30eb4">
+    <Deployment runDeploymentRoot="filecatcab3103_windows-test_2026-12-06_13_16_24" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="8e2d6200-3a6d-47aa-8ae9-3e1bc7f61f69" testId="0747cf7a-1eea-1808-5184-153660c862f0" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Tar, mode: 0)" computerName="windows-test" duration="00:00:02.0508714" startTime="2026-12-06T13:16:44.6574976+01:00" endTime="2026-12-06T13:16:46.7084897+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8e2d6200-3a6d-47aa-8ae9-3e1bc7f61f69" />
+    <UnitTestResult executionId="3d358979-1787-49b9-a93e-264ad600d87c" testId="602fead1-a103-45ba-38c2-7704bcf5653f" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: SevenZip, mode: 2)" computerName="windows-test" duration="00:00:04.0785700" startTime="2026-12-06T13:16:46.7118461+01:00" endTime="2026-12-06T13:16:50.7905198+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3d358979-1787-49b9-a93e-264ad600d87c" />
+    <UnitTestResult executionId="f03f7d84-f4d9-4d85-9d3f-5c84db250177" testId="e7c3f13b-c499-aabc-40a7-cf3bb06379e4" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Rar5, mode: 0)" computerName="windows-test" duration="00:00:01.9179836" startTime="2026-12-06T13:16:42.7364015+01:00" endTime="2026-12-06T13:16:44.6544747+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f03f7d84-f4d9-4d85-9d3f-5c84db250177" />
+    <UnitTestResult executionId="12cdcf16-feef-495b-9bf8-47d75fb277cb" testId="e688cfab-c206-c4e9-e994-1b5f8269d45a" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: TarBzip2, mode: 0)" computerName="windows-test" duration="00:00:02.0740416" startTime="2026-12-06T13:16:40.6587269+01:00" endTime="2026-12-06T13:16:42.7328896+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="12cdcf16-feef-495b-9bf8-47d75fb277cb" />
+    <UnitTestResult executionId="6f6b6540-b716-4856-9069-6c9c42e4b779" testId="17383bd7-3c6c-c487-fc6d-39da2ab02a64" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Cab, mode: 0)" computerName="windows-test" duration="00:00:03.6861178" startTime="2026-12-06T13:16:27.2272381+01:00" endTime="2026-12-06T13:16:30.9134840+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6f6b6540-b716-4856-9069-6c9c42e4b779" />
+    <UnitTestResult executionId="e575d788-b9f2-4e3d-bb1a-f43726c1f08b" testId="41087fb3-cb6c-872f-f5dc-07cfe63b048e" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Rar5, mode: 2)" computerName="windows-test" duration="00:00:06.0408197" startTime="2026-12-06T13:16:52.9093653+01:00" endTime="2026-12-06T13:16:58.9503095+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e575d788-b9f2-4e3d-bb1a-f43726c1f08b" />
+    <UnitTestResult executionId="f82b2a9c-e1da-4cfe-ae31-9613a08f7e4e" testId="7ce93302-0078-40c8-2493-ea05791cca8e" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: TarZstd, mode: 0)" computerName="windows-test" duration="00:00:02.5212597" startTime="2026-12-06T13:16:24.7021844+01:00" endTime="2026-12-06T13:16:27.2235344+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f82b2a9c-e1da-4cfe-ae31-9613a08f7e4e" />
+    <UnitTestResult executionId="29b1af4b-ed51-4936-9831-bcbee410dfbf" testId="38f20127-e75a-36ae-564c-72bf5704368c" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: SevenZip, mode: 1)" computerName="windows-test" duration="00:00:03.2023887" startTime="2026-12-06T13:16:33.4346976+01:00" endTime="2026-12-06T13:16:36.6371901+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="29b1af4b-ed51-4936-9831-bcbee410dfbf" />
+    <UnitTestResult executionId="81ca9e7b-5c9b-41a2-a892-5f4c6aeb66f6" testId="42aee3f6-ecd4-bbaf-ccdd-96302bdc36c4" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: TarGzip, mode: 0)" computerName="windows-test" duration="00:00:02.1122100" startTime="2026-12-06T13:16:50.7931065+01:00" endTime="2026-12-06T13:16:52.9054697+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="81ca9e7b-5c9b-41a2-a892-5f4c6aeb66f6" />
+    <UnitTestResult executionId="452b1989-5ca6-4404-bb21-c10751adc19e" testId="76e9714a-7a9c-cb8d-4f70-2d0b61244565" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: SevenZip, mode: 0)" computerName="windows-test" duration="00:00:02.5141245" startTime="2026-12-06T13:16:30.9169080+01:00" endTime="2026-12-06T13:16:33.4311242+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="452b1989-5ca6-4404-bb21-c10751adc19e" />
+    <UnitTestResult executionId="03f0efce-500e-43d6-8839-2f092ef79b98" testId="0bc4730d-bcb8-637d-8175-10bd9efb7b34" testName="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Rar5, mode: 1)" computerName="windows-test" duration="00:00:04.0163771" startTime="2026-12-06T13:16:36.6398730+01:00" endTime="2026-12-06T13:16:40.6563542+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="03f0efce-500e-43d6-8839-2f092ef79b98" />
+    <UnitTestResult executionId="f034074a-5ee3-4749-9200-8ca39eecafec" testId="d3b71ed5-d892-6ee4-7bb2-f146276c5f4a" testName="FileCat.App.Tests.ArchiveZipWorkerNativeUiTests.Actual_workers_create_change_and_edit_a_ZIP_where_a_ZIP_route_is_composed" computerName="windows-test" duration="00:00:41.2456868" startTime="2026-12-06T13:15:43.0183561+01:00" endTime="2026-12-06T13:16:24.2770862+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f034074a-5ee3-4749-9200-8ca39eecafec" />
+    <UnitTestResult executionId="12b199b5-12a1-4278-9170-fec025017200" testId="eaee492a-bab5-3028-7abb-535228b2262e" testName="FileCat.App.Tests.ArchiveZipWorkerNativeUiTests.A_ZIP_the_strict_catalog_refuses_stays_read_only_and_says_why" computerName="windows-test" duration="00:00:00.3935077" startTime="2026-12-06T13:16:24.2974145+01:00" endTime="2026-12-06T13:16:24.6911430+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="12b199b5-12a1-4278-9170-fec025017200" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Cab, mode: 0)" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="17383bd7-3c6c-c487-fc6d-39da2ab02a64">
+      <Execution id="6f6b6540-b716-4856-9069-6c9c42e4b779" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_confined_application_workers_create_from_the_real_format_and_password_dialog" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Rar5, mode: 2)" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="41087fb3-cb6c-872f-f5dc-07cfe63b048e">
+      <Execution id="e575d788-b9f2-4e3d-bb1a-f43726c1f08b" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_confined_application_workers_create_from_the_real_format_and_password_dialog" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveZipWorkerNativeUiTests.A_ZIP_the_strict_catalog_refuses_stays_read_only_and_says_why" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="eaee492a-bab5-3028-7abb-535228b2262e">
+      <Execution id="12b199b5-12a1-4278-9170-fec025017200" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveZipWorkerNativeUiTests" name="A_ZIP_the_strict_catalog_refuses_stays_read_only_and_says_why" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: SevenZip, mode: 1)" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="38f20127-e75a-36ae-564c-72bf5704368c">
+      <Execution id="29b1af4b-ed51-4936-9831-bcbee410dfbf" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_confined_application_workers_create_from_the_real_format_and_password_dialog" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveZipWorkerNativeUiTests.Actual_workers_create_change_and_edit_a_ZIP_where_a_ZIP_route_is_composed" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="d3b71ed5-d892-6ee4-7bb2-f146276c5f4a">
+      <Execution id="f034074a-5ee3-4749-9200-8ca39eecafec" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveZipWorkerNativeUiTests" name="Actual_workers_create_change_and_edit_a_ZIP_where_a_ZIP_route_is_composed" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Tar, mode: 0)" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="0747cf7a-1eea-1808-5184-153660c862f0">
+      <Execution id="8e2d6200-3a6d-47aa-8ae9-3e1bc7f61f69" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_confined_application_workers_create_from_the_real_format_and_password_dialog" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Rar5, mode: 1)" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="0bc4730d-bcb8-637d-8175-10bd9efb7b34">
+      <Execution id="03f0efce-500e-43d6-8839-2f092ef79b98" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_confined_application_workers_create_from_the_real_format_and_password_dialog" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: SevenZip, mode: 2)" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="602fead1-a103-45ba-38c2-7704bcf5653f">
+      <Execution id="3d358979-1787-49b9-a93e-264ad600d87c" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_confined_application_workers_create_from_the_real_format_and_password_dialog" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: TarZstd, mode: 0)" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="7ce93302-0078-40c8-2493-ea05791cca8e">
+      <Execution id="f82b2a9c-e1da-4cfe-ae31-9613a08f7e4e" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_confined_application_workers_create_from_the_real_format_and_password_dialog" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: SevenZip, mode: 0)" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="76e9714a-7a9c-cb8d-4f70-2d0b61244565">
+      <Execution id="452b1989-5ca6-4404-bb21-c10751adc19e" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_confined_application_workers_create_from_the_real_format_and_password_dialog" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: TarBzip2, mode: 0)" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="e688cfab-c206-c4e9-e994-1b5f8269d45a">
+      <Execution id="12cdcf16-feef-495b-9bf8-47d75fb277cb" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_confined_application_workers_create_from_the_real_format_and_password_dialog" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: TarGzip, mode: 0)" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="42aee3f6-ecd4-bbaf-ccdd-96302bdc36c4">
+      <Execution id="81ca9e7b-5c9b-41a2-a892-5f4c6aeb66f6" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_confined_application_workers_create_from_the_real_format_and_password_dialog" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Rar5, mode: 0)" storage="{checkout}\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="e7c3f13b-c499-aabc-40a7-cf3bb06379e4">
+      <Execution id="f03f7d84-f4d9-4d85-9d3f-5c84db250177" />
+      <TestMethod codeBase="{checkout}\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.ArchiveCreationWorkflowTests" name="Actual_confined_application_workers_create_from_the_real_format_and_password_dialog" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="0747cf7a-1eea-1808-5184-153660c862f0" executionId="8e2d6200-3a6d-47aa-8ae9-3e1bc7f61f69" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="602fead1-a103-45ba-38c2-7704bcf5653f" executionId="3d358979-1787-49b9-a93e-264ad600d87c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e7c3f13b-c499-aabc-40a7-cf3bb06379e4" executionId="f03f7d84-f4d9-4d85-9d3f-5c84db250177" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e688cfab-c206-c4e9-e994-1b5f8269d45a" executionId="12cdcf16-feef-495b-9bf8-47d75fb277cb" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="17383bd7-3c6c-c487-fc6d-39da2ab02a64" executionId="6f6b6540-b716-4856-9069-6c9c42e4b779" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="41087fb3-cb6c-872f-f5dc-07cfe63b048e" executionId="e575d788-b9f2-4e3d-bb1a-f43726c1f08b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7ce93302-0078-40c8-2493-ea05791cca8e" executionId="f82b2a9c-e1da-4cfe-ae31-9613a08f7e4e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="38f20127-e75a-36ae-564c-72bf5704368c" executionId="29b1af4b-ed51-4936-9831-bcbee410dfbf" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="42aee3f6-ecd4-bbaf-ccdd-96302bdc36c4" executionId="81ca9e7b-5c9b-41a2-a892-5f4c6aeb66f6" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="76e9714a-7a9c-cb8d-4f70-2d0b61244565" executionId="452b1989-5ca6-4404-bb21-c10751adc19e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0bc4730d-bcb8-637d-8175-10bd9efb7b34" executionId="03f0efce-500e-43d6-8839-2f092ef79b98" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="d3b71ed5-d892-6ee4-7bb2-f146276c5f4a" executionId="f034074a-5ee3-4749-9200-8ca39eecafec" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="eaee492a-bab5-3028-7abb-535228b2262e" executionId="12b199b5-12a1-4278-9170-fec025017200" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="13" executed="13" passed="13" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.5+1b188a7b0a (64-bit .NET 10.0.15)&#xD;
+[xUnit.net 00:00:01.45]   Discovering: FileCat.App.Tests&#xD;
+[xUnit.net 00:00:04.27]   Discovered:  FileCat.App.Tests&#xD;
+[xUnit.net 00:00:04.84]   Starting:    FileCat.App.Tests&#xD;
+[xUnit.net 00:01:21.09]   Finished:    FileCat.App.Tests (ID = '235b348289cd2bec98d63013f305a28f03500ca6fce893969b347ae254653d3e')&#xD;
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

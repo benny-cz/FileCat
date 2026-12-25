@@ -1,0 +1,14 @@
+{
+  "schema": "filecat-cab-direct-suite-envelope/1",
+  "sourceCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+  "sourcePacketSha256": "375ce76ea083ec76a845e944ac32c1c6b9bdb7107c440b65d7f3661b27bdbcf7",
+  "runnerScriptSha256": "9612eecd7bb6b99b8b6168ebc1330433768a426b0d1d89b9056fd7ec0e0e6a3b",
+  "originalTrxSha256": "4dc2cfdb756212baa3cea63d419fc91355a54650ac0cef9652d2e13ed1775520",
+  "originalTestLogSha256": "c4f55e20e8c21dbfe9a8a67cc21aae614bb19f6dda7b7e5fa3672d4d350222e0",
+  "assemblySha256": "001948e04e8929bd717a3cc003da1fed61e89712c9ea950d899c334aa6d3db39",
+  "integrity": "medium",
+  "runSettings": [
+    "xUnit.ParallelizeTestCollections=false"
+  ],
+  "hostLoadCsvSha256": "2cdf52127f1199ceab481f1b1e53b0b55eb7c7270d3e6266bd8becf4b3ccf149"
+}

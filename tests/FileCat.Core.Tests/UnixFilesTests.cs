@@ -82,7 +82,7 @@ public sealed class UnixFilesTests : IDisposable
         File.WriteAllText(a, "a");
         File.WriteAllText(b, "b");
         var taken = Assert.ThrowsAny<IOException>(() => ops.Move(a, b, replaceExisting: false));
-        Assert.Equal("exists", Jobs.ErrorText.Classify(taken));
+        Assert.Equal(Jobs.ErrorClass.Exists, Jobs.ErrorText.Classify(taken));
         Assert.Equal("b", File.ReadAllText(b));
         Assert.Equal("a", File.ReadAllText(a));
         ops.Move(a, b, replaceExisting: true);
@@ -103,13 +103,13 @@ public sealed class UnixFilesTests : IDisposable
     [Fact]
     public void Error_numbers_are_read_as_the_platform_means_them()
     {
-        Assert.Equal("exists", Jobs.ErrorText.ClassifyErrno(17));
-        Assert.Equal("crossdevice", Jobs.ErrorText.ClassifyErrno(18));
-        Assert.Equal("diskfull", Jobs.ErrorText.ClassifyErrno(28));
-        Assert.Equal("writeprotect", Jobs.ErrorText.ClassifyErrno(30));
+        Assert.Equal(Jobs.ErrorClass.Exists, Jobs.ErrorText.ClassifyErrno(17));
+        Assert.Equal(Jobs.ErrorClass.CrossDevice, Jobs.ErrorText.ClassifyErrno(18));
+        Assert.Equal(Jobs.ErrorClass.DiskFull, Jobs.ErrorText.ClassifyErrno(28));
+        Assert.Equal(Jobs.ErrorClass.WriteProtect, Jobs.ErrorText.ClassifyErrno(30));
         // .NET on Linux and macOS reports the error number itself; a Windows-style code means the same everywhere.
-        Assert.Equal(OperatingSystem.IsWindows() ? "crossdevice" : "exists", Jobs.ErrorText.Classify(new IOException("x", 17)));
-        Assert.Equal("exists", Jobs.ErrorText.Classify(new IOException("x", unchecked((int)0x800700B7))));
-        Assert.Equal("crossdevice", Jobs.ErrorText.Classify(new IOException("x", unchecked((int)0x80070011))));
+        Assert.Equal(OperatingSystem.IsWindows() ? Jobs.ErrorClass.CrossDevice : Jobs.ErrorClass.Exists, Jobs.ErrorText.Classify(new IOException("x", 17)));
+        Assert.Equal(Jobs.ErrorClass.Exists, Jobs.ErrorText.Classify(new IOException("x", unchecked((int)0x800700B7))));
+        Assert.Equal(Jobs.ErrorClass.CrossDevice, Jobs.ErrorText.Classify(new IOException("x", unchecked((int)0x80070011))));
     }
 }

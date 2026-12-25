@@ -10,12 +10,91 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using FileCat.App.ViewModels;
 using FileCat.App.Controls;
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
 public sealed partial class DiskSpaceWindow
 {
+    /// <summary>Words of the language in which a comparison is searched; the same in every language.</summary>
+    [Tokens]
+    private static class ComparisonQueryWords
+    {
+        internal const string All = "name/path/ext/type, size/allocated/delta, modified, root, state", Last = "change", Operators = "AND/OR/NOT";
+        internal const string Example = "delta>1MiB OR change:removed";
+    }
+
+    /// <summary>The words that both comparison views use for the same thing.</summary>
+    private static class Compared
+    {
+        internal static string[] Metrics => [.. Enum.GetValues<AnalysisMetric>().Select(metric => DiskUsageMsg.MetricTitle(metric))];
+
+        /// <summary>What a chart draws: the current amounts (0) or the previous ones (1).</summary>
+        internal static string[] SideChoices => [DiskUsageWindowMsg.ComparedAmountsChoice(ComparedCapture.Current), DiskUsageWindowMsg.ComparedAmountsChoice(ComparedCapture.Previous)];
+
+        /// <summary>Two lines, one for each of the compared analyses.</summary>
+        internal static LocalizedText BothDetails(LocalizedText previous, LocalizedText current) => DialogText.Paragraphs(
+            Fmt.Lines(DiskUsageMsg.ComparedSideNameText(ComparedCapture.Previous), previous),
+            Fmt.Lines(DiskUsageMsg.ComparedSideNameText(ComparedCapture.Current), current));
+
+        internal static LocalizedText BothSides(LocalizedText previous, LocalizedText current) => Fmt.Lines(
+            Fmt.LabelValue(DiskUsageMsg.ComparedSideNameText(ComparedCapture.Previous), previous),
+            Fmt.LabelValue(DiskUsageMsg.ComparedSideNameText(ComparedCapture.Current), current));
+
+        /// <summary>What a chart shows: the side, the metric and the scope.</summary>
+        internal static LocalizedText ChartAmounts(bool previous, AnalysisMetric metric, string scope) =>
+            Fmt.Parts(DiskUsageMsg.RecordedAmountsText(Side(previous)), DiskSpaceViewModel.MetricTitle(metric), DialogText.WholeName(scope));
+
+        internal static LocalizedText Change(AnalysisChange change) => DiskUsageWindowMsg.ObservedChangeText(Enum.IsDefined(change) ? change : AnalysisChange.Unknown);
+
+        // L-10: amounts in the charts' units ("1,2 MiB"); the exact bytes are in the rows' and totals' tooltips.
+        internal static LocalizedText Value(AnalysisMeasurement measurement, AnalysisMetric metric, bool exact = false) => !measurement.IsKnown
+            ? DiskSpaceViewModel.UnavailableLabel(measurement.State)
+            : exact ? DiskSpaceViewModel.ExactAmount(measurement.Value!.Value, metric) : DiskSpaceViewModel.Amount(measurement.Value!.Value, metric);
+
+        internal static LocalizedText Delta(AnalysisDelta? delta, AnalysisMetric metric, bool exact = false)
+        {
+            if (delta is not { } value) return DiskUsageMsg.UnknownText;
+            var amount = exact ? DiskSpaceViewModel.ExactAmount(value.Magnitude, metric) : DiskSpaceViewModel.Amount(value.Magnitude, metric);
+            return value.Magnitude == 0 ? amount : value.Negative ? DiskUsageWindowMsg.AmountLessText(amount) : DiskUsageWindowMsg.AmountMoreText(amount);
+        }
+
+        /// <summary>L-10: a row's exact figures, for its tooltip.</summary>
+        /// <param name="none">What stands for a side that has no such entry.</param>
+        internal static LocalizedText Exact(AnalysisMeasurement? previous, AnalysisMeasurement? current, AnalysisDelta? delta, AnalysisMetric metric, LocalizedText none) =>
+            DiskUsageWindowMsg.ExactComparedAmountsText(previous is { } old ? Value(old, metric, true) : none, current is { } now ? Value(now, metric, true) : none, Delta(delta, metric, true));
+
+        internal static LocalizedText Relative(AnalysisDelta? delta, double? percent) => delta is null ? DiskUsageWindowMsg.RelativeChangeUnknownText
+            : percent is not { } value ? DiskUsageWindowMsg.NewFromZeroText
+            : value > 0 ? DiskUsageWindowMsg.RelativeGrowthText(value)
+            : value < 0 ? DiskUsageWindowMsg.RelativeShrinkageText(-value) : DiskUsageWindowMsg.RelativeStandstillText(value);
+
+        internal static LocalizedText Totals(AnalysisTotals previous, AnalysisTotals current, AnalysisDelta? change, AnalysisMetric metric, bool exact = false) =>
+            DiskUsageWindowMsg.ComparedTotalsText(Total(previous, metric, exact), Total(current, metric, exact), Delta(change, metric, exact));
+
+        private static LocalizedText Total(AnalysisTotals total, AnalysisMetric metric, bool exact)
+        {
+            if (!total.CompatibleBasis) return DiskUsageWindowMsg.NoCombinedTotalText;
+            var known = Value(AnalysisMeasurement.Known(total.Known), metric, exact);
+            return Fmt.Parts(total.IdentityUnverified > 0
+                    ? DiskUsageWindowMsg.KnownAndUnverifiedText(known, exact ? DiskSpaceViewModel.ExactBytes(total.IdentityUnverified) : DiskSpaceViewModel.Bytes(total.IdentityUnverified))
+                    : DiskUsageMsg.KnownAmountText(known),
+                total.Missing.Count > 0 ? DiskUsageWindowMsg.UnavailableMeasurementsCountText((long)total.Missing.Values.Aggregate(0ul, (a, b) => checked(a + b))) : null);
+        }
+
+        /// <summary>What the two compared analyses have in common.</summary>
+        internal static LocalizedText Kind(bool structural, AnalysisComparisonCompatibility compatibility) => structural ? DiskUsageWindowMsg.ExplicitStructuralComparisonText
+            : compatibility.VerifiedIdentityContext ? DiskUsageWindowMsg.RecordedComparisonText : DiskUsageWindowMsg.PathBasedComparisonText;
+
+        /// <summary>How many rows an exported report has.</summary>
+        internal static LocalizedText ReportRows(long rows, long matching, bool limited) => limited
+            ? DiskUsageWindowMsg.AccountingRowsLimitedText((long)rows, (long)matching) : DiskUsageWindowMsg.AccountingRowsCapturedText((long)rows);
+
+        internal static ComparedCapture Side(bool previous) => previous ? ComparedCapture.Previous : ComparedCapture.Current;
+    }
     private sealed partial class SessionView
     {
         private StackPanel? _comparisonHeading, _comparisonFooter;
@@ -26,31 +105,6 @@ public sealed partial class DiskSpaceWindow
         private int _comparisonQueryGeneration;
         private ListBox? _comparisonRows;
         private double ComparisonMinimumHeight => (_comparisonHeading?.DesiredSize.Height ?? 0) + (_comparisonFooter?.DesiredSize.Height ?? 0) + (_comparisonChartHost?.IsVisible == true ? _comparisonChartHost.DesiredSize.Height : 0) + 220;
-        private static string ComparisonMetric(AnalysisMetric metric) => metric switch
-        { AnalysisMetric.FileSize => "File size", AnalysisMetric.UniqueFileSize => "Unique file size", AnalysisMetric.OnDisk => "On disk — reported", _ => "Files" };
-        private static string ChangeLabel(AnalysisChange change) => change switch
-        {
-            AnalysisChange.Added => "+ Added",
-            AnalysisChange.Removed => "− Removed",
-            AnalysisChange.Growing => "↑ Growing",
-            AnalysisChange.Shrinking => "↓ Shrinking",
-            AnalysisChange.Moved => "Moved / renamed",
-            AnalysisChange.Attribution => "Attribution movement",
-            AnalysisChange.Replaced => "Different observed object",
-            AnalysisChange.MetadataChanged => "Metadata changed",
-            AnalysisChange.NoObservedMetadataChange => "No observed metadata change",
-            AnalysisChange.PreviouslyUnknown => "Previously unknown",
-            _ => "Unknown"
-        };
-        private static string ComparisonValue(AnalysisMeasurement measurement, AnalysisMetric metric) => measurement.IsKnown
-            ? measurement.Value!.Value.ToString("N0") + (metric == AnalysisMetric.Files ? measurement.Value.Value == 1 ? " path" : " paths" : " B")
-            : "Unavailable · " + measurement.State;
-        private static string ComparisonDelta(AnalysisDelta? delta, AnalysisMetric metric) => delta is { } value
-            ? (value.Magnitude == 0 ? "" : value.Negative ? "−" : "+") + value.Magnitude.ToString("N0") + (metric == AnalysisMetric.Files ? " paths" : " B") : "Unknown";
-        private static string RelativeChange(AnalysisComparisonRow row) => row.Delta is null ? "Relative change unknown" : row.RelativePercent is { } value
-            ? value.ToString("+0.###;-0.###;0") + "%" : "New / zero baseline";
-        private static string ComparisonEvidence(AnalysisComparisonEvidence evidence) => evidence switch
-        { AnalysisComparisonEvidence.CompatibleIdentityAndVersion => "Compatible observed identity and version", AnalysisComparisonEvidence.Structural => "Explicit structural comparison", _ => "Path-based observations" };
         private TextBlock SessionText(string text, double? size = null)
         {
             var label = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap };
@@ -72,51 +126,53 @@ public sealed partial class DiskSpaceWindow
             _comparisonQueryResult = Model.TakeRestoredComparisonQuery();
             foreach (var child in Children) child.IsVisible = false;
             var heading = _comparisonHeading = new StackPanel { Spacing = 7, Margin = new Thickness(10, 5) };
-            heading.Children.Add(SessionText("Compare observations · " + ComparisonMetric(comparison.Metric), 20));
-            heading.Children.Add(SessionText("Export captured comparison reports, the selected recorded chart, or a complete machine bundle. Chart areas show one recorded side; growth colors describe observed differences."));
-            heading.Children.Add(SessionText("Saved previous: " + AnalysisNames.Display(Model.ComparisonPreviousName ?? "", 240)));
+            heading.Children.Add(SessionText(DiskUsageWindowMsg.CompareObservationsTitle(DiskSpaceViewModel.MetricTitle(comparison.Metric)), 20));
+            heading.Children.Add(SessionText(DiskUsageWindowMsg.ExportCapturedComparisonReportsSelectedRecorded));
+            heading.Children.Add(SessionText(DiskUsageWindowMsg.SavedPrevious(AnalysisPreviousLabel.DisplayName(Model.ComparisonPreviousName ?? "", 240))));
             AddComparisonMetric(heading, comparison.Metric);
             var details = new StackPanel { Spacing = 7 };
-            details.Children.Add(SessionText("Previous interval: " + Interval(Model.ComparisonPreviousIdentity) +
-                "\nCurrent captured revision: " + Interval(Model.ComparisonCurrentIdentity)));
-            string Total(AnalysisTotals total) => !total.CompatibleBasis ? "No combined total · incompatible bases" :
-                ComparisonValue(AnalysisMeasurement.Known(total.Known), comparison.Metric) + " known" +
-                (total.IdentityUnverified > 0 ? " + " + total.IdentityUnverified.ToString("N0") + " identity-unverified bytes" : "") +
-                (total.Missing.Count > 0 ? " · " + total.Missing.Values.Aggregate(0ul, (a, b) => checked(a + b)).ToString("N0") + " unavailable measurements" : "");
-            string totals = "Previous: " + Total(comparison.PreviousTotals) + "\nCurrent: " + Total(comparison.CurrentTotals) +
-                "\nObserved net change: " + ComparisonDelta(comparison.NetChange, comparison.Metric);
-            heading.Children.Add(SessionText(totals, 16));
-            details.Children.Add(SessionText(string.Join("\n", comparison.Compatibility.Explanations)));
-            string comparisonKind = Model.ComparisonIsStructural ? "Explicit structural comparison" : comparison.Compatibility.VerifiedIdentityContext ? "Recorded comparison" : "Path-based comparison";
-            if (!comparison.Compatibility.ComparableTotals) comparisonKind += " · limited";
-            var evidence = new Expander { Header = SessionText(comparisonKind + " · details and compatibility"), Content = details, IsExpanded = false };
-            AutomationProperties.SetName(evidence, "Comparison observation details and compatibility"); heading.Children.Add(evidence);
-            if (comparison.Taint.HasFlag(AnalysisTaint.PrivilegedDerived)) heading.Children.Add(SessionText("Contains privileged-derived observations. Private handling remains required."));
+            details.Children.Add(SessionText(DiskUsageWindowMsg.ComparisonIntervals(Interval(Model.ComparisonPreviousIdentity), Interval(Model.ComparisonCurrentIdentity))));
+            LocalizedText Totals(bool exact) => Compared.Totals(comparison.PreviousTotals, comparison.CurrentTotals, comparison.NetChange, comparison.Metric, exact);
+            var totals = Totals(exact: false);
+            var totalsText = SessionText(totals, 16);
+            ToolTip.SetTip(totalsText, new RichTip(DiskUsageWindowMsg.ExactAmounts, detail: Totals(exact: true)));
+            heading.Children.Add(totalsText);
+            details.Children.Add(SessionText(Fmt.Lines([.. comparison.Compatibility.Explanations])));
+            var comparisonKind = Fmt.Parts(Compared.Kind(Model.ComparisonIsStructural, comparison.Compatibility), comparison.Compatibility.ComparableTotals ? null : DiskUsageWindowMsg.LimitedPartText);
+            var evidence = new Expander { Header = SessionText(Fmt.Parts(comparisonKind, DiskUsageWindowMsg.DetailsAndCompatibilityText)), Content = details, IsExpanded = false };
+            AutomationProperties.SetName(evidence, DiskUsageWindowMsg.ComparisonObservationDetailsCompatibility); heading.Children.Add(evidence);
+            if (comparison.Taint.HasFlag(AnalysisTaint.PrivilegedDerived)) heading.Children.Add(SessionText(DiskUsageWindowMsg.ContainsPrivilegedDerivedObservationsPrivate));
             var list = _comparisonRows = new ListBox { MinHeight = 180, Focusable = true, SelectionMode = SelectionMode.Single };
             var count = SessionText(""); AutomationProperties.SetLiveSetting(count, AutomationLiveSetting.Polite);
             var status = _comparisonStatus = new ComboBox
             {
                 MinWidth = 180,
-                ItemsSource = new[]
-                { "All observations", "Growing", "Shrinking", "Added", "Removed", "Moved", "Attribution", "Replaced", "Metadata changed", "No observed metadata change", "Unknown / previously unknown" },
+                ItemsSource = Enum.GetValues<AnalysisComparisonCohort>().Select(cohort => DiskUsageWindowMsg.CohortChoice(cohort)).ToArray(),
                 SelectedIndex = (int)savedView.Cohort
             };
-            var sort = new ComboBox { MinWidth = 180, ItemsSource = new[] { "Absolute difference", "Relative change", "Current amount", "Path" }, SelectedIndex = (int)savedView.Order };
-            AutomationProperties.SetName(status, "Comparison status"); AutomationProperties.SetName(sort, "Comparison sort");
-            ToolTip.SetTip(status, new RichTip("Comparison status", detail: "Show added, removed, grown, shrunk, moved, attribution or unknown observations. Unknown coverage is never a zero baseline."));
-            ToolTip.SetTip(sort, new RichTip("Comparison ranking", detail: "Absolute difference is the default. Relative ranking is explicit; a zero or unknown previous value has no percentage."));
+            var sort = new ComboBox { MinWidth = 180, ItemsSource = Enum.GetValues<AnalysisComparisonOrder>().Select(order => DiskUsageWindowMsg.RankingChoice(order)).ToArray(), SelectedIndex = (int)savedView.Order };
+            AutomationProperties.SetName(status, DiskUsageWindowMsg.ComparisonStatus); AutomationProperties.SetName(sort, DiskUsageWindowMsg.ComparisonSort);
+            ToolTip.SetTip(status, new RichTip(DiskUsageWindowMsg.ComparisonStatus, detail: DiskUsageWindowMsg.ShowAddedRemovedGrownShrunkMoved));
+            ToolTip.SetTip(sort, new RichTip(DiskUsageWindowMsg.ComparisonRanking, detail: DiskUsageWindowMsg.AbsoluteDifferenceDefaultRelativeRankingExplicit));
             var filterBody = new StackPanel { Spacing = 7 };
             var filters = new WrapPanel { ItemSpacing = 8, LineSpacing = 6, Children = { status, sort } }; filterBody.Children.Add(filters);
-            var query = _comparisonQuery = new TextBox { Text = savedView.Query, PlaceholderText = "e.g. delta>1MiB OR change:removed", MaxLength = AnalysisLimits.QueryBytes, MinWidth = 180, Width = 310 };
-            var querySide = new ComboBox { ItemsSource = new[] { "Current; Previous for removed rows", "Current observations", "Previous observations", "Either recorded side" }, SelectedIndex = (int)savedView.QuerySide, MinWidth = 180 };
-            var sensitive = new CheckBox { Content = "Case sensitive", IsChecked = savedView.CaseSensitive };
-            var queryError = SessionText(string.IsNullOrWhiteSpace(savedView.Query) ? "" : "Restored applied query: " + AnalysisNames.Display(savedView.Query, 8192)); AutomationProperties.SetLiveSetting(queryError, AutomationLiveSetting.Assertive);
-            var unknown = new CheckBox { Content = "Inspect uncertain query matches", IsVisible = _comparisonQueryResult is { Unknown.IsEmpty: false }, IsChecked = savedView.ShowUnknown };
-            AutomationProperties.SetName(query, "Comparison query"); AutomationProperties.SetName(querySide, "Comparison query side");
-            AutomationProperties.SetName(unknown, "Inspect uncertain comparison matches");
-            const string queryHelp = "Use name/path/ext/type, size/allocated/delta, modified, root, state or change with AND/OR/NOT. Paths are root-relative; dates use the selected side's recorded timezone. A shared row matches when any recorded alias satisfies the complete expression; its full amount and aliases remain together. Unknown predicates appear in the uncertain cohort. Select one side when root IDs or labels differ.";
-            ToolTip.SetTip(query, new RichTip("Comparison query", detail: queryHelp)); AutomationProperties.SetHelpText(query, queryHelp);
-            var apply = new Button { Content = "Apply comparison query" };
+            var query = _comparisonQuery = new TextBox { Text = savedView.Query, PlaceholderText = DiskUsageWindowMsg.ComparisonQueryExample(ComparisonQueryWords.Example), MaxLength = AnalysisLimits.QueryBytes, MinWidth = 180,
+                // L-16: the query takes the width it has (at least 180 px), on a row of its own, rather than a fixed 310 px.
+                HorizontalAlignment = HorizontalAlignment.Stretch };
+            var querySide = new ComboBox { ItemsSource = Enum.GetValues<AnalysisComparisonSide>().Select(side => DiskUsageWindowMsg.QuerySideChoice(side)).ToArray(), SelectedIndex = (int)savedView.QuerySide, MinWidth = 180 };
+            var sensitive = new CheckBox { Content = DiskUsageWindow2Msg.CaseSensitive, IsChecked = savedView.CaseSensitive };
+            var queryError = SessionText(string.IsNullOrWhiteSpace(savedView.Query) ? "" : DiskUsageWindowMsg.RestoredAppliedQuery(savedView.Query)); AutomationProperties.SetLiveSetting(queryError, AutomationLiveSetting.Assertive);
+            var unknown = new CheckBox { Content = DiskUsageWindowMsg.InspectUncertainQueryMatches, IsVisible = _comparisonQueryResult is { Unknown.IsEmpty: false }, IsChecked = savedView.ShowUnknown };
+            AutomationProperties.SetName(query, DiskUsageWindowMsg.ComparisonQuery); AutomationProperties.SetName(querySide, DiskUsageWindowMsg.ComparisonQuerySide);
+            AutomationProperties.SetName(unknown, DiskUsageWindowMsg.InspectUncertainComparisonMatches);
+            string queryHelp = DiskUsageWindowMsg.ComparisonQueryHelp(ComparisonQueryWords.All, ComparisonQueryWords.Last, ComparisonQueryWords.Operators);
+            ToolTip.SetTip(query, new RichTip(DiskUsageWindowMsg.ComparisonQuery, detail: queryHelp)); AutomationProperties.SetHelpText(query, queryHelp);
+            var apply = new Button { Content = DiskUsageWindowMsg.ApplyComparisonQuery };
+            // R3-3: the query controls whose outcome the status line reports: those it opened with, last applied or tried, or
+            // cleared. Avalonia raises TextChanged through the dispatcher, after the change that caused it, and a quick query can
+            // finish first; only controls that differ from these are an edit still to apply.
+            (string Query, bool CaseSensitive, int Side) reported = (savedView.Query, savedView.CaseSensitive, (int)savedView.QuerySide);
+            (string, bool, int) Controls() => (query.Text ?? "", sensitive.IsChecked == true, querySide.SelectedIndex);
             var growth = CreateGrowthInsight();
             ((Button)growth.Child!).Click += (_, _) =>
             {
@@ -135,7 +191,8 @@ public sealed partial class DiskSpaceWindow
                 int generation = ++_comparisonQueryGeneration; apply.IsEnabled = false;
                 SetGrowthInsightAvailability(growth, comparison.Compatibility, ready: false);
                 string expression = query.Text ?? ""; bool caseSensitive = sensitive.IsChecked == true; var side = (AnalysisComparisonSide)querySide.SelectedIndex;
-                queryError.Text = "Applying query to recorded observations…";
+                reported = (expression, caseSensitive, (int)side);
+                queryError.Text = DiskUsageWindowMsg.ApplyingQueryToRecordedObservations;
                 try
                 {
                     var result = await Model.QueryComparisonAsync(expression, caseSensitive, side, cancel.Token);
@@ -149,13 +206,13 @@ public sealed partial class DiskSpaceWindow
                         sort.SelectedIndex = (int)AnalysisComparisonOrder.AbsoluteDifference;
                     }
                     queryError.Text = query.Text == expression && (sensitive.IsChecked == true) == caseSensitive && querySide.SelectedIndex == (int)side
-                        ? "Applied query: " + (string.IsNullOrWhiteSpace(expression) ? "All observations" : AnalysisNames.Display(expression, 8192))
-                        : "Query controls changed during work. The previous controls were applied; choose Apply to update.";
+                        ? string.IsNullOrWhiteSpace(expression) ? DiskUsageWindowMsg.AppliedQueryAll : DiskUsageWindowMsg.AppliedQuery(expression)
+                        : DiskUsageWindowMsg.QueryControlsChanged;
                     Filter(); previous?.Dispose();
                 }
-                catch (OperationCanceledException) { if (!_disposed && generation == _comparisonQueryGeneration) queryError.Text = "Query canceled. The last applied rows remain visible."; }
+                catch (OperationCanceledException) { if (!_disposed && generation == _comparisonQueryGeneration) queryError.Text = DiskUsageWindowMsg.QueryCanceledLastAppliedRowsRemain; }
                 catch (Exception ex) when (ex is FormatException or OverflowException or InvalidOperationException or InvalidDataException)
-                { if (!_disposed && generation == _comparisonQueryGeneration) queryError.Text = "Filter not applied. " + AnalysisNames.Display(ex.Message, 400); }
+                { if (!_disposed && generation == _comparisonQueryGeneration) queryError.Text = DiskUsageMsg.FilterNotApplied(ErrorText.ForPeople(ex)); }
                 finally
                 {
                     if (ReferenceEquals(_comparisonQueryCancel, cancel)) _comparisonQueryCancel = null;
@@ -173,32 +230,39 @@ public sealed partial class DiskSpaceWindow
             {
                 if (!_disposed) Model.SetComparisonDraftChanged(query.Text != Model.ComparisonView.Query || (sensitive.IsChecked == true) != Model.ComparisonView.CaseSensitive || querySide.SelectedIndex != (int)Model.ComparisonView.QuerySide);
             }
-            void Edited() { Draft(); if (!_disposed && apply.IsEnabled) queryError.Text = "Query changed. Choose Apply comparison query; the last applied rows remain visible."; }
+            void Edited() { Draft(); if (!_disposed && apply.IsEnabled && Controls() != reported) queryError.Text = DiskUsageWindowMsg.QueryChangedChooseApplyComparisonQuery; }
             query.TextChanged += (_, _) => Edited(); querySide.SelectionChanged += (_, _) => Edited(); sensitive.IsCheckedChanged += (_, _) => Edited();
-            var queryControls = new WrapPanel { ItemSpacing = 8, LineSpacing = 6, Children = { query, querySide, sensitive, apply } };
-            queryControls.Children.Add(ActionButton("Clear comparison query", () =>
+            var queryControls = new WrapPanel { ItemSpacing = 8, LineSpacing = 6, Children = { querySide, sensitive, apply } };
+            queryControls.Children.Add(ActionButton(DiskUsageWindowMsg.ClearComparisonQuery, () =>
             {
-                _comparisonQueryCancel?.Cancel(); ++_comparisonQueryGeneration; query.Text = ""; unknown.IsChecked = false; unknown.IsVisible = false;
+                _comparisonQueryCancel?.Cancel(); ++_comparisonQueryGeneration; reported = ("", sensitive.IsChecked == true, querySide.SelectedIndex);
+                query.Text = ""; unknown.IsChecked = false; unknown.IsVisible = false;
                 list.ItemsSource = null; _comparisonQueryResult?.Dispose(); _comparisonQueryResult = null;
-                Model.SetComparisonView(Model.ComparisonView with { Query = "", ShowUnknown = false }); Draft(); queryError.Text = "All observations · no query applied."; Filter();
-            }, "Remove the comparison query and uncertain cohort. The full-inventory totals and original accounting rows remain unchanged."));
-            filterBody.Children.Add(queryControls); filterBody.Children.Add(unknown); filterBody.Children.Add(queryError);
-            var filterDisclosure = new Expander { Header = SessionText("Filter and rank comparison rows"), Content = filterBody, IsExpanded = false };
-            AutomationProperties.SetName(filterDisclosure, "Comparison query and ranking controls"); heading.Children.Add(filterDisclosure);
-            AutomationProperties.SetName(list, "Comparison rows");
+                Model.SetComparisonView(Model.ComparisonView with { Query = "", ShowUnknown = false }); Draft(); queryError.Text = DiskUsageWindowMsg.AllObservationsNoQueryApplied; Filter();
+            }, DiskUsageWindowMsg.RemoveComparisonQueryUncertainCohortFull));
+            filterBody.Children.Add(query); filterBody.Children.Add(queryControls); filterBody.Children.Add(unknown); filterBody.Children.Add(queryError);
+            var filterDisclosure = new Expander { Header = SessionText(DiskUsageWindowMsg.FilterRankComparisonRows), Content = filterBody, IsExpanded = false };
+            AutomationProperties.SetName(filterDisclosure, DiskUsageWindowMsg.ComparisonQueryRankingControls); heading.Children.Add(filterDisclosure);
+            AutomationProperties.SetName(list, DiskUsageWindowMsg.ComparisonRows);
             list.ItemTemplate = new FuncDataTemplate<AnalysisComparisonRow>((row, _) =>
             {
                 if (row is null) return new Border();
                 var body = new StackPanel { Spacing = 4, Margin = new Thickness(8, 6) };
-                string title = ChangeLabel(row.Change) + " · " + ComparisonDelta(row.Delta, comparison.Metric) + " · " + RelativeChange(row);
+                var title = Fmt.Parts(Compared.Change(row.Change), Compared.Delta(row.Delta, comparison.Metric), Compared.Relative(row.Delta, row.RelativePercent));
                 body.Children.Add(SessionText(title, 15));
-                if (row.Current is { } current) body.Children.Add(SessionText("Current: " + current.Paths[0] + AliasCount(current) + " · " + ComparisonValue(current.Value, comparison.Metric)));
-                if (row.Previous is { } previous) body.Children.Add(SessionText("Previous: " + previous.Paths[0] + AliasCount(previous) + " · " + ComparisonValue(previous.Value, comparison.Metric)));
-                body.Children.Add(SessionText(row.Evidence == AnalysisComparisonEvidence.CompatibleIdentityAndVersion ? "Compatible observed identity/version evidence" : row.Evidence == AnalysisComparisonEvidence.Structural ? "Explicit structural comparison" : "Path-based observations"));
-                AutomationProperties.SetName(body, title + "; " + (row.Current?.Paths[0] ?? row.Previous!.Paths[0]));
-                ToolTip.SetTip(body, new RichTip("Observed difference", detail: row.Explanation + " " + row.Evidence + ". Inspect the entry for both path sets and measurement bases."));
+                if (row.Current is { } current) body.Children.Add(SessionText(SideLine(ComparedCapture.Current, current)));
+                if (row.Previous is { } previous) body.Children.Add(SessionText(SideLine(ComparedCapture.Previous, previous)));
+                body.Children.Add(SessionText(row.Evidence == AnalysisComparisonEvidence.CompatibleIdentityAndVersion ? DiskUsageWindowMsg.CompatibleIdentityEvidence : DiskUsageWindowMsg.ComparisonEvidence(row.Evidence)));
+                AutomationProperties.SetName(body, Fmt.Clauses(title, DialogText.ShownPath(row.Current?.Paths[0] ?? row.Previous!.Paths[0])));
+                ToolTip.SetTip(body, new RichTip(DiskUsageWindowMsg.ObservedDifference,
+                    detail: Fmt.Sentences(row.Explanation, DiskUsageWindowMsg.InspectForBothPathSetsText(DiskUsageWindowMsg.ComparisonEvidenceText(row.Evidence))),
+                    hints: [ExactAmounts(row)]));
                 return body;
             });
+            LocalizedText SideLine(ComparedCapture side, AnalysisComparisonEntity entity) => Fmt.LabelValue(DiskUsageMsg.ComparedSideNameText(side),
+                Fmt.Parts(entity.Paths.Length > 1 ? DiskUsageWindowMsg.PathWithAliasesText(PathValue.Shown(entity.Paths[0]), entity.Paths.Length) : DialogText.ShownPath(entity.Paths[0]),
+                    Compared.Value(entity.Value, comparison.Metric)));
+            LocalizedText ExactAmounts(AnalysisComparisonRow row) => Compared.Exact(row.Previous?.Value, row.Current?.Value, row.Delta, comparison.Metric, DiskUsageWindowMsg.NoAmountText);
             bool updatingRows = false;
             void Filter()
             {
@@ -213,10 +277,10 @@ public sealed partial class DiskSpaceWindow
                 updatingRows = true;
                 try { list.ItemsSource = shown; if (selected is not null && shown.Contains(selected)) list.SelectedItem = selected; }
                 finally { updatingRows = false; }
-                count.Text = shown.Length.ToString("N0") + " of " + comparison.Rows.Length.ToString("N0") + " accounting rows" +
-                    " · " + status.SelectedItem + " · " + sort.SelectedItem + (_comparisonQueryResult is not null ? " · applied query" : "") +
-                    (_comparisonQueryResult is { } filtered ? " · " + filtered.Unknown.Length.ToString("N0") + " uncertain query matches" : "") +
-                    ". Shared aliases remain together. Totals above describe the full inventories.";
+                count.Text = DiskUsageWindowMsg.AccountingRowsShown(Fmt.Parts(DiskUsageWindowMsg.RowsOfTotalText(shown.Length, comparison.Rows.Length),
+                    DiskUsageWindowMsg.CohortChoiceText(Model.ComparisonView.Cohort), DiskUsageWindowMsg.RankingChoiceText(Model.ComparisonView.Order),
+                    _comparisonQueryResult is null ? null : DiskUsageWindowMsg.AppliedQueryPartText,
+                    _comparisonQueryResult is { } filtered ? DiskUsageWindowMsg.UncertainMatchesCountText(filtered.Unknown.Length) : null));
             }
             status.SelectionChanged += (_, _) => Filter(); sort.SelectionChanged += (_, _) => Filter(); unknown.IsCheckedChanged += (_, _) => Filter();
             list.SelectionChanged += (_, _) =>
@@ -230,11 +294,11 @@ public sealed partial class DiskSpaceWindow
             list.DoubleTapped += (_, _) => _ = InspectComparisonAsync();
             list.AddHandler(KeyDownEvent, (_, e) => { if (e.Key == Key.Enter) { e.Handled = true; _ = InspectComparisonAsync(); } }, RoutingStrategies.Tunnel);
             var footer = _comparisonFooter = new StackPanel { Spacing = 6, Margin = new Thickness(10, 6) };
-            footer.Children.Add(ActionButton("Inspect comparison entry", () => _ = InspectComparisonAsync(), "Read both path sets, measured values and compatibility evidence. Historical rows supply no current file target."));
-            footer.Children.Add(ActionButton("Copy summary", () => _ = CopyCapturedTextAsync(($"{ComparisonMetric(comparison.Metric)}\n{totals}\n{comparisonKind}", "")),
-                "Copy the displayed totals and comparison scope as text."));
+            footer.Children.Add(ActionButton(DiskUsageWindowMsg.InspectComparisonEntry, () => _ = InspectComparisonAsync(), DiskUsageWindowMsg.ReadBothPathSetsMeasuredValues));
+            footer.Children.Add(ActionButton(DiskUsageWindow2Msg.CopySummary, () => _ = CopyCapturedTextAsync((Fmt.Lines(DiskSpaceViewModel.MetricTitle(comparison.Metric), totals, comparisonKind), ""), AnalysisCopied.ComparisonSummary),
+                DiskUsageWindowMsg.CopyDisplayedTotalsComparisonScopeAs));
             AddComparisonPersistence(footer);
-            footer.Children.Add(SessionText("Offline metadata comparison. Reported allocation is not consumed or reclaimable physical space. No file contents were compared. Chart area shows the chosen side's amount; growth color describes comparison status."));
+            footer.Children.Add(SessionText(DiskUsageWindowMsg.OfflineMetadataComparisonReportedAllocationNot));
             var panel = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto,*,Auto") };
             var table = new Grid { RowDefinitions = new RowDefinitions("Auto,*"), Margin = new Thickness(10, 4) };
             table.Children.Add(count); Grid.SetRow(list, 1); table.Children.Add(list);
@@ -254,14 +318,19 @@ public sealed partial class DiskSpaceWindow
             var row = selected ?? _comparisonRows?.SelectedItem as AnalysisComparisonRow;
             if (row is null) { _comparisonRows?.Focus(); return; }
             var body = new StackPanel { Spacing = 8 };
-            body.Children.Add(SessionText(ChangeLabel(row.Change) + " · " + ComparisonDelta(row.Delta, comparison.Metric) + " · " + RelativeChange(row), 17));
+            body.Children.Add(SessionText(Fmt.Parts(Compared.Change(row.Change), Compared.Delta(row.Delta, comparison.Metric), Compared.Relative(row.Delta, row.RelativePercent)), 17));
+            // L-10: the inspector gives the exact figures beside the rounded ones.
+            body.Children.Add(SessionText(Compared.Exact(row.Previous?.Value, row.Current?.Value, row.Delta, comparison.Metric, DiskUsageWindowMsg.NoAmountText)));
             body.Children.Add(SessionText(row.Explanation));
-            body.Children.Add(SessionText("Metadata evidence: " + ComparisonEvidence(row.Evidence) + ". No current source or content proof is supplied."));
-            void Side(string title, AnalysisComparisonEntity? entity)
+            body.Children.Add(SessionText(DiskUsageWindowMsg.MetadataEvidence(DiskUsageWindowMsg.ComparisonEvidenceText(row.Evidence))));
+            void Side(ComparedCapture side, AnalysisComparisonEntity? entity)
             {
-                body.Children.Add(SessionText(title + ": " + (entity is null ? "No comparable observed entry" : ComparisonValue(entity.Value, comparison.Metric)), 16));
+                body.Children.Add(SessionText(Fmt.LabelValue(DiskUsageMsg.ComparedSideNameText(side),
+                    entity is null ? DiskUsageWindowMsg.NoComparableEntryText : Compared.Value(entity.Value, comparison.Metric)), 16));
                 if (entity is null) return;
-                body.Children.Add(SessionText("Observed modified time: " + (entity.ModifiedUtc?.ToString("u") ?? "Unknown") + " · " + entity.Paths.Length.ToString("N0") + (entity.Paths.Length == 1 ? " path" : " paths")));
+                body.Children.Add(SessionText(Fmt.Parts(
+                    DiskUsageWindowMsg.ObservedModifiedTimeText(entity.ModifiedUtc is { } modified ? DiskSpaceViewModel.LocalTime(modified) : DiskUsageMsg.UnknownText),
+                    DiskUsageMsg.PathsCountText(entity.Paths.Length))));
                 var paths = new ListBox
                 {
                     ItemsSource = entity.Paths,
@@ -269,27 +338,30 @@ public sealed partial class DiskSpaceWindow
                     MinHeight = 60,
                     ItemTemplate = new FuncDataTemplate<string>((path, _) => SessionText(path ?? ""))
                 };
-                AutomationProperties.SetName(paths, title + " observed paths"); body.Children.Add(paths);
-                var copyPath = ActionButton("Copy displayed " + title + " path", () =>
+                AutomationProperties.SetName(paths, DiskUsageWindowMsg.ObservedPathsOfSide(side)); body.Children.Add(paths);
+                var copyPath = ActionButton(DiskUsageWindowMsg.CopyDisplayedSidePath(side), () =>
                 {
                     if (paths.SelectedItem is string path && CanCopyDisplayedComparisonPath(path))
-                        _ = CopyCapturedTextAsync((path, ""));
-                }, "Select an observed path to copy its displayed text, including any filename escapes.");
+                        _ = CopyCapturedTextAsync((path, ""), side == ComparedCapture.Previous ? AnalysisCopied.PreviousPath : AnalysisCopied.CurrentPath);
+                }, DiskUsageWindowMsg.SelectObservedPathToCopy);
                 ToolTip.SetShowOnDisabled(copyPath, true);
                 UpdateComparisonPathCopy(copyPath, null);
                 paths.SelectionChanged += (_, _) => UpdateComparisonPathCopy(copyPath, paths.SelectedItem as string);
                 if (entity.Paths.Length == 1) paths.SelectedIndex = 0;
                 body.Children.Add(copyPath);
             }
-            Side("Previous", row.Previous); Side("Current", row.Current);
+            Side(ComparedCapture.Previous, row.Previous); Side(ComparedCapture.Current, row.Current);
             if (comparison.Metric == AnalysisMetric.OnDisk)
             {
+                // L-21: the bases scan both snapshots, off the UI thread; the entry opens once they are read.
+                var read = await Model.ComparisonBasesAsync(row.Previous, row.Current);
+                if (_disposed || _window._dialogs.IsOpen || !ReferenceEquals(Model.Comparison, comparison)) return;
                 foreach (bool previous in new[] { true, false })
                 {
-                    string title = previous ? "Previous recorded measurement bases" : "Current recorded measurement bases";
+                    string title = previous ? DiskUsageWindowMsg.PreviousRecordedMeasurementBases : DiskUsageWindowMsg.CurrentRecordedMeasurementBases;
                     body.Children.Add(SessionText(title, 16));
-                    var descriptions = Model.ComparisonBases(previous, previous ? row.Previous : row.Current);
-                    if (descriptions.IsEmpty) body.Children.Add(SessionText("No measurement bases recorded for this entry; component coverage is unknown."));
+                    var descriptions = previous ? read.Previous : read.Current;
+                    if (descriptions.IsEmpty) body.Children.Add(SessionText(DiskUsageWindowMsg.NoMeasurementBasesRecordedThisEntry));
                     var bases = new ListBox
                     {
                         ItemsSource = descriptions,
@@ -301,13 +373,12 @@ public sealed partial class DiskSpaceWindow
                 }
             }
             string description = string.Join('\n', body.Children.OfType<TextBlock>().Select(label => label.Text));
-            body.Children.Add(ActionButton("Copy details", () => _ = CopyCapturedTextAsync((description, "")),
-                "Copy the selected change's displayed measurements and explanation."));
-            await _window._dialogs.ShowCustomAsync("Comparison entry", body, [new DialogButton("Close", false, IsDefault: true, IsCancel: true)]);
+            body.Children.Add(ActionButton(DiskUsageWindow2Msg.CopyDetails, () => _ = CopyCapturedTextAsync((description, ""), AnalysisCopied.EntryDetails),
+                DiskUsageWindowMsg.CopySelectedChangesDisplayedMeasurements));
+            await _window._dialogs.ShowCustomAsync(DiskUsageWindowMsg.ComparisonEntry, body, [new DialogButton(DialogContractsMsg.Close, false, IsDefault: true, IsCancel: true)]);
         }
 
-        private static string AliasCount(AnalysisComparisonEntity entity) => entity.Paths.Length > 1 ? " (" + entity.Paths.Length.ToString("N0") + " aliases)" : "";
-        private static string Interval(SessionIdentity? identity) => identity is null ? "Unknown observation interval" : identity.StartedUtc.ToString("u") + " – " + identity.ObservedUtc.ToString("u");
+        private static LocalizedText Interval(SessionIdentity? identity) => identity is null ? DiskUsageWindowMsg.UnknownObservationIntervalText : DiskSpaceViewModel.LocalInterval(identity.StartedUtc, identity.ObservedUtc);
         private void ReleaseComparisonView()
         {
             _comparisonQueryCancel?.Cancel(); ++_comparisonQueryGeneration;

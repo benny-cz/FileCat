@@ -1,4 +1,7 @@
 using System.Text;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Remote.Messages;
 
 namespace FileCat.Remote.Sftp;
 
@@ -43,6 +46,7 @@ public readonly record struct RemoteStat(bool IsDirectory, bool IsLink, long Siz
 
     private bool PrintMembers(StringBuilder builder)
     {
+        // l10n: technical (the record's own debug text)
         builder.Append("IsDirectory = ").Append(IsDirectory).Append(", IsLink = ").Append(IsLink)
             .Append(", Size = ").Append(Size).Append(", ModifiedUtc = ").Append(ModifiedUtc);
         return true;
@@ -78,6 +82,21 @@ public interface ISftpChannel : IDisposable
 
     /// <summary>Attributes with links followed; null when nothing is there (a dangling link reports itself).</summary>
     RemoteStat? Stat(string path);
+
+    /// <summary>
+    /// What answers to exactly <paramref name="path"/>, with a link reported as itself and the name sent as it is (SFTP
+    /// LSTAT, no REALPATH first): the lookup of name equivalence (C-02), and of each folder above a file that FileCat
+    /// writes. Null when nothing does. May be called from several threads at once. A channel without such a request answers
+    /// with <see cref="Stat"/>.
+    /// </summary>
+    RemoteStat? LookupExact(string path, CancellationToken ct) => Stat(path);
+
+    /// <summary>
+    /// Whether <see cref="LookupExact"/> is known to answer for a name as the listing of its folder does, with a link reported
+    /// as itself (OpenSSH). FTP has no such request, and other SFTP servers may follow the link: there, only the listing tells
+    /// a link from what it points to.
+    /// </summary>
+    bool LooksUpLinksThemselves => false;
 
     /// <summary>
     /// What reading <paramref name="path"/> would see now (links followed), to tell whether content changed; null when no
@@ -183,24 +202,13 @@ public interface ISftpChannel : IDisposable
 public sealed record RemoteRead(RemoteStat? Stat, Stream? Content, bool StatIsOpenedRevision);
 
 /// <summary>The connection broke; the work can continue after reconnecting only where it is provably safe.</summary>
-public sealed class RemoteDisconnectedException(string message, Exception? inner = null) : IOException(message, inner);
+public sealed class RemoteDisconnectedException(string message, Exception? inner) : IOException(message, inner)
+{
+    public RemoteDisconnectedException(string message) : this(message, null) { }
+}
 
 /// <summary>FileCat will not do this on this server, whatever is tried again: the item fails with the reason.</summary>
 public sealed class RefusedOperationException(string message) : IOException(message);
-
-internal static class RemoteErrorText
-{
-    /// <summary>
-    /// What a library failure says for the user: its own words, or, where those only point further down (.NET's TLS
-    /// stream says "The read operation failed, see inner exception." when the server drops an FTPS connection), the
-    /// first inner failure that says what happened.
-    /// </summary>
-    public static string Reason(Exception ex)
-    {
-        while (ex.InnerException is { } inner && ex.Message.Contains("inner exception", StringComparison.OrdinalIgnoreCase)) ex = inner;
-        return ex.Message;
-    }
-}
 
 /// <summary>Remote paths are POSIX: '/' separates, names are raw, and nothing is case-folded.</summary>
 public static class RemotePath
@@ -230,9 +238,9 @@ public static class RemotePath
     }
 
     /// <summary>Why a name a server reported cannot be used as one path part, or null.</summary>
-    public static string? ProblemWithName(string name) =>
-        name.Length == 0 ? "The server reported an empty name."
-        : name is "." or ".." ? "The server reported a relative name."
-        : name.Contains('/') || name.Contains('\0') ? "The server reported a name with a slash or NUL."
+    public static LocalizedText? ProblemWithName(string name) =>
+        name.Length == 0 ? SftpMsg.EmptyNameReportedText
+        : name is "." or ".." ? SftpMsg.RelativeNameReportedText
+        : name.Contains('/') || name.Contains('\0') ? SftpMsg.NameWithSlashReportedText
         : null;
 }

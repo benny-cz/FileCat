@@ -1,5 +1,7 @@
 using System.Buffers.Binary;
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -47,7 +49,7 @@ internal sealed class AnalysisComparisonPaths : IAsyncDisposable
         cancellation.ThrowIfCancellationRequested();
         var state = new State(mapping, currentDescriptor.Roots.Length);
         if (Interlocked.CompareExchange(ref s_active, 1, 0) != 0)
-            throw new InvalidOperationException("The indexed comparison path budget is in use. Close the other indexed comparison first.");
+            throw Fault.New<InvalidOperationException>(AnalysisMsg.IndexedComparisonPathBudgetUseCloseText);
         bool transferred = false;
         try
         {
@@ -184,7 +186,7 @@ internal sealed class AnalysisComparisonPaths : IAsyncDisposable
                 }
                 static long Cost(AnalysisNode? n) => n is null ? 0 : 1024L + n.Name.Length * 2L + n.RawName.Length;
                 long cost = Cost(a) + Cost(b);
-                if (cost > AnalysisLimits.BatchBytes) throw new IOException("A comparison path pair exceeds the bounded page payload.");
+                if (cost > AnalysisLimits.BatchBytes) throw Fault.New<IOException>(AnalysisMsg.ComparisonPathPairExceedsBoundedPageText);
                 if (cost > AnalysisLimits.BatchBytes - bytes) break;
                 bool mapped = previous ? _mapping.ContainsKey(a!.RootId) : _mapping.Values.Contains(b!.RootId, StringComparer.Ordinal);
                 rows.Add(new(a is null ? null : AnalysisPathMetadata.From(a), b is null ? null : AnalysisPathMetadata.From(b), mapped)); bytes += cost;

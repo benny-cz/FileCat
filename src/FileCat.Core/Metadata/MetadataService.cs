@@ -2,6 +2,9 @@ using System.Buffers.Binary;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using FileCat.Core.FileSystem;
+using FileCat.Core.HiddenData;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 using FileCat.Core.Verification;
 using FileCat.Core.Threading;
@@ -42,13 +45,25 @@ public enum MetadataObservation
 public sealed record LinkTargetText(string Target, string Detail);
 
 /// <summary>An Origin value with what it rests on (the zone and addresses a Zone.Identifier names; who quarantined a file).</summary>
-public sealed record OriginMark(string Text, string Detail);
+public sealed record OriginMark(LocalizedText Text, IReadOnlyList<TipLine> Lines)
+{
+    // A second read that says the same is the same value (MetadataService.Store tells a change by it).
+    public bool Equals(OriginMark? other) => other is not null && Text == other.Text && Lines.SequenceEqual(other.Lines);
+
+    public override int GetHashCode() => Text.GetHashCode();
+}
 
 public readonly record struct MetadataValue(MetadataState State, object? Value = null, string? Detail = null,
     MetadataObservation Observation = MetadataObservation.Current)
 {
     public static readonly MetadataValue Pending = new(MetadataState.Pending);
     public static readonly MetadataValue Absent = new(MetadataState.Absent);
+
+    /// <summary>
+    /// The value is last known only because it is older than its field's interval; false when a read failed, whose reason
+    /// <see cref="Detail"/> then gives.
+    /// </summary>
+    public bool Expired { get; init; }
 }
 
 /// <summary>
@@ -56,12 +71,13 @@ public readonly record struct MetadataValue(MetadataState State, object? Value =
 /// files only unless <paramref name="Folders"/>; a value that can change without a new modification time (permissions)
 /// is read again after <paramref name="RefreshAfter"/>, while the old one stays on screen. A value
 /// <paramref name="Quiet"/> marks is real but unremarkable (Reparse type's "none"): the list draws it muted. With
-/// <paramref name="DetailLines"/> the field's own detail is FileCat's text whose line feeds separate lines, so each line
-/// is escaped on its own; any other detail is escaped whole, line feeds included.
+/// <paramref name="Lines"/> the field explains its value in FileCat's own lines, each with its kind, so each line is
+/// escaped on its own; <paramref name="Detail"/> is one text that may quote a provider, and is escaped whole, line feeds
+/// included.
 /// </summary>
 public sealed record MetadataField(
-    string Id,
-    string Title,
+    [Technical] string Id,
+    LocalizedText Title,
     MetadataCost Cost,
     Func<string, bool> AppliesToName,
     Func<string, CancellationToken, object?> Produce,
@@ -76,8 +92,12 @@ public sealed record MetadataField(
     bool MetadataOnlyOnOffline = false,
     Func<EntryData, bool>? AppliesToEntry = null,
     Func<object?, bool>? Quiet = null,
-    bool DetailLines = false)
+    Func<object?, IReadOnlyList<TipLine>>? Lines = null)
 {
+    /// <summary>A value as its column shows it.</summary>
+    [DisplayText]
+    public string Shown(object? value) => Format(value);
+
     public IComparable? CaptureKey(MetadataValue value) => value.State == MetadataState.Available &&
         (!ObservationLane || value.Observation == MetadataObservation.Current)
             ? SortKey is { } select ? select(value.Value) : value.Value as IComparable
@@ -157,13 +177,13 @@ public sealed partial class MetadataService : IDisposable
 
     public void Register(MetadataField field) => _fields[field.Id] = field;
 
-    private static string Key(string path, in EntryData e, string fieldId) => $"{fieldId}|{e.Modified}|{e.Size}|{path}";
+    private static string Key(string path, in EntryData e, [Technical] string fieldId) => $"{fieldId}|{e.Modified}|{e.Size}|{path}";
 
     /// <summary>
     /// Returns the cached value or schedules its production. <paramref name="isStillWanted"/> lets queued work
     /// be skipped once rows scroll away.
     /// </summary>
-    public MetadataValue Get(string fieldId, string path, in EntryData entry, string deviceKey, bool slowLocation, Func<bool>? isStillWanted = null)
+    public MetadataValue Get([Technical] string fieldId, string path, in EntryData entry, string deviceKey, bool slowLocation, Func<bool>? isStillWanted = null)
     {
         var value = SelectCached(fieldId, path, entry, slowLocation, out var field, out var key);
         // Analysis fields are produced only by the explicit Compute path, including on local rows.
@@ -182,7 +202,7 @@ public sealed partial class MetadataService : IDisposable
     }
 
     /// <summary>Reads already produced metadata without requesting I/O, for bounded accessibility inspection.</summary>
-    public MetadataValue Peek(string fieldId, string path, in EntryData entry)
+    public MetadataValue Peek([Technical] string fieldId, string path, in EntryData entry)
     {
         string key = Key(path, entry, fieldId);
         return _cache.TryGetValue(key, out var value) ? _fields.TryGetValue(fieldId, out var field) ? QualifyCached(field, key, value, false) : value
@@ -190,7 +210,7 @@ public sealed partial class MetadataService : IDisposable
     }
 
     /// <summary>Memory-only selection with the same applicability, placeholder and slow-location gates as Get.</summary>
-    public MetadataValue Peek(string fieldId, string path, in EntryData entry, bool slowLocation) =>
+    public MetadataValue Peek([Technical] string fieldId, string path, in EntryData entry, bool slowLocation) =>
         SelectCached(fieldId, path, entry, slowLocation, out _, out _);
 
     private MetadataValue SelectCached(string fieldId, string path, in EntryData entry, bool slowLocation,
@@ -201,7 +221,7 @@ public sealed partial class MetadataService : IDisposable
         key = Key(path, entry, fieldId);
         if (_cache.TryGetValue(key, out var value)) return QualifyCached(field!, key, value, slowLocation);
         return slowLocation && field!.Cost == MetadataCost.Expensive
-            ? new MetadataValue(MetadataState.Unsupported, Detail: "Not computed automatically on slow locations.")
+            ? new MetadataValue(MetadataState.Unsupported, Detail: MetadataMsg.NotComputedAutomaticallySlowLocations)
             : _inFlight.ContainsKey(key) ? MetadataValue.Pending : new MetadataValue(MetadataState.NotRequested);
     }
 
@@ -210,16 +230,13 @@ public sealed partial class MetadataService : IDisposable
         rejection = MetadataValue.Absent;
         if (Volatile.Read(ref _disposed)) { field = null; rejection = new(MetadataState.NotRequested); return false; }
         if (!_fields.TryGetValue(fieldId, out field))
-            rejection = new MetadataValue(MetadataState.Unsupported, Detail: "Unknown field.");
+            rejection = new MetadataValue(MetadataState.Unsupported, Detail: MetadataMsg.UnknownField);
         else if (!Applies(field, entry)) return false;
         else if (entry.Has(EntryFlags.Offline) && !field.MetadataOnlyOnOffline)
-            rejection = new MetadataValue(MetadataState.Unsupported, Detail: "Not read for a detected cloud placeholder.");
+            rejection = new MetadataValue(MetadataState.Unsupported, Detail: MetadataMsg.NotReadDetectedCloudPlaceholder);
         else return true;
         return false;
     }
-
-    /// <summary>Why a cached observation-lane value is last known: it is older than its field's interval.</summary>
-    public const string ExpiredDetail = "The observation interval expired; refresh is required for a current value.";
 
     private static TimeSpan? EffectiveRefresh(MetadataField field, bool slowLocation) =>
         field.RefreshAfter is { } refresh ? TimeSpan.FromTicks(refresh.Ticks * (slowLocation ? 6 : 1)) : null;
@@ -229,7 +246,7 @@ public sealed partial class MetadataService : IDisposable
 
     private MetadataValue QualifyCached(MetadataField field, string key, MetadataValue value, bool slowLocation) =>
         field.ObservationLane && value.State == MetadataState.Available && !Fresh(key, EffectiveRefresh(field, slowLocation))
-            ? value with { Observation = MetadataObservation.LastKnown, Detail = value.Detail ?? ExpiredDetail }
+            ? value with { Observation = MetadataObservation.LastKnown, Detail = value.Detail ?? MetadataMsg.ObservationExpired, Expired = value.Detail is null }
             : value;
 
     private bool AutomaticallyDue(string key, MetadataValue value, TimeSpan? refresh) =>
@@ -245,11 +262,11 @@ public sealed partial class MetadataService : IDisposable
     {
         if (!TryEligibleField(fieldId, entry, out var field, out var rejection)) return rejection;
         if (ct.IsCancellationRequested) return new MetadataValue(MetadataState.NotRequested);
-        if (field!.ObservationLane && Records.FileObservationRequests.HasAdmission && !Records.FileObservationRequests.IsAdmittedFor(PathUtil.GetDeviceKey(path)))
-            return new(MetadataState.Unsupported, Detail: "The observation admission belongs to a different device.");
+        if (field!.ObservationLane && Records.FileObservationRequests.HasAdmission && !AdmissionCovers(path))
+            return new(MetadataState.Unsupported, Detail: MetadataMsg.ObservationAdmissionBelongsToDifferentDevice);
         if (field!.ObservationLane && !Records.FileObservationRequests.HasAdmission)
         {
-            if (DeviceIoScheduler.IsDeviceWorker) return new(MetadataState.Unsupported, Detail: "The native observation requires admission on the original device before entering a worker.");
+            if (DeviceIoScheduler.IsDeviceWorker) return new(MetadataState.Unsupported, Detail: MetadataMsg.NativeObservationRequiresAdmissionOriginalDevice);
             var captured = entry;
             return Records.FileObservationRequests.RunOwned(_io, PathUtil.GetDeviceKey(path), IoPriority.Background,
                 token => Compute(fieldId, path, captured, token, slowLocation, origin), ct).GetAwaiter().GetResult();
@@ -273,6 +290,16 @@ public sealed partial class MetadataService : IDisposable
             if (!IsCurrent(production)) Notify();
         }
     }
+
+    /// <summary>
+    /// Whether the observation admission this thread holds covers <paramref name="path"/>: it is the path's own device's,
+    /// or that of the folder holding it. A row that is itself a mount point (a folder in /mnt or /Volumes; each mount is a
+    /// device on Linux and macOS) is observed with the folder that lists it, as its listing read it; on Windows both are
+    /// always the same volume.
+    /// </summary>
+    private static bool AdmissionCovers(string path) =>
+        Records.FileObservationRequests.IsAdmittedFor(PathUtil.GetDeviceKey(path)) ||
+        Path.GetDirectoryName(path) is { Length: > 0 } folder && Records.FileObservationRequests.IsAdmittedFor(PathUtil.GetDeviceKey(folder));
 
     private void Schedule(string key, MetadataField field, string path, string deviceKey, TimeSpan? refresh, Func<bool>? isStillWanted)
     {
@@ -380,11 +407,12 @@ public sealed partial class MetadataService : IDisposable
         }
     }
 
-    private static string Sentence(string text)
+    [DisplayText]
+    private static string Sentence([DisplayText] string text)
     {
-        if (string.IsNullOrWhiteSpace(text)) return "Could not be read just now.";
+        if (string.IsNullOrWhiteSpace(text)) return MetadataMsg.CouldNotReadJustNow;
         string trimmed = text.TrimEnd();
-        return trimmed[^1] is '.' or '!' or '?' ? trimmed : trimmed + ".";
+        return trimmed[^1] is '.' or '!' or '?' or '。' or '！' or '？' ? trimmed : trimmed + ".";
     }
 
     private Production BeginProduction(string key, string fieldId, object? origin = null)
@@ -421,7 +449,7 @@ public sealed partial class MetadataService : IDisposable
             bool hadValue = _cache.TryGetValue(key, out var before);
             if (refreshing && production.HadAvailableValue && value.State == MetadataState.Failed && hadValue && before.State == MetadataState.Available)
                 value = new MetadataValue(MetadataState.Available, before.Value,
-                    Sentence(value.Detail ?? "Could not be read just now.") + " Showing the last value read.", MetadataObservation.LastKnown);
+                    Fmt.Sentences(LocalizedText.Rendered(Sentence(value.Detail ?? MetadataMsg.CouldNotReadJustNow)), MetadataMsg.ShowingLastValueReadText), MetadataObservation.LastKnown);
             changed = !hadValue || !before.Equals(value);
             if (changed) RetireSnapshots(production.FieldId, key, production.Origin);
             if (_cache.TryAdd(key, value)) { _cacheCount++; _order.Enqueue(key); } // a value read again keeps its place
@@ -463,21 +491,21 @@ public sealed partial class MetadataService : IDisposable
     }
 
     /// <summary>Forgets one field's values for one item (asked again when its row is drawn).</summary>
-    public void Forget(string fieldId, string path)
+    public void Forget([Technical] string fieldId, string path)
     {
         string prefix = fieldId + "|", suffix = "|" + path;
         Forget(fieldId, key => key.StartsWith(prefix, StringComparison.Ordinal) && key.EndsWith(suffix, StringComparison.Ordinal));
     }
 
     /// <summary>Retires one producer family, including current generations, without invalidating unrelated fields.</summary>
-    public void ForgetField(string fieldId)
+    public void ForgetField([Technical] string fieldId)
     {
         string prefix = fieldId + "|";
         Forget(fieldId, key => key.StartsWith(prefix, StringComparison.Ordinal));
     }
 
     /// <summary>Forgets one field's values for many items (the files a job just checked) in one pass over what is kept.</summary>
-    public void Forget(string fieldId, IReadOnlyCollection<string> paths)
+    public void Forget([Technical] string fieldId, IReadOnlyCollection<string> paths)
     {
         if (paths.Count == 0) return;
         // A checksum file may spell a name in another letter case than the folder does: forgetting a namesake too only asks again.
@@ -487,7 +515,7 @@ public sealed partial class MetadataService : IDisposable
     }
 
     /// <summary>Retire one folder's row claims when its listing is refreshed, even if size and mtime were restored.</summary>
-    public void ForgetFolder(string fieldId, string folder)
+    public void ForgetFolder([Technical] string fieldId, string folder)
     {
         string prefix = fieldId + "|";
         var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
@@ -589,10 +617,12 @@ public sealed partial class MetadataService : IDisposable
 public static class BuiltInFields
 {
     // No "msi": an installer package has no version resource (its ProductVersion lives in the package's database).
+    [Technical]
     private static readonly HashSet<string> VersionExt = new(StringComparer.OrdinalIgnoreCase) { "exe", "dll", "sys", "ocx", "cpl", "scr", "mui", "winmd" };
+    [Technical]
     private static readonly HashSet<string> ImageExt = new(StringComparer.OrdinalIgnoreCase) { "png", "jpg", "jpeg", "gif", "bmp", "webp", "ico" };
 
-    public static readonly MetadataField Version = new("version", "Version", MetadataCost.Cheap,
+    public static readonly MetadataField Version = new("version", MetadataMsg.VersionText, MetadataCost.Cheap,
         n => VersionExt.Contains(NameParts.GetExtension(n)),
         (p, _) =>
         {
@@ -615,7 +645,7 @@ public static class BuiltInFields
         return string.Join('.', text.Split(',', StringSplitOptions.TrimEntries)).Split([' ', '\t'], 2)[0];
     }
 
-    public static readonly MetadataField Dimensions = new("dimensions", "Dimensions", MetadataCost.Expensive,
+    public static readonly MetadataField Dimensions = new("dimensions", MetadataMsg.DimensionsText, MetadataCost.Expensive,
         n => ImageExt.Contains(NameParts.GetExtension(n)),
         (p, ct) => ImageHeader.TryRead(p, ct),
         v => v is (int w, int h) ? $"{w} × {h}" : string.Empty,
@@ -626,7 +656,7 @@ public static class BuiltInFields
     /// Where a link points: a symbolic link's or junction's stored target; on Windows also the program an app execution
     /// alias starts and a WSL symbolic link's Linux path, which .NET does not read. Those two are shown, never followed.
     /// </summary>
-    public static readonly MetadataField LinkTarget = new("linkTarget", "Link target", MetadataCost.Cheap,
+    public static readonly MetadataField LinkTarget = new("linkTarget", MetadataMsg.LinkTargetText, MetadataCost.Cheap,
         _ => true,
         (p, _) => (object?)new FileInfo(p).LinkTarget ?? (OperatingSystem.IsWindows() ? DescriptiveLinkTarget(p) : null),
         v => v switch { string s => s, LinkTargetText t => t.Target, _ => string.Empty },
@@ -645,9 +675,9 @@ public static class BuiltInFields
             return ReparseLinks.ReadPayload(path) switch
             {
                 { State: ReparsePayloadState.Known, Alias: { } alias } => new(alias.Executable,
-                    $"App execution alias: Windows starts this program for {alias.AppId}, from the package {alias.Package}. FileCat neither starts nor follows it."),
+                    MetadataMsg.AppExecutionAlias(alias.AppId, alias.Package)),
                 { State: ReparsePayloadState.Known, WslTarget: { } wsl } => new(wsl,
-                    "WSL symbolic link: programs in WSL follow this Linux path; Windows programs do not, and FileCat does not."),
+                    MetadataMsg.WslSymbolicLinkProgramsWslFollow),
                 _ => null,
             };
         }
@@ -655,47 +685,46 @@ public static class BuiltInFields
     }
 
     /// <summary>Linux and macOS: permissions as ls prints them ("rwxr-xr-x"), for files and folders.</summary>
-    public static readonly MetadataField Permissions = new("permissions", "Permissions", MetadataCost.Cheap,
+    public static readonly MetadataField Permissions = new("permissions", MetadataMsg.PermissionsText, MetadataCost.Cheap,
         _ => true,
         (p, _) => UnixPermissions.Stat(p, out int error) is { } stat ? stat.Mode : PermissionsUnread(error),
         v => v is UnixFileMode m ? UnixPermissions.Format(m) : string.Empty,
         SortKey: v => v is UnixFileMode m ? (int)m : null,
         Folders: true, RefreshAfter: TimeSpan.FromSeconds(5),
-        Detail: v => v is UnixFileMode mode ? $"Octal {UnixPermissions.Octal(mode)} · mode bits only; an ACL or the mount can allow or deny more." : string.Empty);
+        Detail: v => v is UnixFileMode mode ? MetadataMsg.ModeBitsOnly(UnixPermissions.Octal(mode)) : string.Empty);
 
     /// <summary>Why an item's permissions could not be read, said in its cell ("no access", "error") rather than a blank.</summary>
     internal static MetadataValue PermissionsUnread(int error) => error switch
     {
-        0 => new(MetadataState.Unsupported, Detail: "Permissions are read on Linux and macOS."),
+        0 => new(MetadataState.Unsupported, Detail: MetadataMsg.PermissionsReadLinuxMacOS),
         1 or 13 => new(MetadataState.Denied, Detail:
-            "Its permissions cannot be read: a folder on the way does not let this user look items up in it (no search permission, x)."),
-        2 => new(MetadataState.Failed, Detail: "The item is gone: it was removed or renamed after the list was read."),
-        _ => new(MetadataState.Failed, Detail: $"Its permissions cannot be read: {System.Runtime.InteropServices.Marshal.GetPInvokeErrorMessage(error)} (error {error})."),
+            MetadataMsg.ItsPermissionsCannotReadFolderWay),
+        2 => new(MetadataState.Failed, Detail: MetadataMsg.ItemGoneItRemovedRenamedAfter),
+        _ => new(MetadataState.Failed, Detail: MetadataMsg.PermissionsNotRead(System.Runtime.InteropServices.Marshal.GetPInvokeErrorMessage(error), error)),
     };
 
-    public static readonly MetadataField Owner = new("owner", "Owner", MetadataCost.Cheap,
+    public static readonly MetadataField Owner = new("owner", MetadataMsg.OwnerText, MetadataCost.Cheap,
         _ => true,
-        (_, _) => new MetadataValue(MetadataState.Unsupported, Detail: "An ownership source is required."),
+        (_, _) => new MetadataValue(MetadataState.Unsupported, Detail: MetadataMsg.OwnershipSourceRequired),
         v => v is Principal p ? p.DisplayId : string.Empty,
         Folders: true, RefreshAfter: TimeSpan.FromSeconds(5));
 
-    public static readonly MetadataField Group = new("group", "Group", MetadataCost.Cheap,
+    public static readonly MetadataField Group = new("group", MetadataMsg.GroupText, MetadataCost.Cheap,
         _ => true,
-        (_, _) => new MetadataValue(MetadataState.Unsupported, Detail: "An ownership source is required."),
+        (_, _) => new MetadataValue(MetadataState.Unsupported, Detail: MetadataMsg.OwnershipSourceRequired),
         v => v is Principal p ? p.DisplayId : string.Empty,
         Folders: true, RefreshAfter: TimeSpan.FromSeconds(5));
 
     /// <summary>Where a file came from: Windows zones; the quarantine mark on macOS; a browser's origin URL on Linux.</summary>
-    public static readonly MetadataField Zone = new("zone", "Origin", MetadataCost.Cheap,
+    public static readonly MetadataField Zone = new("zone", MetadataMsg.OriginText, MetadataCost.Cheap,
         _ => true,
         (p, ct) =>
         {
             if (OperatingSystem.IsMacOS()) return Xattr.Get(p, UnixFileOperations.QuarantineAttribute) is { Length: > 0 } quarantine ? QuarantineMark(quarantine) : null;
             if (OperatingSystem.IsLinux())
                 return Xattr.Get(p, UnixFileOperations.OriginAttribute) is { Length: > 0 } origin
-                    ? new OriginMark("Internet", Lines(("Downloaded from: ", origin), ("Linked from: ", Referrer(p)))) : null;
-            var ads = p + ":Zone.Identifier";
-            const int maxMarkBytes = 64 * 1024;
+                    ? new OriginMark(MetadataMsg.InternetOriginText, Lines(From(origin), Link(Referrer(p)))) : null;
+            var ads = p + StreamNames.Zone;
             FileStream stream;
             try { stream = new FileStream(ads, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete); }
             catch (FileNotFoundException) { return null; }
@@ -707,10 +736,10 @@ public static class BuiltInFields
                 // Origin is automatic visible-row metadata. A single newline-free ADS must not allocate
                 // in proportion to its size, and a growing stream must not bypass the size precheck.
                 long length = stream.Length;
-                if (length > maxMarkBytes) return new OriginMark("Marked", TooLarge);
+                if (length > MaxMarkBytes) return TooLarge;
                 // Ordinary marks are tiny; reserve only their observed size plus a growth sentinel.
                 // A concurrent writer can still grow the stream, so keep the actual read bounded.
-                var bytes = new byte[(int)Math.Min(maxMarkBytes + 1L, Math.Max(256L, length + 1))];
+                var bytes = new byte[(int)Math.Min(MaxMarkBytes + 1L, Math.Max(256L, length + 1))];
                 int read = 0;
                 while (true)
                 {
@@ -720,8 +749,8 @@ public static class BuiltInFields
                     read += count;
                     if (read == bytes.Length)
                     {
-                        if (bytes.Length == maxMarkBytes + 1) return new OriginMark("Marked", TooLarge);
-                        Array.Resize(ref bytes, maxMarkBytes + 1);
+                        if (bytes.Length == MaxMarkBytes + 1) return TooLarge;
+                        Array.Resize(ref bytes, MaxMarkBytes + 1);
                     }
                 }
                 using var reader = new StreamReader(new MemoryStream(bytes, 0, read, writable: false),
@@ -736,32 +765,26 @@ public static class BuiltInFields
                     else if (host is null && line.StartsWith("HostUrl=", StringComparison.OrdinalIgnoreCase)) host = line[8..];
                     else if (referrer is null && line.StartsWith("ReferrerUrl=", StringComparison.OrdinalIgnoreCase)) referrer = line[12..];
                 }
-                if (zone is not { } z)
-                    return new OriginMark("Marked", Lines(("", "A Zone.Identifier stream is present but names no zone."), ("Downloaded from: ", host), ("Linked from: ", referrer)));
-                var (text, meaning) = z switch
-                {
-                    0 => ("Local", "this computer"),
-                    1 => ("Intranet", "the local intranet"),
-                    2 => ("Trusted", "trusted sites"),
-                    3 => ("Internet", "the Internet"),
-                    4 => ("Restricted", "restricted sites"),
-                    _ => ($"Zone {z}", "not one of Windows' zones (0 to 4)"),
-                };
-                return new OriginMark(text, Lines(("", $"Zone.Identifier: ZoneId={z}, {meaning}."), ("Downloaded from: ", host), ("Linked from: ", referrer)));
+                var kind = DownloadZones.Of(zone);
+                return new OriginMark(MetadataMsg.ZoneNameText(kind, zone ?? 0), Lines(MetadataMsg.ZoneExplained(kind, zone ?? 0), From(host), Link(referrer)));
             }
         },
-        v => v switch { string s => s, OriginMark m => m.Text, _ => string.Empty },
-        SortKey: v => v switch { string s => s, OriginMark m => m.Text, _ => null },
-        Detail: v => v is OriginMark m ? m.Detail : string.Empty,
-        NeedsExplanation: v => v is OriginMark { Detail.Length: > 0 },
-        DetailLines: true);
+        v => v switch { string s => s, OriginMark m => m.Text.ToString(), _ => string.Empty },
+        SortKey: v => v switch { string s => s, OriginMark m => m.Text.ToString(), _ => null },
+        NeedsExplanation: v => v is OriginMark { Lines.Count: > 0 },
+        Lines: v => v is OriginMark m ? m.Lines : []);
 
-    private const string TooLarge = "A Zone.Identifier stream larger than 64 KiB is present; FileCat does not read it.";
+    /// <summary>A longer mark is not read.</summary>
+    private const int MaxMarkBytes = 64 * 1024;
 
-    /// <summary>Origin's explanation lines: each labelled value that is there, an address cut to 400 characters.</summary>
-    private static string Lines(params (string Label, string? Value)[] lines) => string.Join('\n', lines
-        .Where(line => !string.IsNullOrWhiteSpace(line.Value))
-        .Select(line => line.Label + (line.Value!.Length > 400 ? line.Value[..400] + "…" : line.Value)));
+    private static OriginMark TooLarge => new(MetadataMsg.ZoneNameText(DownloadZone.Unknown, 0), [MetadataMsg.ZoneStreamTooLarge(MaxMarkBytes)]);
+
+    private static string? From(string? address) => string.IsNullOrWhiteSpace(address) ? null : MetadataMsg.DownloadedFrom(address);
+
+    private static string? Link(string? address) => string.IsNullOrWhiteSpace(address) ? null : MetadataMsg.LinkedFrom(address);
+
+    /// <summary>Origin's explanation lines: each value that is there.</summary>
+    private static IReadOnlyList<TipLine> Lines([DisplayText] params string?[] lines) => [.. lines.OfType<string>().Select(line => new TipLine(line))];
 
     /// <summary>Linux: the page a download was linked from, when the browser kept it; never a reason to fail.</summary>
     private static string? Referrer(string path)
@@ -777,12 +800,11 @@ public static class BuiltInFields
     {
         string[] parts = value.Split(';');
         string? agent = parts.Length > 2 && parts[2].Length > 0 ? parts[2] : null;
-        string? when = parts.Length > 1 && long.TryParse(parts[1], System.Globalization.NumberStyles.AllowHexSpecifier,
+        DateTime? when = parts.Length > 1 && long.TryParse(parts[1], System.Globalization.NumberStyles.AllowHexSpecifier,
             System.Globalization.CultureInfo.InvariantCulture, out long seconds) && seconds is > 0 and < 253_402_300_799
-            ? DateTimeOffset.FromUnixTimeSeconds(seconds).ToLocalTime().ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture)
-            : null;
-        return new OriginMark("Quarantined", Lines(("", "com.apple.quarantine: macOS checks this file when it is first opened."),
-            ("Marked by: ", agent), ("Marked on: ", when)));
+            ? DateTimeOffset.FromUnixTimeSeconds(seconds).LocalDateTime : null;
+        return new OriginMark(MetadataMsg.QuarantinedText, Lines(MetadataMsg.QuarantineExplained,
+            string.IsNullOrWhiteSpace(agent) ? null : MetadataMsg.MarkedBy(agent), when is { } time ? MetadataMsg.MarkedOn(time) : null));
     }
 
     /// <summary>Where the column reads streams and attributes from: the platform's (set at start).</summary>
@@ -792,34 +814,31 @@ public static class BuiltInFields
     /// How many streams and attributes a file or folder carries beside its contents (D-55): alternate data streams and
     /// NTFS attributes on Windows, extended attributes on Linux and macOS. Alt+Shift+Enter lists them.
     /// </summary>
-    public static readonly MetadataField Hidden = new("hidden", "Extra data", MetadataCost.Cheap,
+    public static readonly MetadataField Hidden = new("hidden", MetadataMsg.HiddenText, MetadataCost.Cheap,
         _ => true,
         (p, ct) =>
         {
             var inventory = HiddenDataSource is { IsSupported: true } source ? source.ReadInventory(p, new(), ct)
-                : HiddenData.HiddenInventory.Unavailable(p, HiddenData.HiddenInventoryState.Unsupported, "A bounded inventory adapter is unavailable.");
+                : HiddenData.HiddenInventory.Unavailable(p, HiddenData.HiddenInventoryState.Unsupported, HiddenDataMsg.NoInventoryAdapterText);
             string[] inspectionSteps = inventory.Categories.Any(c => c.Kind == HiddenData.HiddenKind.NtfsAttribute &&
                 c.State == HiddenData.HiddenInventoryState.NotInspected)
-                ? ["Press Alt+Shift+Enter to open Streams and attributes.",
-                   "Click Read extended attributes… and confirm.",
-                   "Select an attribute and press F3 to view its value."]
+                ? [MetadataMsg.OpenStreamsStep(), MetadataMsg.ReadAttributesStep, MetadataMsg.ViewValueStep()]
                 : [];
-            return new FileDetailsFields.Cell(inventory.CountText, string.Join('\n', [.. inventory.DescriptionLines,
-                .. inspectionSteps,
-                "Observed " + inventory.ObservedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture)]),
+            return new FileDetailsFields.Cell(inventory.CountText, [.. inventory.DescriptionLines.Select(line => new TipLine(line.ToString())), .. inspectionSteps,
+                new(MetadataMsg.ObservedAt(inventory.ObservedAt.LocalDateTime), TipLineKind.Source)],
                 inventory.ExactCount, !inventory.IsComplete);
         },
-        v => (v as FileDetailsFields.Cell)?.Text ?? "Not inspected",
+        v => (v as FileDetailsFields.Cell)?.Text ?? HiddenDataMsg.NotInspected,
         RightAlign: true, SortKey: v => (v as FileDetailsFields.Cell)?.Key, Folders: true,
         RefreshAfter: TimeSpan.FromSeconds(20),
-        Detail: v => (v as FileDetailsFields.Cell)?.Explanation ?? "Not inspected",
-        NeedsExplanation: _ => true, ObservationLane: true, DetailLines: true);
+        NeedsExplanation: _ => true, ObservationLane: true,
+        Lines: v => (v as FileDetailsFields.Cell)?.Lines ?? [HiddenDataMsg.NotInspected]);
 
     /// <summary>
     /// Whether the file matches the checksums and signatures beside it (D-57): empty when nothing covers it, "not checked"
     /// for large files and files on the network (checked on request), and a checksum file's own row says what it covers.
     /// </summary>
-    public static readonly MetadataField Verified = new("verified", "Verified", MetadataCost.Cheap,
+    public static readonly MetadataField Verified = new("verified", MetadataMsg.VerifiedText, MetadataCost.Cheap,
         _ => true,
         (p, ct) => Verification.VerificationService.Current?.Automatic(p, ct),
         v => v is Verification.VerificationResult r ? r.Text : string.Empty,

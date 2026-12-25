@@ -2,6 +2,8 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows;
@@ -30,62 +32,62 @@ public sealed class WindowsOwnership : IOwnership
 
     public OwnerRead ReadOwner(string path)
     {
-        if (!_validated) return new(OwnerReadStatus.Unsupported, Reason: "Native ownership validation is pending for this Windows architecture.");
-        if (!TryExtendedPath(path, out string? extended)) return new(OwnerReadStatus.Unsupported, Reason: "Ownership requires an absolute drive or UNC file-system path.");
+        if (!_validated) return new(OwnerReadStatus.Unsupported, Reason: Windows2Msg.NativeOwnershipValidationPendingThisWindowsText);
+        if (!TryExtendedPath(path, out string? extended)) return new(OwnerReadStatus.Unsupported, Reason: Windows2Msg.OwnershipRequiresAbsoluteDriveUncFileText);
         using var handle = _native.Open(extended!, 0x00020000 /* READ_CONTROL */, 7, 3,
             0x02000000 | 0x00200000 /* BACKUP_SEMANTICS | OPEN_REPARSE_POINT */, out int error);
         if (handle.IsInvalid) return Error(error, querying: false);
         error = _native.Owner(handle, out string? sid);
         if (error != 0) return Error(error, querying: true);
-        if (string.IsNullOrEmpty(sid)) return new(OwnerReadStatus.Unsupported, Reason: "The item's security descriptor names no owner.");
+        if (string.IsNullOrEmpty(sid)) return new(OwnerReadStatus.Unsupported, Reason: Windows2Msg.ItemsSecurityDescriptorNamesNoOwnerText);
         var principal = new Principal(PrincipalKind.WindowsSid, sid);
         var volume = _native.Volume(handle);
         // No FAT/exFAT synthesized-owner suppression without GW3. Neither Everyone nor a clear ACL bit
         // proves that this item has no owner. Keep the actual SID when storage provenance is uncertain.
         bool storageVerified = volume.Error == 0 && volume.FileSystem.Equals("NTFS", StringComparison.OrdinalIgnoreCase) && (volume.Flags & 8) != 0;
         return new(OwnerReadStatus.Ok, principal, storageVerified ? null :
-            "Owner reported by the operating system; persistent storage of ownership was not verified.");
+            Windows2Msg.OwnerReportedByOperatingSystemPersistentText);
     }
 
-    public OwnerRead ReadGroup(string path) => new(OwnerReadStatus.Unsupported, Reason: "A Group column is not provided for Windows file-system entries.");
+    public OwnerRead ReadGroup(string path) => new(OwnerReadStatus.Unsupported, Reason: Windows2Msg.GroupColumnNotProvidedWindowsFileText);
 
     public PrincipalName LookUp(Principal principal)
     {
         if (principal.Kind != PrincipalKind.WindowsSid || principal.Authority.Length != 0)
-            return new(NameStatus.Unavailable, Reason: "This computer cannot name that identity namespace.");
+            return new(NameStatus.Unavailable, Reason: Windows2Msg.ThisComputerCannotNameThatIdentityText);
         int nameSize = 512, domainSize = 512;
         for (int attempt = 0; attempt < 2; attempt++)
         {
             var answer = _native.LookUp(principal, nameSize, domainSize);
             if (answer.Error == 0)
             {
-                if (string.IsNullOrEmpty(answer.Name)) return new(NameStatus.Unavailable, Reason: "Windows returned an unusable account name.");
+                if (string.IsNullOrEmpty(answer.Name)) return new(NameStatus.Unavailable, Reason: Windows2Msg.WindowsReturnedUnusableAccountNameText);
                 string name = string.IsNullOrEmpty(answer.Domain) ? answer.Name : answer.Domain + "\\" + answer.Name;
                 return new(NameStatus.Resolved, name, answer.Use switch
                 {
-                    1 => "User account", 2 => "Group", 4 => "Local group", 5 => "Built-in identity",
-                    6 => "Windows reports a deleted account", 9 => "Computer account", _ => null,
+                    1 => Windows2Msg.UserAccountText, 2 => Windows2Msg.GroupText, 4 => Windows2Msg.LocalGroupText, 5 => Windows2Msg.BuiltInIdentityText,
+                    6 => Windows2Msg.WindowsReportsDeletedAccountText, 9 => Windows2Msg.ComputerAccountText, _ => null,
                 });
             }
             if (answer.Error == 1332) return new(NameStatus.NotFound);
             if (answer.Error != 122) return new(NameStatus.Unavailable, Reason: Message(answer.Error));
             if (answer.RequiredName > 4096 || answer.RequiredDomain > 4096)
-                return new(NameStatus.Unavailable, Reason: "The account lookup exceeded its bounded buffer limit.");
+                return new(NameStatus.Unavailable, Reason: Windows2Msg.AccountLookupExceededItsBoundedBufferText);
             nameSize = Math.Max(nameSize, (int)answer.RequiredName);
             domainSize = Math.Max(domainSize, (int)answer.RequiredDomain);
         }
-        return new(NameStatus.Unavailable, Reason: "The account lookup could not fit its bounded buffers.");
+        return new(NameStatus.Unavailable, Reason: Windows2Msg.AccountLookupCouldNotFitItsText);
     }
 
     private static OwnerRead Error(int error, bool querying) => error switch
     {
-        2 or 3 when !querying => new(OwnerReadStatus.Gone, Reason: "No longer there."),
-        5 => new(OwnerReadStatus.Denied, Reason: "Windows did not allow reading this item's security information. The item has an owner; FileCat may not see it."),
-        32 or 33 => new(OwnerReadStatus.Failed, Reason: "Temporarily in use by the system or another program. FileCat retries while the row is shown."),
-        1 or 50 when querying => new(OwnerReadStatus.Unsupported, Reason: "This file system did not provide usable ownership information."),
+        2 or 3 when !querying => new(OwnerReadStatus.Gone, Reason: Windows2Msg.NoLongerThereText),
+        5 => new(OwnerReadStatus.Denied, Reason: Windows2Msg.WindowsDidNotAllowReadingThisText),
+        32 or 33 => new(OwnerReadStatus.Failed, Reason: Windows2Msg.TemporarilyUseBySystemAnotherProgramText),
+        1 or 50 when querying => new(OwnerReadStatus.Unsupported, Reason: Windows2Msg.ThisFileSystemDidNotProvideText),
         _ => new(OwnerReadStatus.Failed, Reason: Message(error)),
     };
-    private static string Message(int error) => new Win32Exception(error).Message.TrimEnd('.') + ".";
+    private static LocalizedText Message(int error) => LocalizedText.Foreign(new Win32Exception(error).Message.TrimEnd('.') + ".");
 
     internal static bool TryExtendedPath(string? path, out string? extended)
     {
@@ -100,6 +102,7 @@ public sealed class WindowsOwnership : IOwnership
         }
         if (Drive(path)) { extended = @"\\?\" + path; return true; }
         if (path.StartsWith(@"\\", StringComparison.Ordinal) && Unc(path.AsSpan(2)))
+        // l10n: technical (the notation of a long network path)
         { extended = @"\\?\UNC\" + path[2..]; return true; }
         return false;
 

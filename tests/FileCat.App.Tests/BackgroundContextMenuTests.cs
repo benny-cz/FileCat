@@ -15,6 +15,7 @@ using FileCat.App.Views;
 using FileCat.Core.Commands;
 using FileCat.Core.Jobs;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Search;
 using Location = FileCat.Core.Resources.Location;
@@ -623,7 +624,7 @@ public sealed class BackgroundContextMenuTests
         public void CloseWhenIdle() => inner.CloseWhenIdle();
         public void OpenMenuBar() => inner.OpenMenuBar();
         public void ShowContextMenu() => inner.ShowContextMenu();
-        public void ShowNotification(string message, bool isError = false) => inner.ShowNotification(message, isError);
+        public void ShowNotification(LocalizedText message, bool isError = false) => inner.ShowNotification(message, isError);
         public void ReloadChrome() => inner.ReloadChrome();
     }
 }

@@ -1,6 +1,7 @@
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.Core.Tests;
 
@@ -8,6 +9,9 @@ namespace FileCat.Core.Tests;
 public sealed class ArchiveWriteMessagesTests
 {
     private static ArchiveWriteException Error(ArchiveWriteReason reason) => new(reason, "technical detail " + reason);
+
+    /// <summary>How a person reads such a detail: it is no text of FileCat's.</summary>
+    private static string Shown(ArchiveWriteReason reason) => $"The operation failed. System message: “technical detail {reason}” (ArchiveWriteException).";
 
     [Theory]
     [InlineData(ArchiveWriteReason.SourceChanged, "The archive changed while this update was being prepared. Your changes were not saved. Refresh and review the update again.")]
@@ -48,7 +52,7 @@ public sealed class ArchiveWriteMessagesTests
                 Assert.DoesNotContain("did not save", text, StringComparison.Ordinal);
             }
             // A definite publication refusal keeps its own exact reason; anything else is reported as unconfirmed.
-            Assert.Equal(reason == ArchiveWriteReason.PublicationUnavailable ? "technical detail PublicationUnavailable"
+            Assert.Equal(reason == ArchiveWriteReason.PublicationUnavailable ? Shown(reason)
                 : "FileCat could not confirm which version is now at the archive path. Both available versions were kept. Review these files before continuing.", saving);
             Assert.StartsWith("The archive was saved, but a follow-up step did not finish.", finishing);
         }
@@ -62,8 +66,7 @@ public sealed class ArchiveWriteMessagesTests
         var error = Assert.Throws<ArchiveWriteException>(review.RequireAvailable);
         Assert.Matches(@"^Saving this archive needs up to 2[.,]\d GiB of additional space\. About 600 MiB is available\. Choose another destination or free space first\.$", error.Message);
         // The space text is kept as the user message: never the memory-policy text of other budget refusals.
-        Assert.Equal(error.Message, error.Data["FileCat.ArchiveUserMessage"]);
-        Assert.Equal("1 byte", ArchiveSpaceReview.Amount(1)); Assert.Equal("1.5 KiB", ArchiveSpaceReview.Amount(1536).Replace(',', '.'));
+        Assert.Equal(error.Message, ArchiveWriteMessages.Attached(error));
     }
 
     [Fact]
@@ -112,7 +115,7 @@ public sealed class ArchiveWriteMessagesTests
         // words it without advising a permission change.
         Assert.False(ArchiveWriteMessages.IsDriveError(new AggregateException(new IOException("Read-only file system", 30))));
         Assert.Equal("“media” is on a drive that is read-only now. Nothing was changed. Choose another folder, or check the drive and make it writable first.",
-            ArchiveWriteMessages.DestinationDenied("/mnt/media", readOnly: true).Data[ArchiveWriteMessages.UserMessageKey]);
+            ArchiveWriteMessages.Attached(ArchiveWriteMessages.DestinationDenied("/mnt/media", readOnly: true)));
         int quota = OperatingSystem.IsMacOS() ? 69 : 122;
         foreach (int code in new[] { 28, quota })
             Assert.Equal(ArchiveWriteMessages.OutOfSpace,
@@ -154,7 +157,7 @@ public sealed class ArchiveWriteMessagesTests
         }
         // The space review keeps its own text (the job leaves a refusal's own text alone before saving); a changed source
         // says nothing was saved instead of asking to review two versions.
-        Assert.StartsWith("Saving this archive needs up to", (string)space.Data[ArchiveWriteMessages.UserMessageKey]!, StringComparison.Ordinal);
+        Assert.StartsWith("Saving this archive needs up to", ArchiveWriteMessages.Attached(space), StringComparison.Ordinal);
         Assert.Equal("The archive changed while this update was being prepared. Your changes were not saved. Refresh and review the update again.",
             ArchiveWriteMessages.ForUser(changed, ArchiveWriteFormat.Tar, ArchiveWriteMessages.WordingPhase(ArchiveJobPhase.Saving, changed)));
         var full = new IOException("No space left on device", OperatingSystem.IsWindows() ? unchecked((int)0x80070070) : 28);
@@ -169,6 +172,10 @@ public sealed class ArchiveWriteMessagesTests
     public void Other_reasons_keep_their_specific_message()
     {
         foreach (var reason in new[] { ArchiveWriteReason.InvalidRequest, ArchiveWriteReason.PublicationUnavailable, ArchiveWriteReason.PasswordRequired })
-            Assert.Equal("technical detail " + reason, ArchiveWriteMessages.ForUser(Error(reason), ArchiveWriteFormat.Tar, ArchiveJobPhase.Preparing));
+        {
+            Assert.Equal(Shown(reason), ArchiveWriteMessages.ForUser(Error(reason), ArchiveWriteFormat.Tar, ArchiveJobPhase.Preparing));
+            var own = new ArchiveWriteException(reason, LocalizedText.Rendered("FileCat's own reason."));
+            Assert.Equal("FileCat's own reason.", ArchiveWriteMessages.ForUser(own, ArchiveWriteFormat.Tar, ArchiveJobPhase.Preparing));
+        }
     }
 }

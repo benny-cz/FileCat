@@ -1,0 +1,4 @@
+start_utc=2026-12-15T23:37:44Z
+/dev/sdd[/tmp/filecat-package-ext4.7Nirge2t] ext4   /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/artifacts
+uid=1000(marek) gid=1000(marek) groups=1000(marek),27(sudo)
+end_utc=2026-12-15T23:39:24Z

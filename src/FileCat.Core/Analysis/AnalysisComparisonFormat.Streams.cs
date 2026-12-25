@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -23,7 +24,7 @@ public static partial class AnalysisComparisonFormat
         public override void Write(ReadOnlySpan<byte> buffer)
         {
             cancellation.ThrowIfCancellationRequested();
-            if (buffer.Length > AnalysisLimits.InventoryBytes - Bytes) throw Invalid("Saved comparison size limit reached.");
+            if (buffer.Length > AnalysisLimits.InventoryBytes - Bytes) throw Invalid(AnalysisMsg.SavedComparisonSizeLimitReachedText);
             Bytes += buffer.Length;
         }
     }
@@ -37,7 +38,7 @@ public static partial class AnalysisComparisonFormat
         public override void Write(ReadOnlySpan<byte> buffer)
         {
             cancellation.ThrowIfCancellationRequested();
-            if (buffer.Length > AnalysisLimits.InventoryBytes - Bytes) throw Invalid("Saved comparison size limit reached.");
+            if (buffer.Length > AnalysisLimits.InventoryBytes - Bytes) throw Invalid(AnalysisMsg.SavedComparisonSizeLimitReachedText);
             target.Write(buffer); hash.AppendData(buffer); Bytes += buffer.Length;
         }
     }
@@ -56,7 +57,7 @@ public static partial class AnalysisComparisonFormat
             int take = (int)Math.Min(buffer.Length, Remaining);
             if (take == 0) return 0;
             int count = source.Read(buffer[..take]);
-            if (count == 0) throw Invalid("Saved comparison input is truncated.");
+            if (count == 0) throw Invalid(AnalysisMsg.SavedComparisonInputTruncatedText);
             hash.AppendData(buffer[..count]); Remaining -= count; return count;
         }
     }

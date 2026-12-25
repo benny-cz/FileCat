@@ -1,4 +1,6 @@
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 using Microsoft.Win32.SafeHandles;
 
@@ -6,7 +8,7 @@ namespace FileCat.Core.Edit;
 
 public sealed partial class EditSessionStore
 {
-    private IDisposable? HoldClearEditInput(SafeFileHandle source, string refusal)
+    private IDisposable? HoldClearEditInput(SafeFileHandle source, LocalizedText refusal)
     {
         ArchiveOuterEfs.RequireClear(source, refusal);
         return (fs as IEditCopyPublisher)?.HoldClearEditInput(source, refusal);
@@ -26,7 +28,7 @@ public sealed partial class EditSessionStore
         NativeWorkingContent? opened=null;
         IContentSource Open(){opened=open();return borrowed?new BorrowedContent(opened):opened;}
         if(NativeWorkingReads is not { } observe)return Open();
-        try{return observe(Open)??throw new IOException("The working copy cannot be read completely.");}
+        try{return observe(Open)??throw Fault.New<IOException>(EditMsg.WorkingCopyCannotReadCompletelyText);}
         catch{if(!borrowed)opened?.Dispose();throw;}
     }
 
@@ -45,11 +47,12 @@ public sealed partial class EditSessionStore
     /// A held working file's download mark in the form <see cref="FileSystem.IFileSystemOperations.ReadOriginMark"/> gives
     /// (null when there is none). A mark that cannot be read is never treated as absent.
     /// </summary>
+    [return: Technical]
     internal static string? OriginMark(FileCat.Core.Archives.ArchiveOriginSnapshot origin)
     {
         if(origin.State==FileCat.Core.Archives.ArchiveOriginState.Absent)return null;
         if(origin.State!=FileCat.Core.Archives.ArchiveOriginState.Present)
-            throw new IOException("The working copy's download mark cannot be read, so no copy is saved without it.");
+            throw Fault.New<IOException>(EditMsg.WorkingCopysDownloadMarkCannotReadText);
         return origin.Format switch
         {
             FileCat.Core.Archives.ArchiveOriginFormat.WindowsZoneIdentifier=>Decode(origin.Bytes),
@@ -58,7 +61,7 @@ public sealed partial class EditSessionStore
                 ?"[ZoneTransfer]\r\nZoneId=3\r\nQuarantine="+quarantine+"\r\n":null,
             FileCat.Core.Archives.ArchiveOriginFormat.LinuxOriginUrl=>Value(origin.Bytes) is { } url
                 ?"[ZoneTransfer]\r\nZoneId=3\r\nHostUrl="+url+"\r\n":null,
-            _=>throw new IOException("The working copy's download mark has an unknown form, so no copy is saved without it."),
+            _=>throw Fault.New<IOException>(EditMsg.WorkingCopysDownloadMarkHasUnknownFormText),
         };
         // As the platforms read them by path: a Zone.Identifier stream as text (a byte-order mark decides its encoding), an
         // extended attribute's value as strict UTF-8 without the terminating NUL some writers add, never empty.
@@ -71,23 +74,23 @@ public sealed partial class EditSessionStore
         {
             string value;
             try{value=new System.Text.UTF8Encoding(false,true).GetString(bytes).TrimEnd('\0');}
-            catch(System.Text.DecoderFallbackException error){throw new IOException("The working copy's download mark is not valid UTF-8.",error);}
+            catch(System.Text.DecoderFallbackException error){throw Fault.New<IOException>(EditMsg.WorkingCopysDownloadMarkNotValidText,error);}
             return value.Length==0?null:value;
         }
     }
 
     private NativeWorkingContent OpenNativeWorking(EditSessionRecord record,CancellationToken ct,bool review=false)
     {
-        if(!record.IsSupported)throw new NotSupportedException("This edit's working folder is kept for recovery.");
+        if(!record.IsSupported)throw Fault.New<NotSupportedException>(EditMsg.ThisEditsWorkingFolderKeptRecoveryText);
         using var root=OpenNativeRoot(ct,false);
         using var session=root.OpenDirectory(record.Id,record.SessionDirectoryIdentity,ct);
         RequireStorage(record,root,session);
         byte[] anchorBytes=ReadRecordBytes(session,RecordFile,ct);
         var anchor=ParseRecord(anchorBytes,session.Path,allowPendingAdoption:true);
-        if(!anchor.IsSupported&&!anchor.IsPendingAdoption)throw new IOException("The initial edit record needs recovery review.");
+        if(!anchor.IsSupported&&!anchor.IsPendingAdoption)throw Fault.New<IOException>(EditMsg.InitialEditRecordNeedsRecoveryReviewText);
         var current=ReadNativeLatest(anchor,anchorBytes,root,session);
         if(!current.IsSupported||string.IsNullOrEmpty(record.StoredRecordSha256)||current.StoredRecordSha256!=record.StoredRecordSha256)
-            throw new IOException("The edit record changed before its working file was reviewed. Reload the session.");
+            throw Fault.New<IOException>(EditMsg.EditRecordChangedBeforeItsWorkingText);
         var files=session.OpenDirectory("files",record.WorkingDirectoryIdentity,ct);
         try{return new NativeWorkingContent(this,files,Path.GetFileName(record.WorkingPath),ct,review);}
         catch{files.Dispose();throw;}

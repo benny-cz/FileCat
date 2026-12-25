@@ -1,0 +1,118 @@
+{
+  "schema": "filecat-fuzz-mixed-candidate/1",
+  "candidate": "b4469c440f13378f8738658e2f747c9bdcf8acb2",
+  "runs": [
+    {
+      "image": "cab-fuzz-candidate-e5e4",
+      "run": "cab-lzx-decoder-long-e5e4-1",
+      "target": "cab-lzx-decoder",
+      "minimum_cpu_seconds": 10800,
+      "testedCommit": "e5e4a4f476d8cf620c65c4773e82c294ecf016a7",
+      "equivalence": "EQUIVALENT to b4469c440 by the independent review CAB_FUZZ_INPUT_EQUIVALENCE_1_1_0_20261210.md section 8.4 (review N 4af9eee83; N to b4469c440 changes no fuzz build input)"
+    },
+    {
+      "image": "cab-fuzz-candidate-e5e4",
+      "run": "cab-header-long-e5e4-1",
+      "target": "cab-header",
+      "minimum_cpu_seconds": 9000,
+      "testedCommit": "e5e4a4f476d8cf620c65c4773e82c294ecf016a7",
+      "equivalence": "EQUIVALENT to b4469c440 by the independent review CAB_FUZZ_INPUT_EQUIVALENCE_1_1_0_20261210.md section 8.4 (review N 4af9eee83; N to b4469c440 changes no fuzz build input)"
+    },
+    {
+      "image": "cab-fuzz-candidate-e5e4",
+      "run": "cab-set-long-e5e4-1",
+      "target": "cab-set",
+      "minimum_cpu_seconds": 10800,
+      "testedCommit": "e5e4a4f476d8cf620c65c4773e82c294ecf016a7",
+      "equivalence": "EQUIVALENT to b4469c440 by the independent review CAB_FUZZ_INPUT_EQUIVALENCE_1_1_0_20261210.md section 8.4 (review N 4af9eee83; N to b4469c440 changes no fuzz build input)"
+    },
+    {
+      "image": "cab-fuzz-candidate-e5e4",
+      "run": "cab-mszip-decoder-long-e5e4-1",
+      "target": "cab-mszip-decoder",
+      "minimum_cpu_seconds": 9000,
+      "testedCommit": "e5e4a4f476d8cf620c65c4773e82c294ecf016a7",
+      "equivalence": "EQUIVALENT to b4469c440 by the independent review CAB_FUZZ_INPUT_EQUIVALENCE_1_1_0_20261210.md section 8.4 (review N 4af9eee83; N to b4469c440 changes no fuzz build input)"
+    },
+    {
+      "image": "cab-fuzz-candidate-e5e4",
+      "run": "capture-record-long-e5e4-1",
+      "target": "capture-record",
+      "minimum_cpu_seconds": 7921,
+      "testedCommit": "e5e4a4f476d8cf620c65c4773e82c294ecf016a7",
+      "equivalence": "EQUIVALENT to b4469c440 by the independent review CAB_FUZZ_INPUT_EQUIVALENCE_1_1_0_20261210.md section 8.1 (review N 4af9eee83; N to b4469c440 changes no fuzz build input)"
+    },
+    {
+      "image": "cab-fuzz-candidate-e5e4",
+      "run": "journal-record-long-e5e4-1",
+      "target": "journal-record",
+      "minimum_cpu_seconds": 7921,
+      "testedCommit": "e5e4a4f476d8cf620c65c4773e82c294ecf016a7",
+      "equivalence": "EQUIVALENT to b4469c440 by the independent review CAB_FUZZ_INPUT_EQUIVALENCE_1_1_0_20261210.md section 8.1 (review N 4af9eee83; N to b4469c440 changes no fuzz build input)"
+    },
+    {
+      "image": "cab-fuzz-candidate-e5e4",
+      "run": "journal-state-long-e5e4-1",
+      "target": "journal-state",
+      "minimum_cpu_seconds": 7921,
+      "testedCommit": "e5e4a4f476d8cf620c65c4773e82c294ecf016a7",
+      "equivalence": "EQUIVALENT to b4469c440 by the independent review CAB_FUZZ_INPUT_EQUIVALENCE_1_1_0_20261210.md section 8.1 (review N 4af9eee83; N to b4469c440 changes no fuzz build input)"
+    },
+    {
+      "image": "cab-fuzz-candidate-e5e4",
+      "run": "manifest-member-long-e5e4-1",
+      "target": "manifest-member",
+      "minimum_cpu_seconds": 7921,
+      "testedCommit": "e5e4a4f476d8cf620c65c4773e82c294ecf016a7",
+      "equivalence": "EQUIVALENT to b4469c440 by the independent review CAB_FUZZ_INPUT_EQUIVALENCE_1_1_0_20261210.md section 8.1 (review N 4af9eee83; N to b4469c440 changes no fuzz build input)"
+    },
+    {
+      "image": "cab-fuzz-candidate-e5e4",
+      "run": "save-copy-intent-long-e5e4-1",
+      "target": "save-copy-intent",
+      "minimum_cpu_seconds": 7921,
+      "testedCommit": "e5e4a4f476d8cf620c65c4773e82c294ecf016a7",
+      "equivalence": "EQUIVALENT to b4469c440 by the independent review CAB_FUZZ_INPUT_EQUIVALENCE_1_1_0_20261210.md section 8.1 (review N 4af9eee83; N to b4469c440 changes no fuzz build input)"
+    },
+    {
+      "image": "cab-fuzz-candidate-e5e4",
+      "run": "save-copy-receipt-long-e5e4-1",
+      "target": "save-copy-receipt",
+      "minimum_cpu_seconds": 7921,
+      "testedCommit": "e5e4a4f476d8cf620c65c4773e82c294ecf016a7",
+      "equivalence": "EQUIVALENT to b4469c440 by the independent review CAB_FUZZ_INPUT_EQUIVALENCE_1_1_0_20261210.md section 8.1 (review N 4af9eee83; N to b4469c440 changes no fuzz build input)"
+    },
+    {
+      "image": "cab-fuzz-candidate-e5e4",
+      "run": "session-record-long-e5e4-1",
+      "target": "session-record",
+      "minimum_cpu_seconds": 7921,
+      "testedCommit": "e5e4a4f476d8cf620c65c4773e82c294ecf016a7",
+      "equivalence": "EQUIVALENT to b4469c440 by the independent review CAB_FUZZ_INPUT_EQUIVALENCE_1_1_0_20261210.md section 8.1 (review N 4af9eee83; N to b4469c440 changes no fuzz build input)"
+    },
+    {
+      "image": "cab-fuzz-candidate-e5e4",
+      "run": "stream-faults-long-e5e4-1",
+      "target": "stream-faults",
+      "minimum_cpu_seconds": 7921,
+      "testedCommit": "e5e4a4f476d8cf620c65c4773e82c294ecf016a7",
+      "equivalence": "EQUIVALENT to b4469c440 by the independent review CAB_FUZZ_INPUT_EQUIVALENCE_1_1_0_20261210.md section 8.1 (review N 4af9eee83; N to b4469c440 changes no fuzz build input)"
+    },
+    {
+      "image": "cab-fuzz-candidate-e5e4",
+      "run": "worker-frames-long-e5e4-1",
+      "target": "worker-frames",
+      "minimum_cpu_seconds": 7921,
+      "testedCommit": "e5e4a4f476d8cf620c65c4773e82c294ecf016a7",
+      "equivalence": "EQUIVALENT to b4469c440 by the independent review CAB_FUZZ_INPUT_EQUIVALENCE_1_1_0_20261210.md section 8.1 (review N 4af9eee83; N to b4469c440 changes no fuzz build input)"
+    },
+    {
+      "image": "cab-fuzz-candidate-e5e4",
+      "run": "repeated-cancel-long-e5e4-2",
+      "target": "repeated-cancel",
+      "minimum_cpu_seconds": 7921,
+      "testedCommit": "e5e4a4f476d8cf620c65c4773e82c294ecf016a7",
+      "equivalence": "EQUIVALENT to b4469c440 by the independent review CAB_FUZZ_INPUT_EQUIVALENCE_1_1_0_20261210.md section 8.1 (review N 4af9eee83; N to b4469c440 changes no fuzz build input)"
+    }
+  ]
+}

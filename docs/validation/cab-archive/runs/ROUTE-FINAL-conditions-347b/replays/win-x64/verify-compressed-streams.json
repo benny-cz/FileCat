@@ -1,0 +1,42 @@
+{
+  "replay": "replay-347b-win-x64-compressed-streams.tar.gz",
+  "image": "cab-fuzz-candidate-e5e4",
+  "targets": 4,
+  "skipped": [],
+  "files": 15940,
+  "failures": 0,
+  "rows": [
+    {
+      "target": "bzip2-strict",
+      "files": 1502,
+      "accepted": 4,
+      "refused": 1498,
+      "rid": "win-x64",
+      "cpu_seconds": 5.3
+    },
+    {
+      "target": "gzip-strict",
+      "files": 1999,
+      "accepted": 2,
+      "refused": 1997,
+      "rid": "win-x64",
+      "cpu_seconds": 3.8
+    },
+    {
+      "target": "standalone-streams",
+      "files": 10457,
+      "accepted": 8367,
+      "refused": 2090,
+      "rid": "win-x64",
+      "cpu_seconds": 101.7
+    },
+    {
+      "target": "zstd-strict",
+      "files": 1982,
+      "accepted": 170,
+      "refused": 1812,
+      "rid": "win-x64",
+      "cpu_seconds": 1.1
+    }
+  ]
+}

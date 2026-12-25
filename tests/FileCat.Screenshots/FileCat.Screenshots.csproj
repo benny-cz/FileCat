@@ -10,4 +10,9 @@
     <ProjectReference Include="..\..\src\FileCat.App\FileCat.App.csproj" />
     <PackageReference Include="Avalonia.Headless" />
   </ItemGroup>
+  <!-- The sweep of docs/design/localization/TESTS.md §5.1: its two lists stand beside the program. -->
+  <ItemGroup>
+    <Compile Include="../Shared/ShownTexts.cs" Link="ShownTexts.cs" />
+    <None Update="sweep-*.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

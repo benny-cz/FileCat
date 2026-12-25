@@ -10,7 +10,7 @@ internal static class SevenZipWorkerPassword
     {
         if (profile.Encryption.Mode == ArchiveEncryptionMode.None) return null;
         if (protocol.ProtocolVersion != ArchiveWorkerProtocol.SecretVersion)
-            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "An encrypted 7z job requires the fixed protocol-2 endpoint.");
+            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, WritingMsg.Encrypted7zJobRequiresFixedProtocolText);
         return ArchiveWorkerSecretWire.ReadGrant(protocol, input, role, binding, ct);
     }
 }

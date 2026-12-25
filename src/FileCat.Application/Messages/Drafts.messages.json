@@ -1,0 +1,494 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Application",
+  "area": "Drafts",
+  "messages": {
+    "OpenNewReview": {
+      "text": {
+        "copy": "The panels or selection changed. Open a new copy review.",
+        "move": "The panels or selection changed. Open a new move review."
+      },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.Jobs.JobKind", "members": ["copy", "move"] } },
+      "select": "kind",
+      "role": "error",
+      "note": "A review is the summary FileCat shows before it copies or moves files.",
+      "deferred": true,
+      "safety": true
+    },
+    "NestedFolderNameTaken": {
+      "text": "A file or link occupies the nested folder “{path}”. Resolve that name before copying this folder.",
+      "args": { "path": "path" },
+      "role": "error",
+      "note": "{path}: where the copy would create a folder."
+    },
+    "ResultFolderIsFileOrLink": {
+      "text": "The result folder “{path}” is a file or link. Choose a directory without linked components.",
+      "args": { "path": "path" },
+      "role": "error",
+      "note": "A result folder holds the copies of files that a search found, in the folders they came from. {path}: where it stands."
+    },
+    "ResultFolderChanged": {
+      "text": "The result folder “{path}” changed or crossed a Linux mount during review.",
+      "args": { "path": "path" },
+      "role": "error",
+      "note": "A result folder holds the copies of files that a search found, in the folders they came from. A mount is a file system attached to a folder."
+    },
+    "WindowsMergeFolderIsFileOrLink": {
+      "text": "The reviewed Windows merge folder “{path}” is a file or link. Choose a free target or resolve that item first.",
+      "args": { "path": "path" },
+      "role": "error",
+      "note": "A merge folder exists already; the copied folder's contents go into it. {path}: where it stands."
+    },
+    "FolderMoveDoesNotMerge": {
+      "text": "A folder move does not merge or replace: “{name}” already exists there. Choose another name.",
+      "args": { "name": "name" },
+      "role": "error",
+      "note": "{name}: the name of the moved folder at its destination.",
+      "safety": true
+    },
+    "MountPointNotDeleted": {
+      "text": "“{name}” is where another file system is mounted. FileCat does not delete a mount point or move it to the Trash.",
+      "args": { "name": "name" },
+      "role": "error",
+      "note": "{name}: a folder. A mount point is a folder that another file system is attached to. Shown on Linux and macOS.",
+      "safety": true
+    },
+    "NothingCanGoToTrash": {
+      "text": "None of these items can go to the Trash here: {problem} A permanent deletion needs its own review.",
+      "args": { "problem": "msg" },
+      "role": "error",
+      "note": "{problem}: a whole sentence that says why, for example that the drive has no Trash.",
+      "deferred": true,
+      "safety": true
+    },
+    "NotAThemeColor": {
+      "text": "A theme color is #RRGGBB or #AARRGGBB: {value}",
+      "args": { "value": "text" },
+      "role": "error",
+      "note": "{value}: what a person's own theme says instead of a color. RR, GG, BB and AA stand for two hexadecimal digits each: red, green, blue and opacity."
+    },
+    "Classic": {
+      "text": "Classic",
+      "role": "label",
+      "note": "The name of a color theme: light and familiar.",
+      "deferred": true
+    },
+    "LightCalmAndFamiliar": {
+      "text": "Light, calm, and familiar.",
+      "role": "label",
+      "note": "Describes the color theme “Classic” in the list of themes.",
+      "deferred": true
+    },
+    "ClassicDark": {
+      "text": "Classic Dark",
+      "role": "label",
+      "note": "The name of a color theme.",
+      "deferred": true
+    },
+    "DarkAndQuietForLongSessions": {
+      "text": "Dark and quiet for long sessions.",
+      "role": "label",
+      "note": "Describes the color theme “Classic Dark” in the list of themes.",
+      "deferred": true
+    },
+    "Cyberpunk": {
+      "text": "Cyberpunk",
+      "role": "label",
+      "note": "The name of a color theme.",
+      "deferred": true
+    },
+    "DarkCircuitry": {
+      "text": "Dark circuitry, crisp green edges, and restrained color for file types and states.",
+      "role": "label",
+      "note": "Describes the color theme “Cyberpunk” in the list of themes.",
+      "deferred": true
+    },
+    "Psychedelic": {
+      "text": "Psychedelic",
+      "role": "label",
+      "note": "The name of a color theme.",
+      "deferred": true
+    },
+    "SoftNeonLight": {
+      "text": "Soft neon light around stable, readable work surfaces.",
+      "role": "label",
+      "note": "Describes the color theme “Psychedelic” in the list of themes.",
+      "deferred": true
+    },
+    "Steampunk": {
+      "text": "Steampunk",
+      "role": "label",
+      "note": "The name of a color theme.",
+      "deferred": true
+    },
+    "BrassCopperAndWalnut": {
+      "text": "Brass, copper, and walnut with a restrained stained-glass canopy.",
+      "role": "label",
+      "note": "Describes the color theme “Steampunk” in the list of themes.",
+      "deferred": true
+    },
+    "HighContrast": {
+      "text": "High Contrast",
+      "role": "label",
+      "note": "The name of a color theme.",
+      "deferred": true
+    },
+    "MaximumContrast": {
+      "text": "Maximum contrast. Always used when the system asks for high contrast.",
+      "role": "label",
+      "note": "Describes the color theme “High Contrast” in the list of themes.",
+      "deferred": true
+    },
+    "DosCommander": {
+      "text": "DOS Commander",
+      "role": "label",
+      "note": "The name of a color theme that looks like the file managers of the DOS years.",
+      "deferred": true
+    },
+    "BluePanelsCyanNames": {
+      "text": "Blue panels, cyan names, and yellow marks: the look of Norton Commander, Volkov Commander, and FAR Manager.",
+      "role": "label",
+      "note": "Describes the color theme “DOS Commander” in the list of themes. The three names are those of older file managers.",
+      "deferred": true
+    },
+    "Terminal": {
+      "text": "Terminal",
+      "role": "label",
+      "note": "The name of a color theme that looks like a text terminal.",
+      "deferred": true
+    },
+    "MonospacedTextAndShellKeyBar": {
+      "text": "Monospaced text, a reverse-video file cursor, and a shell-style key bar.",
+      "role": "label",
+      "note": "Describes the color theme “Terminal” in the list of themes. Reverse video exchanges the colors of text and background.",
+      "deferred": true
+    },
+    "EditJobHasNotReachedIts": {
+      "text": "The edit job has not reached its owned finished outcome.",
+      "role": "error",
+      "note": "A fault inside FileCat: the job that saves an edited file has not ended yet."
+    },
+    "EditCommitHasNotReachedIts": {
+      "text": "The edit commit has not reached its owned finished outcome.",
+      "role": "error",
+      "note": "A fault inside FileCat: the saving of an edited file has not ended yet."
+    },
+    "TargetPanelNoLongerSuppliesLocal": {
+      "text": "The target panel no longer supplies a local folder.",
+      "role": "error",
+      "note": "The target panel is the other panel, into which a copy goes."
+    },
+    "EnterDestinationPath": {
+      "text": "Enter a destination path.",
+      "role": "error"
+    },
+    "CollectionHasNoFilesystemBaseFolder": {
+      "text": "A collection has no filesystem base folder. Enter an absolute destination path.",
+      "role": "error",
+      "note": "A collection is a panel with items from several folders."
+    },
+    "ChooseLocalFolderSharePathWithout": {
+      "text": "Choose a local folder or a share path without a Windows device prefix.",
+      "role": "error"
+    },
+    "ChooseIntoFolderUseExactName": {
+      "text": "Choose Into folder or Use exact name for this new path.",
+      "role": "error",
+      "note": "“Into folder” and “Use exact name” are the names of two choices in the copy and move review.",
+      "quotes": ["App.OperationDialogs.IntoFolder", "App.OperationDialogs.UseExactName"]
+    },
+    "UseExactNameNeedsOneSource": {
+      "text": "Use exact name needs one source, a name without a trailing separator and an existing parent folder.",
+      "role": "error",
+      "note": "“Use exact name” is the name of a choice in the copy and move review; the source is the item that is copied or moved."
+    },
+    "ExistingFileBlocksDestinationFolder": {
+      "text": "An existing file blocks the destination folder.",
+      "role": "error"
+    },
+    "DestinationSourceItselfInsideItChoose": {
+      "text": "The destination is the source itself or inside it. Choose a different destination.",
+      "role": "error",
+      "safety": true
+    },
+    "CaptureListingItsOwningLoop": {
+      "text": "Capture the listing on its owning loop.",
+      "role": "error",
+      "note": "A fault inside FileCat: the panel was read on the wrong thread. The loop is the one that runs the window or the terminal."
+    },
+    "CaptureClipboardItsOwningLoop": {
+      "text": "Capture the clipboard on its owning loop.",
+      "role": "error",
+      "note": "A fault inside FileCat: the clipboard was read on the wrong thread. The loop is the one that runs the window or the terminal."
+    },
+    "InternalClipboardNeedsLocalRootsFrom": {
+      "text": "The internal clipboard needs local roots from one captured folder.",
+      "role": "error",
+      "note": "The internal clipboard is FileCat's own; a root is a copied file or folder itself, not what is inside it."
+    },
+    "ThisLocalReviewAcceptsCopyMove": {
+      "text": "This local review accepts Copy or Move only.",
+      "role": "error"
+    },
+    "KeepingResultFoldersDuringMoveNeeds": {
+      "text": "Keeping result folders during a move needs a destination-bound rename route. Choose flat target names.",
+      "role": "error",
+      "note": "Result folders are the folders of found files (search results); flat names put all files directly into the target folder. The route is FileCat's way to move an item by renaming it."
+    },
+    "KeepingResultFoldersNeedsQualifiedReviewed": {
+      "text": "Keeping result folders needs a qualified reviewed copy adapter. Choose flat target names.",
+      "role": "error",
+      "note": "Result folders are the folders of found files (search results); flat names put all files directly into the target folder. The adapter is the part of FileCat that copies on this system."
+    },
+    "KeepingResultFoldersNeedsIntoFolder": {
+      "text": "Keeping result folders needs Into folder, not Use exact name.",
+      "role": "error",
+      "note": "“Into folder” and “Use exact name” are the names of two choices in the copy and move review. Result folders are the folders of found files (search results).",
+      "quotes": ["App.OperationDialogs.IntoFolder", "App.OperationDialogs.UseExactName"]
+    },
+    "NoMarkedItemsVisibleIncludeHidden": {
+      "text": "No marked items are visible. Include hidden marks or cancel and change the selection.",
+      "role": "error",
+      "note": "Marked items are the files and folders that the person marked in the panel; a filter can hide some of them."
+    },
+    "EnterNonnegativeTransferRate": {
+      "text": "Enter a nonnegative transfer rate.",
+      "role": "error"
+    },
+    "ReviewedLinuxFolderCopyLimitedToFolders": {
+      "text": "A reviewed Linux folder copy is limited to {limit} folders and 512 levels. Narrow the selection.",
+      "args": { "limit": "count" },
+      "role": "error",
+      "note": "“Reviewed”: FileCat checked and recorded every file and folder before the copy starts. 512 levels: folders in folders."
+    },
+    "SourceFolderDisappearedDuringReview": {
+      "text": "A source folder disappeared during review.",
+      "role": "error"
+    },
+    "SourceFolderChangedCrossedLinuxMount": {
+      "text": "A source folder changed or crossed a Linux mount during review.",
+      "role": "error",
+      "note": "A mount is the place where another drive is attached; the review does not go into other drives."
+    },
+    "SourceFolderChangedDuringReview": {
+      "text": "A source folder changed during review.",
+      "role": "error"
+    },
+    "ExistingLinuxMergeFolderChangedCrossed": {
+      "text": "The existing Linux merge folder changed or crossed a mount during review.",
+      "role": "error",
+      "note": "The merge folder is a folder that exists at the target already and gets the copied files too. A mount is the place where another drive is attached."
+    },
+    "ExistingLinuxMergeFolderChangedDuring": {
+      "text": "The existing Linux merge folder changed during review.",
+      "role": "error",
+      "note": "The merge folder is a folder that exists at the target already and gets the copied files too."
+    },
+    "ReviewedLinuxFolderCopyLimitedToEntries": {
+      "text": "A reviewed Linux folder copy is limited to {limit} entries. Narrow the selection.",
+      "args": { "limit": "count" },
+      "role": "error",
+      "note": "“Reviewed”: FileCat checked and recorded every file and folder before the copy starts. An entry is a file or folder."
+    },
+    "SourceItemDisappearedDuringFolderReview": {
+      "text": "A source item disappeared during folder review.",
+      "role": "error"
+    },
+    "SourceItemChangedCrossedLinuxMount": {
+      "text": "A source item changed or crossed a Linux mount during review.",
+      "role": "error"
+    },
+    "SourceFoldersChildrenChangedDuringReview": {
+      "text": "A source folder's children changed during review.",
+      "role": "error"
+    },
+    "SourceFolderChangedDuringReviewSelect": {
+      "text": "A source folder changed during review. Select it again.",
+      "role": "error"
+    },
+    "ReviewedMoveNeedsExistingDestinationFolder": {
+      "text": "A reviewed move needs an existing destination folder and a qualified adapter; Windows {f2}/{f6} uses the native adapter for a same-volume rename.",
+      "args": { "f2": { "type": "key", "chord": "F2" }, "f6": { "type": "key", "chord": "F6" } },
+      "role": "error",
+      "note": "The adapter is the part of FileCat that moves files on this system. A same-volume rename moves an item within one drive."
+    },
+    "SelectAtMost64ArchiveServer": {
+      "text": "Select at most 64 archive or server references for one {f5} review. Narrow the marks and try again.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "error",
+      "note": "References are marked items in archives or on servers, which FileCat reads when the copy runs."
+    },
+    "TransferSourceNotLocalFile": {
+      "text": "The transfer source is not a local file.",
+      "role": "error"
+    },
+    "SelectedSourceMissingRefreshPanelSelect": {
+      "text": "A selected source is missing. Refresh the panel and select it again.",
+      "role": "error"
+    },
+    "SelectedSourcesLinuxMountIdentityUnavailable": {
+      "text": "The selected source's Linux mount identity is unavailable. The reviewed transfer cannot start.",
+      "role": "error",
+      "note": "The mount identity says on which drive the source is."
+    },
+    "SourceChangedSinceItListedRefresh": {
+      "text": "A source changed since it was listed. Refresh the panel and select it again.",
+      "role": "error"
+    },
+    "MoveWouldReplaceAnotherNameSource": {
+      "text": "The move would replace another name for the source itself. Choose a free name.",
+      "role": "error",
+      "note": "The target is the same file under another name (a hard link).",
+      "safety": true
+    },
+    "ChooseExactNewNameKeepBoth": {
+      "text": "Choose an exact new name. The Keep both search reached its limit.",
+      "role": "error",
+      "note": "“Keep both” is the name of a choice: the copy gets a new name such as “a (2).txt”. FileCat tried 1,024 such names, and all exist.",
+      "quotes": ["App.OperationDialogs.KeepBoth"]
+    },
+    "CopyWouldWriteOntoItsOwn": {
+      "text": "The copy would write onto its own source. Choose an exact new name, Skip, or Keep both (rename incoming).",
+      "role": "error",
+      "note": "“Skip” and “Keep both” are the names of choices for a file that exists at the target; “rename incoming”: the copy gets the new name.",
+      "quotes": ["App.OperationDialogs.Skip", "App.OperationDialogs.KeepBoth"],
+      "safety": true
+    },
+    "ReviewedWindowsLinkCopyingNeedsNative": {
+      "text": "Reviewed Windows link copying needs a native link-creation receipt. Copy an ordinary file.",
+      "role": "error",
+      "note": "The receipt is FileCat's record of what it created."
+    },
+    "ReviewedWindowsFolderCopyingNeedsBound": {
+      "text": "Reviewed Windows folder copying needs a bound source tree and native folder-creation receipts. This adapter cannot copy the folder.",
+      "role": "error",
+      "note": "The receipts are FileCat's records of what it created; the adapter is the part of FileCat that copies on this system. A bound source is one that FileCat holds open."
+    },
+    "WindowsFolderTreeCouldNotReviewed": {
+      "text": "The Windows folder tree could not be reviewed completely (at most {limit} entries, with no links). Narrow the selection or remove links and review again.",
+      "args": { "limit": "count" },
+      "role": "error"
+    },
+    "WindowsFolderChangedWhileItsTree": {
+      "text": "The Windows folder changed while its tree was being reviewed. Select it again.",
+      "role": "error"
+    },
+    "LinksCannotMovedByReviewedMove": {
+      "text": "Links cannot be moved by a reviewed move yet. Move an ordinary file or folder.",
+      "role": "error"
+    },
+    "ReviewedLinuxLinkCopyingNotYet": {
+      "text": "Reviewed Linux link copying is not yet available. Copy an ordinary file or folder, or use a workflow with a qualified link backend.",
+      "role": "error",
+      "note": "The backend is the part of FileCat that copies links on this system; “qualified”: covered by FileCat's tests."
+    },
+    "WindowsF2F6NeedsSameVolume": {
+      "text": "Windows {f2}/{f6} needs a same-volume rename into the reviewed destination folder.",
+      "args": { "f2": { "type": "key", "chord": "F2" }, "f6": { "type": "key", "chord": "F6" } },
+      "role": "error",
+      "note": "A same-volume rename moves an item within one drive; the destination folder must be on the same one."
+    },
+    "WindowsF2F6CannotFilterMoved": {
+      "text": "Windows {f2}/{f6} cannot filter a moved folder; clear the filter and review again.",
+      "args": { "f2": { "type": "key", "chord": "F2" }, "f6": { "type": "key", "chord": "F6" } },
+      "role": "error"
+    },
+    "TwoSelectedSourcesMapToSame": {
+      "text": "Two selected sources map to the same destination name. Copy them separately or rename one source first.",
+      "role": "error",
+      "note": "A source is an item that is copied or moved.",
+      "safety": true
+    },
+    "RenameKeepsItemItsOriginalDirectory": {
+      "text": "Rename keeps the item in its original directory. Choose a sibling name.",
+      "role": "error",
+      "note": "A sibling name is another name in the same folder."
+    },
+    "KeepBothNameTakenDuringReview": {
+      "text": "The Keep both name was taken during review. Review the destination again.",
+      "role": "error",
+      "note": "“Keep both” is the name of a choice: the copy gets a new name such as “a (2).txt”.",
+      "quotes": ["App.OperationDialogs.KeepBoth"]
+    },
+    "ReviewedWindowsFolderTargetFileLink": {
+      "text": "The reviewed Windows folder target is a file or link. Choose a free folder name.",
+      "role": "error"
+    },
+    "ReviewedWindowsMergeFolderChangedDuring": {
+      "text": "The reviewed Windows merge folder changed during review.",
+      "role": "error",
+      "note": "The merge folder is a folder that exists at the target already and gets the copied files too."
+    },
+    "SelectedItemsAlreadyThisFolderThere": {
+      "text": "The selected items are already in this folder. There is nothing to move.",
+      "role": "error"
+    },
+    "AllSelectedCopiesWouldWriteOnto": {
+      "text": "All selected copies would write onto their own sources. Skip leaves them in place.",
+      "role": "error",
+      "note": "“Skip” is the name of a choice for a file that exists at the target.",
+      "safety": true
+    },
+    "ReviewedLinuxCopyKeepsLinksAt": {
+      "text": "A reviewed Linux copy keeps links at their source, and every selected item is a link.",
+      "role": "error",
+      "note": "Links stay where they are: this kind of copy does not copy them, so there is nothing to copy.",
+      "safety": true
+    },
+    "ThisTransferReviewHasExpired": {
+      "text": "This transfer review has expired.",
+      "role": "error"
+    },
+    "TransferReviewNoLongerCurrentReview": {
+      "text": "The transfer review is no longer current. Review the transfer again.",
+      "role": "error"
+    },
+    "UseTransferDraftItsOwningLoop": {
+      "text": "Use the transfer draft on its owning loop.",
+      "role": "error",
+      "note": "A fault inside FileCat: the review of a copy or move was used on the wrong thread. The loop is the one that runs the window or the terminal."
+    },
+    "PanelSelectionChangedOpenNewDeletion": {
+      "text": "The panel or selection changed. Open a new deletion review.",
+      "role": "error",
+      "safety": true
+    },
+    "ReviewedDeletionAvailableLinuxMacOSWindows": {
+      "text": "Reviewed deletion is available on Linux, macOS and Windows in this build.",
+      "role": "error",
+      "safety": true
+    },
+    "SelectedItemNotLocalFile": {
+      "text": "The selected item is not a local file.",
+      "role": "error"
+    },
+    "SelectedItemMissingRefreshPanelSelect": {
+      "text": "A selected item is missing. Refresh the panel and select it again.",
+      "role": "error"
+    },
+    "SelectedItemsIdentityUnavailableSoIts": {
+      "text": "A selected item's identity is unavailable, so its deletion cannot be bound to it.",
+      "role": "error",
+      "note": "The identity is the number by which the file system knows the item. Without it FileCat could delete another item that took the same name.",
+      "safety": true
+    },
+    "SelectedItemChangedSinceItListed": {
+      "text": "A selected item changed since it was listed. Refresh the panel and select it again.",
+      "role": "error"
+    },
+    "SelectedItemMissing": {
+      "text": "A selected item is missing.",
+      "role": "error"
+    },
+    "DeletionReviewNoLongerCurrentReview": {
+      "text": "The deletion review is no longer current. Review it again.",
+      "role": "error",
+      "safety": true
+    },
+    "UseDeletionDraftItsOwningLoop": {
+      "text": "Use the deletion draft on its owning loop.",
+      "role": "error",
+      "note": "A fault inside FileCat: the review of a deletion was used on the wrong thread. The loop is the one that runs the window or the terminal."
+    }
+  }
+}

@@ -17,7 +17,7 @@ public sealed class UpdateDialogTests
         var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
         try
         {
-            const string url = "https://github.com/benny-cz/FileCat/releases/tag/v1.0.0-preview.5";
+            const string url = "https://www.filecat.eu/releases/1.0.0-preview.5/";
             var release = new UpdateCheck.Result(true, "1.0.0-preview.4", "1.0.0-preview.5", url, null);
             var showing = vm.ShowAvailableUpdateAsync(release, url);
             Dispatcher.UIThread.RunJobs();

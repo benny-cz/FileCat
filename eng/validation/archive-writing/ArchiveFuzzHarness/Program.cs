@@ -46,6 +46,9 @@ if(args is ["instrument",var targetAssembly,var typeReport])
     // including its Unix and Linux routes), the edit-session store and the job journal.
     var types=Fuzzer.Instrument(targetAssembly,
         name=>name.StartsWith("FileCat.Core.Archives.",StringComparison.Ordinal)||
+            name.StartsWith("FileCat.Core.Inspect.CabInspector",StringComparison.Ordinal)||
+            name.StartsWith("FileCat.Core.Inspect.AuthenticodeSignature",StringComparison.Ordinal)||
+            name.StartsWith("FileCat.Core.Inspect.SignatureTrustAnswer",StringComparison.Ordinal)||
             name.StartsWith("FileCat.Core.Edit.",StringComparison.Ordinal)||
             name.StartsWith("FileCat.Core.Jobs.JobJournal",StringComparison.Ordinal),Options.Value).ToArray();
     File.WriteAllText(typeReport,JsonSerializer.Serialize(types));
@@ -55,7 +58,13 @@ if(args is ["instrument",var targetAssembly,var typeReport])
         "FileCat.Core.Archives.ArchiveWriteBudget","FileCat.Core.Archives.ArchiveTransformWire",
         "FileCat.Core.Archives.ArchiveTransformClient","FileCat.Core.Archives.ArchiveTarTransformPlan",
         "FileCat.Core.Archives.ArchiveZipTransformPlan","FileCat.Core.Archives.ArchiveWorkerProtocol",
-        "FileCat.Core.Archives.ArchiveNativeJobBackend`1","FileCat.Core.Archives.ArchiveNewFilePublication"];
+        "FileCat.Core.Archives.ArchiveNativeJobBackend`1","FileCat.Core.Archives.ArchiveNewFilePublication",
+        "FileCat.Core.Archives.Cab.CabHeader","FileCat.Core.Archives.Cab.CabRules",
+        "FileCat.Core.Archives.Cab.CabNames","FileCat.Core.Archives.Cab.CabSignatureLocator",
+        "FileCat.Core.Archives.Cab.CabAuthenticodeDigest","FileCat.Core.Inspect.AuthenticodeSignature",
+        "FileCat.Core.Inspect.CabInspector","FileCat.Core.Inspect.SignatureTrustAnswer",
+        "FileCat.Core.Archives.ArchiveCabTransformPlan","FileCat.Core.Archives.ArchiveCabFeatures",
+        "FileCat.Core.Archives.ArchiveCabMetadata"];
     if(required.Except(types).ToArray() is { Length: >0 } missing)
         throw new InvalidOperationException("Production Core write code was not instrumented: "+string.Join(", ",missing));
     Console.WriteLine(JsonSerializer.Serialize(new{instrumented_types=types.Length,production_guard=true,production_recovery=true}));return 0;
@@ -66,6 +75,7 @@ if(args is ["instrument-tar",var tarAssembly,var tarTypeReport])
     // guards and password sessions the strict readers share.
     var types=Fuzzer.Instrument(tarAssembly,
         name=>name.StartsWith("FileCat.Archives.Writing.",StringComparison.Ordinal)||
+            name.StartsWith("FileCat.Archives.Cab.",StringComparison.Ordinal)||
             name.StartsWith("FileCat.Archives.TarHeaderGuard",StringComparison.Ordinal)||
             name.StartsWith("FileCat.Archives.SevenZipReadPasswordSession",StringComparison.Ordinal)||
             name.StartsWith("FileCat.Archives.Rar.Rar5ReadPasswordSession",StringComparison.Ordinal),Options.Value).ToArray();
@@ -81,7 +91,17 @@ if(args is ["instrument-tar",var tarAssembly,var tarTypeReport])
         "FileCat.Archives.Writing.ArchiveAssessmentWorker","FileCat.Archives.Writing.TarRewriteEngine",
         "FileCat.Archives.Writing.ZipRewriteEngine","FileCat.Archives.Writing.SevenZipRewriteEngine",
         "FileCat.Archives.Writing.Rar5RewriteEngine","FileCat.Archives.Writing.StandaloneRewriteEngine",
-        "FileCat.Archives.Writing.StrictZipCatalog"];
+        "FileCat.Archives.Writing.StrictZipCatalog",
+        "FileCat.Archives.Writing.CabMszipDecoder","FileCat.Archives.Writing.CabLzxDecoder",
+        "FileCat.Archives.Writing.CabFolderDecoder","FileCat.Archives.Cab.CabReader",
+        "FileCat.Archives.Cab.CabSetResolver","FileCat.Archives.Cab.CabTester",
+        "FileCat.Archives.Cab.PeCabinetLocator","FileCat.Archives.Cab.CompoundFileReader",
+        "FileCat.Archives.Cab.MsiCabinetIndex","FileCat.Archives.Cab.EmbeddedCabinetHostReader",
+        "FileCat.Archives.Cab.HostBudget","FileCat.Archives.Writing.StrictCabCatalog",
+        "FileCat.Archives.Writing.CabLzxEncoder",
+        "FileCat.Archives.Writing.CabMszipEncoder",
+        "FileCat.Archives.Writing.CabArchiveWriter",
+        "FileCat.Archives.Writing.CabRewriteEngine"];
     if(required.Except(types).ToArray() is { Length: >0 } missing)
         throw new InvalidOperationException("Production archive write code was not instrumented: "+string.Join(", ",missing));
     Console.WriteLine(JsonSerializer.Serialize(new{instrumented_types=types.Length,production_tar=true,production_sevenzip=true,production_rar5=true}));return 0;
@@ -140,7 +160,10 @@ if(args is ["replay-worker",var workerTarget,var workerInput])
 {
     if(workerTarget is not ("worker-frames" or "verify-output" or "create-inputs" or "update-changes" or "stream-faults" or
         "member-keys" or "repeated-cancel" or "standalone-streams" or "zip-archives" or "publication-races" or
-        "sevenzip-writer" or "rar5-writer"))
+        "sevenzip-writer" or "rar5-writer" or "cab-header" or "cab-reader" or "cab-set" or
+        "cab-mszip-decoder" or "cab-lzx-decoder" or "cab-lzx-tokens" or "cab-test" or
+        "cab-inspector" or "authenticode-signature" or "pe-cabinet-locator" or "cfb-msi" or "cab-host-reader" or "cab-trust-answer" or
+        "cab-strict-catalog" or "cab-lzx-roundtrip" or "cab-mszip-roundtrip" or "cab-writer" or "cab-plan-assessment"))
         throw new ArgumentException("Unknown worker replay target.");
     using var file=new FileStream(workerInput,FileMode.Open,FileAccess.Read,FileShare.Read);
     if(file.Length>1048576)throw new ArgumentException("Worker replay exceeds 1 MiB.");
@@ -153,7 +176,14 @@ if(args is ["replay-worker",var workerTarget,var workerInput])
         "create-inputs"=>CreateInputs.Exercise(bytes),"update-changes"=>UpdateChanges.Exercise(bytes),"stream-faults"=>StreamFaults.Exercise(bytes),
         "member-keys"=>MemberKeys.Exercise(bytes),"standalone-streams"=>StandaloneStreams.Exercise(bytes),"zip-archives"=>ZipArchives.Exercise(bytes),
         "publication-races"=>PublicationRaces.Exercise(bytes),"sevenzip-writer"=>ContainerWriters.Exercise(bytes,rar:false),
-        "rar5-writer"=>ContainerWriters.Exercise(bytes,rar:true),_=>RepeatedCancellation.Exercise(bytes),
+        "rar5-writer"=>ContainerWriters.Exercise(bytes,rar:true),
+        "repeated-cancel"=>RepeatedCancellation.Exercise(bytes),
+        "cab-header" or "cab-reader" or "cab-set" or "cab-mszip-decoder" or "cab-lzx-decoder" or
+            "cab-lzx-tokens" or "cab-test" or "cab-inspector" or "authenticode-signature"=>CabReadTargets.Exercise(workerTarget,bytes),
+        "pe-cabinet-locator" or "cfb-msi" or "cab-host-reader"=>CabEmbeddedTargets.Exercise(workerTarget,bytes),
+        "cab-trust-answer"=>CabSignatureTargets.Exercise(bytes),
+        "cab-strict-catalog" or "cab-lzx-roundtrip" or "cab-mszip-roundtrip" or "cab-writer" or "cab-plan-assessment"=>CabWriteTargets.Exercise(workerTarget,bytes),
+        _=>throw new ArgumentException("Unknown worker replay target."),
     };}
     catch(ArchiveWriteException error) // A typed refusal, as in the native and structured lanes.
     {
@@ -177,6 +207,23 @@ if(args is ["make-worker-seeds",var workerSeedDirectory])
         Directory.CreateDirectory(Path.Combine(workerSeedDirectory,folder));
         foreach(var(name,seed)in seeds)File.WriteAllBytes(Path.Combine(workerSeedDirectory,folder,name),seed);
     }
+    foreach(string target in CabReadTargets.Names)
+    {
+        string folder=Path.Combine(workerSeedDirectory,target);Directory.CreateDirectory(folder);
+        foreach(var(name,seed)in CabReadTargets.Seeds(target))File.WriteAllBytes(Path.Combine(folder,name),seed);
+    }
+    foreach(string target in CabEmbeddedTargets.Names)
+    {
+        string folder=Path.Combine(workerSeedDirectory,target);Directory.CreateDirectory(folder);
+        foreach(var(name,seed)in CabEmbeddedTargets.Seeds(target))File.WriteAllBytes(Path.Combine(folder,name),seed);
+    }
+    string trustFolder=Path.Combine(workerSeedDirectory,CabSignatureTargets.Name);Directory.CreateDirectory(trustFolder);
+    foreach(var(name,seed)in CabSignatureTargets.Seeds())File.WriteAllBytes(Path.Combine(trustFolder,name),seed);
+    foreach(string target in CabWriteTargets.Names)
+    {
+        string folder=Path.Combine(workerSeedDirectory,target);Directory.CreateDirectory(folder);
+        foreach(var(name,seed)in CabWriteTargets.Seeds(target))File.WriteAllBytes(Path.Combine(folder,name),seed);
+    }
     Console.WriteLine(JsonSerializer.Serialize(Directory.GetDirectories(workerSeedDirectory).ToDictionary(d=>Path.GetFileName(d),d=>Directory.GetFiles(d).Length)));return 0;
 }
 if(args is ["structured-mutation",var mutationTarget,var mutationSeeds,var mutationSeconds,var mutationSeed,var mutationReport])
@@ -190,12 +237,21 @@ if(Stats.Target is not ("digest" or "tar-strict" or "session-record" or "capture
     "save-copy-receipt" or "journal-record" or "journal-state" or "manifest-member" or "sevenzip-strict" or "rar5-strict" or
     "sevenzip-password" or "rar5-password" or "gzip-strict" or "bzip2-strict" or "zstd-strict" or "worker-frames" or "verify-output" or
     "create-inputs" or "update-changes" or "stream-faults" or "member-keys" or "repeated-cancel" or "standalone-streams" or "zip-archives" or
-    "publication-races" or "sevenzip-writer" or "rar5-writer"))
+    "publication-races" or "sevenzip-writer" or "rar5-writer" or "cab-header" or "cab-reader" or "cab-set" or
+    "cab-mszip-decoder" or "cab-lzx-decoder" or "cab-lzx-tokens" or "cab-test" or "cab-inspector" or
+    "authenticode-signature" or "pe-cabinet-locator" or "cfb-msi" or "cab-host-reader" or "cab-trust-answer" or
+    "cab-strict-catalog" or "cab-lzx-roundtrip" or "cab-mszip-roundtrip" or "cab-writer" or "cab-plan-assessment"))
     throw new ArgumentException("Unknown fuzz target.");
 Stats.CanaryPrefixMode=Environment.GetEnvironmentVariable("FILECAT_FUZZ_CANARY_PREFIX_MODE")=="1";
 if(Stats.CanaryPrefixMode&&Stats.Target!="digest")throw new ArgumentException("The canary input transform is digest-only.");
 Stats.Module=typeof(ArchiveWritePolicy).Assembly.Location;
 Stats.ModuleSha256=Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(Stats.Module)));
+if(CabReadTargets.Names.Contains(Stats.Target,StringComparer.Ordinal)||CabEmbeddedTargets.Names.Contains(Stats.Target,StringComparer.Ordinal)||
+    CabWriteTargets.Names.Contains(Stats.Target,StringComparer.Ordinal))
+{
+    Stats.SecondaryModule=typeof(FileCat.Archives.Cab.CabReader).Assembly.Location;
+    Stats.SecondaryModuleSha256=Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(Stats.SecondaryModule)));
+}
 if(Stats.Target is "tar-strict" or "sevenzip-strict" or "rar5-strict" or "sevenzip-password" or "rar5-password" or
     "gzip-strict" or "bzip2-strict" or "zstd-strict")Format.Bind(Stats.Target);
 Stats.Report=Environment.GetEnvironmentVariable("FILECAT_FUZZ_REPORT");
@@ -220,7 +276,10 @@ static void Exercise(ReadOnlySpan<byte> data)
         if(Stats.Target is "session-record" or "capture-record" or "save-copy-intent" or "save-copy-receipt" or
             "journal-record" or "journal-state" or "manifest-member" or "worker-frames" or "verify-output" or
             "create-inputs" or "update-changes" or "stream-faults" or "member-keys" or "repeated-cancel" or "standalone-streams" or "zip-archives" or
-            "publication-races" or "sevenzip-writer" or "rar5-writer")
+            "publication-races" or "sevenzip-writer" or "rar5-writer" or "cab-header" or "cab-reader" or
+            "cab-set" or "cab-mszip-decoder" or "cab-lzx-decoder" or "cab-lzx-tokens" or "cab-test" or
+            "cab-inspector" or "authenticode-signature" or "pe-cabinet-locator" or "cfb-msi" or "cab-host-reader" or "cab-trust-answer" or
+            "cab-strict-catalog" or "cab-lzx-roundtrip" or "cab-mszip-roundtrip" or "cab-writer" or "cab-plan-assessment")
         {
             Heap.Settle();
             bool accepted=Stats.Target switch
@@ -236,13 +295,19 @@ static void Exercise(ReadOnlySpan<byte> data)
                 "publication-races"=>PublicationRaces.Exercise(data),
                 "sevenzip-writer"=>ContainerWriters.Exercise(data,rar:false),
                 "rar5-writer"=>ContainerWriters.Exercise(data,rar:true),
+                "cab-header" or "cab-reader" or "cab-set" or "cab-mszip-decoder" or "cab-lzx-decoder" or
+                    "cab-lzx-tokens" or "cab-test" or "cab-inspector" or "authenticode-signature"=>CabReadTargets.Exercise(Stats.Target,data),
+                "pe-cabinet-locator" or "cfb-msi" or "cab-host-reader"=>CabEmbeddedTargets.Exercise(Stats.Target,data),
+                "cab-trust-answer"=>CabSignatureTargets.Exercise(data),
+                "cab-strict-catalog" or "cab-lzx-roundtrip" or "cab-mszip-roundtrip" or "cab-writer" or "cab-plan-assessment"=>CabWriteTargets.Exercise(Stats.Target,data),
                 "session-record"=>Session.Exercise(data),
                 "capture-record"=>Capture.Exercise(data),
                 "save-copy-intent"=>Intent.Exercise(data),
                 "save-copy-receipt"=>Receipt.Exercise(data),
                 "journal-record"=>Journal.Exercise(data),
                 "journal-state"=>JournalState.Exercise(data),
-                _=>ManifestMember.Exercise(data),
+                "manifest-member"=>ManifestMember.Exercise(data),
+                _=>throw new ArgumentException("Unknown fuzz target."),
             };
             if(accepted)Stats.Accepted++;else Stats.Refused++;
             if(Stats.Calls==1||(Stats.Calls&4095)==0)Stats.Publish();
@@ -469,15 +534,20 @@ static class Stats
     internal const int MaximumMethods=2048;
     internal static readonly bool[] Seen=new bool[65536];
     internal static readonly HashSet<string> Methods=new(StringComparer.Ordinal);
+    internal static readonly Dictionary<string,long> Reach=new(StringComparer.Ordinal);
     internal static string Module="",ModuleSha256="",SecondaryModule="",SecondaryModuleSha256="",Target="";
     internal static bool CanaryPrefixMode;
     internal static string? Report;
+    internal static void MarkReach(string name)
+    {
+        Reach.TryGetValue(name,out long count);Reach[name]=count+1;
+    }
     internal static void Publish()
     {
         if(Report is null)return;
         string[] methods;lock(Methods)methods=Methods.Order(StringComparer.Ordinal).ToArray();
         var summary=JsonSerializer.Serialize(new{Calls,Accepted,Refused,OracleSkipped,Target,CanaryPrefixMode,Module,ModuleSha256,
-            SecondaryModule,SecondaryModuleSha256,production_methods=methods});
+            SecondaryModule,SecondaryModuleSha256,reach=Reach,production_methods=methods});
         File.WriteAllText(Report+".tmp",summary);File.Move(Report+".tmp",Report,overwrite:true);
     }
 }

@@ -37,9 +37,9 @@ public sealed class BoundComparedDeleteJobTests
             var providers = new ProviderRegistry();
             providers.Register(new LocalFileSystemProvider());
             var compared = TreeCompare.Compare(providers, Location.FileSystem(left), Location.FileSystem(right),
-                CompareCriteria.Size | CompareCriteria.Time, TimeSpan.Zero, true, TestContext.Current.CancellationToken,
+                CompareCriteria.Size | CompareCriteria.Time, TimeSpan.Zero, TestContext.Current.CancellationToken,
                 files: files);
-            var plan = SyncPlanner.Propose(compared, sourceIsLeft: true, SyncMode.Mirror, targetIgnoresCase: true);
+            var plan = SyncPlanner.Propose(compared, sourceIsLeft: true, SyncMode.Mirror);
             Assert.True(Assert.Single(plan).CanInclude);
             var request = Assert.Single(SyncPlanner.BuildRequests(plan, sourceIsLeft: true, Location.FileSystem(right),
                 providers, deletePermanently: true));
@@ -92,9 +92,9 @@ public sealed class BoundComparedDeleteJobTests
             var providers = new ProviderRegistry();
             providers.Register(new LocalFileSystemProvider());
             var compared = TreeCompare.Compare(providers, Location.FileSystem(left), Location.FileSystem(right),
-                CompareCriteria.Size | CompareCriteria.Time, TimeSpan.Zero, true, TestContext.Current.CancellationToken,
+                CompareCriteria.Size | CompareCriteria.Time, TimeSpan.Zero, TestContext.Current.CancellationToken,
                 files: files);
-            var plan = SyncPlanner.Propose(compared, sourceIsLeft: true, SyncMode.Mirror, targetIgnoresCase: true);
+            var plan = SyncPlanner.Propose(compared, sourceIsLeft: true, SyncMode.Mirror);
             Assert.True(Assert.Single(plan).CanInclude);
             var request = Assert.Single(SyncPlanner.BuildRequests(plan, sourceIsLeft: true, Location.FileSystem(right),
                 providers, deletePermanently: true));
@@ -144,9 +144,9 @@ public sealed class BoundComparedDeleteJobTests
             var providers = new ProviderRegistry();
             providers.Register(new LocalFileSystemProvider());
             var compared = TreeCompare.Compare(providers, Location.FileSystem(left), Location.FileSystem(right),
-                CompareCriteria.Size | CompareCriteria.Time, TimeSpan.Zero, true, TestContext.Current.CancellationToken,
+                CompareCriteria.Size | CompareCriteria.Time, TimeSpan.Zero, TestContext.Current.CancellationToken,
                 files: files);
-            var plan = SyncPlanner.Propose(compared, sourceIsLeft: true, SyncMode.Mirror, targetIgnoresCase: true);
+            var plan = SyncPlanner.Propose(compared, sourceIsLeft: true, SyncMode.Mirror);
             var request = Assert.Single(SyncPlanner.BuildRequests(plan, sourceIsLeft: true, Location.FileSystem(right),
                 providers, deletePermanently: false));
             DateTime stamp = File.GetLastWriteTimeUtc(target);

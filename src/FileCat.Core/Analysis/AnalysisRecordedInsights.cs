@@ -1,13 +1,20 @@
 using System.Diagnostics;
+using System.Globalization;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
+
+/// <summary>Which allocation of a file the system reported.</summary>
+internal enum AnalysisReportedAllocation { Primary, TotalFile, File }
 
 internal sealed partial class AnalysisRecipePreviews
 {
     private static readonly AnalysisMeasurement Unmeasured = AnalysisMeasurement.Missing(MeasurementState.Unsupported);
-    private const ulong SmallFileBytes = 64 * 1024, SmallFileFolderMinimum = 32;
+    internal const ulong SmallFileBytes = 64 * 1024;
+    private const ulong SmallFileFolderMinimum = 32;
     private ulong _unlocatedIssues;
-    private string? _coverageNote;
+    private LocalizedText? _coverageNote;
 
     internal void AddDifference(AnalysisNode node, AnalysisObject? obj, StorageFact? fact)
     {
@@ -20,16 +27,22 @@ internal sealed partial class AnalysisRecipePreviews
         var delta = logical > assigned ? logical - assigned : assigned - logical;
         var priority = (true, delta, ulong.MaxValue - node.Id);
         if (!AdmitRow(priority)) return;
-        string direction = logical > assigned ? "logical size is larger" : "reported allocation is larger";
-        string label = fact.BasisId switch
+        var allocation = fact.BasisId switch
         {
-            AnalysisComponents.WindowsPrimaryAllocationBasis => "reported primary allocation",
-            AnalysisComponents.DarwinTotalAllocationBasis => "reported total-file allocation",
-            _ => "reported file allocation"
+            AnalysisComponents.WindowsPrimaryAllocationBasis => AnalysisReportedAllocation.Primary,
+            AnalysisComponents.DarwinTotalAllocationBasis => AnalysisReportedAllocation.TotalFile,
+            _ => AnalysisReportedAllocation.File
         };
-        var finding = new AnalysisRecipeFinding(AnalysisRecipeMatch.Candidate,
-            $"Logical size {logical:N0} B · {label} {assigned:N0} B · {direction}. Basis {AnalysisNames.Display(fact.BasisId, 80)}.");
-        Enqueue(new(node.Id, node.RootId, AnalysisNames.DisplayName(node, 256), AnalysisMeasurement.Known(delta), finding), priority);
+        string basis = AnalysisNames.Display(fact.BasisId, 80);
+        var finding = new AnalysisRecipeFinding(AnalysisRecipeMatch.Candidate, logical > assigned
+            ? AnalysisMsg.LogicalSizeLargerText(allocation, Bytes(logical), Bytes(assigned), basis)
+            : AnalysisMsg.ReportedAllocationLargerText(allocation, Bytes(logical), Bytes(assigned), basis));
+        Enqueue(new(node.Id, node.RootId, AnalysisNames.Value(AnalysisNames.DisplayName(node, 256)), AnalysisMeasurement.Known(delta), finding), priority);
+
+        // An imported analysis may record more bytes than a size can hold.
+        static LocalizedText Bytes(UInt128 amount) => amount <= long.MaxValue
+            ? LocalizedText.Of(MessageArg.Size((long)amount, SizeStyle.Exact))
+            : AnalysisMsg.BytesBeyondCountText(amount.ToString("N0", CultureInfo.InvariantCulture));
     }
 
     internal static StorageFact? ReportedFileAllocation(List<StorageFact> facts)
@@ -85,12 +98,12 @@ internal sealed partial class AnalysisRecipePreviews
                 if (_known + _unknownSize >= SmallFileFolderMinimum) preview._unknown++;
                 return;
             }
-            string detail = $"{_known:N0} small file paths · {_unknownSize:N0} direct file {(_unknownSize == 1 ? "path" : "paths")} with unknown size. ";
             bool combined = !_incompatible && _knownAllocation != 0;
-            detail += combined ? $"Known allocation measured for {_knownAllocation:N0} verified single-link files."
-                : _incompatible ? "The recorded allocation cannot be combined." : "Known single-link allocation is unavailable.";
+            var paths = Fmt.Parts(AnalysisMsg.CountSmallFilePathsText((long)_known), AnalysisMsg.CountDirectFilePathsUnknownSizeText((long)_unknownSize));
+            var allocation = combined ? AnalysisMsg.KnownAllocationMeasuredForFilesText((long)_knownAllocation)
+                : _incompatible ? AnalysisMsg.RecordedAllocationCannotBeCombinedText : AnalysisMsg.KnownSingleLinkAllocationUnavailableText;
             preview.AddPathRow(directory, combined ? AnalysisMeasurement.Known(_allocation) : Unmeasured,
-                new(AnalysisRecipeMatch.Candidate, detail), true, _known);
+                new(AnalysisRecipeMatch.Candidate, Fmt.Sentences(paths, allocation)), true, _known);
         }
     }
 
@@ -108,18 +121,19 @@ internal sealed partial class AnalysisRecipePreviews
         UInt128 order = issue.State switch { MeasurementState.Failed => 4, MeasurementState.Changed => 3, MeasurementState.Unsupported => 2, _ => 1 };
         var priority = (true, order, ulong.MaxValue - row);
         if (!AdmitRow(priority)) return;
+        // I-01: the reason in words first; the recorded code and state stay for anyone who wants them, the state in words
+        // (L-03, review round 1, #16), as Coverage details shows them.
+        var (reason, advice) = AnalysisReadFailure.Describe(issue.Code);
         var evidence = new AnalysisRecipeFinding(AnalysisRecipeMatch.Candidate,
-            $"{issue.State} observation · issue {AnalysisNames.Display(issue.Code, 160)}.");
-        Enqueue(new(path?.Id ?? 0, root, path is null ? "Location observation" : AnalysisNames.DisplayName(path, 256), Unmeasured, evidence), priority);
+            AnalysisMsg.ReasonAdviceRecordedText(reason, advice, AnalysisReadFailure.Recorded(issue, 160)));
+        var name = path is null ? AnalysisMsg.LocationObservationText : AnalysisNames.Value(AnalysisNames.DisplayName(path, 256));
+        Enqueue(new(path?.Id ?? 0, root, name, Unmeasured, evidence), priority);
     }
 
     internal void CompleteIssues(ulong samples, ulong totalIssues)
     {
-        if (totalIssues > samples) _coverageNote = "This capture retains a sample of its issues. More issues may exist in the selected locations.";
-        if (_unlocatedIssues != 0)
-            _coverageNote = (_coverageNote is null ? "" : _coverageNote + " ") +
-                (_unlocatedIssues == 1 ? "1 captured issue record has no verified location and is outside this list." :
-                    $"{_unlocatedIssues:N0} captured issue records have no verified location and are outside this list.");
+        if (totalIssues > samples) _coverageNote = AnalysisMsg.CaptureRetainsSampleOfIssuesText;
+        if (_unlocatedIssues != 0) _coverageNote = Fmt.Sentences(_coverageNote, AnalysisMsg.IssueRecordsWithoutLocationText((long)_unlocatedIssues));
     }
 
     private ulong _measuredStreamFiles, _measuredForkFiles;
@@ -143,20 +157,20 @@ internal sealed partial class AnalysisRecipePreviews
         if (fork) _measuredForkFiles++; else _measuredStreamFiles++;
         if (amount != 0)
             AddPathRow(node, fact.Measurement, new(AnalysisRecipeMatch.Candidate,
-                fork ? "Reported APFS resource fork allocation. Included in the reported file total."
-                     : "Reported NTFS named data stream allocation. Primary data is separate."), true, amount);
+                fork ? AnalysisMsg.ResourceForkAllocationText : AnalysisMsg.NamedStreamAllocationText), true, amount);
     }
 
     internal void CompleteExtraData()
     {
         if (_measuredStreamFiles == 0 && _measuredForkFiles == 0)
         {
-            _coverageNote = "No separately qualified stream or fork allocation is recorded for these locations. Extra-data size is unavailable.";
+            _coverageNote = AnalysisMsg.NoStreamOrForkAllocationText;
             return;
         }
-        string streams = _measuredStreamFiles == 0 ? "" : $"Named stream allocation measured for {_measuredStreamFiles:N0} captured file paths. ";
-        string forks = _measuredForkFiles == 0 ? "" : $"Resource fork allocation measured for {_measuredForkFiles:N0} captured file paths. ";
-        _coverageNote = streams + forks + "Separate extended attribute allocation is unavailable.";
+        _coverageNote = Fmt.Sentences(
+            _measuredStreamFiles == 0 ? null : AnalysisMsg.NamedStreamAllocationMeasuredText((long)_measuredStreamFiles),
+            _measuredForkFiles == 0 ? null : AnalysisMsg.ResourceForkAllocationMeasuredText((long)_measuredForkFiles),
+            AnalysisMsg.ExtendedAttributeAllocationUnavailableText);
     }
 }
 

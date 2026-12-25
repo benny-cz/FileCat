@@ -1,6 +1,9 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using FileCat.App.Messages;
 using FileCat.App.Services;
+using FileCat.Core.Localization;
+using FileCat.Core.Resources;
 
 namespace FileCat.App.Tests;
 
@@ -13,13 +16,36 @@ public sealed class FormattersTests
         try
         {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
-            Assert.Null(Formatters.AverageDataRate(0, TimeSpan.FromSeconds(1)));
-            Assert.Null(Formatters.AverageDataRate(10, TimeSpan.Zero));
-            Assert.Equal("<1 byte/s", Formatters.AverageDataRate(1, TimeSpan.FromSeconds(10)));
-            Assert.Equal("512 bytes/s", Formatters.AverageDataRate(512, TimeSpan.FromSeconds(1)));
-            Assert.Equal("1 KB/s", Formatters.AverageDataRate(1024, TimeSpan.FromSeconds(1)));
-            Assert.Equal(Formatters.SizeWithUnit(long.MaxValue) + "/s",
-                         Formatters.AverageDataRate(long.MaxValue, TimeSpan.FromTicks(1)));
+            Assert.Null(Formatters.AverageBytesPerSecond(0, TimeSpan.FromSeconds(1)));
+            Assert.Null(Formatters.AverageBytesPerSecond(10, TimeSpan.Zero));
+            Assert.Equal("<1 byte/s", AverageRate(1, TimeSpan.FromSeconds(10)));
+            Assert.Equal("512 bytes/s", AverageRate(512, TimeSpan.FromSeconds(1)));
+            Assert.Equal("1 KB/s", AverageRate(1024, TimeSpan.FromSeconds(1)));
+            Assert.Equal(Fmt.Size(long.MaxValue) + "/s",
+                         AverageRate(long.MaxValue, TimeSpan.FromTicks(1)));
+        }
+        finally { CultureInfo.CurrentCulture = saved; }
+
+        static string AverageRate(long bytes, TimeSpan elapsed) => Fmt.Rate(Formatters.AverageBytesPerSecond(bytes, elapsed)!.Value, average: true);
+    }
+
+    [Fact]
+    public void Rates_always_carry_a_unit()
+    {
+        // RC rehearsal 2026-12-18: status lines read "10,229/s" and "limited to 104,857/s".
+        var saved = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
+            Assert.Equal("0 bytes/s", Fmt.Rate(0));
+            Assert.Equal("0 bytes/s", Fmt.Rate(double.NaN));
+            Assert.Equal("<1 byte/s", Fmt.Rate(0.5));
+            Assert.Equal("1 byte/s", Fmt.Rate(1));
+            Assert.Equal("512 bytes/s", Fmt.Rate(512));
+            Assert.Equal("10 KB/s", Fmt.Rate(10_229));
+            Assert.Equal("102.4 KB/s", Fmt.Rate(104_857));
+            Assert.Equal(Fmt.Size(3_000_000) + "/s", Fmt.Rate(3_000_000));
+            Assert.EndsWith("MB/s", Fmt.Rate(3_000_000));
         }
         finally { CultureInfo.CurrentCulture = saved; }
     }
@@ -71,11 +97,11 @@ public sealed class FormattersTests
         var counted = folder;
         counted.Flags |= Core.Resources.EntryFlags.SizeComputed;
         counted.Size = 2048;
-        Assert.Equal(Formatters.Size(2048), Formatters.SizeCell(counted, origin));
+        Assert.Equal(Fmt.Size(2048, SizeStyle.Compact), Formatters.SizeCell(counted, origin));
         var file = new Core.Resources.EntryData("reparse.bin", Core.Resources.EntryKind.File, 512)
             { Attributes = (uint)FileAttributes.ReparsePoint, NativeReparseTag = tag, Flags = Core.Resources.EntryFlags.Link };
         Assert.Equal(link ? "L" : "P", Formatters.Attributes(file, origin));
-        Assert.Equal(Formatters.Size(512), Formatters.SizeCell(file, origin));
+        Assert.Equal(Fmt.Size(512, SizeStyle.Compact), Formatters.SizeCell(file, origin));
         // Presentation never rewrites the operational flag.
         Assert.True(folder.Has(Core.Resources.EntryFlags.Link) && file.Has(Core.Resources.EntryFlags.Link));
     }
@@ -108,9 +134,9 @@ public sealed class FormattersTests
     [InlineData(false, -1L, -1L)]
     public void A_drive_shows_the_free_space_it_sorts_by(bool ready, long free, long total)
     {
-        var tag = new Core.FileSystem.DriveTag(@"X:\", null, "Fixed", "NTFS", free, total, ready);
+        var tag = new Core.FileSystem.DriveTag(@"X:\", null, Core.FileSystem.DriveKind.Fixed, "NTFS", free, total, ready);
         var drive = new Core.Resources.EntryData("X:", Core.Resources.EntryKind.Drive, ready ? total : -1) { Tag = tag };
-        string expected = tag.ShownFreeBytes >= 0 ? Formatters.Size(tag.ShownFreeBytes) + " free" : ready ? string.Empty : "not ready";
+        string expected = tag.ShownFreeBytes >= 0 ? Fmt.Size(tag.ShownFreeBytes, SizeStyle.Compact) + " free" : ready ? string.Empty : "not ready";
         Assert.Equal(expected, Formatters.SizeCell(drive));
     }
 
@@ -175,7 +201,7 @@ public sealed class FormattersTests
     [InlineData(4000, 9000, "1 h 5 min – 2 h 30 min left")]
     [InlineData(7190, 7210, "about 2 h left")]
     public void The_time_left_reads_as_people_say_it(double likely, double pessimistic, string expected) =>
-        Assert.Equal(expected, Formatters.TimeLeft(TimeSpan.FromSeconds(likely), TimeSpan.FromSeconds(pessimistic)));
+        Assert.Equal(expected, ServicesMsg.TimeLeft(new(TimeSpan.FromSeconds(likely), TimeSpan.FromSeconds(pessimistic))));
 
     /// <summary>Release issue I24: by default the date columns show seconds; a chosen format is shown as it is.</summary>
     [Theory]
@@ -213,7 +239,7 @@ public sealed class FormattersTests
         {
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("en-US");
             Formatters.DateFormat = format;
-            string text = Formatters.DateWithSeconds(new DateTime(2026, 9, 29, 3, 29, 34, DateTimeKind.Utc).Ticks);
+            string text = Formatters.Date(new EntryData { Name = "a.txt", Modified = new DateTime(2026, 9, 29, 3, 29, 34, DateTimeKind.Utc).Ticks }, seconds: true);
             Assert.Matches(new Regex(pattern), text);
         }
         finally

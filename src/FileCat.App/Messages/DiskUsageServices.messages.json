@@ -1,0 +1,941 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "DiskUsageServices",
+  "messages": {
+    "PreparingChangeHints": {
+      "text": "Preparing direct change hints for the captured locations.",
+      "role": "status",
+      "note": "\"Change hints\": notes that a scanned folder may have changed since the scan.",
+      "deferred": true
+    },
+    "ChangeHintsStopped": {
+      "text": "Live change hints stopped because their source setup did not finish safely.",
+      "role": "status",
+      "note": "\"Change hints\": notes that a scanned folder may have changed since the scan.",
+      "deferred": true
+    },
+    "ChangeHintsUnavailable": {
+      "text": "Live change hints are unavailable for these locations.",
+      "role": "status",
+      "note": "\"Change hints\": notes that a scanned folder may have changed since the scan.",
+      "deferred": true
+    },
+    "DirectChangesWatched": {
+      "text": {
+        "one": "Direct changes watched at {watched} of {count} selected location. Other changes can go undetected.",
+        "other": "Direct changes watched at {watched} of {count} selected locations. Other changes can go undetected."
+      },
+      "args": { "watched": "number", "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "\"Direct changes\": changes to the entries of the scanned folder itself, not of the folders in it.",
+      "deferred": true
+    },
+    "PossiblyStaleLocations": {
+      "text": "Possibly stale: {locations}. Refresh a folder or rescan the locations to record new observations.",
+      "args": { "locations": { "type": "msg", "example": "Projects, Photos (source identity changed)" } },
+      "role": "status",
+      "note": "{locations}: a list of scanned locations whose recorded figures may be out of date.",
+      "deferred": true
+    },
+    "LocationChange": {
+      "text": {
+        "watchLost": "{location} (change notifications were interrupted)",
+        "identityMismatch": "{location} (source identity changed)",
+        "sourceUnverified": "{location} (source could not be revalidated)"
+      },
+      "args": {
+        "location": { "type": "name", "max": 256 },
+        "state": {
+          "type": "enum",
+          "of": "FileCat.App.Services.AnalysisRootChangeState",
+          "members": ["watchLost", "identityMismatch", "sourceUnverified"]
+        }
+      },
+      "select": "state",
+      "role": "label",
+      "note": "One entry of a list of scanned locations whose recorded figures may be out of date, with the reason. \"Source identity changed\": another folder or drive is at this path now.",
+      "deferred": true
+    },
+    "PrivateStorageUnavailable": {
+      "text": "Secure private storage is unavailable.",
+      "role": "status",
+      "note": "The private folder in which FileCat keeps analyses could not be prepared.",
+      "deferred": true
+    },
+    "ScratchFolderUnavailable": {
+      "text": "The selected private scratch folder is unavailable.",
+      "role": "status",
+      "note": "\"Scratch folder\": a folder for FileCat's temporary files, chosen in the settings.",
+      "deferred": true
+    },
+    "UsingBoundedMemory": {
+      "text": "Using bounded memory; existing private state was preserved.",
+      "role": "status",
+      "note": "Follows a sentence that says which private folder is not available. The analysis keeps its data in a limited amount of memory instead.",
+      "deferred": true,
+      "safety": true
+    },
+    "OpenFolderToUseWorkingSet": {
+      "text": "Open the current folder to add its files to a working set.",
+      "role": "status",
+      "deferred": true
+    },
+    "OpenFolderToBookmark": {
+      "text": "Open a current folder to bookmark it. This read-only analysis listing is temporary.",
+      "role": "status",
+      "note": "The listing shows results of a disk usage analysis in a file panel; \"a current folder\" is the real folder.",
+      "deferred": true
+    },
+    "EntryHasNoVerifiedFile": {
+      "text": "This analysis entry has no verified live file or folder.",
+      "role": "status",
+      "note": "The panel shows a recorded entry of a disk usage analysis; FileCat could not confirm that the file or folder still is the recorded one.",
+      "deferred": true
+    },
+    "OpenFolderToChangeItems": {
+      "text": "Open the current folder to change items from Disk Usage results.",
+      "role": "status",
+      "deferred": true,
+      "quotes": ["App.DiskUsageServices.DiskUsageResults"]
+    },
+    "ListingClosed": {
+      "text": "Analysis listing closed",
+      "role": "label",
+      "note": "Stands in place of a path in a file panel: the list with results of a disk usage analysis no longer exists."
+    },
+    "DiskUsageResults": {
+      "text": "Disk Usage results",
+      "role": "title",
+      "note": "Name of a file panel's listing that holds results of a disk usage analysis."
+    },
+    "ResultsClosed": {
+      "text": "The Disk Usage results are closed.",
+      "role": "status",
+      "deferred": true,
+      "quotes": ["App.DiskUsageServices.DiskUsageResults"]
+    },
+    "CheckingRecordedFiles": {
+      "text": "Checking the recorded files and folders…",
+      "role": "status",
+      "deferred": true
+    },
+    "NoLiveEntriesVerified": {
+      "text": "No live entries could be verified. Refresh to check again.",
+      "role": "status",
+      "deferred": true
+    },
+    "RecordedLocationsStayOffline": {
+      "text": "The recorded locations stay offline.",
+      "role": "status",
+      "deferred": true
+    },
+    "FileCommandsAvailable": {
+      "text": "File commands are available for verified entries.",
+      "role": "status",
+      "deferred": true
+    },
+    "RecordedLocationsOffline": {
+      "text": { "one": "{count} recorded location is offline.", "other": "{count} recorded locations are offline." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "The line above the results of the Disk usage window in a panel: some locations of the listed entries cannot be reached now. Not used for exactly one location, which has a text of its own.",
+      "deferred": true
+    },
+    "ImportedUnverified": {
+      "text": "Imported observations are unverified.",
+      "role": "status",
+      "deferred": true
+    },
+    "ContainsPrivilegedMetadata": {
+      "text": "Contains privileged-derived metadata.",
+      "role": "status",
+      "note": "The results come from a scan that read more than the user's own rights allow, with administrator rights.",
+      "deferred": true,
+      "safety": true
+    },
+    "SelectUpToLimit": {
+      "text": "Select up to {limit} observed entries and {size} of displayed paths to open them in the workspace.",
+      "args": { "limit": "number", "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "error",
+      "note": "{limit}: the largest number of entries; {size}: the largest total length of their paths."
+    },
+    "ObservedPathsOf": {
+      "text": { "one": "{label} · {count} observed path", "other": "{label} · {count} observed paths" },
+      "args": { "label": { "type": "msg", "example": "Marked entries" }, "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Shown in place of a path above a file panel that lists results of a disk usage analysis. {label}: what the results are, for example \"Marked entries\"."
+    },
+    "AddedCapturedReferences": {
+      "text": { "one": "Added {count} captured reference to the review basket.", "other": "Added {count} captured references to the review basket." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "\"Captured reference\": a recorded entry of the analysis. The review basket collects entries for a later review; nothing is deleted.",
+      "deferred": true
+    },
+    "AlreadyInBasket": {
+      "text": "Already in the basket {count}.",
+      "args": { "count": "number" },
+      "role": "status",
+      "note": "Follows a sentence that says how many entries were added to the review basket. {count}: how many were in it before.",
+      "deferred": true
+    },
+    "ProtectedEntriesKept": {
+      "text": "Protected entries kept {count}.",
+      "args": { "count": "number" },
+      "role": "status",
+      "note": "How many entries were not added to the review basket, because FileCat protects them.",
+      "deferred": true,
+      "safety": true
+    },
+    "ChangedEntriesKept": {
+      "text": "Changed or unverified entries kept {count}.",
+      "args": { "count": "number" },
+      "role": "status",
+      "note": "How many entries were not added to the review basket, because they changed or could not be verified.",
+      "deferred": true,
+      "safety": true
+    },
+    "UnindexedCopy": {
+      "text": "Unindexed copy",
+      "role": "label",
+      "note": "First part of a row in the list of saved analyses; the file name follows after a dot. The file lies in the history folder, but the history's index does not list it.",
+      "deferred": true
+    },
+    "PendingRemoval": {
+      "text": "pending removal",
+      "role": "label",
+      "note": "One part of a row in the list of saved analyses; the parts are separated by dots. The removal of this copy was begun and is not finished.",
+      "safety": true,
+      "deferred": true
+    },
+    "PendingRemovalFileKept": {
+      "text": "file kept",
+      "role": "label",
+      "note": "Last part of a row in the list of saved analyses, after \"pending removal\": the file still exists.",
+      "safety": true,
+      "deferred": true
+    },
+    "PendingRemovalFileAbsent": {
+      "text": "file absent",
+      "role": "label",
+      "note": "Last part of a row in the list of saved analyses, after \"pending removal\": the file no longer exists.",
+      "safety": true,
+      "deferred": true
+    },
+    "CopySize": {
+      "text": "copy {size}",
+      "args": { "size": { "type": "msg", "example": "1.5 MiB" } },
+      "role": "label",
+      "note": "One part of a row in the list of saved analyses. {size}: how large the saved file is.",
+      "deferred": true
+    },
+    "CompleteUnderPolicy": {
+      "text": "complete under policy",
+      "role": "label",
+      "note": "Last part of a row in the list of saved analyses: the scan read everything that its rules did not leave out.",
+      "deferred": true
+    },
+    "PartialObservations": {
+      "text": "partial observations",
+      "role": "label",
+      "note": "Last part of a row in the list of saved analyses: the scan did not read everything.",
+      "deferred": true
+    },
+    "PlaceAndMore": {
+      "text": "{place} + {count} more",
+      "args": { "place": { "type": "msg", "example": "Downloads · C:\\Users\\me" }, "count": "number" },
+      "role": "label",
+      "note": "What was scanned: the first location, and how many more there are.",
+      "deferred": true
+    },
+    "HistoryMaintenanceDeferred": {
+      "text": "Automatic history maintenance was deferred. {reason}",
+      "args": { "reason": "msg" },
+      "role": "status",
+      "note": "\"History\": the analyses that FileCat saves by itself; its maintenance removes the oldest. {reason}: a finished sentence.",
+      "deferred": true
+    },
+    "HistoryCleanupNotConfirmed": {
+      "text": "History cleanup could not be confirmed.",
+      "role": "status",
+      "note": "\"History\": the analyses that FileCat saves by itself. The removal of old ones may be unfinished.",
+      "safety": true,
+      "deferred": true
+    },
+    "NoCompletedRemovalClaimed": {
+      "text": "No completed removal is claimed.",
+      "role": "status",
+      "note": "Follows \"History cleanup could not be confirmed.\": FileCat does not know of a removal that was finished.",
+      "safety": true,
+      "deferred": true
+    },
+    "RemovalsConfirmedBeforeFailure": {
+      "text": {
+        "one": "{count} private payload removal was confirmed before the cleanup failure.",
+        "other": "{count} private payload removals were confirmed before the cleanup failure."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "\"Payload\": the file with the data of one saved analysis.",
+      "safety": true,
+      "deferred": true
+    },
+    "KeepRemainingFiles": {
+      "text": "Keep remaining files and inspect history before retrying.",
+      "role": "status",
+      "note": "\"History\": the analyses that FileCat saves by itself.",
+      "safety": true,
+      "deferred": true
+    },
+    "HistoryCaptureNotConfirmed": {
+      "text": "History capture was not confirmed.",
+      "role": "status",
+      "note": "\"History capture\": FileCat saves a finished analysis by itself.",
+      "safety": true,
+      "deferred": true
+    },
+    "HistoryCaptureFailed": {
+      "text": "History capture was not confirmed. Existing files were kept. {reason}",
+      "args": { "reason": "msg" },
+      "role": "status",
+      "note": "\"History capture\": FileCat saves a finished analysis by itself. {reason}: a finished sentence.",
+      "safety": true,
+      "deferred": true
+    },
+    "NamedCopyPublishedCleanupUnconfirmed": {
+      "text": "The named copy was published, but its final cleanup could not be confirmed. Keep it and inspect the named store before retrying.",
+      "role": "error",
+      "note": "\"Named copy\": a saved analysis under a name that the user chose; \"named store\": the folder that holds these copies.",
+      "safety": true
+    },
+    "CapturedEntry": {
+      "text": "Captured entry {number}",
+      "args": { "number": "number" },
+      "role": "label",
+      "note": "Stands in place of a file's path while the path is not known. {number}: the running number of the entry in the analysis.",
+      "deferred": true
+    },
+    "OutputNameExists": {
+      "text": "A file with this output name already exists and will be kept.",
+      "role": "status",
+      "note": "Why an entry is left out of a copy.",
+      "safety": true,
+      "deferred": true
+    },
+    "HexadecimalPreview": {
+      "text": "Hexadecimal",
+      "role": "label",
+      "note": "Names how a preview shows a file's content: as the bytes in hexadecimal digits. Stands where the text encoding of a text file would stand.",
+      "deferred": true
+    },
+    "EightAnalysesOpen": {
+      "text": "Eight analyses are open or still closing.",
+      "role": "error",
+      "note": "FileCat keeps at most eight analyses open; a sentence that says what to do follows."
+    },
+    "SomeAnalysesNotClosed": {
+      "text": "Some could not close completely. Preserve your work and restart FileCat if no analysis finishes closing.",
+      "role": "error",
+      "note": "Follows \"Eight analyses are open or still closing.\"",
+      "safety": true
+    },
+    "WaitForAnalysisToClose": {
+      "text": "Wait for an analysis to finish closing before adding another.",
+      "role": "error"
+    },
+    "AnalysisCouldNotCloseCompletely": {
+      "text": "An analysis could not close completely. Its place remains reserved until FileCat restarts.",
+      "role": "status",
+      "note": "FileCat keeps at most eight analyses open; this one still counts.",
+      "deferred": true
+    },
+    "ReviewCapturedEntries": {
+      "text": { "one": "Review only {count} captured entry.", "other": "Review between 1 and {count} captured entries." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "error"
+    },
+    "ChartExportMemoryUseThisImage": {
+      "text": "Chart export memory is in use or this image is too large. Choose a smaller image or wait for other chart exports to finish.",
+      "role": "error"
+    },
+    "ChartFormatRedactionDiffersFromReviewed": {
+      "text": "The chart format or redaction differs from the reviewed capture.",
+      "role": "error"
+    },
+    "CapturedChartBufferUnavailable": {
+      "text": "The captured chart buffer is unavailable.",
+      "role": "error"
+    },
+    "EncodedChartExceedsItsMemoryLimit": {
+      "text": "The encoded chart exceeds its memory limit.",
+      "role": "error"
+    },
+    "RequestedScanDidNotFinishIts": {
+      "text": "The requested scan did not finish in its captured observation domain. No matches were selected.",
+      "role": "error"
+    },
+    "CapturedLocationAbsentNoBroaderSelection": {
+      "text": "The captured location is absent. No broader selection was substituted.",
+      "role": "error"
+    },
+    "RequestedFolderUnavailableNoBroaderSelection": {
+      "text": "The requested folder is unavailable. No broader selection was substituted.",
+      "role": "error"
+    },
+    "CapturedMatchesBelongToAnotherRevision": {
+      "text": "Captured matches belong to another revision or exceed the review limit.",
+      "role": "error"
+    },
+    "SelectedEntriesDifferFromCapturedRead": {
+      "text": "The selected entries differ from the captured read review.",
+      "role": "error"
+    },
+    "ChooseAtLeastTwoSameSize": {
+      "text": "Choose at least two same-size files within the read limit.",
+      "role": "error"
+    },
+    "OpenNewContentReviewToConfirm": {
+      "text": "Open a new content review to confirm another read.",
+      "role": "error"
+    },
+    "WaitLiveAnalysisItsSourceCleanup": {
+      "text": "Wait for the live analysis and its source cleanup to finish.",
+      "role": "error"
+    },
+    "RecordedFolderHasNoVerifiedRuntime": {
+      "text": "The recorded folder has no verified runtime root.",
+      "role": "error"
+    },
+    "ThisSourceHasNoQualifiedBranch": {
+      "text": "This source has no qualified branch refresh binding.",
+      "role": "error"
+    },
+    "ChooseObservedEntryAnalysis": {
+      "text": "Choose an observed entry in the analysis.",
+      "role": "error"
+    },
+    "CompletedRecordedAnalysisUnavailable": {
+      "text": "The completed recorded analysis is unavailable.",
+      "role": "error"
+    },
+    "CapturedEntryUnavailableCompletedAnalysis": {
+      "text": "The captured entry is unavailable in the completed analysis.",
+      "role": "error"
+    },
+    "ChooseEntryFinishedObservationRevision": {
+      "text": "Choose an entry in the finished observation revision.",
+      "role": "error"
+    },
+    "RevealThisFileFromAnalysisIts": {
+      "text": "Reveal this file from an analysis of its containing folder.",
+      "role": "error"
+    },
+    "ThisScannedFolderItselfAnalyzeFolder": {
+      "text": "This is a scanned folder itself. Analyze the folder that holds it to select it there.",
+      "role": "error"
+    },
+    "FileLacksVerifiedIdentityCreationTime": {
+      "text": "The file lacks verified identity and creation-time evidence.",
+      "role": "error"
+    },
+    "FolderLacksVerifiedIdentityCreationTime": {
+      "text": "The folder lacks verified identity and creation-time evidence.",
+      "role": "error"
+    },
+    "ThisLocationHasNoQualifiedLive": {
+      "text": "This location has no qualified live folder binding.",
+      "role": "error"
+    },
+    "ThisBranchLacksVerifiedIdentityCreation": {
+      "text": "This branch lacks verified identity and creation-time evidence.",
+      "role": "error"
+    },
+    "ThisBranchExceedsQualifiedAncestryLimit": {
+      "text": "This branch exceeds the qualified ancestry limit.",
+      "role": "error"
+    },
+    "BranchHasRawNameThatCannot": {
+      "text": "The branch has a raw name that cannot be reopened losslessly.",
+      "role": "error"
+    },
+    "ThisPreparationAlreadyOwnsAcquisitionInventory": {
+      "text": "This preparation already owns an acquisition or inventory operation.",
+      "role": "error"
+    },
+    "SecurePrivateProfileStorageScratchCapacity": {
+      "text": "Secure private profile storage and scratch capacity are required for this comparison operation.",
+      "role": "error"
+    },
+    "PreparedPrivateProfileUnavailable": {
+      "text": "The prepared private profile is unavailable.",
+      "role": "error"
+    },
+    "PrivateScratchOwnershipHasAlreadyTransferred": {
+      "text": "Private scratch ownership has already transferred.",
+      "role": "error"
+    },
+    "ContentReviewRequiresCurrentFinishedLive": {
+      "text": "Content review requires a current, finished live NTFS analysis.",
+      "role": "error"
+    },
+    "FinishedIndexedRevisionUnavailable": {
+      "text": "The finished indexed revision is unavailable.",
+      "role": "error"
+    },
+    "CapturedDuplicatePathMissingFromLive": {
+      "text": "A captured duplicate path is missing from the live revision.",
+      "role": "error"
+    },
+    "ReadReviewRequiresFinishedOrdinaryLive": {
+      "text": "Read review requires a finished, ordinary live observation.",
+      "role": "error"
+    },
+    "NarrowMarkedScopeBeforeReviewingContent": {
+      "text": "Narrow the marked scope before reviewing content paths.",
+      "role": "error"
+    },
+    "LiveAnalysisChangedOpenReadFrom": {
+      "text": "The live analysis changed. Open the read from the current result.",
+      "role": "error"
+    },
+    "PrimaryReadDidNotConfirmReviewed": {
+      "text": "The primary read did not confirm the reviewed object and byte count.",
+      "role": "error"
+    },
+    "PrivateExportStagingBoundaryUnavailable": {
+      "text": "The private export staging boundary is unavailable.",
+      "role": "error"
+    },
+    "SecurePrivateScratchProfileCapacityRequired": {
+      "text": "Secure private scratch and profile capacity are required to import an inventory.",
+      "role": "error"
+    },
+    "SecurePrivateProfileStorageRequiredTo": {
+      "text": "Secure private profile storage is required to read saved analyses.",
+      "role": "error"
+    },
+    "SecurePrivateProfileStorageRequiredToSave": {
+      "text": "Secure private profile storage is required to save a named inventory.",
+      "role": "error"
+    },
+    "ThisIndexedPreparationAlreadyOwnsAcquisition": {
+      "text": "This indexed preparation already owns an acquisition or inventory load.",
+      "role": "error"
+    },
+    "SecurePrivateScratchProfileCapacityStorage": {
+      "text": "Secure private scratch and profile capacity storage are required to open an indexed inventory.",
+      "role": "error"
+    },
+    "PreparedPrivateInventoryBoundaryUnavailable": {
+      "text": "The prepared private inventory boundary is unavailable.",
+      "role": "error"
+    },
+    "ContainingFolderHasNoOrdinaryWindows": {
+      "text": "The containing folder has no ordinary Windows path.",
+      "role": "error"
+    },
+    "SelectedFileHasNoLosslessFilesystem": {
+      "text": "The selected file has no lossless filesystem name.",
+      "role": "error"
+    },
+    "ThisSourceHasNoQualifiedLive": {
+      "text": "This source has no qualified live file binding.",
+      "role": "error"
+    },
+    "PreviewRequiresFinishedLiveAnalysisLocal": {
+      "text": "Preview requires a finished live analysis on local NTFS.",
+      "role": "error"
+    },
+    "SelectedFileWithinProtectedFileCatSystem": {
+      "text": "The selected file is within a protected FileCat or system location.",
+      "role": "error"
+    },
+    "ThisActionRequiresFreshCapturedFile": {
+      "text": "This action requires a fresh captured file version.",
+      "role": "error"
+    },
+    "ThisEntryHasNoQualifiedCurrent": {
+      "text": "This entry has no qualified current primary-content binding.",
+      "role": "error"
+    },
+    "ReviewedLocationHasNoMatchingRuntime": {
+      "text": "The reviewed location has no matching runtime binding.",
+      "role": "error"
+    },
+    "ThisPreparationAlreadyOwnsAnalysisPrivate": {
+      "text": "This preparation already owns an analysis or private-store operation.",
+      "role": "error"
+    },
+    "SecurePrivateProfileStorageRequiredSaved": {
+      "text": "Secure private profile storage is required for saved recipes.",
+      "role": "error"
+    },
+    "NoRuntimeAcquisitionStarted": {
+      "text": "No runtime acquisition was started.",
+      "role": "error"
+    },
+    "ThisAcquisitionHasNoQualifiedLocal": {
+      "text": "This acquisition has no qualified local rescan factory.",
+      "role": "error"
+    },
+    "CapturedSourceHasNoQualifiedLocal": {
+      "text": "The captured source has no qualified local drive spelling for rescan.",
+      "role": "error"
+    },
+    "WaitRuntimeAcquisitionActualSourceClosure": {
+      "text": "Wait for the runtime acquisition and actual source closure.",
+      "role": "error"
+    },
+    "OnlyLiveRuntimeAcquisitionCanRefreshed": {
+      "text": "Only a live runtime acquisition can be refreshed.",
+      "role": "error"
+    },
+    "WaitActualSourceClosureBeforeRefreshing": {
+      "text": "Wait for actual source closure before refreshing.",
+      "role": "error"
+    },
+    "PrivateAnalysisBoundaryChangedStartNew": {
+      "text": "A private analysis boundary changed. Start a new analysis.",
+      "role": "error"
+    },
+    "PrivateProfileChangedStartNewAnalysis": {
+      "text": "The private profile changed. Start a new analysis.",
+      "role": "error"
+    },
+    "ChooseOutputFolderOutsideSystemLocations": {
+      "text": "Choose an output folder outside system locations.",
+      "role": "error"
+    },
+    "ReviewedCopyRequiresFinishedLiveAnalysis": {
+      "text": "Reviewed copy requires a finished live analysis on local NTFS.",
+      "role": "error"
+    },
+    "ChooseSourceWithDirectlyBoundLocal": {
+      "text": "Choose a source with a directly bound local NTFS path.",
+      "role": "error"
+    },
+    "SourceWithinProtectedSystemLocation": {
+      "text": "The source is within a protected system location.",
+      "role": "error"
+    },
+    "CapturedSourceSpellingCannotUsedAs": {
+      "text": "The captured source spelling cannot be used as an exact job locator.",
+      "role": "error"
+    },
+    "ThisCopyReviewHasEnded": {
+      "text": "This copy review has ended.",
+      "role": "error"
+    },
+    "IncludeOnlyFilesEligibleThisReview": {
+      "text": "Include only files eligible in this review.",
+      "role": "error"
+    },
+    "PrivateProfileChangedDuringIndexedPreparation": {
+      "text": "The private profile changed during indexed preparation.",
+      "role": "error"
+    },
+    "AnalysisPreparationIOHasStopped": {
+      "text": "Analysis preparation I/O has stopped.",
+      "role": "error"
+    },
+    "NativePrivateStateBoundaryCouldNot": {
+      "text": "A native private-state boundary could not be captured.",
+      "role": "error"
+    },
+    "NativePrivateStateBoundaryExceedsPreparation": {
+      "text": "The native private-state boundary exceeds the preparation depth limit.",
+      "role": "error"
+    },
+    "PrivateDirectoryItsExclusionRootIdentify": {
+      "text": "The private directory and its exclusion root identify different native objects.",
+      "role": "error"
+    },
+    "FastNtfsAnalysisRequiresInstalledFileCat": {
+      "text": "Fast NTFS analysis requires installed FileCat and verified private scratch. Use standard analysis here.",
+      "role": "error"
+    },
+    "ChoosePreparedRoots": {
+      "text": "Choose between one and 32 prepared roots.",
+      "role": "error"
+    },
+    "FastNtfsAnalysisRequiresNewExplicitly": {
+      "text": "Fast NTFS analysis requires a new, explicitly approved session.",
+      "role": "error",
+      "safety": true
+    },
+    "PrivateProfileCapacityOwnershipHasAlready": {
+      "text": "Private profile capacity ownership has already transferred.",
+      "role": "error"
+    },
+    "PrivateExclusionOwnershipHasAlreadyTransferred": {
+      "text": "Private exclusion ownership has already transferred.",
+      "role": "error"
+    },
+    "PrivateProfileParentUnavailable": {
+      "text": "The private profile parent is unavailable.",
+      "role": "error"
+    },
+    "CapturedAnalysisSourcesReportedUnconfirmed": {
+      "text": "Captured analysis sources reported unconfirmed closure.",
+      "role": "error"
+    },
+    "ThisNameHasPendingMaintenanceOpen": {
+      "text": "This name has pending maintenance. Open saved analyses and review the pending entry, or choose a new name.",
+      "role": "error",
+      "safety": true
+    },
+    "UnindexedInventoryAlreadyUsesThisName": {
+      "text": "An unindexed inventory already uses this name. Keep it and choose a new name.",
+      "role": "error",
+      "safety": true
+    },
+    "CloseDiskUsageResultsTabBefore": {
+      "text": "Close a Disk Usage results tab before opening another.",
+      "role": "error",
+      "quotes": ["App.DiskUsageServices.DiskUsageResults"]
+    },
+    "ReadOnlyAnalysisFolderNoLonger": {
+      "text": "The read-only analysis folder is no longer open.",
+      "role": "error"
+    },
+    "MarkEntriesFocusOneObservedPath": {
+      "text": "Mark entries or focus one observed path first.",
+      "role": "error"
+    },
+    "SelectedPathAbsentFromThisAnalysis": {
+      "text": "A selected path is absent from this analysis revision.",
+      "role": "error"
+    },
+    "SelectedEntryHasNoRecordedLocation": {
+      "text": "A selected entry has no recorded location.",
+      "role": "error"
+    },
+    "FileCatArtifactBoundaryExceedsItsLimit": {
+      "text": "The FileCat artifact boundary exceeds its limit.",
+      "role": "error"
+    },
+    "ProtectedFileCatDirectoryCannotVerified": {
+      "text": "A protected FileCat directory cannot be verified.",
+      "role": "error"
+    },
+    "ProtectedFileCatDirectoryExceedsAncestryLimit": {
+      "text": "A protected FileCat directory exceeds the ancestry limit.",
+      "role": "error"
+    },
+    "ProtectedFileCatDirectoryUnavailable": {
+      "text": "A protected FileCat directory is unavailable.",
+      "role": "error"
+    },
+    "RedirectedFileCatDirectoryCannotVerified": {
+      "text": "A redirected FileCat directory cannot be verified.",
+      "role": "error"
+    },
+    "ChooseDistinctFileCandidatesFromCurrent": {
+      "text": "Choose distinct file candidates from the current preview.",
+      "role": "error"
+    },
+    "IncludedEntryOutsideCurrentPreview": {
+      "text": "An included entry is outside the current preview.",
+      "role": "error"
+    },
+    "StagingNeedsFinishedLiveAnalysis": {
+      "text": "Staging needs a finished live analysis.",
+      "role": "error"
+    },
+    "OpenRecipeFromCurrentFinishedLive": {
+      "text": "Open the recipe from the current finished live observation.",
+      "role": "error"
+    },
+    "LiveObservationChangedWhileReviewingCandidates": {
+      "text": "The live observation changed while reviewing candidates.",
+      "role": "error"
+    },
+    "ThisSourceCannotBindRecordedFolder": {
+      "text": "This source cannot bind the recorded folder.",
+      "role": "error"
+    },
+    "SourceAncestryExceedsItsReviewLimit": {
+      "text": "The source ancestry exceeds its review limit.",
+      "role": "error"
+    },
+    "SourceAncestorCouldNotVerified": {
+      "text": "A source ancestor could not be verified.",
+      "role": "error"
+    },
+    "RollingHistoryCannotUseNamedAnalysis": {
+      "text": "Rolling history cannot use the named-analysis directory.",
+      "role": "error"
+    },
+    "HistoryHasEightProtectedViewsReviews": {
+      "text": "History has eight protected views or reviews. Close one before opening another.",
+      "role": "error"
+    },
+    "HistoryWorkBusyWaitExistingOperation": {
+      "text": "History work is busy. Wait for an existing operation.",
+      "role": "error"
+    },
+    "UnexpectedHistoryName": {
+      "text": "Unexpected history name.",
+      "role": "error",
+      "note": "A file in FileCat's own history folder has a name that FileCat did not give."
+    },
+    "RecoverThisHistoryEntryBeforeOpening": {
+      "text": "Recover this history entry before opening it.",
+      "role": "error",
+      "safety": true
+    },
+    "HistoryReviewBelongsToAnotherProfile": {
+      "text": "The history review belongs to another profile.",
+      "role": "error"
+    },
+    "ThisHistoryCopyUsedByOpen": {
+      "text": "This history copy is used by an open view or another review. Close that work and obtain a fresh removal review.",
+      "role": "error"
+    },
+    "SelectUnindexedHistoryCopy": {
+      "text": "Select an unindexed history copy.",
+      "role": "error"
+    },
+    "HistoryChangedRefreshBeforeRecovery": {
+      "text": "History changed. Refresh before recovery.",
+      "role": "error"
+    },
+    "HistoryBytesChangedDuringGraphValidation": {
+      "text": "The history bytes changed during graph validation. Inspect them again.",
+      "role": "error"
+    },
+    "ThisRecoveryReviewBelongsToAnother": {
+      "text": "This recovery review belongs to another profile.",
+      "role": "error"
+    },
+    "SelectedHistoryEntryChangedRefreshInspect": {
+      "text": "The selected history entry changed. Refresh and inspect it again.",
+      "role": "error"
+    },
+    "ObtainFreshHistoryRemovalReview": {
+      "text": "Obtain a fresh history removal review.",
+      "role": "error"
+    },
+    "ObtainFreshHistoryRecoveryReview": {
+      "text": "Obtain a fresh history recovery review.",
+      "role": "error"
+    },
+    "FinishPendingMetadataRemovalInstead": {
+      "text": "Finish the pending metadata removal instead.",
+      "role": "error"
+    },
+    "HistoryChangedRefreshBeforeReviewingRemoval": {
+      "text": "History changed. Refresh before reviewing removal.",
+      "role": "error"
+    },
+    "RemovalReviewBelongsToAnotherProfile": {
+      "text": "The removal review belongs to another profile.",
+      "role": "error"
+    },
+    "ThisCopyUsedByOpenView": {
+      "text": "This copy is used by an open view or another review. Close that work and obtain a fresh removal review.",
+      "role": "error"
+    },
+    "ObtainFreshRemovalReview": {
+      "text": "Obtain a fresh removal review.",
+      "role": "error"
+    },
+    "PreparingCompleteHistoryCopy": {
+      "text": "Preparing complete history copy",
+      "role": "title",
+      "note": "Shown while a copy from the automatic history is saved under a name: a step of that work."
+    },
+    "CheckingNamedDestination": {
+      "text": "Checking named destination",
+      "role": "title",
+      "note": "Shown while a copy from the automatic history is saved under a name: a step of that work."
+    },
+    "OpeningNamedStore": {
+      "text": "Opening named store",
+      "role": "title",
+      "note": "Shown while a copy from the automatic history is saved under a name: a step of that work. The store is the folder of the saved analyses."
+    },
+    "PreparingNamedReplacement": {
+      "text": "Preparing named replacement",
+      "role": "title",
+      "note": "Shown while a copy from the automatic history replaces a saved analysis of the same name: a step of that work."
+    },
+    "SavingNamedReplacement": {
+      "text": "Saving named replacement",
+      "role": "title",
+      "note": "Shown while a copy from the automatic history replaces a saved analysis of the same name: the last step of that work."
+    },
+    "SavingIndependentNamedCopy": {
+      "text": "Saving independent named copy",
+      "role": "title",
+      "note": "Shown while a copy from the automatic history is saved under a name: the last step of that work. \"Independent\": later clean-ups of the history do not touch it."
+    },
+    "ExistingNamedAnalysisKeptNoNamed": {
+      "text": "The existing named analysis was kept. No named copy was replaced and history was unchanged.",
+      "role": "status",
+      "deferred": true,
+      "safety": true
+    },
+    "IndependentNamedCopySavedRollingRetention": {
+      "text": "An independent named copy was saved. Rolling retention cannot prune that named copy; the original history entry remains subject to its policy.",
+      "role": "status",
+      "deferred": true,
+      "safety": true
+    },
+    "TheseSettingsReadOnly": {
+      "text": "These settings are read-only.",
+      "role": "error"
+    },
+    "HistoryBusyWaitCurrentWorkReview": {
+      "text": "History is busy. Wait for current work and review the policy again.",
+      "role": "error"
+    },
+    "HistoryPolicyChangedDuringReviewReview": {
+      "text": "History policy changed during review. Review the current policy again.",
+      "role": "error"
+    },
+    "HistoryNotCapturedBecauseAcquisitionFailed": {
+      "text": "History was not captured because acquisition failed.",
+      "role": "status",
+      "deferred": true
+    },
+    "HistoryNotCapturedBecauseLiveScan": {
+      "text": "History was not captured because the live scan did not finish successfully with confirmed source cleanup.",
+      "role": "status",
+      "deferred": true
+    },
+    "HistoryCaptureDeferredBecauseAllHistory": {
+      "text": "History capture was deferred because all history work places are in use.",
+      "role": "status",
+      "deferred": true
+    },
+    "OnlyCompletedLiveAcquisitionCanEnter": {
+      "text": "Only a completed live acquisition can enter automatic history.",
+      "role": "status",
+      "deferred": true
+    },
+    "HistoryCaptureStoppedNoSuccessfulCapture": {
+      "text": "History capture stopped. No successful capture is claimed; existing files were kept.",
+      "role": "status",
+      "deferred": true,
+      "safety": true
+    },
+    "AnalysisAdmissionAlreadyTransferredToClosure": {
+      "text": "Analysis admission already transferred to closure.",
+      "role": "error"
+    },
+    "OneRecordedLocationOffline": {
+      "text": "One recorded location is offline.",
+      "role": "status",
+      "note": "The line above the results of the Disk usage window in a panel: exactly one location of the listed entries cannot be reached now.",
+      "deferred": true
+    }
+  }
+}

@@ -120,7 +120,7 @@ public sealed class ResumeTransferTests : IDisposable
         Assert.Equal(data, File.ReadAllBytes(Path.Combine(_dir.Path, "down", "big.bin")));
         // The second connection read the file's start and the window before the break, then continued from the break.
         Assert.Equal([0L, 0L], server.FirstReads);
-        Assert.Contains(job.Issues, i => i.Message.Contains("resumed at", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, i => i.Message.ToString().Contains("resumed at", StringComparison.Ordinal));
         Assert.Equal(data.Length, job.BytesDone);
     }
 
@@ -138,7 +138,7 @@ public sealed class ResumeTransferTests : IDisposable
         };
         var job = await Download(jobs);
         Assert.Equal(changed, File.ReadAllBytes(Path.Combine(_dir.Path, "down", "big.bin")));
-        Assert.Contains(job.Issues, i => i.Message.Contains("copied again from the start", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, i => i.Message.ToString().Contains("copied again from the start", StringComparison.Ordinal));
         Assert.Equal(changed.Length, job.BytesDone);
     }
 
@@ -153,7 +153,7 @@ public sealed class ResumeTransferTests : IDisposable
         server.BeforeReopen = () => server.Content = tampered;
         var job = await Download(jobs);
         Assert.Equal(tampered, File.ReadAllBytes(Path.Combine(_dir.Path, "down", "big.bin")));
-        Assert.Contains(job.Issues, i => i.Message.Contains("copied again from the start", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, i => i.Message.ToString().Contains("copied again from the start", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -169,7 +169,7 @@ public sealed class ResumeTransferTests : IDisposable
         server.BeforeReopen = () => server.Content = regenerated;
         var job = await Download(jobs);
         Assert.Equal(regenerated, File.ReadAllBytes(Path.Combine(_dir.Path, "down", "big.bin")));
-        Assert.Contains(job.Issues, i => i.Message.Contains("copied again from the start", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, i => i.Message.ToString().Contains("copied again from the start", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -215,7 +215,7 @@ public sealed class ResumeTransferTests : IDisposable
         server.BeforeReopen = () => server.Content = tampered;
         var job = await Download(jobs, options: new TransferOptions { Verify = VerifyMode.ReadBack });
         Assert.NotEqual(JobState.Completed, job.State);
-        Assert.Contains(job.Issues, i => i.Severity == IssueSeverity.Error && i.Message.Contains("Read-back verification found different content", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, i => i.Severity == IssueSeverity.Error && i.Message.ToString().Contains("Read-back verification found different content", StringComparison.Ordinal));
         Assert.Empty(Directory.EnumerateFileSystemEntries(Path.Combine(_dir.Path, "down")));
         Assert.Equal(0, job.BytesDone);
     }

@@ -1,7 +1,8 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:fc="using:FileCat.App.Controls"
-        xmlns:services="using:FileCat.App.Services">
+        xmlns:services="using:FileCat.App.Services"
+        xmlns:m="using:FileCat.App.Messages">
   <!-- All colors come from semantic Fc* tokens supplied by ThemeManager (plan §18.2). -->
 
   <Style Selector="Window">
@@ -9,6 +10,10 @@
     <Setter Property="Foreground" Value="{DynamicResource FcText}" />
     <Setter Property="FontFamily" Value="{DynamicResource FcFontFamily}" />
     <Setter Property="FontSize" Value="{DynamicResource FcUiFontSize}" />
+  </Style>
+
+  <Style Selector="fc|FileListControl">
+    <Setter Property="FontFamily" Value="{DynamicResource FcListFontFamily}" />
   </Style>
 
   <Style Selector="Border.panel">
@@ -89,7 +94,15 @@
   <Style Selector="TextBox.path:focus">
     <Setter Property="Background" Value="{DynamicResource FcCard}" />
   </Style>
+  <!-- Boundaries are transparent until focused or active. A style, not a local value, so the states below can draw them. -->
+  <Style Selector="GridSplitter.panelResize, GridSplitter.resizeBoundary">
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
   <Style Selector="GridSplitter.panelResize:focus">
+    <Setter Property="Background" Value="{DynamicResource FcFocusBorder}" />
+  </Style>
+  <!-- A boundary between two parts of a view shows its keyboard focus (a drag leaves no mark). -->
+  <Style Selector="GridSplitter.resizeBoundary:focus-visible">
     <Setter Property="Background" Value="{DynamicResource FcFocusBorder}" />
   </Style>
   <Style Selector="GridSplitter.panelResize.resizeActive">
@@ -460,10 +473,15 @@
   <!-- Every number box's spin buttons (NumericUpDown's ButtonSpinner): Fluent draws them as icons, and a button named by
        nothing else is named after its content, so a screen reader read "Avalonia.Controls.PathIcon" (I653). -->
   <Style Selector="ButtonSpinner /template/ RepeatButton#PART_IncreaseButton">
-    <Setter Property="AutomationProperties.Name" Value="Increase" />
+    <Setter Property="AutomationProperties.Name" Value="{x:Static m:ControlsMsg.IncreaseNumber}" />
   </Style>
   <Style Selector="ButtonSpinner /template/ RepeatButton#PART_DecreaseButton">
-    <Setter Property="AutomationProperties.Name" Value="Decrease" />
+    <Setter Property="AutomationProperties.Name" Value="{x:Static m:ControlsMsg.DecreaseNumber}" />
+  </Style>
+  <!-- The number box's text field is what takes the keyboard: it is labeled by its box, so a screen reader names it as
+       the box ("Color opacity") instead of "TextBox" (Orca) or nothing (RC rehearsal, 18 December 2026). -->
+  <Style Selector="NumericUpDown /template/ TextBox#PART_TextBox">
+    <Setter Property="AutomationProperties.LabeledBy" Value="{Binding $parent[NumericUpDown]}" />
   </Style>
 
   <Style Selector="ListBox.choices">
@@ -570,6 +588,28 @@
     <Setter Property="FontSize" Value="{DynamicResource FcDialogTabFontSize}" />
     <Setter Property="MinHeight" Value="{DynamicResource FcDialogTabHeight}" />
     <Setter Property="Padding" Value="{DynamicResource FcDialogTabPadding}" />
+  </Style>
+  <!-- Disk usage tabs (L-04): drawn as the panels' tabs are (Button.tab), not as Fluent's underlined page links. -->
+  <Style Selector="TabItem.analysisTab">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource FcTextMuted}" />
+    <Setter Property="BorderThickness" Value="0,0,0,2" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="CornerRadius" Value="{DynamicResource FcPanelTabCornerRadius}" />
+    <Setter Property="FontWeight" Value="Normal" />
+  </Style>
+  <Style Selector="TabItem.analysisTab:selected">
+    <Setter Property="Background" Value="{DynamicResource FcPanel}" />
+    <Setter Property="Foreground" Value="{DynamicResource FcText}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource FcActiveAccent}" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TabItem.analysisTab /template/ Border#PART_SelectedPipe">
+    <Setter Property="IsVisible" Value="False" />
+  </Style>
+  <Style Selector="TabItem.analysisTab:pointerover /template/ Border#PART_LayoutRoot">
+    <Setter Property="Background" Value="{DynamicResource FcFocusBackground}" />
+    <Setter Property="TextElement.Foreground" Value="{DynamicResource FcText}" />
   </Style>
 
   <Style Selector="Menu">

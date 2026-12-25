@@ -42,7 +42,7 @@ internal static class RarFilters
                 Audio(block, Output(ref scratch, length), filter.Channels);
                 return scratch;
             default:
-                throw RarData.Unsupported("an unknown filter");
+                throw RarData.Unsupported(WritingMsg.UnknownFilterText);
         }
     }
 

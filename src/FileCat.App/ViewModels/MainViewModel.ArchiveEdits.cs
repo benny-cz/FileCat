@@ -1,10 +1,13 @@
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.Core.Archives;
 using FileCat.Core.Edit;
 using FileCat.Core.Jobs;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using Microsoft.Win32.SafeHandles;
+using SessionCommit = FileCat.Edits.EditCommitCustody<FileCat.Core.Jobs.Job, FileCat.Core.Edit.EditCommitCopy, FileCat.Core.Archives.ArchiveJobPassword>.Pending;
 
 namespace FileCat.App.ViewModels;
 
@@ -23,7 +26,7 @@ public sealed partial class MainViewModel
             owner.CheckSessionAction(); held.Review(Target.Native, ct); owner.CheckSessionAction();
         }
         public string WorkingIdentity(SafeFileHandle handle) => owner.Services.Archives.GetOpenedSourceIdentity(handle) ??
-            throw new IOException("The private edit file has no stable native identity.");
+            throw Fault.New<IOException>(ArchiveEditsMsg.NoStableIdentityText);
         public void PreserveOrigin(FileStream working,EditDirectoryLease? files,string workingPath,CancellationToken ct)
         {
             // Native storage: through the folder FileCat holds (its own review, no path). The legacy folder: by its path.
@@ -43,18 +46,18 @@ public sealed partial class MainViewModel
         // Plan §11.6: a duplicate name is explained up front, before any review or password, with extraction offered.
         if (HasDuplicateName(item))
         {
-            var answer = await Dialogs.ShowCustomAsync("Edit archive member", new Avalonia.Controls.TextBlock
+            var answer = await Dialogs.ShowCustomAsync(ArchiveEditsMsg.EditMemberTitle, new Avalonia.Controls.TextBlock
             {
-                Text = "Several members have this name. Extract the selected copy to edit it; direct commit is unavailable for duplicate names.",
+                Text = ArchiveEditsMsg.SeveralWithThisName,
                 TextWrapping = Avalonia.Media.TextWrapping.Wrap, MaxWidth = 560,
-            }, [new DialogButton("Cancel", "cancel", IsCancel: true, IsDefault: true), new DialogButton("Extract this copy…", "extract")]);
+            }, [new DialogButton(DialogContractsMsg.Cancel, "cancel", IsCancel: true, IsDefault: true), new DialogButton(ArchiveEditsMsg.ExtractThisCopy, "extract")]);
             if (answer as string == "extract") await TransferAsync(JobKind.Copy, [item]);
             return;
         }
         try { await PrepareNativeArchiveEditAsync(item); }
         catch (OperationCanceledException) { }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
-        { if (EditSessionsActive) Notify("Cannot edit this archive member: " + Formatters.SafeName(error.Message), true); }
+        { if (EditSessionsActive) Notify(ArchiveEditsMsg.CannotEditMemberText(ErrorText.ForPeople(error)), true); }
     }
 
     /// <summary>Shows or reopens an old-route ZIP edit of this member; false when there is none. Never creates one.</summary>
@@ -67,8 +70,8 @@ public sealed partial class MainViewModel
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return false; }
         if (existing is null) return false;
         await PrepareEditSessionAsync(item, "zip:" + archive + "/" + member, () => Services.EditSessions.Find(archive, member),
-            (_, _) => throw new IOException("The earlier edit of this member is no longer open. Press F4 again to start a new edit."),
-            $"Opening the earlier edit of \"{item.Name}\"…");
+            (_, _) => throw Fault.New<IOException>(ArchiveEditsMsg.EarlierEditClosedText()),
+            ArchiveEditsMsg.OpeningEarlierEditText(item.Name));
         return true;
     }
 
@@ -88,12 +91,11 @@ public sealed partial class MainViewModel
     private async Task PrepareNativeArchiveEditAsync(ItemRef item)
     {
         if (ActiveTab is not { } tab || item.ArchiveRevision is not { } revision)
-        { Notify(item.ArchiveMutationProblem ?? "Refresh the archive before starting an edit.", true); return; }
+        { Notify(item.ArchiveMutationProblem ?? ArchiveEditsMsg.RefreshBeforeEditingText, true); return; }
         using var scope = new PreparationScope(tab, Services.Io);
         using var command = await PrepareNativeArchiveCommandAsync(item.Parent, expectedRevision: revision);
         if (command is null || !scope.Current) return;
-        var selected = await RunArchivePreparationAsync(command.Target.Path, "Prepare archive edit",
-            "Checking the exact unique member and its complete source revision.", ct =>
+        var selected = await RunArchivePreparationAsync(command.Target.Path, ArchiveEditsMsg.PrepareEditTitle, ArchiveEditsMsg.CheckingMember, ct =>
         {
             scope.Check();
             string raw = item.Parent.Scheme == Schemes.Zip ? Services.Zip.ReviewedMemberPath(command.Target, item, ct)
@@ -105,12 +107,13 @@ public sealed partial class MainViewModel
             () => Services.EditSessions.FindArchive(command.Target.Path, command.Target.Profile.Format, command.Target.Native.Version.Identity, selected.RawPath),
             (_, ct) => Services.Jobs.ReadReviewedArchive(command.Target, held => Services.EditSessions.CreateArchive(
                 new NativeEditSource(this, command.Target, held, selected.RawPath, command.Password), item.Name, ct), ct),
-            $"Extracting \"{item.Name}\" for an explicit archive edit…");
+            ArchiveEditsMsg.ExtractingForArchiveEditText(item.Name),
+            command.SignedCabinet ? ArchiveEditsMsg.SignatureLostWithEditText : null);
     }
 
     private async Task CommitNativeArchiveSessionAsync(EditSessionRecord session, TabViewModel? origin)
     {
-        if (session.ArchiveProfile is null) throw new NotSupportedException("This session has no supported archive profile.");
+        if (session.ArchiveProfile is null) throw Fault.New<NotSupportedException>(ArchiveEditsMsg.NoArchiveProfileText);
         var location = session.ArchiveFormat == ArchiveWriteFormat.Zip ? ZipProvider.ForFile(session.ArchivePath)
             : FileCat.Archives.ArchiveProvider.ForFile(session.ArchivePath, session.ArchiveFormat switch
         {
@@ -123,7 +126,8 @@ public sealed partial class MainViewModel
             ArchiveWriteFormat.Gzip => FileCat.Archives.ArchiveKind.Gzip,
             ArchiveWriteFormat.Bzip2 => FileCat.Archives.ArchiveKind.Bzip2,
             ArchiveWriteFormat.Zstd => FileCat.Archives.ArchiveKind.Zstd,
-            _ => throw new NotSupportedException("This archive edit profile is unavailable."),
+            ArchiveWriteFormat.Cab => FileCat.Archives.ArchiveKind.Cab,
+            _ => throw Fault.New<NotSupportedException>(ArchiveEditsMsg.ProfileUnavailableText),
         });
         using var command = await PrepareNativeArchiveCommandAsync(location, requestedProfile: session.ArchiveProfile);
         if (command is null)
@@ -131,13 +135,11 @@ public sealed partial class MainViewModel
             CheckSessionAction();
             // Plan §12.2: an archive that is missing, moved, unsupported or no longer writable keeps the working copy and the
             // session, and offers Save copy and a fresh, manually chosen workflow (the working copy, ready to copy anywhere).
-            var answer = await Dialogs.ShowCustomAsync("Archive edit kept", new Avalonia.Controls.TextBlock
+            var answer = await Dialogs.ShowCustomAsync(ArchiveEditsMsg.EditKeptTitle, new Avalonia.Controls.TextBlock
             {
-                Text = $"{Formatters.SafeName(Path.GetFileName(session.ArchivePath))} was not prepared for this commit: the check was stopped, or the " +
-                    "archive is missing, moved, unsupported or no longer writable. Your working copy and edit session are kept. Save a copy, or " +
-                    "show the working copy to copy it into an archive or folder you choose.",
+                Text = ArchiveEditsMsg.ArchiveNotPrepared(Path.GetFileName(session.ArchivePath)),
                 TextWrapping = Avalonia.Media.TextWrapping.Wrap, MaxWidth = 640,
-            }, [new("Cancel", "cancel", IsCancel: true), new("Show working copy", "show"), new("Save my copy…", "copy", IsDefault: true)]);
+            }, [new(DialogContractsMsg.Cancel, "cancel", IsCancel: true), new(ArchiveEditsMsg.ShowWorkingCopy, "show"), new(EditSessionsMsg.SaveMyCopy, "copy", IsDefault: true)]);
             if (answer as string == "copy") await SaveSessionCopyAsync(session);
             else if (answer as string == "show") ShowSessionWorkingCopy(session);
             return;
@@ -145,19 +147,22 @@ public sealed partial class MainViewModel
         var check = EditSessionStore.ReviewArchive(session, command.Target);
         if (check == CommitCheck.MemberChanged)
         {
-            var answer = await Dialogs.ShowCustomAsync("Archive edit conflict", new Avalonia.Controls.TextBlock
+            var answer = await Dialogs.ShowCustomAsync(ArchiveEditsMsg.EditConflictTitle, new Avalonia.Controls.TextBlock
             {
-                Text = $"\"{Formatters.SafeName(session.MemberDisplay)}\" changed, disappeared or became ambiguous. Your working copy is kept.",
+                Text = ArchiveEditsMsg.MemberNoLongerSame(new PathValue(session.MemberDisplay, PathSyntax.Slash)),
                 TextWrapping = Avalonia.Media.TextWrapping.Wrap, MaxWidth = 640,
-            }, [new("Cancel", "cancel", IsCancel: true), new("Save my copy…", "copy", IsDefault: true)]);
+            }, [new(DialogContractsMsg.Cancel, "cancel", IsCancel: true), new(EditSessionsMsg.SaveMyCopy, "copy", IsDefault: true)]);
             if (answer as string == "copy") await SaveSessionCopyAsync(session);
             return;
         }
         bool rebase = check == CommitCheck.ArchiveChanged;
-        if (rebase && !await Dialogs.ConfirmAsync("The archive changed",
-            $"The complete current archive was checked. \"{Formatters.SafeName(session.MemberDisplay)}\" still has the same bytes and metadata. Apply this edit to the current archive?",
-            "Apply edit to the current archive")) return;
-        CheckSessionAction(); var copy = await PrepareEditCommitAsync(session);
+        if (rebase && !await Dialogs.ConfirmAsync(EditSessionsMsg.ArchiveChangedTitle,
+            ArchiveEditsMsg.ApplyToCurrentQuestion(new PathValue(session.MemberDisplay, PathSyntax.Slash)), ArchiveEditsMsg.ApplyToCurrent)) return;
+        if (command.SignedCabinet && await ReadEditStateAsync(session, CheckSessionAction) == EditState.Modified &&
+            !await Dialogs.ConfirmAsync(ArchiveEditsMsg.CommitIntoSignedTitle, ArchiveMemberCommandsMsg.SignedCabinetChange, EditSessionsMsg.Commit)) return;
+        CheckSessionAction();
+        using var owner = Services.Jobs.BeginDirectMutation();
+        var copy = await PrepareEditCommitAsync(session);
         ArchiveJobPassword? readback = null; Job? admitted = null;
         try
         {
@@ -165,17 +170,17 @@ public sealed partial class MainViewModel
             if (command.Password is { } password)
             { using var grant = password.CreateGrant(); readback = grant.UseOnce(value => new ArchiveJobPassword(value)); }
             _ = Operations; CheckSessionAction();
-            var job = Services.Jobs.SubmitArchive(plan, command.TakePassword(), description: $"Commit \"{session.DisplayName}\" into \"{session.DisplayTarget}\"",
+            var job = Services.Jobs.SubmitArchive(plan, command.TakePassword(), description: EditSessionsMsg.CommitMemberText(session.DisplayName, session.DisplayTarget),
                 register: value =>
                 {
-                    admitted = value; _sessionCommits[value] = new SessionCommit(session, copy, readback);
-                });
+                    admitted = value; _sessionCommits.Register(value, session, copy, readback);
+                }, isEditSessionCommit: true);
             readback = null;
             if (origin is not null) Track(job, origin);
         }
         catch
         {
-            if (admitted is not null) _sessionCommits.Remove(admitted);
+            if (admitted is not null) _sessionCommits.AbandonRegistration(admitted);
             readback?.Dispose(); copy.Dispose(); throw;
         }
     }
@@ -185,21 +190,21 @@ public sealed partial class MainViewModel
     {
         if (ActiveTab is not { } tab || Path.GetDirectoryName(session.WorkingPath) is not { } folder) return;
         tab.Navigate(Location.FileSystem(folder), Path.GetFileName(session.WorkingPath));
-        Notify("Your working copy is selected. Copy it (F5) into an archive or folder you choose; the edit session stays open.");
+        Notify(ArchiveEditsMsg.WorkingCopySelectedText());
     }
 
     private async Task AcknowledgeNativeArchiveEditAsync(Job job, SessionCommit commit)
     {
-        var published = job.ArchiveEditPublication ?? throw new IOException("No native publication receipt is available. The previous edit baseline is kept.");
+        var published = job.ArchiveEditPublication ?? throw Fault.New<IOException>(ArchiveEditsMsg.NoPublicationReceiptText);
         // Plan §12.2 "Commit completed": read back what was actually published before the baseline moves.
-        var reviewed = await ReviewArchiveTargetAsync(published.Path, published.Profile, commit.ReadbackPassword, title: "Check saved archive",
-            message: "Reading the complete saved archive to confirm your edit before updating the saved edit baseline.");
+        var reviewed = await ReviewArchiveTargetAsync(published.Path, published.Profile, commit.ReadbackPassword, title: ArchiveEditsMsg.CheckSavedTitleText,
+            message: ArchiveEditsMsg.ReadingSavedArchiveText);
         CheckSessionAction();
         if (reviewed is null) throw new OperationCanceledException();
-        var acknowledged = await RunArchivePreparationAsync(published.Path, "Confirm archive edit",
-            "Reading the actual published member before updating the saved edit baseline.", ct =>
+        var acknowledged = await RunArchivePreparationAsync(published.Path, ArchiveEditsMsg.ConfirmEditTitle, ArchiveEditsMsg.ReadingPublishedMember, ct =>
         {
             CheckSessionAction();
+            using var owner = Services.Jobs.BeginDirectMutation();
             return Services.Jobs.ReadReviewedArchive(reviewed, held => Services.EditSessions.CommittedArchive(
                 commit.Session, new NativeEditSource(this, reviewed, held, commit.Session.MemberPath, commit.ReadbackPassword), commit.Copy, published, ct), ct);
         });

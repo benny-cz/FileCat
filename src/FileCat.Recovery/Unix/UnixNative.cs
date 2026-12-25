@@ -1,6 +1,8 @@
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
+using FileCat.Core.Localization;
+using FileCat.Recovery.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Recovery.Unix;
@@ -60,7 +62,7 @@ internal static unsafe partial class UnixNative
             long n;
             do n = RecvMsg(socket, message, mac ? 0 : MsgCmsgCloexec);
             while (n < 0 && Marshal.GetLastPInvokeError() == Eintr);
-            if (n < 0) throw new IOException($"Reading from the local socket failed (error {Marshal.GetLastPInvokeError()}).");
+            if (n < 0) throw Fault.New<IOException>(UnixMsg.ReadingFromSocketFailedText(Marshal.GetLastPInvokeError()));
             long controlLength = mac ? *(uint*)(message + 40) : *(long*)(message + 40);
             int firstReceived = fds.Count;
             // struct cmsghdr: len (size_t on Linux, socklen_t on macOS), level, type, then the data (aligned to 8 or 4).
@@ -84,7 +86,7 @@ internal static unsafe partial class UnixNative
             {
                 for (int i = firstReceived; i < fds.Count; i++) Close(fds[i]);
                 fds.RemoveRange(firstReceived, fds.Count - firstReceived);
-                throw new IOException("The local socket truncated a message or its descriptors.");
+                throw Fault.New<IOException>(UnixMsg.SocketTruncatedMessageText);
             }
             return (int)n;
         }
@@ -145,14 +147,14 @@ internal static unsafe partial class UnixNative
             long sent;
             do sent = SendMsg(socket, message, mac ? 0x80000 : LinuxNoSignal);
             while (sent < 0 && Marshal.GetLastPInvokeError() == Eintr);
-            if (sent <= 0) throw new IOException($"Sending a descriptor failed (error {Marshal.GetLastPInvokeError()}).");
+            if (sent <= 0) throw Fault.New<IOException>(UnixMsg.SendingDescriptorFailedText(Marshal.GetLastPInvokeError()));
             return (int)sent;
         }
     }
 
     internal static void EchoLinuxChallenge(SafeFileHandle endpoint, ReadOnlySpan<byte> token)
     {
-        if (token.Length != 32) throw new IOException("The permissions broker sent an invalid request token.");
+        if (token.Length != 32) throw Fault.New<IOException>(UnixMsg.BrokerSentInvalidRequestTokenText);
         Span<byte> challenge = stackalloc byte[33];
         fixed (byte* data = challenge)
         {
@@ -160,11 +162,11 @@ internal static unsafe partial class UnixNative
             do received = RecvPacket(endpoint, data, (nuint)challenge.Length, LinuxDontWait);
             while (received < 0 && Marshal.GetLastPInvokeError() == Eintr);
             if (received != token.Length || !CryptographicOperations.FixedTimeEquals(challenge[..token.Length], token))
-                throw new IOException("The permissions broker's descriptor challenge did not match this request.");
+                throw Fault.New<IOException>(UnixMsg.ChallengeDidNotMatchRequestText);
             nint sent;
             do sent = SendPacket(endpoint, data, (nuint)token.Length, LinuxDontWait | LinuxNoSignal);
             while (sent < 0 && Marshal.GetLastPInvokeError() == Eintr);
-            if (sent != token.Length) throw new IOException("The permissions broker's descriptor challenge could not be answered.");
+            if (sent != token.Length) throw Fault.New<IOException>(UnixMsg.ChallengeCouldNotBeAnsweredText);
         }
     }
 
@@ -173,7 +175,7 @@ internal static unsafe partial class UnixNative
     {
         int* pair = stackalloc int[2];
         if (SocketPairNative(1 /* AF_UNIX */, 1 /* SOCK_STREAM */, 0, pair) != 0)
-            throw new IOException($"A local socket pair could not be made (error {Marshal.GetLastPInvokeError()}).");
+            throw Fault.New<IOException>(UnixMsg.SocketPairNotMadeText(Marshal.GetLastPInvokeError()));
         return (pair[0], pair[1]);
     }
 
@@ -184,7 +186,7 @@ internal static unsafe partial class UnixNative
     public static int Spawn(string path, IReadOnlyList<string> arguments, int output, int alsoClose)
     {
         nint actions = 0;
-        if (PosixSpawnFileActionsInit(&actions) != 0) throw new IOException("A process could not be prepared.");
+        if (PosixSpawnFileActionsInit(&actions) != 0) throw Fault.New<IOException>(UnixMsg.ProcessNotPreparedText);
         var strings = new List<nint>();
         try
         {
@@ -199,7 +201,7 @@ internal static unsafe partial class UnixNative
             argv[arguments.Count] = 0;
             int pid;
             int error = PosixSpawn(&pid, path, &actions, null, argv, *NsGetEnviron());
-            if (error != 0) throw new IOException($"{path} could not be started (error {error}).");
+            if (error != 0) throw Fault.New<IOException>(UnixMsg.ProgramNotStartedErrorText(PathValue.Local(path), error));
             return pid;
         }
         finally
@@ -227,6 +229,33 @@ internal static unsafe partial class UnixNative
     }
 
     public static uint UserId() => GetUid();
+
+    /// <summary>Linux open(2) flags, the same on x64 and ARM64 (asm-generic): O_EXCL, O_NOCTTY, O_CLOEXEC.</summary>
+    internal const int LinuxExclusive = 0x80, LinuxNoControllingTerminal = 0x100, LinuxCloseOnExec = 0x80000;
+
+    /// <summary>
+    /// Linux: opens a block device read-only with O_EXCL, which on a block device is the kernel's exclusive claim
+    /// (bd_prepare_to_claim). The open fails with EBUSY while a file system on the device (or, for a whole disk, on any of
+    /// its partitions) is mounted, or device-mapper, md, swap or another program holds it exclusively; while this
+    /// descriptor stays open, none of them can claim it, so no file system on it can be mounted. Plain opens still read.
+    /// On a regular file (tests, images) Linux ignores O_EXCL without O_CREAT.
+    /// </summary>
+    public static SafeFileHandle OpenLinuxExclusive(string path)
+    {
+        int fd = OpenNative(path, LinuxExclusive | LinuxNoControllingTerminal | LinuxCloseOnExec);
+        if (fd >= 0) return new SafeFileHandle(fd, ownsHandle: true);
+        throw ExclusiveOpenError(Marshal.GetLastPInvokeError(), path);
+    }
+
+    /// <summary>What a failed exclusive open means: refused access (ask the system instead), in use, or gone.</summary>
+    internal static Exception ExclusiveOpenError(int errno, string path) => errno switch
+    {
+        1 or 13 => Fault.New<UnauthorizedAccessException>(UnixMsg.UserMayNotReadDirectlyText(path, errno)),
+        16 => new DeviceInUseException(path),
+        2 or 6 or 19 => Fault.New<IOException>(UnixMsg.DeviceNotPresentText(path, errno)),
+        123 => Fault.New<IOException>(UnixMsg.DeviceHasNoMediumText(path)),
+        _ => Fault.Attach(new IOException(UnixMsg.DeviceNotOpenedForReading(path, errno), unchecked((int)0x80070000) | errno), UnixMsg.DeviceNotOpenedForReadingText(path, errno)),
+    };
 
     /// <summary>A device's size: BLKGETSIZE64 on Linux; block count times block size on macOS. -1 when it does not say.</summary>
     public static long DeviceLength(SafeFileHandle device, out int sectorSize)
@@ -301,6 +330,9 @@ internal static unsafe partial class UnixNative
 
     [LibraryImport("libc", EntryPoint = "close")]
     private static partial int CloseNative(int fd);
+
+    [LibraryImport("libc", EntryPoint = "open", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
+    private static partial int OpenNative(string path, int flags);
 
     [LibraryImport("libc", EntryPoint = "getuid")]
     private static partial uint GetUid();

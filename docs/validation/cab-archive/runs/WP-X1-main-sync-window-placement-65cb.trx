@@ -1,0 +1,65 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="234b7d67-9c1a-427a-af20-fba2832e2bc8" name="test-user@windows-test 2026-11-30 20:51:29" runUser="windows-test\test-user" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-11-30T20:51:29.5773016+01:00" queuing="2026-11-30T20:51:29.5773022+01:00" start="2026-11-30T20:51:21.8574461+01:00" finish="2026-11-30T20:51:33.1480975+01:00" />
+  <TestSettings name="default" id="11e78ddb-e97d-4748-b558-db2837e798b1">
+    <Deployment runDeploymentRoot="test-user_windows-test_2026-11-30_20_51_29" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="0f8d9cbc-5f42-47d8-9e1c-c7d0b14b78ab" testId="9dc1294b-c3da-c858-d39e-f6b249af62fa" testName="FileCat.App.Tests.WindowPlacementTests.Invalid_or_scaled_geometry_cannot_restore_offscreen_or_oversized" computerName="windows-test" duration="00:00:00.0015525" startTime="2026-11-30T20:51:28.0889918+01:00" endTime="2026-11-30T20:51:28.0907117+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0f8d9cbc-5f42-47d8-9e1c-c7d0b14b78ab" />
+    <UnitTestResult executionId="fc20071e-dded-4bae-a51e-0d2cb892e647" testId="3a54e961-4012-b0b6-9418-694c1dadc29c" testName="FileCat.App.Tests.WindowPlacementTests.Genuine_high_token_restores_resized_window_without_writing_normal_profile" computerName="windows-test" duration="00:00:00.0010000" startTime="2026-11-30T20:51:32.9301909+01:00" endTime="2026-11-30T20:51:32.9342493+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="NotExecuted" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="fc20071e-dded-4bae-a51e-0d2cb892e647">
+      <Output>
+        <ErrorInfo>
+          <Message>Run in a high-integrity Windows test process.</Message>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="43b52fb7-06fd-4c50-92ea-e2d3618ac472" testId="3a6f9f65-20c8-33c7-5f37-52330d49e12e" testName="FileCat.App.Tests.WindowPlacementTests.Closing_maximized_saves_the_previous_normal_rectangle_and_restores_it" computerName="windows-test" duration="00:00:04.5369170" startTime="2026-11-30T20:51:28.3701244+01:00" endTime="2026-11-30T20:51:32.9101268+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="43b52fb7-06fd-4c50-92ea-e2d3618ac472" />
+    <UnitTestResult executionId="af7cf435-3ffb-4eb0-81a6-f41bfb921ca2" testId="37c129a8-b5e8-2954-c5f9-cc3e82fb3fdf" testName="FileCat.App.Tests.WindowPlacementTests.Saved_secondary_monitor_rectangle_is_preserved_and_removed_monitor_is_recentred" computerName="windows-test" duration="00:00:00.0555054" startTime="2026-11-30T20:51:28.0052914+01:00" endTime="2026-11-30T20:51:28.0776004+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="af7cf435-3ffb-4eb0-81a6-f41bfb921ca2" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="FileCat.App.Tests.WindowPlacementTests.Saved_secondary_monitor_rectangle_is_preserved_and_removed_monitor_is_recentred" storage="{repo}\.tmp\worktrees\cab-archive\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="37c129a8-b5e8-2954-c5f9-cc3e82fb3fdf">
+      <Execution id="af7cf435-3ffb-4eb0-81a6-f41bfb921ca2" />
+      <TestMethod codeBase="{repo}\.tmp\worktrees\cab-archive\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.WindowPlacementTests" name="Saved_secondary_monitor_rectangle_is_preserved_and_removed_monitor_is_recentred" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.WindowPlacementTests.Closing_maximized_saves_the_previous_normal_rectangle_and_restores_it" storage="{repo}\.tmp\worktrees\cab-archive\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="3a6f9f65-20c8-33c7-5f37-52330d49e12e">
+      <Execution id="43b52fb7-06fd-4c50-92ea-e2d3618ac472" />
+      <TestMethod codeBase="{repo}\.tmp\worktrees\cab-archive\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.WindowPlacementTests" name="Closing_maximized_saves_the_previous_normal_rectangle_and_restores_it" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.WindowPlacementTests.Invalid_or_scaled_geometry_cannot_restore_offscreen_or_oversized" storage="{repo}\.tmp\worktrees\cab-archive\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="9dc1294b-c3da-c858-d39e-f6b249af62fa">
+      <Execution id="0f8d9cbc-5f42-47d8-9e1c-c7d0b14b78ab" />
+      <TestMethod codeBase="{repo}\.tmp\worktrees\cab-archive\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.WindowPlacementTests" name="Invalid_or_scaled_geometry_cannot_restore_offscreen_or_oversized" />
+    </UnitTest>
+    <UnitTest name="FileCat.App.Tests.WindowPlacementTests.Genuine_high_token_restores_resized_window_without_writing_normal_profile" storage="{repo}\.tmp\worktrees\cab-archive\tests\filecat.app.tests\bin\release\net10.0\filecat.app.tests.dll" id="3a54e961-4012-b0b6-9418-694c1dadc29c">
+      <Execution id="fc20071e-dded-4bae-a51e-0d2cb892e647" />
+      <TestMethod codeBase="{repo}\.tmp\worktrees\cab-archive\tests\FileCat.App.Tests\bin\Release\net10.0\FileCat.App.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.App.Tests.WindowPlacementTests" name="Genuine_high_token_restores_resized_window_without_writing_normal_profile" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="9dc1294b-c3da-c858-d39e-f6b249af62fa" executionId="0f8d9cbc-5f42-47d8-9e1c-c7d0b14b78ab" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3a54e961-4012-b0b6-9418-694c1dadc29c" executionId="fc20071e-dded-4bae-a51e-0d2cb892e647" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3a6f9f65-20c8-33c7-5f37-52330d49e12e" executionId="43b52fb7-06fd-4c50-92ea-e2d3618ac472" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="37c129a8-b5e8-2954-c5f9-cc3e82fb3fdf" executionId="af7cf435-3ffb-4eb0-81a6-f41bfb921ca2" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="4" executed="3" passed="3" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.5+1b188a7b0a (64-bit .NET 10.0.15)&#xD;
+[xUnit.net 00:00:00.81]   Discovering: FileCat.App.Tests&#xD;
+[xUnit.net 00:00:04.51]   Discovered:  FileCat.App.Tests&#xD;
+[xUnit.net 00:00:04.98]   Starting:    FileCat.App.Tests&#xD;
+[xUnit.net 00:00:10.03]       Run in a high-integrity Windows test process.&#xD;
+[xUnit.net 00:00:10.05]   Finished:    FileCat.App.Tests (ID = '7aaa1b9896af83ded378b2a1b11a1868e95aec97b6360141f6d907a1d5fa12dd')&#xD;
+Test 'FileCat.App.Tests.WindowPlacementTests.Genuine_high_token_restores_resized_window_without_writing_normal_profile' was skipped in the test run.&#xD;
+</StdOut>
+    </Output>
+    <RunInfos>
+      <RunInfo computerName="windows-test" outcome="Warning" timestamp="2026-11-30T20:51:32.9376445+01:00">
+        <Text>[xUnit.net 00:00:10.03]     FileCat.App.Tests.WindowPlacementTests.Genuine_high_token_restores_resized_window_without_writing_normal_profile [SKIP]</Text>
+      </RunInfo>
+    </RunInfos>
+  </ResultSummary>
+</TestRun>

@@ -9,6 +9,42 @@ namespace FileCat.Core.Tests;
 // would be (a folder no other user can change) and kept and reported anywhere else. The destination is never touched.
 public sealed class EditSaveCopyStageCleanupTests
 {
+    [Fact]
+    public void Cab_save_copy_requires_an_atomic_fresh_name_and_never_replaces_an_occupied_name()
+    {
+        if (OperatingSystem.IsWindows()) Assert.Skip("Unix strict rename is exercised here; Windows has its own native publisher test.");
+        using var temp = new TempDir();
+        string snapshot = Directory.CreateDirectory(Path.Combine(temp.Path, "snapshot")).FullName;
+        string output = Directory.CreateDirectory(Path.Combine(temp.Path, "output")).FullName;
+        string source = Path.Combine(snapshot, "source.txt");
+        string destination = Path.Combine(output, "saved.txt");
+        byte[] bytes = "cab edit"u8.ToArray();
+        File.WriteAllBytes(source, bytes);
+        var files = new UnixFileOperations();
+        using var copy = new EditCommitCopy(source, Convert.ToHexString(SHA256.HashData(bytes)), 0, bytes.Length, files);
+        Assert.Null(EditSessionStore.PublishSaveCopy(copy, destination, files, () => { }, replaceExisting: false));
+        Assert.Equal(bytes, File.ReadAllBytes(destination));
+        File.WriteAllText(destination, "occupied");
+        var refused = Assert.Throws<IOException>(() => EditSessionStore.PublishSaveCopy(copy, destination, files, () => { }, replaceExisting: false));
+        Assert.Contains("Choose a new file name", refused.Message, StringComparison.Ordinal);
+        Assert.Equal("occupied", File.ReadAllText(destination));
+        Assert.Empty(Directory.GetFiles(output, ".filecat-edit-copy-*.tmp"));
+    }
+
+    [Fact]
+    public void Cab_save_copy_refuses_a_publisher_without_strict_no_replace()
+    {
+        using var temp = new TempDir();
+        string source = Path.Combine(Directory.CreateDirectory(Path.Combine(temp.Path, "snapshot")).FullName, "source.txt");
+        byte[] bytes = "cab edit"u8.ToArray(); File.WriteAllBytes(source, bytes);
+        var files = new PortableFileOperations();
+        using var copy = new EditCommitCopy(source, Convert.ToHexString(SHA256.HashData(bytes)), 0, bytes.Length, files);
+        var refused = Assert.Throws<NotSupportedException>(() => EditSessionStore.PublishSaveCopy(copy,
+            Path.Combine(temp.Path, "saved.txt"), files, () => { }, replaceExisting: false));
+        Assert.Contains("without risking replacement", refused.Message, StringComparison.Ordinal);
+        Assert.False(File.Exists(Path.Combine(temp.Path, "saved.txt")));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

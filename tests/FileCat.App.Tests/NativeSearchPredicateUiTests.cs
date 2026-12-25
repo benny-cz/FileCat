@@ -6,6 +6,7 @@ using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FileCat.App.Views;
+using FileCat.Core.Localization;
 using FileCat.Core.Search;
 
 namespace FileCat.App.Tests;
@@ -93,7 +94,7 @@ public sealed class NativeSearchPredicateUiTests
     [Fact]
     public void Finished_unexamined_scope_has_exact_coverage_wording_without_calling_it_canceled()
     {
-        var feedback = FindFeedback.Create(true, false, 0, 2, 0, 0, null, [], false, "test", predicatesUnexamined: 7000);
+        var feedback = FindFeedback.Create(true, false, 0, 2, 0, 0, null, [], false, LocalizedText.Rendered("test"), predicatesUnexamined: 7000);
         Assert.Contains("coverage limited", feedback.Headline); Assert.DoesNotContain("Stopped", feedback.Headline);
         Assert.Contains(7000.ToString("N0"), feedback.Qualifications); Assert.Contains("unexamined", feedback.Qualifications);
     }

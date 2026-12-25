@@ -63,7 +63,7 @@ public sealed class ApplyCommandOutputDeadlineTests(ITestOutputHelper output)
             Assert.True(job.State.IsFinished() && childStillRunning,
                 "The command job waited for its descendant-held output pipe instead of finishing while the descendant was alive.");
             Assert.Equal(JobState.Failed, job.State);
-            Assert.Contains(job.Issues, issue => issue.Message.Contains("owned helper error", StringComparison.Ordinal));
+            Assert.Contains(job.Issues, issue => issue.Message.ToString().Contains("owned helper error", StringComparison.Ordinal));
             var result = Assert.Single(job.ReadCommandResults(0, 1));
             Assert.Equal(7, result.ExitCode);
             Assert.True(result.OutputIncomplete);

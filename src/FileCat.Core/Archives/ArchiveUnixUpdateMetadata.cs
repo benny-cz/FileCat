@@ -1,4 +1,6 @@
 using System.Security.Cryptography;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -31,15 +33,15 @@ internal static class ArchiveUnixUpdateMetadata
         ArgumentNullException.ThrowIfNull(original);
         var facts = original.Native;
         if (facts.Owner != currentUser)
-            throw Unsupported("This archive belongs to another user. FileCat cannot keep its owner when saving, so it is read-only here.");
+            throw Unsupported(ArchivesMsg.ThisArchiveBelongsToAnotherUserText);
         if ((facts.Mode & 0xe00) != 0)
-            throw Unsupported("This archive has setuid, setgid or sticky permission bits that FileCat does not reproduce when saving.");
+            throw Unsupported(ArchivesMsg.ThisArchiveHasSetuidSetgidStickyText);
         if (facts.LinkCount != 1)
-            throw Unsupported("This archive has other hard links. Saving would detach them, so it is read-only here.");
+            throw Unsupported(ArchivesMsg.ThisArchiveHasOtherHardLinksText);
         if ((facts.Flags & ~(Preservable(facts.Format) | Intrinsic(facts.Format))) != 0)
-            throw Unsupported("This archive has file flags (such as immutable, append-only or compressed) that FileCat does not reproduce when saving.");
+            throw Unsupported(ArchivesMsg.ThisArchiveHasFileFlagsSuchText);
         if (facts.Format == ArchiveUnixOuterMetadata.NativeFormat.Linux && (facts.Attributes & facts.AttributeMask & ~LinuxAttributeNoDump) != 0)
-            throw Unsupported("This archive has file attributes (such as encryption, verity or a mount root) that FileCat does not reproduce when saving.");
+            throw Unsupported(ArchivesMsg.ThisArchiveHasFileAttributesSuchText);
         original.RequireSupportedExtendedAttributes();
     }
 
@@ -51,8 +53,9 @@ internal static class ArchiveUnixUpdateMetadata
     {
         ArgumentNullException.ThrowIfNull(original); ArgumentNullException.ThrowIfNull(candidate); ArgumentNullException.ThrowIfNull(requiredOrigin);
         var o = original.Native; var c = candidate.Native; uint keep = Preservable(o.Format);
-        string originName = o.Format == ArchiveUnixOuterMetadata.NativeFormat.Mac ? "com.apple.quarantine" : "user.xdg.origin.url";
-        if (c.Format != o.Format || c.Owner != o.Owner || c.Group != o.Group || (c.Mode & 0xfff) != (o.Mode & 0xfff) ||
+        string originName = o.Format == ArchiveUnixOuterMetadata.NativeFormat.Mac ? FileSystem.UnixFileOperations.QuarantineAttribute : FileSystem.UnixFileOperations.OriginAttribute;
+        if (c.Format != o.Format || c.SubvolumeId != o.SubvolumeId || c.Owner != o.Owner || c.Group != o.Group ||
+            (c.Mode & 0xfff) != (o.Mode & 0xfff) ||
             (c.Flags & keep) != (o.Flags & keep) || (c.Flags & ~(keep | Intrinsic(c.Format))) != 0 ||
             c.Format == ArchiveUnixOuterMetadata.NativeFormat.Linux && (c.Attributes & c.AttributeMask & ~LinuxAttributeNoDump) != 0 ||
             c.Format == ArchiveUnixOuterMetadata.NativeFormat.Mac && c.Created != o.Created ||
@@ -60,7 +63,7 @@ internal static class ArchiveUnixUpdateMetadata
             candidate.Origin.Digest != requiredOrigin.Digest || original.ExtendedAttributes is null || candidate.ExtendedAttributes is null ||
             !candidate.ExtendedAttributes.MatchesExcept(original.ExtendedAttributes, originName))
             throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview,
-                "The replacement archive's owner, group, permissions, ACL, flags or marks differ from the reviewed original; nothing was published.");
+                ArchivesMsg.ReplacementArchivesOwnerGroupPermissionsAclText);
     }
 
     /// <summary>Length-prefixed versioned digest of exactly the promised fields, for durable transaction facts.</summary>
@@ -69,14 +72,17 @@ internal static class ArchiveUnixUpdateMetadata
         ArgumentNullException.ThrowIfNull(metadata); ArgumentNullException.ThrowIfNull(origin);
         var f = metadata.Native; uint keep = Preservable(f.Format);
         using var bytes = new MemoryStream(); using var writer = new BinaryWriter(bytes);
-        writer.Write("FCUUPM1\0"u8); writer.Write((int)f.Format); writer.Write(f.Owner); writer.Write(f.Group); writer.Write(f.Mode & 0xfff);
+        writer.Write(f.SubvolumeId.HasValue ? "FCUUPM2\0"u8 : "FCUUPM1\0"u8);
+        writer.Write((int)f.Format);
+        if (f.SubvolumeId is { } subvolume) writer.Write(subvolume);
+        writer.Write(f.Owner); writer.Write(f.Group); writer.Write(f.Mode & 0xfff);
         writer.Write(f.Flags & keep); writer.Write(f.Format == ArchiveUnixOuterMetadata.NativeFormat.Mac && f.Created.HasValue);
         if (f.Format == ArchiveUnixOuterMetadata.NativeFormat.Mac && f.Created is { } created) { writer.Write(created.Seconds); writer.Write(created.Nanoseconds); }
         writer.Write(metadata.AclPresent); writer.Write(metadata.AclBytes.Length); writer.Write(metadata.AclBytes);
         writer.Write(Convert.FromHexString(origin.Digest));
-        string originName = f.Format == ArchiveUnixOuterMetadata.NativeFormat.Mac ? "com.apple.quarantine" : "user.xdg.origin.url";
+        string originName = f.Format == ArchiveUnixOuterMetadata.NativeFormat.Mac ? FileSystem.UnixFileOperations.QuarantineAttribute : FileSystem.UnixFileOperations.OriginAttribute;
         var others = metadata.ExtendedAttributes?.Attributes.Where(a => a.Name != originName).OrderBy(a => a.Name, StringComparer.Ordinal).ToArray()
-            ?? throw new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable, "The archive's extended attributes were not captured.");
+            ?? throw new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable, ArchivesMsg.ArchivesExtendedAttributesNotCapturedText);
         writer.Write(others.Length);
         foreach (var attribute in others)
         {
@@ -87,5 +93,5 @@ internal static class ArchiveUnixUpdateMetadata
         return Convert.ToHexString(SHA256.HashData(bytes.GetBuffer().AsSpan(0, checked((int)bytes.Length))));
     }
 
-    private static ArchiveWriteException Unsupported(string message) => new(ArchiveWriteReason.UnsupportedFeature, message);
+    private static ArchiveWriteException Unsupported(LocalizedText text) => new(ArchiveWriteReason.UnsupportedFeature, text);
 }

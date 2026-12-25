@@ -1,0 +1,1915 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Terminal",
+  "area": "Recovery",
+  "messages": {
+    "LeavingInspection": {
+      "text": "Leaving this inspection; waiting for its read to stop.",
+      "role": "status",
+      "note": "The person left the page of an interrupted change to a file while FileCat was still reading it.",
+      "deferred": true
+    },
+    "ChooseJournal": {
+      "text": "Choose a journal to inspect. No bytes were changed.",
+      "role": "status",
+      "note": "Journal: FileCat's notes about a change to the bytes of a file that was interrupted while it was saved.",
+      "safety": true,
+      "deferred": true
+    },
+    "RecoveryRechecksJournalOriginalFileBefore": {
+      "fit": [
+        "Recovery rechecks the journal and original file before changing any byte.",
+        "Recovery rechecks journal and file before any byte changes."
+      ],
+      "role": "dialogBody",
+      "note": "Journal: FileCat's notes about an interrupted change to the bytes of a file; \"original file\": the file that was being changed.",
+      "safety": true,
+      "deferred": true
+    },
+    "WaitingGuardedRecoveryToFinish": {
+      "text": "Waiting for the guarded recovery to finish…",
+      "role": "label",
+      "note": "An interrupted change to the bytes of a file is being finished or rolled back; the page cannot be left meanwhile.",
+      "safety": true,
+      "deferred": true
+    },
+    "MissingChangedTargetKeptReviewRecovery": {
+      "fit": [
+        "A missing or changed target is kept for review; recovery never guesses its replacement.",
+        "Missing or changed target: kept for review, never guessed."
+      ],
+      "role": "dialogBody",
+      "note": "Target: the file whose bytes were being changed. \"Never guesses\": FileCat does not take another file for it.",
+      "safety": true,
+      "deferred": true
+    },
+    "RRescanEscPanels": {
+      "text": "{r} Rescan  {esc} Panels",
+      "args": { "r": { "type": "key", "chord": "R" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Keys of the empty list of interrupted changes to files. \"Rescan\": look for them again.",
+      "cells": 59,
+      "deferred": true
+    },
+    "UpDownPgUpPgDnChooseEnter": {
+      "fit": [
+        "{up}/{down} {pgUp}/{pgDn} Choose  {enter} Inspect  {r} Rescan  {esc} Panels",
+        "{up}/{down} Choose  {enter} Inspect  {r} Rescan  {esc} Panels"
+      ],
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "enter": { "type": "key", "chord": "Enter" },
+        "r": { "type": "key", "chord": "R" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the list of interrupted changes to files. \"Rescan\": look for them again.",
+      "cells": 59,
+      "deferred": true
+    },
+    "JournalRetainedEvidence": {
+      "text": "JOURNAL / retained evidence",
+      "role": "label",
+      "note": "Heading above the whole path of the file with FileCat's notes about an interrupted change, which FileCat keeps.",
+      "safety": true,
+      "deferred": true
+    },
+    "TargetExactOriginalPath": {
+      "text": "TARGET / exact original path",
+      "role": "label",
+      "note": "Heading above the whole path of the file whose bytes were being changed.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReviewLineScrollLinesNewInspection": {
+      "text": "Review line {line} of {total}; a new inspection precedes every recovery.",
+      "args": { "line": { "type": "number", "style": "integer" }, "total": { "type": "number", "style": "integer" } },
+      "role": "status",
+      "note": "Which line of the page is shown at the top. \"Inspection\": FileCat reads the file and its notes again before it changes anything.",
+      "safety": true,
+      "deferred": true
+    },
+    "FFinishSaveBRollBack": {
+      "text": "{f} Finish save  {b} Roll back bytes  {r} Inspect again  {esc} List",
+      "args": {
+        "f": { "type": "key", "chord": "F" },
+        "b": { "type": "key", "chord": "B" },
+        "r": { "type": "key", "chord": "R" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page about an interrupted change to a file. \"Finish save\" writes the rest of the new bytes, \"Roll back bytes\" writes the old ones again.",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "RInspectAgainEscListJournal": {
+      "text": "{r} Inspect again  {esc} List; journal retained",
+      "args": { "r": { "type": "key", "chord": "R" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Keys of the page about an interrupted change to a file that cannot be finished now. Journal: FileCat's notes about it.",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "BoundCurrentObjectInspectionRequiresLinux": {
+      "text": "Bound current-object inspection requires Linux, macOS or Windows.",
+      "role": "status",
+      "note": "About a page that compares a file's permissions now with what an interrupted change noted. \"Bound\": FileCat holds the file open, so that it cannot be replaced meanwhile.",
+      "deferred": true
+    },
+    "SelectRetainedLocalPermissionSourceTo": {
+      "text": "Select a retained local permission source to inspect.",
+      "role": "status",
+      "note": "\"Retained\": noted by an interrupted change to permissions. \"Source\": the file whose permissions were being changed.",
+      "deferred": true
+    },
+    "ReadingCurrentPathItMayNow": {
+      "text": "Reading the current path. It may now name a different object.",
+      "role": "status",
+      "note": "\"It\": the path, which may lead to another file than when the interrupted change to permissions began.",
+      "deferred": true
+    },
+    "CurrentPathStillNamesRecordedObject": {
+      "text": "The current path still names the recorded object; inspect its live security below.",
+      "role": "status",
+      "note": "\"Recorded object\": the file that the interrupted change to permissions was about. \"Live security\": its permissions as they are now.",
+      "safety": true,
+      "deferred": true
+    },
+    "DifferentObjectNowOccupiesThisPath": {
+      "text": "A different object now occupies this path. No recovery action was taken.",
+      "role": "status",
+      "note": "The path leads to another file than when the interrupted change to permissions began.",
+      "safety": true,
+      "deferred": true
+    },
+    "CurrentIdentityCouldNotMatchedTo": {
+      "text": "Current identity could not be matched to the retained intent.",
+      "role": "status",
+      "note": "\"Identity\": what proves that it is still the same file. \"Retained intent\": what the interrupted change was going to do.",
+      "safety": true,
+      "deferred": true
+    },
+    "DisksChecksRunningWaitThem": {
+      "text": "A disk's checks are running; wait for them.",
+      "role": "status",
+      "note": "FileCat checks a disk before it may scan it for deleted files.",
+      "deferred": true
+    },
+    "DiskCouldNotChecked": {
+      "text": "The disk could not be checked.",
+      "role": "status",
+      "note": "FileCat checks a disk before it may scan it for deleted files.",
+      "deferred": true
+    },
+    "ThisSessionHasNoMachineLaunch": {
+      "text": "This session has no machine launch guard.",
+      "role": "status",
+      "note": "\"Machine launch guard\": the lock by which FileCat makes sure that no other FileCat of the computer runs while it scans a disk.",
+      "deferred": true
+    },
+    "ScanNotStartedNothingDiskRead": {
+      "text": "Scan not started; nothing on the disk was read.",
+      "role": "status",
+      "note": "The person left the page that asks before a scan of a disk.",
+      "deferred": true
+    },
+    "ThisSessionCannotReadDisks": {
+      "text": "This session cannot read disks.",
+      "role": "status",
+      "deferred": true
+    },
+    "ScanListsDisksPartitionsLooksWhere": {
+      "text": "The scan lists the disk's partitions, and looks where partitions usually start for ones that were deleted or whose table was lost.",
+      "role": "dialogBody",
+      "note": "\"Table\": the list of partitions at the beginning of the disk. \"Ones\": partitions.",
+      "deferred": true
+    },
+    "LinuxMayAskYouToApprove": {
+      "text": "Linux may ask you to approve read-only access to this device.",
+      "role": "dialogBody",
+      "note": "Linux may ask for the administrator's password.",
+      "safety": true,
+      "deferred": true
+    },
+    "WhileFileCatReadsDiskItHolds": {
+      "text": "While FileCat reads the disk it holds it exclusively: no file system on it can be mounted, so no FileCat, of this version or an older one, and no other program writes files to it.",
+      "role": "dialogBody",
+      "note": "\"Holds it exclusively\": no other program can use the disk. \"Mounted\": made usable for programs as folders.",
+      "safety": true,
+      "deferred": true
+    },
+    "NoOtherFileCatWindowTerminalSession": {
+      "text": "No other FileCat window or terminal session runs now, and none can start until this session ends.",
+      "role": "dialogBody",
+      "note": "\"Session\": this run of FileCat in the terminal.",
+      "deferred": true
+    },
+    "RecoverFilesToAnotherDiskF5": {
+      "text": "Recover files to another disk: {f5} refuses a TARGET folder on this one.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "dialogBody",
+      "note": "TARGET is the other panel, to which files are copied. \"This one\": the disk that is scanned.",
+      "safety": true,
+      "deferred": true
+    },
+    "EveryCheckPassedWithDiskHeld": {
+      "text": "Every check passed with the disk held: its scan's tab opens.",
+      "role": "dialogBody",
+      "note": "\"Held\": no other program can use the disk now.",
+      "deferred": true
+    },
+    "CheckingAgainThatNothingElseUses": {
+      "text": "Checking again that nothing else uses the disk and no other FileCat runs…",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "OpeningScan": {
+      "text": "Opening the scan…",
+      "role": "status",
+      "note": "Last row of the page that asks before a scan of a disk, while the scan opens.",
+      "deferred": true
+    },
+    "Checking": {
+      "text": "Checking…",
+      "role": "status",
+      "note": "Last row of the page that asks before a scan of a disk, while FileCat checks the disk again.",
+      "deferred": true
+    },
+    "EnterAuthorizeScanEscCancel": {
+      "text": "{enter} Authorize and scan  {esc} Cancel",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Keys of the page that asks before a scan of a disk. \"Authorize\": the administrator's password will be asked for.",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "EnterScanEscCancel": {
+      "text": "{enter} Scan  {esc} Cancel",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Keys of the page that asks before a scan of a disk.",
+      "cells": 59,
+      "deferred": true
+    },
+    "NoRecoveredContentAvailableThisItem": {
+      "text": "No recovered content is available for this item.",
+      "role": "error",
+      "note": "The person asked to see a deleted file of which nothing is left.",
+      "safety": true,
+      "deferred": true
+    },
+    "OpeningThisImagesDeletedContentRead": {
+      "text": "Opening this image's deleted content read-only…",
+      "role": "status",
+      "note": "Image: the copy of a whole disk in a file. A deleted file in it is being opened to be shown.",
+      "deferred": true
+    },
+    "ThisDeletedItemRowHasNo": {
+      "text": "This deleted-item row has no source evidence to display.",
+      "role": "status",
+      "note": "\"Source evidence\": what the disk still tells about a deleted file.",
+      "deferred": true
+    },
+    "PanelMovedAwayFromThisItem": {
+      "text": "The panel moved away from this item; review it from its folder.",
+      "role": "status",
+      "note": "The panel shows another folder than the page about a deleted file; FileCat therefore starts no recovery from that page.",
+      "deferred": true
+    },
+    "Image": {
+      "text": "Image",
+      "role": "inspectorLabel",
+      "note": "Label before the path of the file that holds the copy of a whole disk.",
+      "deferred": true
+    },
+    "Disk": {
+      "text": "Disk",
+      "role": "inspectorLabel",
+      "note": "Label before the name of the disk that is scanned for deleted files.",
+      "deferred": true
+    },
+    "SourceImageNeverChangedByViewing": {
+      "text": "The source image is never changed by viewing or recovery.",
+      "role": "dialogBody",
+      "note": "\"Source image\": the file with the copy of a whole disk in which deleted files are searched.",
+      "safety": true,
+      "deferred": true
+    },
+    "UpDownPgUpPgDnScrollHome": {
+      "fit": ["{up}/{down} {pgUp}/{pgDn} Scroll  {home}/{end} Jump", "{up}/{down} {pgUp}/{pgDn} {home}/{end}", "{up}/{down} {pgUp}/{pgDn}"],
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "home": { "type": "key", "chord": "Home" },
+        "end": { "type": "key", "chord": "End" }
+      },
+      "role": "hint",
+      "note": "Begins the key row of the page about a deleted file. \"Jump\": to the beginning or the end.",
+      "cells": 59,
+      "deferred": true
+    },
+    "Volume": {
+      "text": "Volume",
+      "role": "inspectorLabel",
+      "note": "Label before the number of a volume, a part of a disk with a file system of its own.",
+      "deferred": true
+    },
+    "FileCatCouldNotReadThisVolumes": {
+      "text": "FileCat could not read this volume's file system; nothing in it can be recovered here.",
+      "role": "dialogBody",
+      "note": "Volume: a part of a disk with a file system of its own.",
+      "safety": true,
+      "deferred": true
+    },
+    "Position": {
+      "text": "Position",
+      "role": "inspectorLabel",
+      "note": "Label before the place of a volume on its disk: the addresses of its first and its last byte.",
+      "deferred": true
+    },
+    "OffsetOffset2StartsAtSize": {
+      "text": "{first}-{last} (starts at {start})",
+      "args": {
+        "first": { "type": "number", "style": "hex" },
+        "last": { "type": "number", "style": "hex" },
+        "start": { "type": "size", "style": "binary" }
+      },
+      "role": "inspectorValue",
+      "note": "The place of a volume on its disk: the addresses of its first and its last byte, then how far from the beginning of the disk it starts.",
+      "deferred": true
+    },
+    "Label": {
+      "text": "Label",
+      "role": "inspectorLabel",
+      "note": "Label before the name that the owner of a volume gave it.",
+      "deferred": true
+    },
+    "Found": {
+      "text": "Found",
+      "role": "inspectorLabel",
+      "note": "Label before how FileCat knows that a volume is there, such as \"in the partition table\".",
+      "deferred": true
+    },
+    "PartitionTableItsFirstSectorDamaged": {
+      "text": "in the partition table; its first sector is damaged, so its file system was read from a backup",
+      "role": "inspectorValue",
+      "note": "After the label \"Found\": how FileCat knows that a volume is there. Sector: the smallest piece of a disk.",
+      "deferred": true
+    },
+    "PartitionTable": {
+      "text": "in the partition table",
+      "role": "inspectorValue",
+      "note": "After the label \"Found\": how FileCat knows that a volume is there. The partition table is the list of a disk's parts at its beginning.",
+      "deferred": true
+    },
+    "OnlyBackupPartitionTableTableAt": {
+      "text": "only in the backup partition table; the table at the disk's start is damaged or erased",
+      "role": "inspectorValue",
+      "note": "After the label \"Found\": how FileCat knows that a volume is there. The backup table stands at the end of the disk.",
+      "deferred": true
+    },
+    "BySearchingNoPartitionTableLists": {
+      "text": "by searching; no partition table lists it (a deleted partition, or an erased table)",
+      "role": "inspectorValue",
+      "note": "After the label \"Found\": how FileCat knows that a volume is there.",
+      "deferred": true
+    },
+    "Damage": {
+      "text": "Damage",
+      "role": "inspectorLabel",
+      "note": "Label before how many of the deleted files in a volume are damaged.",
+      "deferred": true
+    },
+    "Item": {
+      "text": "Item",
+      "role": "inspectorLabel",
+      "note": "Label before the path of a deleted file or folder inside its volume.",
+      "deferred": true
+    },
+    "Modified": {
+      "text": "Modified",
+      "role": "inspectorLabel",
+      "note": "Label before the date and time of the last change to a deleted file.",
+      "deferred": true
+    },
+    "Created": {
+      "text": "Created",
+      "role": "inspectorLabel",
+      "note": "Label before the date and time at which a deleted file was created.",
+      "deferred": true
+    },
+    "FatRecordsLocalTimeWithNo": {
+      "text": "FAT records local time with no time zone, and modified times only to 2 seconds.",
+      "role": "dialogBody",
+      "note": "FAT is a kind of file system. \"Only to 2 seconds\": it rounds the time.",
+      "deferred": true
+    },
+    "TimesShownThisComputersTimeZone": {
+      "text": "Times are shown in this computer's time zone.",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "FileCatHasNoFurtherNotesThis": {
+      "text": "FileCat has no further notes for this item.",
+      "role": "dialogBody",
+      "note": "Under the heading NOTES on the page about a deleted file.",
+      "deferred": true
+    },
+    "SurvivingNameUncertainVerifyRecoveredBytes": {
+      "text": "The surviving name is uncertain; verify the recovered bytes before using them.",
+      "role": "dialogBody",
+      "note": "A part of the deleted file's name was lost, and FileCat has guessed it.",
+      "safety": true,
+      "deferred": true
+    },
+    "ZeroFilledRangesOffsetsFile": {
+      "text": "ZERO-FILLED RANGES (offsets in the file)",
+      "role": "label",
+      "note": "Heading above the places in a recovered file whose bytes are lost and will be zeros. Offset: address counted from the beginning.",
+      "safety": true,
+      "deferred": true
+    },
+    "NoFileContentAvailableF3F5": {
+      "text": "No file content is available for {f3} or {f5}.",
+      "args": { "f3": { "type": "key", "chord": "F3" }, "f5": { "type": "key", "chord": "F5" } },
+      "role": "dialogBody",
+      "note": "{f3} would show the file, {f5} would copy it. Nothing of the deleted file is left.",
+      "safety": true,
+      "deferred": true
+    },
+    "F3ViewsRecoveredBytesWithTheir": {
+      "text": "{f3} views the recovered bytes with their zero-filled ranges; {f5} reviews a copy to the TARGET folder.",
+      "args": { "f3": { "type": "key", "chord": "F3" }, "f5": { "type": "key", "chord": "F5" } },
+      "role": "dialogBody",
+      "note": "\"Zero-filled ranges\": places whose bytes are lost and show as zeros. TARGET is the other panel.",
+      "safety": true,
+      "deferred": true
+    },
+    "F3ViewsBytesFromItsGuessed": {
+      "text": "{f3} views the bytes from its guessed start; {f5} reviews a copy to the TARGET folder.",
+      "args": { "f3": { "type": "key", "chord": "F3" }, "f5": { "type": "key", "chord": "F5" } },
+      "role": "dialogBody",
+      "note": "FileCat has guessed where the deleted file begins on the disk. TARGET is the other panel.",
+      "safety": true,
+      "deferred": true
+    },
+    "F3ViewsItsBytesF5Reviews": {
+      "text": "{f3} views its bytes; {f5} reviews a copy to the TARGET folder.",
+      "args": { "f3": { "type": "key", "chord": "F3" }, "f5": { "type": "key", "chord": "F5" } },
+      "role": "dialogBody",
+      "note": "\"Reviews\": shows what will be copied, before it starts. TARGET is the other panel.",
+      "deferred": true
+    },
+    "SearchNotStartedNothingMoreRead": {
+      "text": "Search not started; nothing more was read.",
+      "role": "status",
+      "note": "The person left the page that asks before a deeper search for lost files.",
+      "deferred": true
+    },
+    "UpDownChooseEnterSearchEsc": {
+      "text": "{up}/{down} Choose  {enter} Search  {esc} Cancel",
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "enter": { "type": "key", "chord": "Enter" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page that offers two deeper searches for lost files.",
+      "cells": 59,
+      "deferred": true
+    },
+    "EnterSearchEscCancel": {
+      "text": "{enter} Search  {esc} Cancel",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Keys of the page that asks before a deeper search for lost files.",
+      "cells": 59,
+      "deferred": true
+    },
+    "SearchDone": {
+      "text": "Search done.",
+      "role": "status",
+      "note": "A deeper search for lost files has ended.",
+      "deferred": true
+    },
+    "ClosedImagesTabBackItsFolder": {
+      "text": "Closed the image's tab; back in its folder.",
+      "role": "status",
+      "note": "The tab with the deleted files of a disk's image was closed; the panel shows the folder with the image again.",
+      "deferred": true
+    },
+    "Incomplete": {
+      "text": "Incomplete",
+      "role": "inspectorValue",
+      "note": "The state of a deleted file of which FileCat did not find all bytes; the others may still be on the disk.",
+      "safety": true,
+      "deferred": true
+    },
+    "FileCatDoesNotSearchFreeSpace": {
+      "text": "FileCat does not search free space for a file's other pieces; its free-space search finds only lists of folders' contents.",
+      "role": "dialogBody",
+      "note": "\"Other pieces\": bytes of a deleted file that lie elsewhere on the disk.",
+      "deferred": true
+    },
+    "ItsSpaceUnallocatedNowTheseShould": {
+      "text": "Its space is unallocated now: these should be its own bytes, unless something wrote and freed that space since.",
+      "role": "dialogBody",
+      "note": "\"Its space\": the place on the disk where the deleted file was. \"Its own bytes\": those of the file.",
+      "safety": true,
+      "deferred": true
+    },
+    "ItsSpaceStillAllocatedToIt": {
+      "text": "Its space is still allocated to it.",
+      "role": "dialogBody",
+      "note": "\"Its space\": the place on the disk where the deleted file was; no other file has got it yet.",
+      "deferred": true
+    },
+    "ItsStartGuess": {
+      "text": "its start is a guess",
+      "role": "label",
+      "note": "One of the facts about a deleted file: FileCat has guessed where it begins on the disk.",
+      "safety": true,
+      "deferred": true
+    },
+    "NameUncertain": {
+      "text": "name uncertain",
+      "role": "label",
+      "note": "One of the facts about a deleted file: a part of its name was lost, and FileCat has guessed it.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReadingHexRecoveryFolder": {
+      "text": "Reading the private hex recovery folder…",
+      "role": "status",
+      "note": "FileCat looks for journals: notes about changes to the bytes of a file that were interrupted while they were saved.",
+      "deferred": true
+    },
+    "NoInterruptedHexSaves": {
+      "text": "No interrupted hex saves in this account.",
+      "role": "status",
+      "note": "\"Hex saves\": saving a file whose bytes were changed in the hex editor.",
+      "deferred": true
+    },
+    "JournalsKept": {
+      "text": {
+        "one": "{count} journal kept for review. {enter} inspects it without changing it.",
+        "other": "{count} journals kept for review. {enter} inspects one without changing it."
+      },
+      "args": { "count": "count", "enter": { "type": "key", "chord": "Enter" } },
+      "plural": "count",
+      "role": "status",
+      "note": "Journal: FileCat's notes about a change to the bytes of a file that was interrupted while it was saved.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReadingJournal": {
+      "text": "Reading and inspecting this exact journal…",
+      "role": "status",
+      "note": "Journal: FileCat's notes about a change to the bytes of a file that was interrupted while it was saved.",
+      "deferred": true
+    },
+    "JournalReadyForReview": {
+      "text": "Journal and target can be reviewed for Finish or Roll back.",
+      "role": "status",
+      "note": "Target: the file whose bytes were being changed. \"Finish\" writes the rest of the new bytes, \"Roll back\" writes the old ones again; the keys below have the same names.",
+      "safety": true,
+      "deferred": true
+    },
+    "RestoringOriginalBytes": {
+      "text": "Restoring journaled original bytes…",
+      "role": "status",
+      "note": "The old bytes of a file are written back from FileCat's notes about an interrupted change.",
+      "safety": true,
+      "deferred": true
+    },
+    "FinishingReplacementBytes": {
+      "text": "Finishing journaled replacement bytes…",
+      "role": "status",
+      "note": "The rest of the new bytes of a file is written from FileCat's notes about an interrupted change.",
+      "safety": true,
+      "deferred": true
+    },
+    "OriginalBytesRestored": {
+      "text": "Original bytes restored and verified; the journal was retired.",
+      "role": "status",
+      "note": "An interrupted change to a file was rolled back. \"Retired\": FileCat has put its notes about it away.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReplacementBytesFinished": {
+      "text": "Replacement bytes finished and verified; the journal was retired.",
+      "role": "status",
+      "note": "An interrupted change to a file was finished. \"Retired\": FileCat has put its notes about it away.",
+      "safety": true,
+      "deferred": true
+    },
+    "HexRecoveryTitle": {
+      "text": "HEX RECOVERY / PRIVATE JOURNALS",
+      "role": "title",
+      "note": "Title of the page for changes to the bytes of a file that were interrupted while they were saved.",
+      "deferred": true
+    },
+    "JournalScope": {
+      "text": {
+        "one": "Length {length} B; {count} changed range; journal recorded {flushed}.",
+        "other": "Length {length} B; {count} changed ranges; journal recorded {flushed}."
+      },
+      "args": { "length": { "type": "number", "style": "integer" }, "count": "count", "flushed": { "type": "msg", "example": "2 flushed ranges" } },
+      "plural": "count",
+      "role": "label",
+      "note": "About an interrupted change to a file. {length}: the bytes of the file (B). Range: bytes of the file that follow each other. {flushed}: how many of them were certainly written.",
+      "safety": true,
+      "deferred": true
+    },
+    "FlushedRanges": {
+      "text": { "one": "{count} flushed range", "other": "{count} flushed ranges" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Within a sentence about an interrupted change to a file. Flushed: certainly written to the disk. Range: bytes of the file that follow each other.",
+      "deferred": true
+    },
+    "JournalRangesNow": {
+      "text": "Journal ranges now: {original} original, {replaced} replaced, {mixed} mixed.",
+      "args": {
+        "original": { "type": "number", "style": "integer" },
+        "replaced": { "type": "number", "style": "integer" },
+        "mixed": { "type": "number", "style": "integer" }
+      },
+      "role": "status",
+      "note": "How many of the changed ranges of the file hold the old bytes now, how many the new ones, and how many some of both.",
+      "safety": true,
+      "deferred": true
+    },
+    "LiveDiskNeedsInstalledProgram": {
+      "fit": [
+        "Scanning a live disk needs the installed filecat-tui on Linux and its machine launch guard. Open a disk image here instead.",
+        "A live disk needs the installed guard; open an image."
+      ],
+      "role": "status",
+      "note": "\"Live disk\": a real disk of this computer, not a copy of one in a file. \"Machine launch guard\": FileCat's lock that no second FileCat of the computer passes. \"filecat-tui\" is the program's name.",
+      "deferred": true
+    },
+    "CheckingDisk": {
+      "text": "Checking {path} for a live-disk scan…",
+      "args": { "path": { "type": "msg", "example": "\"/dev/sdb\"" } },
+      "role": "status",
+      "note": "\"Live disk\": a real disk of this computer. The scan looks for deleted files on it.",
+      "deferred": true
+    },
+    "NotBlockDevice": {
+      "text": "{path} is not a block device. Press {key} on a whole disk in /dev, such as sdb.",
+      "args": { "path": { "type": "msg", "example": "\"/dev/tty\"" }, "key": { "type": "msg", "example": "R" } },
+      "role": "status",
+      "note": "\"Block device\": how Linux calls a disk. {key}: the keys that start a scan.",
+      "deferred": true
+    },
+    "NotListedDisk": {
+      "text": "{path} is not a disk FileCat lists. Press {key} on a whole disk in /dev, such as sdb.",
+      "args": { "path": { "type": "msg", "example": "\"/dev/loop0\"" }, "key": { "type": "msg", "example": "R" } },
+      "role": "status",
+      "note": "{key}: the keys that start a scan for deleted files.",
+      "deferred": true
+    },
+    "IsPartition": {
+      "text": "{path} is a partition. Press {key} on its disk, {disk}: the scan lists the disk's partitions and finds deleted ones.",
+      "args": {
+        "path": { "type": "msg", "example": "\"/dev/sdb1\"" },
+        "key": { "type": "msg", "example": "R" },
+        "disk": { "type": "msg", "example": "\"/dev/sdb\"" }
+      },
+      "role": "status",
+      "note": "{key}: the keys that start a scan for deleted files.",
+      "deferred": true
+    },
+    "NoDiskIdentity": {
+      "text": "{path}: Linux did not give an identity FileCat can check when it opens the disk. Select it again.",
+      "args": { "path": { "type": "msg", "example": "\"/dev/sdb\"" } },
+      "role": "status",
+      "note": "\"Identity\": what proves that it is still the same disk.",
+      "deferred": true
+    },
+    "DiskName": {
+      "text": { "disk": "disk {name}", "mappedSource": "mapped source {name}" },
+      "args": {
+        "source": { "type": "enum", "of": "FileCat.Terminal.ScannedDisk", "members": ["disk", "mappedSource"] },
+        "name": { "type": "code", "example": "sdb" }
+      },
+      "select": "source",
+      "role": "label",
+      "note": "What a disk is called in the sentences about a scan and in the title of its tab. \"Mapped source\": a disk that Linux puts together from others, such as an encrypted one.",
+      "deferred": true
+    },
+    "DiskNameAndModel": {
+      "text": { "disk": "disk {name} ({model})", "mappedSource": "mapped source {name} ({model})" },
+      "args": {
+        "source": { "type": "enum", "of": "FileCat.Terminal.ScannedDisk", "members": ["disk", "mappedSource"] },
+        "name": { "type": "code", "example": "sdb" },
+        "model": { "type": "msg", "example": "Samsung SSD 990" }
+      },
+      "select": "source",
+      "role": "label",
+      "note": "What a disk is called in the sentences about a scan and in the title of its tab. {model}: the maker's name of it. \"Mapped source\": a disk that Linux puts together from others.",
+      "deferred": true
+    },
+    "DiskChangedDuringReview": {
+      "text": "The disk changed while its review was open. Press {key} on it again.",
+      "args": { "key": { "type": "msg", "example": "R" } },
+      "role": "status",
+      "note": "{key}: the keys that start a scan for deleted files.",
+      "deferred": true
+    },
+    "DiskInUse": {
+      "text": "FileCat does not scan {disk} while it is in use: {reasons}. A disk is scanned only while FileCat can hold it exclusively, so that nothing can mount it and no FileCat, of this version or an older one, writes to it. Unmount it (udisksctl unmount -b and the partition), stop what else uses it, then press {key} on the disk again.",
+      "args": {
+        "disk": { "type": "msg", "example": "disk sdb" },
+        "reasons": { "type": "msg", "example": "mounted at /mnt/usb" },
+        "key": { "type": "msg", "example": "R" }
+      },
+      "role": "status",
+      "note": "{reasons}: what uses the disk, one or more parts of a sentence. \"udisksctl unmount -b\" is a command to type and stays as it is.",
+      "safety": true,
+      "deferred": true
+    },
+    "OwnFolder": {
+      "text": "{what} ({path})",
+      "args": {
+        "what": { "type": "msg", "example": "settings and history" },
+        "path": { "type": "msg", "example": "\"/home/anna/.config/filecat\"" }
+      },
+      "role": "label",
+      "note": "One of the folders that FileCat itself writes to: what it keeps there, and where it is.",
+      "deferred": true
+    },
+    "OwnFoldersOnDisk": {
+      "text": "FileCat does not scan {disk}: its own folders are on that disk, and it writes to them while it works: {folders}.",
+      "args": {
+        "disk": { "type": "msg", "example": "disk sdb" },
+        "folders": { "type": "msg", "example": "settings and history (\"/home/anna/.config/filecat\")" }
+      },
+      "role": "status",
+      "note": "Writing to a disk can destroy deleted files that could still be recovered.",
+      "safety": true,
+      "deferred": true
+    },
+    "OwnFoldersMaybeOnDisk": {
+      "text": "FileCat does not scan {disk}: it cannot tell whether these folders of its own are on that disk: {folders}.",
+      "args": {
+        "disk": { "type": "msg", "example": "disk sdb" },
+        "folders": { "type": "msg", "example": "settings and history (\"/home/anna/.config/filecat\")" }
+      },
+      "role": "status",
+      "note": "Writing to a disk can destroy deleted files that could still be recovered.",
+      "safety": true,
+      "deferred": true
+    },
+    "MoreFoldersMaybeOnDisk": {
+      "text": "It cannot tell whether these folders of its own are on that disk: {folders}.",
+      "args": { "folders": { "type": "msg", "example": "settings and history (\"/home/anna/.config/filecat\")" } },
+      "role": "status",
+      "note": "\"It\" is FileCat; the sentence before this one names the disk that it does not scan.",
+      "safety": true,
+      "deferred": true
+    },
+    "StartWithDataElsewhere": {
+      "text": "Start filecat-tui with --data on another disk, or make an image of the disk from another computer.",
+      "role": "status",
+      "note": "The advice after the reason why FileCat does not scan a disk. \"--data\" is an option of the program and stays as it is; \"image\": a copy of the whole disk in a file.",
+      "deferred": true
+    },
+    "DiskCheckFailed": {
+      "text": "{path} could not be checked: {reason}",
+      "args": { "path": { "type": "msg", "example": "\"/dev/sdb\"" }, "reason": { "type": "msg", "example": "Access is denied." } },
+      "role": "status",
+      "note": "{reason}: why, a whole sentence.",
+      "deferred": true
+    },
+    "OtherFileCatRuns": {
+      "text": "FileCat does not scan {disk}: another FileCat is running (an older version takes no machine guard). Close every other FileCat window and session, wait for their helpers to end, then press {key} on the disk again.",
+      "args": { "disk": { "type": "msg", "example": "disk sdb" }, "key": { "type": "msg", "example": "R" } },
+      "role": "status",
+      "note": "\"Machine guard\": the lock by which FileCat makes sure that no other FileCat of the computer runs. \"Helpers\": small programs that FileCat starts.",
+      "safety": true,
+      "deferred": true
+    },
+    "PanelsChangedDuringCheck": {
+      "fit": [
+        "The panels changed while the disk was checked; nothing on it was read. Press {key} on the disk again.",
+        "Panels changed; nothing read. Press {key} on the disk again.",
+        "Panels changed; press {key} again."
+      ],
+      "args": { "key": { "type": "msg", "example": "R" } },
+      "role": "status",
+      "note": "The disk was checked before a scan, and meanwhile a panel showed another folder. {key}: the keys that start a scan.",
+      "deferred": true
+    },
+    "RootCheckUnavailable": {
+      "text": "FileCat does not scan {disk} yet: this account cannot see every process, and pkexec is not here to check them as root. Recover from a disk image instead.",
+      "args": { "disk": { "type": "msg", "example": "disk sdb" } },
+      "role": "status",
+      "note": "FileCat must know that no other FileCat runs before it scans a disk. \"pkexec\" is a program of Linux that asks for the administrator's password. \"Image\": a copy of the whole disk in a file.",
+      "safety": true,
+      "deferred": true
+    },
+    "RootCheckBanner": {
+      "text": "filecat-tui: this account cannot see every process, so pkexec asks an administrator to let FileCat check, as root, that no other FileCat runs before {disk} is scanned. Nothing is written. FileCat returns when it is answered.",
+      "args": { "disk": { "type": "msg", "example": "disk sdb" } },
+      "role": "label",
+      "note": "Written to the terminal before \"pkexec\", a program of Linux, asks for the administrator's password. \"filecat-tui\" is the program's name.",
+      "safety": true,
+      "deferred": true
+    },
+    "RootCheckNotDone": {
+      "text": "FileCat does not scan {disk} yet: it cannot tell whether another FileCat is running. The check as root was not approved or did not finish. Close other FileCat windows and sessions, then press {key} again.",
+      "args": { "disk": { "type": "msg", "example": "disk sdb" }, "key": { "type": "msg", "example": "R" } },
+      "role": "status",
+      "note": "\"Root\" is the administrator of a Linux computer.",
+      "safety": true,
+      "deferred": true
+    },
+    "FileCatDoesNotScanYet": {
+      "text": "FileCat does not scan {disk} yet. {reason}",
+      "args": { "disk": { "type": "msg", "example": "disk sdb" }, "reason": { "type": "msg", "example": "Another FileCat is running." } },
+      "role": "status",
+      "note": "{reason}: why, a whole sentence.",
+      "deferred": true
+    },
+    "ScanIsOpening": {
+      "fit": ["The scan is opening: the disk is held for it, and its tab opens next.", "The scan is opening; its tab opens next."],
+      "role": "status",
+      "note": "Said when the person tries to leave the review while the scan of a disk begins. \"Held\": no other program can use the disk now.",
+      "deferred": true
+    },
+    "ReadingDiskNotApproved": {
+      "text": "FileCat did not scan {disk}: reading it was not approved.",
+      "args": { "disk": { "type": "msg", "example": "disk sdb" } },
+      "role": "status",
+      "note": "The administrator's password was not given, or the question was closed.",
+      "deferred": true
+    },
+    "DiskNotScanned": {
+      "text": "FileCat did not scan {disk}: {reason}",
+      "args": { "disk": { "type": "msg", "example": "disk sdb" }, "reason": { "type": "msg", "example": "Access is denied." } },
+      "role": "status",
+      "note": "{reason}: why, a whole sentence.",
+      "deferred": true
+    },
+    "DiskReaderGone": {
+      "text": "FileCat did not scan {disk}: its reader is gone. Press {key} on the disk again.",
+      "args": { "disk": { "type": "msg", "example": "disk sdb" }, "key": { "type": "msg", "example": "R" } },
+      "role": "status",
+      "note": "\"Reader\": the part of FileCat that has the disk open.",
+      "deferred": true
+    },
+    "EightTabsNothingRead": {
+      "fit": [
+        "The scan did not open: this panel has eight tabs. Close one, then press {key} on the disk again; nothing on the disk was read.",
+        "Eight tabs open: close one, press {key} on the disk again. Nothing was read.",
+        "Eight tabs open; nothing was read."
+      ],
+      "args": { "key": { "type": "msg", "example": "R" } },
+      "role": "status",
+      "note": "A panel can have at most eight tabs, and a scan of a disk opens in a tab of its own.",
+      "deferred": true
+    },
+    "EightTabsScanNotOpened": {
+      "fit": [
+        "The scan did not open: this panel has eight tabs. Close one, then press {key} on the disk again.",
+        "Eight tabs open: close one, press {key} on the disk again.",
+        "Eight tabs open."
+      ],
+      "args": { "key": { "type": "msg", "example": "R" } },
+      "role": "status",
+      "note": "A panel can have at most eight tabs, and a scan of a disk opens in a tab of its own.",
+      "deferred": true
+    },
+    "ReadingDiskReadOnly": {
+      "fit": [
+        "Reading the disk read-only; FileCat holds it, so nothing can mount it. On a volume: {enter} opens it, {f5} reviews recovery to TARGET.",
+        "Disk held and read-only. Volume: {enter} open, {f5} recover.",
+        "Disk held, read-only. {enter} opens a volume."
+      ],
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "f5": { "type": "key", "chord": "F5" } },
+      "role": "status",
+      "note": "A scan of a disk for deleted files has begun. \"Volume\": a part of the disk with files. TARGET is the other panel, to which the files are copied.",
+      "deferred": true
+    },
+    "LiveDiskTitle": {
+      "text": "SCAN A LIVE DISK / HELD EXCLUSIVELY",
+      "role": "title",
+      "note": "Title of the page that asks before a scan. \"Live disk\": a real disk of this computer. \"Held exclusively\": no other program can use it.",
+      "deferred": true
+    },
+    "ScanSource": {
+      "text": "Source: {disk}, {size}.",
+      "args": { "disk": { "type": "msg", "example": "disk sdb" }, "size": { "type": "size", "style": "binary" } },
+      "role": "dialogBody",
+      "note": "Which disk will be scanned for deleted files, and how large it is.",
+      "deferred": true
+    },
+    "ScanSourceOnBus": {
+      "text": "Source: {disk}, {size}, {bus}.",
+      "args": {
+        "disk": { "type": "msg", "example": "disk sdb" },
+        "size": { "type": "size", "style": "binary" },
+        "bus": { "type": "msg", "example": "USB" }
+      },
+      "role": "dialogBody",
+      "note": "Which disk will be scanned for deleted files, how large it is, and how it is connected.",
+      "deferred": true
+    },
+    "RescanDropsDeeperSearch": {
+      "fit": [
+        "Press {scan} again within {seconds} s to rescan; the deeper search and its finds are dropped.",
+        "{scan} again within {seconds} s rescans, dropping the deeper search."
+      ],
+      "args": { "scan": { "type": "msg", "example": "R" }, "seconds": { "type": "number", "style": "integer" } },
+      "role": "status",
+      "note": "The image of a disk was searched more deeply for lost files, and the person asked for a new scan. \"Finds\": what the search found. \"s\" stands for seconds.",
+      "safety": true,
+      "deferred": true
+    },
+    "RescanDropsGSearch": {
+      "fit": [
+        "Press {scan} again within {seconds} s to rescan; {g}'s search and its finds are dropped.",
+        "{scan} again within {seconds} s rescans, dropping {g}'s search."
+      ],
+      "args": {
+        "scan": { "type": "msg", "example": "R" },
+        "seconds": { "type": "number", "style": "integer" },
+        "g": { "type": "key", "chord": "G" }
+      },
+      "role": "status",
+      "note": "The image of a disk was searched more deeply for lost files, which the key {g} starts, and the person asked for a new scan. \"Finds\": what that search found. \"s\" stands for seconds.",
+      "safety": true,
+      "deferred": true
+    },
+    "ScanningDiskAgain": {
+      "text": "Scanning the disk again; FileCat still holds it, read-only.",
+      "role": "status",
+      "note": "\"Holds\": no other program can use the disk now.",
+      "deferred": true
+    },
+    "ScanningImageAgain": {
+      "text": "Scanning the image again. Its source is read-only.",
+      "role": "status",
+      "note": "Image: a file that holds the copy of a whole disk. Source: that file.",
+      "deferred": true
+    },
+    "FocusImageToScan": {
+      "fit": [
+        "Focus a raw .img/.dd/.bin/.raw/.ima/.001 or fixed .vhd image, then press {scan} to scan deleted items.",
+        "Focus a disk image (.img .dd .bin .raw .ima .001 .vhd), then press {scan}.",
+        "Focus a .img, .dd or fixed .vhd image, then press {scan}."
+      ],
+      "args": { "scan": { "type": "msg", "example": "R" } },
+      "role": "status",
+      "note": "\"Focus\": put the cursor on it. Image: a file that holds the copy of a whole disk; the names with a period are the ends of such files' names. \"Raw\", \"fixed\": kinds of these files.",
+      "deferred": true
+    },
+    "ReadingVolumesOf": {
+      "fit": ["Reading the volumes of {name} read-only…", "Reading the image's volumes…"],
+      "args": { "name": { "type": "msg", "example": "\"disk.img\"" } },
+      "role": "status",
+      "note": "Volume: a part of a disk with a file system of its own. {name}: a file that holds the copy of a whole disk.",
+      "deferred": true
+    },
+    "ImageNotOrdinaryFile": {
+      "fit": ["This disk image is not an ordinary file. Nothing was scanned.", "Not an ordinary file; nothing was scanned."],
+      "role": "status",
+      "note": "Image: a file that should hold the copy of a whole disk. It is something else, such as a link.",
+      "deferred": true
+    },
+    "ImageCannotBeRead": {
+      "text": "{name} cannot be read as a disk image: {reason}",
+      "args": { "name": { "type": "msg", "example": "\"disk.img\"" }, "reason": { "type": "msg", "example": "The file is in use." } },
+      "role": "status",
+      "note": "{reason}: why, a whole sentence.",
+      "deferred": true
+    },
+    "PanelChangedDuringRead": {
+      "text": "The panel changed while the image was read; focus it and press {key} again.",
+      "args": { "key": { "type": "msg", "example": "R" } },
+      "role": "status",
+      "note": "\"Focus it\": put the cursor on the file with the image of a disk. {key}: the keys that start a scan.",
+      "deferred": true
+    },
+    "ReadingDeletedItems": {
+      "fit": [
+        "Reading deleted items read-only. On a file: {enter} shows its evidence, {f3} views it, {f5} reviews recovery to TARGET.",
+        "Read-only image. On a file: {enter} evidence, {f3} view, {f5} review a copy to TARGET.",
+        "Read-only. On a file: {enter} evidence, {f3} view, {f5} recover."
+      ],
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "f3": { "type": "key", "chord": "F3" }, "f5": { "type": "key", "chord": "F5" } },
+      "role": "status",
+      "note": "The image of a disk was opened to look for deleted files. \"Evidence\": what the disk still tells about a deleted file. TARGET is the other panel, to which files are copied.",
+      "deferred": true
+    },
+    "ReadingDiskVolumes": {
+      "fit": [
+        "Reading the disk's volumes read-only. On a volume: {enter} opens it, {f3} shows its evidence, {f5} reviews recovery of all.",
+        "Read-only disk image. On a volume: {enter} open, {f3} evidence, {f5} recover all.",
+        "Read-only. Volume: {enter} open, {f3} evidence, {f5} recover all."
+      ],
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "f3": { "type": "key", "chord": "F3" }, "f5": { "type": "key", "chord": "F5" } },
+      "role": "status",
+      "note": "The image of a disk with several volumes (parts with a file system of their own) was opened. \"Evidence\": what the disk tells about a volume.",
+      "deferred": true
+    },
+    "ChooseFileWithContent": {
+      "fit": [
+        "Choose a deleted file whose content remains available. Name-only and overwritten items cannot be viewed.",
+        "Choose a file with surviving content; name-only and overwritten items have none.",
+        "Choose a deleted file with surviving content to view."
+      ],
+      "role": "status",
+      "note": "\"Name-only\": only the name of the deleted file is still on the disk.",
+      "safety": true,
+      "deferred": true
+    },
+    "ZeroBytesRange": {
+      "text": "bytes {first}-{last}",
+      "args": { "first": { "type": "number", "style": "hex" }, "last": { "type": "number", "style": "hex" } },
+      "role": "label",
+      "note": "Goes into a sentence as {where}: the place in a recovered file whose bytes are lost, as addresses of the first and the last byte.",
+      "deferred": true
+    },
+    "ZeroBytesInRanges": {
+      "text": { "one": "{size} in {count} range", "other": "{size} in {count} ranges" },
+      "args": { "size": { "type": "size", "style": "binary" }, "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Goes into a sentence as {where}: how much of a recovered file is lost, and in how many places of it.",
+      "deferred": true
+    },
+    "UncertainStartAndZeros": {
+      "fit": ["UNCERTAIN start, and {where} are zero-filled: check these bytes", "UNCERTAIN; {size} zero-filled"],
+      "args": { "where": { "type": "msg", "example": "bytes 0x4000-0x9FFF" }, "size": { "type": "size", "style": "binary" } },
+      "role": "status",
+      "note": "Stays above the bytes of a recovered file. FileCat has guessed where the file begins, and lost bytes show as zeros.",
+      "safety": true,
+      "deferred": true
+    },
+    "UncertainStart": {
+      "fit": ["UNCERTAIN: where it starts is a guess, so these may not be its bytes", "UNCERTAIN: its start is a guess"],
+      "role": "status",
+      "note": "Stays above the bytes of a recovered file: FileCat has guessed where the file begins on the disk.",
+      "safety": true,
+      "deferred": true
+    },
+    "IncompleteNameUncertain": {
+      "fit": [
+        "INCOMPLETE, name uncertain: {where} not found, zero-filled",
+        "INCOMPLETE, name?: {where} zero-filled",
+        "INCOMPLETE: {where} zero-filled"
+      ],
+      "args": { "where": { "type": "msg", "example": "bytes 0x4000-0x9FFF" } },
+      "role": "status",
+      "note": "Stays above the bytes of a recovered file. The bytes that FileCat did not find show as zeros; \"name uncertain\": the file's name is a guess, too.",
+      "safety": true,
+      "deferred": true
+    },
+    "IncompleteZeros": {
+      "fit": [
+        "INCOMPLETE: {where} not found; zero-filled, not the file's bytes",
+        "INCOMPLETE: {where} not found, zero-filled",
+        "INCOMPLETE: {where} zero-filled"
+      ],
+      "args": { "where": { "type": "msg", "example": "bytes 0x4000-0x9FFF" } },
+      "role": "status",
+      "note": "Stays above the bytes of a recovered file. The bytes that FileCat did not find show as zeros.",
+      "safety": true,
+      "deferred": true
+    },
+    "PartlyLostNameUncertain": {
+      "fit": ["PARTLY LOST, name uncertain: {where} are zero-filled", "PARTLY LOST, name?: {where} zero-filled", "PARTLY LOST: {where} zero-filled"],
+      "args": { "where": { "type": "msg", "example": "bytes 0x4000-0x9FFF" } },
+      "role": "status",
+      "note": "Stays above the bytes of a recovered file. The bytes that are lost show as zeros; \"name uncertain\": the file's name is a guess, too.",
+      "safety": true,
+      "deferred": true
+    },
+    "PartlyLostZeros": {
+      "fit": [
+        "PARTLY LOST: {where} are zero-filled, not the file's bytes",
+        "PARTLY LOST: {where} are zero-filled",
+        "PARTLY LOST: {where} zero-filled"
+      ],
+      "args": { "where": { "type": "msg", "example": "bytes 0x4000-0x9FFF" } },
+      "role": "status",
+      "note": "Stays above the bytes of a recovered file. The bytes that are lost show as zeros.",
+      "safety": true,
+      "deferred": true
+    },
+    "NameUncertainCheck": {
+      "fit": ["NAME UNCERTAIN: the name is FileCat's best guess; check the content", "NAME UNCERTAIN: a guessed name"],
+      "role": "status",
+      "note": "Stays above the bytes of a recovered file: a part of its name was lost.",
+      "safety": true,
+      "deferred": true
+    },
+    "EvidenceTitle": {
+      "text": {
+        "volume": "VOLUME EVIDENCE / READ-ONLY IMAGE",
+        "folder": "FOLDER EVIDENCE / READ-ONLY IMAGE",
+        "file": "FILE EVIDENCE / READ-ONLY IMAGE",
+        "deletedItem": "DELETED-ITEM EVIDENCE / READ-ONLY IMAGE"
+      },
+      "args": { "item": { "type": "enum", "of": "FileCat.Terminal.EvidenceItem", "members": ["volume", "folder", "file", "deletedItem"] } },
+      "select": "item",
+      "role": "title",
+      "note": "Title of the page with everything that the disk still tells about an item. Image: the copy of a whole disk in a file, which FileCat only reads.",
+      "deferred": true
+    },
+    "SourceHeading": {
+      "text": "SOURCE",
+      "role": "label",
+      "note": "Heading of the part that says where the item is: in which image of a disk, in which volume.",
+      "deferred": true
+    },
+    "NotesHeading": {
+      "text": "NOTES",
+      "role": "label",
+      "note": "Heading of the part with what FileCat noticed about a deleted file.",
+      "deferred": true
+    },
+    "HeadingContinued": {
+      "text": "{heading}, continued",
+      "args": { "heading": { "type": "msg", "example": "NOTES" } },
+      "role": "label",
+      "note": "Repeats the heading of a part of the page where the part goes on after scrolling.",
+      "deferred": true
+    },
+    "EvidenceLines": {
+      "text": "Evidence lines {first}-{last}/{total}",
+      "args": {
+        "first": { "type": "number", "style": "integer" },
+        "last": { "type": "number", "style": "integer" },
+        "total": { "type": "number", "style": "integer" }
+      },
+      "role": "status",
+      "note": "Which lines of the page are shown. \"Evidence\": what the disk still tells about a deleted file.",
+      "deferred": true
+    },
+    "EvidenceFileKeys": {
+      "text": "{f3} View  {f5} Recover  {esc} Back",
+      "args": { "f3": { "type": "key", "chord": "F3" }, "f5": { "type": "key", "chord": "F5" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Keys of the page about a deleted file.",
+      "deferred": true
+    },
+    "EvidenceFolderKeys": {
+      "text": "{f5} Recover  {esc} Back",
+      "args": { "f5": { "type": "key", "chord": "F5" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Keys of the page about a deleted folder or a volume.",
+      "deferred": true
+    },
+    "EvidenceOnlyKeys": {
+      "text": "{esc} Back",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Key of the page about a deleted item that cannot be recovered.",
+      "deferred": true
+    },
+    "SizeAndExact": {
+      "text": "{size} ({exact})",
+      "args": { "size": { "type": "size", "style": "binary" }, "exact": { "type": "size", "style": "exact" } },
+      "role": "inspectorValue",
+      "note": "A size in a large unit, and the same exactly, such as \"20.0 MiB (20,971,520 bytes)\".",
+      "deferred": true
+    },
+    "SizeLabel": {
+      "text": "Size",
+      "role": "inspectorLabel",
+      "note": "Label before the size of a file or a volume.",
+      "deferred": true
+    },
+    "HoldsLabel": {
+      "text": "Holds",
+      "role": "inspectorLabel",
+      "note": "Label before what a volume contains, such as \"12 deleted items\".",
+      "deferred": true
+    },
+    "VolumeFiles": {
+      "text": {
+        "one": "{count} file, all listed: its file system is lost as a whole",
+        "other": "{count} files, all listed: its file system is lost as a whole"
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "After the label \"Holds\". Because the volume's table of files is lost, every file counts as deleted.",
+      "deferred": true
+    },
+    "VolumeDeletedItems": {
+      "text": { "one": "{count} deleted item", "other": "{count} deleted items" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "How many deleted files and folders a volume contains.",
+      "deferred": true
+    },
+    "VolumeFileCount": {
+      "text": { "one": "{count} file", "other": "{count} files" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "How many files a volume contains whose table of files is lost.",
+      "deferred": true
+    },
+    "NothingRecoverable": {
+      "text": "Nothing in it can be recovered.",
+      "role": "inspectorValue",
+      "note": "\"It\" is a volume, a part of a disk with a file system of its own.",
+      "safety": true,
+      "deferred": true
+    },
+    "RecoverItsOneItem": {
+      "text": "{f5} reviews recovery of its one item to the TARGET folder.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "inspectorValue",
+      "note": "\"Its\": the volume's. TARGET is the other panel, to which files are copied. \"Reviews\": shows what will be copied, before it starts.",
+      "deferred": true
+    },
+    "RecoverAllItems": {
+      "text": {
+        "one": "{f5} reviews recovery of all {count} item to the TARGET folder.",
+        "other": "{f5} reviews recovery of all {count} items to the TARGET folder."
+      },
+      "args": { "f5": { "type": "key", "chord": "F5" }, "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "About a volume. TARGET is the other panel, to which files are copied. \"Reviews\": shows what will be copied, before it starts. For exactly one item there is another sentence.",
+      "deferred": true
+    },
+    "ZeroFilledSize": {
+      "text": "{size} zero-filled",
+      "args": { "size": { "type": "size", "style": "binary" } },
+      "role": "inspectorValue",
+      "note": "Behind the size of a deleted file: how much of it is lost and will be zeros.",
+      "deferred": true
+    },
+    "DataHeading": {
+      "text": "DATA",
+      "role": "label",
+      "note": "Heading of the part that says where the bytes of a deleted file are; \"stored inside its file-system entry\" follows.",
+      "deferred": true
+    },
+    "StoredInsideEntry": {
+      "text": "stored inside its file-system entry",
+      "role": "label",
+      "note": "Behind the heading DATA: the bytes of a small file stand in the table of files itself.",
+      "deferred": true
+    },
+    "ListOfContentsHeading": {
+      "text": "LIST OF CONTENTS (where it starts, in the image)",
+      "role": "label",
+      "note": "Heading above the place on the disk where the list of a deleted folder's files begins. Image: the copy of the disk in a file.",
+      "deferred": true
+    },
+    "DataRunsHeading": {
+      "text": "DATA RUNS (offsets in the image)",
+      "role": "label",
+      "note": "Heading above the places on the disk where the bytes of a deleted file are. Run: bytes that follow each other. Offset: address counted from the beginning.",
+      "deferred": true
+    },
+    "ByteRange": {
+      "text": "{first}-{last}",
+      "args": { "first": { "type": "number", "style": "hex" }, "last": { "type": "number", "style": "hex" } },
+      "role": "label",
+      "note": "The addresses of the first and the last byte of a place.",
+      "deferred": true
+    },
+    "NoOffset": {
+      "text": "no offset",
+      "role": "label",
+      "note": "Stands in place of the address of bytes that have no place on the disk.",
+      "deferred": true
+    },
+    "RunHolds": {
+      "text": {
+        "free": "unallocated now",
+        "inUse": "in use by other data now",
+        "unreadable": "not readable",
+        "zero": "sparse, zeros by design",
+        "owned": "still allocated to it"
+      },
+      "args": { "state": { "type": "enum", "of": "FileCat.Recovery.ExtentState", "members": ["free", "inUse", "unreadable", "zero", "owned"] } },
+      "select": "state",
+      "role": "inspectorValue",
+      "note": "What is now at a place on the disk that belonged to a deleted file. \"Sparse\": the file system never stored these bytes, they are zeros. \"It\": the deleted file.",
+      "deferred": true
+    },
+    "MoreRuns": {
+      "text": { "one": "and {count} more run", "other": "and {count} more runs" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "Ends a list of places on a disk. Run: bytes that follow each other.",
+      "deferred": true
+    },
+    "FirstClusterOneRun": {
+      "text": "Only the first cluster ({offset}) is recorded; past it, this run is FileCat's guess.",
+      "args": { "offset": { "type": "number", "style": "hex" } },
+      "role": "inspectorValue",
+      "note": "Cluster: the smallest piece of a disk that a file system gives to a file. Run: bytes that follow each other.",
+      "deferred": true
+    },
+    "FirstClusterMoreRuns": {
+      "text": "Only the first cluster ({offset}) is recorded; the rest of this one run is FileCat's guess; each part's line says what holds it now.",
+      "args": { "offset": { "type": "number", "style": "hex" } },
+      "role": "inspectorValue",
+      "note": "Cluster: the smallest piece of a disk that a file system gives to a file. Run: bytes that follow each other. \"Each part's line\": the lines above this sentence.",
+      "deferred": true
+    },
+    "FolderHoldsDeletedItems": {
+      "text": {
+        "one": "A folder holds no file data of its own. {f5} reviews recovery of its {count} deleted item to the TARGET folder.",
+        "other": "A folder holds no file data of its own. {f5} reviews recovery of its {count} deleted items to the TARGET folder."
+      },
+      "args": { "f5": { "type": "key", "chord": "F5" }, "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "TARGET is the other panel, to which files are copied. \"Reviews\": shows what will be copied, before it starts.",
+      "deferred": true
+    },
+    "FolderHoldsNothing": {
+      "text": "A folder holds no file data of its own, and nothing deleted was found below it.",
+      "role": "inspectorValue",
+      "note": "On the page about a folder of a disk that is searched for deleted files.",
+      "deferred": true
+    },
+    "OfThose": {
+      "text": "Of those, {counts}: see each file's own page.",
+      "args": { "counts": { "type": "msg", "example": "2 partly lost, 1 uncertain" } },
+      "role": "inspectorValue",
+      "note": "\"Those\": the deleted files in a folder, which the sentence before this one counts.",
+      "safety": true,
+      "deferred": true
+    },
+    "SearchRunning": {
+      "text": "A search is running here; {esc} stops it.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "status",
+      "note": "A deeper search for lost files in this panel.",
+      "deferred": true
+    },
+    "ImageStillListed": {
+      "text": "The image is still being listed; press {key} when it is done.",
+      "args": { "key": { "type": "msg", "example": "G" } },
+      "role": "status",
+      "note": "{key}: what starts the deeper search for lost files.",
+      "deferred": true
+    },
+    "DeeperSearchInPalette": {
+      "text": "{colon} then Search deeper",
+      "args": { "colon": { "type": "key", "chord": ":" } },
+      "role": "label",
+      "note": "How the deeper search is started when the keys work as in the editor vi: the key opens the list of commands, and \"Search deeper\" begins the name of the command there.",
+      "deferred": true
+    },
+    "FreeSpaceSearched": {
+      "text": "This volume's free space was searched already.",
+      "role": "status",
+      "note": "The deeper search for lost files was done before in this part of the disk.",
+      "deferred": true
+    },
+    "DiskGapsSearched": {
+      "text": "This disk's space in no partition was searched already.",
+      "role": "status",
+      "note": "The deeper search for lost partitions was done before.",
+      "deferred": true
+    },
+    "NoGapsToSearch": {
+      "text": "This disk has no space outside its partitions to search.",
+      "role": "status",
+      "note": "The deeper search looks for lost partitions, and the known ones fill the whole disk.",
+      "deferred": true
+    },
+    "NothingToSearchHere": {
+      "fit": [
+        "The deeper search reads a FAT volume's free space or a disk's space in no partition; neither is here.",
+        "Nothing to search here: no FAT free space, no gaps."
+      ],
+      "role": "status",
+      "note": "FAT is a kind of file system. \"Gaps\": space of the disk that belongs to no partition.",
+      "deferred": true
+    },
+    "NothingForGToSearch": {
+      "fit": [
+        "{g} searches a FAT volume's free space or a disk's space in no partition; neither is here.",
+        "Nothing to search here: no FAT free space, no gaps."
+      ],
+      "args": { "g": { "type": "key", "chord": "G" } },
+      "role": "status",
+      "note": "FAT is a kind of file system. \"Gaps\": space of the disk that belongs to no partition.",
+      "deferred": true
+    },
+    "PanelMovedPressAgain": {
+      "text": "The panel moved or is listing; press {key} there again.",
+      "args": { "key": { "type": "msg", "example": "G" } },
+      "role": "status",
+      "note": "The panel shows another folder than when the deeper search was asked for, or is still reading.",
+      "deferred": true
+    },
+    "SearchTitle": {
+      "text": { "disk": "SEARCH FOR LOST PARTITIONS / READ-ONLY IMAGE", "freeSpace": "SEARCH FREE SPACE / READ-ONLY IMAGE" },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Recovery.RecoverySearchKind", "members": ["disk", "freeSpace"] } },
+      "select": "kind",
+      "role": "title",
+      "note": "Title of the page that asks before a deeper search. Image: the copy of a whole disk in a file, which FileCat only reads.",
+      "deferred": true
+    },
+    "SearchChoice": {
+      "text": { "disk": "Search this disk for lost partitions", "freeSpace": "Search this volume's free space" },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Recovery.RecoverySearchKind", "members": ["disk", "freeSpace"] } },
+      "select": "kind",
+      "role": "choice",
+      "note": "The two deeper searches for lost files that the person can choose from.",
+      "deferred": true
+    },
+    "PartitionSearchReads": {
+      "text": "The scan looked where partitions usually start. This search checks every megabyte boundary and every old cylinder boundary in the {size} that no partition holds, for FAT, exFAT and NTFS partitions that were deleted or whose table was lost; a damaged first sector is read from a FAT32, exFAT or NTFS backup. Other file systems (ext4, XFS, Btrfs, APFS, HFS+) are not recognized.",
+      "args": { "size": { "type": "size", "style": "binary" } },
+      "role": "dialogBody",
+      "note": "What the deeper search of a disk does. \"Cylinder\": an old unit of disks at which partitions used to begin. \"Backup\": the copy of the first sector that these file systems keep.",
+      "deferred": true
+    },
+    "FreeSpaceSearchReads": {
+      "text": "The scan read what the file system records. This search also reads all {size} of free space on this {system} volume, once and in order, for deleted folders' lists of contents that FAT no longer points to.",
+      "args": { "size": { "type": "size", "style": "binary" }, "system": { "type": "code", "example": "FAT12" } },
+      "role": "dialogBody",
+      "note": "What the deeper search of a volume does. {system}: the name of its file system. \"FAT no longer points to\": the table of files does not say any more where they are.",
+      "deferred": true
+    },
+    "OneListMayGoOn": {
+      "text": "One deleted folder's list may go on there.",
+      "role": "dialogBody",
+      "note": "\"List\": the list of the folder's files. \"There\": in the free space of the volume.",
+      "deferred": true
+    },
+    "ListsMayGoOn": {
+      "text": { "one": "{count} deleted folder's list may go on there.", "other": "{count} deleted folders' lists may go on there." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "\"Lists\": the lists of the folders' files. \"There\": in the free space of the volume. For exactly one folder there is another sentence.",
+      "deferred": true
+    },
+    "NothingWrittenToImage": {
+      "text": "Nothing is written to the image.",
+      "role": "dialogBody",
+      "note": "Image: the copy of a whole disk in a file, in which lost files are searched.",
+      "safety": true,
+      "deferred": true
+    },
+    "SearchTakesMoment": {
+      "text": "At this size it takes a moment.",
+      "role": "dialogBody",
+      "note": "How long the deeper search for lost files takes.",
+      "deferred": true
+    },
+    "SearchTakesMinutesOrHours": {
+      "text": "On a large disk it can take minutes or hours.",
+      "role": "dialogBody",
+      "note": "How long the deeper search for lost files takes.",
+      "deferred": true
+    },
+    "SearchTakesMinutes": {
+      "text": "It can take minutes.",
+      "role": "dialogBody",
+      "note": "How long the deeper search for lost files takes.",
+      "deferred": true
+    },
+    "EscStopsSearch": {
+      "text": "{esc} in the panel stops the search, and what the scan found before stays listed.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "dialogBody",
+      "note": "About the deeper search for lost files, which runs in the panel.",
+      "deferred": true
+    },
+    "GSearches": {
+      "text": "{g} searches",
+      "args": { "g": { "type": "key", "chord": "G" } },
+      "role": "label",
+      "note": "Goes at the end of a notice in the panel: the key starts the deeper search for lost files.",
+      "deferred": true
+    },
+    "MenuThenG": {
+      "text": "{menu} {g}",
+      "args": { "menu": "key", "g": { "type": "key", "chord": "G" } },
+      "role": "label",
+      "note": "The two keys, pressed after each other, that start the deeper search for lost files.",
+      "deferred": true
+    },
+    "SpaceInNoPartitionSearched": {
+      "text": "{size} in no partition: searched",
+      "args": { "size": { "type": "size", "style": "binary" } },
+      "role": "status",
+      "note": "Notice in the panel of a disk: the space that belongs to no partition was searched for lost ones.",
+      "deferred": true
+    },
+    "SpaceInNoPartition": {
+      "text": "{size} in no partition: {offer}",
+      "args": { "size": { "type": "size", "style": "binary" }, "offer": { "type": "msg", "example": "G searches" } },
+      "role": "status",
+      "note": "Notice in the panel of a disk: some space belongs to no partition. {offer}: the key that searches it.",
+      "deferred": true
+    },
+    "FreeSpaceWasSearched": {
+      "text": "Free space ({size}): searched",
+      "args": { "size": { "type": "size", "style": "binary" } },
+      "role": "status",
+      "note": "Notice in the panel of a volume: its free space was searched for lost files.",
+      "deferred": true
+    },
+    "FreeSpaceMayHoldMore": {
+      "text": "Free space may hold more: {offer}",
+      "args": { "offer": { "type": "msg", "example": "G searches" } },
+      "role": "status",
+      "note": "Notice in the panel of a volume: the lists of deleted folders may go on in its free space. {offer}: the key that searches it.",
+      "deferred": true
+    },
+    "FreeSpaceOffer": {
+      "text": "Free space ({size}): {offer}",
+      "args": { "size": { "type": "size", "style": "binary" }, "offer": { "type": "msg", "example": "G searches" } },
+      "role": "status",
+      "note": "Notice in the panel of a volume. {offer}: the key that searches the free space for lost files.",
+      "deferred": true
+    },
+    "PartitionSearchNothing": {
+      "fit": [
+        "Partition search done: no FAT, exFAT or NTFS partition start found in {size}.",
+        "Partition search: no FAT/exFAT/NTFS start found in {size}.",
+        "Partition search: none found in {size}."
+      ],
+      "args": { "size": { "type": "size", "style": "binary" } },
+      "role": "status",
+      "note": "The deeper search of a disk for lost partitions has ended. {size}: how much space it covered.",
+      "deferred": true
+    },
+    "PartitionSearchFound": {
+      "fit": {
+        "one": ["Partition search done: {count} lost partition found in {size} and listed.", "Partition search: {count} partition found."],
+        "other": ["Partition search done: {count} lost partitions found in {size} and listed.", "Partition search: {count} partitions found."]
+      },
+      "args": { "count": "count", "size": { "type": "size", "style": "binary" } },
+      "plural": "count",
+      "role": "status",
+      "note": "The deeper search of a disk for lost partitions has ended. {size}: how much space it covered.",
+      "deferred": true
+    },
+    "PartitionSearchDone": {
+      "text": "Partition search done.",
+      "role": "status",
+      "note": "The deeper search of a disk for lost partitions has ended.",
+      "deferred": true
+    },
+    "FreeSpaceSearchNothing": {
+      "fit": ["Free-space search done: {size} read, no more deleted items found.", "Free-space search: {size} read, nothing new."],
+      "args": { "size": { "type": "size", "style": "binary" } },
+      "role": "status",
+      "note": "The deeper search of a volume for lost files has ended.",
+      "deferred": true
+    },
+    "FreeSpaceSearchFound": {
+      "fit": {
+        "one": ["Free-space search done: {size} read, {count} more deleted item found.", "Free-space search: {count} item found."],
+        "other": ["Free-space search done: {size} read, {count} more deleted items found.", "Free-space search: {count} items found."]
+      },
+      "args": { "size": { "type": "size", "style": "binary" }, "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "The deeper search of a volume for lost files has ended.",
+      "deferred": true
+    },
+    "FreeSpaceSearchDone": {
+      "text": "Free-space search done.",
+      "role": "status",
+      "note": "The deeper search of a volume for lost files has ended.",
+      "deferred": true
+    },
+    "DeletedItemsPlace": {
+      "text": "› deleted items",
+      "role": "label",
+      "note": "Behind the name of a disk's image in a panel's path: the list of its deleted files. \"›\" leads into a folder.",
+      "deferred": true
+    },
+    "DeletedItemsPlaceIn": {
+      "text": "› deleted items › {place}",
+      "args": { "place": { "type": "msg", "example": "volume 1" } },
+      "role": "label",
+      "note": "Behind the name of a disk's image in a panel's path: the list of its deleted files, then the volume or the folder in it. \"›\" leads into a folder.",
+      "deferred": true
+    },
+    "DeletedItemsPlaceInFolder": {
+      "text": "› deleted items › {volume} › {folder}",
+      "args": { "volume": { "type": "msg", "example": "volume 1" }, "folder": { "type": "msg", "example": "old/letters" } },
+      "role": "label",
+      "note": "Behind the name of a disk's image in a panel's path: the list of its deleted files, then the volume and the folder in it. \"›\" leads into a folder.",
+      "deferred": true
+    },
+    "RowTag": {
+      "text": {
+        "unknownFileSystem": "[unknown fs]",
+        "incomplete": "[incomplete]",
+        "incompleteNameUncertain": "[incomplete, name?]",
+        "partlyLost": "[partly lost]",
+        "partlyLostNameUncertain": "[partly lost, name?]",
+        "uncertain": "[uncertain]",
+        "uncertainNameUncertain": "[uncertain, name?]",
+        "nameUncertain": "[name?]",
+        "overwritten": "[overwritten]",
+        "nameOnly": "[name only]",
+        "notDeleted": "[not deleted]"
+      },
+      "args": {
+        "tag": {
+          "type": "enum",
+          "of": "FileCat.Terminal.RecoveredTag",
+          "members": [
+            "unknownFileSystem",
+            "incomplete",
+            "incompleteNameUncertain",
+            "partlyLost",
+            "partlyLostNameUncertain",
+            "uncertain",
+            "uncertainNameUncertain",
+            "nameUncertain",
+            "overwritten",
+            "nameOnly",
+            "notDeleted"
+          ]
+        }
+      },
+      "select": "tag",
+      "role": "label",
+      "note": "Behind a name in the list of deleted files: what is wrong with the file. Keep it short, the row is narrow. \"fs\": file system. \"name?\": the name is a guess. \"Name only\": only the name is still there.",
+      "safety": true,
+      "deferred": true
+    },
+    "RootStateWord": {
+      "text": {
+        "notDeleted": "not deleted",
+        "uncertain": "uncertain",
+        "incomplete": "incomplete",
+        "partlyLost": "partly lost",
+        "nameUncertain": "name?"
+      },
+      "args": {
+        "state": {
+          "type": "enum",
+          "of": "FileCat.Terminal.RecoveredState",
+          "members": ["notDeleted", "uncertain", "incomplete", "partlyLost", "nameUncertain"]
+        }
+      },
+      "select": "state",
+      "role": "label",
+      "note": "Behind a file that will be recovered, in brackets and with commas between several: what is wrong with it. \"name?\": the name is a guess.",
+      "safety": true,
+      "deferred": true
+    },
+    "BytesGoneSize": {
+      "text": { "lost": "{size} lost", "notFound": "{size} not found" },
+      "args": {
+        "gone": { "type": "enum", "of": "FileCat.Terminal.BytesGone", "members": ["lost", "notFound"] },
+        "size": { "type": "size", "style": "binary" }
+      },
+      "select": "gone",
+      "role": "label",
+      "note": "Behind a file that will be recovered, in brackets: how much of it does not come back.",
+      "safety": true,
+      "deferred": true
+    },
+    "PartlyLostCount": {
+      "text": { "one": "{count} partly lost", "other": "{count} partly lost" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "How many of the files in a folder are partly lost.",
+      "safety": true,
+      "deferred": true
+    },
+    "IncompleteCount": {
+      "text": { "one": "{count} incomplete", "other": "{count} incomplete" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "How many of the files in a folder were not found completely.",
+      "safety": true,
+      "deferred": true
+    },
+    "CountsInside": {
+      "text": "{counts} inside",
+      "args": { "counts": { "type": "msg", "example": "2 partly lost, 1 uncertain" } },
+      "role": "label",
+      "note": "Behind a folder of deleted files: how many files in it are damaged.",
+      "deferred": true
+    },
+    "LostPartition": {
+      "text": "lost partition",
+      "role": "label",
+      "note": "One of the facts about a volume: no table lists it, a search found it.",
+      "deferred": true
+    },
+    "OnlyInBackupTable": {
+      "text": "only in the backup table",
+      "role": "label",
+      "note": "One of the facts about a volume: only the copy of the partition table lists it.",
+      "deferred": true
+    },
+    "FirstSectorDamaged": {
+      "text": "first sector damaged",
+      "role": "label",
+      "note": "One of the facts about a volume: its beginning is damaged, and a copy of it was read.",
+      "deferred": true
+    },
+    "VolumeLabelIs": {
+      "text": "label {name}",
+      "args": { "name": { "type": "msg", "example": "\"PHOTOS\"" } },
+      "role": "label",
+      "note": "One of the facts about a volume: the name that its owner gave it.",
+      "deferred": true
+    },
+    "HoldsItems": {
+      "text": { "one": "Holds {count} deleted item.", "other": "Holds {count} deleted items." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "About a folder of a disk that is searched for deleted files.",
+      "deferred": true
+    },
+    "LostBytes": {
+      "text": {
+        "notFoundInUseAndPastEnd": "{lost} of {total} were not found: the one run FileCat reads continues into space other data uses now and past the end of the volume; those bytes are zero-filled.",
+        "notFoundInUse": "{lost} of {total} were not found: the one run FileCat reads continues into space other data uses now; those bytes are zero-filled.",
+        "notFoundPastEnd": "{lost} of {total} were not found: the one run FileCat reads runs past the end of the volume; those bytes are zero-filled.",
+        "inUseOrUnreadable": "{lost} of {total} are in use by other data now or cannot be read; those bytes are zero-filled.",
+        "inUse": "{lost} of {total} are in use by other data now; those bytes are zero-filled.",
+        "unreadable": "{lost} of {total} cannot be read; those bytes are zero-filled."
+      },
+      "args": {
+        "cause": {
+          "type": "enum",
+          "of": "FileCat.Terminal.LostBytesCause",
+          "members": ["notFoundInUseAndPastEnd", "notFoundInUse", "notFoundPastEnd", "inUseOrUnreadable", "inUse", "unreadable"]
+        },
+        "lost": { "type": "size", "style": "binary" },
+        "total": { "type": "size", "style": "binary" }
+      },
+      "select": "cause",
+      "role": "inspectorValue",
+      "note": "Why a part of a deleted file does not come back. {total}: the size of the file. Run: bytes that follow each other on the disk.",
+      "safety": true,
+      "deferred": true
+    },
+    "ZeroFilledAt": {
+      "text": {
+        "lost": "{size} lost, zero-filled at file offsets {first}-{last}",
+        "notFound": "{size} not found, zero-filled at file offsets {first}-{last}"
+      },
+      "args": {
+        "gone": { "type": "enum", "of": "FileCat.Terminal.BytesGone", "members": ["lost", "notFound"] },
+        "size": { "type": "size", "style": "binary" },
+        "first": { "type": "number", "style": "hex" },
+        "last": { "type": "number", "style": "hex" }
+      },
+      "select": "gone",
+      "role": "label",
+      "note": "About a file that will be recovered: how much of it does not come back, and where in the file.",
+      "safety": true,
+      "deferred": true
+    },
+    "ZeroFilledAtAndMore": {
+      "text": {
+        "lost": {
+          "one": "{size} lost, zero-filled at file offsets {first}-{last} and {count} more range",
+          "other": "{size} lost, zero-filled at file offsets {first}-{last} and {count} more ranges"
+        },
+        "notFound": {
+          "one": "{size} not found, zero-filled at file offsets {first}-{last} and {count} more range",
+          "other": "{size} not found, zero-filled at file offsets {first}-{last} and {count} more ranges"
+        }
+      },
+      "args": {
+        "gone": { "type": "enum", "of": "FileCat.Terminal.BytesGone", "members": ["lost", "notFound"] },
+        "size": { "type": "size", "style": "binary" },
+        "first": { "type": "number", "style": "hex" },
+        "last": { "type": "number", "style": "hex" },
+        "count": "count"
+      },
+      "plural": "count",
+      "select": "gone",
+      "role": "label",
+      "note": "About a file that will be recovered: how much of it does not come back, and where in the file. Range: bytes that follow each other.",
+      "safety": true,
+      "deferred": true
+    },
+    "PanelUpKeys": {
+      "text": "{f1} Help {enter} Up",
+      "args": { "f1": { "type": "key", "chord": "F1" }, "enter": { "type": "key", "chord": "Enter" } },
+      "role": "hint",
+      "note": "Begins the key row of a panel with deleted files; {enter} goes to the folder above.",
+      "deferred": true
+    },
+    "PanelNameOnlyKeys": {
+      "text": "{f1} Help {enter} Evidence",
+      "args": { "f1": { "type": "key", "chord": "F1" }, "enter": { "type": "key", "chord": "Enter" } },
+      "role": "hint",
+      "note": "Begins the key row of a panel with deleted files. \"Evidence\": what the disk still tells about the file.",
+      "deferred": true
+    },
+    "PanelUnknownVolumeKeys": {
+      "text": "{f1} Help {f3} Evidence",
+      "args": { "f1": { "type": "key", "chord": "F1" }, "f3": { "type": "key", "chord": "F3" } },
+      "role": "hint",
+      "note": "Begins the key row of a panel with the volumes of a disk. \"Evidence\": what the disk tells about the volume.",
+      "deferred": true
+    },
+    "PanelDeletedFileKeys": {
+      "text": "{f1} Help {enter} Evidence {f3} View {f5} Recover",
+      "args": {
+        "f1": { "type": "key", "chord": "F1" },
+        "enter": { "type": "key", "chord": "Enter" },
+        "f3": { "type": "key", "chord": "F3" },
+        "f5": { "type": "key", "chord": "F5" }
+      },
+      "role": "hint",
+      "note": "Begins the key row of a panel with deleted files. \"Evidence\": what the disk still tells about the file.",
+      "deferred": true
+    },
+    "PanelDeletedFolderKeys": {
+      "text": "{f1} Help {enter} Open {f3} Evidence {f5} Recover",
+      "args": {
+        "f1": { "type": "key", "chord": "F1" },
+        "enter": { "type": "key", "chord": "Enter" },
+        "f3": { "type": "key", "chord": "F3" },
+        "f5": { "type": "key", "chord": "F5" }
+      },
+      "role": "hint",
+      "note": "Begins the key row of a panel with deleted files. \"Evidence\": what the disk still tells about the folder.",
+      "deferred": true
+    },
+    "PanelRecoverMarkedKey": {
+      "text": "{f5} Recover marked",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "hint",
+      "note": "In the key row of a panel with deleted files: copies the marked ones to the other panel.",
+      "deferred": true
+    },
+    "PanelRescanKey": {
+      "text": "{r} Rescan",
+      "args": { "r": { "type": "key", "chord": "R" } },
+      "role": "hint",
+      "note": "In the key row of a panel with deleted files: scans the disk again.",
+      "deferred": true
+    },
+    "PanelSearchKey": {
+      "text": "{key} Search",
+      "args": { "key": "key" },
+      "role": "hint",
+      "note": "In the key row of a panel with deleted files: the deeper search for lost files.",
+      "deferred": true
+    },
+    "PanelOpsKey": {
+      "text": "{f12} Ops",
+      "args": { "f12": { "type": "key", "chord": "F12" } },
+      "role": "hint",
+      "note": "In the key row of a panel. \"Ops\" is short for Operations, the page of all jobs.",
+      "deferred": true
+    },
+    "PanelQuitKey": {
+      "text": "{f10} Quit",
+      "args": { "f10": { "type": "key", "chord": "F10" } },
+      "role": "hint",
+      "note": "Ends the key row of a panel: leaves the program.",
+      "deferred": true
+    },
+    "IncompleteOfSize": {
+      "text": "INCOMPLETE: {zeros} of {size} zero-filled",
+      "args": { "zeros": { "type": "size", "style": "binary" }, "size": { "type": "size", "style": "binary" } },
+      "role": "status",
+      "note": "Stays above the bytes of a recovered file where the row has no room for the addresses. The bytes that FileCat did not find show as zeros.",
+      "safety": true,
+      "deferred": true
+    },
+    "PartlyLostOfSize": {
+      "text": "PARTLY LOST: {zeros} of {size} zero-filled",
+      "args": { "zeros": { "type": "size", "style": "binary" }, "size": { "type": "size", "style": "binary" } },
+      "role": "status",
+      "note": "Stays above the bytes of a recovered file where the row has no room for the addresses. The bytes that are lost show as zeros.",
+      "safety": true,
+      "deferred": true
+    }
+  }
+}

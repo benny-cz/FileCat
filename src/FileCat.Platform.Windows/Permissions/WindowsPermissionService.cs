@@ -1,8 +1,11 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows.Permissions;
@@ -17,6 +20,7 @@ internal sealed unsafe partial class WindowsPermissionService(bool qualifySmbRea
     bool qualifyFolderTrees = false, bool qualifyVolumeRootWrites = false, bool qualifyRemovableReads = false,
     bool qualifyRemovableWrites = false, bool qualifyRefsWrites = false) : IPermissionService
 {
+    [Technical]
     private const string Source = "Windows NtQuerySecurityObject";
     private const int ReviewedTreeMemberLimit = 4096;
     private readonly bool _qualifyAccessEstimates = qualifyAccessEstimates;
@@ -41,7 +45,7 @@ internal sealed unsafe partial class WindowsPermissionService(bool qualifySmbRea
     public PermissionInspection Inspect(PermissionSubject subject, PermissionSections sections, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (WindowsPermissionHost.Refusal("reader") is { } hostRefusal)
+        if (WindowsPermissionHost.Refusal(WindowsPermissionRoute.Reader) is { } hostRefusal)
             return PermissionSnapshots.Unavailable(subject, sections, PermissionReadStatus.Unsupported, hostRefusal);
         if (qualifySmbReads && PermissionSnapshots.IsFileSystemSubject(subject) &&
             subject.Authority.Kind is PermissionAuthorityKind.Local or PermissionAuthorityKind.MountedServer)
@@ -50,16 +54,16 @@ internal sealed unsafe partial class WindowsPermissionService(bool qualifySmbRea
                 return InspectSmb(subject, sections, mounted, cancellationToken);
             if (subject.Authority.Kind == PermissionAuthorityKind.MountedServer)
                 return PermissionSnapshots.Unavailable(subject, sections, PermissionReadStatus.Gone,
-                    "The original Windows SMB mapping is no longer available at this location.", Source);
+                    PermissionsMsg.OriginalWindowsSmbMappingNoLongerText, Source);
         }
         if (!PermissionSnapshots.IsLocal(subject))
-            return PermissionSnapshots.Unavailable(subject, sections, PermissionReadStatus.Unsupported, "This reader requires a local Windows file or directory.");
+            return PermissionSnapshots.Unavailable(subject, sections, PermissionReadStatus.Unsupported, PermissionsMsg.ThisReaderRequiresLocalWindowsFileText);
         if (!StoragePaths.IsOrdinaryLocalPath(subject.RawLocator))
-            return PermissionSnapshots.Unavailable(subject, sections, PermissionReadStatus.Unsupported, "The original must be an ordinary local filesystem path.");
+            return PermissionSnapshots.Unavailable(subject, sections, PermissionReadStatus.Unsupported, PermissionsMsg.OriginalMustOrdinaryLocalFilesystemPathText);
 
         var (root, names) = SplitLocalPath(subject.RawLocator);
         if (names.Length > PermissionSnapshots.MaxPathDepth)
-            return PermissionSnapshots.Unavailable(subject, sections, PermissionReadStatus.Incomplete, "The original exceeds the path-depth limit.");
+            return PermissionSnapshots.Unavailable(subject, sections, PermissionReadStatus.Incomplete, PermissionsMsg.OriginalExceedsPathDepthLimitText);
 
         SafeFileHandle? file = null;
         SafeFileHandle? parent = null;
@@ -68,9 +72,9 @@ internal sealed unsafe partial class WindowsPermissionService(bool qualifySmbRea
             file = Walk(root, names, subject.Authority, cancellationToken, out parent, out var chain, out var binding,
                 allowRefs: qualifyRefsReads, allowRemovable: qualifyRemovableReads);
             if (!PermissionSnapshots.Matches(subject, binding.Identity))
-                throw new ReadFailure(PermissionReadStatus.Stale, "The original type, volume or object identity changed.");
+                throw new ReadFailure(PermissionReadStatus.Stale, PermissionsMsg.OriginalTypeVolumeObjectIdentityChangedText);
             if (!PermissionSnapshots.MatchesListing(subject, chain[^1].Size, chain[^1].ModifiedUtcTicks))
-                throw new ReadFailure(PermissionReadStatus.Stale, "The file differs from the original listing observation. Refresh the listing and select it again.");
+                throw new ReadFailure(PermissionReadStatus.Stale, PermissionsMsg.FileDiffersFromOriginalListingObservationText);
 
             var snapshot = PermissionSnapshots.Create(subject, PermissionModel.WindowsDescriptor, binding, sections, DateTimeOffset.UtcNow, Source);
             if ((sections & DiscretionarySections) != 0)
@@ -79,14 +83,14 @@ internal sealed unsafe partial class WindowsPermissionService(bool qualifySmbRea
                 snapshot = WithInheritedReading(snapshot, root, names, cancellationToken);
             if ((sections & PermissionSections.Audit) != 0)
                 snapshot = snapshot with { Audit = new(PermissionReadStatus.Unsupported, Source, DateTimeOffset.UtcNow,
-                    Reason: "Reading the Windows audit ACL requires an authorized FileCat session with SeSecurityPrivilege.") };
+                    Reason: PermissionsMsg.ReadingWindowsAuditAclRequiresAuthorizedText) };
 
             using var current = Walk(root, names, subject.Authority, cancellationToken, out var currentParent, out var refreshed, out var currentBinding,
                 allowRefs: qualifyRefsReads, allowRemovable: qualifyRemovableReads);
             using (currentParent)
             {
                 if (currentBinding != binding || !chain.Select(s => s.Identity).SequenceEqual(refreshed.Select(s => s.Identity)) || chain[^1] != refreshed[^1])
-                    throw new ReadFailure(PermissionReadStatus.Stale, "The original namespace or security metadata changed during inspection.");
+                    throw new ReadFailure(PermissionReadStatus.Stale, PermissionsMsg.OriginalNamespaceSecurityMetadataChangedDuringText);
             }
             cancellationToken.ThrowIfCancellationRequested();
             snapshot = PermissionSnapshots.WithCapabilities(snapshot, sections);
@@ -103,13 +107,13 @@ internal sealed unsafe partial class WindowsPermissionService(bool qualifySmbRea
         catch (ReadFailure ex)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            return PermissionSnapshots.Unavailable(subject, sections, ex.Status, ex.Message, Source, ex.Error);
+            return PermissionSnapshots.Unavailable(subject, sections, ex.Status, ErrorText.ForPeople(ex), Source, ex.Error);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Win32Exception)
         {
             cancellationToken.ThrowIfCancellationRequested();
             int error = ex is Win32Exception native ? native.NativeErrorCode : ex.HResult & 0xffff;
-            return PermissionSnapshots.Unavailable(subject, sections, ErrorStatus(error), ex.Message, Source, error);
+            return PermissionSnapshots.Unavailable(subject, sections, ErrorStatus(error), ErrorText.ForPeople(ex), Source, error);
         }
         finally { parent?.Dispose(); file?.Dispose(); }
     }
@@ -129,7 +133,7 @@ internal sealed unsafe partial class WindowsPermissionService(bool qualifySmbRea
         uint driveType = GetDriveType(winRoot);
         if (driveType != 3 /* DRIVE_FIXED */ && !(allowRemovable && driveType == 2 /* DRIVE_REMOVABLE */))
             throw new ReadFailure(PermissionReadStatus.Unsupported, driveType == 2
-                ? "Removable volumes need the separately qualified removable NTFS reader." : "This reader supports fixed local NTFS volumes.");
+                ? PermissionsMsg.RemovableVolumesNeedSeparatelyQualifiedRemovableText : PermissionsMsg.ThisReaderSupportsFixedLocalNtfsText);
         SafeFileHandle? current = Open(null, @"\??\" + root, security: false, ct,
             readAccess: names.Length == 0 ? leafReadAccess : 0, backupIntent: backupIntent);
         SafeFileHandle? previous = null;
@@ -141,10 +145,10 @@ internal sealed unsafe partial class WindowsPermissionService(bool qualifySmbRea
             uint flags;
             fixed (char* text = fileSystem)
                 if (!GetVolumeInformation(current, null, 0, out _, out _, out flags, text, (uint)fileSystem.Length))
-                    throw NativeFailure("Read the held volume", Marshal.GetLastPInvokeError());
+                    throw NativeFailure(PermissionsMsg.ReadHeldVolumeText, Marshal.GetLastPInvokeError());
             bool isNtfs = fileSystem.StartsWith("NTFS\0", StringComparison.OrdinalIgnoreCase);
             if (!isNtfs && !(allowRefs && fileSystem.StartsWith("ReFS\0", StringComparison.OrdinalIgnoreCase)))
-                throw new ReadFailure(PermissionReadStatus.Unsupported, "This reader supports NTFS and separately qualified ReFS volumes.");
+                throw new ReadFailure(PermissionReadStatus.Unsupported, PermissionsMsg.ThisReaderSupportsNtfsSeparatelyQualifiedText);
             chain[0] = Screen(current, volume, root: true, authority, ct, checkCloud: isNtfs);
             for (int i = 0; i < names.Length; i++)
             {
@@ -155,7 +159,7 @@ internal sealed unsafe partial class WindowsPermissionService(bool qualifySmbRea
                 // The held parent has just passed the same screen, including its own sync-root query.
                 chain[i + 1] = Screen(current, volume, root: false, authority, ct, checkCloud: isNtfs, parentOutsideSyncRoot: isNtfs);
                 if (i < names.Length - 1 && chain[i + 1].Identity.Kind != PermissionObjectKind.Directory)
-                    throw new ReadFailure(PermissionReadStatus.Stale, "An original ancestor is no longer a directory.");
+                    throw new ReadFailure(PermissionReadStatus.Stale, PermissionsMsg.OriginalAncestorNoLongerDirectoryText);
             }
             var last = chain[^1];
             binding = new(last.Identity, isNtfs ? "NTFS" : "ReFS", @"\\?\Volume{" + volume + @"}\", last.Links, (flags & 0x80000) != 0)
@@ -181,9 +185,9 @@ internal sealed unsafe partial class WindowsPermissionService(bool qualifySmbRea
         ct.ThrowIfCancellationRequested();
         var basic = NtFile.GetBasic(handle);
         if ((basic.FileAttributes & UnsafeAttributes) != 0)
-            throw new ReadFailure(PermissionReadStatus.Unsupported, "The original or an ancestor is a reparse point, offline, or requires recall.");
+            throw new ReadFailure(PermissionReadStatus.Unsupported, PermissionsMsg.OriginalAncestorReparsePointOfflineRequiresText);
         if (WindowsStorageTransforms.ActualVolumeBinding(handle, rootOnly: root, ct) != volume)
-            throw new ReadFailure(PermissionReadStatus.Stale, "The held entry is on a different volume from its ancestor.");
+            throw new ReadFailure(PermissionReadStatus.Stale, PermissionsMsg.HeldEntryDifferentVolumeFromItsText);
         // CldFlt supports NTFS only. ReFS is already corroborated by the volume handle and screened for recall and reparse attributes.
         if (checkCloud)
         {
@@ -202,7 +206,7 @@ internal sealed unsafe partial class WindowsPermissionService(bool qualifySmbRea
                 (parentOutsideSyncRoot || CloudClearedByParent.TryGetValue(handle, out _));
             if (cloud != NotUnderSyncRoot && !inferred)
                 throw new ReadFailure(PermissionReadStatus.Unsupported, cloud == 0
-                    ? "The original is within a cloud sync root." : "Cloud sync-root membership could not be ruled out.", cloud);
+                    ? PermissionsMsg.OriginalWithinCloudSyncRootText : PermissionsMsg.CloudSyncRootMembershipCouldNotText, cloud);
             if (inferred) CloudClearedByParent.AddOrUpdate(handle, CloudClearedMarker);
         }
         return ReadFileStamp(handle, basic, volume, root, authority, ct);
@@ -213,11 +217,11 @@ internal sealed unsafe partial class WindowsPermissionService(bool qualifySmbRea
     {
         StandardInfo standard;
         if (!GetInformation(handle, 1 /* FileStandardInfo */, &standard, (uint)sizeof(StandardInfo)))
-            throw NativeFailure("Read the held entry type", Marshal.GetLastPInvokeError());
+            throw NativeFailure(PermissionsMsg.ReadHeldEntryTypeText, Marshal.GetLastPInvokeError());
         if (standard.DeletePending != 0 || standard.Links == 0)
-            throw new ReadFailure(PermissionReadStatus.Gone, "The held entry is being removed.");
+            throw new ReadFailure(PermissionReadStatus.Gone, PermissionsMsg.HeldEntryBeingRemovedText);
         if ((standard.Directory != 0) != NtFile.IsDirectory(basic.FileAttributes) || (root && standard.Directory == 0))
-            throw new ReadFailure(PermissionReadStatus.Stale, "The original entry type changed during inspection.");
+            throw new ReadFailure(PermissionReadStatus.Stale, PermissionsMsg.OriginalEntryTypeChangedDuringInspectionText);
         var kind = standard.Directory == 0 ? PermissionObjectKind.File : root ? PermissionObjectKind.VolumeRoot : PermissionObjectKind.Directory;
         var identity = new PermissionIdentity(ProtectedHexFile.Identity(handle), volume, kind, authority);
         ct.ThrowIfCancellationRequested();
@@ -249,7 +253,7 @@ internal sealed unsafe partial class WindowsPermissionService(bool qualifySmbRea
             handle.Dispose();
         }
         int error = StatusToDosError(status);
-        throw NativeFailure("Open the exact filesystem entry", error);
+        throw NativeFailure(PermissionsMsg.OpenExactFilesystemEntryText, error);
     }
 
     private static PermissionSnapshot ReadDescriptor(PermissionSnapshot snapshot, PermissionSections sections, SafeFileHandle? parent, string name,
@@ -263,16 +267,16 @@ internal sealed unsafe partial class WindowsPermissionService(bool qualifySmbRea
             bool root = metadata.Identity.Kind == PermissionObjectKind.VolumeRoot;
             bool checkCloud = snapshot.Binding?.FileSystem != "ReFS";
             if (Screen(security, metadata.Identity.MountInstance, root, snapshot.Subject.Authority, ct, checkCloud, parentOutsideSyncRoot: checkCloud && !root) != metadata)
-                throw new ReadFailure(PermissionReadStatus.Stale, "The security handle did not match the screened object.");
+                throw new ReadFailure(PermissionReadStatus.Stale, PermissionsMsg.SecurityHandleDidNotMatchScreenedText);
             var result = ReadHeldDescriptor(snapshot, requested, security, ct);
             if (Screen(security, metadata.Identity.MountInstance, root, snapshot.Subject.Authority, ct, checkCloud, parentOutsideSyncRoot: checkCloud && !root) != metadata)
-                throw new ReadFailure(PermissionReadStatus.Stale, "The object changed while reading its security descriptor.");
+                throw new ReadFailure(PermissionReadStatus.Stale, PermissionsMsg.ObjectChangedWhileReadingItsSecurityText);
             return result;
         }
         catch (ReadFailure ex) when (ex.Status != PermissionReadStatus.Stale)
         {
             var failure = PermissionSnapshots.Create(snapshot.Subject, snapshot.Model, snapshot.Binding, requested, now, Source,
-                ex.Status, ex.Message, ex.Error);
+                ex.Status, ErrorText.ForPeople(ex), ex.Error);
             return snapshot with
             {
                 Owner = requested.HasFlag(PermissionSections.Owner) ? failure.Owner : snapshot.Owner,
@@ -302,9 +306,9 @@ internal sealed unsafe partial class WindowsPermissionService(bool qualifySmbRea
     // the parent no longer matches. Reviews and verification use the stored form, so a parent change never reads as a
     // changed child, and FileCat's writes keep that form (see PrepareChangeTarget).
     private static T ReadSecurityDescriptor<T>(SafeFileHandle security, uint flags, CancellationToken ct, ReadSecurityBytes<T> decode) =>
-        QuerySecurityDescriptor(security, flags, "Read the held object's security descriptor", ct, decode);
+        QuerySecurityDescriptor(security, flags, PermissionsMsg.ReadHeldObjectsSecurityDescriptorText, ct, decode);
 
-    private static T QuerySecurityDescriptor<T>(SafeFileHandle file, uint information, string action, CancellationToken cancellation,
+    private static T QuerySecurityDescriptor<T>(SafeFileHandle file, uint information, LocalizedText action, CancellationToken cancellation,
         ReadSecurityBytes<T> decode)
     {
         const int bufferTooSmall = unchecked((int)0xc0000023), bufferOverflow = unchecked((int)0x80000005);
@@ -313,7 +317,7 @@ internal sealed unsafe partial class WindowsPermissionService(bool qualifySmbRea
         if (status is bufferTooSmall or bufferOverflow)
         {
             if (length <= buffer.Length || length > PermissionSnapshots.MaxSectionBytes)
-                throw new ReadFailure(PermissionReadStatus.Incomplete, "The security descriptor is outside the byte limit.");
+                throw new ReadFailure(PermissionReadStatus.Incomplete, PermissionsMsg.SecurityDescriptorOutsideByteLimitText);
             buffer = new byte[(int)length];
             status = Query(buffer, out length);
         }
@@ -326,9 +330,9 @@ internal sealed unsafe partial class WindowsPermissionService(bool qualifySmbRea
             if (length == 0 && RtlValidRelativeSecurityDescriptor((nint)bytes, (uint)buffer.Length, 0))
                 length = GetSecurityDescriptorLength((nint)bytes);
             if (length < 20 || length > buffer.Length)
-                throw new ReadFailure(PermissionReadStatus.Failed, "Windows returned an invalid security descriptor length.");
+                throw new ReadFailure(PermissionReadStatus.Failed, PermissionsMsg.WindowsReturnedInvalidSecurityDescriptorLengthText);
             if (!RtlValidRelativeSecurityDescriptor((nint)bytes, length, 0))
-                throw new ReadFailure(PermissionReadStatus.Failed, "Windows returned an invalid security descriptor.");
+                throw new ReadFailure(PermissionReadStatus.Failed, PermissionsMsg.WindowsReturnedInvalidSecurityDescriptorText);
         }
         return decode(buffer.AsSpan(0, (int)length));
 
@@ -355,7 +359,7 @@ internal sealed unsafe partial class WindowsPermissionService(bool qualifySmbRea
         if (sections.HasFlag(PermissionSections.Inheritance))
         {
             try { snapshot = snapshot with { Inheritance = new(PermissionReadStatus.Present, Source, now, WindowsPermissionDescriptor.Control(descriptor)) }; }
-            catch (InvalidDataException ex) { snapshot = snapshot with { Inheritance = new(PermissionReadStatus.Failed, Source, now, Reason: ex.Message) }; }
+            catch (InvalidDataException ex) { snapshot = snapshot with { Inheritance = new(PermissionReadStatus.Failed, Source, now, Reason: ErrorText.ForPeople(ex)) }; }
         }
         if (sections.HasFlag(PermissionSections.Access))
         {
@@ -365,8 +369,8 @@ internal sealed unsafe partial class WindowsPermissionService(bool qualifySmbRea
                 snapshot = snapshot with { Access = new(dacl.Form == WindowsDaclForm.Absent ? PermissionReadStatus.Absent : PermissionReadStatus.Present,
                     Source, now, new PermissionAclValue(dacl)) };
             }
-            catch (InvalidDataException ex) { snapshot = snapshot with { Access = new(PermissionReadStatus.Failed, Source, now, Reason: ex.Message) }; }
-            catch (OverflowException ex) { snapshot = snapshot with { Access = new(PermissionReadStatus.Incomplete, Source, now, Reason: ex.Message) }; }
+            catch (InvalidDataException ex) { snapshot = snapshot with { Access = new(PermissionReadStatus.Failed, Source, now, Reason: ErrorText.ForPeople(ex)) }; }
+            catch (OverflowException ex) { snapshot = snapshot with { Access = new(PermissionReadStatus.Incomplete, Source, now, Reason: ErrorText.ForPeople(ex)) }; }
         }
         return snapshot;
     }
@@ -378,7 +382,7 @@ internal sealed unsafe partial class WindowsPermissionService(bool qualifySmbRea
             Principal? principal = WindowsPermissionDescriptor.PrincipalAt(descriptor, fieldOffset, authority);
             return new(principal.HasValue ? PermissionReadStatus.Present : PermissionReadStatus.Absent, Source, now, principal);
         }
-        catch (InvalidDataException ex) { return new(PermissionReadStatus.Failed, Source, now, Reason: ex.Message); }
+        catch (InvalidDataException ex) { return new(PermissionReadStatus.Failed, Source, now, Reason: ErrorText.ForPeople(ex)); }
     }
 
     private static PermissionReadStatus ErrorStatus(int error) => error switch
@@ -388,9 +392,10 @@ internal sealed unsafe partial class WindowsPermissionService(bool qualifySmbRea
         1 or 50 => PermissionReadStatus.Unsupported,
         _ => PermissionReadStatus.Failed
     };
-    private static ReadFailure NativeFailure(string action, int error) => new(ErrorStatus(error), $"{action}: {new Win32Exception(error).Message}", error);
-    private sealed class ReadFailure(PermissionReadStatus status, string message, int? error = null) : Exception(message)
+    private static ReadFailure NativeFailure(LocalizedText action, int error) => new(ErrorStatus(error), Fmt.LabelValue(action, ErrorText.ForPeople(new Win32Exception(error))), error);
+    private sealed class ReadFailure(PermissionReadStatus status, LocalizedText text, int? error = null) : Exception(text)
     {
+        internal LocalizedText Text { get; } = text;
         internal PermissionReadStatus Status { get; } = status;
         internal int? Error { get; } = error;
     }

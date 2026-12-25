@@ -1,3 +1,4 @@
+// l10n-file: technical (diagnostics of the confined worker's own process on its standard error; the parent words what a person reads)
 using System.Runtime.InteropServices;
 
 namespace FileCat.Core.Archives.Linux;
@@ -25,13 +26,13 @@ internal static unsafe partial class LinuxArchiveProcessPolicy
     {
         if (!OperatingSystem.IsLinux()) throw new PlatformNotSupportedException();
         if (Prctl(39 /* GET_NO_NEW_PRIVS */, 0, 0, 0, 0) != 1)
-            throw LinuxArchiveNative.Unavailable("The archive launcher did not establish no-new-privileges.");
+            throw LinuxArchiveNative.WorkerRefusal("The archive launcher did not establish no-new-privileges.");
         Abi abi = CurrentAbi(); Filter[] code = Build(abi, checked((uint)Environment.ProcessId), readOnlyPaths, privateGuestThreads);
         fixed (Filter* pointer = code)
         {
             var program = new Program { Count = checked((ushort)code.Length), Code = pointer };
             if (LinuxArchiveNative.Syscall(abi.Seccomp, 1 /* SET_MODE_FILTER */, 1 /* TSYNC */, (nint)(&program), 0, 0, 0) != 0)
-                throw LinuxArchiveNative.Unavailable("The archive syscall policy could not cover every runtime thread.");
+                throw LinuxArchiveNative.WorkerRefusal("The archive syscall policy could not cover every runtime thread.");
         }
     }
 
@@ -44,7 +45,7 @@ internal static unsafe partial class LinuxArchiveProcessPolicy
         {
             var program = new Program { Count = checked((ushort)code.Length), Code = pointer };
             if (LinuxArchiveNative.Syscall(abi.Seccomp, 1, 0, (nint)(&program), 0, 0, 0) != 0)
-                throw LinuxArchiveNative.Unavailable("The archive main-thread lifetime guard could not be installed.");
+                throw LinuxArchiveNative.WorkerRefusal("The archive main-thread lifetime guard could not be installed.");
         }
     }
 

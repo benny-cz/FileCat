@@ -14,6 +14,7 @@ using FileCat.App.Controls;
 using FileCat.App.Services;
 using FileCat.App.Views;
 using FileCat.Core.Commands;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 
@@ -50,11 +51,13 @@ public sealed class ReadabilityTests
             var density = window.GetVisualDescendants().OfType<ComboBox>()
                 .Single(box => box.Items.OfType<string>().SequenceEqual(["Compact", "Comfortable"]));
             Assert.Equal("Compact", density.SelectedItem);
-            var sizes = window.GetVisualDescendants().OfType<NumericUpDown>().ToArray();
-            Assert.True(sizes.Length >= 2);
-            Assert.Equal((decimal)listSize, sizes[0].Value);
+            var listFontSize = window.GetVisualDescendants().OfType<NumericUpDown>()
+                .Single(box => box.Name == "ListFontSize");
+            var contentFontSize = window.GetVisualDescendants().OfType<NumericUpDown>()
+                .Single(box => box.Name == "ContentFontSize");
+            Assert.Equal((decimal)listSize, listFontSize.Value);
             density.SelectedIndex = 1;
-            sizes[1].Value = 18;
+            contentFontSize.Value = 18;
             window.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "OK")
                 .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             for (int i = 0; i < 250 && dialogs.IsOpen; i++) await Task.Delay(20, ct);
@@ -283,7 +286,7 @@ public sealed class ReadabilityTests
             using var services = AppServices.CreateForPaths(AppPaths.Resolve(overrideRoot: Path.Combine(root, "data")));
             Assert.Null(HexEditorWindow.OpenOrActivate(services, path));
             var editor = Assert.Single(HexEditorWindow.OpenWindows);
-            var report = new ReportWindow("Owned report", "owned fixture", _ => Task.FromResult("safe report\n"));
+            var report = new ReportWindow(LocalizedText.Rendered("Owned report"), "owned fixture", _ => Task.FromResult("safe report\n"));
             report.Show();
             try
             {
@@ -336,7 +339,7 @@ public sealed class ReadabilityTests
             Source = new Uri("avares://FileCat/Themes/Styles.axaml"),
         };
 
-        public FileCatStyles() => Application.Current!.Styles.Add(_include);
-        public void Dispose() => Application.Current!.Styles.Remove(_include);
+        public FileCatStyles() => Avalonia.Application.Current!.Styles.Add(_include);
+        public void Dispose() => Avalonia.Application.Current!.Styles.Remove(_include);
     }
 }

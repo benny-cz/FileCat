@@ -12,6 +12,7 @@ using FileCat.App.Controls;
 using FileCat.App.Services;
 using FileCat.App.Views;
 using FileCat.Core.Content;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 
@@ -154,7 +155,7 @@ public sealed class PageRevisionStatusTests(ITestOutputHelper output)
         public string? Title => Document is not null ? "Owned page snapshot" : null;
         public int BlockedCount => 0;
         public event Action? Changed { add { } remove { } }
-        public event Action<bool, string?>? Loaded { add { } remove { } }
+        public event Action<bool, LocalizedText?>? Loaded { add { } remove { } }
         public Func<Key, KeyModifiers, bool>? KeyRequested { get; set; }
         public void Show(HtmlPage page)
         {

@@ -1,0 +1,53 @@
+{
+  "passes": [
+    "cab-write-evidence.tar.gz"
+  ],
+  "targets": 5,
+  "skipped": [],
+  "cpu_hours": 5.399,
+  "calls": 134918137,
+  "failures": 0,
+  "machines": [
+    [
+      "Microsoft Windows NT 10.0.26320.0",
+      "processors=24"
+    ]
+  ],
+  "rows": [
+    {
+      "pass": "cab-write-evidence.tar.gz",
+      "target": "cab-lzx-roundtrip",
+      "calls": 53809,
+      "cpu_seconds": 3571.8,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-write-evidence.tar.gz",
+      "target": "cab-mszip-roundtrip",
+      "calls": 2958803,
+      "cpu_seconds": 3568.8,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-write-evidence.tar.gz",
+      "target": "cab-plan-assessment",
+      "calls": 126656255,
+      "cpu_seconds": 3551.8,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-write-evidence.tar.gz",
+      "target": "cab-strict-catalog",
+      "calls": 4677529,
+      "cpu_seconds": 3809.2,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-write-evidence.tar.gz",
+      "target": "cab-writer",
+      "calls": 571741,
+      "cpu_seconds": 4935.2,
+      "oracle_skipped": 0
+    }
+  ]
+}

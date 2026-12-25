@@ -1,8 +1,9 @@
 using System.Globalization;
+using FileCat.Core.Localization;
 
 namespace FileCat.Remote.Ftp;
 
-internal sealed record FtpPermissionFacts(string Source, ushort? Mode = null, bool InvalidMode = false,
+internal sealed record FtpPermissionFacts([Technical] string Source, ushort? Mode = null, bool InvalidMode = false,
     string? TransferRights = null, string? Unique = null, uint? Owner = null, uint? Group = null,
     string? OwnerName = null, string? GroupName = null)
 {

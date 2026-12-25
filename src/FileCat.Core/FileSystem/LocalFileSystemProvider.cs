@@ -1,4 +1,7 @@
 using System.IO.Enumeration;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.FileSystem;
@@ -85,6 +88,9 @@ public class LocalFileSystemProvider : ResourceProvider
 
     public override string GetDeviceKey(Location location) => PathUtil.GetDeviceKey(location.Path);
 
+    /// <summary>The local file systems' facts and exact-name lookups for name equivalence (C-02).</summary>
+    public override Compare.IFolderNameFacts? NameFacts => LocalFolderNameFacts.Instance;
+
     public override LocationCapabilities GetCapabilities(Location location) =>
         LocationCapabilities.Enumerate | LocationCapabilities.CreateDirectory | LocationCapabilities.CreateFile |
         LocationCapabilities.Delete | LocationCapabilities.Rename | LocationCapabilities.TransferTarget |
@@ -94,17 +100,16 @@ public class LocalFileSystemProvider : ResourceProvider
     /// <summary>Whether the platform offers a trash/recycle service for this location.</summary>
     protected virtual bool CanRecycle(Location location) => false;
 
-    public override string ExplainUnavailable(Location location, LocationCapabilities capability) =>
+    public override LocalizedText ExplainUnavailable(Location location, LocationCapabilities capability) =>
         capability == LocationCapabilities.Recycle
-            ? OperatingSystem.IsWindows()
-                ? "The Recycle Bin is not available here (network shares and most removable drives have none). Items can only be deleted permanently."
-                : "Trash is not available here (some network and removable locations have none). Items can only be deleted permanently."
+            ? FileSystemMsg.RecycleBinNotAvailableHereNetworkText(Loc.Host)
             : base.ExplainUnavailable(location, capability);
 
     public override Task EnumerateAsync(Location location, IEnumerationSink sink, CancellationToken ct)
     {
         // Runs synchronously on the calling (per-device I/O) thread.
         PathUtil.RefuseAmbiguousUnixName(location.Path);
+        if (Platform.FlatpakSandbox.OwnFolderNote(location.Path) is { } sandbox) sink.ReportNote(sandbox);
         var detector = ContainerDetector;
         var batch = new EntryData[BatchSize];
         int n = 0;
@@ -114,6 +119,10 @@ public class LocalFileSystemProvider : ResourceProvider
         // macOS can ask the person whether FileCat may read this folder, inside the open or the first read (I685).
         using var prompt = SystemPrompts.ReadingFolder(location.Path);
         bool asking = prompt.Kind is not null;
+        // A name that is not valid UTF-8 reads as U+FFFD and cannot be addressed exactly (two such names can alias a third,
+        // genuine U+FFFD name). It is left out before any of its metadata is read, and the listing says how many were:
+        // one such name no longer hides the whole folder.
+        int ambiguous = 0;
         try
         {
             // The folder is opened here, so a refusal to list it comes before any entry.
@@ -125,6 +134,13 @@ public class LocalFileSystemProvider : ResourceProvider
                     return entry;
                 }, ListOptions)
                 : new FileSystemEnumerable<EntryData>(location.Path, ToEntry, ListOptions);
+            if (!PathUtil.IsWindows)
+                enumerable.ShouldIncludePredicate = (ref FileSystemEntry fe) =>
+                {
+                    if (!fe.FileName.Contains('\uFFFD')) return true;
+                    ambiguous++;
+                    return false;
+                };
         }
         catch (UnauthorizedAccessException ex)
         {
@@ -169,8 +185,12 @@ public class LocalFileSystemProvider : ResourceProvider
             }
         }
         if (n > 0) sink.AddBatch(batch.AsSpan(0, n));
+        if (ambiguous > 0) sink.ReportNamesLeftOut(ambiguous, AmbiguousNamesLeftOut(ambiguous));
         return Task.CompletedTask;
     }
+
+    /// <summary>The listing issue for names left out because they are not valid UTF-8 or contain U+FFFD.</summary>
+    public static LocalizedText AmbiguousNamesLeftOut(int count) => FileSystemMsg.AmbiguousNamesLeftOutText(count);
 
     /// <summary>
     /// The folder <paramref name="path"/> leads to when it is a link that denies listing itself while that folder lists;
@@ -210,6 +230,8 @@ public class LocalFileSystemProvider : ResourceProvider
         }
     }
 
+    private static readonly long UnknownTimeTicks = DateTime.FromFileTimeUtc(0).Ticks;
+
     internal static EntryData ToEntry(ref FileSystemEntry fe)
     {
         string name = fe.FileName.ToString();
@@ -217,12 +239,16 @@ public class LocalFileSystemProvider : ResourceProvider
         // reading that metadata: two invalid byte names can alias a third, valid U+FFFD file.
         PathUtil.RefuseAmbiguousUnixName(name);
         var attrs = fe.Attributes;
+        // An entry whose status cannot be read (its folder lists names but denies search) reports the FILETIME epoch and a
+        // zero length: both are unknown, not 1601 and empty.
+        long modified = fe.LastWriteTimeUtc.UtcTicks;
+        bool unknown = modified == UnknownTimeTicks;
         var e = new EntryData
         {
             Name = name,
             Kind = fe.IsDirectory ? EntryKind.Directory : EntryKind.File,
-            Size = fe.IsDirectory ? -1 : fe.Length,
-            Modified = fe.LastWriteTimeUtc.UtcTicks,
+            Size = fe.IsDirectory || unknown ? -1 : fe.Length,
+            Modified = unknown ? 0 : modified,
             // Not .NET's on Linux, which is the earlier of the modification and status change times: the birth time,
             // when the list asks for it (IEnumerationSink.IncludeBirthTimes), else unknown.
             Created = OperatingSystem.IsLinux() ? 0 : fe.CreationTimeUtc.UtcTicks,
@@ -318,12 +344,21 @@ public class LocalFileSystemProvider : ResourceProvider
 /// <see cref="LocalFileSystemProvider.ListableTargetOfRefusedLink"/>): a panel shows <see cref="Target"/> instead, as
 /// Salamander does; anything else meets it as access denied.
 /// </summary>
-public sealed class LinkListingRefusedException(string link, string target, Exception inner)
-    : UnauthorizedAccessException($"{inner.Message} It is a link to {target}, which can be listed instead.", inner)
+public sealed class LinkListingRefusedException : UnauthorizedAccessException
 {
+    public LinkListingRefusedException(string link, string target, Exception inner)
+        : this(link, target, inner, Fmt.Sentences(ErrorText.ForPeople(inner), FileSystemMsg.LinkTargetCanBeListedText(PathValue.Local(target)))) { }
+
+    private LinkListingRefusedException(string link, string target, Exception inner, LocalizedText text) : base(text.ToString(), inner)
+    {
+        Link = link;
+        Target = Location.FileSystem(LocalFileSystemProvider.NormalizeUserPath(target));
+        Fault.Attach(this, text);
+    }
+
     /// <summary>The link that was to be listed.</summary>
-    public string Link { get; } = link;
+    public string Link { get; }
 
     /// <summary>The folder it leads to, which lists.</summary>
-    public Location Target { get; } = Location.FileSystem(LocalFileSystemProvider.NormalizeUserPath(target));
+    public Location Target { get; }
 }

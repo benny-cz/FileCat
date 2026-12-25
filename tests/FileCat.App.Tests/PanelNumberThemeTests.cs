@@ -22,7 +22,7 @@ public sealed class PanelNumberThemeTests
     public async Task Panel_numbers_take_a_new_themes_colors_at_once_in_the_active_and_the_other_panel()
     {
         var styles = ThemeAudit.ProductStyles();
-        Application.Current!.Styles.Add(styles);
+        Avalonia.Application.Current!.Styles.Add(styles);
         string before = ThemeManager.RequestedName;
         // The record's startup theme (System, which is Classic on that machine), in place when the panels are built.
         ThemeManager.Apply("Classic");
@@ -63,7 +63,7 @@ public sealed class PanelNumberThemeTests
         {
             AccessibilityTests.Close(services, window, root);
             ThemeManager.Apply(before);
-            Application.Current!.Styles.Remove(styles);
+            Avalonia.Application.Current!.Styles.Remove(styles);
         }
 
         void AssertNumbers(string when)

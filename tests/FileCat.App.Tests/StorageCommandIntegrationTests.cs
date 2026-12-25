@@ -16,6 +16,7 @@ using FileCat.Core.FileSystem;
 using FileCat.Core.HiddenData;
 using FileCat.Core.Jobs;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Metadata;
 using FileCat.Core.Records;
 using FileCat.Core.Resources;
@@ -69,7 +70,7 @@ public sealed class StorageCommandIntegrationTests
             new(before, before with { Compression = StorageObservationState.Enabled }, StorageEffect.Changed, null) { NativeCallAttempted = true };
         internal static StorageMutationResult Uncertain(StorageObservation before) =>
             new(before, null, StorageEffect.Uncertain, new(StorageReasonKind.Unknown, "fixture-uncertain",
-                "The admitted fixture call returned no trustworthy postcondition.", true)) { NativeCallAttempted = true };
+                LocalizedText.Rendered("The admitted fixture call returned no trustworthy postcondition."), true)) { NativeCallAttempted = true };
         internal static StorageMutationResult Unexpected(StorageObservation before) =>
             throw new InvalidOperationException("This fixture expects no admitted native call.");
 
@@ -93,6 +94,28 @@ public sealed class StorageCommandIntegrationTests
             public IEnumerable<IStorageObjectLease> Children(IStorageObjectLease directory, CancellationToken ct) => [];
             public void Dispose() => root.Dispose();
         }
+    }
+
+    /// <summary>
+    /// Compression and EFS fake for command surfaces: EFS is offered, as on Windows 11 Pro, but menus never reach its calls.
+    /// With <paramref name="refusal"/>, EFS is refused as on another Windows edition, and compression still works.
+    /// </summary>
+    internal sealed class EfsAdapter(StorageProblem? refusal = null) : IStorageTransforms, IStorageEfsJobAdapter, IStorageEfsFileBackup
+    {
+        private readonly Adapter _compression = new();
+        public StorageProblem? Unavailable(StorageAction action) =>
+            action is StorageAction.EncryptEfs or StorageAction.DecryptEfs && refusal is not null ? refusal : _compression.Unavailable(action);
+        public IStorageReviewLease InspectRoot(StorageTarget target, StorageAction? action, CancellationToken ct) =>
+            _compression.InspectRoot(target, action, ct);
+        public IStorageTraversal OpenReviewedRoot(IStorageReviewLease root, StorageAction action, CancellationToken ct) =>
+            _compression.OpenReviewedRoot(root, action, ct);
+        public StorageProblem? ScopeUnavailable(StorageScope scope) => null;
+        public IStorageTraversal OpenReviewedEfsRoot(IStorageReviewLease root, Job job, int sourceIndex,
+            StorageEfsRecoverySession recovery, CancellationToken ct) => throw new NotSupportedException("No fake EFS job");
+        public StorageEfsFileBackupReview InspectFiles(ImmutableArray<StorageTarget> targets, CancellationToken ct) =>
+            throw new NotSupportedException("No fake EFS key review");
+        public StorageEfsFileBackupResult BackUpFileKey(StorageEfsFileBackupReview review, string certificateSha1, nint ownerWindow,
+            CancellationToken ct) => throw new NotSupportedException("No fake EFS key backup");
     }
 
     /// <summary>Observes storage admissions; optionally holds each admitted job before its first scheduling pass.</summary>
@@ -211,7 +234,7 @@ public sealed class StorageCommandIntegrationTests
                 EfsConsent = consent,
             },
         };
-        var job = new Job(request, "Storage change", "fixture", [], []);
+        var job = new Job(request, LocalizedText.Rendered("Storage change"), "fixture", [], []);
         var roots = ImmutableRoots(completed, incomplete);
         var result = (efs, outcome) switch
         {
@@ -340,7 +363,7 @@ public sealed class StorageCommandIntegrationTests
             await ShowResults(services, tab, (@"C:\first", "one.txt"), (@"C:\second", "two.txt"));
             tab.Listing.MarkNames(["one.txt", "two.txt"], true);
             // An observation-lane value (such as allocated size) for a captured original, and an ordinary cached value.
-            var observed = new MetadataField("fixture-observation", "Fixture observation", MetadataCost.Cheap, _ => true,
+            var observed = new MetadataField("fixture-observation", LocalizedText.Rendered("Fixture observation"), MetadataCost.Cheap, _ => true,
                 (_, _) => "observed", value => value as string ?? "", ObservationLane: true);
             var ordinary = observed with { Id = "fixture-ordinary", ObservationLane = false };
             services.Metadata.Register(observed); services.Metadata.Register(ordinary);
@@ -646,8 +669,8 @@ public sealed class StorageCommandIntegrationTests
             var files = find.FindMenu.Items.OfType<MenuItem>().First();
             var items = files.Items.OfType<MenuItem>().ToList();
             int at = items.FindIndex(item => item.Header as string == "NTFS compression…");
-            Assert.True(at > 0); Assert.Equal(services.Commands.Get(CommandIds.Checksum)!.Title, items[at - 1].Header);
-            Assert.Equal(services.Commands.Get(CommandIds.Pack)!.Title, items[at + 1].Header);
+            Assert.True(at > 0); Assert.Equal(services.Commands.Get(CommandIds.Checksum)!.Title.ToString(), items[at - 1].Header);
+            Assert.Equal(services.Commands.Get(CommandIds.Pack)!.Title.ToString(), items[at + 1].Header);
         }
         finally
         {
@@ -704,7 +727,7 @@ public sealed class StorageCommandIntegrationTests
             files.RaiseEvent(new RoutedEventArgs(MenuItem.SubmenuOpenedEvent));
             var command = Assert.Single(files.Items.OfType<MenuItem>(), item => item.Header as string == "NTFS compression…");
             Assert.False(command.IsEnabled);
-            Assert.Equal(availability.Reason, AutomationProperties.GetHelpText(command)); Assert.Equal(availability.Reason, ToolTip.GetTip(command));
+            Assert.Equal(availability.Reason, AutomationProperties.GetHelpText(command)); Assert.Equal(availability.Reason?.ToString(), ToolTip.GetTip(command));
             Assert.False(find.Session.Finished);
 
             foreach (var permit in permits) permit.Dispose();
@@ -853,7 +876,7 @@ public sealed class StorageCommandIntegrationTests
             else { running = vm.ExecuteAsync(CommandIds.StorageAttributes); host = window; }
             Button Show() => host.GetVisualDescendants().OfType<Button>().Single(button => button.Content as string == "Cancel preparation and show operation");
             await Until(() => host.GetVisualDescendants().OfType<Button>().Any(button => button.Content as string == "Cancel preparation and show operation" && button.IsVisible));
-            string waiting = $"Waiting for the storage resource owned by {JsonSerializer.Serialize(blocker.Title)}. Cancel this preparation to show that operation.";
+            string waiting = $"Waiting for the storage resource owned by “{blocker.Title}”. Cancel this preparation to show that operation.";
             Assert.Contains(host.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == waiting);
             Assert.Equal("Cancel preparation and show the blocking operation", AutomationProperties.GetName(Show()));
             vm.Operations.IsOpen = false;
@@ -1047,16 +1070,18 @@ public sealed class StorageCommandIntegrationTests
             if (OperatingSystem.IsWindows())
                 Assert.Equal(qualified, services.Platform.StorageTransforms is not FileCat.Core.FileSystem.NoStorageTransforms);
             if (!qualified) Assert.Contains("NTFS", availability.Reason);
-            // EFS joins the released composition where the EFS edition gate also passes (Windows 11 Pro, Enterprise or
-            // Education); everywhere else neither EFS command is advertised or available.
+            // EFS joins the released composition, and works where the EFS edition gate also passes (Windows 11 Pro,
+            // Enterprise or Education); any other Windows lists both commands with its reason, and other systems neither.
             bool efs = qualified && FileCat.Platform.Windows.WindowsStorageTransforms.IsEfsEdition;
             var protection = vm.GetAvailability(CommandIds.EfsProtection);
             var backup = vm.GetAvailability(CommandIds.EfsFileBackup);
-            Assert.Equal(efs, vm.AdvertisesEfsCommand(CommandIds.EfsProtection));
-            Assert.Equal(efs, vm.AdvertisesEfsCommand(CommandIds.EfsFileBackup));
+            Assert.Equal(OperatingSystem.IsWindows(), vm.AdvertisesEfsCommand(CommandIds.EfsProtection));
+            Assert.Equal(OperatingSystem.IsWindows(), vm.AdvertisesEfsCommand(CommandIds.EfsFileBackup));
             Assert.True(efs == protection.Enabled, $"EFS host {efs}, protection enabled {protection.Enabled}: {protection.Reason}");
             Assert.True(efs == backup.Enabled, $"EFS host {efs}, key backup enabled {backup.Enabled}: {backup.Reason}");
-            if (qualified && !efs) Assert.Equal(FileCat.Platform.Windows.WindowsStorageTransforms.EfsEditionReason, protection.Reason);
+            if (OperatingSystem.IsWindows() && !efs)
+                Assert.Equal(qualified ? FileCat.Platform.Windows.WindowsStorageTransforms.EfsEditionReason
+                    : FileCat.Platform.Windows.WindowsStorageTransforms.EfsReleaseUnavailable().Message, protection.Reason);
         }
         finally { AccessibilityTests.Close(services, window, root); }
     }
@@ -1073,7 +1098,7 @@ public sealed class StorageCommandIntegrationTests
             await Until(() => vm.ActiveTab!.Listing.State == ListingState.Complete);
             var definition = services.Commands.Get(CommandIds.StorageAttributes)!;
             Assert.Equal("NTFS compression…", definition.Title); Assert.Empty(definition.DefaultGestures);
-            Assert.Contains("uncompress", definition.Keywords); Assert.Contains("main file data", definition.Description);
+            Assert.Contains("uncompress", FileCat.Core.Localization.Loc.Keywords(definition.Keywords)); Assert.Contains("main file data", definition.Description);
             Assert.True(MainMenuModel.IsPlatformApplicable(definition.Id));
             Assert.Equal("File › Inspect", MainMenuModel.PathOf(definition.Id));
             var inspect = MainMenuModel.Layout.SelectMany(menu => menu.Items).OfType<MainMenuModel.Submenu>().Single(menu => menu.Header == "_Inspect");
@@ -1099,7 +1124,7 @@ public sealed class StorageCommandIntegrationTests
             Assert.False(findItem.IsEnabled);
             Assert.Equal(availability.Reason, AutomationProperties.GetHelpText(findItem));
             // The disabled reason is shown to pointer users too, not only to assistive technology.
-            Assert.Equal(availability.Reason, ToolTip.GetTip(findItem)); Assert.True(ToolTip.GetShowOnDisabled(findItem));
+            Assert.Equal(availability.Reason?.ToString(), ToolTip.GetTip(findItem)); Assert.True(ToolTip.GetShowOnDisabled(findItem));
 
             // The results list's own context menu forwards the same reason (its ShowListMenu path, not the menu bar's).
             using (AutomationProperties.HelpTextProperty.Changed.AddClassHandler<MenuItem>((item, _) => listItems.Add(item)))
@@ -1108,7 +1133,7 @@ public sealed class StorageCommandIntegrationTests
             Assert.NotSame(findItem, listItem);
             Assert.False(listItem.IsEnabled);
             Assert.Equal(availability.Reason, AutomationProperties.GetHelpText(listItem));
-            Assert.Equal(availability.Reason, ToolTip.GetTip(listItem)); Assert.True(ToolTip.GetShowOnDisabled(listItem));
+            Assert.Equal(availability.Reason?.ToString(), ToolTip.GetTip(listItem)); Assert.True(ToolTip.GetShowOnDisabled(listItem));
             var menu = Assert.IsType<ContextMenu>(listItem.FindLogicalAncestorOfType<ContextMenu>());
             var entries = menu.Items.OfType<MenuItem>().Select(item => item.Header as string).ToList();
             int at = entries.IndexOf(definition.Title);
@@ -1190,5 +1215,107 @@ public sealed class StorageCommandIntegrationTests
         string[] inspect = [CommandIds.PermissionsOwnership, CommandIds.Checksum, CommandIds.VerifyChecksums, CommandIds.Attributes,
             CommandIds.StorageAttributes, CommandIds.HiddenData, CommandIds.FileRecord];
         Assert.Equal(inspect, unsupported.Inspect); Assert.Equal(inspect, enabled.Inspect);
+    }
+
+    // O22: on Windows 11 Enterprise Evaluation and on Windows 10 Pro, which have EFS but are not on FileCat's list, every
+    // menu left both EFS commands out and the command search found nothing. Compression works on the first of them only.
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Another_windows_shows_the_EFS_commands_dimmed_with_the_reason_everywhere(bool compression)
+    {
+        const string reason = "Changing EFS protection needs another Windows edition.";
+        string[] titles = ["EFS protection…", "Back up EFS key…"], ids = [CommandIds.EfsProtection, CommandIds.EfsFileBackup];
+        void SaysWhy(IEnumerable<MenuItem> items, string surface)
+        {
+            var efs = items.Where(item => titles.Contains(item.Header as string)).ToList();
+            Assert.True(efs.Count == 2, surface + " lists " + efs.Count);
+            Assert.All(efs, item =>
+            {
+                Assert.False(item.IsEnabled, surface);
+                Assert.Equal(reason, ToolTip.GetTip(item)); Assert.True(ToolTip.GetShowOnDisabled(item), surface);
+                Assert.Equal(reason, AutomationProperties.GetHelpText(item));
+            });
+        }
+        var refusal = new StorageProblem(StorageReasonKind.WindowsLimitation, "efs-build", LocalizedText.Rendered(reason), false);
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow(
+            storageTransforms: compression ? new EfsAdapter(refusal) : new NoStorageTransforms(efs: refusal));
+        FindWindow? find = null;
+        try
+        {
+            var listing = vm.ActiveTab!.Listing;
+            await Until(() => listing.State == ListingState.Complete);
+            Assert.True(listing.FocusName("a.txt"));
+            var inspect = window.MainMenu.Items.OfType<MenuItem>().Single(menu => menu.Header as string == "_File")
+                .Items.OfType<MenuItem>().Single(menu => menu.Header as string == "_Inspect");
+            inspect.RaiseEvent(new RoutedEventArgs(MenuItem.SubmenuOpenedEvent));
+            SaysWhy(inspect.Items.OfType<MenuItem>(), "File → Inspect");
+            static List<MenuItem> More(MainViewModel vm) => ContextMenuFactory.Build(vm).Items.OfType<MenuItem>()
+                .Where(item => item.Header as string == "More FileCat actions").SelectMany(item => item.Items.OfType<MenuItem>()).ToList();
+            Assert.Equal(compression, vm.GetAvailability(CommandIds.StorageAttributes).Enabled);
+            if (compression) SaysWhy(More(vm), "More FileCat actions");
+            foreach (string id in ids)
+            {
+                var entry = Assert.Single(CommandSearch.Rank("efs", vm.CommandSearchEntries(), []), entry => entry.Id == id);
+                Assert.Equal((false, reason), (entry.Enabled, entry.Reason));
+                // Chosen in the search or by a shortcut of its own, it says the same and opens nothing.
+                await vm.ExecuteAsync(id);
+                Assert.False(vm.Dialogs.IsOpen);
+                Assert.Contains(vm.RecentNotifications, note => note.Message.Contains(reason, StringComparison.Ordinal));
+            }
+            // Where compression does not apply either (the folder above has the focus), the panel menu leaves both out.
+            listing.SetFocus(0);
+            Assert.False(vm.GetAvailability(CommandIds.StorageAttributes).Enabled);
+            Assert.DoesNotContain(More(vm), item => titles.Contains(item.Header as string));
+            Assert.True(listing.FocusName("a.txt"));
+
+            find = await OpenSettledFind(vm);
+            var files = find.FindMenu.Items.OfType<MenuItem>().First();
+            files.RaiseEvent(new RoutedEventArgs(MenuItem.SubmenuOpenedEvent));
+            SaysWhy(files.Items.OfType<MenuItem>(), "Find");
+        }
+        finally { find?.Close(); CloseFindWindows(); AccessibilityTests.Close(services, window, root); }
+    }
+
+    // The owner found NTFS compression in the panel menu's More FileCat actions but no EFS (18 December 2026): EFS
+    // protection and key backup follow compression there and in Find wherever this build offers EFS.
+    [AvaloniaFact]
+    public async Task Efs_protection_and_key_backup_follow_compression_in_more_actions_and_find()
+    {
+        var compressionOnly = await CaptureSurfaces(new Adapter());
+        var efs = await CaptureSurfaces(new EfsAdapter());
+        string[] storage = ["NTFS compression…", "EFS protection…", "Back up EFS key…"];
+        Assert.Equal(storage, efs.More.TakeLast(3));
+        Assert.Equal(compressionOnly.More, efs.More.Take(efs.More.Count - 2));
+        Assert.DoesNotContain(compressionOnly.More, entry => entry is "EFS protection…" or "Back up EFS key…");
+        // The primary item rows stay as they are.
+        Assert.Equal(compressionOnly.Primary, efs.Primary);
+
+        foreach (bool offersEfs in new[] { true, false })
+        {
+            var (services, vm, window, root) = AccessibilityTests.OpenMainWindow(
+                storageTransforms: offersEfs ? new EfsAdapter() : new Adapter());
+            FindWindow? find = null;
+            try
+            {
+                await Until(() => vm.ActiveTab!.Listing.State == ListingState.Complete);
+                find = await OpenSettledFind(vm);
+                var files = find.FindMenu.Items.OfType<MenuItem>().First();
+                files.RaiseEvent(new RoutedEventArgs(MenuItem.SubmenuOpenedEvent));
+                var headers = files.Items.OfType<MenuItem>().Select(item => item.Header as string ?? "?").ToList();
+                int at = headers.IndexOf("NTFS compression…");
+                Assert.True(at >= 0, string.Join(" | ", headers));
+                if (offersEfs)
+                {
+                    Assert.Equal(storage, headers.Skip(at).Take(3));
+                    // Availability in Find follows the same settled results and selection as compression's.
+                    bool compressionEnabled = files.Items.OfType<MenuItem>().Single(item => item.Header as string == "NTFS compression…").IsEnabled;
+                    Assert.All(files.Items.OfType<MenuItem>().Where(item => item.Header as string is "EFS protection…" or "Back up EFS key…"),
+                        item => Assert.True(item.IsEnabled == compressionEnabled, AutomationProperties.GetHelpText(item)));
+                }
+                else Assert.DoesNotContain(headers, header => header is "EFS protection…" or "Back up EFS key…");
+            }
+            finally { find?.Close(); CloseFindWindows(); AccessibilityTests.Close(services, window, root); }
+        }
     }
 }

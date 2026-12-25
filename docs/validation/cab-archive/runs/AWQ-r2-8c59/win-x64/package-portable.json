@@ -1,0 +1,41 @@
+{
+  "schema": "filecat-cab-evidence/1",
+  "caseId": "package-portable",
+  "rid": "win-x64",
+  "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+  "result": "passed",
+  "routeOutcome": "passed",
+  "packageKind": "portable",
+  "packageSha256": "47267e55d93a8c2a1f70812b034f20fe6251c36daa2ce7577aa22b754f6889ba",
+  "workerSha256": "0a510e954b0acd4f7199afb0ac06a0a551080e73ae371255fcf987a4bd38de70",
+  "extractionInventory": {
+    "packageSha256": "47267e55d93a8c2a1f70812b034f20fe6251c36daa2ce7577aa22b754f6889ba",
+    "workerFile": "FileCat.exe",
+    "workerSha256": "0a510e954b0acd4f7199afb0ac06a0a551080e73ae371255fcf987a4bd38de70",
+    "verification": "passed",
+    "workerPath": "FileCat.exe",
+    "method": "zip member hashed"
+  },
+  "sources": [
+    {
+      "file": "FileCat-1.0.0-dev-win-x64-portable.zip",
+      "sha256": "47267e55d93a8c2a1f70812b034f20fe6251c36daa2ce7577aa22b754f6889ba"
+    },
+    {
+      "file": "FileCat.exe",
+      "sha256": "0a510e954b0acd4f7199afb0ac06a0a551080e73ae371255fcf987a4bd38de70"
+    },
+    {
+      "file": "windows-portable-package-route-8c59.trx",
+      "sha256": "52b525159ccee32d7c27de7b0982ed841d93ff1b4fba88e86ea42b1768560486"
+    },
+    {
+      "file": "windows-portable-package-route-8c59.json",
+      "sha256": "fed3727c454ec3933ddff81a5e1dbb6597e62883cf63d4b4a0fff57a09e1c41f"
+    },
+    {
+      "file": "sbom-1.0.0-dev-win-x64-portable.spdx.json",
+      "sha256": "0069ae17914247bf3a6769117192e892d235c04869b6cb50251b61e03b51c3a9"
+    }
+  ]
+}

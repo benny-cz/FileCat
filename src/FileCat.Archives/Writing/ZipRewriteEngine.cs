@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
 
 namespace FileCat.Archives.Writing;
 
@@ -25,19 +26,19 @@ internal static class ZipRewriteEngine
         var level = ArchiveZipFeatures.Level(profile);
         if (profile.Encryption.Mode != ArchiveEncryptionMode.None || !stage.CanWrite || stage.CanSeek && stage.Length != 0 || ReferenceEquals(stage, original) ||
             edits.Count > ArchiveWritePolicy.MaxMembers || additions.Count > ArchiveWritePolicy.MaxMembers || inputs.Count > ArchiveWritePolicy.MaxMembers)
-            throw Invalid("The ZIP transformation request is invalid or too large.");
+            throw Invalid(WritingMsg.ZipTransformationRequestInvalidTooLargeText);
         ZipWriteCatalog? catalog = null;
         if (original is not null)
         {
-            if (!original.CanSeek || !original.CanRead || expectedRevision is null) throw Invalid("An update needs a seekable source and its reviewed revision.");
+            if (!original.CanSeek || !original.CanRead || expectedRevision is null) throw Invalid(WritingMsg.UpdateNeedsSeekableSourceItsReviewedText);
             ArchiveWritePolicy.ValidateDigest(expectedRevision);
             catalog = StrictZipCatalog.Read(original, ct);
             if (catalog.Revision != expectedRevision || catalog.Length != original.Length) throw Changed();
         }
-        else if (expectedRevision is not null || edits.Count != 0) throw Invalid("A new ZIP cannot target existing members.");
+        else if (expectedRevision is not null || edits.Count != 0) throw Invalid(WritingMsg.NewZipCannotTargetExistingMembersText);
 
         var grants = new Dictionary<int, ArchiveTransformInput>();
-        foreach (var input in inputs) if (input is null || !grants.TryAdd(input.Id, input)) throw Invalid("A captured input is repeated.");
+        foreach (var input in inputs) if (input is null || !grants.TryAdd(input.Id, input)) throw Invalid(WritingMsg.CapturedInputRepeatedText);
         var targets = new Dictionary<(string, ArchiveMemberType, int), ArchiveTransformEdit>();
         // One set of the catalog's member keys keeps matching linear in members plus edits.
         var keys = catalog is null ? null : catalog.Members.Select(m => (m.Name, m.Type, m.Occurrence)).ToHashSet();
@@ -48,7 +49,7 @@ internal static class ZipRewriteEngine
                 !keys!.Contains((edit.Key.RawPath, edit.Key.Type, edit.Key.Occurrence)) ||
                 !targets.TryAdd((edit.Key.RawPath, edit.Key.Type, edit.Key.Occurrence), edit)) throw Changed();
             if (edit.Kind == ArchiveChangeKind.Replace && (edit.InputId is not { } id || !grants.ContainsKey(id)))
-                throw Invalid("A replacement needs one captured regular file.");
+                throw Invalid(WritingMsg.ReplacementNeedsOneCapturedRegularFileText);
         }
 
         // Freeze the complete ordered output before writing, exactly as the parent's plan derives its expectation.
@@ -66,16 +67,16 @@ internal static class ZipRewriteEngine
         foreach (var addition in additions)
         {
             ct.ThrowIfCancellationRequested();
-            if (addition is null) throw Invalid("An addition is missing.");
+            if (addition is null) throw Invalid(WritingMsg.AdditionMissingText);
             ArchiveTransformInput? input = null; ArchiveZipMetadata metadata;
             if (addition.Type == ArchiveMemberType.File)
             {
-                if (addition.InputId is not { } id || !grants.TryGetValue(id, out input)) throw Invalid("A file addition needs a captured input.");
+                if (addition.InputId is not { } id || !grants.TryGetValue(id, out input)) throw Invalid(WritingMsg.FileAdditionNeedsCapturedInputText);
                 metadata = ArchiveZipMetadata.ForCaptured(ArchiveMemberType.File, input.Mode, input.ModifiedTimestamp, input.LocalOffsetMinutes);
             }
             else
             {
-                var folder = addition.DirectoryMetadata ?? throw Invalid("A folder addition needs its metadata.");
+                var folder = addition.DirectoryMetadata ?? throw Invalid(WritingMsg.FolderAdditionNeedsItsMetadataText);
                 metadata = ArchiveZipMetadata.ForCaptured(ArchiveMemberType.Directory, folder.Mode, folder.Modified, folder.LocalOffsetMinutes);
             }
             planned.Add(new(ArchiveZipTransformPlan.Name(addition.Name, addition.Type), addition.Type, metadata.Encode(), null, input));
@@ -86,10 +87,10 @@ internal static class ZipRewriteEngine
         {
             ct.ThrowIfCancellationRequested();
             ArchiveWritePolicy.ValidateName(item.Name, item.Type);
-            if ((item.Type == ArchiveMemberType.Directory) != item.Name.EndsWith('/')) throw Invalid("A ZIP folder name must end in a slash.");
+            if ((item.Type == ArchiveMemberType.Directory) != item.Name.EndsWith('/')) throw Invalid(WritingMsg.ZipFolderNameMustEndSlashText);
             var key = (item.Name, item.Type); int occurrence = occurrences.GetValueOrDefault(key); occurrences[key] = occurrence + 1;
             long length = item.Input?.Length ?? item.Source?.Length ?? 0;
-            string sha = item.Input?.Sha256 ?? item.Source?.Sha256 ?? "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855";
+            string sha = item.Input?.Sha256 ?? item.Source?.Sha256 ?? "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"; // l10n: technical (the SHA-256 of no bytes)
             ArchiveWriteManifest.Reserve(budget, item.Name.Length, ArchiveWritePolicy.Utf8.GetByteCount(item.Name), item.Metadata.Length, length);
             members.Add(new(item.Name, item.Type, occurrence, length, sha, item.Metadata));
         }
@@ -113,7 +114,7 @@ internal static class ZipRewriteEngine
                 // other byte, even below 0x80, keeps the flag; a name or comment too long for its 16-bit field is refused.
                 ushort utf8 = (ushort)(Plain(name, comment: false) && Plain(note, comment: true) ? 0 : 0x800);
                 if (name.Length > ushort.MaxValue || note.Length > ushort.MaxValue)
-                    throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "A ZIP archive stores names and comments of at most 65,535 bytes.");
+                    throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, WritingMsg.ZipArchiveStoresNamesCommentsAtText(65_535));
                 long offset = output.Written;
                 if (item.Source is { } source)
                 {
@@ -294,8 +295,8 @@ internal static class ZipRewriteEngine
         foreach (byte b in bytes) if (b is < 0x20 or > 0x7e && !(comment && b is 0x09 or 0x0a or 0x0d)) return false;
         return true;
     }
-    private static ArchiveWriteException Invalid(string message) => new(ArchiveWriteReason.InvalidRequest, message);
-    private static ArchiveWriteException Changed() => new(ArchiveWriteReason.SourceChanged, "The reviewed ZIP or a captured input changed during the rebuild.");
+    private static ArchiveWriteException Invalid(LocalizedText message) => new(ArchiveWriteReason.InvalidRequest, message);
+    private static ArchiveWriteException Changed() => new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.ReviewedZipCapturedInputChangedDuringText);
 
     /// <summary>Stored payload bytes written straight through; disposing it leaves the shared output open.</summary>
     private sealed class Unclosed(Stream output) : Stream

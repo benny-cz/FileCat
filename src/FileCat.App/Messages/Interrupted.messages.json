@@ -1,0 +1,845 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Interrupted",
+  "messages": {
+    "StagedFilesNotReviewed": {
+      "text": "These staged files could not be completely reviewed and will be kept:",
+      "role": "dialogBody",
+      "note": "Heading of a list of paths. Staged file: a temporary file that a copy writes before it gets its final name.",
+      "safety": true,
+      "deferred": true
+    },
+    "StagedReviewReachedLimit": {
+      "text": "The staged-file review reached its limit. Files outside this review are kept; inspect the remaining files separately.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "NoSourceItemsFound": {
+      "text": {
+        "copy": "None of the source items could be found and checked. Select the sources again to decide what to copy.",
+        "move": "None of the source items could be found and checked. Select the sources again to decide what to move."
+      },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.Jobs.JobKind", "members": ["copy", "move"] } },
+      "select": "kind",
+      "role": "notification"
+    },
+    "RecordedDestination": {
+      "text": "recorded destination",
+      "role": "label",
+      "note": "Says in the copy and move dialog what the proposed destination is: the one that the interrupted operation had.",
+      "deferred": true,
+      "safety": true
+    },
+    "OriginalOptionsIncomplete": {
+      "text": "The original transfer options are incomplete.",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "NewTransferNotice": {
+      "text": "This is a new transfer. The available recorded source paths are prefilled; original relative-folder mappings and filtering cannot be assumed. Choose the destination, matching rules, verification and conflict policy below. Selected roots will go directly into the destination. Timestamps and attributes will be preserved.",
+      "role": "dialogBody",
+      "note": "Follows a sentence that says why the interrupted operation cannot go on as it was. Root: a file or folder that was selected.",
+      "safety": true,
+      "deferred": true
+    },
+    "RecordedRootsForReview": {
+      "text": {
+        "one": "{title}: {available} of {total} recorded source root is available for this review. Unavailable roots are omitted.",
+        "other": "{title}: {available} of {total} recorded source roots are available for this review. Unavailable roots are omitted."
+      },
+      "args": { "title": "msg", "available": "number", "total": "count" },
+      "plural": "total",
+      "role": "dialogBody",
+      "note": "{title}: the title of the operation, such as “Copy 3 items to “Backup””. Source root: a file or folder that the operation was to copy or move.",
+      "safety": true,
+      "deferred": true
+    },
+    "NewTransferMapping": {
+      "text": "The source-to-destination mapping and options below describe the new transfer you selected.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "RecordedMappingPreserved": {
+      "text": "The original name mapping, matching rules, folder layout and verification choices are preserved.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "PartialFilesDeletedFirst": {
+      "text": {
+        "one": "First, {count} partial file left by the interruption will be deleted:",
+        "other": "First, {count} partial files left by the interruption will be deleted:"
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "Heading of a list of paths. Partial file: a copy that was cut short.",
+      "safety": true,
+      "deferred": true
+    },
+    "StartNewTransfer": {
+      "text": { "copy": "Start new copy", "move": "Start new move" },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.Jobs.JobKind", "members": ["copy", "move"] } },
+      "select": "kind",
+      "role": "button",
+      "note": "The title of the review and the button that starts a new operation in place of the interrupted one. The other button is “Cancel”.",
+      "safety": true
+    },
+    "ContinueTransfer": {
+      "text": { "copy": "Continue copy", "move": "Continue move" },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.Jobs.JobKind", "members": ["copy", "move"] } },
+      "select": "kind",
+      "role": "button",
+      "note": "The title of the review and the button that goes on with the interrupted operation. The other button is “Cancel”.",
+      "safety": true
+    },
+    "KeptFilesUsePolicy": {
+      "text": "These files were kept because they changed or could not be completely reviewed. The new operation uses the conflict policy shown in your review:",
+      "role": "dialogBody",
+      "note": "Heading of a list of paths.",
+      "safety": true,
+      "deferred": true
+    },
+    "KeptFiles": {
+      "text": "These files were kept because they changed or could not be completely reviewed:",
+      "role": "dialogBody",
+      "note": "Heading of a list of paths.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReviewedTransferChoices": {
+      "text": "Reviewed transfer choices and complete available-root mapping:",
+      "role": "report",
+      "note": "Heading in the report about an interrupted operation. Root: a file or folder that was selected.",
+      "safety": true
+    },
+    "PartialFilesWillBeDeleted": {
+      "text": "These reviewed partial files will be deleted:",
+      "role": "dialogBody",
+      "note": "Heading of a list of paths. Partial file: a copy that was cut short.",
+      "safety": true,
+      "deferred": true
+    },
+    "NoPartialFilesRemain": {
+      "text": "No completely reviewed partial files remain.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "RenamesWillBeFinished": {
+      "text": "These reviewed interrupted renames will be finished if their contents and paths remain unchanged (the original name is used when the new name is taken):",
+      "role": "dialogBody",
+      "note": "Heading of a list with lines such as “C:\\\\Work\\\\old.txt → C:\\\\Work\\\\new.txt”.",
+      "safety": true,
+      "deferred": true
+    },
+    "RenamePathsNotVerified": {
+      "text": "These recorded temporary rename paths could not be verified. An item may be absent or inaccessible. No change will be made at these paths; inspect the retained report and files before closing recovery tracking:",
+      "role": "dialogBody",
+      "note": "Heading of a list of paths.",
+      "safety": true,
+      "deferred": true
+    },
+    "RenameReviewReachedLimit": {
+      "text": "The rename review reached its limit. Remaining recorded paths were not inspected; inspect them separately.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "ReplacedOriginalsMayRemain": {
+      "text": "An interrupted replacement may have retained its original destination at these recovery names. These files will not be deleted or moved by cleanup; inspect them before closing tracking:",
+      "role": "dialogBody",
+      "note": "Heading of a list of paths.",
+      "safety": true,
+      "deferred": true
+    },
+    "StepsInProgress": {
+      "text": "Steps that were in progress (inspect these items yourself):",
+      "role": "dialogBody",
+      "note": "Heading of a list with lines such as “replace: C:\\\\Work\\\\Report.txt”.",
+      "safety": true,
+      "deferred": true
+    },
+    "StepAtPath": {
+      "text": "{step}: {path}",
+      "args": { "step": { "type": "code", "example": "replace" }, "path": { "type": "path", "max": 32000 } },
+      "role": "label",
+      "note": "A line of the list of steps that were in progress. {step}: the name of the step in FileCat's record, not translated.",
+      "deferred": true
+    },
+    "StepFromTo": {
+      "text": "{step}: {path} → {target}",
+      "args": {
+        "step": { "type": "code", "example": "rename-via" },
+        "path": { "type": "path", "max": 32000 },
+        "target": { "type": "path", "max": 32000 }
+      },
+      "role": "label",
+      "note": "A line of the list of steps that were in progress. {step}: the name of the step in FileCat's record, not translated.",
+      "deferred": true,
+      "safety": true
+    },
+    "FinishRenamesAndDelete": {
+      "text": "Finish renaming and delete partial files",
+      "role": "button",
+      "note": "Button that approves the cleanup after an interrupted operation. The other button is “Cancel”.",
+      "safety": true,
+      "deferred": true
+    },
+    "FinishRenames": {
+      "text": "Finish renaming",
+      "role": "button",
+      "note": "Button that approves the cleanup after an interrupted operation: items that still have a temporary name get their final one. The other button is “Cancel”.",
+      "safety": true,
+      "deferred": true
+    },
+    "DeletePartialFiles": {
+      "text": "Delete partial files",
+      "role": "button",
+      "note": "Button that approves the cleanup after an interrupted operation: copies that were cut short are deleted. The other button is “Cancel”.",
+      "safety": true,
+      "deferred": true
+    },
+    "KeepRemoteUpload": {
+      "text": "Keep remote upload for review",
+      "role": "button",
+      "note": "Button of the cleanup after an interrupted operation: nothing on the server is deleted. The other button is “Cancel”.",
+      "safety": true,
+      "deferred": true
+    },
+    "Action": {
+      "text": "Action",
+      "role": "label",
+      "note": "The first of the key choices that a person approves; a colon and the action follow, such as “Action: Delete partial files”.",
+      "safety": true,
+      "deferred": true
+    },
+    "PartialFilesToDelete": {
+      "text": "Reviewed partial files to delete: {count}",
+      "args": { "count": "number" },
+      "role": "dialogBody",
+      "note": "One of the key points that a person approves. Partial file: a copy that was cut short.",
+      "safety": true,
+      "deferred": true
+    },
+    "RenamesToFinish": {
+      "text": "Reviewed interrupted renames to finish: {count}",
+      "args": { "count": "number" },
+      "role": "dialogBody",
+      "note": "One of the key points that a person approves.",
+      "safety": true,
+      "deferred": true
+    },
+    "RenamePathsNeedReview": {
+      "text": "Recorded rename paths needing manual review: {count}",
+      "args": { "count": "number" },
+      "role": "dialogBody",
+      "note": "One of the key points that a person approves.",
+      "safety": true,
+      "deferred": true
+    },
+    "RenamePathsNeedReviewLimited": {
+      "text": "Recorded rename paths needing manual review: {count} (review limit reached)",
+      "args": { "count": "number" },
+      "role": "dialogBody",
+      "note": "One of the key points that a person approves. FileCat checks at most 1,000 of them.",
+      "safety": true,
+      "deferred": true
+    },
+    "CandidateTemporaryNames": {
+      "text": "Candidate temporary names begin: {prefix}",
+      "args": { "prefix": { "type": "code", "example": ".filecat-upload-" } },
+      "role": "dialogBody",
+      "note": "One of the key points that a person approves: an interrupted upload may have left files on the server whose names begin so.",
+      "safety": true,
+      "deferred": true
+    },
+    "RemoteTarget": {
+      "text": "Target: {path}",
+      "args": { "path": { "type": "path", "max": 32000 } },
+      "role": "dialogBody",
+      "note": "One of the key points that a person approves: a file on the server that the interrupted upload was to write.",
+      "safety": true,
+      "deferred": true
+    },
+    "MovedTemporaryToTarget": {
+      "text": "Moved temporary {via} to {target}",
+      "args": { "via": { "type": "path", "max": 32000 }, "target": { "type": "path", "max": 32000 } },
+      "role": "report",
+      "note": "What the cleanup after an interrupted operation did with an item that had a temporary name; a line of the report.",
+      "safety": true,
+      "deferred": true
+    },
+    "RestoredTemporaryToOriginal": {
+      "text": "Restored temporary {via} to original {path}",
+      "args": { "via": { "type": "path", "max": 32000 }, "path": { "type": "path", "max": 32000 } },
+      "role": "report",
+      "note": "What the cleanup after an interrupted operation did with an item that had a temporary name; a line of the report.",
+      "safety": true,
+      "deferred": true
+    },
+    "TemporaryRenamePathNotVerified": {
+      "text": "Recorded temporary rename path not verified or moved: {path}",
+      "args": { "path": { "type": "path", "max": 32000 } },
+      "role": "report",
+      "note": "A line of the report about the cleanup after an interrupted operation.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReviewedCleanupResolution": {
+      "text": "Reviewed; {outcome}.",
+      "args": { "outcome": "msg" },
+      "role": "report",
+      "note": "How the record of an interrupted operation was closed. {outcome}: what was done, such as “2 partial files deleted, 1 rename finished”.",
+      "deferred": true
+    },
+    "PartialFilesDeleted": {
+      "text": { "one": "{count} partial file deleted", "other": "{count} partial files deleted" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Part of “Reviewed; 2 partial files deleted, 1 rename finished.” Partial file: a copy that was cut short.",
+      "deferred": true,
+      "safety": true
+    },
+    "RenamesFinished": {
+      "text": { "one": "{count} rename finished", "other": "{count} renames finished" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Part of “Reviewed; 2 partial files deleted, 1 rename finished.”",
+      "deferred": true
+    },
+    "RemovedPartialFiles": {
+      "text": { "one": "Removed {count} partial file", "other": "Removed {count} partial files" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "notification",
+      "note": "Goes on with “; finished 2 renames.” Partial file: a copy that was cut short.",
+      "safety": true
+    },
+    "FinishedRenames": {
+      "text": { "one": "finished {count} rename.", "other": "finished {count} renames." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Ends a sentence that begins “Removed 2 partial files; ”.",
+      "safety": true,
+      "deferred": true
+    },
+    "OldJournalNotClosed": {
+      "text": "The old journal could not be closed. It is kept for review.",
+      "role": "notification",
+      "safety": true
+    },
+    "StopRemindersQuestion": {
+      "text": "Stop offering automatic recovery for {title} on future starts?",
+      "args": { "title": "msg" },
+      "role": "question",
+      "note": "{title}: the title of the operation, such as “Copy 3 items to “Backup””.",
+      "safety": true,
+      "deferred": true
+    },
+    "StopRemindersEffect": {
+      "text": "This does not delete or repair files. The journal will be closed and the recovery actions will no longer be offered. A bounded, copyable report of the known paths and review limits will remain in Operations under Reviewed recovery reports.",
+      "role": "dialogBody",
+      "note": "The journal is FileCat's record of the interrupted operation. Bounded: it holds the paths up to a limit.",
+      "safety": true,
+      "deferred": true,
+      "quotes": ["Core.CommandTitles.Operations"]
+    },
+    "RenamesHaveTemporaryNames": {
+      "text": {
+        "one": "{count} interrupted rename intent has a temporary name. Its path and possible target remain in the report; inspect or finish it before stopping reminders.",
+        "other": "{count} interrupted rename intents have a temporary name. Its path and possible target remain in the report; inspect or finish it before stopping reminders."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "Rename intent: a rename that FileCat had begun; the item may still have a temporary name.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReplacementsHaveRecoveryNames": {
+      "text": {
+        "one": "{count} interrupted replacement intent has a recorded recovery name. Inspect any retained original there before stopping reminders.",
+        "other": "{count} interrupted replacement intents have a recorded recovery name. Inspect any retained original there before stopping reminders."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "Replacement intent: a replacement of a file that FileCat had begun; the original file may be kept under a recovery name.",
+      "safety": true,
+      "deferred": true
+    },
+    "OtherFilesMayExist": {
+      "text": "The review reached a limit. Other affected files may exist; their count and paths are unknown.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "UseReviewReportFirst": {
+      "text": "Use Review report first if you need to copy or save the full retained detail before this decision.",
+      "role": "dialogBody",
+      "note": "Review report: the button of an interrupted operation that shows its report.",
+      "deferred": true,
+      "quotes": ["App.OperationCenter.ReviewReport"]
+    },
+    "RenameIntentsToInspect": {
+      "text": "Interrupted rename intents to inspect: {count}",
+      "args": { "count": "number" },
+      "role": "dialogBody",
+      "note": "One of the key points that a person approves. Rename intent: a rename that FileCat had begun.",
+      "safety": true,
+      "deferred": true
+    },
+    "RecoveryNamesToInspect": {
+      "text": "Replacement recovery names to inspect: {count}",
+      "args": { "count": "number" },
+      "role": "dialogBody",
+      "note": "One of the key points that a person approves: names under which the original of a replaced file may be kept.",
+      "safety": true,
+      "deferred": true
+    },
+    "StoppedAfterCleanup": {
+      "text": "Stopped after approved cleanup; listed effects were already committed; recovery tracking remains open",
+      "role": "report",
+      "note": "The outcome in the report about an interrupted operation: the person stopped the cleanup while it ran.",
+      "safety": true,
+      "deferred": true
+    },
+    "StoppedBeforeChanges": {
+      "text": "Stopped before any reviewed cleanup effect or new-job submission; recovery tracking remains open",
+      "role": "report",
+      "note": "The outcome in the report about an interrupted operation: the person stopped the review before anything was changed.",
+      "safety": true,
+      "deferred": true
+    },
+    "ArchiveReviewRequired": {
+      "text": "This archive update still needs review. Keep the current archive and retained files. The recovery record will remain; open Review report for the recorded locations.",
+      "role": "notification",
+      "note": "Review report: the button of an interrupted operation that shows its report.",
+      "safety": true,
+      "quotes": ["App.OperationCenter.ReviewReport"]
+    },
+    "OptionsIncompleteReviewNewTransfer": {
+      "text": "The original transfer options are incomplete. Choose Review a new transfer to decide its scope and options again.",
+      "role": "notification",
+      "note": "Review a new transfer: the button of an interrupted operation that begins a new copy or move.",
+      "quotes": ["App.MainWindow.ReviewNewTransfer"]
+    },
+    "NewTransferApproved": {
+      "text": "Reviewed new transfer approved; see the closure status for tracking",
+      "role": "report",
+      "note": "The outcome in the report about an interrupted operation: a new operation starts in its place.",
+      "deferred": true
+    },
+    "ContinuationApproved": {
+      "text": "Continuation with recorded intent approved; see the closure status for tracking",
+      "role": "report",
+      "note": "The outcome in the report about an interrupted operation: it goes on with the choices that were recorded.",
+      "deferred": true
+    },
+    "CleanupLeftRename": {
+      "text": "Cleanup attempted; unresolved rename remains and recovery tracking stays open",
+      "role": "report",
+      "note": "The outcome in the report about an interrupted operation.",
+      "safety": true,
+      "deferred": true
+    },
+    "CleanupLeftRemoteUpload": {
+      "text": "Local cleanup reviewed; remote upload still requires inspection and recovery tracking stays open",
+      "role": "report",
+      "note": "The outcome in the report about an interrupted operation.",
+      "safety": true,
+      "deferred": true
+    },
+    "CleanupReviewed": {
+      "text": "Reviewed cleanup; outcome details below",
+      "role": "report",
+      "note": "The outcome in the report about an interrupted operation.",
+      "deferred": true,
+      "safety": true
+    },
+    "InspectionOnly": {
+      "text": "Inspection only; no files or recovery tracking changed",
+      "role": "report",
+      "note": "The outcome in the report about an interrupted operation: the person only opened the report.",
+      "deferred": true,
+      "safety": true
+    },
+    "MarkedReviewedNoChanges": {
+      "text": "Marked reviewed; no files changed by this action",
+      "role": "report",
+      "note": "The outcome in the report about an interrupted operation: the person asked not to be reminded of it any more.",
+      "deferred": true
+    },
+    "MarkedReviewedByUser": {
+      "text": "Marked reviewed by the user; no files changed. Diagnostic report retained.",
+      "role": "report",
+      "note": "How the record of an interrupted operation was closed.",
+      "deferred": true
+    },
+    "RemoteUploadNotDeleted": {
+      "text": "Remote upload: server files are not inspected or deleted; recovery tracking stays open",
+      "role": "dialogBody",
+      "note": "One of the key points that a person approves.",
+      "safety": true,
+      "deferred": true
+    },
+    "RemoteUploadInspectFirst": {
+      "text": "Remote upload: inspect server files before stopping recovery reminders",
+      "role": "dialogBody",
+      "note": "One of the key points that a person approves.",
+      "safety": true,
+      "deferred": true
+    },
+    "MoreRemoteTargets": {
+      "text": "More remote targets: see the full review and retained report",
+      "role": "dialogBody",
+      "note": "The last of the key points that a person approves, after three lines such as “Target: /home/anna/Report.txt”.",
+      "safety": true,
+      "deferred": true
+    },
+    "ActionStopReminders": {
+      "text": "Action: stop offering recovery for this interrupted operation",
+      "role": "dialogBody",
+      "note": "The first of the key points that a person approves.",
+      "safety": true,
+      "deferred": true
+    },
+    "FileChangesNone": {
+      "text": "File changes: none; existing files are not repaired or deleted",
+      "role": "dialogBody",
+      "note": "One of the key points that a person approves.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReportRemains": {
+      "text": "A bounded report remains in Operations for this session",
+      "role": "dialogBody",
+      "note": "One of the key points that a person approves. Bounded: it holds the paths up to a limit.",
+      "safety": true,
+      "deferred": true,
+      "quotes": ["Core.CommandTitles.Operations"]
+    },
+    "StoppingAfterCurrentSafeStepCompleted": {
+      "text": "Stopping after the current safe step; completed changes are kept.",
+      "role": "status",
+      "safety": true
+    },
+    "StoppingReviewNoChangesHaveApproved": {
+      "text": "Stopping review; no changes have been approved.",
+      "role": "status"
+    },
+    "RecoveryCleanupStoppedAfterSafeStep": {
+      "text": "Recovery cleanup stopped after a safe step. Completed changes are kept, the journal remains open, and a report lists the known effects.",
+      "role": "notification",
+      "safety": true
+    },
+    "RecoveryReviewStoppedBeforeChangesJournal": {
+      "text": "Recovery review stopped before changes. The journal remains open and the review report is retained.",
+      "role": "notification",
+      "safety": true
+    },
+    "ReviewingRecoverySources": {
+      "text": "Reviewing recovery sources…",
+      "role": "status",
+      "note": "Shown while FileCat looks at the files that an interrupted operation was to copy or move."
+    },
+    "StorageReviewFinishedDurableEvidenceRetained": {
+      "text": "Storage review finished; durable evidence is retained.",
+      "role": "status"
+    },
+    "RecoveryCleanupFinishedReportRetained": {
+      "text": "Recovery cleanup finished; the report is retained.",
+      "role": "status",
+      "safety": true
+    },
+    "StorageReviewStoppedRetainedEvidenceRemains": {
+      "text": "Storage review stopped. The retained evidence remains available.",
+      "role": "status"
+    },
+    "StorageReviewClosedNoAcknowledgmentImplied": {
+      "text": "Storage review closed. No acknowledgment is implied.",
+      "role": "status"
+    },
+    "RecoveryActionSubmittedCheckItsOperation": {
+      "text": "Recovery action submitted. Check its operation and tracking status above.",
+      "role": "status"
+    },
+    "ReviewStoppedAnyCompletedCleanupKept": {
+      "text": "Review stopped. Any completed cleanup is kept; the recovery journal remains available.",
+      "role": "status",
+      "safety": true
+    },
+    "ReviewedCleanupEndedAnyCompletedChanges": {
+      "text": "Reviewed cleanup ended. Any completed changes are kept; inspect the report and open recovery tracking.",
+      "role": "status",
+      "safety": true
+    },
+    "ReviewClosedWithoutApprovalRecoveryJournal": {
+      "text": "Review closed without approval. The recovery journal remains available.",
+      "role": "status",
+      "safety": true
+    },
+    "OldJournalHasContinuationReservationDamaged": {
+      "text": "The old journal has a continuation reservation or damaged lineage. Inspect the assigned child and retained journal before another transfer.",
+      "role": "notification"
+    },
+    "StartFreshCopyFromPanelsTo": {
+      "text": "Start a fresh copy from the panels to review the current items.",
+      "role": "notification"
+    },
+    "LocalDestinationThisOperationNotRecorded": {
+      "text": "The local destination of this operation is not recorded; select the items and the destination again.",
+      "role": "notification"
+    },
+    "SourceSelectionExceedsCompleteRecoveryReview": {
+      "text": "The source selection exceeds the complete recovery review limit. Select the sources again to review a new transfer; cleanup remains available.",
+      "role": "notification",
+      "safety": true
+    },
+    "NotAllSourceItemsThisOperation": {
+      "text": "Not all source items of this operation are recorded; select them again to repeat it.",
+      "role": "notification"
+    },
+    "RecordedSourcePathInvalidSelectSources": {
+      "text": "A recorded source path is invalid. Select the sources again to review a new transfer.",
+      "role": "notification"
+    },
+    "SourceManifestNoLongerMatchesRecorded": {
+      "text": "The source manifest no longer matches the recorded transfer mapping. Select the sources again; the old journal is kept.",
+      "role": "notification",
+      "safety": true
+    },
+    "SourceCouldNotCompletelyReviewedOld": {
+      "text": "A source could not be completely reviewed. The old journal is kept; select the sources again to decide what to copy or move.",
+      "role": "notification",
+      "safety": true
+    },
+    "ChooseReviewNewTransfer": {
+      "text": "Choose and review a new transfer…",
+      "role": "status"
+    },
+    "ChooseLocalDestinationThisReviewedTransfer": {
+      "text": "Choose a local destination for this reviewed transfer.",
+      "role": "notification"
+    },
+    "ReviewingStagedFilesSourceChanges": {
+      "text": "Reviewing staged files and source changes…",
+      "role": "status"
+    },
+    "AwaitingApprovalReviewedRecoveryPlan": {
+      "text": "Awaiting approval of the reviewed recovery plan…",
+      "role": "status"
+    },
+    "ApplyingReviewedCleanupCompletedChangesKept": {
+      "text": "Applying reviewed cleanup; completed changes are kept…",
+      "role": "status",
+      "safety": true
+    },
+    "ReviewedTransferReportExceedsRetentionBudget": {
+      "text": "The reviewed transfer report exceeds the retention budget; the old journal remains open.",
+      "role": "error"
+    },
+    "NewOperationSubmittedUseItsOwn": {
+      "text": "New operation submitted; use its own row to stop it.",
+      "role": "status"
+    },
+    "SourceChangedCouldNotCheckedWhile": {
+      "text": "A source changed or could not be checked while this operation was being reviewed. The old journal is kept; select the sources again to decide what to copy or move.",
+      "role": "notification",
+      "safety": true
+    },
+    "OldJournalReservedInspectBeforeCleanup": {
+      "text": "The old journal has a continuation reservation or damaged lineage. Inspect its evidence before cleanup.",
+      "role": "notification",
+      "safety": true
+    },
+    "UseReviewReportToInspectCopy": {
+      "text": "Use Review report to inspect the copy. A fresh approval is required for any new job.",
+      "role": "notification",
+      "quotes": ["App.OperationCenter.ReviewReport"]
+    },
+    "OpenPermissionChangesReportThenInspect": {
+      "text": "Open the permission changes report, then inspect the current object before reviewing a change.",
+      "role": "notification"
+    },
+    "UseReviewStorageChangesStorageHistory": {
+      "text": "Use Review storage changes. Storage history cannot authorize partial-file cleanup.",
+      "role": "notification",
+      "safety": true,
+      "quotes": ["App.OperationCenter.ReviewStorageChanges"]
+    },
+    "AwaitingApprovalReviewedCleanup": {
+      "text": "Awaiting approval of the reviewed cleanup…",
+      "role": "status"
+    },
+    "InterruptedOperation": {
+      "text": "Interrupted operation",
+      "role": "title",
+      "note": "Title of a dialog about an operation that was interrupted."
+    },
+    "InterruptedRename": {
+      "text": "Interrupted rename",
+      "role": "title",
+      "note": "Title of a message about a rename of several files that was interrupted."
+    },
+    "RecordedRenamePathsRemainUnresolvedOld": {
+      "text": "Recorded rename paths remain unresolved. The old journal is kept for review; the cleanup report is retained.",
+      "role": "notification",
+      "safety": true
+    },
+    "RemoteUploadStillNeedsInspectionLocal": {
+      "text": "A remote upload still needs inspection. The local cleanup report is retained and recovery tracking stays open.",
+      "role": "notification",
+      "safety": true
+    },
+    "FinalizingRecoveryTrackingCompletedCleanupKept": {
+      "text": "Finalizing recovery tracking; completed cleanup is kept.",
+      "role": "status",
+      "safety": true
+    },
+    "InterruptedPermissions": {
+      "text": "Interrupted permissions",
+      "role": "title",
+      "note": "Title of a window with the report on a change of permissions that was interrupted.",
+      "deferred": true
+    },
+    "PermissionsOwnership": {
+      "text": "Permissions and ownership",
+      "role": "title",
+      "note": "What a report is about: a change of the permissions or the owner of files."
+    },
+    "ThisRecoveryJournalNoLongerAvailable": {
+      "text": "This recovery journal is no longer available for review.",
+      "role": "notification"
+    },
+    "InterruptedRecoveryReport": {
+      "text": "Interrupted recovery report",
+      "role": "title",
+      "note": "Title of a window with a report.",
+      "deferred": true
+    },
+    "InspectContinuationChildRetainedJournalBefore": {
+      "text": "Inspect the continuation child and retained journal before closing this recovery notice.",
+      "role": "notification",
+      "safety": true
+    },
+    "CopyJournalRemainsAvailableReviewReport": {
+      "text": "The copy journal remains available in Review report.",
+      "role": "notification",
+      "quotes": ["App.OperationCenter.ReviewReport"]
+    },
+    "UseReviewStorageChangesToInspect": {
+      "text": "Use Review storage changes to inspect and acknowledge the exact retained history.",
+      "role": "notification",
+      "quotes": ["App.OperationCenter.ReviewStorageChanges"]
+    },
+    "UseReviewPermissionChangesToInspect": {
+      "text": "Use Review permission changes to inspect the retained call outcomes.",
+      "role": "notification",
+      "quotes": ["App.OperationCenter.ReviewPermissionChanges"]
+    },
+    "FinishCancelOpenDialogBeforeMarking": {
+      "text": "Finish or cancel the open dialog before marking this recovery reviewed.",
+      "role": "notification"
+    },
+    "AwaitingApprovalToStopRecoveryReminders": {
+      "text": "Awaiting approval to stop recovery reminders…",
+      "role": "status"
+    },
+    "StopInterruptedRecoveryReminders": {
+      "text": "Stop interrupted recovery reminders?",
+      "role": "title",
+      "safety": true
+    },
+    "MarkReviewedStopReminders": {
+      "text": "Mark reviewed and stop reminders",
+      "role": "button",
+      "safety": true,
+      "note": "Button of a dialog: FileCat stops reminding of an operation that was interrupted. It changes no files. The other button is Cancel."
+    },
+    "KeyPoints": {
+      "text": "Key points",
+      "role": "status",
+      "note": "Heading above the most important lines of a review."
+    },
+    "FullDetails": {
+      "text": "Full details",
+      "role": "dialogBody",
+      "note": "Heading above the complete text of a review."
+    },
+    "SavingReviewedReportClosingRecoveryTracking": {
+      "text": "Saving the reviewed report and closing recovery tracking…",
+      "role": "status"
+    },
+    "FinalizingReviewedRecoveryJournal": {
+      "text": "Finalizing the reviewed recovery journal…",
+      "role": "status"
+    },
+    "ReportSavedButRecoveryTrackingCould": {
+      "text": "The report was saved, but recovery tracking could not be closed. The interrupted notice remains.",
+      "role": "notification",
+      "safety": true
+    },
+    "RecoveryStoppedJournalRemainsOpenReview": {
+      "text": "Recovery stopped and the journal remains open; the review report could not be saved: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "The journal is FileCat's record of the interrupted operation. {detail}: what went wrong, a sentence of its own.",
+      "safety": true
+    },
+    "OldJournalClosedButSavedReport": {
+      "text": "The old journal closed, but the saved report still says closure was not confirmed: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "The journal is FileCat's record of the interrupted operation. {detail}: what went wrong, a sentence of its own."
+    },
+    "CannotContinueThisOperationDetailOld": {
+      "text": "Cannot continue this operation: {detail} The old journal remains available if no replacement was admitted.",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "The old journal is FileCat's record of the interrupted operation. {detail}: what went wrong, a sentence of its own.",
+      "safety": true
+    },
+    "CleanupClosedTrackingButSavedReport": {
+      "text": "Cleanup closed tracking, but the saved report still says closure was not confirmed: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "Tracking is FileCat's record of an interrupted operation. {detail}: what went wrong, a sentence of its own.",
+      "safety": true
+    },
+    "CleanupCouldNotFinishDetailSome": {
+      "text": "Cleanup could not finish: {detail} Some reviewed steps may already have run; the journal remains available if it was not closed.",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: what went wrong, a sentence of its own. The journal is FileCat's record of the interrupted operation.",
+      "safety": true
+    },
+    "RecoveryReportCouldNotOpenedDetail": {
+      "text": "The recovery report could not be opened: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: what went wrong, a sentence of its own."
+    },
+    "RecoveryTrackingClosedButSavedReport": {
+      "text": "Recovery tracking closed, but the saved report still says closure was not confirmed: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "Tracking is FileCat's record of an interrupted operation. {detail}: what went wrong, a sentence of its own.",
+      "safety": true
+    },
+    "RecoveryTrackingKeptOpenDetail": {
+      "text": "Recovery tracking was kept open: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "Tracking is FileCat's record of an interrupted operation. {detail}: what went wrong, a sentence of its own.",
+      "safety": true
+    }
+  }
+}

@@ -113,7 +113,7 @@ public sealed partial class AnalysisRenderingTests
                 await model.SaveNewAsync(name, token); window.AddSession(model);
             }
             string path = Path.Combine(profile.Services.Paths.AnalysisSnapshotsDirectory, name); byte[] original = File.ReadAllBytes(path);
-            window.Show(); Frame(window); Click(window, indexed ? "Open saved analysis" : "Open saved…");
+            window.Show(); Frame(window); Click(window, "Open saved…");
             await Until(() => Visible("Browse saved analyses") is not null); Assert.False(Visible("Delete selected analysis…")!.IsEnabled);
             Click(window, "Browse saved analyses");
             await Until(() => window.GetVisualDescendants().OfType<ComboBox>().Any(c => c.IsEffectivelyVisible && AutomationLabel(c) == "Saved analyses" && c.ItemCount == 1));
@@ -174,7 +174,7 @@ public sealed partial class AnalysisRenderingTests
                 if (!payloadPresent) { using var payload = directory.OpenMaintenance(entry.Name); payload.RemoveOwned(); }
                 return true;
             }, token);
-            window.Show(); Frame(window); Click(window, indexed ? "Open saved analysis" : "Open saved…");
+            window.Show(); Frame(window); Click(window, "Open saved…");
             await Until(() => Visible("Browse saved analyses") is not null); Click(window, "Browse saved analyses");
             await Until(() => window.GetVisualDescendants().OfType<ComboBox>().Any(c => c.IsEffectivelyVisible && AutomationLabel(c) == "Saved analyses" && c.ItemCount == 1));
             IndexedPersistenceControl<ComboBox>(window, "Saved analyses").SelectedIndex = 0;

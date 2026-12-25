@@ -1,15 +1,30 @@
-<# Generates the three community-repository files; installation evidence comes from Test-FileCatManifest.ps1. #>
+<#
+Generates the three community-repository files; installation evidence comes from Test-FileCatManifest.ps1.
+The texts of the default locale are those of eng/localization/messages/FileCat.System/Winget.messages.json. The localization tool
+writes them and must be there: dotnet build eng/localization/tool -c Release
+#>
 param(
     [Parameter(Mandatory)][ValidatePattern('^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$')][string]$Version,
     [Parameter(Mandatory)][ValidatePattern('^[A-Fa-f0-9]{64}$')][string]$InstallerSha256,
     [Parameter(Mandatory)][string]$OutputDirectory,
-    [string]$ArpDisplayName
+    [string]$ArpDisplayName,
+    [string]$TextTool = (Join-Path $PSScriptRoot '../localization/tool/bin/Release/net10.0/filecat-l10n.dll')
 )
 $ErrorActionPreference = 'Stop'
 $packageId = 'benny-cz.FileCat'
 $productCode = '{6F3C2B5E-9A41-4E57-8C5E-1F2A3B4C5D6E}_is1'
 $manifestDirectory = Join-Path $OutputDirectory "manifests/b/benny-cz/FileCat/$Version"
 New-Item -ItemType Directory -Path $manifestDirectory -Force | Out-Null
+
+if (-not (Test-Path -LiteralPath $TextTool)) { throw "The localization tool is missing: $TextTool. Build it with: dotnet build eng/localization/tool -c Release" }
+$textDirectory = Join-Path ([IO.Path]::GetTempPath()) "filecat-winget-$([Guid]::NewGuid().ToString('N'))"
+try {
+    dotnet $TextTool system --kind winget --out $textDirectory --root (Join-Path $PSScriptRoot '../..') | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw "The localization tool wrote no texts for the manifest (exit code $LASTEXITCODE)." }
+    # The fields ShortDescription, Description and Tags as they stand in the manifest.
+    $englishTexts = [IO.File]::ReadAllText((Join-Path $textDirectory 'winget.en-US.yaml')).TrimEnd()
+}
+finally { Remove-Item -LiteralPath $textDirectory -Recurse -Force -ErrorAction Ignore }
 
 function Write-Manifest([string]$Suffix, [string]$Content) {
     # The upstream repository requests UTF-8 and CRLF, independently of the producer's OS.
@@ -43,7 +58,7 @@ Write-Manifest '.installer' @"
 
 PackageIdentifier: $packageId
 PackageVersion: $Version
-MinimumOSVersion: 10.0.22000.0
+MinimumOSVersion: 10.0.14393.0
 InstallerType: inno
 Scope: machine
 UpgradeBehavior: install
@@ -69,19 +84,7 @@ PackageName: FileCat
 PackageUrl: https://github.com/benny-cz/FileCat
 License: MIT
 LicenseUrl: https://github.com/benny-cz/FileCat/blob/v$Version/LICENSE
-ShortDescription: Multi-panel file manager with built-in viewers and recovery
-Description: |-
-  FileCat brings local disks, archives and remote servers into a multi-panel,
-  multi-tab workspace. Built-in viewers display text, hex, pictures, PDF pages,
-  local HTML and Markdown; structured inspectors show executable and media metadata.
-  Read-only NTFS, FAT and exFAT scans help recover deleted files to another disk.
-Tags:
-  - file-manager
-  - multi-panel
-  - file-recovery
-  - archives
-  - sftp
-  - hex-viewer
+$englishTexts
 ReleaseNotesUrl: https://github.com/benny-cz/FileCat/releases/tag/v$Version
 ManifestType: defaultLocale
 ManifestVersion: 1.28.0

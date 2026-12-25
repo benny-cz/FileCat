@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Platform.Windows.Tests;
@@ -38,7 +39,7 @@ public sealed partial class WindowsFileRecordsTests
     {
         public readonly Dictionary<string, EntryData> Entries = new(StringComparer.Ordinal);
         public void AddBatch(ReadOnlySpan<EntryData> entries) { foreach (var entry in entries) Entries[entry.Name] = entry; }
-        public void ReportIssue(string message) => Assert.Fail(message);
+        public void ReportIssue(LocalizedText message) => Assert.Fail(message);
     }
 
     [Fact]

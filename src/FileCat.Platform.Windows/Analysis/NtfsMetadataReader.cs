@@ -3,6 +3,8 @@ using System.Collections.Immutable;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows.Analysis;
@@ -33,7 +35,7 @@ internal sealed partial class NtfsMetadataReader : IDisposable
             0, 3 /* OPEN_EXISTING */, 0, 0);
         try
         {
-            if (volume.IsInvalid) throw new UnauthorizedAccessException("The approved NTFS metadata volume could not be read.");
+            if (volume.IsInvalid) throw Fault.New<UnauthorizedAccessException>(AnalysisMsg.ApprovedNtfsMetadataVolumeCouldNotText);
             Span<byte> evidence = stackalloc byte[128];
             if (Control(volume, QueryVolume, [], evidence, out uint size) != 0 || size < 96 || size > evidence.Length ||
                 BinaryPrimitives.ReadUInt64LittleEndian(evidence).ToString("X16") != scope.Serial ||
@@ -55,7 +57,7 @@ internal sealed partial class NtfsMetadataReader : IDisposable
         int error = Control(_volume, Enumerate, request, _page, out uint used);
         cancellation.ThrowIfCancellationRequested();
         if (error == 38 /* ERROR_HANDLE_EOF */) return null;
-        if (error != 0 || used > _page.Length) throw new IOException("The NTFS metadata query did not complete.");
+        if (error != 0 || used > _page.Length) throw Fault.New<IOException>(AnalysisMsg.NtfsMetadataQueryDidNotCompleteText);
         var page = ParsePage(_page.AsSpan(0, (int)used), _next, _rootId);
         _next = page.NextReference;
         return page;
@@ -98,7 +100,7 @@ internal sealed partial class NtfsMetadataReader : IDisposable
         return new(next, records.ToImmutable());
     }
 
-    private static InvalidDataException InvalidPage() => new("Windows returned an invalid or unsupported NTFS metadata page.");
+    private static InvalidDataException InvalidPage() => Fault.New<InvalidDataException>(AnalysisMsg.WindowsReturnedInvalidUnsupportedNtfsMetadataText);
 
     public void Dispose()
     {

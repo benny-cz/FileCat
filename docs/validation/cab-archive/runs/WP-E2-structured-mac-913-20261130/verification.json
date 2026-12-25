@@ -1,0 +1,39 @@
+{
+  "passes": [
+    "docs/validation/cab-archive/runs/WP-E2-structured-mac-913-20261130/structured-osx-arm64.tar.gz"
+  ],
+  "targets": 3,
+  "skipped": [],
+  "cpu_hours": 4.963,
+  "calls": 1342557522,
+  "failures": 0,
+  "machines": [
+    [
+      "Darwin macos-test 27.2.0 Darwin Kernel Version 27.2.0: Wed Oct 14 23:46:57 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T8103 arm64",
+      "ProductName:\t\tmacOS"
+    ]
+  ],
+  "rows": [
+    {
+      "pass": "docs/validation/cab-archive/runs/WP-E2-structured-mac-913-20261130/structured-osx-arm64.tar.gz",
+      "target": "cab-host-reader",
+      "calls": 654029471,
+      "cpu_seconds": 5959.1,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs/validation/cab-archive/runs/WP-E2-structured-mac-913-20261130/structured-osx-arm64.tar.gz",
+      "target": "cfb-msi",
+      "calls": 685894465,
+      "cpu_seconds": 5928.9,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs/validation/cab-archive/runs/WP-E2-structured-mac-913-20261130/structured-osx-arm64.tar.gz",
+      "target": "pe-cabinet-locator",
+      "calls": 2633586,
+      "cpu_seconds": 5979.3,
+      "oracle_skipped": 0
+    }
+  ]
+}

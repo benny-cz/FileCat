@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Services;
 
@@ -11,6 +12,7 @@ internal static class SystemMotionPreference
     // that process subscribes to AppKit's accessibility notification. A fresh,
     // bounded AppKit query observes changes made in System Settings while
     // FileCat is open, without retaining a stale process-local value.
+    [Technical]
     private const string MacMotionScript =
         "ObjC.import('AppKit'); $.NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion ? 'true' : 'false';";
 
@@ -50,6 +52,7 @@ internal static class SystemMotionPreference
 
     private static async Task<bool?> ReadMacAsync(CancellationToken cancellationToken)
     {
+        // l10n: technical (a program of macOS)
         const string osascript = "/usr/bin/osascript";
         if (!File.Exists(osascript)) return null;
         using var process = new Process
@@ -89,7 +92,11 @@ internal static class SystemMotionPreference
 
     private static async Task<bool?> ReadGnomeAsync(CancellationToken cancellationToken)
     {
-        string? tool = new[] { "/usr/bin/gsettings", "/bin/gsettings" }.FirstOrDefault(File.Exists);
+        if (OperatingSystem.IsLinux() && FileCat.Core.Platform.FlatpakSandbox.IsActive)
+            // l10n: technical (the name of a GNOME setting)
+            return await Task.Run(() => FileCat.Core.Platform.DesktopPortal.ReadSetting("org.gnome.desktop.interface", "enable-animations") is { } setting
+                ? ParseGnomeAnimationValue(setting) : null, cancellationToken).ConfigureAwait(false);
+        string? tool = FileCat.Core.Platform.SystemPrograms.Find("gsettings");
         if (tool is null) return null;
         using var process = new Process
         {

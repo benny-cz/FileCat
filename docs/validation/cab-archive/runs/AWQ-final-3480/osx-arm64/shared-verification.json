@@ -1,0 +1,95 @@
+{
+  "passes": [
+    "shared-evidence.tar.gz"
+  ],
+  "targets": 11,
+  "skipped": [],
+  "cpu_hours": 5.863,
+  "calls": 1787720712,
+  "failures": 0,
+  "machines": [
+    [
+      "Darwin macos-test 27.2.0 Darwin Kernel Version 27.2.0: Wed Oct 14 23:46:57 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T8103 arm64",
+      "ProductName:\t\tmacOS"
+    ]
+  ],
+  "rows": [
+    {
+      "pass": "shared-evidence.tar.gz",
+      "target": "capture-record",
+      "calls": 132531060,
+      "cpu_seconds": 1510.5,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "shared-evidence.tar.gz",
+      "target": "journal-record",
+      "calls": 643193203,
+      "cpu_seconds": 1510.6,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "shared-evidence.tar.gz",
+      "target": "journal-state",
+      "calls": 458353829,
+      "cpu_seconds": 1510.6,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "shared-evidence.tar.gz",
+      "target": "manifest-member",
+      "calls": 184332084,
+      "cpu_seconds": 1510.3,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "shared-evidence.tar.gz",
+      "target": "publication-races",
+      "calls": 5893,
+      "cpu_seconds": 353.4,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "shared-evidence.tar.gz",
+      "target": "repeated-cancel",
+      "calls": 93691,
+      "cpu_seconds": 663.5,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "shared-evidence.tar.gz",
+      "target": "save-copy-intent",
+      "calls": 96395407,
+      "cpu_seconds": 1505.6,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "shared-evidence.tar.gz",
+      "target": "save-copy-receipt",
+      "calls": 135515768,
+      "cpu_seconds": 1505.6,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "shared-evidence.tar.gz",
+      "target": "session-record",
+      "calls": 124772471,
+      "cpu_seconds": 1509.0,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "shared-evidence.tar.gz",
+      "target": "stream-faults",
+      "calls": 2787591,
+      "cpu_seconds": 6384.3,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "shared-evidence.tar.gz",
+      "target": "worker-frames",
+      "calls": 9739715,
+      "cpu_seconds": 3143.6,
+      "oracle_skipped": 0
+    }
+  ]
+}

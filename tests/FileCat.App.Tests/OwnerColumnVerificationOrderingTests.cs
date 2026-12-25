@@ -1,4 +1,5 @@
 using Avalonia.Headless.XUnit;
+using FileCat.Core.Localization;
 using FileCat.Core.Metadata;
 using FileCat.Core.Verification;
 
@@ -20,7 +21,7 @@ public sealed partial class OwnerColumnTests
             {
                 Interlocked.Increment(ref reads);
                 var state = Sequence(path) % 2 == 0 ? VerificationState.Differs : VerificationState.Matches;
-                return new VerificationResult(state, state.ToString(), new List<string> { "report detail" });
+                return new VerificationResult(state, LocalizedText.Rendered(state.ToString()), new List<LocalizedText> { LocalizedText.Rendered("report detail") });
             },
         });
         await f.Load();

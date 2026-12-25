@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -89,9 +91,9 @@ public sealed class AnalysisObservationWriter : IAsyncDisposable
         long bytes = 0;
         foreach (var item in observations)
         {
-            if (item is null || item.Entry is not { } entry || entry.Name is null || entry.NameEncoding is null || entry.Version is null || item.RootId is null || item.Basis is null) throw new ArgumentException("A captured batch row is incomplete.", nameof(observations));
+            if (item is null || item.Entry is not { } entry || entry.Name is null || entry.NameEncoding is null || entry.Version is null || item.RootId is null || item.Basis is null) throw Fault.Attach(new ArgumentException(AnalysisMsg.CapturedBatchRowIncomplete, nameof(observations)), AnalysisMsg.CapturedBatchRowIncompleteText);
             bytes = checked(bytes + RecordBytes(entry, item.RootId, item.Basis));
-            if (bytes > AnalysisLimits.BatchBytes) throw new ArgumentException("The captured batch exceeds its byte limit. Submit a smaller batch.", nameof(observations));
+            if (bytes > AnalysisLimits.BatchBytes) throw Fault.Attach(new ArgumentException(AnalysisMsg.CapturedBatchExceedsItsByteLimit, nameof(observations)), AnalysisMsg.CapturedBatchExceedsItsByteLimitText);
         }
         return bytes;
     }
@@ -113,7 +115,7 @@ public sealed class AnalysisObservationWriter : IAsyncDisposable
     internal Task<AnalysisNtfsDiscovery> CreateNtfsDiscoveryAsync(UInt128 rootId, CancellationToken cancellation)
     {
         if (!_taint.HasFlag(AnalysisTaint.PrivilegedDerived))
-            throw new InvalidOperationException("An NTFS discovery index requires a privileged-derived analysis store.");
+            throw Fault.New<InvalidOperationException>(AnalysisMsg.NtfsDiscoveryIndexRequiresPrivilegedDerivedText);
         return _owned.RunAsync((owner, _) => new AnalysisNtfsDiscovery(owner.Workspace, _io, _device, rootId), cancellation);
     }
 

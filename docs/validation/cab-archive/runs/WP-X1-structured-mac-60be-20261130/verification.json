@@ -1,0 +1,95 @@
+{
+  "passes": [
+    "docs/validation/cab-archive/runs/WP-X1-structured-mac-60be-20261130/structured-osx-arm64.tar.gz"
+  ],
+  "targets": 11,
+  "skipped": [],
+  "cpu_hours": 6.263,
+  "calls": 1647655502,
+  "failures": 0,
+  "machines": [
+    [
+      "Darwin macos-test 27.2.0 Darwin Kernel Version 27.2.0: Wed Oct 14 23:46:57 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T8103 arm64",
+      "sourceCommit=60beaa535d717675e7a4e9b6a98fb9d3d296d2e7"
+    ]
+  ],
+  "rows": [
+    {
+      "pass": "docs/validation/cab-archive/runs/WP-X1-structured-mac-60be-20261130/structured-osx-arm64.tar.gz",
+      "target": "capture-record",
+      "calls": 116481325,
+      "cpu_seconds": 1789.3,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs/validation/cab-archive/runs/WP-X1-structured-mac-60be-20261130/structured-osx-arm64.tar.gz",
+      "target": "journal-record",
+      "calls": 532748070,
+      "cpu_seconds": 1788.1,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs/validation/cab-archive/runs/WP-X1-structured-mac-60be-20261130/structured-osx-arm64.tar.gz",
+      "target": "journal-state",
+      "calls": 372082000,
+      "cpu_seconds": 1788.6,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs/validation/cab-archive/runs/WP-X1-structured-mac-60be-20261130/structured-osx-arm64.tar.gz",
+      "target": "manifest-member",
+      "calls": 187939573,
+      "cpu_seconds": 1791.0,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs/validation/cab-archive/runs/WP-X1-structured-mac-60be-20261130/structured-osx-arm64.tar.gz",
+      "target": "publication-races",
+      "calls": 5779,
+      "cpu_seconds": 570.3,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs/validation/cab-archive/runs/WP-X1-structured-mac-60be-20261130/structured-osx-arm64.tar.gz",
+      "target": "repeated-cancel",
+      "calls": 79268,
+      "cpu_seconds": 800.4,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs/validation/cab-archive/runs/WP-X1-structured-mac-60be-20261130/structured-osx-arm64.tar.gz",
+      "target": "save-copy-intent",
+      "calls": 114491419,
+      "cpu_seconds": 1800.6,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs/validation/cab-archive/runs/WP-X1-structured-mac-60be-20261130/structured-osx-arm64.tar.gz",
+      "target": "save-copy-receipt",
+      "calls": 163185043,
+      "cpu_seconds": 1800.6,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs/validation/cab-archive/runs/WP-X1-structured-mac-60be-20261130/structured-osx-arm64.tar.gz",
+      "target": "session-record",
+      "calls": 147491611,
+      "cpu_seconds": 1800.6,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs/validation/cab-archive/runs/WP-X1-structured-mac-60be-20261130/structured-osx-arm64.tar.gz",
+      "target": "stream-faults",
+      "calls": 1897878,
+      "cpu_seconds": 5302.4,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "docs/validation/cab-archive/runs/WP-X1-structured-mac-60be-20261130/structured-osx-arm64.tar.gz",
+      "target": "worker-frames",
+      "calls": 11253536,
+      "cpu_seconds": 3315.9,
+      "oracle_skipped": 0
+    }
+  ]
+}

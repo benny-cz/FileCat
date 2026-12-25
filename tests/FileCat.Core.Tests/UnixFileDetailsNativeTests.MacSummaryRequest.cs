@@ -21,7 +21,7 @@ public sealed partial class UnixFileDetailsNativeTests
 
         var summary = new UnixFileRecords().ReadSummary(folder, TestContext.Current.CancellationToken);
         Assert.Equal(FileObjectKind.Directory, summary.Kind);
-        Assert.Contains(summary.Notes, note => note.Contains("excludes directory entry count", StringComparison.Ordinal));
+        Assert.Contains(summary.Notes, note => note.ToString().Contains("excludes directory entry count", StringComparison.Ordinal));
         Assert.DoesNotContain("347 entries", summary.ToReport().ToText());
     }
 }

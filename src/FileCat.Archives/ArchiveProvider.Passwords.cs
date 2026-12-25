@@ -1,10 +1,8 @@
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Archives;
-
-/// <summary>A password question, without retaining or displaying parser exception details.</summary>
-public sealed class ArchiveReadPasswordRequiredException() : IOException("Enter the password to open this archive.");
 
 public sealed partial class ArchiveProvider
 {
@@ -23,9 +21,7 @@ public sealed partial class ArchiveProvider
 
     internal bool HasPasswordPreparation(Location location)
     {
-        string name = location.Container?.Path ?? "";
-        var kind = location.Session is { Length: > 0 } forced && Enum.TryParse<ArchiveKind>(forced, out var value)
-            ? value : ArchiveFormats.ByName(name);
+        var kind = ArchiveFormats.KindOf(location.Session, location.Container?.Path ?? "");
         return kind is ArchiveKind.Rar or ArchiveKind.SevenZip;
     }
 
@@ -55,10 +51,10 @@ public sealed partial class ArchiveProvider
                 }
                 // A credential-bearing index must be tied to the exact opened file on every reuse. One a revision read
                 // found changed meanwhile says so (a refresh lists the archive anew).
-                if (index.Stale) throw new IOException(ArchiveListingRevision.Changed);
+                if (index.Stale) throw Fault.New<IOException>(ArchiveListingRevision.Changed);
                 if (!index.CanReuse)
-                    throw new IOException("This location cannot retain a stable password session. Extract the archive to a local folder and open it there.");
-                if (!index.AcquireView()) throw new IOException("The password session was closed. Open the archive again.");
+                    throw Fault.New<IOException>(FormatsMsg.ThisLocationCannotRetainStablePasswordText);
+                if (!index.AcquireView()) throw Fault.New<IOException>(FormatsMsg.PasswordSessionClosedOpenArchiveAgainText);
                 return new(location, new ReadViewLease(this, index));
             }
             catch
@@ -71,9 +67,9 @@ public sealed partial class ArchiveProvider
 
     private static bool NeedsPassword(Exception error)
     {
+        if (Fault.Reason<ArchivePasswordProblem>(error) == ArchivePasswordProblem.ExistingPasswordNeeded) return true;
         for (Exception? current = error; current is not null; current = current.InnerException)
-            if (current is SharpCompress.Common.CryptographicException ||
-                current is InvalidDataException && current.Message == Rar.RarArchive.EncryptedListMessage) return true;
+            if (current is SharpCompress.Common.CryptographicException) return true;
         return false;
     }
 

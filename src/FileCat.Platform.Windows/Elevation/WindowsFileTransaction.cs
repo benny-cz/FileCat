@@ -1,5 +1,8 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows.Elevation;
@@ -13,7 +16,8 @@ internal sealed partial class WindowsFileTransaction : IDisposable
     private readonly SafeFileHandle transaction;
     private SafeFileHandle? sourcePin;
 
-    internal WindowsFileTransaction(string description = "FileCat administrator copy")
+    /// <param name="description">The transaction's name in the system's own list of transactions.</param>
+    internal WindowsFileTransaction([Technical] string description = "FileCat administrator copy")
     {
         transaction = CreateTransaction(0, 0, 0, 0, 0, 0, description);
         if (!transaction.IsInvalid) return;
@@ -31,17 +35,17 @@ internal sealed partial class WindowsFileTransaction : IDisposable
         return flags;
     }
 
-    internal static WindowsFileTransaction? PinSource(SafeFileHandle expected, string protectedMessage)
+    internal static WindowsFileTransaction? PinSource(SafeFileHandle expected, LocalizedText protectedMessage)
     {
         if (!CanEncrypt(expected)) return null;
         var scope = new WindowsFileTransaction();
         try
         {
             scope.sourcePin = scope.OpenExisting(HeldPath(expected), NtFile.GenericRead | NtFile.Synchronize, NtFile.ShareRead,
-                "Hold the copy source against EFS changes");
+                ElevationMsg.HoldSourceAgainstEfsChangesText);
             RequireOrdinaryFile(scope.sourcePin, protectedMessage);
             if (ProtectedHexFile.Identity(scope.sourcePin) != ProtectedHexFile.Identity(expected))
-                throw new IOException("The source changed while the administrator helper was holding its EFS state.");
+                throw Fault.New<IOException>(ElevationMsg.SourceChangedWhileHoldingText);
             return scope;
         }
         catch
@@ -54,42 +58,43 @@ internal sealed partial class WindowsFileTransaction : IDisposable
     internal static string HeldPath(SafeFileHandle handle) => ElevationPaths.FinalPath(handle, VolumeNameGuid)
         ?? throw new Win32Exception(Marshal.GetLastPInvokeError());
 
-    internal SafeFileHandle OpenExisting(string path, uint access, uint share, string operation) =>
+    internal SafeFileHandle OpenExisting(string path, uint access, uint share, LocalizedText operation) =>
         Open(path, access, share, disposition: 3 /* OPEN_EXISTING */, operation);
 
-    internal SafeFileHandle CreateFile(string path, uint access, uint share, string operation) =>
+    internal SafeFileHandle CreateFile(string path, uint access, uint share, LocalizedText operation) =>
         Open(path, access, share, disposition: 1 /* CREATE_NEW */, operation);
 
     internal SafeFileHandle OpenHeldChild(SafeFileHandle directory, string leaf, uint access)
     {
         string path = Path.Combine(HeldPath(directory), leaf);
-        var file = OpenExisting(path, access, NtFile.ShareRead, "Open the reviewed file in a transaction");
+        var file = OpenExisting(path, access, NtFile.ShareRead, ElevationMsg.OpenReviewedFileText);
         try
         {
             using var named = NtFile.OpenOrThrow(directory, leaf, NtFile.ReadAttributes | NtFile.Synchronize,
-                NtFile.ShareAll, NtFile.Open, NtFile.NonDirectoryFile | NtFile.OpenReparsePoint, "Check the file in the held directory");
+                NtFile.ShareAll, NtFile.Open, NtFile.NonDirectoryFile | NtFile.OpenReparsePoint, ElevationMsg.CheckHeldFileText);
             if (ProtectedHexFile.Identity(named) != ProtectedHexFile.Identity(file))
-                throw new IOException("The transacted file is outside the held directory or its name changed.");
+                throw Fault.New<IOException>(ElevationMsg.TransactedFileMovedText);
             return file;
         }
         catch { file.Dispose(); throw; }
     }
 
-    private SafeFileHandle Open(string path, uint access, uint share, uint disposition, string operation)
+    private SafeFileHandle Open(string path, uint access, uint share, uint disposition, LocalizedText operation)
     {
         var file = CreateFileTransacted(path, access, share, 0, disposition, OpenReparsePoint, 0, transaction, 0, 0);
         if (!file.IsInvalid) return file;
         int error = Marshal.GetLastPInvokeError();
         file.Dispose();
-        throw new Win32Exception(error, $"{operation} ({error}): {new Win32Exception(error).Message}");
+        var text = ElevationMsg.OperationFailedText(operation, error, ErrorText.ForPeople(new Win32Exception(error)));
+        throw Fault.Attach(new Win32Exception(error, text), text);
     }
 
-    internal static void RequireOrdinaryFile(SafeFileHandle handle, string encryptedMessage)
+    internal static void RequireOrdinaryFile(SafeFileHandle handle, LocalizedText encryptedMessage)
     {
         var attributes = (FileAttributes)NtFile.GetBasic(handle).FileAttributes;
-        if (attributes.HasFlag(FileAttributes.Encrypted)) throw new IOException(encryptedMessage);
+        if (attributes.HasFlag(FileAttributes.Encrypted)) throw Fault.New<IOException>(encryptedMessage);
         if ((attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0 || NtFile.IsLink(handle))
-            throw new IOException("The administrator copy requires an ordinary file at this path.");
+            throw Fault.New<IOException>(ElevationMsg.OrdinaryFileRequiredText);
     }
 
     internal static void RemoveOnClose(SafeFileHandle old, bool clearReadOnly = false)
@@ -112,12 +117,13 @@ internal sealed partial class WindowsFileTransaction : IDisposable
             throw new Win32Exception(Marshal.GetLastPInvokeError());
     }
 
-    internal void Commit(string? failureMessage = null)
+    internal void Commit(LocalizedText? failureMessage = null)
     {
         if (!CommitTransaction(transaction))
         {
             int error = Marshal.GetLastPInvokeError();
-            throw new Win32Exception(error, failureMessage ?? $"The administrator copy could not confirm its replacement ({error}). Check the destination before retrying.");
+            var text = failureMessage ?? ElevationMsg.AdministratorCopyNotConfirmedText(error);
+            throw Fault.Attach(new Win32Exception(error, text), text);
         }
     }
 

@@ -1,10 +1,11 @@
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Threading;
 
 namespace FileCat.App.Services;
 
 internal sealed record StorageAccountingState(bool Running, bool Stopping, bool UserStopped, bool Interactive,
-    bool NeedsScan, StorageHistoryAccounting? Result, DateTime? ObservedUtc, string? Error);
+    bool NeedsScan, StorageHistoryAccounting? Result, DateTime? ObservedUtc, LocalizedText? Error);
 
 /// <summary>One background census. Interactive leases cancel and await its actual owned delegate, then prevent a
 /// replacement census until their own evidence operation has retired. No native owner crosses a user decision.</summary>
@@ -19,7 +20,7 @@ internal sealed class StorageHistoryAccountingRunner(DeviceIoScheduler io, strin
     private bool _userStopped, _disposed;
     private StorageHistoryAccounting? _result;
     private DateTime? _observed;
-    private string? _error;
+    private LocalizedText? _error;
     internal event Action? Changed;
     internal StorageAccountingState State
     {
@@ -46,11 +47,11 @@ internal sealed class StorageHistoryAccountingRunner(DeviceIoScheduler io, strin
 
     private async Task RunAsync(CancellationTokenSource stop, TaskCompletionSource completion, long generation)
     {
-        StorageHistoryAccounting? result = null; string? error = null;
+        StorageHistoryAccounting? result = null; LocalizedText? error = null;
         try { result = await io.RunOwned(device, IoPriority.Background, account, stop.Token).ConfigureAwait(false); }
         catch (OperationCanceledException) when (stop.IsCancellationRequested || io.IsStopped) { }
         catch (Exception ex) when (ex is not OutOfMemoryException)
-        { error = ex.Message.Length <= 1024 ? ex.Message : ex.Message[..1024] + "…"; }
+        { error = ErrorText.ForPeople(ex); }
         finally
         {
             lock (_gate)

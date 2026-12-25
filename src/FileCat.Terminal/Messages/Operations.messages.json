@@ -1,0 +1,2188 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Terminal",
+  "area": "Operations",
+  "messages": {
+    "ItsKeyAsksFirstHereEnter": {
+      "text": "Its key asks first here: {enter} then confirms.",
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "status",
+      "note": "Above the keys of a review page that opened a moment ago: the key that starts the job opens a question, and Enter says yes to it.",
+      "safety": true,
+      "deferred": true
+    },
+    "ItsKeyAsksFirstHereY": {
+      "text": "Its key asks first here: {y} then confirms.",
+      "args": { "y": { "type": "key", "chord": "Y" } },
+      "role": "status",
+      "note": "Above the keys of a review page that opened a moment ago: the key that starts the job opens a question, and Y says yes to it.",
+      "safety": true,
+      "deferred": true
+    },
+    "AsTyped": {
+      "text": "As typed",
+      "role": "label",
+      "note": "On the page BULK RENAME, how capital letters are changed: not at all, the names stay as the person typed them.",
+      "deferred": true
+    },
+    "LowerCase": {
+      "text": "lower case",
+      "role": "label",
+      "note": "On the page BULK RENAME, how capital letters are changed. Written the way it changes the names: small letters only.",
+      "deferred": true
+    },
+    "UpperCase": {
+      "text": "UPPER CASE",
+      "role": "label",
+      "note": "On the page BULK RENAME, how capital letters are changed. Written the way it changes the names: capital letters only.",
+      "deferred": true
+    },
+    "FirstLetterUpper": {
+      "text": "First letter upper",
+      "role": "label",
+      "note": "On the page BULK RENAME, how capital letters are changed. Written the way it changes the names: a capital letter at the start, small letters after it.",
+      "deferred": true
+    },
+    "TitleCase": {
+      "text": "Title Case",
+      "role": "label",
+      "note": "On the page BULK RENAME, how capital letters are changed. Written the way it changes the names: a capital letter at the start of each word.",
+      "deferred": true
+    },
+    "MarkFocusFilesFoldersToRename": {
+      "text": "Mark or focus the files and folders to rename.",
+      "role": "status",
+      "deferred": true
+    },
+    "BulkRenameWorksWithinOneFolder": {
+      "text": "Bulk rename works within one folder; this selection spans several.",
+      "role": "status",
+      "deferred": true
+    },
+    "CounterStartNotWholeNumber": {
+      "text": "The counter start is not a whole number.",
+      "role": "status",
+      "deferred": true
+    },
+    "CounterDigitsMustAuto1To": {
+      "text": "Counter digits must be {auto} or 1 to 18.",
+      "args": { "auto": { "type": "code", "example": "auto" } },
+      "role": "status",
+      "note": "In the form for renaming many files: with how many digits their numbers are written. {auto}: the word to type so that FileCat takes as many digits as the largest number needs.",
+      "deferred": true
+    },
+    "BulkRename": {
+      "text": "BULK RENAME",
+      "role": "title",
+      "note": "Title of the page that renames many files by rules.",
+      "deferred": true
+    },
+    "PreviewStillBeingCheckedPressEnter": {
+      "text": "The preview is still being checked; press {enter} again when it shows.",
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "status",
+      "deferred": true
+    },
+    "ResolveMarkedNamesFirstNothingRenamed": {
+      "text": "Resolve the marked names first; nothing was renamed.",
+      "role": "error",
+      "deferred": true
+    },
+    "TheseRulesChangeNoName": {
+      "text": "These rules change no name.",
+      "role": "error",
+      "deferred": true
+    },
+    "RenamedItemNotDisk": {
+      "text": "A renamed item is not on disk.",
+      "role": "error",
+      "deferred": true
+    },
+    "NamesChangedDiskSincePreviewReview": {
+      "text": "The names changed on disk since the preview; review the current preview.",
+      "role": "error",
+      "deferred": true
+    },
+    "CheckingNewNames": {
+      "text": "Checking the new names…",
+      "role": "label",
+      "deferred": true
+    },
+    "EnterRenameUpDownTabField": {
+      "fit": [
+        "{enter} Rename  {up}/{down}/{tab} Field  {space} Toggle  {esc} Cancel",
+        "{enter} Rename  {tab} Field  {space} Toggle  {esc} Cancel",
+        "{enter} Rename  {tab} Field  {esc} Cancel"
+      ],
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "tab": { "type": "key", "chord": "Tab" },
+        "space": { "type": "key", "chord": "Space" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page that renames many files by rules. \"Field\": go to the next field; \"Toggle\": switch a choice on or off.",
+      "cells": 59,
+      "deferred": true
+    },
+    "NoHashToCopyYet": {
+      "text": "No hash to copy yet.",
+      "role": "label",
+      "deferred": true
+    },
+    "OpenOrdinaryLocalFolderToHash": {
+      "text": "Open an ordinary local folder to hash its files.",
+      "role": "status",
+      "deferred": true
+    },
+    "FileRevisionUnavailable": {
+      "text": "The file revision is unavailable.",
+      "role": "error",
+      "deferred": true
+    },
+    "ItChangedSinceItListedRefresh": {
+      "text": "It changed since it was listed. Refresh the panel and hash it again.",
+      "role": "error",
+      "deferred": true
+    },
+    "FileChangedWhileItRead": {
+      "text": "The file changed while it was read.",
+      "role": "error",
+      "deferred": true
+    },
+    "HashingStopped": {
+      "text": "Hashing stopped.",
+      "role": "status",
+      "note": "The page Checksums was left or stopped before all sums were computed. \"To hash\": to compute a checksum.",
+      "deferred": true
+    },
+    "TabAltAAllKindsSha256": {
+      "fit": [
+        "{tab}/{altA} All kinds or SHA-256  {up}/{down} Pick  {f5} Copy hash  {ctrlU} Clear  {esc} Back",
+        "{tab}/{altA} Hashes  {up}/{down} Pick  {f5} Copy hash  {ctrlU} Clear  {esc} Back",
+        "{tab}/{altA} Hashes  {up}/{down} Pick  {f5} Copy  {esc} Back",
+        "{tab} Hashes  {f5} Copy  {esc} Back"
+      ],
+      "args": {
+        "tab": { "type": "key", "chord": "Tab" },
+        "altA": { "type": "key", "chord": "Alt+A" },
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "f5": { "type": "key", "chord": "F5" },
+        "ctrlU": { "type": "key", "chord": "Ctrl+U" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page Checksums. The first key shows all kinds of checksums or only SHA-256; \"Pick\": choose one of them, \"Hash\": a checksum.",
+      "cells": 59,
+      "deferred": true
+    },
+    "TabAltAAllKindsSha256Up": {
+      "fit": [
+        "{tab}/{altA} All kinds or SHA-256  {up}/{down} Scroll  {ctrlU} Clear  {esc} Back",
+        "{tab}/{altA} Hashes  {up}/{down} Scroll  {ctrlU} Clear  {esc} Back",
+        "{tab}/{altA} Hashes  {up}/{down} Scroll  {esc} Back"
+      ],
+      "args": {
+        "tab": { "type": "key", "chord": "Tab" },
+        "altA": { "type": "key", "chord": "Alt+A" },
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "ctrlU": { "type": "key", "chord": "Ctrl+U" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page Checksums. The first key shows all kinds of checksums or only SHA-256; \"Hashes\": checksums.",
+      "cells": 59,
+      "deferred": true
+    },
+    "FileCatExitingWhenIdleNothingVerified": {
+      "text": "FileCat is exiting when idle; nothing was verified.",
+      "role": "status",
+      "deferred": true
+    },
+    "VerifyFilesListedName": {
+      "text": "Verify the files listed in {name}",
+      "args": { "name": "name" },
+      "role": "title",
+      "deferred": true
+    },
+    "IdVerifiesNameF12ShowsResult": {
+      "text": "{id} verifies {name} - {f12} shows the result; {d} lists mismatches.",
+      "args": { "id": "code", "name": "msg", "f12": { "type": "key", "chord": "F12" }, "d": { "type": "key", "chord": "D" } },
+      "role": "status",
+      "note": "{id}: the job's number, such as \"op-12\". {name}: a file that lists checksums. \"Mismatches\": files whose checksum differs.",
+      "deferred": true
+    },
+    "FocusMarkItemToDelete": {
+      "text": "Focus or mark an item to delete.",
+      "role": "status",
+      "deferred": true
+    },
+    "NothingDeleted": {
+      "text": "Nothing was deleted.",
+      "role": "status",
+      "note": "The person has left the page that asks before files are deleted.",
+      "deferred": true
+    },
+    "AnalysisReadBeforeRReadsIt": {
+      "text": "The analysis was read before; {r} reads it again for new totals.",
+      "args": { "r": { "type": "key", "chord": "R" } },
+      "role": "status",
+      "deferred": true
+    },
+    "CountHiddenMarksIncludedF4Leaves": {
+      "text": { "one": "{count} hidden mark included ({f4} leaves them out)", "other": "{count} hidden marks included ({f4} leaves them out)" },
+      "args": { "count": "count", "f4": { "type": "key", "chord": "F4" } },
+      "plural": "count",
+      "role": "label",
+      "safety": true,
+      "deferred": true
+    },
+    "CountHiddenMarksLeftOutF4": {
+      "text": { "one": "{count} hidden mark left out ({f4} includes them)", "other": "{count} hidden marks left out ({f4} includes them)" },
+      "args": { "count": "count", "f4": { "type": "key", "chord": "F4" } },
+      "plural": "count",
+      "role": "label",
+      "deferred": true
+    },
+    "CheckingEachItemsIdentityPreparedRootCountCount": {
+      "text": "Checking each item's identity… {checked}/{total}",
+      "args": { "checked": { "type": "number", "style": "integer" }, "total": { "type": "number", "style": "integer" } },
+      "role": "label",
+      "note": "Before files are deleted. {checked} of {total}: how many files FileCat has looked at again.",
+      "deferred": true
+    },
+    "NothingToReview": {
+      "text": "Nothing to review.",
+      "role": "status",
+      "note": "Said when a key would open a page that asks before a change, and there is nothing to change.",
+      "deferred": true
+    },
+    "DeletesExactlyWhatReviewedNoCopy": {
+      "fit": [
+        "Deletes exactly what was reviewed; no copy is kept. Links go as links, never followed.",
+        "No copy is kept. Links go as links, never followed."
+      ],
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "FileCatExitingWhenIdleNoProgram": {
+      "text": "FileCat is exiting when idle; no program can be started.",
+      "role": "error",
+      "deferred": true
+    },
+    "TerminalGone": {
+      "text": "The terminal is gone.",
+      "role": "error",
+      "deferred": true
+    },
+    "ProgramAlreadyStarting": {
+      "text": "A program is already starting.",
+      "role": "error",
+      "deferred": true
+    },
+    "FocusOrdinaryFileToEditIt": {
+      "text": "Focus an ordinary file to edit it.",
+      "role": "status",
+      "deferred": true
+    },
+    "FocusedItemNoLongerOrdinaryFile": {
+      "text": "The focused item is no longer an ordinary file. {ctrlR} refreshes the panel.",
+      "args": { "ctrlR": { "type": "key", "chord": "Ctrl+R" } },
+      "role": "status",
+      "deferred": true
+    },
+    "AnotherFileCatSessionOwnsFileChanges": {
+      "text": "Another FileCat session owns file changes now; the editor was not started.",
+      "role": "status",
+      "deferred": true
+    },
+    "OpenOrdinaryLocalFolderBeforeStarting": {
+      "text": "Open an ordinary local folder before starting a shell there.",
+      "role": "status",
+      "deferred": true
+    },
+    "FilecatTuiShellPathFileCatDoes": {
+      "text": "filecat-tui: shell in {path}. FileCat does not review what you change here. Type exit to return.",
+      "args": { "path": "msg" },
+      "role": "label",
+      "note": "Written to the terminal when a shell opens in the panel's folder. {path}: that folder. \"exit\" is the shell's command. \"filecat-tui\" is the program's name.",
+      "safety": true,
+      "deferred": true
+    },
+    "LinkRefused": {
+      "text": "Links are made between local folders: the items in the ACTIVE panel, the links in the TARGET folder.",
+      "role": "status",
+      "deferred": true
+    },
+    "MarkFocusFilesFoldersToLink": {
+      "text": "Mark or focus the files and folders to link to.",
+      "role": "status",
+      "deferred": true
+    },
+    "CreatingSymbolicLinksRequiresDeveloperMode": {
+      "text": "Creating symbolic links requires Developer Mode or administrator rights. A junction works for folders on local drives, and a hard link for files on the same drive: {f2} changes the kind.",
+      "args": { "f2": { "type": "key", "chord": "F2" } },
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "NoLinkCreated": {
+      "text": "No link was created.",
+      "role": "status",
+      "deferred": true
+    },
+    "PanelSelectionChangedPressEscReview": {
+      "text": "A panel or selection changed; press {esc} and review again.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "status",
+      "deferred": true
+    },
+    "EnterCreateF2KindF3Relative": {
+      "fit": [
+        "{enter} Create  {f2} Kind  {f3} Relative  {pgUp}/{pgDn} List  {esc} Cancel",
+        "{enter} Create  {f2} Kind  {f3} Relative  {esc} Cancel",
+        "{enter} Create  {f2} Kind  {esc} Cancel"
+      ],
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "f2": { "type": "key", "chord": "F2" },
+        "f3": { "type": "key", "chord": "F3" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page that creates links. \"Kind\": symbolic link, junction or hard link; \"Relative\": the link names its target relative to its own folder.",
+      "cells": 59,
+      "deferred": true
+    },
+    "UpDownPgUpPgDnScrollEsc": {
+      "text": "{up}/{down} {pgUp}/{pgDn} Scroll   {esc} Back",
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of a page that is longer than the screen.",
+      "cells": 59,
+      "deferred": true
+    },
+    "UpDownPgUpPgDnScrollEscBack": {
+      "text": "{up}/{down} {pgUp}/{pgDn} Scroll   {esc} Back to the review",
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "cells": 59,
+      "deferred": true
+    },
+    "FinalPathsBothFoldersCouldNot": {
+      "text": "The final paths of both folders could not be verified; their overlap is unknown.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "CompareFailedDetail": {
+      "text": "Compare failed: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "Comparing two folders failed. {detail}: a sentence that says why.",
+      "deferred": true
+    },
+    "CompareStoppedNothingPlanned": {
+      "text": "Compare stopped; nothing was planned.",
+      "role": "status",
+      "deferred": true
+    },
+    "CompareFinishedAfterItsPageClosed": {
+      "text": "Compare finished after its page was closed; nothing was planned.",
+      "role": "status",
+      "deferred": true
+    },
+    "CompareFinishedReviewSynchronizationPlan": {
+      "text": "Compare finished: review the synchronization plan.",
+      "role": "status",
+      "deferred": true
+    },
+    "NothingSubmittedPlanAsIt": {
+      "text": "Nothing was submitted; the plan is as it was.",
+      "role": "error",
+      "deferred": true
+    },
+    "ComparisonDidNotFinishSoIt": {
+      "text": "The comparison did not finish, so it cannot be synchronized; compare again.",
+      "role": "error",
+      "deferred": true
+    },
+    "PlanChangedBeforeItSubmittedNothing": {
+      "text": "The plan changed before it was submitted; nothing was submitted. Review it and press {enter} again.",
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "error",
+      "deferred": true
+    },
+    "NothingIncludedSoNothingWouldChange": {
+      "text": "Nothing is included, so nothing would change.",
+      "role": "error",
+      "deferred": true
+    },
+    "FoldersMatchNothingToSynchronize": {
+      "text": "The folders match: nothing to synchronize.",
+      "role": "label",
+      "deferred": true
+    },
+    "NoDifferenceFoundButComparisonDid": {
+      "text": "No difference was found, but the comparison did not finish.",
+      "role": "label",
+      "deferred": true
+    },
+    "SynchronizeNotOfferedNoteAboveSays": {
+      "text": "Synchronize is not offered; the note above says why.",
+      "role": "status",
+      "deferred": true
+    },
+    "EscCancelSubmit": {
+      "text": "{esc} Cancel the submit",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "label",
+      "note": "While FileCat checks the target before a job starts: the key stops that.",
+      "deferred": true
+    },
+    "EnterSynchronizeUpDownPgUpPgDn": {
+      "fit": [
+        "{enter} Synchronize  {up}/{down} {pgUp}/{pgDn} Rows  {ctrlU} Clear  {esc} Back to review",
+        "{enter} Sync  {up}/{down} {pgUp}/{pgDn} Rows  {esc} Back to review"
+      ],
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "ctrlU": { "type": "key", "chord": "Ctrl+U" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "EscBack": {
+      "text": "{esc} Back",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "label",
+      "note": "The only key of a page that shows something.",
+      "deferred": true
+    },
+    "UpDownPgUpPgDnRowsEsc": {
+      "text": "{up}/{down} {pgUp}/{pgDn} Rows  {esc} Back",
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page that lists what would be synchronized.",
+      "cells": 59,
+      "deferred": true
+    },
+    "EnterSynchronizeSpaceIncludeDDirection": {
+      "fit": [
+        "{enter} Synchronize  {space} Include  {d} Direction  {m} Mode  {p} Permanent  {esc} Back",
+        "{enter} Sync  {space} Incl  {d} Dir  {m} Mode  {p} Permanent  {esc} Back"
+      ],
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "space": { "type": "key", "chord": "Space" },
+        "d": { "type": "key", "chord": "D" },
+        "m": { "type": "key", "chord": "M" },
+        "p": { "type": "key", "chord": "P" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "cells": 60,
+      "safety": true,
+      "deferred": true
+    },
+    "EnterSynchronizeSpaceIncludeDDirectionM": {
+      "fit": [
+        "{enter} Synchronize  {space} Include  {d} Direction  {m} Mode  {esc} Back",
+        "{enter} Sync  {space} Incl  {d} Dir  {m} Mode  {esc} Back"
+      ],
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "space": { "type": "key", "chord": "Space" },
+        "d": { "type": "key", "chord": "D" },
+        "m": { "type": "key", "chord": "M" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "UndoStillRunningF12ShowsIt": {
+      "text": "An Undo is still running. {f12} shows it in Operations.",
+      "args": { "f12": { "type": "key", "chord": "F12" } },
+      "role": "status",
+      "deferred": true
+    },
+    "ThisJobsUndoNoLongerAvailable": {
+      "text": "This job's Undo is no longer available.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "UndoCanceledNothingChanged": {
+      "text": "Undo canceled; nothing changed.",
+      "role": "status",
+      "deferred": true
+    },
+    "IdUndoAcceptedF12OpensOperations": {
+      "text": "{id} Undo accepted - {f12} opens Operations",
+      "args": { "id": "code", "f12": { "type": "key", "chord": "F12" } },
+      "role": "status",
+      "note": "{id}: the job's number, such as \"op-12\". The job undoes an earlier operation; \"Operations\" is the page of all jobs.",
+      "deferred": true
+    },
+    "CountStepsToApplyNewestFirst": {
+      "text": { "one": "{count} step to apply, newest first:", "other": "{count} steps to apply, newest first:" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "safety": true,
+      "deferred": true
+    },
+    "EachStepRunsOnlyWhileItem": {
+      "fit": [
+        "Each step runs only while the item is still what the operation left; anything changed stays.",
+        "A step runs only on items as the operation left them; changed ones stay.",
+        "A step runs only on an unchanged item; changed ones stay."
+      ],
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "Ready": {
+      "text": "Ready.",
+      "role": "label",
+      "note": "On a page that asks before a change: all checks are done and the change can start.",
+      "deferred": true
+    },
+    "ApprovalPausedUntilTerminalAtLeast": {
+      "text": "Approval paused until the terminal is at least 60 x 18.",
+      "role": "label",
+      "deferred": true
+    },
+    "EnterUndoUpDownPgUpPgDn": {
+      "text": "{enter} Undo   {up}/{down} {pgUp}/{pgDn} Scroll   {esc} Cancel",
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page that lists the steps that undo an earlier operation. {enter} starts them.",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "NameNoLongerExists": {
+      "text": "{name} no longer exists.",
+      "args": { "name": "name" },
+      "role": "error",
+      "note": "{name}: a file or folder that was to be renamed or deleted.",
+      "deferred": true
+    },
+    "NameChangedAfterItListedRefresh": {
+      "text": "{name} changed after it was listed. Refresh the panel and rename again.",
+      "args": { "name": "name" },
+      "role": "error",
+      "deferred": true
+    },
+    "CountMountedFileSystemsInsideWill": {
+      "text": { "one": "{count} mounted file system inside will be kept.", "other": "{count} mounted file systems inside will be kept." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "CountUnreadableFoldersMayKept": {
+      "text": { "one": "{count} unreadable folder may be kept.", "other": "{count} unreadable folders may be kept." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "CountNamesNotValidUtf8": {
+      "text": {
+        "one": "{count} name not valid UTF-8 (not counted) cannot be deleted here: they and the folders that hold them stay.",
+        "other": "{count} names not valid UTF-8 (not counted) cannot be deleted here: they and the folders that hold them stay."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "TextCouldNotRunDetail": {
+      "text": "{text} could not run: {detail}",
+      "args": { "text": "msg", "detail": "msg" },
+      "role": "status",
+      "note": "{text}: a program that the person started. {detail}: a sentence that says why it could not run.",
+      "deferred": true
+    },
+    "CommandFinishedPanelsRechecked": {
+      "text": "Command finished; panels rechecked.",
+      "role": "status",
+      "deferred": true
+    },
+    "BackFromShellPanelsRechecked": {
+      "text": "Back from the shell; panels rechecked.",
+      "role": "status",
+      "deferred": true
+    },
+    "BackFromTextPanelsRechecked": {
+      "text": "Back from {text}; panels rechecked.",
+      "args": { "text": "msg" },
+      "role": "status",
+      "note": "{text}: a program that the person started from FileCat and that has ended. \"Panels\": the two lists of files.",
+      "deferred": true
+    },
+    "TextExitedWithCodeCodePanels": {
+      "text": "{text} exited with code {code}; panels rechecked.",
+      "args": { "text": "msg", "code": { "type": "number", "style": "plain" } },
+      "role": "status",
+      "note": "{text}: a program that the person started from FileCat. {code}: the number it ended with; other than 0 mostly means that it failed. \"Panels\": the two lists of files.",
+      "deferred": true
+    },
+    "BackFromShellItsLastFolder": {
+      "text": "Back from the shell; its last folder {path} did not answer, so the panel stays.",
+      "args": { "path": "msg" },
+      "role": "status",
+      "note": "The person has left the shell that FileCat opened. {path}: the folder it was in last, which could not be read.",
+      "deferred": true
+    },
+    "BackFromShellPanelFollowsIts": {
+      "text": "Back from the shell; the panel follows its last folder, {path}.",
+      "args": { "path": "msg" },
+      "role": "status",
+      "note": "The person has left the shell that FileCat opened. {path}: the folder it was in last, which the panel shows now.",
+      "deferred": true
+    },
+    "SelectionChangedPressShiftF8ToReview": {
+      "text": "The selection changed; press {shiftF8} to review it again.",
+      "args": { "shiftF8": { "type": "key", "chord": "Shift+F8" } },
+      "role": "status",
+      "deferred": true
+    },
+    "SelectionChangedPressF8ToReview": {
+      "text": "The selection changed; press {f8} to review it again.",
+      "args": { "f8": { "type": "key", "chord": "F8" } },
+      "role": "status",
+      "deferred": true
+    },
+    "FolderSelectionChangedSinceThisReview": {
+      "text": "The folder or selection changed since this review: {esc}, then {shiftF8} reviews it again.",
+      "args": { "esc": { "type": "key", "chord": "Escape" }, "shiftF8": { "type": "key", "chord": "Shift+F8" } },
+      "role": "status",
+      "deferred": true
+    },
+    "FolderSelectionChangedSinceThisReviewEsc": {
+      "text": "The folder or selection changed since this review: {esc}, then {f8} reviews it again.",
+      "args": { "esc": { "type": "key", "chord": "Escape" }, "f8": { "type": "key", "chord": "F8" } },
+      "role": "status",
+      "deferred": true
+    },
+    "RenameAtMostCountItemsAt": {
+      "text": { "one": "Rename at most {count} items at a time.", "other": "Rename at most {count} items at a time." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "deferred": true
+    },
+    "LinkAtMostCountItemsAt": {
+      "text": { "one": "Link at most {count} items at a time.", "other": "Link at most {count} items at a time." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "deferred": true
+    },
+    "LastOperationChangedOverCountItems": {
+      "text": {
+        "one": "The last operation changed over {count} items and recorded no Undo steps.",
+        "other": "The last operation changed over {count} items and recorded no Undo steps."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "EnterDeletePermanentlyF4HiddenMarks": {
+      "fit": [
+        "{enter} Delete permanently   {f4} Hidden marks   {up}/{down} {pgUp}/{pgDn} Scroll   {esc} Cancel",
+        "{enter} Delete permanently  {f4} Hidden marks  {up}/{down} {pgUp}/{pgDn} Scroll  {esc} Cancel",
+        "{enter} Delete permanently  {f4} Hidden  {up}/{down} {pgUp}/{pgDn} Scroll  {esc} Cancel",
+        "{enter} Delete  {f4} Hidden  {up}/{down} Scroll  {esc} Cancel"
+      ],
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "f4": { "type": "key", "chord": "F4" },
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page that asks before files are deleted for good. \"Hidden marks\": marked files that the filter of the panel hides; the key takes them in or leaves them out.",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "VerifyUnavailableDetail": {
+      "text": "Verify unavailable: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "Files cannot be checked against a file of checksums. {detail}: a sentence that says why.",
+      "deferred": true
+    },
+    "SelectionCaptureFailedDetail": {
+      "text": "Selection capture failed: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "FileCat could not find out which files are to be deleted. {detail}: a sentence that says why.",
+      "deferred": true
+    },
+    "CopiesHaveNoUndoCopiedTarget": {
+      "text": "Copies have no Undo. The copied target stays.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "NothingHereHasGuardedUndoStep": {
+      "text": "Nothing here has a guarded Undo step.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "UndoCouldNotStartDetailRecorded": {
+      "text": "Undo could not start: {detail} The recorded steps stay available.",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "The last operation could not be undone. {detail}: a sentence that says why. \"Recorded steps\": what FileCat has noted so that it can be undone.",
+      "safety": true,
+      "deferred": true
+    },
+    "NamesThatReadAlike": {
+      "fit": [
+        "Names marked {mark} differ beyond the visible part; {f3} shows them in full.",
+        "{mark} names differ beyond what shows; {f3} shows them in full."
+      ],
+      "args": { "mark": { "type": "code", "example": "≈" }, "f3": { "type": "key", "chord": "F3" } },
+      "role": "status",
+      "note": "Under a list of file names on a review page. {mark} is the sign in front of two names that look the same on the screen although they are different names.",
+      "deferred": true
+    },
+    "NamesCutInTheMiddle": {
+      "fit": ["Names cut in the middle ({mark}) keep their ends; {f3} shows them in full.", "{f3} shows the names cut in the middle in full."],
+      "args": { "mark": { "type": "code", "example": "…" }, "f3": { "type": "key", "chord": "F3" } },
+      "role": "status",
+      "note": "Under a list of file names on a review page. {mark} is the sign that stands in a name where its middle was left out because the row is too short.",
+      "deferred": true
+    },
+    "FullNamesTitle": {
+      "text": "{page} / FULL NAMES",
+      "args": { "page": { "type": "msg", "example": "UNDO" } },
+      "role": "title",
+      "note": "The title of the page that shows the names of a review in full length. {page} is the title of the page from which it was opened.",
+      "deferred": true
+    },
+    "FullMessageTitle": {
+      "text": "{page} / FULL MESSAGE",
+      "args": { "page": { "type": "msg", "example": "NEW ARCHIVE FOLDER" } },
+      "role": "title",
+      "note": "The title of the page that shows a long message whole. {page} is the title of the page on which the message was cut.",
+      "deferred": true
+    },
+    "LooksLikeName": {
+      "text": "LOOKS LIKE {name}",
+      "args": { "name": { "type": "msg", "example": "\"invoice.txt\"" } },
+      "role": "status",
+      "note": "Stands behind the name of an item that is about to be deleted. {name} is the name of another item in the same folder; the two names have different letters that look the same on the screen.",
+      "safety": true,
+      "deferred": true
+    },
+    "LinesShownOfText": {
+      "text": "Lines {first}-{last} of {count}",
+      "args": {
+        "first": { "type": "number", "style": "integer" },
+        "last": { "type": "number", "style": "integer" },
+        "count": { "type": "number", "style": "integer" }
+      },
+      "role": "status",
+      "note": "Under a text that is longer than the screen: which of its lines are shown, and how many it has.",
+      "deferred": true
+    },
+    "StartJobQuestion": {
+      "text": {
+        "copy": "Start the copy? {answer} starts it, {esc} goes back.",
+        "move": "Start the move? {answer} starts it, {esc} goes back.",
+        "rename": "Start the rename? {answer} starts it, {esc} goes back.",
+        "duplicate": "Start the duplicate? {answer} starts it, {esc} goes back.",
+        "serverTransfer": "Start the server transfer? {answer} starts it, {esc} goes back.",
+        "deviceUpload": "Start the device upload? {answer} starts it, {esc} goes back.",
+        "archiveChange": "Start the archive change? {answer} starts it, {esc} goes back."
+      },
+      "args": {
+        "job": {
+          "type": "enum",
+          "of": "FileCat.Terminal.AskedJob",
+          "members": ["copy", "move", "rename", "duplicate", "serverTransfer", "deviceUpload", "archiveChange"]
+        },
+        "answer": "key",
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "select": "job",
+      "role": "question",
+      "note": "On the bottom row, before a reviewed job starts. \"Duplicate\": a copy beside the original. \"Archive change\": files are added to an archive.",
+      "safety": true,
+      "deferred": true
+    },
+    "QueueJobQuestion": {
+      "text": {
+        "copy": "Queue the copy? {answer} queues it, {esc} goes back.",
+        "move": "Queue the move? {answer} queues it, {esc} goes back.",
+        "rename": "Queue the rename? {answer} queues it, {esc} goes back.",
+        "duplicate": "Queue the duplicate? {answer} queues it, {esc} goes back.",
+        "serverTransfer": "Queue the server transfer? {answer} queues it, {esc} goes back.",
+        "deviceUpload": "Queue the device upload? {answer} queues it, {esc} goes back.",
+        "archiveChange": "Queue the archive change? {answer} queues it, {esc} goes back."
+      },
+      "args": {
+        "job": {
+          "type": "enum",
+          "of": "FileCat.Terminal.AskedJob",
+          "members": ["copy", "move", "rename", "duplicate", "serverTransfer", "deviceUpload", "archiveChange"]
+        },
+        "answer": "key",
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "select": "job",
+      "role": "question",
+      "note": "On the bottom row, before a reviewed job joins the queue, where it waits for the jobs before it. \"Duplicate\": a copy beside the original. \"Archive change\": files are added to an archive.",
+      "safety": true,
+      "deferred": true
+    },
+    "MoveToBinQuestion": {
+      "text": {
+        "recycleBin": "Move the reviewed items to the Recycle Bin? {answer} moves them, {esc} goes back.",
+        "macTrash": "Move the reviewed items to the Trash? {answer} moves them, {esc} goes back.",
+        "trash": "Move the reviewed items to the Trash? {answer} moves them, {esc} goes back."
+      },
+      "args": {
+        "bin": { "type": "enum", "of": "FileCat.Core.Jobs.BinKind", "members": ["recycleBin", "macTrash", "trash"] },
+        "answer": "key",
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "select": "bin",
+      "role": "question",
+      "note": "On the bottom row, before the reviewed files and folders are deleted.",
+      "safety": true,
+      "deferred": true
+    },
+    "FileChangeQuestion": {
+      "text": {
+        "synchronization": "Start the synchronization? {answer} starts it, {esc} goes back.",
+        "undo": "Start the Undo? {answer} starts it, {esc} goes back.",
+        "extraction": "Start the extraction? {answer} starts it, {esc} goes back.",
+        "archive": "Create the archive? {answer} creates it, {esc} goes back.",
+        "names": "Rename the items? {answer} renames them, {esc} goes back.",
+        "links": "Create the links? {answer} creates them, {esc} goes back.",
+        "archiveFolder": "Create the folder in the archive? {answer} creates it, {esc} goes back.",
+        "archiveEdit": "Commit the edit to the archive? {answer} commits it, {esc} goes back.",
+        "archiveCleanup": "Apply the archive cleanup? {answer} applies it, {esc} goes back.",
+        "copyArtifact": "Delete the incomplete copy artifact? {answer} deletes it, {esc} goes back.",
+        "bytes": "Save the reviewed bytes into the file? {answer} saves them, {esc} goes back.",
+        "editedCopy": "Create the edited copy? {answer} creates it, {esc} goes back.",
+        "rollBack": "Roll the file back to its journaled original bytes? {answer} rolls it back, {esc} goes back.",
+        "finishSave": "Finish the interrupted save? {answer} finishes it, {esc} goes back.",
+        "report": "Write the report? {answer} writes it, {esc} goes back."
+      },
+      "args": {
+        "change": {
+          "type": "enum",
+          "of": "FileCat.Terminal.AskedFileChange",
+          "members": [
+            "synchronization",
+            "undo",
+            "extraction",
+            "archive",
+            "names",
+            "links",
+            "archiveFolder",
+            "archiveEdit",
+            "archiveCleanup",
+            "copyArtifact",
+            "bytes",
+            "editedCopy",
+            "rollBack",
+            "finishSave",
+            "report"
+          ]
+        },
+        "answer": "key",
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "select": "change",
+      "role": "question",
+      "note": "On the bottom row, before a reviewed change of files is made. \"Artifact\": what an interrupted copy left behind. \"Commit\": the edited copy goes back into the archive. \"Journaled original bytes\": the bytes that FileCat wrote down before it changed them.",
+      "safety": true,
+      "deferred": true
+    },
+    "SystemChangeQuestion": {
+      "text": {
+        "serverChange": "Apply this server change? {answer} applies it, {esc} goes back.",
+        "serverEdit": "Commit the edit to the server? {answer} commits it, {esc} goes back.",
+        "deviceFolder": "Create the folder on the device? {answer} creates it, {esc} goes back.",
+        "deviceName": "Rename it on the device? {answer} renames it, {esc} goes back.",
+        "accessRule": "Apply the access rule change? {answer} applies it, {esc} goes back.",
+        "mode": "Apply the mode change? {answer} applies it, {esc} goes back.",
+        "registryKey": "Create the Registry key? {answer} creates it, {esc} goes back.",
+        "registryValue": "Create the Registry value? {answer} creates it, {esc} goes back.",
+        "registryValueData": "Change the Registry value? {answer} changes it, {esc} goes back.",
+        "registryName": "Rename it in the Registry? {answer} renames it, {esc} goes back.",
+        "registryCopy": "Copy it in the Registry? {answer} copies it, {esc} goes back."
+      },
+      "args": {
+        "change": {
+          "type": "enum",
+          "of": "FileCat.Terminal.AskedSystemChange",
+          "members": [
+            "serverChange",
+            "serverEdit",
+            "deviceFolder",
+            "deviceName",
+            "accessRule",
+            "mode",
+            "registryKey",
+            "registryValue",
+            "registryValueData",
+            "registryName",
+            "registryCopy"
+          ]
+        },
+        "answer": "key",
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "select": "change",
+      "role": "question",
+      "note": "On the bottom row, before a reviewed change is made on a server, on a phone or camera, to permissions or in the Windows Registry. \"Commit\": the edited copy goes back to the server. \"Mode\": the permission bits of Linux and macOS (chmod).",
+      "safety": true,
+      "deferred": true
+    },
+    "DeletePermanentlyTitle": {
+      "text": "DELETE PERMANENTLY",
+      "role": "title",
+      "note": "Title of the review of files and folders that are deleted without a way back.",
+      "safety": true,
+      "deferred": true
+    },
+    "MoveToBinTitle": {
+      "text": { "recycleBin": "MOVE TO RECYCLE BIN", "macTrash": "MOVE TO TRASH", "trash": "MOVE TO TRASH" },
+      "args": { "bin": { "type": "enum", "of": "FileCat.Core.Jobs.BinKind", "members": ["recycleBin", "macTrash", "trash"] } },
+      "select": "bin",
+      "role": "title",
+      "note": "Title of the review of files and folders that go to the Recycle Bin or the Trash.",
+      "safety": true,
+      "deferred": true
+    },
+    "ItemsCountedInsideSoFar": {
+      "text": { "one": "Counted {count} item inside so far; reading", "other": "Counted {count} items inside so far; reading" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "While the deletion of folders is prepared. The folder that FileCat reads now stands on the next line.",
+      "deferred": true
+    },
+    "OnlyListedItems": {
+      "text": "Only the listed items; {size} in files.",
+      "args": { "size": { "type": "size", "style": "binary" } },
+      "role": "status",
+      "note": "Under the files that are about to be deleted, when no folder is among them: nothing but what the list shows.",
+      "safety": true,
+      "deferred": true
+    },
+    "InsideListedFolders": {
+      "text": {
+        "complete": "In folders: {counts}; {size} in all files.",
+        "stoppedEarly": "In folders: at least {counts}; at least {size} in all files (counting stopped early)."
+      },
+      "args": {
+        "counting": { "type": "enum", "of": "FileCat.Terminal.CountingEnd", "members": ["complete", "stoppedEarly"] },
+        "counts": { "type": "msg", "example": "3 files, 2 folders, 0 links" },
+        "size": { "type": "size", "style": "binary" }
+      },
+      "select": "counting",
+      "role": "status",
+      "note": "Under the files and folders that are about to be deleted: what the folders hold. {counts}: a list such as the example.",
+      "safety": true,
+      "deferred": true
+    },
+    "AtLeast": {
+      "text": "at least {counts}",
+      "args": { "counts": { "type": "msg", "example": "3 files, 2 folders, 23 B" } },
+      "role": "label",
+      "note": "In a list of folders that are about to be deleted, when counting stopped early. {counts}: a list such as the example.",
+      "deferred": true
+    },
+    "FilesInFolders": {
+      "text": { "one": "{count} file", "other": "{count} files" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "An item of a list that says what folders hold: \"3 files, 2 folders, 1 link\".",
+      "deferred": true
+    },
+    "FoldersInFolders": {
+      "text": { "one": "{count} folder", "other": "{count} folders" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "An item of a list that says what folders hold: \"3 files, 2 folders, 1 link\".",
+      "deferred": true
+    },
+    "LinksInFolders": {
+      "text": { "one": "{count} link", "other": "{count} links" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "An item of a list that says what folders hold: \"3 files, 2 folders, 1 link\".",
+      "deferred": true
+    },
+    "OthersInFolders": {
+      "text": { "one": "{count} other", "other": "{count} other" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "An item of a list that says what folders hold, \"3 files, 2 folders, 1 link, 1 other\": sockets, devices and the like.",
+      "deferred": true
+    },
+    "MountsKept": {
+      "text": { "one": "{count} mount kept", "other": "{count} mounts kept" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "An item of a list that says what a folder holds that is about to be deleted: disks and network folders that are mounted inside it, which stay.",
+      "safety": true,
+      "deferred": true
+    },
+    "GoesToBin": {
+      "fit": {
+        "recycleBin": ["It goes to the Recycle Bin on its own file system. Nothing is deleted.", "It goes to the Recycle Bin; nothing is deleted."],
+        "macTrash": ["It goes to the Trash on its own file system. Nothing is deleted.", "It goes to the Trash; nothing is deleted."],
+        "trash": ["It goes to the Trash on its own file system. Nothing is deleted.", "It goes to the Trash; nothing is deleted."]
+      },
+      "args": { "bin": { "type": "enum", "of": "FileCat.Core.Jobs.BinKind", "members": ["recycleBin", "macTrash", "trash"] } },
+      "select": "bin",
+      "role": "status",
+      "note": "Under the one file or folder that the review lists. \"Its own file system\": the drive or volume on which it is.",
+      "safety": true,
+      "deferred": true
+    },
+    "AllGoToBin": {
+      "fit": {
+        "recycleBin": {
+          "one": [
+            "All {count} go to the Recycle Bin on their own file system. Nothing is deleted.",
+            "All {count} go to the Recycle Bin; nothing is deleted."
+          ],
+          "other": [
+            "All {count} go to the Recycle Bin on their own file system. Nothing is deleted.",
+            "All {count} go to the Recycle Bin; nothing is deleted."
+          ]
+        },
+        "macTrash": {
+          "one": ["All {count} go to the Trash on their own file system. Nothing is deleted.", "All {count} go to the Trash; nothing is deleted."],
+          "other": ["All {count} go to the Trash on their own file system. Nothing is deleted.", "All {count} go to the Trash; nothing is deleted."]
+        },
+        "trash": {
+          "one": ["All {count} go to the Trash on their own file system. Nothing is deleted.", "All {count} go to the Trash; nothing is deleted."],
+          "other": ["All {count} go to the Trash on their own file system. Nothing is deleted.", "All {count} go to the Trash; nothing is deleted."]
+        }
+      },
+      "args": { "bin": { "type": "enum", "of": "FileCat.Core.Jobs.BinKind", "members": ["recycleBin", "macTrash", "trash"] }, "count": "count" },
+      "plural": "count",
+      "select": "bin",
+      "role": "status",
+      "note": "Under the files and folders that the review lists, always more than one. \"Their own file system\": the drive or volume on which they are.",
+      "safety": true,
+      "deferred": true
+    },
+    "SomeGoToBin": {
+      "text": {
+        "recycleBin": { "one": "{count} goes to the Recycle Bin", "other": "{count} go to the Recycle Bin" },
+        "macTrash": { "one": "{count} goes to the Trash", "other": "{count} go to the Trash" },
+        "trash": { "one": "{count} goes to the Trash", "other": "{count} go to the Trash" }
+      },
+      "args": { "bin": { "type": "enum", "of": "FileCat.Core.Jobs.BinKind", "members": ["recycleBin", "macTrash", "trash"] }, "count": "count" },
+      "plural": "count",
+      "select": "bin",
+      "role": "status",
+      "note": "The first part of a line under the files and folders that the review lists; a semicolon follows, and how many of them stay.",
+      "safety": true,
+      "deferred": true
+    },
+    "SomeStay": {
+      "fit": {
+        "one": ["{count} cannot and will stay where it is.", "{count} stays where it is."],
+        "other": ["{count} cannot and will stay where they are.", "{count} stay where they are."]
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "The second part of \"3 go to the Recycle Bin; 1 cannot and will stay where it is.\": how many of the listed files and folders stay.",
+      "safety": true,
+      "deferred": true
+    },
+    "BinKeepsItemsRestorable": {
+      "fit": {
+        "recycleBin": [
+          "The Recycle Bin keeps items restorable. Items changed since this review stay put.",
+          "The Recycle Bin keeps items restorable; items changed since stay put.",
+          "Restorable from the Recycle Bin; changed items stay put."
+        ],
+        "macTrash": [
+          "Trash keeps items restorable. Items changed since this review stay put.",
+          "Trash keeps items restorable; items changed since stay put.",
+          "Restorable from the Trash; changed items stay put."
+        ],
+        "trash": [
+          "Trash keeps items restorable. Items changed since this review stay put.",
+          "Trash keeps items restorable; items changed since stay put.",
+          "Restorable from the Trash; changed items stay put."
+        ]
+      },
+      "args": { "bin": { "type": "enum", "of": "FileCat.Core.Jobs.BinKind", "members": ["recycleBin", "macTrash", "trash"] } },
+      "select": "bin",
+      "role": "status",
+      "note": "Under the review of a deletion. \"Stay put\": they are not moved.",
+      "safety": true,
+      "deferred": true
+    },
+    "StartUnavailableUntilChecked": {
+      "text": "Start unavailable until every item is checked.",
+      "role": "status",
+      "note": "Under a review whose files FileCat still checks: the key that starts the job does nothing yet.",
+      "deferred": true
+    },
+    "NothingCanBeDeleted": {
+      "text": "Nothing can be deleted from this review.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "WaitingForTypedConfirmation": {
+      "text": "Waiting for the typed confirmation.",
+      "role": "status",
+      "note": "Under a review that starts only once a word is typed, such as \"delete\".",
+      "safety": true,
+      "deferred": true
+    },
+    "DeletionAccepted": {
+      "text": {
+        "one": "{id} accepted: deleting {count} item - {f12} opens Operations",
+        "other": "{id} accepted: deleting {count} items - {f12} opens Operations"
+      },
+      "args": { "id": { "type": "code", "example": "J12" }, "count": "count", "f12": { "type": "key", "chord": "F12" } },
+      "plural": "count",
+      "role": "status",
+      "note": "A permanent deletion has begun. {id}: the short name of its job; \"Operations\" is the page that lists the jobs.",
+      "safety": true,
+      "deferred": true
+    },
+    "MoveToBinAccepted": {
+      "text": {
+        "recycleBin": {
+          "one": "{id} accepted: moving to the Recycle Bin {count} item - {f12} opens Operations",
+          "other": "{id} accepted: moving to the Recycle Bin {count} items - {f12} opens Operations"
+        },
+        "macTrash": {
+          "one": "{id} accepted: moving to the Trash {count} item - {f12} opens Operations",
+          "other": "{id} accepted: moving to the Trash {count} items - {f12} opens Operations"
+        },
+        "trash": {
+          "one": "{id} accepted: moving to the Trash {count} item - {f12} opens Operations",
+          "other": "{id} accepted: moving to the Trash {count} items - {f12} opens Operations"
+        }
+      },
+      "args": {
+        "bin": { "type": "enum", "of": "FileCat.Core.Jobs.BinKind", "members": ["recycleBin", "macTrash", "trash"] },
+        "id": { "type": "code", "example": "J12" },
+        "count": "count",
+        "f12": { "type": "key", "chord": "F12" }
+      },
+      "plural": "count",
+      "select": "bin",
+      "role": "status",
+      "note": "A deletion has begun that puts files into the Recycle Bin or the Trash. {id}: the short name of its job; \"Operations\" is the page that lists the jobs.",
+      "safety": true,
+      "deferred": true
+    },
+    "RootStays": {
+      "text": "stays",
+      "role": "column",
+      "note": "In the list of files that are about to be deleted, before one that cannot go to the Recycle Bin or the Trash and is not deleted.",
+      "safety": true,
+      "deferred": true
+    },
+    "DeletedRootKind": {
+      "text": { "file": "file", "folder": "folder", "link": "link", "special": "special" },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Transfers.LocalDeleteRootKind", "members": ["file", "folder", "link", "special"] } },
+      "select": "kind",
+      "role": "column",
+      "note": "In the list of files and folders that are about to be deleted, before the name. \"Link\": a symbolic link or a junction. \"Special\": a socket, a device and the like.",
+      "deferred": true
+    },
+    "LinkGoesTargetStays": {
+      "text": "removed as a link; its target stays",
+      "role": "status",
+      "note": "Behind the name of a link that is about to be deleted.",
+      "safety": true,
+      "deferred": true
+    },
+    "UndoTitle": {
+      "text": "UNDO",
+      "role": "title",
+      "note": "Title of the page that reviews taking a finished job back.",
+      "safety": true,
+      "deferred": true
+    },
+    "MostRecentUndoable": {
+      "text": "Most recent undoable operation.",
+      "role": "status",
+      "note": "Under the title UNDO: the job that is taken back is the last one for which that is possible.",
+      "safety": true,
+      "deferred": true
+    },
+    "NewerOperationsNotCovered": {
+      "text": "Newer finished operations are not covered.",
+      "role": "status",
+      "note": "Under the title UNDO: jobs that ended after this one are not taken back.",
+      "safety": true,
+      "deferred": true
+    },
+    "EffectsCannotBeUndone": {
+      "text": { "one": "{count} effect cannot be undone.", "other": "{count} effects cannot be undone." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Under the steps of an Undo: changes of the job that stay as they are.",
+      "safety": true,
+      "deferred": true
+    },
+    "FirstUndoRemainder": {
+      "text": "First: {reason}",
+      "args": { "reason": { "type": "msg", "example": "“a.txt” was replaced; the old file is gone." } },
+      "role": "status",
+      "note": "Follows \"3 effects cannot be undone.\": why the first of them cannot.",
+      "safety": true,
+      "deferred": true
+    },
+    "UndoRestoreFromBin": {
+      "text": { "recycleBin": "restore from the Recycle Bin", "macTrash": "restore from the Trash", "trash": "restore from the Trash" },
+      "args": { "bin": { "type": "enum", "of": "FileCat.Core.Jobs.BinKind", "members": ["recycleBin", "macTrash", "trash"] } },
+      "select": "bin",
+      "role": "label",
+      "note": "A step of an Undo in a list; the file's path follows.",
+      "safety": true,
+      "deferred": true
+    },
+    "UndoStepWords": {
+      "text": {
+        "moveBack": "move back",
+        "renameBack": "rename back",
+        "removeEmptyFolder": "remove empty folder",
+        "removeCreatedFile": "remove created file",
+        "removeCreatedLink": "remove created link",
+        "changeRegistry": "undo a Registry change",
+        "other": "undo a step"
+      },
+      "args": {
+        "step": {
+          "type": "enum",
+          "of": "FileCat.Terminal.UndoStepWord",
+          "members": ["moveBack", "renameBack", "removeEmptyFolder", "removeCreatedFile", "removeCreatedLink", "changeRegistry", "other"]
+        }
+      },
+      "select": "step",
+      "role": "label",
+      "note": "A step of an Undo in a list; the path of the file or folder follows, except after the last two. \"Created\": the job that is taken back made it.",
+      "safety": true,
+      "deferred": true
+    },
+    "RegistryValueStepWords": {
+      "text": {
+        "createNamed": "Create value {name} in {key}",
+        "createDefault": "Create the default value in {key}",
+        "setNamed": "Set value {name} in {key}",
+        "setDefault": "Set the default value in {key}",
+        "deleteNamed": "Delete value {name} in {key}",
+        "deleteDefault": "Delete the default value in {key}"
+      },
+      "args": {
+        "step": {
+          "type": "enum",
+          "of": "FileCat.Terminal.RegistryValueStep",
+          "members": ["createNamed", "createDefault", "setNamed", "setDefault", "deleteNamed", "deleteDefault"]
+        },
+        "name": { "type": "msg", "example": "Color" },
+        "key": { "type": "msg", "example": "HKCU\\\\Software\\\\Example" }
+      },
+      "select": "step",
+      "role": "label",
+      "note": "A step of an Undo in the Windows Registry. {key}: the path of the key that holds the value. The default value of a key has no name.",
+      "safety": true,
+      "deferred": true
+    },
+    "RegistryKeyStepWords": {
+      "text": { "create": "Create key {name} in {key}", "delete": "Delete key {name} in {key} and its subtree" },
+      "args": {
+        "step": { "type": "enum", "of": "FileCat.Terminal.RegistryKeyStep", "members": ["create", "delete"] },
+        "name": { "type": "msg", "example": "Example" },
+        "key": { "type": "msg", "example": "HKCU\\\\Software" }
+      },
+      "select": "step",
+      "role": "label",
+      "note": "A step of an Undo in the Windows Registry. {key}: the path of the key that holds the key {name}. \"Its subtree\": everything inside the key {name}.",
+      "safety": true,
+      "deferred": true
+    },
+    "RegistryRenameKeyStep": {
+      "text": "Rename key {name} in {key} to {newName}",
+      "args": {
+        "name": { "type": "msg", "example": "Example" },
+        "key": { "type": "msg", "example": "HKCU\\\\Software" },
+        "newName": { "type": "msg", "example": "Sample" }
+      },
+      "role": "label",
+      "note": "A step of an Undo in the Windows Registry. {key}: the path of the key that holds the key {name}.",
+      "safety": true,
+      "deferred": true
+    },
+    "RegistryCopyKeyStep": {
+      "text": "Copy key {name} in {key} to key {newName} in {newKey}",
+      "args": {
+        "name": { "type": "msg", "example": "Example" },
+        "key": { "type": "msg", "example": "HKCU\\\\Software" },
+        "newName": { "type": "msg", "example": "Sample" },
+        "newKey": { "type": "msg", "example": "HKCU\\\\Software\\\\Other" }
+      },
+      "role": "label",
+      "note": "A step of an Undo in the Windows Registry. {key} and {newKey}: the paths of the keys that hold the key and its copy.",
+      "safety": true,
+      "deferred": true
+    },
+    "RegistryCopyValueStep": {
+      "text": {
+        "namedToNamed": "Copy value {name} in {key} to value {newName} in {newKey}",
+        "namedToDefault": "Copy value {name} in {key} to the default value in {newKey}",
+        "defaultToNamed": "Copy the default value in {key} to value {newName} in {newKey}",
+        "defaultToDefault": "Copy the default value in {key} to the default value in {newKey}"
+      },
+      "args": {
+        "names": {
+          "type": "enum",
+          "of": "FileCat.Terminal.RegistryValueNames",
+          "members": ["namedToNamed", "namedToDefault", "defaultToNamed", "defaultToDefault"]
+        },
+        "name": { "type": "msg", "example": "Color" },
+        "key": { "type": "msg", "example": "HKCU\\\\Software\\\\Example" },
+        "newName": { "type": "msg", "example": "Colour" },
+        "newKey": { "type": "msg", "example": "HKCU\\\\Software\\\\Other" }
+      },
+      "select": "names",
+      "role": "label",
+      "note": "A step of an Undo in the Windows Registry. {key} and {newKey}: the paths of the keys that hold the value and its copy. The default value of a key has no name.",
+      "safety": true,
+      "deferred": true
+    },
+    "RegistryRenameValueStep": {
+      "text": {
+        "namedToNamed": "Rename value {name} in {key} to {newName}",
+        "namedToDefault": "Rename value {name} in {key} to the default value",
+        "defaultToNamed": "Rename the default value in {key} to {newName}",
+        "defaultToDefault": "Rename the default value in {key} to the default value"
+      },
+      "args": {
+        "names": {
+          "type": "enum",
+          "of": "FileCat.Terminal.RegistryValueNames",
+          "members": ["namedToNamed", "namedToDefault", "defaultToNamed", "defaultToDefault"]
+        },
+        "name": { "type": "msg", "example": "Color" },
+        "key": { "type": "msg", "example": "HKCU\\\\Software\\\\Example" },
+        "newName": { "type": "msg", "example": "Colour" }
+      },
+      "select": "names",
+      "role": "label",
+      "note": "A step of an Undo in the Windows Registry. {key}: the path of the key that holds the value. The default value of a key has no name.",
+      "safety": true,
+      "deferred": true
+    },
+    "RegistryStepInView": {
+      "text": { "bits32": "{step} (32-bit)", "bits64": "{step} (64-bit)" },
+      "args": {
+        "view": { "type": "enum", "of": "FileCat.Terminal.RegistryBits", "members": ["bits32", "bits64"] },
+        "step": { "type": "msg", "example": "Delete value Color in HKLM\\\\SOFTWARE\\\\Example" }
+      },
+      "select": "view",
+      "role": "label",
+      "note": "{step}: a step in the Windows Registry, a phrase like the example. In parentheses: which part of the Registry it changes, the one for 32-bit or for 64-bit programs.",
+      "deferred": true
+    },
+    "CheckingTargetsFolder": {
+      "text": "Checking TARGET's folder… {esc} cancels the submit.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "status",
+      "note": "TARGET: the folder that a synchronization changes, named so in capitals on this page. \"The submit\": starting the synchronization.",
+      "deferred": true
+    },
+    "SynchronizingPlan": {
+      "text": "Synchronizing: {plan}. {f12} shows the steps; {c} there cancels a step.",
+      "args": {
+        "plan": { "type": "msg", "example": "Copy 3 items, replace 2, remove 1" },
+        "f12": { "type": "key", "chord": "F12" },
+        "c": { "type": "key", "chord": "C" }
+      },
+      "role": "status",
+      "note": "A synchronization has begun. {plan}: a phrase such as the example.",
+      "safety": true,
+      "deferred": true
+    },
+    "SynchronizeTitle": {
+      "text": "SYNCHRONIZE",
+      "role": "title",
+      "note": "Title of the page that makes two folders equal; the way and the direction follow.",
+      "safety": true,
+      "deferred": true
+    },
+    "SyncModeWords": {
+      "text": {
+        "update": "UPDATE",
+        "mirror": "MIRROR",
+        "mirrorPermanent": "MIRROR PERMANENT",
+        "updateNoReplacements": "UPDATE (no replacements)",
+        "mirrorNoReplacements": "MIRROR (no replacements)",
+        "mirrorPermanentNoReplacements": "MIRROR PERMANENT (no replacements)"
+      },
+      "args": {
+        "mode": {
+          "type": "enum",
+          "of": "FileCat.Terminal.SyncPlanMode",
+          "members": ["update", "mirror", "mirrorPermanent", "updateNoReplacements", "mirrorNoReplacements", "mirrorPermanentNoReplacements"]
+        }
+      },
+      "select": "mode",
+      "role": "title",
+      "note": "Behind the title SYNCHRONIZE. \"Update\": copies what is new or newer. \"Mirror\": also removes what only the target has. \"Permanent\": removed items do not go to the Recycle Bin or the Trash. \"No replacements\": files that differ stay as they are.",
+      "safety": true,
+      "deferred": true
+    },
+    "SyncSide": {
+      "text": { "left": "left", "right": "right" },
+      "args": { "side": { "type": "enum", "of": "FileCat.Terminal.PanelSide", "members": ["left", "right"] } },
+      "select": "side",
+      "role": "title",
+      "note": "Behind the title SYNCHRONIZE, in \"left → right\": the panel whose folder is copied, an arrow, and the panel whose folder changes.",
+      "safety": true,
+      "deferred": true
+    },
+    "ComparisonDidNotFinish": {
+      "text": "the comparison did not finish",
+      "role": "status",
+      "note": "An item of a line about two folders that were compared: \"12 differences in 3 folders; the comparison did not finish\".",
+      "deferred": true
+    },
+    "RemovalsGoToBin": {
+      "text": { "recycleBin": "removals go to the Recycle Bin", "macTrash": "removals go to the Trash", "trash": "removals go to the Trash" },
+      "args": { "bin": { "type": "enum", "of": "FileCat.Core.Jobs.BinKind", "members": ["recycleBin", "macTrash", "trash"] } },
+      "select": "bin",
+      "role": "status",
+      "note": "The last item of a line about a synchronization: \"12 differences in 3 folders; removals go to the Trash\". \"Removals\": the files that only the target has.",
+      "safety": true,
+      "deferred": true
+    },
+    "RemovalsGoPermanently": {
+      "text": "removals go away PERMANENTLY",
+      "role": "status",
+      "note": "The last item of a line about a synchronization: \"12 differences in 3 folders; removals go away PERMANENTLY\". \"Removals\": the files that only the target has.",
+      "safety": true,
+      "deferred": true
+    },
+    "ChangedFilesNotUpdated": {
+      "text": {
+        "one": "{count} changed file is NOT updated: FileCat replaces files only on a local Windows drive.",
+        "other": "{count} changed files are NOT updated: FileCat replaces files only on a local Windows drive."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "OnlyNewItemsCopied": {
+      "text": "Only new items are copied.",
+      "role": "status",
+      "note": "In the review of a synchronization, after a sentence that says why changed files stay as they are.",
+      "safety": true,
+      "deferred": true
+    },
+    "OnlyNewItemsCopiedExtraRemoved": {
+      "text": "Only new items are copied and extra ones removed.",
+      "role": "status",
+      "note": "In the review of a synchronization, after a sentence that says why changed files stay as they are. \"Extra ones\": files that only the target has.",
+      "safety": true,
+      "deferred": true
+    },
+    "FilesReplacedNotKept": {
+      "text": {
+        "recycleBin": {
+          "one": "{count} file replaced: the old file is deleted once the new one is in place, not kept in the Recycle Bin; Undo cannot restore its bytes.",
+          "other": "{count} files replaced: the old file is deleted once the new one is in place, not kept in the Recycle Bin; Undo cannot restore its bytes."
+        },
+        "macTrash": {
+          "one": "{count} file replaced: the old file is deleted once the new one is in place, not kept in the Trash; Undo cannot restore its bytes.",
+          "other": "{count} files replaced: the old file is deleted once the new one is in place, not kept in the Trash; Undo cannot restore its bytes."
+        },
+        "trash": {
+          "one": "{count} file replaced: the old file is deleted once the new one is in place, not kept in the Trash; Undo cannot restore its bytes.",
+          "other": "{count} files replaced: the old file is deleted once the new one is in place, not kept in the Trash; Undo cannot restore its bytes."
+        }
+      },
+      "args": { "bin": { "type": "enum", "of": "FileCat.Core.Jobs.BinKind", "members": ["recycleBin", "macTrash", "trash"] }, "count": "count" },
+      "plural": "count",
+      "select": "bin",
+      "role": "status",
+      "note": "In the review of a synchronization, before it starts: what it is going to do with files that differ.",
+      "safety": true,
+      "deferred": true
+    },
+    "DeletesInTargetPermanently": {
+      "text": {
+        "none": { "one": "Deletes {count} item in the target PERMANENTLY", "other": "Deletes {count} items in the target PERMANENTLY" },
+        "one": {
+          "one": "Deletes {count} item in the target PERMANENTLY, the folder with all it holds",
+          "other": "Deletes {count} items in the target PERMANENTLY, the folder with all it holds"
+        },
+        "many": {
+          "one": "Deletes {count} item in the target PERMANENTLY, folders with all they hold",
+          "other": "Deletes {count} items in the target PERMANENTLY, folders with all they hold"
+        }
+      },
+      "args": { "folders": { "type": "enum", "of": "FileCat.Terminal.FoldersAmong", "members": ["none", "one", "many"] }, "count": "count" },
+      "plural": "count",
+      "select": "folders",
+      "role": "status",
+      "note": "In the review of a synchronization, before it starts. {folders}: whether folders are among the items. A semicolon follows, and that nothing goes to the Recycle Bin or the Trash.",
+      "safety": true,
+      "deferred": true
+    },
+    "NothingGoesToBin": {
+      "text": { "recycleBin": "nothing goes to the Recycle Bin.", "macTrash": "nothing goes to the Trash.", "trash": "nothing goes to the Trash." },
+      "args": { "bin": { "type": "enum", "of": "FileCat.Core.Jobs.BinKind", "members": ["recycleBin", "macTrash", "trash"] } },
+      "select": "bin",
+      "role": "status",
+      "note": "The end of \"Deletes 3 items in the target PERMANENTLY; nothing goes to the Trash.\"",
+      "safety": true,
+      "deferred": true
+    },
+    "ReplacesInTarget": {
+      "text": {
+        "one": "Replaces {count} file in the target; each old file is deleted, and Undo cannot restore its bytes.",
+        "other": "Replaces {count} files in the target; each old file is deleted, and Undo cannot restore its bytes."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ReasonLabel": {
+      "text": "Reason",
+      "role": "inspectorLabel",
+      "note": "Under the list of a synchronization, before the path of the selected file and why it is copied, replaced, removed or kept.",
+      "deferred": true
+    },
+    "RowsShownOfList": {
+      "text": "Rows {first}-{last}/{total}",
+      "args": {
+        "first": { "type": "number", "style": "integer" },
+        "last": { "type": "number", "style": "integer" },
+        "total": { "type": "number", "style": "integer" }
+      },
+      "role": "status",
+      "note": "Above a list that is longer than the screen: which of its rows are shown.",
+      "deferred": true
+    },
+    "SyncActionWord": {
+      "text": { "copy": "copy", "update": "update", "replace": "replace", "remove": "REMOVE", "deletePermanently": "DELETE", "keep": "keep" },
+      "args": {
+        "action": {
+          "type": "enum",
+          "of": "FileCat.Terminal.SyncRowAction",
+          "members": ["copy", "update", "replace", "remove", "deletePermanently", "keep"]
+        }
+      },
+      "select": "action",
+      "role": "column",
+      "note": "In the list of a synchronization, before a file: what happens to it in the target. \"Update\": replaced by a newer one. \"REMOVE\": it goes to the Recycle Bin or the Trash. \"DELETE\": it is gone for good.",
+      "safety": true,
+      "deferred": true
+    },
+    "RemovalsArePermanent": {
+      "text": { "one": "the removal is PERMANENT", "many": "the removals are PERMANENT" },
+      "args": { "removals": { "type": "enum", "of": "FileCat.Core.Localization.OneOrMany", "members": ["one", "many"] } },
+      "select": "removals",
+      "role": "status",
+      "note": "The end of a line about a synchronization: \"Copy 3 items, remove 2; the removals are PERMANENT\".",
+      "safety": true,
+      "deferred": true
+    },
+    "NameMaskField": {
+      "text": "Name mask",
+      "role": "inspectorLabel",
+      "note": "A field of the page BULK RENAME: how the new name is made, such as [N]-[C].",
+      "deferred": true
+    },
+    "ExtensionField": {
+      "text": "Extension",
+      "role": "inspectorLabel",
+      "note": "A field of the page BULK RENAME: how the new extension is made, such as [E].",
+      "deferred": true
+    },
+    "SearchField": {
+      "text": "Search",
+      "role": "inspectorLabel",
+      "note": "A field of the page BULK RENAME: the text in the names that another one replaces.",
+      "deferred": true
+    },
+    "ReplaceField": {
+      "text": "Replace",
+      "role": "inspectorLabel",
+      "note": "A field of the page BULK RENAME: the text that takes the place of the one that is searched.",
+      "deferred": true
+    },
+    "RegularExpressionField": {
+      "text": "Regular expression",
+      "role": "inspectorLabel",
+      "note": "A switch of the page BULK RENAME: the text that is searched is a pattern.",
+      "deferred": true
+    },
+    "MatchCaseField": {
+      "text": "Match case",
+      "role": "inspectorLabel",
+      "note": "A switch of the page BULK RENAME: the search tells capitals from small letters.",
+      "deferred": true
+    },
+    "CaseField": {
+      "text": "Case",
+      "role": "inspectorLabel",
+      "note": "A field of the page BULK RENAME: capital or small letters in the new names, such as \"lower case\".",
+      "deferred": true
+    },
+    "CounterStartField": {
+      "text": "Counter start",
+      "role": "inspectorLabel",
+      "note": "A field of the page BULK RENAME: the number that the first name gets.",
+      "deferred": true
+    },
+    "CounterDigitsField": {
+      "text": "Counter digits",
+      "role": "inspectorLabel",
+      "note": "A field of the page BULK RENAME: how many digits each number gets, such as 3 for 001.",
+      "deferred": true
+    },
+    "RenameTokens": {
+      "text": "Tokens {n} name {e} ext {c} counter {p} parent",
+      "args": {
+        "n": { "type": "code", "example": "[N]" },
+        "e": { "type": "code", "example": "[E]" },
+        "c": { "type": "code", "example": "[C]" },
+        "p": { "type": "code", "example": "[P]" }
+      },
+      "role": "status",
+      "note": "Under the fields of BULK RENAME: what can stand in a mask, and what each stands for: the name, the extension, a number, the name of the folder. More of them follow.",
+      "deferred": true
+    },
+    "RenameTokensMore": {
+      "text": "{ymd} date {hms} time {part} part",
+      "args": {
+        "ymd": { "type": "code", "example": "[YMD]" },
+        "hms": { "type": "code", "example": "[hms]" },
+        "part": { "type": "code", "example": "[N2-5]" }
+      },
+      "role": "status",
+      "note": "Follows \"Tokens [N] name [E] ext [C] counter [P] parent\": the file's date and time, and a part of its name (its second to fifth letter).",
+      "deferred": true
+    },
+    "RenameItemsInFolder": {
+      "text": { "one": "Rename {count} item in {folder}", "other": "Rename {count} items in {folder}" },
+      "args": { "count": "count", "folder": "name" },
+      "plural": "count",
+      "role": "title",
+      "note": "Title of a job in the list of jobs. {folder}: the name of the folder that holds the items.",
+      "deferred": true
+    },
+    "RenamingItems": {
+      "text": {
+        "one": "{id} renames {count} item - {f12} shows it; {ctrlZ} reviews an Undo.",
+        "other": "{id} renames {count} items - {f12} shows it; {ctrlZ} reviews an Undo."
+      },
+      "args": {
+        "id": { "type": "code", "example": "J12" },
+        "count": "count",
+        "f12": { "type": "key", "chord": "F12" },
+        "ctrlZ": { "type": "key", "chord": "Ctrl+Z" }
+      },
+      "plural": "count",
+      "role": "status",
+      "note": "A job that renames files has begun. {id}: its short name.",
+      "safety": true,
+      "deferred": true
+    },
+    "ItemsInFolder": {
+      "text": { "one": "{count} item in {folder}", "other": "{count} items in {folder}" },
+      "args": { "count": "count", "folder": { "type": "msg", "example": "“C:\\\\Users\\\\Anna\\\\Pictures”" } },
+      "plural": "count",
+      "role": "title",
+      "note": "Behind the title BULK RENAME. {folder}: the path of their folder.",
+      "deferred": true
+    },
+    "SameNameKept": {
+      "text": "{name} = {newName}",
+      "args": { "name": { "type": "msg", "example": "“a.txt”" }, "newName": { "type": "msg", "example": "“a.txt”" } },
+      "role": "label",
+      "note": "In a list of old and new names: a name that the rules do not change.",
+      "deferred": true
+    },
+    "MarkedProblem": {
+      "text": "! {problem}",
+      "args": { "problem": { "type": "msg", "example": "The name is used twice." } },
+      "role": "label",
+      "note": "In a list of old and new names, behind a name that cannot be renamed. The mark ! stands in front of what is wrong.",
+      "deferred": true
+    },
+    "CapturingIdentities": {
+      "text": "Capturing identities before the job is admitted…",
+      "role": "status",
+      "note": "On the page BULK RENAME, after Enter: FileCat reads once more which files these are, before the job starts.",
+      "deferred": true
+    },
+    "NamesNeedAttention": {
+      "text": { "one": "{count} name needs attention; nothing will be renamed.", "other": "{count} names need attention; nothing will be renamed." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ItemsWillBeRenamed": {
+      "text": {
+        "one": "{count} item will be renamed; each keeps its name if it changes first.",
+        "other": "{count} items will be renamed; each keeps its name if it changes first."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "On the page BULK RENAME. \"If it changes first\": if somebody changes the file before the job reaches it.",
+      "safety": true,
+      "deferred": true
+    },
+    "PreviewKeysCutNames": {
+      "fit": [
+        "{pgUp}/{pgDn} Preview {first}-{last}/{total}  {f3} Full names  {ctrlU} Clear",
+        "{pgUp}/{pgDn} Preview {first}-{last}/{total}  {f3} Full names",
+        "{pgUp}/{pgDn} {first}-{last}/{total}  {f3} Full names"
+      ],
+      "args": {
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "first": { "type": "number", "style": "integer" },
+        "last": { "type": "number", "style": "integer" },
+        "total": { "type": "number", "style": "integer" },
+        "f3": { "type": "key", "chord": "F3" },
+        "ctrlU": { "type": "key", "chord": "Ctrl+U" }
+      },
+      "role": "hint",
+      "note": "Keys of the page BULK RENAME. \"Preview\": the list of new names; {first} to {last} of {total} are shown. \"Clear\": empties the field.",
+      "deferred": true
+    },
+    "PreviewKeysRows": {
+      "fit": [
+        "{pgUp}/{pgDn} Preview {first}-{last}/{total}  {ctrlU} Clear",
+        "{pgUp}/{pgDn} Preview {first}-{last}/{total}",
+        "{pgUp}/{pgDn} {first}-{last}/{total}"
+      ],
+      "args": {
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "first": { "type": "number", "style": "integer" },
+        "last": { "type": "number", "style": "integer" },
+        "total": { "type": "number", "style": "integer" },
+        "ctrlU": { "type": "key", "chord": "Ctrl+U" }
+      },
+      "role": "hint",
+      "note": "Keys of the page BULK RENAME. \"Preview\": the list of new names; {first} to {last} of {total} are shown. \"Clear\": empties the field.",
+      "deferred": true
+    },
+    "PreviewKeys": {
+      "fit": ["{pgUp}/{pgDn} Preview  {ctrlU} Clear", "{pgUp}/{pgDn} Preview", "{pgUp}/{pgDn}"],
+      "args": {
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "ctrlU": { "type": "key", "chord": "Ctrl+U" }
+      },
+      "role": "hint",
+      "note": "Keys of the page BULK RENAME, while no names are listed yet. \"Preview\": the list of new names. \"Clear\": empties the field.",
+      "deferred": true
+    },
+    "CreateLinkTitle": {
+      "text": { "symbolic": "CREATE SYMBOLIC LINK", "hard": "CREATE HARD LINK", "junction": "CREATE JUNCTION" },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.FileSystem.LinkKind", "members": ["symbolic", "hard", "junction"] } },
+      "select": "kind",
+      "role": "title",
+      "note": "Title of the page that creates one link to a file or folder.",
+      "deferred": true
+    },
+    "CreateLinksTitle": {
+      "text": { "symbolic": "CREATE SYMBOLIC LINKS", "hard": "CREATE HARD LINKS", "junction": "CREATE JUNCTIONS" },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.FileSystem.LinkKind", "members": ["symbolic", "hard", "junction"] } },
+      "select": "kind",
+      "role": "title",
+      "note": "Title of the page that creates links to several files and folders.",
+      "deferred": true
+    },
+    "LinkItemsIn": {
+      "text": "ITEMS IN",
+      "role": "inspectorLabel",
+      "note": "On the page that creates links, before the path of the folder that holds the files.",
+      "safety": true,
+      "deferred": true
+    },
+    "LinksIn": {
+      "text": "LINKS IN",
+      "role": "inspectorLabel",
+      "note": "On the page that creates links, before the path of the folder that gets the links.",
+      "safety": true,
+      "deferred": true
+    },
+    "LinkKindLabel": {
+      "text": "KIND",
+      "role": "inspectorLabel",
+      "note": "On the page that creates links, before what sort of link it is.",
+      "deferred": true
+    },
+    "LinkKindAndKey": {
+      "text": { "symbolic": "symbolic link ({f2} changes it)", "hard": "hard link ({f2} changes it)", "junction": "junction ({f2} changes it)" },
+      "args": {
+        "kind": { "type": "enum", "of": "FileCat.Core.FileSystem.LinkKind", "members": ["symbolic", "hard", "junction"] },
+        "f2": { "type": "key", "chord": "F2" }
+      },
+      "select": "kind",
+      "role": "inspectorValue",
+      "note": "On the page that creates links, behind the label KIND.",
+      "deferred": true
+    },
+    "LinkTargetsStored": {
+      "text": { "relative": "targets stored relative to the link ({f3}: absolute)", "absolute": "targets stored absolute ({f3}: relative)" },
+      "args": {
+        "way": { "type": "enum", "of": "FileCat.Terminal.LinkTargetWay", "members": ["relative", "absolute"] },
+        "f3": { "type": "key", "chord": "F3" }
+      },
+      "select": "way",
+      "role": "inspectorValue",
+      "note": "On the page that creates symbolic links, after \"symbolic link (F2 changes it);\": how each link names its file, and the key that changes it.",
+      "deferred": true
+    },
+    "LinkNameField": {
+      "text": "Link name",
+      "role": "inspectorLabel",
+      "note": "On the page that creates one link: the field for its name.",
+      "deferred": true
+    },
+    "PlanningLinks": {
+      "text": "Planning the links…",
+      "role": "status",
+      "note": "On the page that creates links, while FileCat works out where each link goes and whether it can be made.",
+      "deferred": true
+    },
+    "LinksCannotBeCreated": {
+      "text": {
+        "one": "{count} link cannot be created as planned; nothing is created until every one can.",
+        "other": "{count} links cannot be created as planned; nothing is created until every one can."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "deferred": true
+    },
+    "LinksWillBeCreated": {
+      "text": {
+        "symbolic": {
+          "one": "{count} symbolic link will be created. {enter} creates; Undo removes each while it is unchanged.",
+          "other": "{count} symbolic links will be created. {enter} creates; Undo removes each while it is unchanged."
+        },
+        "hard": {
+          "one": "{count} hard link will be created. {enter} creates; Undo removes each while it is unchanged.",
+          "other": "{count} hard links will be created. {enter} creates; Undo removes each while it is unchanged."
+        },
+        "junction": {
+          "one": "{count} junction will be created. {enter} creates; Undo removes each while it is unchanged.",
+          "other": "{count} junctions will be created. {enter} creates; Undo removes each while it is unchanged."
+        }
+      },
+      "args": {
+        "kind": { "type": "enum", "of": "FileCat.Core.FileSystem.LinkKind", "members": ["symbolic", "hard", "junction"] },
+        "count": "count",
+        "enter": { "type": "key", "chord": "Enter" }
+      },
+      "plural": "count",
+      "select": "kind",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "CreatingLinks": {
+      "text": {
+        "symbolic": {
+          "one": "{id} creates {count} symbolic link in {folder}. {f12} shows it; {ctrlZ} reviews an Undo.",
+          "other": "{id} creates {count} symbolic links in {folder}. {f12} shows it; {ctrlZ} reviews an Undo."
+        },
+        "hard": {
+          "one": "{id} creates {count} hard link in {folder}. {f12} shows it; {ctrlZ} reviews an Undo.",
+          "other": "{id} creates {count} hard links in {folder}. {f12} shows it; {ctrlZ} reviews an Undo."
+        },
+        "junction": {
+          "one": "{id} creates {count} junction in {folder}. {f12} shows it; {ctrlZ} reviews an Undo.",
+          "other": "{id} creates {count} junctions in {folder}. {f12} shows it; {ctrlZ} reviews an Undo."
+        }
+      },
+      "args": {
+        "kind": { "type": "enum", "of": "FileCat.Core.FileSystem.LinkKind", "members": ["symbolic", "hard", "junction"] },
+        "id": { "type": "code", "example": "J12" },
+        "count": "count",
+        "folder": { "type": "msg", "example": "“C:\\\\Users\\\\Anna\\\\Links”" },
+        "f12": { "type": "key", "chord": "F12" },
+        "ctrlZ": { "type": "key", "chord": "Ctrl+Z" }
+      },
+      "plural": "count",
+      "select": "kind",
+      "role": "status",
+      "note": "A job that creates links has begun. {id}: its short name; {folder}: the path of the folder that gets them.",
+      "safety": true,
+      "deferred": true
+    },
+    "HashAtMostFiles": {
+      "text": { "one": "Hash at most {count} files at a time", "other": "Hash at most {count} files at a time" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Before a semicolon and how many files are marked. \"Hash\": compute checksums.",
+      "deferred": true
+    },
+    "ItemsAreMarked": {
+      "text": { "one": "{count} item is marked.", "other": "{count} items are marked." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "The end of \"Hash at most 1,000 files at a time; 1,234 items are marked.\"",
+      "deferred": true
+    },
+    "NotHashedItems": {
+      "text": "Not hashed: {items}.",
+      "args": { "items": { "type": "msg", "example": "2 folders, 1 link" } },
+      "role": "status",
+      "note": "On the page CHECKSUMS: what was marked and has no checksum. {items}: a list such as the example.",
+      "deferred": true
+    },
+    "MarkFilesToHash": {
+      "text": "Mark or focus ordinary files to hash.",
+      "role": "status",
+      "deferred": true
+    },
+    "ChecksumsTitle": {
+      "text": "CHECKSUMS",
+      "role": "title",
+      "note": "Title of the page that shows the checksums of files; how many files and which kinds follow.",
+      "deferred": true
+    },
+    "HashingFilePosition": {
+      "text": "Hashing {index}/{count}",
+      "args": { "index": { "type": "number", "style": "integer" }, "count": { "type": "number", "style": "integer" } },
+      "role": "status",
+      "note": "On the page CHECKSUMS, while it computes: which of the files it reads now. How much of it is read, and its name, follow.",
+      "deferred": true
+    },
+    "CountHashed": {
+      "text": { "one": "{count} hashed", "other": "{count} hashed" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "An item of \"Done: 12 hashed, 1 failed\": files whose checksums are known.",
+      "deferred": true
+    },
+    "CountHashFailed": {
+      "text": { "one": "{count} failed", "other": "{count} failed" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "An item of \"Done: 12 hashed, 1 failed\": files that could not be read.",
+      "deferred": true
+    },
+    "HashingEnded": {
+      "text": { "done": "Done: {counts}", "stopped": "Stopped: {counts}" },
+      "args": {
+        "ending": { "type": "enum", "of": "FileCat.Terminal.HashingEnd", "members": ["done", "stopped"] },
+        "counts": { "type": "msg", "example": "12 hashed, 1 failed" }
+      },
+      "select": "ending",
+      "role": "status",
+      "note": "On the page CHECKSUMS, when it no longer computes. {counts}: a list such as the example.",
+      "deferred": true
+    },
+    "HashMatches": {
+      "text": "MATCH",
+      "role": "column",
+      "note": "On the page CHECKSUMS, before a checksum that is the same as the one that was typed.",
+      "deferred": true
+    },
+    "HashDiffers": {
+      "text": "DIFF",
+      "role": "column",
+      "note": "On the page CHECKSUMS, before a checksum that is not the one that was typed. Short for \"different\".",
+      "deferred": true
+    },
+    "HashWaiting": {
+      "text": "waiting",
+      "role": "status",
+      "note": "On the page CHECKSUMS, under a file whose turn has not come yet.",
+      "deferred": true
+    },
+    "TypeExpectedHash": {
+      "text": "Type or paste an expected value to compare.",
+      "role": "status",
+      "deferred": true
+    },
+    "NotAKnownHash": {
+      "text": "Not a {kinds} or {last} value.",
+      "args": { "kinds": { "type": "code", "example": "CRC-32, MD5, SHA-1, SHA-256, SHA-384" }, "last": { "type": "code", "example": "SHA-512" } },
+      "role": "status",
+      "note": "On the page CHECKSUMS, under a text that was typed and is no checksum.",
+      "deferred": true
+    },
+    "HashExpected": {
+      "text": "{algorithm} expected.",
+      "args": { "algorithm": { "type": "code", "example": "SHA-256" } },
+      "role": "status",
+      "note": "On the page CHECKSUMS: the checksum that was typed is of this kind.",
+      "deferred": true
+    },
+    "HashNotComputedHere": {
+      "text": "{algorithm} is not computed here; {tab} computes every kind.",
+      "args": { "algorithm": { "type": "code", "example": "SHA-512" }, "tab": { "type": "key", "chord": "Tab" } },
+      "role": "status",
+      "note": "On the page CHECKSUMS: the checksum that was typed is of a kind that the page does not show now.",
+      "deferred": true
+    },
+    "ExpectedHashField": {
+      "text": "Expected",
+      "role": "inspectorLabel",
+      "note": "The field of the page CHECKSUMS for the checksum that a file should have.",
+      "deferred": true
+    },
+    "FocusChecksumFile": {
+      "text": "Focus a checksum file ({names}…) to verify the files it lists.",
+      "args": { "names": { "type": "code", "example": "SHA256SUMS, *.sha256, *.sha1, *.md5, *.sfv" } },
+      "role": "status",
+      "note": "{names}: names of such files. The \"…\" stands for others.",
+      "deferred": true
+    },
+    "EditingWithProgram": {
+      "text": "filecat-tui: editing {path} with {editor}. FileCat returns when the editor exits.",
+      "args": { "path": { "type": "msg", "example": "“/home/anna/notes.txt”" }, "editor": { "type": "msg", "example": "/usr/bin/nano" } },
+      "role": "status",
+      "note": "Printed on the terminal while another program edits the file. \"filecat-tui\" is the name of the program that says it.",
+      "deferred": true
+    },
+    "MoveToBinKeys": {
+      "fit": {
+        "recycleBin": [
+          "{enter} Move to Recycle Bin   {f4} Hidden marks   {up}/{down} {pgUp}/{pgDn} Scroll   {esc} Cancel",
+          "{enter} Move to Recycle Bin  {f4} Hidden  {up}/{down} {pgUp}/{pgDn} Scroll  {esc} Cancel",
+          "{enter} Recycle Bin  {f4} Hidden  {up}/{down} {pgUp}/{pgDn} Scroll  {esc} Cancel",
+          "{enter} Recycle Bin  {f4} Hidden  {up}/{down} Scroll  {esc} Cancel"
+        ],
+        "macTrash": [
+          "{enter} Move to Trash   {f4} Hidden marks   {up}/{down} {pgUp}/{pgDn} Scroll   {esc} Cancel",
+          "{enter} Move to Trash  {f4} Hidden  {up}/{down} {pgUp}/{pgDn} Scroll  {esc} Cancel",
+          "{enter} Trash  {f4} Hidden  {up}/{down} {pgUp}/{pgDn} Scroll  {esc} Cancel",
+          "{enter} Trash  {f4} Hidden  {up}/{down} Scroll  {esc} Cancel"
+        ],
+        "trash": [
+          "{enter} Move to Trash   {f4} Hidden marks   {up}/{down} {pgUp}/{pgDn} Scroll   {esc} Cancel",
+          "{enter} Move to Trash  {f4} Hidden  {up}/{down} {pgUp}/{pgDn} Scroll  {esc} Cancel",
+          "{enter} Trash  {f4} Hidden  {up}/{down} {pgUp}/{pgDn} Scroll  {esc} Cancel",
+          "{enter} Trash  {f4} Hidden  {up}/{down} Scroll  {esc} Cancel"
+        ]
+      },
+      "args": {
+        "bin": { "type": "enum", "of": "FileCat.Core.Jobs.BinKind", "members": ["recycleBin", "macTrash", "trash"] },
+        "enter": { "type": "key", "chord": "Enter" },
+        "f4": { "type": "key", "chord": "F4" },
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "select": "bin",
+      "role": "hint",
+      "note": "Keys of the review of a deletion. \"Hidden marks\": whether marked items take part that the panel's filter hides.",
+      "safety": true,
+      "deferred": true
+    },
+    "DifferencesInFolders": {
+      "text": { "one": "{count} difference in {folders}", "other": "{count} differences in {folders}" },
+      "args": { "count": "count", "folders": { "type": "msg", "example": "3 folders" } },
+      "plural": "count",
+      "role": "status",
+      "note": "Two folders were compared: how many items differ, and in how many folders FileCat looked. More facts can follow after semicolons.",
+      "deferred": true
+    },
+    "OpenLocalFolderToRename": {
+      "text": "Open an ordinary local folder to rename its items.",
+      "role": "status",
+      "deferred": true
+    }
+  }
+}

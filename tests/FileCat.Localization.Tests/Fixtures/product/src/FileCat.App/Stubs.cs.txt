@@ -1,0 +1,85 @@
+// What the tests' code needs of Avalonia, by the names that positions.json knows, and what the build of a real project adds.
+#pragma warning disable
+global using System;
+global using System.Collections.Generic;
+global using System.IO;
+global using System.Linq;
+
+namespace FileCat.Core.Jobs
+{
+    // The member that package L-B3 writes.
+    public static class ErrorText { public static FileCat.Core.Localization.LocalizedText ForPeople(Exception exception) => null!; }
+}
+
+namespace Avalonia
+{
+    public class AvaloniaObject;
+    public class AvaloniaProperty { public static AvaloniaProperty Register(string name) => null!; }
+    public readonly struct Thickness { public static Thickness Parse(string s) => default; }
+}
+
+namespace Avalonia.Automation
+{
+    public static class AutomationProperties
+    {
+        public static void SetName(Avalonia.AvaloniaObject element, string value) { }
+        public static void SetHelpText(Avalonia.AvaloniaObject element, string value) { }
+        public static void SetAutomationId(Avalonia.AvaloniaObject element, string value) { }
+    }
+}
+
+namespace Avalonia.Input.Platform
+{
+    public interface IClipboard;
+    public static class ClipboardExtensions { public static System.Threading.Tasks.Task SetTextAsync(this IClipboard clipboard, string? text) => System.Threading.Tasks.Task.CompletedTask; }
+}
+
+namespace FileCat.App.Services
+{
+    internal static class TextClipboard
+    {
+        public static System.Threading.Tasks.Task SetTextAsync(Avalonia.Input.Platform.IClipboard clipboard, string text) => System.Threading.Tasks.Task.CompletedTask;
+        public static System.Threading.Tasks.Task SetExactAsync(Avalonia.Input.Platform.IClipboard clipboard, string text) => System.Threading.Tasks.Task.CompletedTask;
+    }
+}
+
+namespace Avalonia.Data
+{
+    public class Binding(string path);
+}
+
+namespace Avalonia.Controls
+{
+    public class Control : Avalonia.AvaloniaObject
+    {
+        public string? Name { get; set; }
+        public object? Tag { get; set; }
+        public object? FindResource(string key) => null;
+    }
+    public class TextBlock : Control { public string? Text { get; set; } }
+    public class TextBox : Control { public string? Text { get; set; } public string? PlaceholderText { get; set; } }
+    public class ContentControl : Control { public object? Content { get; set; } }
+    public class Button : ContentControl;
+    public class Window : ContentControl { public string? Title { get; set; } }
+    public class ColumnDefinitions(string s);
+    public static class ToolTip { public static void SetTip(Control element, object? value) { } }
+}
+
+namespace Avalonia.Controls.Primitives
+{
+    public class HeaderedItemsControl : Avalonia.Controls.Control { public object? Header { get; set; } }
+}
+
+namespace FileCat.App.ViewModels
+{
+    public class MainViewModel
+    {
+        public static void Notify(string message) { }
+        public static void Notify(FileCat.Core.Localization.LocalizedText message) { }
+    }
+}
+
+namespace FileCat.App.Services
+{
+    public static class Formatters { public static string SafeName(string text) => text; }
+}

@@ -1,0 +1,26 @@
+{
+  "schema": "filecat-fuzz-corpus-archive/1",
+  "archive": "docs/validation/cab-archive/runs/G-EMB-fuzz-913-20261201/corpus.tar.gz",
+  "archiveSha256": "450a8e6c1b4f1bd7f53f54122cd8247c52368025d322cc8ebcc805e1fb0a6326",
+  "image": "cab-fuzz-913",
+  "targets": {
+    "cab-host-reader": {
+      "files": 2033,
+      "bytes": 21896673,
+      "listing_sha256": "1a02dd6ec5de00cee484a904aaa8bfeb65e14e02df37c2569e38a3cbe55aadc4"
+    },
+    "cfb-msi": {
+      "files": 696,
+      "bytes": 9434600,
+      "listing_sha256": "4ca8ad5e1a0ddd37f035e7ba7b7dfce88a99cc7e621a8f50374836d3a67703d5"
+    },
+    "pe-cabinet-locator": {
+      "files": 2822,
+      "bytes": 36949512,
+      "listing_sha256": "59937a4d40c13b0ca79080adbda3c729ae11302c23144acaa0da8ec861c73a92"
+    }
+  },
+  "files": 5551,
+  "bytes": 68280785,
+  "verified": true
+}

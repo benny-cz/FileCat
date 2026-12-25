@@ -119,9 +119,48 @@ def appImageFullTextsResolved(index):
 assert appImageFullTextsResolved(appImageIndex)
 changedAppImageIndex=json.loads(json.dumps(appImageIndex));changedAppImageIndex['ProducerEnvironment']['PackageVersionsFromProducerLog']['zstd']='0.0.0-r0'
 assert not appImageFullTextsResolved(changedAppImageIndex)
+# The aarch64 AppImage's runtime is FileCat's own build (2026-12-18): its texts are those of the versions that build
+# installed, which the vendored package list of the build must name, and its runtime and log must be the vendored bytes.
+appImageAarch64Root=repo/'licenses/appimage-runtime-aarch64'
+appImageAarch64Index=json.loads((appImageAarch64Root/'index.json').read_text())
+def appImageAarch64TextsResolved(index):
+    expectedVersions={
+        'musl-dev':'1.2.5-r12','mimalloc2':'2.1.7-r0','mimalloc2-dev':'2.1.7-r0',
+        'zlib-dev':'1.4-r0','zlib-static':'1.4-r0','zstd':'1.6.0-r1',
+        'zstd-dev':'1.6.0-r1','zstd-static':'1.6.0-r1',
+    }
+    expectedFiles={
+        'musl/1.2.5/COPYRIGHT':('musl-dev 1.2.5-r12','f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af'),
+        'zstd/1.6.0/LICENSE':('zstd-static 1.6.0-r1','7055266497633c9025b777c78eb7235af13922117480ed5c674677adc381c9d8'),
+        'zlib/1.4/LICENSE':('zlib-static 1.4-r0','e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2'),
+        'mimalloc/2.1.7/LICENSE':('mimalloc2-dev 2.1.7-r0','19c99805e7a44a34b297a75d1edea9985e300066dfc024d5c99d4236d4573b5d'),
+    }
+    runtime=index.get('RuntimeInput',{});producer=index.get('ProducerEnvironment',{})
+    files={entry.get('Path'):entry for entry in index.get('Files',[])}
+    vendored=repo/runtime.get('VendoredPath','missing');log=repo/runtime.get('BuildLog',{}).get('Path','missing')
+    packageList=repo/producer.get('PackageList',{}).get('Path','missing')
+    listed=set(packageList.read_text().split()) if packageList.is_file() else set()
+    return (runtime.get('Architecture')=='aarch64' and vendored.is_file() and runtime.get('SHA256')==sha(vendored) and
+            runtime.get('Bytes')==vendored.stat().st_size and log.is_file() and runtime.get('BuildLog',{}).get('SHA256')==sha(log) and
+            ('SHA-256 '+runtime.get('SHA256',''))in log.read_text() and
+            producer.get('BaseImage')=='docker.io/library/alpine:3.21@sha256:ce64758a109eb420d874a118f87920e625e12d3634e03b4a5573fd9f6e5d3507' and
+            packageList.is_file() and producer.get('PackageList',{}).get('SHA256')==sha(packageList) and
+            producer.get('PackageVersionsFromBuild')==expectedVersions and
+            all(f'{name}-{version}' in listed for name,version in expectedVersions.items()) and
+            all(path in files and files[path].get('SHA256')==identity[1] and
+                files[path].get('Origin',{}).get('ProducerPackageVersion')==identity[0] and
+                (appImageAarch64Root/path).is_file() and sha(appImageAarch64Root/path)==identity[1]
+                for path,identity in expectedFiles.items()) and
+            not any('musl/zstd/zlib/mimalloc' in gap for gap in index.get('Unresolved',[])))
+assert appImageAarch64TextsResolved(appImageAarch64Index)
+changedAarch64Index=json.loads(json.dumps(appImageAarch64Index));changedAarch64Index['ProducerEnvironment']['PackageVersionsFromBuild']['zlib-static']='1.3.2-r1'
+assert not appImageAarch64TextsResolved(changedAarch64Index)
+changedAarch64Index=json.loads(json.dumps(appImageAarch64Index));changedAarch64Index['RuntimeInput']['SHA256']='0'*64
+assert not appImageAarch64TextsResolved(changedAarch64Index)
 inputs=[repo/'eng/DependencyNotices/Program.cs',repo/'eng/DependencyNotices/DependencyNotices.csproj',repo/'eng/DependencyNotices/packages.lock.json',repo/'src/FileCat.App/packages.lock.json',repo/'Directory.Build.props',repo/'Directory.Build.targets',repo/'Directory.Packages.props',repo/'global.json',repo/'THIRD-PARTY-NOTICES.md',fixtureRoot/'index.json']
 inputs += sorted(p for p in (repo/'licenses/dependencies').rglob('*') if p.is_file())
 inputs += sorted(p for p in appImageRoot.rglob('*') if p.is_file())
+inputs += sorted(p for p in appImageAarch64Root.rglob('*') if p.is_file())
 inputs += [fixtureRoot/v['Path'] for v in fixtureIndex['Manifests']]
 inputPins=[dict(Path=p.relative_to(repo).as_posix(),Bytes=p.stat().st_size,SHA256=sha(p)) for p in inputs]
 head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=repo,text=True).strip()

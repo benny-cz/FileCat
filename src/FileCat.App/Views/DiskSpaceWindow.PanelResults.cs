@@ -1,6 +1,9 @@
 using Avalonia.Controls;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.Core.Analysis;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
@@ -8,43 +11,44 @@ public sealed partial class DiskSpaceWindow
 {
     private static Button ResultsButton()
     {
-        var button = new Button { Content = "Show selection in results", IsEnabled = false };
+        var button = new Button { Content = DiskUsageWindowMsg.ShowSelectionInResults, IsEnabled = false };
         ToolTip.SetShowOnDisabled(button, true);
         return button;
     }
 
-    private static string? PanelResultsRefusal(AppServices? services, int selected)
+    private static LocalizedText? PanelResultsRefusal(AppServices? services, int selected)
     {
-        if (services?.ShowAnalysisPanelFolder is null) return "The main FileCat workspace is unavailable.";
-        if (selected == 0) return "Mark entries or focus one observed path first.";
+        if (services?.ShowAnalysisPanelFolder is null) return DiskUsageWindowMsg.MainFileCatWorkspaceUnavailableText;
+        if (selected == 0) return DiskUsageServicesMsg.MarkEntriesFocusOneObservedPathText;
         return selected > AnalysisPanelFolder.MaximumEntries ? AnalysisPanelResults.LimitMessage : null;
     }
 
     private static void UpdateResultsButton(Button button, AppServices? services, int selected) =>
         UpdatePanelCommand(button, PanelResultsRefusal(services, selected),
-            "Open the marked entries, including those hidden by filters, or the focused entry in a results tab.");
+            DiskUsageWindowMsg.ShowSelectionInResultsHelp);
 
     private async Task ShowPanelResultsAsync(AppServices services, CleanupSelection selection, IReadOnlyList<RootBinding> roots, AnalysisTaint taint,
         Func<ulong, CancellationToken, Task<AnalysisPathMetadata>> read, AnalysisIndexedAcquisition? owner,
         SessionIdentity revision, CancellationToken cancellation)
     {
-        var listing = await IndexedComparisonProgressAsync("Reading selected observations",
+        var listing = await IndexedComparisonProgressAsync(DiskUsageWindowMsg.ReadingSelectedObservations,
             token => AnalysisPanelResults.ReadAsync(selection.Paths, selection.Label, roots, taint, read, token,
                 owner is null ? null : (path, ct) => owner.CapturePanelTargetAsync(revision, roots, path, read, ct)), cancellation,
-            "The results tab checks live files and folders before making file commands available.");
+            DiskUsageWindowMsg.ReadingSelectedObservationsHelp);
         cancellation.ThrowIfCancellationRequested();
         if (_closed || services.ShowAnalysisPanelFolder?.Invoke(listing) != true)
-            throw new InvalidOperationException("The main FileCat workspace is unavailable.");
+            throw Fault.New<InvalidOperationException>(DiskUsageWindowMsg.MainFileCatWorkspaceUnavailableText);
     }
 
     private sealed partial class SessionView
     {
         private readonly Button _openPanelResults = ResultsButton();
 
-        private async Task OpenPanelResultsAsync()
+        private async Task OpenPanelResultsAsync(CleanupSelection? reviewed = null)
         {
             if (_disposed || _window._dialogs.IsOpen || Model.Tree is not { } tree || Model.HistoryServices is not { } services) return;
-            var selected = CleanupSelection.Capture(Model.Selection, FocusedCleanupPath, basket: false);
+            // L-22: the cleanup review passes the entries it reviewed (the basket's too).
+            var selected = reviewed ?? CleanupSelection.Capture(Model.Selection, FocusedCleanupPath, basket: false);
             if (PanelResultsRefusal(services, selected.Paths.Count) is not null) return;
             using var work = _actualWork.Enter();
             using var owner = Model.RetainDisplayedOwner();
@@ -60,7 +64,7 @@ public sealed partial class DiskSpaceWindow
             {
                 _actualWork.RecordUnconfirmedClose(error);
                 if (AnalysisCloseUnconfirmedException.IsPresent(error)) _window.RecordIndexedCloseFailure(error);
-                if (!_disposed) Model.SetStatus("Could not open results. " + AnalysisNames.Display(error.Message, 380));
+                if (!_disposed) Model.SetStatus(DiskUsageWindowMsg.ResultsNotOpened(ErrorText.ForPeople(error)));
             }
             finally { Model.Interaction(false); }
         }
@@ -70,10 +74,10 @@ public sealed partial class DiskSpaceWindow
     {
         private readonly Button _openPanelResults = ResultsButton();
 
-        private async Task OpenPanelResultsAsync()
+        private async Task OpenPanelResultsAsync(CleanupSelection? reviewed = null)
         {
             if (_disposed || _window._dialogs.IsOpen || _actualWork.HasUnconfirmedClose || _services is not { } services) return;
-            var selected = CleanupSelection.Capture(_selection, _focus == 0 ? null : _focus, basket: false);
+            var selected = reviewed ?? CleanupSelection.Capture(_selection, _focus == 0 ? null : _focus, basket: false);
             if (PanelResultsRefusal(services, selected.Paths.Count) is not null) return;
             using var work = _actualWork.Enter();
             Interaction(true);
@@ -87,7 +91,7 @@ public sealed partial class DiskSpaceWindow
             catch (Exception error) when (Expected(error))
             {
                 RememberViewCloseFailure(error);
-                if (!_disposed) _status.Text = "Could not open results. " + AnalysisNames.Display(error.Message, 380);
+                if (!_disposed) _status.Text = DiskUsageWindowMsg.ResultsNotOpened(ErrorText.ForPeople(error));
             }
             finally { Interaction(false); }
         }

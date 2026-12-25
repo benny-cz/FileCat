@@ -9,6 +9,7 @@ using FileCat.Archives;
 using FileCat.Core.Archives;
 using FileCat.Core.Content;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -116,7 +117,7 @@ public sealed class ProgressiveCaptureRetirementTests(ITestOutputHelper output)
     {
         public int Count; public EntryData? Payload;
         public void AddBatch(ReadOnlySpan<EntryData> entries) { Count += entries.Length; foreach (var e in entries) if (e.Name == "payload.bin") Payload = e; }
-        public void ReportIssue(string message) => throw new InvalidDataException(message);
+        public void ReportIssue(LocalizedText message) => throw new InvalidDataException(message);
     }
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static Rig Open(string path, string root, bool zip, int members)

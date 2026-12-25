@@ -1,0 +1,1 @@
+{"target":"cfb-msi","files":1,"bytes":10792,"corpus_sha256":"928960CF378C786D4433828BC3E040ED0F24E9E7EFF57B2C8BAC6DA3922DCC2C","accepted":0,"refused":1,"failures":[],"live_bytes_after":79936,"committed_bytes_after":483328,"reach":{},"generation_bytes_after":[0,0,88072,0,8184],"os":"linux-x64","elapsed_wall_seconds":0.0272024,"process_cpu_seconds":0.026699}

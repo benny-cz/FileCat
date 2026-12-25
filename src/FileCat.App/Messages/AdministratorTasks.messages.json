@@ -1,0 +1,259 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "AdministratorTasks",
+  "messages": {
+    "WindowsWillAsk": {
+      "text": "Windows will ask for approval to open a separate FileCat window with administrator rights.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "OpenAsAdministrator": {
+      "text": "Open as administrator",
+      "role": "button",
+      "note": "Button of a question: a second FileCat window opens that runs as administrator. The other button is “Cancel”.",
+      "safety": true
+    },
+    "RequestTitle": {
+      "text": "Administrator request",
+      "role": "title",
+      "note": "Title of the message that says why a task could not be taken over into the FileCat window that runs as administrator.",
+      "safety": true
+    },
+    "RetryScope": {
+      "text": "Only the displayed portion of the original operation will be retried.",
+      "role": "label",
+      "note": "One of the key points of the question whether to repeat an operation as administrator.",
+      "safety": true,
+      "deferred": true
+    },
+    "ExistingItems": {
+      "text": {
+        "skip": "Skip existing items.",
+        "replace": "Replace when the operation supports it.",
+        "replaceIfNewer": "Replace only when the source is newer.",
+        "keepBothRenameIncoming": "Keep both by renaming the incoming item.",
+        "keepBothRenameExisting": "Keep both by renaming the existing item.",
+        "ask": "Ask about conflicts."
+      },
+      "args": {
+        "policy": {
+          "type": "enum",
+          "of": "FileCat.Core.Jobs.ConflictPolicy",
+          "members": ["skip", "replace", "replaceIfNewer", "keepBothRenameIncoming", "keepBothRenameExisting", "ask"]
+        }
+      },
+      "select": "policy",
+      "role": "label",
+      "note": "One of the key points of the question whether to repeat an operation as administrator: what happens where an item of the same name is there already. The incoming item is the one that is copied or moved.",
+      "safety": true,
+      "deferred": true
+    },
+    "OriginalFilter": {
+      "text": "Original filter: {filter}.",
+      "args": { "filter": "msg" },
+      "role": "label",
+      "note": "One of the key points of the question whether to repeat an operation as administrator. {filter}: the names that the operation took, such as “*.txt, but not temp*”.",
+      "safety": true,
+      "deferred": true
+    },
+    "VerifyByReading": {
+      "text": "Verify copied content by reading it back.",
+      "role": "label",
+      "note": "One of the key points of the question whether to repeat an operation as administrator.",
+      "safety": true,
+      "deferred": true
+    },
+    "RetryAsAdministrator": {
+      "text": "Retry as administrator",
+      "role": "button",
+      "note": "Button of the question whether to repeat an operation as administrator: the operation starts. The other button is “Cancel”.",
+      "safety": true
+    },
+    "RegistryUserUnknown": {
+      "text": "The original Registry user could not be identified.",
+      "role": "error"
+    },
+    "ChooseExplicitKey": {
+      "text": "Choose an explicit HKLM or HKU key for administrator Registry access.",
+      "role": "notification",
+      "note": "HKLM and HKU are the short names of two parts of the Windows Registry.",
+      "safety": true
+    },
+    "ReopenKeyTitle": {
+      "text": "Reopen Registry key as administrator",
+      "role": "title",
+      "note": "Title of the question whether to open a second FileCat window that runs as administrator.",
+      "safety": true
+    },
+    "ReopenKey": {
+      "text": "Open {key} in its selected Registry view.",
+      "args": { "key": { "type": "path", "max": 32000 } },
+      "role": "dialogBody",
+      "note": "Registry view: the 64-bit or the 32-bit part of the Windows Registry.",
+      "safety": true,
+      "deferred": true
+    },
+    "ChooseExplicitKeys": {
+      "text": "Choose explicit Registry keys for administrator export.",
+      "role": "notification",
+      "note": "Explicit: such keys as HKLM\\\\Software, not HKCU, which means another key for another user.",
+      "safety": true
+    },
+    "ExportTitle": {
+      "text": "Export Registry as administrator",
+      "role": "title",
+      "note": "Title of the question whether to open a second FileCat window that runs as administrator.",
+      "safety": true
+    },
+    "ExportItems": {
+      "text": {
+        "one": "Review {count} selected Registry item in the selected view, then choose where to save the export.",
+        "other": "Review {count} selected Registry items in the selected view, then choose where to save the export."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "View: the 64-bit or the 32-bit part of the Windows Registry.",
+      "safety": true,
+      "deferred": true
+    },
+    "KeyAndSubtree": {
+      "text": "key and subtree",
+      "role": "label",
+      "note": "After a Registry key in a list of what is exported: the key with everything below it.",
+      "deferred": true
+    },
+    "ReviewExportTitle": {
+      "text": "Review Registry export as administrator",
+      "role": "title",
+      "safety": true
+    },
+    "ReviewExportPoint": {
+      "text": "Choose a .reg destination after reviewing the selected keys and values.",
+      "role": "label",
+      "note": "The key point of the question “Review Registry export as administrator”.",
+      "deferred": true,
+      "safety": true
+    },
+    "ChooseDestination": {
+      "text": "Choose destination",
+      "role": "button",
+      "note": "Button of the question “Review Registry export as administrator”: the system's dialog asks where to save the file. The other button is “Cancel”."
+    },
+    "Exporting": {
+      "text": "Exporting Registry selection…",
+      "role": "notification",
+      "note": "While FileCat writes the chosen keys and values of the Registry into a file."
+    },
+    "Exported": {
+      "text": "Exported to {path}. Import must use the intended Registry view explicitly.",
+      "args": { "path": "path" },
+      "role": "notification",
+      "note": "Registry view: the 64-bit or the 32-bit part of the Windows Registry."
+    },
+    "CreateFileTitle": {
+      "text": "Create an empty file as administrator",
+      "role": "title",
+      "safety": true
+    },
+    "AttributesTitle": {
+      "text": "Review attribute and timestamp changes as administrator",
+      "role": "title",
+      "safety": true
+    },
+    "SetAttributes": {
+      "text": "Set {attributes}.",
+      "args": { "attributes": "msg" },
+      "role": "label",
+      "note": "A line of a review. {attributes}: attributes of a file, such as “read-only, hidden”, which the files get.",
+      "safety": true,
+      "deferred": true
+    },
+    "ClearAttributes": {
+      "text": "Clear {attributes}.",
+      "args": { "attributes": "msg" },
+      "role": "label",
+      "note": "A line of a review. {attributes}: attributes of a file, such as “read-only, hidden”, which are taken from the files.",
+      "safety": true,
+      "deferred": true
+    },
+    "CreationTime": {
+      "text": "Creation time {time}",
+      "args": { "time": "dateTime" },
+      "role": "label",
+      "note": "A line of a review: the time that the files get as their time of creation.",
+      "safety": true,
+      "deferred": true
+    },
+    "ModifiedTime": {
+      "text": "Modified time {time}",
+      "args": { "time": "dateTime" },
+      "role": "label",
+      "note": "A line of a review: the time that the files get as the time of their last change.",
+      "safety": true,
+      "deferred": true
+    },
+    "WithContents": {
+      "text": "Include contents of the selected folders.",
+      "role": "label",
+      "note": "A line of a review: the change applies to everything in the folders too.",
+      "safety": true,
+      "deferred": true
+    },
+    "SelectedOnly": {
+      "text": "Apply to the selected items.",
+      "role": "label",
+      "note": "A line of a review: the change applies to the items themselves and not to what is in the folders.",
+      "safety": true,
+      "deferred": true
+    },
+    "ApplyToPaths": {
+      "text": { "one": "Apply this request to {count} selected path.", "other": "Apply this request to {count} selected paths." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "The key point of the question whether to change files as administrator.",
+      "safety": true,
+      "deferred": true
+    },
+    "ApplyAsAdministrator": {
+      "text": "Apply as administrator",
+      "role": "button",
+      "note": "Button of the question whether to change files as administrator: the change is made. The other button is “Cancel”.",
+      "safety": true
+    },
+    "NotThroughLink": {
+      "text": "Choose the actual location of {path}. An administrator write cannot go through a link or mount point.",
+      "args": { "path": "path" },
+      "role": "error",
+      "safety": true
+    },
+    "RecoveryTitle": {
+      "text": "Review recovery source",
+      "role": "title",
+      "note": "Title of the question before a drive is scanned for deleted files.",
+      "safety": true
+    },
+    "RecoveryBody": {
+      "text": "Close the original FileCat window and any other FileCat instances before continuing. The scan will check the disk, this window's data folders, and other running processes before reading.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "CheckAndReview": {
+      "text": "Check and review scan",
+      "role": "button",
+      "note": "Button of the question “Review recovery source”: FileCat checks the drive and shows what the scan does before it starts. The other button is “Cancel”.",
+      "safety": true
+    },
+    "VolumeGone": {
+      "text": "The selected volume is no longer available.",
+      "role": "error"
+    },
+    "DiskGone": {
+      "text": "The selected disk is no longer available.",
+      "role": "error"
+    }
+  }
+}

@@ -3,9 +3,11 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using FileCat.App.Messages;
 using FileCat.App.Controls;
 using FileCat.App.Services;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Tools;
 
@@ -26,15 +28,15 @@ public sealed partial class MainViewModel
         var items = sel.Value.Items.ToList();
         if (items.Any(i => i.FileSystemPath is null))
         {
-            Notify("Commands run only for files and folders on disk.", true);
+            Notify(ApplyMsg.OnlyOnDiskText, true);
             return;
         }
-        if (items.Count > MaxApplyItems) { Notify($"Run a command for at most {MaxApplyItems:N0} items at a time.", true); return; }
+        if (items.Count > MaxApplyItems) { Notify(ApplyMsg.AtMostText(MaxApplyItems), true); return; }
         string? target = Workspace.ActiveTarget?.ActiveTab?.Location is { IsFileSystem: true } t ? t.Path : null;
 
         var history = Services.History.ApplyCommands;
         var command = new TextBox { Text = history.FirstOrDefault() ?? "", MinWidth = 240 };
-        Avalonia.Automation.AutomationProperties.SetName(command, "Command");
+        Avalonia.Automation.AutomationProperties.SetName(command, ApplyMsg.Command);
         int historyIndex = history.Count > 0 ? 0 : -1;
         command.KeyDown += (_, e) =>
         {
@@ -47,8 +49,8 @@ public sealed partial class MainViewModel
             command.CaretIndex = command.Text.Length;
             e.Handled = true;
         };
-        string shellName = ApplyCommandPlanner.DefaultShell == "cmd" ? "cmd.exe" : "/bin/sh";
-        var shell = new CheckBox { Content = $"Run through the shell ({shellName}: pipes, redirection, built-in commands; names are quoted for it)" };
+        string shellName = ApplyCommandPlanner.DefaultShell == "cmd" ? "cmd.exe" : "/bin/sh"; // l10n: technical (the program that is started)
+        var shell = new CheckBox { Content = ApplyMsg.ThroughShellExplained(ApplyMsg.ThroughShellText, shellName) };
         var preview = new ListBox
         {
             Height = 220,
@@ -56,7 +58,7 @@ public sealed partial class MainViewModel
         };
         // The full expanded path and arguments must remain visible before the user authorizes execution.
         ScrollViewer.SetHorizontalScrollBarVisibility(preview, ScrollBarVisibility.Disabled);
-        Avalonia.Automation.AutomationProperties.SetName(preview, "Commands to run");
+        Avalonia.Automation.AutomationProperties.SetName(preview, ApplyMsg.CommandsToRun);
         var summary = new TextBlock { HorizontalAlignment = HorizontalAlignment.Left, TextWrapping = TextWrapping.Wrap, MaxWidth = 640 };
         IReadOnlyList<ApplyInvocation> rows = [];
         ApplyCommandSpec? plannedFor = null;
@@ -75,15 +77,16 @@ public sealed partial class MainViewModel
             {
                 // Nothing typed yet: the first step, not a problem with every item.
                 preview.ItemsSource = items.Take(500).Select(i => i.Name).ToList();
-                summary.Text = $"Type the command to run for {Formatters.Plural(items.Count, "item", "items")}; each one's command line is shown here before anything runs.";
+                summary.Text = ApplyMsg.TypeCommand(items.Count);
                 summary.Classes.Set("error", false);
                 return;
             }
-            preview.ItemsSource = rows.Take(500).Select(r => r.Problem is null ? r.Display : $"⚠ {r.Item.Name}: {r.Problem}").ToList();
+            preview.ItemsSource = rows.Take(500).Select(r => r.Problem is null ? r.Display : ApplyMsg.ItemProblem(r.Item.Name, r.Problem)).ToList();
             int problems = rows.Count(r => r.Problem is not null);
-            summary.Text = problems > 0
-                ? $"{Formatters.Plural(problems, "item has a problem", "items have problems")}; nothing runs until every command can."
-                : $"{Formatters.Plural(rows.Count, "command runs", "commands run")} one after another, each in its item's folder." + (rows.Count > 500 ? " The first 500 are shown." : "");
+            summary.Text = problems > 0 ? ApplyMsg.Problems(problems) : Fmt.Sentences(ApplyMsg.CommandsRunText(rows.Count),
+                // Programs come from PATH, never from that folder (I16): one there runs by its path.
+                spec.ShellMode ? ApplyMsg.ProgramByPathText(OperatingSystem.IsWindows() ? @".\name" : "./name") : null,
+                rows.Count > 500 ? ApplyMsg.FirstShownText(500) : null);
             summary.Classes.Set("error", problems > 0);
         }
         var debounce = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
@@ -96,13 +99,13 @@ public sealed partial class MainViewModel
             Spacing = 8,
             Children =
             {
-                new TextBlock { Text = "Command (program and arguments):" },
+                new TextBlock { Text = ApplyMsg.CommandLabel },
                 command,
                 new TextBlock
                 {
                     HorizontalAlignment = HorizontalAlignment.Left,
                     Classes = { "muted", "small" }, TextWrapping = TextWrapping.Wrap, MaxWidth = 640,
-                    Text = "{file} full path · {name} name · {stem} name without extension · {ext} extension · {dir} item's folder · {target} target panel folder · {index} 1, 2, 3… · Up and Down recall earlier commands",
+                    Text = ApplyMsg.Variables(),
                 },
                 shell,
                 preview,
@@ -110,8 +113,8 @@ public sealed partial class MainViewModel
             },
         };
         Refresh();
-        var answer = await Dialogs.ShowCustomAsync(items.Count == 1 ? $"Run a command for \"{Formatters.SafeName(items[0].Name)}\"" : $"Run a command for {items.Count:N0} items", body,
-            [new DialogButton("Cancel", "cancel", IsCancel: true), new DialogButton("Run", "run", IsDefault: true)], command,
+        var answer = await Dialogs.ShowCustomAsync(items.Count == 1 ? ApplyMsg.TitleOne(items[0].Name) : ApplyMsg.TitleMany(items.Count), body,
+            [new DialogButton(DialogContractsMsg.Cancel, "cancel", IsCancel: true), new DialogButton(ApplyMsg.Run, "run", IsDefault: true)], command,
             // Only a preview of exactly what is typed can be run.
             () => plannedFor == Current() && rows.Count > 0 && rows.All(r => r.Problem is null));
         debounce.Stop();
@@ -123,7 +126,7 @@ public sealed partial class MainViewModel
             Kind = JobKind.ApplyCommand,
             Sources = items,
             Invocations = rows,
-            Description = items.Count == 1 ? $"Run {program} for \"{items[0].Name}\"" : $"Run {program} for {items.Count:N0} items",
+            Description = items.Count == 1 ? ApplyMsg.JobOneText(program, items[0].Name) : ApplyMsg.JobManyText(program, items.Count),
         });
         if (ActiveTab is { } tab) Track(job, tab);
     }

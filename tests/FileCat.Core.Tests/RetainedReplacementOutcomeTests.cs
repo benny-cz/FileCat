@@ -1,5 +1,6 @@
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -22,7 +23,7 @@ public sealed class RetainedReplacementOutcomeTests
             Recovery = Path.Combine(Path.GetDirectoryName(destination)!, ".filecat-replaced-test.bak");
             File.Move(destination, Recovery);
             return new BoundReplacement(false, false, Recovery,
-                "The incoming file was not published and the original destination could not return to its name: test.");
+                LocalizedText.Rendered("The incoming file was not published and the original destination could not return to its name: test."));
         }
     }
 

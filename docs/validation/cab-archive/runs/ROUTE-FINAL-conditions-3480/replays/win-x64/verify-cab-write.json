@@ -1,0 +1,50 @@
+{
+  "replay": "replay-3480-win-x64-cab-write.tar.gz",
+  "image": "cab-fuzz-candidate-e5e4",
+  "targets": 5,
+  "skipped": [],
+  "files": 19892,
+  "failures": 0,
+  "rows": [
+    {
+      "target": "cab-lzx-roundtrip",
+      "files": 1534,
+      "accepted": 1533,
+      "refused": 1,
+      "rid": "win-x64",
+      "cpu_seconds": 65.9
+    },
+    {
+      "target": "cab-mszip-roundtrip",
+      "files": 658,
+      "accepted": 657,
+      "refused": 1,
+      "rid": "win-x64",
+      "cpu_seconds": 2.2
+    },
+    {
+      "target": "cab-plan-assessment",
+      "files": 1522,
+      "accepted": 256,
+      "refused": 1266,
+      "rid": "win-x64",
+      "cpu_seconds": 0.3
+    },
+    {
+      "target": "cab-strict-catalog",
+      "files": 1412,
+      "accepted": 102,
+      "refused": 1310,
+      "rid": "win-x64",
+      "cpu_seconds": 4.4
+    },
+    {
+      "target": "cab-writer",
+      "files": 14766,
+      "accepted": 13677,
+      "refused": 1089,
+      "rid": "win-x64",
+      "cpu_seconds": 131.2
+    }
+  ]
+}

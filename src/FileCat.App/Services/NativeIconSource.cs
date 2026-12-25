@@ -5,6 +5,7 @@ using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Threading;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Platform;
 using FileCat.Core.Resources;
 using FileCat.Platform.Windows;
@@ -26,10 +27,13 @@ namespace FileCat.App.Services;
 public sealed class NativeIconSource : INativeIconSource
 {
     // Types whose icon depends on the file itself: their type icon is a generic one.
+    [Technical]
     private static readonly HashSet<string> PerFileTypes = new(StringComparer.OrdinalIgnoreCase) { "exe", "ico", "lnk", "cur", "ani", "scr", "msc", "appref-ms", "library-ms", "searchconnector-ms" };
     // Of those, the ones whose own icon the helper may extract (the rest follow paths stored inside them).
+    [Technical]
     private static readonly HashSet<string> OwnIconTypes = new(StringComparer.OrdinalIgnoreCase) { "exe", "ico", "cur", "ani", "scr", "msc", "cpl" };
     // Files that name another item's icon, which FileCat reads itself.
+    [Technical]
     public static readonly HashSet<string> ShortcutTypes = new(StringComparer.OrdinalIgnoreCase) { "lnk", "url" };
     private const FileAttributes Placeholder = FileAttributes.Offline | (FileAttributes)0x40000 | (FileAttributes)0x400000;
 
@@ -39,7 +43,7 @@ public sealed class NativeIconSource : INativeIconSource
     /// is known about this item yet: the row shows its type icon for now, and the next time it is drawn it is asked
     /// about again instead of being remembered as having no icon of its own.
     /// </param>
-    private sealed record Plan(IImage? Image, string? SharedKey, bool AskAgain = false);
+    private sealed record Plan(IImage? Image, [Technical] string? SharedKey, bool AskAgain = false);
 
     private readonly IShellServices _shell;
     private readonly Func<ShellPreviews?> _pictures;
@@ -161,22 +165,24 @@ public sealed class NativeIconSource : INativeIconSource
     /// A type's shared icon: its extension's, or for a name without one Explorer's "no associated program" page, and for
     /// a type whose icon is each file's own (a program before its icon is read) the generic one for such files.
     /// </summary>
+    [return: Technical]
     private static string TypeKey(string ext) =>
         ext.Length == 0 ? "type:<file>"
         : PerFileTypes.Contains(ext) ? (ext.Equals("exe", StringComparison.OrdinalIgnoreCase) || ext.Equals("scr", StringComparison.OrdinalIgnoreCase) ? "type:<app>" : "type:<generic>")
         : "type:." + ext;
 
+    [return: Technical]
     private string DriveKey(in EntryData entry)
     {
         if (entry.Tag is not DriveTag drive) return entry.Tag is { } tag && tag.GetType().Name == "MtpDeviceTag" ? "stock:" + WindowsIcons.StockPhone : "stock:" + WindowsIcons.StockFixedDrive;
         if (string.Equals(drive.RootPath, _systemRoot, StringComparison.OrdinalIgnoreCase)) return "sysdrive";
-        return "stock:" + (drive.DriveType switch
+        return "stock:" + (drive.Kind switch
         {
-            "Fixed" => WindowsIcons.StockFixedDrive,
-            "Removable" => WindowsIcons.StockRemovableDrive,
-            "Network" => drive.Ready ? WindowsIcons.StockNetworkDrive : WindowsIcons.StockNetworkDriveOffline,
-            "CDRom" => WindowsIcons.StockOpticalDrive,
-            "Ram" => WindowsIcons.StockRamDrive,
+            DriveKind.Fixed => WindowsIcons.StockFixedDrive,
+            DriveKind.Removable => WindowsIcons.StockRemovableDrive,
+            DriveKind.Network => drive.Ready ? WindowsIcons.StockNetworkDrive : WindowsIcons.StockNetworkDriveOffline,
+            DriveKind.CDRom => WindowsIcons.StockOpticalDrive,
+            DriveKind.Ram => WindowsIcons.StockRamDrive,
             _ => WindowsIcons.StockUnknownDrive,
         });
     }
@@ -325,7 +331,7 @@ public sealed class NativeIconSource : INativeIconSource
     private async Task<(IImage? Image, bool AskAgain)> Resource(IconLocation location, int size)
     {
         if (_pictures() is not { } pictures) return (null, false);
-        if (ResourceTime(location, pictures.IconResourceRefusal) is not { } modified) return (null, false);
+        if (ResourceTime(location, named => pictures.IconResourceRefusal(named)) is not { } modified) return (null, false);
         var (image, answer) = await pictures.GetWithAnswerAsync(ShellImageKind.IconResource, IconResourceRequest.Format(location), modified, FileAttributes.Normal, size, CancellationToken.None).ConfigureAwait(false);
         return (image is null ? null : ShellBitmaps.ToImage(image), answer == ShellAnswer.Failed);
     }
@@ -407,6 +413,7 @@ public sealed class NativeIconSource : INativeIconSource
 
     private IImage? Load(string key, int size)
     {
+        // l10n: technical (the names of Windows' own file classes)
         IconLocation? location = key switch
         {
             "sysdrive" => new IconLocation(Path.Combine(Environment.SystemDirectory, "imageres.dll"), -36),

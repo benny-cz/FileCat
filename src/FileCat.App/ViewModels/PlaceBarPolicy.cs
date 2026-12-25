@@ -1,4 +1,5 @@
 using System.Globalization;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.ViewModels;
 
@@ -7,13 +8,17 @@ internal static class PlaceBarPolicy
 {
     internal const int MaximumPins = 8;
 
+    /// <summary>
+    /// What the settings keep of a pinned place: with its title in English, whatever language shows it, so that a pin
+    /// outlives a change of the language.
+    /// </summary>
     internal static string Key(Place place)
     {
-        static string Part(string? value) => value is null ? "-1:" :
+        static string Part([Technical] string? value) => value is null ? "-1:" :
             value.Length.ToString(CultureInfo.InvariantCulture) + ":" + value;
         var location = place.Location;
         return ((int)place.Group).ToString(CultureInfo.InvariantCulture) + ":" +
-            Part(place.Title) + Part(location?.Scheme) + Part(location?.Path) +
+            Part(place.Title.ToEnglish()) + Part(location?.Scheme) + Part(location?.Path) +
             Part(location?.Container?.ToString()) + Part(location?.Session);
     }
 

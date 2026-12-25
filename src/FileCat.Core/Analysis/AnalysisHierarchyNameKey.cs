@@ -1,4 +1,6 @@
 using System.Buffers.Binary;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -7,16 +9,16 @@ internal static class AnalysisHierarchyNameKey
 {
     internal static byte[] Create(ulong parent, ulong id, string name)
     {
-        if (name.Length is < 1 or > AnalysisLimits.RawNameBytes || name.Contains('\0') || id == 0) throw new InvalidDataException("Invalid captured ordering name.");
+        if (name.Length is < 1 or > AnalysisLimits.RawNameBytes || name.Contains('\0') || id == 0) throw Fault.New<InvalidDataException>(AnalysisMsg.InvalidCapturedOrderingNameText);
         string upper = name.ToUpperInvariant();
-        if (upper.Length != name.Length) throw new IOException("The runtime cannot represent this captured name's bounded ordinal order.");
+        if (upper.Length != name.Length) throw Fault.New<IOException>(AnalysisMsg.RuntimeCannotRepresentThisCapturedNamesText);
         int encoded = 0;
         for (int at = 0; at < name.Length; at++)
         {
             bool pair = char.IsHighSurrogate(name[at]) && at + 1 < name.Length && char.IsLowSurrogate(name[at + 1]);
             encoded = checked(encoded + (pair ? 5 : name[at] == char.MaxValue ? 3 : 2)); if (pair) at++;
         }
-        if (encoded > AnalysisExternalSort.MaximumKeyBytes - 18) throw new IOException("A captured name exceeds the bounded ordering-key payload.");
+        if (encoded > AnalysisExternalSort.MaximumKeyBytes - 18) throw Fault.New<IOException>(AnalysisMsg.CapturedNameExceedsBoundedOrderingKeyText);
         byte[] key = new byte[18 + encoded]; BinaryPrimitives.WriteUInt64BigEndian(key, parent); int output = 8;
         for (int at = 0; at < name.Length;)
         {

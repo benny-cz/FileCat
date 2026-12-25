@@ -1,0 +1,492 @@
+{
+  "schema": "filecat-fuzz-mixed-candidate/1",
+  "candidate": "5c1081ac7f8c58a92f8388eb2fb94d4d4256a742",
+  "runs": [
+    {
+      "minimum_cpu_seconds": 15120,
+      "target": "sevenzip-strict",
+      "image": "cab-fuzz-17e",
+      "run": "sevenzip-strict-long-17e-1",
+      "testedCommit": "17e6440816a9e3a4148b3992008003341c7c3392",
+      "changedBuildInputs": [
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/CabEmbeddedTargets.cs",
+          "reason": "Only embedded PE/MSI CAB fuzz parsing and seeds changed; the three SevenZip target dispatch arms do not call this class.",
+          "testedBlob": "4bb896c0d131a6115a492d826b8c51afa9221695",
+          "candidateBlob": "c8cfd6f0f3edfe1d7a91a5f04f455f9de7271641"
+        },
+        {
+          "path": "src/FileCat.Archives/Cab/CompoundFileReader.cs",
+          "reason": "The CFB/MSI host parser is reached by embedded CAB targets, not the SevenZip strict, password, or writer paths.",
+          "testedBlob": "011ee6212d4e277138d8c4c6754973320381faa6",
+          "candidateBlob": "0364c65e5f63a402afa1420aa31954227cf06faf"
+        },
+        {
+          "path": "src/FileCat.Archives/Writing/CabLzxEncoder.PackageMerge.cs",
+          "reason": "This is CAB LZX encoding logic; SevenZip uses its separate codec and transform implementations.",
+          "testedBlob": "41612f2132217103e126789a2cee3637fa6592e3",
+          "candidateBlob": "4ac6cb38755e7fdd9dafca15155f155b9b5934b4"
+        },
+        {
+          "path": "src/FileCat.Archives/Writing/CabLzxEncoder.cs",
+          "reason": "This is CAB LZX encoding logic; none of the SevenZip target calls or oracles instantiate it.",
+          "testedBlob": "ebc0e5f634b1076be77ae66ccb9a21cd3f745add",
+          "candidateBlob": "7e9eb5fc3de8f8882d7890c58ccbd224db8b2351"
+        },
+        {
+          "path": "src/FileCat.Archives/Writing/CabLzxMatchFinder.cs",
+          "reason": "This CAB LZX match finder is only used by CabLzxEncoder, outside the SevenZip target call graphs.",
+          "testedBlob": "980731cfecae348f03a534af4442b2c3210be152",
+          "candidateBlob": "242075220cb33dc341821f0059a42a0b7c285f82"
+        },
+        {
+          "path": "src/FileCat.Core/Archives/ArchiveCabTransformPlan.cs",
+          "reason": "SevenZip writer fuzz calls ArchiveSevenZipTransformPlan; this changed CAB-specific plan is not invoked.",
+          "testedBlob": "1abd7af5f783953975664edd50900e603647cc80",
+          "candidateBlob": "a81fb88602361e34bad7241d14cb568709648a0c"
+        },
+        {
+          "path": "src/FileCat.Core/Commands/CommandRegistry.cs",
+          "reason": "These UI command labels and bindings are not used by the in-process SevenZip fuzz targets.",
+          "testedBlob": "76e8db6eeb0886907c37b74914a57beddf91a921",
+          "candidateBlob": "feaa86a3c4c9023923fdaa5ba2293949e9e166df"
+        },
+        {
+          "path": "src/FileCat.Core/Commands/KeyChord.cs",
+          "reason": "The SevenZip fuzz targets do not parse or display keyboard shortcuts through KeyChord.",
+          "testedBlob": "0de7218ec3c812dc002ea190842d3c44e90fa83f",
+          "candidateBlob": "f5d23ad5cf621fedff1c2fce6ecf91b82d62e56b"
+        },
+        {
+          "path": "src/FileCat.Core/FileSystem/LocalFileSystemProvider.cs",
+          "reason": "The SevenZip fuzz inputs use in-memory streams and worker fixtures, not local file listing entries.",
+          "testedBlob": "c8b820f8b0767826507d6390fa09110ade2fd4d1",
+          "candidateBlob": "c0e1991a406d77fd51865b570c0f607657bb94e4"
+        },
+        {
+          "path": "src/FileCat.Core/Listing/ExternalViewBuilder.cs",
+          "reason": "The changed hidden-item view filter is outside the in-memory SevenZip fuzz and oracle paths.",
+          "testedBlob": "334936ddff4fb677f0e5e850769508804a194d7b",
+          "candidateBlob": "2fee1bcf9637dcb471d6ba31c26325ba96ec97fe"
+        },
+        {
+          "path": "src/FileCat.Core/State/StateModels.cs",
+          "reason": "The change is an XML documentation comment on Theme and has no compiled behavior.",
+          "testedBlob": "09ff2f976330c6d0371aed746746c6032d477f3e",
+          "candidateBlob": "616c9bddad7b7d64ed6a4386035d58be55a8b970"
+        },
+        {
+          "path": "tests/FileCat.Core.Tests/MsiTestTableWriter.cs",
+          "reason": "This linked fixture helper generates embedded MSI seeds; the SevenZip targets never call it.",
+          "testedBlob": "2807a57d79e300a15148a1e7048ffc1d95effad2",
+          "candidateBlob": "d153aa93d6434bd8b9968df778bc90b4492bfb16"
+        }
+      ]
+    },
+    {
+      "minimum_cpu_seconds": 15120,
+      "target": "sevenzip-strict",
+      "image": "cab-fuzz-17e",
+      "run": "sevenzip-strict-long-17e-2",
+      "testedCommit": "17e6440816a9e3a4148b3992008003341c7c3392",
+      "changedBuildInputs": [
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/CabEmbeddedTargets.cs",
+          "reason": "Only embedded PE/MSI CAB fuzz parsing and seeds changed; the three SevenZip target dispatch arms do not call this class.",
+          "testedBlob": "4bb896c0d131a6115a492d826b8c51afa9221695",
+          "candidateBlob": "c8cfd6f0f3edfe1d7a91a5f04f455f9de7271641"
+        },
+        {
+          "path": "src/FileCat.Archives/Cab/CompoundFileReader.cs",
+          "reason": "The CFB/MSI host parser is reached by embedded CAB targets, not the SevenZip strict, password, or writer paths.",
+          "testedBlob": "011ee6212d4e277138d8c4c6754973320381faa6",
+          "candidateBlob": "0364c65e5f63a402afa1420aa31954227cf06faf"
+        },
+        {
+          "path": "src/FileCat.Archives/Writing/CabLzxEncoder.PackageMerge.cs",
+          "reason": "This is CAB LZX encoding logic; SevenZip uses its separate codec and transform implementations.",
+          "testedBlob": "41612f2132217103e126789a2cee3637fa6592e3",
+          "candidateBlob": "4ac6cb38755e7fdd9dafca15155f155b9b5934b4"
+        },
+        {
+          "path": "src/FileCat.Archives/Writing/CabLzxEncoder.cs",
+          "reason": "This is CAB LZX encoding logic; none of the SevenZip target calls or oracles instantiate it.",
+          "testedBlob": "ebc0e5f634b1076be77ae66ccb9a21cd3f745add",
+          "candidateBlob": "7e9eb5fc3de8f8882d7890c58ccbd224db8b2351"
+        },
+        {
+          "path": "src/FileCat.Archives/Writing/CabLzxMatchFinder.cs",
+          "reason": "This CAB LZX match finder is only used by CabLzxEncoder, outside the SevenZip target call graphs.",
+          "testedBlob": "980731cfecae348f03a534af4442b2c3210be152",
+          "candidateBlob": "242075220cb33dc341821f0059a42a0b7c285f82"
+        },
+        {
+          "path": "src/FileCat.Core/Archives/ArchiveCabTransformPlan.cs",
+          "reason": "SevenZip writer fuzz calls ArchiveSevenZipTransformPlan; this changed CAB-specific plan is not invoked.",
+          "testedBlob": "1abd7af5f783953975664edd50900e603647cc80",
+          "candidateBlob": "a81fb88602361e34bad7241d14cb568709648a0c"
+        },
+        {
+          "path": "src/FileCat.Core/Commands/CommandRegistry.cs",
+          "reason": "These UI command labels and bindings are not used by the in-process SevenZip fuzz targets.",
+          "testedBlob": "76e8db6eeb0886907c37b74914a57beddf91a921",
+          "candidateBlob": "feaa86a3c4c9023923fdaa5ba2293949e9e166df"
+        },
+        {
+          "path": "src/FileCat.Core/Commands/KeyChord.cs",
+          "reason": "The SevenZip fuzz targets do not parse or display keyboard shortcuts through KeyChord.",
+          "testedBlob": "0de7218ec3c812dc002ea190842d3c44e90fa83f",
+          "candidateBlob": "f5d23ad5cf621fedff1c2fce6ecf91b82d62e56b"
+        },
+        {
+          "path": "src/FileCat.Core/FileSystem/LocalFileSystemProvider.cs",
+          "reason": "The SevenZip fuzz inputs use in-memory streams and worker fixtures, not local file listing entries.",
+          "testedBlob": "c8b820f8b0767826507d6390fa09110ade2fd4d1",
+          "candidateBlob": "c0e1991a406d77fd51865b570c0f607657bb94e4"
+        },
+        {
+          "path": "src/FileCat.Core/Listing/ExternalViewBuilder.cs",
+          "reason": "The changed hidden-item view filter is outside the in-memory SevenZip fuzz and oracle paths.",
+          "testedBlob": "334936ddff4fb677f0e5e850769508804a194d7b",
+          "candidateBlob": "2fee1bcf9637dcb471d6ba31c26325ba96ec97fe"
+        },
+        {
+          "path": "src/FileCat.Core/State/StateModels.cs",
+          "reason": "The change is an XML documentation comment on Theme and has no compiled behavior.",
+          "testedBlob": "09ff2f976330c6d0371aed746746c6032d477f3e",
+          "candidateBlob": "616c9bddad7b7d64ed6a4386035d58be55a8b970"
+        },
+        {
+          "path": "tests/FileCat.Core.Tests/MsiTestTableWriter.cs",
+          "reason": "This linked fixture helper generates embedded MSI seeds; the SevenZip targets never call it.",
+          "testedBlob": "2807a57d79e300a15148a1e7048ffc1d95effad2",
+          "candidateBlob": "d153aa93d6434bd8b9968df778bc90b4492bfb16"
+        }
+      ]
+    },
+    {
+      "minimum_cpu_seconds": 15120,
+      "target": "sevenzip-password",
+      "image": "cab-fuzz-17e",
+      "run": "sevenzip-password-long-17e-1",
+      "testedCommit": "17e6440816a9e3a4148b3992008003341c7c3392",
+      "changedBuildInputs": [
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/CabEmbeddedTargets.cs",
+          "reason": "Only embedded PE/MSI CAB fuzz parsing and seeds changed; the three SevenZip target dispatch arms do not call this class.",
+          "testedBlob": "4bb896c0d131a6115a492d826b8c51afa9221695",
+          "candidateBlob": "c8cfd6f0f3edfe1d7a91a5f04f455f9de7271641"
+        },
+        {
+          "path": "src/FileCat.Archives/Cab/CompoundFileReader.cs",
+          "reason": "The CFB/MSI host parser is reached by embedded CAB targets, not the SevenZip strict, password, or writer paths.",
+          "testedBlob": "011ee6212d4e277138d8c4c6754973320381faa6",
+          "candidateBlob": "0364c65e5f63a402afa1420aa31954227cf06faf"
+        },
+        {
+          "path": "src/FileCat.Archives/Writing/CabLzxEncoder.PackageMerge.cs",
+          "reason": "This is CAB LZX encoding logic; SevenZip uses its separate codec and transform implementations.",
+          "testedBlob": "41612f2132217103e126789a2cee3637fa6592e3",
+          "candidateBlob": "4ac6cb38755e7fdd9dafca15155f155b9b5934b4"
+        },
+        {
+          "path": "src/FileCat.Archives/Writing/CabLzxEncoder.cs",
+          "reason": "This is CAB LZX encoding logic; none of the SevenZip target calls or oracles instantiate it.",
+          "testedBlob": "ebc0e5f634b1076be77ae66ccb9a21cd3f745add",
+          "candidateBlob": "7e9eb5fc3de8f8882d7890c58ccbd224db8b2351"
+        },
+        {
+          "path": "src/FileCat.Archives/Writing/CabLzxMatchFinder.cs",
+          "reason": "This CAB LZX match finder is only used by CabLzxEncoder, outside the SevenZip target call graphs.",
+          "testedBlob": "980731cfecae348f03a534af4442b2c3210be152",
+          "candidateBlob": "242075220cb33dc341821f0059a42a0b7c285f82"
+        },
+        {
+          "path": "src/FileCat.Core/Archives/ArchiveCabTransformPlan.cs",
+          "reason": "SevenZip writer fuzz calls ArchiveSevenZipTransformPlan; this changed CAB-specific plan is not invoked.",
+          "testedBlob": "1abd7af5f783953975664edd50900e603647cc80",
+          "candidateBlob": "a81fb88602361e34bad7241d14cb568709648a0c"
+        },
+        {
+          "path": "src/FileCat.Core/Commands/CommandRegistry.cs",
+          "reason": "These UI command labels and bindings are not used by the in-process SevenZip fuzz targets.",
+          "testedBlob": "76e8db6eeb0886907c37b74914a57beddf91a921",
+          "candidateBlob": "feaa86a3c4c9023923fdaa5ba2293949e9e166df"
+        },
+        {
+          "path": "src/FileCat.Core/Commands/KeyChord.cs",
+          "reason": "The SevenZip fuzz targets do not parse or display keyboard shortcuts through KeyChord.",
+          "testedBlob": "0de7218ec3c812dc002ea190842d3c44e90fa83f",
+          "candidateBlob": "f5d23ad5cf621fedff1c2fce6ecf91b82d62e56b"
+        },
+        {
+          "path": "src/FileCat.Core/FileSystem/LocalFileSystemProvider.cs",
+          "reason": "The SevenZip fuzz inputs use in-memory streams and worker fixtures, not local file listing entries.",
+          "testedBlob": "c8b820f8b0767826507d6390fa09110ade2fd4d1",
+          "candidateBlob": "c0e1991a406d77fd51865b570c0f607657bb94e4"
+        },
+        {
+          "path": "src/FileCat.Core/Listing/ExternalViewBuilder.cs",
+          "reason": "The changed hidden-item view filter is outside the in-memory SevenZip fuzz and oracle paths.",
+          "testedBlob": "334936ddff4fb677f0e5e850769508804a194d7b",
+          "candidateBlob": "2fee1bcf9637dcb471d6ba31c26325ba96ec97fe"
+        },
+        {
+          "path": "src/FileCat.Core/State/StateModels.cs",
+          "reason": "The change is an XML documentation comment on Theme and has no compiled behavior.",
+          "testedBlob": "09ff2f976330c6d0371aed746746c6032d477f3e",
+          "candidateBlob": "616c9bddad7b7d64ed6a4386035d58be55a8b970"
+        },
+        {
+          "path": "tests/FileCat.Core.Tests/MsiTestTableWriter.cs",
+          "reason": "This linked fixture helper generates embedded MSI seeds; the SevenZip targets never call it.",
+          "testedBlob": "2807a57d79e300a15148a1e7048ffc1d95effad2",
+          "candidateBlob": "d153aa93d6434bd8b9968df778bc90b4492bfb16"
+        }
+      ]
+    },
+    {
+      "minimum_cpu_seconds": 15120,
+      "target": "sevenzip-password",
+      "image": "cab-fuzz-17e",
+      "run": "sevenzip-password-long-17e-2",
+      "testedCommit": "17e6440816a9e3a4148b3992008003341c7c3392",
+      "changedBuildInputs": [
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/CabEmbeddedTargets.cs",
+          "reason": "Only embedded PE/MSI CAB fuzz parsing and seeds changed; the three SevenZip target dispatch arms do not call this class.",
+          "testedBlob": "4bb896c0d131a6115a492d826b8c51afa9221695",
+          "candidateBlob": "c8cfd6f0f3edfe1d7a91a5f04f455f9de7271641"
+        },
+        {
+          "path": "src/FileCat.Archives/Cab/CompoundFileReader.cs",
+          "reason": "The CFB/MSI host parser is reached by embedded CAB targets, not the SevenZip strict, password, or writer paths.",
+          "testedBlob": "011ee6212d4e277138d8c4c6754973320381faa6",
+          "candidateBlob": "0364c65e5f63a402afa1420aa31954227cf06faf"
+        },
+        {
+          "path": "src/FileCat.Archives/Writing/CabLzxEncoder.PackageMerge.cs",
+          "reason": "This is CAB LZX encoding logic; SevenZip uses its separate codec and transform implementations.",
+          "testedBlob": "41612f2132217103e126789a2cee3637fa6592e3",
+          "candidateBlob": "4ac6cb38755e7fdd9dafca15155f155b9b5934b4"
+        },
+        {
+          "path": "src/FileCat.Archives/Writing/CabLzxEncoder.cs",
+          "reason": "This is CAB LZX encoding logic; none of the SevenZip target calls or oracles instantiate it.",
+          "testedBlob": "ebc0e5f634b1076be77ae66ccb9a21cd3f745add",
+          "candidateBlob": "7e9eb5fc3de8f8882d7890c58ccbd224db8b2351"
+        },
+        {
+          "path": "src/FileCat.Archives/Writing/CabLzxMatchFinder.cs",
+          "reason": "This CAB LZX match finder is only used by CabLzxEncoder, outside the SevenZip target call graphs.",
+          "testedBlob": "980731cfecae348f03a534af4442b2c3210be152",
+          "candidateBlob": "242075220cb33dc341821f0059a42a0b7c285f82"
+        },
+        {
+          "path": "src/FileCat.Core/Archives/ArchiveCabTransformPlan.cs",
+          "reason": "SevenZip writer fuzz calls ArchiveSevenZipTransformPlan; this changed CAB-specific plan is not invoked.",
+          "testedBlob": "1abd7af5f783953975664edd50900e603647cc80",
+          "candidateBlob": "a81fb88602361e34bad7241d14cb568709648a0c"
+        },
+        {
+          "path": "src/FileCat.Core/Commands/CommandRegistry.cs",
+          "reason": "These UI command labels and bindings are not used by the in-process SevenZip fuzz targets.",
+          "testedBlob": "76e8db6eeb0886907c37b74914a57beddf91a921",
+          "candidateBlob": "feaa86a3c4c9023923fdaa5ba2293949e9e166df"
+        },
+        {
+          "path": "src/FileCat.Core/Commands/KeyChord.cs",
+          "reason": "The SevenZip fuzz targets do not parse or display keyboard shortcuts through KeyChord.",
+          "testedBlob": "0de7218ec3c812dc002ea190842d3c44e90fa83f",
+          "candidateBlob": "f5d23ad5cf621fedff1c2fce6ecf91b82d62e56b"
+        },
+        {
+          "path": "src/FileCat.Core/FileSystem/LocalFileSystemProvider.cs",
+          "reason": "The SevenZip fuzz inputs use in-memory streams and worker fixtures, not local file listing entries.",
+          "testedBlob": "c8b820f8b0767826507d6390fa09110ade2fd4d1",
+          "candidateBlob": "c0e1991a406d77fd51865b570c0f607657bb94e4"
+        },
+        {
+          "path": "src/FileCat.Core/Listing/ExternalViewBuilder.cs",
+          "reason": "The changed hidden-item view filter is outside the in-memory SevenZip fuzz and oracle paths.",
+          "testedBlob": "334936ddff4fb677f0e5e850769508804a194d7b",
+          "candidateBlob": "2fee1bcf9637dcb471d6ba31c26325ba96ec97fe"
+        },
+        {
+          "path": "src/FileCat.Core/State/StateModels.cs",
+          "reason": "The change is an XML documentation comment on Theme and has no compiled behavior.",
+          "testedBlob": "09ff2f976330c6d0371aed746746c6032d477f3e",
+          "candidateBlob": "616c9bddad7b7d64ed6a4386035d58be55a8b970"
+        },
+        {
+          "path": "tests/FileCat.Core.Tests/MsiTestTableWriter.cs",
+          "reason": "This linked fixture helper generates embedded MSI seeds; the SevenZip targets never call it.",
+          "testedBlob": "2807a57d79e300a15148a1e7048ffc1d95effad2",
+          "candidateBlob": "d153aa93d6434bd8b9968df778bc90b4492bfb16"
+        }
+      ]
+    },
+    {
+      "minimum_cpu_seconds": 15120,
+      "target": "sevenzip-writer",
+      "image": "cab-fuzz-17e",
+      "run": "sevenzip-writer-long-17e-1",
+      "testedCommit": "17e6440816a9e3a4148b3992008003341c7c3392",
+      "changedBuildInputs": [
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/CabEmbeddedTargets.cs",
+          "reason": "Only embedded PE/MSI CAB fuzz parsing and seeds changed; the three SevenZip target dispatch arms do not call this class.",
+          "testedBlob": "4bb896c0d131a6115a492d826b8c51afa9221695",
+          "candidateBlob": "c8cfd6f0f3edfe1d7a91a5f04f455f9de7271641"
+        },
+        {
+          "path": "src/FileCat.Archives/Cab/CompoundFileReader.cs",
+          "reason": "The CFB/MSI host parser is reached by embedded CAB targets, not the SevenZip strict, password, or writer paths.",
+          "testedBlob": "011ee6212d4e277138d8c4c6754973320381faa6",
+          "candidateBlob": "0364c65e5f63a402afa1420aa31954227cf06faf"
+        },
+        {
+          "path": "src/FileCat.Archives/Writing/CabLzxEncoder.PackageMerge.cs",
+          "reason": "This is CAB LZX encoding logic; SevenZip uses its separate codec and transform implementations.",
+          "testedBlob": "41612f2132217103e126789a2cee3637fa6592e3",
+          "candidateBlob": "4ac6cb38755e7fdd9dafca15155f155b9b5934b4"
+        },
+        {
+          "path": "src/FileCat.Archives/Writing/CabLzxEncoder.cs",
+          "reason": "This is CAB LZX encoding logic; none of the SevenZip target calls or oracles instantiate it.",
+          "testedBlob": "ebc0e5f634b1076be77ae66ccb9a21cd3f745add",
+          "candidateBlob": "7e9eb5fc3de8f8882d7890c58ccbd224db8b2351"
+        },
+        {
+          "path": "src/FileCat.Archives/Writing/CabLzxMatchFinder.cs",
+          "reason": "This CAB LZX match finder is only used by CabLzxEncoder, outside the SevenZip target call graphs.",
+          "testedBlob": "980731cfecae348f03a534af4442b2c3210be152",
+          "candidateBlob": "242075220cb33dc341821f0059a42a0b7c285f82"
+        },
+        {
+          "path": "src/FileCat.Core/Archives/ArchiveCabTransformPlan.cs",
+          "reason": "SevenZip writer fuzz calls ArchiveSevenZipTransformPlan; this changed CAB-specific plan is not invoked.",
+          "testedBlob": "1abd7af5f783953975664edd50900e603647cc80",
+          "candidateBlob": "a81fb88602361e34bad7241d14cb568709648a0c"
+        },
+        {
+          "path": "src/FileCat.Core/Commands/CommandRegistry.cs",
+          "reason": "These UI command labels and bindings are not used by the in-process SevenZip fuzz targets.",
+          "testedBlob": "76e8db6eeb0886907c37b74914a57beddf91a921",
+          "candidateBlob": "feaa86a3c4c9023923fdaa5ba2293949e9e166df"
+        },
+        {
+          "path": "src/FileCat.Core/Commands/KeyChord.cs",
+          "reason": "The SevenZip fuzz targets do not parse or display keyboard shortcuts through KeyChord.",
+          "testedBlob": "0de7218ec3c812dc002ea190842d3c44e90fa83f",
+          "candidateBlob": "f5d23ad5cf621fedff1c2fce6ecf91b82d62e56b"
+        },
+        {
+          "path": "src/FileCat.Core/FileSystem/LocalFileSystemProvider.cs",
+          "reason": "The SevenZip fuzz inputs use in-memory streams and worker fixtures, not local file listing entries.",
+          "testedBlob": "c8b820f8b0767826507d6390fa09110ade2fd4d1",
+          "candidateBlob": "c0e1991a406d77fd51865b570c0f607657bb94e4"
+        },
+        {
+          "path": "src/FileCat.Core/Listing/ExternalViewBuilder.cs",
+          "reason": "The changed hidden-item view filter is outside the in-memory SevenZip fuzz and oracle paths.",
+          "testedBlob": "334936ddff4fb677f0e5e850769508804a194d7b",
+          "candidateBlob": "2fee1bcf9637dcb471d6ba31c26325ba96ec97fe"
+        },
+        {
+          "path": "src/FileCat.Core/State/StateModels.cs",
+          "reason": "The change is an XML documentation comment on Theme and has no compiled behavior.",
+          "testedBlob": "09ff2f976330c6d0371aed746746c6032d477f3e",
+          "candidateBlob": "616c9bddad7b7d64ed6a4386035d58be55a8b970"
+        },
+        {
+          "path": "tests/FileCat.Core.Tests/MsiTestTableWriter.cs",
+          "reason": "This linked fixture helper generates embedded MSI seeds; the SevenZip targets never call it.",
+          "testedBlob": "2807a57d79e300a15148a1e7048ffc1d95effad2",
+          "candidateBlob": "d153aa93d6434bd8b9968df778bc90b4492bfb16"
+        }
+      ]
+    },
+    {
+      "minimum_cpu_seconds": 15120,
+      "target": "sevenzip-writer",
+      "image": "cab-fuzz-17e",
+      "run": "sevenzip-writer-long-17e-2",
+      "testedCommit": "17e6440816a9e3a4148b3992008003341c7c3392",
+      "changedBuildInputs": [
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/CabEmbeddedTargets.cs",
+          "reason": "Only embedded PE/MSI CAB fuzz parsing and seeds changed; the three SevenZip target dispatch arms do not call this class.",
+          "testedBlob": "4bb896c0d131a6115a492d826b8c51afa9221695",
+          "candidateBlob": "c8cfd6f0f3edfe1d7a91a5f04f455f9de7271641"
+        },
+        {
+          "path": "src/FileCat.Archives/Cab/CompoundFileReader.cs",
+          "reason": "The CFB/MSI host parser is reached by embedded CAB targets, not the SevenZip strict, password, or writer paths.",
+          "testedBlob": "011ee6212d4e277138d8c4c6754973320381faa6",
+          "candidateBlob": "0364c65e5f63a402afa1420aa31954227cf06faf"
+        },
+        {
+          "path": "src/FileCat.Archives/Writing/CabLzxEncoder.PackageMerge.cs",
+          "reason": "This is CAB LZX encoding logic; SevenZip uses its separate codec and transform implementations.",
+          "testedBlob": "41612f2132217103e126789a2cee3637fa6592e3",
+          "candidateBlob": "4ac6cb38755e7fdd9dafca15155f155b9b5934b4"
+        },
+        {
+          "path": "src/FileCat.Archives/Writing/CabLzxEncoder.cs",
+          "reason": "This is CAB LZX encoding logic; none of the SevenZip target calls or oracles instantiate it.",
+          "testedBlob": "ebc0e5f634b1076be77ae66ccb9a21cd3f745add",
+          "candidateBlob": "7e9eb5fc3de8f8882d7890c58ccbd224db8b2351"
+        },
+        {
+          "path": "src/FileCat.Archives/Writing/CabLzxMatchFinder.cs",
+          "reason": "This CAB LZX match finder is only used by CabLzxEncoder, outside the SevenZip target call graphs.",
+          "testedBlob": "980731cfecae348f03a534af4442b2c3210be152",
+          "candidateBlob": "242075220cb33dc341821f0059a42a0b7c285f82"
+        },
+        {
+          "path": "src/FileCat.Core/Archives/ArchiveCabTransformPlan.cs",
+          "reason": "SevenZip writer fuzz calls ArchiveSevenZipTransformPlan; this changed CAB-specific plan is not invoked.",
+          "testedBlob": "1abd7af5f783953975664edd50900e603647cc80",
+          "candidateBlob": "a81fb88602361e34bad7241d14cb568709648a0c"
+        },
+        {
+          "path": "src/FileCat.Core/Commands/CommandRegistry.cs",
+          "reason": "These UI command labels and bindings are not used by the in-process SevenZip fuzz targets.",
+          "testedBlob": "76e8db6eeb0886907c37b74914a57beddf91a921",
+          "candidateBlob": "feaa86a3c4c9023923fdaa5ba2293949e9e166df"
+        },
+        {
+          "path": "src/FileCat.Core/Commands/KeyChord.cs",
+          "reason": "The SevenZip fuzz targets do not parse or display keyboard shortcuts through KeyChord.",
+          "testedBlob": "0de7218ec3c812dc002ea190842d3c44e90fa83f",
+          "candidateBlob": "f5d23ad5cf621fedff1c2fce6ecf91b82d62e56b"
+        },
+        {
+          "path": "src/FileCat.Core/FileSystem/LocalFileSystemProvider.cs",
+          "reason": "The SevenZip fuzz inputs use in-memory streams and worker fixtures, not local file listing entries.",
+          "testedBlob": "c8b820f8b0767826507d6390fa09110ade2fd4d1",
+          "candidateBlob": "c0e1991a406d77fd51865b570c0f607657bb94e4"
+        },
+        {
+          "path": "src/FileCat.Core/Listing/ExternalViewBuilder.cs",
+          "reason": "The changed hidden-item view filter is outside the in-memory SevenZip fuzz and oracle paths.",
+          "testedBlob": "334936ddff4fb677f0e5e850769508804a194d7b",
+          "candidateBlob": "2fee1bcf9637dcb471d6ba31c26325ba96ec97fe"
+        },
+        {
+          "path": "src/FileCat.Core/State/StateModels.cs",
+          "reason": "The change is an XML documentation comment on Theme and has no compiled behavior.",
+          "testedBlob": "09ff2f976330c6d0371aed746746c6032d477f3e",
+          "candidateBlob": "616c9bddad7b7d64ed6a4386035d58be55a8b970"
+        },
+        {
+          "path": "tests/FileCat.Core.Tests/MsiTestTableWriter.cs",
+          "reason": "This linked fixture helper generates embedded MSI seeds; the SevenZip targets never call it.",
+          "testedBlob": "2807a57d79e300a15148a1e7048ffc1d95effad2",
+          "candidateBlob": "d153aa93d6434bd8b9968df778bc90b4492bfb16"
+        }
+      ]
+    }
+  ]
+}

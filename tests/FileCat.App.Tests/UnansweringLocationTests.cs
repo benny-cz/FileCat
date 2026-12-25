@@ -100,6 +100,46 @@ public sealed class UnansweringLocationTests
     }
 
     [AvaloniaFact]
+    public void A_late_watcher_releases_its_handle_without_running_a_stale_ui_post()
+    {
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
+        var previous = TabViewModel.NewChangeMonitor;
+        var watcherWait = TabViewModel.WatcherWait;
+        using var gate = new ManualResetEventSlim();
+        try
+        {
+            string slow = Directory.CreateDirectory(Path.Join(root, "slow")).FullName;
+            string other = Directory.CreateDirectory(Path.Join(root, "other")).FullName;
+            ChangeMonitor? held = null;
+            TabViewModel.WatcherWait = TimeSpan.FromMilliseconds(10);
+            TabViewModel.NewChangeMonitor = (path, changed) =>
+            {
+                if (!SamePath(path, slow)) return new ChangeMonitor(path, changed);
+                Assert.True(gate.Wait(TimeSpan.FromSeconds(30)));
+                var monitor = new ChangeMonitor(path, changed);
+                Volatile.Write(ref held, monitor);
+                return monitor;
+            };
+
+            var tab = vm.Workspace.ActiveTab!;
+            tab.Navigate(Location.FileSystem(slow));
+            tab.Navigate(Location.FileSystem(other)); // StopWatching retires the pending native handle owner.
+            gate.Set();
+            // Block this test's UI dispatcher: disposal cannot depend on the stale posted callback.
+            Assert.True(SpinWait.SpinUntil(() => Volatile.Read(ref held) is { } monitor && Disposed(monitor),
+                TimeSpan.FromSeconds(5)), "The late watcher kept its native folder handle until a UI post ran.");
+            Assert.True(SamePath(other, tab.Location!.Path), tab.Location?.Path);
+        }
+        finally
+        {
+            TabViewModel.NewChangeMonitor = previous;
+            TabViewModel.WatcherWait = watcherWait;
+            gate.Set();
+            AccessibilityTests.Close(services, window, root);
+        }
+    }
+
+    [AvaloniaFact]
     public async Task A_typed_path_that_is_slow_to_answer_opens_at_once_and_then_as_its_file()
     {
         var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();

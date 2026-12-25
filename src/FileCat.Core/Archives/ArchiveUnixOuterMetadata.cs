@@ -1,6 +1,8 @@
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.Archives;
@@ -8,7 +10,7 @@ namespace FileCat.Core.Archives;
 /// <summary>
 /// Immutable held-file observations, not permission to publish or a complete Unix backup-security contract. No path
 /// is opened and no metadata is changed. ACL, stat/flags and raw origin must all be readable; failure never means absent.
-/// Arbitrary xattrs, security labels/resource policy and metadata application still require separate admission.
+/// Arbitrary xattrs, security policy and metadata application still require separate admission.
 /// </summary>
 internal sealed unsafe partial class ArchiveUnixOuterMetadata
 {
@@ -17,7 +19,7 @@ internal sealed unsafe partial class ArchiveUnixOuterMetadata
     internal readonly record struct Timestamp(long Seconds, long Nanoseconds);
     internal readonly record struct Facts(NativeFormat Format, ulong Device, ulong Inode, long Length, uint Owner, uint Group,
         uint Mode, ulong LinkCount, Timestamp Modified, Timestamp Changed, Timestamp? Created, uint Flags,
-        ulong Attributes, ulong AttributeMask)
+        ulong Attributes, ulong AttributeMask, ulong? SubvolumeId = null)
     {
         internal FileIdentity Identity => new(Device, Inode.ToString("X16") + new string('0', 16));
     }
@@ -37,15 +39,21 @@ internal sealed unsafe partial class ArchiveUnixOuterMetadata
         if (!Enum.IsDefined(facts.Format) || facts.Length < 0 || facts.Length > ArchiveWritePolicy.MaxPhysicalBytes ||
             facts.Mode > 0xfff || !Valid(facts.Modified) || !Valid(facts.Changed) || facts.Created is { } birth && !Valid(birth) ||
             acl.Length > MaxAclBytes || aclPresent != !acl.IsEmpty ||
-            origin.State == ArchiveOriginState.Unavailable || origin.Format != (facts.Format == NativeFormat.Mac ? ArchiveOriginFormat.MacQuarantine : ArchiveOriginFormat.LinuxOriginUrl))
-            throw new ArgumentException("Incomplete Unix archive outer metadata.");
-        if (extendedAttributes is not null && !extendedAttributes.MatchesOrigin(origin)) throw new ArgumentException("The native origin and extended-attribute inventory disagree.");
+            origin.State == ArchiveOriginState.Unavailable ||
+            facts.SubvolumeId is 0 || facts.Format == NativeFormat.Mac && facts.SubvolumeId is not null ||
+            origin.Format != (facts.Format == NativeFormat.Mac ? ArchiveOriginFormat.MacQuarantine : ArchiveOriginFormat.LinuxOriginUrl))
+            throw Fault.New<ArgumentException>(ArchivesMsg.IncompleteUnixArchiveOuterMetadataText);
+        if (extendedAttributes is not null && !extendedAttributes.MatchesOrigin(origin)) throw Fault.New<ArgumentException>(ArchivesMsg.NativeOriginExtendedAttributeInventoryDisagreeText);
         if (facts.Format == NativeFormat.Linux && extendedAttributes is not null && !extendedAttributes.MatchesLinuxAcl(aclPresent, acl))
-            throw new ArgumentException("The native ACL and extended-attribute inventory disagree.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.NativeAclExtendedAttributeInventoryDisagreeText);
         Native = facts; AclPresent = aclPresent; this.acl = acl.ToArray(); Origin = origin; ExtendedAttributes = extendedAttributes;
         using var bytes = new MemoryStream(256 + acl.Length); using var writer = new BinaryWriter(bytes);
-        writer.Write(extendedAttributes is null ? "FCUOMD1\0"u8 : "FCUOMD2\0"u8); writer.Write(extendedAttributes is null ? 1 : 2); writer.Write((int)facts.Format);
-        writer.Write(facts.Device); writer.Write(facts.Inode); writer.Write(facts.Length); writer.Write(facts.Owner); writer.Write(facts.Group);
+        bool btrfs = facts.SubvolumeId.HasValue;
+        writer.Write(btrfs ? "FCUOMD3\0"u8 : extendedAttributes is null ? "FCUOMD1\0"u8 : "FCUOMD2\0"u8);
+        writer.Write(btrfs ? 3 : extendedAttributes is null ? 1 : 2); writer.Write((int)facts.Format);
+        writer.Write(facts.Device); writer.Write(facts.Inode);
+        if (btrfs) writer.Write(facts.SubvolumeId!.Value);
+        writer.Write(facts.Length); writer.Write(facts.Owner); writer.Write(facts.Group);
         writer.Write(facts.Mode); writer.Write(facts.LinkCount);
         Write(facts.Modified); Write(facts.Changed); writer.Write(facts.Created.HasValue ? 1 : 0); Write(facts.Created ?? default);
         writer.Write(facts.Flags); writer.Write(facts.Attributes); writer.Write(facts.AttributeMask);
@@ -67,12 +75,12 @@ internal sealed unsafe partial class ArchiveUnixOuterMetadata
         ArgumentNullException.ThrowIfNull(handle);
         if (!OperatingSystem.IsLinux() && !OperatingSystem.IsMacOS()) throw new PlatformNotSupportedException();
         if (RuntimeInformation.ProcessArchitecture is not (Architecture.X64 or Architecture.Arm64))
-            throw new PlatformNotSupportedException("Archive metadata requires a qualified native structure layout.");
+            throw Fault.New<PlatformNotSupportedException>(ArchivesMsg.ArchiveMetadataRequiresQualifiedNativeStructureText);
         ct.ThrowIfCancellationRequested(); bool retained = false;
         try
         {
             handle.DangerousAddRef(ref retained);
-            if (handle.IsInvalid) throw new ArgumentException("A live held Unix object is required.", nameof(handle));
+            if (handle.IsInvalid) throw Fault.Attach(new ArgumentException(ArchivesMsg.LiveHeldUnixObjectRequired, nameof(handle)), ArchivesMsg.LiveHeldUnixObjectRequiredText);
             int fd = checked((int)handle.DangerousGetHandle());
             var first = Observe(); var second = Observe();
             if (first.Digest != second.Digest) throw Changed();
@@ -85,6 +93,11 @@ internal sealed unsafe partial class ArchiveUnixOuterMetadata
                 ct.ThrowIfCancellationRequested(); var origin = ArchiveUnixOrigin.Read(handle, ct);
                 if (origin.State == ArchiveOriginState.Unavailable) throw Unavailable();
                 var attributes = ArchiveUnixExtendedAttributes.Capture(handle, ct);
+                // On an SELinux host, an absent listed label is not proof that this ordinary caller may discard it:
+                // ENODATA can also reflect an inaccessible context. Refuse before a replacement stage is published.
+                if (OperatingSystem.IsLinux() && File.Exists("/sys/fs/selinux/enforce") &&
+                    !attributes.Attributes.Any(attribute => attribute.Name == "security.selinux"))
+                    throw Unavailable();
                 var after = ReadFacts(fd, directory); ct.ThrowIfCancellationRequested();
                 if (before != after || !attributes.MatchesOrigin(origin) || !OperatingSystem.IsMacOS() && !attributes.MatchesLinuxAcl(present, security)) throw Changed();
                 return new(after, present, security, origin, attributes);
@@ -103,10 +116,9 @@ internal sealed unsafe partial class ArchiveUnixOuterMetadata
         foreach (var attribute in ExtendedAttributes.Attributes)
         {
             bool known = Native.Format == NativeFormat.Mac ? attribute.Name == "com.apple.quarantine" :
-                attribute.Name is "system.posix_acl_access" or "user.xdg.origin.url";
+                attribute.Name is "system.posix_acl_access" or "user.xdg.origin.url" or "security.selinux";
             if (!known) throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature,
-                "This archive carries extended attributes (such as download details a browser added, or tags) that FileCat does not " +
-                "reproduce when saving, so it is read-only here.");
+                ArchivesMsg.ThisArchiveCarriesExtendedAttributesSuchText);
         }
     }
 
@@ -124,14 +136,20 @@ internal sealed unsafe partial class ArchiveUnixOuterMetadata
         else
         {
             // Linux statx has one fixed UAPI layout on both admitted ABIs. Birth time is optional and explicitly marked.
-            if (Statx(fd, string.Empty, 0x1000 /* EMPTY_PATH */, 0xfff, raw) != 0 || (*(uint*)raw & 0x3df) != 0x3df) throw Unavailable();
+            if (Statx(fd, string.Empty, 0x1000 /* EMPTY_PATH */, 0x8fff /* ordinary facts + SUBVOL */, raw) != 0 ||
+                (*(uint*)raw & 0x3df) != 0x3df) throw Unavailable();
+            byte* fs = stackalloc byte[256]; new Span<byte>(fs, 256).Clear();
+            if (LinuxStatFs(fd, fs) != 0) throw Unavailable();
+            bool btrfs = *(ulong*)fs == 0x9123683e;
+            if (btrfs && ((*(uint*)raw & 0x8000) == 0 || *(ulong*)(raw + 160) == 0)) throw Unavailable();
+            ulong? subvolume = btrfs ? *(ulong*)(raw + 160) : null;
             RequireKind(*(ushort*)(raw + 28), *(long*)(raw + 40));
             ulong nativeFlags = 0;
             if (Ioctl(fd, 0x80086601 /* FS_IOC_GETFLAGS: native long buffer on the 64-bit lanes */, &nativeFlags) != 0) throw Unavailable();
             flags = checked((uint)nativeFlags);
             facts = new(NativeFormat.Linux, ((ulong)*(uint*)(raw + 136) << 32) | *(uint*)(raw + 140), *(ulong*)(raw + 32), *(long*)(raw + 40),
                 *(uint*)(raw + 20), *(uint*)(raw + 24), (uint)(*(ushort*)(raw + 28) & 0xfff), *(uint*)(raw + 16), LinuxTime(112), LinuxTime(96),
-                (*(uint*)raw & 0x800) != 0 ? LinuxTime(80) : null, flags, *(ulong*)(raw + 8), *(ulong*)(raw + 56));
+                (*(uint*)raw & 0x800) != 0 ? LinuxTime(80) : null, flags, *(ulong*)(raw + 8), *(ulong*)(raw + 56), subvolume);
         }
         return facts;
         Timestamp MacTime(int offset) => new(*(long*)(raw + offset), *(long*)(raw + offset + 8));
@@ -140,7 +158,7 @@ internal sealed unsafe partial class ArchiveUnixOuterMetadata
         {
             if ((mode & 0xf000) != (directory ? 0x4000u : 0x8000u)) throw Unavailable();
             if (size < 0 || size > ArchiveWritePolicy.MaxPhysicalBytes)
-                throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, "The held Unix archive exceeds its physical byte bound.");
+                throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, ArchivesMsg.HeldUnixArchiveExceedsItsPhysicalText);
         }
     }
 
@@ -180,11 +198,13 @@ internal sealed unsafe partial class ArchiveUnixOuterMetadata
         finally { FreeAcl(acl); }
     }
 
-    private static ArchiveWriteException Unavailable() => new(ArchiveWriteReason.PublicationUnavailable,
-        "The Unix archive's outer permissions, ACL, flags or origin mark could not be captured; retain it for review.");
-    private static ArchiveWriteException Changed() => new(ArchiveWriteReason.SourceChanged, "The Unix archive outer metadata changed while being captured.");
+    private static ArchiveWriteException Unavailable() => new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable,
+        ArchivesMsg.UnixArchivesOuterPermissionsAclFlagsText);
+    private static ArchiveWriteException Changed() => new ArchiveWriteException(ArchiveWriteReason.SourceChanged, ArchivesMsg.UnixArchiveOuterMetadataChangedWhileText);
     [LibraryImport("libc", EntryPoint = "statx", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
     private static partial int Statx(int fd, string path, int flags, uint mask, byte* value);
+    [LibraryImport("libc", EntryPoint = "fstatfs", SetLastError = true)]
+    private static partial int LinuxStatFs(int fd, byte* value);
     [LibraryImport("libc", EntryPoint = "fstat", SetLastError = true)]
     private static partial int MacStat(int fd, byte* value);
     [LibraryImport("libc", EntryPoint = "fstat$INODE64", SetLastError = true)]
@@ -192,7 +212,7 @@ internal sealed unsafe partial class ArchiveUnixOuterMetadata
     [LibraryImport("libc", EntryPoint = "ioctl", SetLastError = true)]
     private static partial int Ioctl(int fd, nuint request, ulong* value);
     [LibraryImport("libc", EntryPoint = "fgetxattr", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
-    private static partial nint GetAcl(int fd, string name, byte[]? bytes, nint length);
+    private static partial nint GetAcl(int fd, [Technical] string name, byte[]? bytes, nint length);
     [LibraryImport("libc", EntryPoint = "acl_get_fd_np", SetLastError = true)]
     private static partial nint GetMacAcl(int fd, int type);
     [LibraryImport("libc", EntryPoint = "acl_size", SetLastError = true)]

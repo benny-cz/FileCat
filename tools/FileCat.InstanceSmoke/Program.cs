@@ -1,5 +1,6 @@
 using System.Text.Json;
 using FileCat.App;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
@@ -32,8 +33,13 @@ try
             using (var services = AppServices.CreateForPaths(AppPaths.Resolve(dataRoot: Path.Combine(root, "data"))))
             {
                 var vm = new MainViewModel(services);
-                var safety = vm.CheckDiskSafety(device, $"drive {args[2]}");
-                Console.WriteLine(JsonSerializer.Serialize(new { admitted = safety.Refusal is null, safety.Refusal, safety.HeldOff }));
+                var safety = vm.CheckDiskSafety(device, LocalizedText.Foreign($"drive {args[2]}"));
+                Console.WriteLine(JsonSerializer.Serialize(new
+                {
+                    admitted = safety.Refusal is null,
+                    Refusal = safety.Refusal?.ToEnglish(),
+                    HeldOff = safety.HeldOff?.ToEnglish(),
+                }));
             }
             return 0;
         case "probe":

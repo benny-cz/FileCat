@@ -34,8 +34,13 @@ public sealed partial class UnixArchiveStorageTests
     {
         Native(); using var temp = new TempDir(); string root = Canonical(temp.Path), path = Path.Combine(root, "input"); Payload(path, [1]);
         File.SetUnixFileMode(path, (UnixFileMode)(ordinary | 0xe00));
+        // APFS may clear set-group-ID when an ordinary user changes a file's mode. Compare the
+        // captured native mode with the bits the filesystem retained, not those we requested.
+        uint retained = (uint)File.GetUnixFileMode(path);
+        Assert.Equal((uint)ordinary, retained & 0x1ff);
+        Assert.NotEqual(0u, retained & 0xe00);
         using var directory = UnixArchiveDirectory.Open(root); using var input = directory.OpenSource("input"); var state = Observe(input);
-        Assert.Equal((uint)(ordinary | 0xe00), input.CaptureOuterMetadata(TestContext.Current.CancellationToken).Native.Mode);
+        Assert.Equal(retained, input.CaptureOuterMetadata(TestContext.Current.CancellationToken).Native.Mode);
         Assert.Equal(ordinary, state.Input(1).Mode);
         File.SetUnixFileMode(path, (UnixFileMode)ordinary); var changed = Observe(input);
         Assert.Equal(state.MemberMode, changed.MemberMode); Assert.NotEqual(state.MetadataDigest, changed.MetadataDigest);

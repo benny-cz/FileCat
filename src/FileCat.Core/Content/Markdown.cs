@@ -1,6 +1,8 @@
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Content;
 
@@ -53,10 +55,11 @@ public static partial class Markdown
     {
         ct.ThrowIfCancellationRequested();
         var body = markdown.Length > MaxChars
-            ? $"<p class=\"note\">This file is {markdown.Length / (1 << 20)} MB of text, more than FileCat draws as a page; the Text mode shows it.</p>"
+            ? Note(ContentMsg.MarkdownTooLongText(markdown.Length))
             : TooManyLines(markdown)
-                ? $"<p class=\"note\">This file has more than {MaxLines:N0} lines, more than FileCat draws as a page; the Text mode shows it.</p>"
+                ? Note(ContentMsg.MarkdownTooManyLinesText(MaxLines))
                 : RenderHtml(markdown, ct, localLinks);
+        // l10n: technical (the frame of the page, which holds no text)
         return $$"""
             <!DOCTYPE html>
             <html><head><meta charset="utf-8">
@@ -75,7 +78,7 @@ public static partial class Markdown
     {
         CancellationToken ct = default;
         if (markdown.Length > MaxChars || TooManyLines(markdown))
-            throw new InvalidDataException("Markdown exceeds the page character or line limit; show it as text.");
+            throw Fault.New<InvalidDataException>(ContentMsg.MarkdownExceedsPageCharacterLineLimitText);
         return RenderHtml(markdown, ct);
     }
 
@@ -116,6 +119,13 @@ public static partial class Markdown
         return sb.ToString();
     }
 
+    /// <summary>A paragraph of FileCat's own in the page.</summary>
+    [return: Technical]
+    private static string Note(LocalizedText text) => $"<p class=\"note\">{Encode(text.ToString())}</p>";
+
+    /// <summary>HTML that this class writes, apart from the page's texts.</summary>
+    private static StringBuilder Markup(this StringBuilder html, [Technical] string markup) => html.Append(markup);
+
     /// <summary>Text for the page: only what HTML gives meaning to is escaped (the page is UTF-8, so letters stay letters).</summary>
     private static string Encode(string text)
     {
@@ -123,7 +133,7 @@ public static partial class Markdown
         var sb = new StringBuilder(text.Length + 16);
         foreach (char c in text)
         {
-            sb.Append(c switch
+            sb.Markup(c switch
             {
                 '&' => "&amp;",
                 '<' => "&lt;",
@@ -258,6 +268,14 @@ public static partial class Markdown
         private readonly Dictionary<string, (string Url, string? Title)> _references = new(StringComparer.Ordinal);
         private readonly Dictionary<string, int> _slugs = new(StringComparer.Ordinal);
 
+        /// <summary>Stands for a line that defines a link's address; drawn as nothing.</summary>
+        [Technical]
+        private const string Consumed = "\0ref";
+
+        /// <summary>The anchor of a heading without a letter or a digit.</summary>
+        [Technical]
+        private const string UnnamedAnchor = "section";
+
         /// <summary>The table cells drawn so far in the page (at most <see cref="MaxTableCells"/>).</summary>
         private int _cells;
 
@@ -279,7 +297,7 @@ public static partial class Markdown
                     string label = Normalize(m.Groups["label"].Value);
                     var title = m.Groups["title"];
                     _references.TryAdd(label, (m.Groups["url"].Value, title.Success ? title.Value : null));
-                    lines[i] = "\0ref"; // consumed; drawn as nothing
+                    lines[i] = Consumed;
                 }
             }
         }
@@ -293,7 +311,7 @@ public static partial class Markdown
             void Flush()
             {
                 if (paragraph.Count == 0) return;
-                html.Append("<p>").Append(Inline(string.Join('\n', paragraph).Trim())).Append("</p>\n");
+                html.Markup("<p>").Append(Inline(string.Join('\n', paragraph).Trim())).Markup("</p>\n");
                 paragraph.Clear();
             }
             while (i < lines.Count)
@@ -314,7 +332,7 @@ public static partial class Markdown
                         i++;
                     }
                     while (code.Count > 0 && IsBlank(code[^1])) code.RemoveAt(code.Count - 1);
-                    html.Append("<pre><code>").Append(Encode(string.Join('\n', code))).Append("</code></pre>\n");
+                    html.Markup("<pre><code>").Append(Encode(string.Join('\n', code))).Markup("</code></pre>\n");
                     continue;
                 }
                 if (indent >= 4) { paragraph.Add(line); i++; continue; } // a lazy line of the paragraph
@@ -331,9 +349,9 @@ public static partial class Markdown
                         code.Add(lines[i].Length > indent && Indent(lines[i]) >= indent ? lines[i][indent..] : lines[i].TrimStart());
                         i++;
                     }
-                    html.Append("<pre><code");
-                    if (language.Length > 0) html.Append(" class=\"language-").Append(Encode(WebUtility.HtmlDecode(language))).Append('"');
-                    html.Append('>').Append(Encode(string.Join('\n', code))).Append("</code></pre>\n");
+                    html.Markup("<pre><code");
+                    if (language.Length > 0) html.Markup(" class=\"language-").Append(Encode(WebUtility.HtmlDecode(language))).Append('"');
+                    html.Append('>').Append(Encode(string.Join('\n', code))).Markup("</code></pre>\n");
                     continue;
                 }
                 if (CommentStart().IsMatch(line))
@@ -368,7 +386,7 @@ public static partial class Markdown
                 if (ThematicBreak().IsMatch(line))
                 {
                     Flush();
-                    html.Append("<hr>\n");
+                    html.Markup("<hr>\n");
                     i++;
                     continue;
                 }
@@ -388,9 +406,9 @@ public static partial class Markdown
                         else break;
                         i++;
                     }
-                    html.Append("<blockquote>\n");
+                    html.Markup("<blockquote>\n");
                     Blocks(quoted, html, depth + 1);
-                    html.Append("</blockquote>\n");
+                    html.Markup("</blockquote>\n");
                     continue;
                 }
                 if (ListMarker().Match(line) is { Success: true } item && depth < MaxDepth &&
@@ -420,7 +438,7 @@ public static partial class Markdown
         {
             string inline = Inline(text.Trim());
             string slug = Slug(WebUtility.HtmlDecode(Regex.Replace(inline, "<[^>]*>", "")));
-            html.Append("<h").Append(level).Append(" id=\"").Append(Encode(slug)).Append("\">").Append(inline).Append("</h").Append(level).Append(">\n");
+            html.Markup("<h").Append(level).Markup(" id=\"").Append(Encode(slug)).Markup("\">").Append(inline).Markup("</h").Append(level).Markup(">\n");
         }
 
         /// <summary>A heading's anchor, as GitHub makes them: lowercase, punctuation dropped, spaces as dashes, repeats numbered.</summary>
@@ -432,7 +450,7 @@ public static partial class Markdown
                 if (char.IsLetterOrDigit(c) || c is '-' or '_') sb.Append(c);
                 else if (c == ' ') sb.Append('-');
             }
-            string slug = sb.Length == 0 ? "section" : sb.ToString();
+            string slug = sb.Length == 0 ? UnnamedAnchor : sb.ToString();
             if (_slugs.TryGetValue(slug, out int n)) { _slugs[slug] = n + 1; return slug + "-" + (n + 1); }
             _slugs[slug] = 0;
             return slug;
@@ -446,9 +464,9 @@ public static partial class Markdown
             if (ordered)
             {
                 int start = int.Parse(first.Groups[2].Value[..^1], System.Globalization.CultureInfo.InvariantCulture);
-                html.Append(start == 1 ? "<ol>\n" : $"<ol start=\"{start}\">\n");
+                html.Markup(start == 1 ? "<ol>\n" : $"<ol start=\"{start}\">\n");
             }
-            else html.Append("<ul>\n");
+            else html.Markup("<ul>\n");
             var items = new List<List<string>>();
             bool loose = false;
             while (i < lines.Count)
@@ -476,11 +494,11 @@ public static partial class Markdown
             }
             foreach (var content in items)
             {
-                html.Append("<li");
+                html.Markup("<li");
                 if (content.Count > 0 && TaskBox().Match(content[0]) is { Success: true } box)
                 {
                     bool done = box.Groups[1].Value is "x" or "X";
-                    html.Append(" class=\"task\"><input type=\"checkbox\" disabled").Append(done ? " checked" : "").Append("> ");
+                    html.Markup(" class=\"task\"><input type=\"checkbox\" disabled").Markup(done ? " checked" : "").Markup("> ");
                     content[0] = content[0][box.Length..];
                 }
                 else html.Append('>');
@@ -489,25 +507,25 @@ public static partial class Markdown
                 string itemHtml = inner.ToString();
                 // A tight list shows its paragraphs as plain lines.
                 if (!loose) itemHtml = Regex.Replace(itemHtml, @"<p>(.*?)</p>\n", "$1\n", RegexOptions.Singleline);
-                html.Append(itemHtml.TrimEnd('\n')).Append("</li>\n");
+                html.Append(itemHtml.TrimEnd('\n')).Markup("</li>\n");
             }
-            html.Append(ordered ? "</ol>\n" : "</ul>\n");
+            html.Markup(ordered ? "</ol>\n" : "</ul>\n");
             return i;
         }
 
         private int Table(List<string> lines, int i, StringBuilder html)
         {
             var header = Cells(lines[i]);
-            var aligns = Cells(lines[i + 1]).Select(c => c.StartsWith(':') && c.EndsWith(':') ? "center" : c.EndsWith(':') ? "right" : c.StartsWith(':') ? "left" : null).ToList();
+            var aligns = Cells(lines[i + 1]).Select(Alignment).ToList();
             // Each row is drawn with as many cells as the heading, however few it has: the page draws at most
             // MaxTableCells, and the rows past them are left to the Text mode.
             bool drawn = _cells + header.Count <= MaxTableCells;
             if (drawn)
             {
                 _cells += header.Count;
-                html.Append("<div class=\"table-region\" role=\"region\" aria-label=\"Table; scroll horizontally if needed\" tabindex=\"0\"><table>\n<thead><tr>");
+                html.Markup("<div class=\"table-region\" role=\"region\" aria-label=\"").Append(Encode(ContentMsg.TableRegion)).Markup("\" tabindex=\"0\"><table>\n<thead><tr>");
                 for (int c = 0; c < header.Count; c++) Cell("th", header[c], aligns[c], html);
-                html.Append("</tr></thead>\n<tbody>\n");
+                html.Markup("</tr></thead>\n<tbody>\n");
             }
             int left = 0;
             for (i += 2; i < lines.Count && !IsBlank(lines[i]) && lines[i].Contains('|') && !StartsBlock(lines[i]); i++)
@@ -516,27 +534,36 @@ public static partial class Markdown
                 if (!drawn || _cells + header.Count > MaxTableCells) { left++; continue; }
                 _cells += header.Count;
                 var row = Cells(lines[i]);
-                html.Append("<tr>");
+                html.Markup("<tr>");
                 for (int c = 0; c < header.Count; c++) Cell("td", c < row.Count ? row[c] : "", aligns[c], html);
-                html.Append("</tr>\n");
+                html.Markup("</tr>\n");
             }
             if (!drawn)
-                html.Append($"<p class=\"note\">A table of {Counted(header.Count, "column")} and {Counted(left, "row")} is not drawn here: it has more cells than FileCat draws as a page; the Text mode shows it.</p>\n");
+                html.Append(Note(ContentMsg.TableNotDrawnText(
+                    Fmt.List([ContentMsg.TableColumnsText(header.Count), ContentMsg.TableRowsText(left)], ListKind.Plain)))).Append('\n');
             else
             {
-                html.Append("</tbody>\n</table></div>\n");
-                if (left > 0) html.Append($"<p class=\"note\">This table goes on for {Counted(left, "more row")}, more cells than FileCat draws as a page; the Text mode shows them.</p>\n");
+                html.Markup("</tbody>\n</table></div>\n");
+                if (left > 0) html.Append(Note(ContentMsg.TableRowsLeftText(left))).Append('\n');
             }
             return i;
         }
 
-        private static string Counted(int n, string noun) => n == 1 ? "1 " + noun : $"{n:N0} {noun}s";
+        /// <summary>A column's alignment, as the rule under the heading marks it with colons.</summary>
+        [return: Technical]
+        private static string? Alignment(string rule) => (rule.StartsWith(':'), rule.EndsWith(':')) switch
+        {
+            (true, true) => "center",
+            (_, true) => "right",
+            (true, _) => "left",
+            _ => null,
+        };
 
-        private void Cell(string tag, string text, string? align, StringBuilder html)
+        private void Cell([Technical] string tag, string text, string? align, StringBuilder html)
         {
             html.Append('<').Append(tag);
-            if (align is not null) html.Append(" style=\"text-align:").Append(align).Append('"');
-            html.Append('>').Append(Inline(text.Trim())).Append("</").Append(tag).Append('>');
+            if (align is not null) html.Markup(" style=\"text-align:").Append(align).Append('"');
+            html.Append('>').Append(Inline(text.Trim())).Markup("</").Append(tag).Append('>');
         }
 
         /// <summary>A table row's cells: split at pipes that are not escaped or inside code.</summary>
@@ -589,7 +616,7 @@ public static partial class Markdown
             if (depth < MaxInlineDepth) (closeOf, nested) = Brackets(text, places);
             var nodes = new List<Node>();
             var sb = new StringBuilder();
-            void Literal(string s) => sb.Append(s);
+            void Literal([Technical] string s) => sb.Append(s);
             void Push()
             {
                 if (sb.Length == 0) return;
@@ -744,7 +771,7 @@ public static partial class Markdown
                     }
                     var open = nodes[openers[found]];
                     int use = c.Char == '~' ? 2 : open.Count >= 2 && c.Count >= 2 ? 2 : 1;
-                    string tag = c.Char == '~' ? "del" : use == 2 ? "strong" : "em";
+                    string tag = EmphasisTag(c.Char, use);
                     open.Count -= use;
                     c.Count -= use;
                     open.OpenTags.Add($"<{tag}>");
@@ -756,6 +783,9 @@ public static partial class Markdown
                 if (c.CanOpen && c.Count > 0) openers.Add(closer);
             }
         }
+
+        [return: Technical]
+        private static string EmphasisTag(char delimiter, int count) => delimiter == '~' ? "del" : count == 2 ? "strong" : "em";
 
         private static int Run(string text, int i, char c)
         {
@@ -1022,7 +1052,8 @@ public static partial class Markdown
         /// A link: to the web, mail, a place in this page, or a relative Markdown file that the viewer opens separately.
         /// Other destinations (scripts, data, non-Markdown files) remain text with the address they named.
         /// </summary>
-        private static string Anchor(string url, string inner, string? title, bool localLinks = false)
+        [return: Technical]
+        private static string Anchor([Technical] string url, string inner, string? title, bool localLinks = false)
         {
             string decoded = WebUtility.HtmlDecode(url).Trim();
             string tip = title is { Length: > 0 } ? title + " — " + decoded : decoded;
@@ -1030,10 +1061,8 @@ public static partial class Markdown
                 return $"<a href=\"{Encode(decoded)}\" title=\"{Encode(tip)}\">{inner}</a>";
             if (localLinks && TryLocalDestination(decoded, out string relative, allowParent: true))
             {
-                string action = relative.Split('/').Contains("..")
-                    ? "Review opening outside this file's folder — "
-                    : "Open in a separate FileCat viewer — ";
-                return $"<a href=\"?filecat-open={Uri.EscapeDataString(decoded)}\" title=\"{Encode(action + tip)}\">{inner}</a>";
+                string action = relative.Split('/').Contains("..") ? ContentMsg.ReviewLinkOutsideFolder(tip) : ContentMsg.OpenInSeparateViewer(tip);
+                return $"<a href=\"?filecat-open={Uri.EscapeDataString(decoded)}\" title=\"{Encode(action)}\">{inner}</a>";
             }
             return $"<span class=\"link\" title=\"{Encode(tip)}\">{inner}</span>";
         }
@@ -1048,13 +1077,14 @@ public static partial class Markdown
         }
 
         /// <summary>A picture from the file's own folder; one from anywhere else is not loaded (its alternative text shows).</summary>
+        [return: Technical]
         private static string Picture(string url, string alt, string? title)
         {
             string decoded = WebUtility.HtmlDecode(url).Trim();
             string altText = WebUtility.HtmlDecode(Regex.Replace(alt, @"[\\*_`~\[\]]", ""));
             bool local = decoded.Length > 0 && !decoded.Contains(':') && !decoded.StartsWith("//", StringComparison.Ordinal) && !decoded.StartsWith('/') && !decoded.StartsWith('\\');
             if (!local)
-                return $"<span class=\"remote-picture\" title=\"{Encode("Not loaded: " + decoded)}\">{Encode(altText.Length > 0 ? altText : "picture")}</span>";
+                return $"<span class=\"remote-picture\" title=\"{Encode(ContentMsg.PictureNotLoaded(decoded))}\">{Encode(altText.Length > 0 ? altText : ContentMsg.PictureWithoutText)}</span>";
             string src = UrlPath(decoded);
             return $"<img src=\"{Encode(src)}\" alt=\"{Encode(altText)}\"" + (title is { Length: > 0 } ? $" title=\"{Encode(title)}\"" : "") + ">";
         }
@@ -1084,6 +1114,7 @@ public static partial class Markdown
         }
     }
 
+    [Technical]
     private const string Style = """
         :root { color-scheme: light dark; --fg: #1f2328; --bg: #ffffff; --muted: #59636e; --line: #d1d9e0; --code: #f6f8fa; --link: #0969da; }
         @media (prefers-color-scheme: dark) { :root { --fg: #e6edf3; --bg: #0d1117; --muted: #9198a1; --line: #3d444d; --code: #151b23; --link: #4493f8; } }

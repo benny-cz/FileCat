@@ -1,5 +1,8 @@
 using System.Globalization;
 using FileCat.Core.Inspect;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.HiddenData;
 
@@ -27,21 +30,21 @@ public static class HiddenDataSection
         try { items = hidden.List(path); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
         if (items.Count == 0) return null;
-        var rows = new List<string[]>();
+        var rows = new List<LocalizedText[]>();
         foreach (var item in items.Take(MaxRows))
         {
-            string said;
+            LocalizedText said;
             try { said = HiddenDataDecoder.Describe(item, hidden.Read(path, item, ReadBytes)).Summary; }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException) { said = "not read: " + ex.Message; }
-            rows.Add([item.Name, item.KindText, item.Size >= 0 ? item.Size.ToString("N0", CultureInfo.CurrentCulture) : "?", said.Length > 100 ? said[..99] + "…" : said]);
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException) { said = HiddenDataMsg.NotReadText(ErrorText.ForPeople(ex)); }
+            rows.Add([ReportValues.Outside(item.Name), item.KindText, item.Size >= 0 ? ReportValues.Count(item.Size) : ReportValues.Code("?"), said]);
         }
-        return new InspectionSection($"Streams and attributes ({items.Count})", [])
+        return new InspectionSection(HiddenDataMsg.StreamsAndAttributesText(items.Count), [])
         {
-            Table = new InspectionTable(["Name", "Kind", "Bytes", "What it says"], rows)
+            Table = new InspectionTable([HiddenDataMsg.FieldNameText, HiddenDataMsg.FieldKindText, HiddenDataMsg.FieldBytesText, HiddenDataMsg.ColumnSaysText], rows)
             {
-                More = items.Count > MaxRows ? $"{items.Count - MaxRows:N0} more are not listed." : null,
+                More = items.Count > MaxRows ? HiddenDataMsg.MoreNotListedText(items.Count - MaxRows) : null,
             },
-            Lines = ["Alt+Shift+Enter lists them to view, copy out, or delete."],
+            Lines = [HiddenDataMsg.ListKeysText()],
         };
     }
 }

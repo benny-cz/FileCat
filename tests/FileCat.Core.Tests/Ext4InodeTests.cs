@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using FileCat.Core.Inspect;
+using FileCat.Core.Localization;
 using FileCat.Core.Records;
 using FileCat.Tests;
 
@@ -130,7 +131,7 @@ public sealed class Ext4InodeTests
     }
 
     /// <summary>Reads inode <paramref name="number"/> of a volume made here; every read must be bounded and inside it.</summary>
-    private static Ext4Inode? Read(byte[] volume, ulong number, out string? problem) => Ext4Inode.Read((offset, count) =>
+    private static Ext4Inode? Read(byte[] volume, ulong number, out LocalizedText? problem) => Ext4Inode.Read((offset, count) =>
     {
         Assert.InRange(offset, 0, long.MaxValue);
         Assert.InRange(count, 1, 64 * 1024);
@@ -140,7 +141,7 @@ public sealed class Ext4InodeTests
     [Fact]
     public void A_volume_made_here_reads_with_its_checksum_and_i_version()
     {
-        var inode = Read(MakeVolume(), 12, out string? problem);
+        var inode = Read(MakeVolume(), 12, out LocalizedText? problem);
         Assert.Null(problem);
         Assert.NotNull(inode);
         Assert.Equal(InodeOffset(12, 256), inode.Offset);
@@ -172,7 +173,7 @@ public sealed class Ext4InodeTests
     [Fact]
     public void A_128_byte_inode_keeps_16_checksum_bits_and_32_version_bits()
     {
-        var inode = Read(MakeVolume(inodeSize: 128), 12, out string? problem);
+        var inode = Read(MakeVolume(inodeSize: 128), 12, out LocalizedText? problem);
         Assert.Null(problem);
         Assert.True(inode!.ChecksumMatches);
         Assert.False(inode.ChecksumHasHigh);
@@ -192,7 +193,7 @@ public sealed class Ext4InodeTests
         Assert.True(seeded.ChecksumMatches);
         Assert.True(seeded.DescriptorChecksumMatches);
 
-        var plain = Read(MakeVolume(checksums: false), 12, out string? problem);
+        var plain = Read(MakeVolume(checksums: false), 12, out LocalizedText? problem);
         Assert.Null(problem);
         Assert.Null(plain!.ComputedChecksum);
         Assert.Null(plain.ChecksumMatches);
@@ -204,14 +205,14 @@ public sealed class Ext4InodeTests
     [Fact]
     public void An_extra_size_the_kernel_refuses_is_said_and_the_first_128_bytes_still_read()
     {
-        var inode = Read(MakeVolume(change: v => BinaryPrimitives.WriteUInt16LittleEndian(v.AsSpan(InodeOffset(12, 256) + 0x80), 6)), 12, out string? problem);
+        var inode = Read(MakeVolume(change: v => BinaryPrimitives.WriteUInt16LittleEndian(v.AsSpan(InodeOffset(12, 256) + 0x80), 6)), 12, out LocalizedText? problem);
         Assert.Null(problem);
-        Assert.Contains(inode!.Notes, n => n.Contains("i_extra_isize (6)", StringComparison.Ordinal) && n.Contains("multiple of 4", StringComparison.Ordinal));
+        Assert.Contains(inode!.Notes, n => n.ToString().Contains("i_extra_isize (6)", StringComparison.Ordinal) && n.ToString().Contains("multiple of 4", StringComparison.Ordinal));
         Assert.Null(inode.Born);
         Assert.Equal(7UL, inode.Version);
         Assert.Equal(1000u, inode.Gid);
         var past = Read(MakeVolume(change: v => BinaryPrimitives.WriteUInt16LittleEndian(v.AsSpan(InodeOffset(12, 256) + 0x80), 200)), 12, out _);
-        Assert.Contains(past!.Notes, n => n.Contains("past the end", StringComparison.Ordinal));
+        Assert.Contains(past!.Notes, n => n.ToString().Contains("past the end", StringComparison.Ordinal));
     }
 
     public static TheoryData<string, uint, string> Malformed => new()
@@ -266,7 +267,7 @@ public sealed class Ext4InodeTests
         });
         // The superblock is bytes 1,024 to 2,047, the descriptor 2,048 to 2,111, and inode 12 starts at byte 7,936.
         int cut = what switch { "cut inside the superblock" => 1500, "cut before the descriptor" => 2080, "cut inside the inode table" => 7000, _ => volume.Length };
-        Assert.Null(Read(volume[..cut], number, out string? problem));
+        Assert.Null(Read(volume[..cut], number, out LocalizedText? problem));
         Assert.Contains(Grouped(reason), problem, StringComparison.Ordinal);
     }
 
@@ -276,8 +277,8 @@ public sealed class Ext4InodeTests
     [Fact]
     public void A_volume_that_cannot_be_read_is_said_not_thrown()
     {
-        Assert.Null(Ext4Inode.Read((_, _) => throw new IOException("Input/output error"), 12, out string? problem));
-        Assert.Equal(Grouped("The volume could not be read at byte 1,024 (its superblock): Input/output error"), problem);
+        Assert.Null(Ext4Inode.Read((_, _) => throw new IOException("Input/output error"), 12, out LocalizedText? problem));
+        Assert.Equal(Grouped("The volume could not be read at byte 1,024 (its superblock): The operation failed. System message: “Input/output error” (IOException)."), problem);
     }
 
     // ---- The record's section: the inode table beside the kernel ------------------------------------------------------
@@ -285,21 +286,21 @@ public sealed class Ext4InodeTests
     private static UnixFileRecords.Ext4Live LiveOf(Ext4Inode inode) => new(inode.Mode, inode.Links, inode.Uid, inode.Gid, inode.Size, inode.Blocks,
         inode.Modified, inode.Changed, inode.Accessed, inode.Born, inode.Generation, inode.Flags);
 
-    private static string[] Row(InspectionSection section, string name) => section.Table!.Rows.Single(r => r[0] == name);
+    private static string[] Row(InspectionSection section, string name) => section.Table!.Rows.Single(r => r[0] == name).Shown();
 
     [Fact]
     public void A_section_beside_a_kernel_that_agrees_says_the_same_and_where_it_was_read()
     {
         var inode = Read(MakeVolume(), 12, out _)!;
-        var warnings = new List<string>();
-        var section = UnixFileRecords.Ext4Describe("Inode on disk (ext4)", "/dev/loop7", inode, LiveOf(inode), false, warnings);
+        var warnings = new List<LocalizedText>();
+        var section = UnixFileRecords.Ext4Describe(LocalizedText.Rendered("Inode on disk (ext4)"), "/dev/loop7", inode, LiveOf(inode), false, warnings);
         Assert.Equal(Grouped("/dev/loop7: block group 0, inode table at block 5, entry 12 of 16 (byte 7,936)"), section.Fields.Single(f => f.Name == "Read from").Value);
         Assert.Matches(@"^0x[0-9A-F]{8} matches \(crc32c of the volume's seed from its UUID", section.Fields.Single(f => f.Name == "Inode checksum").Value);
         Assert.StartsWith("the superblock's matches; block group 0's descriptor's matches", section.Fields.Single(f => f.Name == "Other checksums").Value, StringComparison.Ordinal);
         Assert.EndsWith("(0x00000001:00000007)", section.Fields.Single(f => f.Name == "i_version").Value, StringComparison.Ordinal);
         Assert.All(section.Table!.Rows, r => Assert.Equal("the same", r[2]));
-        Assert.Contains(section.Lines, l => l.Contains("page cache (not O_DIRECT)", StringComparison.Ordinal));
-        Assert.DoesNotContain(section.Lines, l => l.StartsWith("⚠", StringComparison.Ordinal));
+        Assert.Contains(section.Lines, l => l.ToString().Contains("page cache (not O_DIRECT)", StringComparison.Ordinal));
+        Assert.DoesNotContain(section.Lines, l => l.ToString().StartsWith("⚠", StringComparison.Ordinal));
         Assert.Empty(warnings);
     }
 
@@ -307,32 +308,32 @@ public sealed class Ext4InodeTests
     public void A_table_behind_the_kernel_is_said_to_be_not_yet_written_and_other_differences_are_flagged()
     {
         var inode = Read(MakeVolume(), 12, out _)!;
-        var warnings = new List<string>();
+        var warnings = new List<LocalizedText>();
         // Just written: a new size and blocks wait for delayed allocation; a lazytime mtime waits in memory.
         var written = LiveOf(inode) with { Size = 9000, Blocks = 18, Modified = inode.Modified with { Nanoseconds = 987_654_322 } };
-        var section = UnixFileRecords.Ext4Describe("Inode on disk (ext4)", "/dev/sda2", inode, written, false, warnings);
+        var section = UnixFileRecords.Ext4Describe(LocalizedText.Rendered("Inode on disk (ext4)"), "/dev/sda2", inode, written, false, warnings);
         Assert.Equal(new[] { "Size", 5000.ToString("N0", CultureInfo.CurrentCulture), 9000.ToString("N0", CultureInfo.CurrentCulture) }, Row(section, "Size"));
         string text = string.Join(" ", section.Lines);
         Assert.Contains("size and blocks are behind the kernel's", text, StringComparison.Ordinal);
         Assert.Contains("modification time is older than the kernel's", text, StringComparison.Ordinal);
         Assert.Contains("Not yet written, not damage.", text, StringComparison.Ordinal);
-        Assert.DoesNotContain(section.Lines, l => l.StartsWith("⚠", StringComparison.Ordinal));
+        Assert.DoesNotContain(section.Lines, l => l.ToString().StartsWith("⚠", StringComparison.Ordinal));
 
         // What ext4 copies at once (the mode) differs: flagged, not excused.
         var chmod = Read(MakeVolume(), 12, out _)!;
-        section = UnixFileRecords.Ext4Describe("Inode on disk (ext4)", "/dev/sda2", chmod, LiveOf(chmod) with { Mode = 0x81ED }, false, warnings);
+        section = UnixFileRecords.Ext4Describe(LocalizedText.Rendered("Inode on disk (ext4)"), "/dev/sda2", chmod, LiveOf(chmod) with { Mode = 0x81ED }, false, warnings);
         Assert.Equal("100755", Row(section, "Mode")[2]);
-        Assert.Contains(section.Lines, l => l.StartsWith("⚠ The inode table's mode differs from the kernel's.", StringComparison.Ordinal));
+        Assert.Contains(section.Lines, l => l.ToString().StartsWith("⚠ The inode table's mode differs from the kernel's.", StringComparison.Ordinal));
         Assert.Empty(warnings);
 
         // A checksum that does not match is a warning of the report.
         var changed = MakeVolume();
         changed[InodeOffset(12, 256) + 0x71] ^= 0xFF;
         var damaged = Read(changed, 12, out _)!;
-        section = UnixFileRecords.Ext4Describe("Inode on disk (ext4)", "/dev/sda2", damaged, LiveOf(damaged), false, warnings);
+        section = UnixFileRecords.Ext4Describe(LocalizedText.Rendered("Inode on disk (ext4)"), "/dev/sda2", damaged, LiveOf(damaged), false, warnings);
         Assert.Contains("does not match: its bytes give 0x", section.Fields.Single(f => f.Name == "Inode checksum").Value, StringComparison.Ordinal);
-        Assert.Contains(section.Lines, l => l.StartsWith("⚠ Its checksum does not match its bytes, read twice.", StringComparison.Ordinal));
-        Assert.Equal(new[] { "Inode on disk: its checksum does not match its bytes." }, warnings);
+        Assert.Contains(section.Lines, l => l.ToString().StartsWith("⚠ Its checksum does not match its bytes, read twice.", StringComparison.Ordinal));
+        Assert.Equal("Inode on disk: its checksum does not match its bytes.", Assert.Single(warnings));
     }
 
     [Fact]
@@ -343,9 +344,9 @@ public sealed class Ext4InodeTests
         volume[1024 + 0x200] ^= 1; // s_mount_opts
         var inode = Read(volume, 12, out _)!;
         Assert.Equal((false, false, true), (inode.SuperblockChecksumMatches, inode.DescriptorChecksumMatches, inode.ChecksumMatches));
-        var section = UnixFileRecords.Ext4Describe("Inode on disk (ext4)", "/dev/sda2", inode, LiveOf(inode), false, []);
+        var section = UnixFileRecords.Ext4Describe(LocalizedText.Rendered("Inode on disk (ext4)"), "/dev/sda2", inode, LiveOf(inode), false, []);
         Assert.Equal("the superblock's does not match; block group 0's descriptor's does not match", section.Fields.Single(f => f.Name == "Other checksums").Value);
-        Assert.Contains(section.Lines, l => l.StartsWith("⚠ The superblock's and block group 0's descriptor's checksums do not match, read twice.", StringComparison.Ordinal));
+        Assert.Contains(section.Lines, l => l.ToString().StartsWith("⚠ The superblock's and block group 0's descriptor's checksums do not match, read twice.", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -354,9 +355,9 @@ public sealed class Ext4InodeTests
         var inode = Read(MakeVolume(inodeSize: 128), 12, out _)!;
         // The kernel holds nanoseconds such an inode has no room for.
         var live = LiveOf(inode) with { Modified = inode.Modified with { Nanoseconds = 500 }, Born = null };
-        var section = UnixFileRecords.Ext4Describe("Inode on disk (ext4)", "/dev/sda2", inode, live, false, []);
+        var section = UnixFileRecords.Ext4Describe(LocalizedText.Rendered("Inode on disk (ext4)"), "/dev/sda2", inode, live, false, []);
         Assert.Equal("the same", Row(section, "Modified")[2]);
-        Assert.Contains(section.Lines, l => l.Contains("compared with the kernel's to the second", StringComparison.Ordinal));
+        Assert.Contains(section.Lines, l => l.ToString().Contains("compared with the kernel's to the second", StringComparison.Ordinal));
         Assert.Matches(@"^0x[0-9A-F]{4} matches .*only the low 16 bits", section.Fields.Single(f => f.Name == "Inode checksum").Value);
     }
 
@@ -451,7 +452,7 @@ public sealed class Ext4InodeTests
             int got = 0, n;
             while (got < count && (n = RandomAccess.Read(handle, buffer.AsSpan(got), offset + got)) > 0) got += n;
             return buffer[..got];
-        }, number, out string? problem);
+        }, number, out LocalizedText? problem);
         Assert.True(inode is not null, $"{image}, inode {number}: {problem}");
         return inode;
     }

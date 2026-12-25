@@ -1,0 +1,24 @@
+{
+  "schema": "filecat-cab-evidence/1",
+  "caseId": "package-portable",
+  "rid": "win-x64",
+  "testedCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+  "testedTree": "b602bb93e6afa607fa5142b9f43a0ce7355c5f5c",
+  "sourcePacketSha256": "375ce76ea083ec76a845e944ac32c1c6b9bdb7107c440b65d7f3661b27bdbcf7",
+  "result": "passed",
+  "packageKind": "portable-zip",
+  "packageSha256": "e466db558080c411274467770f35a7abc4940105a7691654ea79cb0a7eecdbad",
+  "sbomSha256": "0606c30161469363312902aa33a88d833b5ea8912d8be9c9bbb72e585029b02b",
+  "packagedWorkerSha256": "c5021fb41b5051a8aab99132d7f0795bf78f8bccb2a295edcfabc3036148e47e",
+  "testAssemblySha256": "bf7a1f114aa1af0362c23ff0fe5b3cf3ce2653747eecf6ac1c3622d291724282",
+  "originalTrxSha256": "29fe6f21846df0e9d0ccf5bdf6b637b0f883e5f777c40a58ccb52663f885d643",
+  "testTrxSha256": "479064b10647843766c8f5f6f7f7d3f385dc15aa798e73f66d7895cadfc13798",
+  "testPassedCount": 13,
+  "selectionMatchesPrior": true,
+  "sources": [
+    {
+      "file": "windows-portable-package-route-3480.trx",
+      "sha256": "479064b10647843766c8f5f6f7f7d3f385dc15aa798e73f66d7895cadfc13798"
+    }
+  ]
+}

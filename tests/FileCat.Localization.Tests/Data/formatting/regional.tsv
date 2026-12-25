@@ -1,0 +1,13 @@
+# FORMATTING.md §1.2: LC_ALL, LC_NUMERIC, LC_TIME, LANG, the culture that .NET has chosen, the culture of the numbers, that of the dates. An empty
+# cell is a variable that is not set.
+linux				en_US.UTF-8	en-US	en-US	en-US
+linux		de_DE.UTF-8	de_DE.UTF-8	en_US.UTF-8	en-US	de-DE	de-DE
+linux			cs_CZ.UTF-8	en_US.UTF-8	en-US	en-US	cs-CZ
+linux	fr_FR.UTF-8	de_DE.UTF-8	cs_CZ.UTF-8	en_US.UTF-8	en-US	fr-FR	fr-FR
+linux		C		pl_PL.UTF-8	pl-PL	invariant	pl-PL
+linux	C	de_DE.UTF-8	cs_CZ.UTF-8	pl_PL.UTF-8	pl-PL	invariant	invariant
+linux		xx_YY		de_DE.UTF-8	de-DE	de-DE	de-DE
+linux				C.UTF-8	invariant	invariant	invariant
+linux					invariant	invariant	invariant
+linux	(empty)	(empty)	POSIX	de_DE	de-DE	de-DE	invariant
+linux				xx_YY	sv-SE	sv-SE	sv-SE

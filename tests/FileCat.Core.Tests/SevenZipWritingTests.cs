@@ -66,7 +66,7 @@ public sealed class SevenZipWritingTests
         Assert.Equal(ArchiveCrc32.Compute(archive.AsSpan((int)(32 + offset))), BinaryPrimitives.ReadUInt32LittleEndian(archive.AsSpan(28)));
         using var dir = new TempDir(); string path = Path.Combine(dir.Path, "owned.7z"); File.WriteAllBytes(path, archive);
         using var reader = SharpArchiveReader.Open(path);
-        var warnings = new List<string>(); var actual = reader.List(warnings.Add, Ct).ToArray();
+        var warnings = new List<string>(); var actual = reader.List(warning => warnings.Add(warning), Ct).ToArray();
         Assert.Empty(warnings); Assert.Equal(entries.Count, actual.Length);
         for (int index = 0; index < entries.Count; index++)
         {

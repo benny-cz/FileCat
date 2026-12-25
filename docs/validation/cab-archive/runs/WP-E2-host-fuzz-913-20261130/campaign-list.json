@@ -1,0 +1,14 @@
+[
+  {
+    "image": "cab-fuzz-913",
+    "run": "cab-host-reader-long-913-3",
+    "target": "cab-host-reader",
+    "minimum_cpu_seconds": 7200
+  },
+  {
+    "image": "cab-fuzz-913",
+    "run": "cab-host-reader-long-913-4",
+    "target": "cab-host-reader",
+    "minimum_cpu_seconds": 7200
+  }
+]

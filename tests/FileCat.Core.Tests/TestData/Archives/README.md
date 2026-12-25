@@ -110,3 +110,53 @@ fetched by Git blob ID, rehashed to that ID and uudecoded (BSD 2-Clause, Copyrig
 2011 Andres Mejia, 2018 Grzegorz Antoniak and libarchive contributors). It adds real RAR-made archives that the
 SharpCompress set lacks (RAR 3 PPMd/LZSS switching, the RAR 3 filters, compression levels, RAR 5 ARM filter,
 multi-volume sets) and the damaged files that once crashed real decoders (`RarLibarchiveCorpusTests`).
+
+## FileCat cabinet fixtures
+
+`FileCat.Cab.*.cab` and `FileCat.CabSet.*.cab` are FileCat-owned fixtures. The inputs come from
+`CabFixtureInputs.cs`; `eng/validation/cab-archive/CabInterop make-fixtures` packed the 28 committed cabinets on
+Windows 10.0.26320.10022 with `makecab.exe` 5.00 (SHA-256
+`0580e09a7c12f3144fcef1eea64067b5ba36a2070d31db01b697cac1ca64d369`) and `cabinet.dll` 5.00 (SHA-256
+`5a40a149fa96a2788ba281e2e964ac983de3c6ea931e9df44b6693f1fae10edf`). Windows `expand.exe` and
+`extrac32.exe` extracted their expected members. `FileCat.Cab.json` pins each cabinet's bytes and structure, each
+input, each member, and the reference tools. The native cabinet timestamps depend on the build machine's time zone;
+the pinned hashes identify these exact test files.
+
+`CabFragments/{Stored,Mszip,Lzx}/p1.cab` through `p5.cab` are FileCat-owned small-media sets made with the pinned
+`makecab.exe` and `cabinet.dll` from the 75,000-byte seeded input in `eng/validation/cab-archive/make_small_media_fixtures.py`.
+`FileCat.Cab.Fragments.json` pins all 15 parts, their CAB fields, and the input hash. The generator reproduced all
+15 hashes in two independent scratch directories.
+
+`FileCat.Cab.Installer.msi` is a Windows Installer database made by `CabInterop make-msi` through
+`WindowsInstaller.Installer` on the same Windows build. It contains exactly `_Tables`, `_Columns`, `_StringPool`,
+`_StringData`, `Media`, `File`, and `sample.cab`; the `Media` table names its embedded stream and the neighbouring
+`FCEXT1.CAB`. The CAB payloads came from the FileCat test builder and contain no vendor code. After Commit, the
+generator clears the root storage's creation and modification FILETIME fields, which are irrelevant to reading this
+fixture; two independent runs then gave identical hashes. Windows Installer reopened the normalized database and
+returned the two expected `Media.Cabinet` values. `FileCat.Cab.json` records the seven-stream inventory, the
+normalization, `msi.dll` 5.0.26100.10021 (SHA-256
+`35608abf26fb5d74ae2f1911c8894aa3a872c0a7fefa2d4b4b319c48b095c905`), and these pins:
+
+| File | Bytes | SHA-256 |
+|---|---:|---|
+| `FileCat.Cab.Installer.msi` | 20,480 | `7c6edb23957b4703bc23481d1da52040bcf40d4d793303d7f5d544e78ebc42e2` |
+| `FCEXT1.CAB` | 116 | `83f361fc183a2539284ca1ad997dbdec0306274f898b7f67aa27e44329c7fef1` |
+
+`FileCat.ZipPassword.*.zip` are FileCat-owned password-protected ZIP fixtures generated with 7-Zip 24.01 (x64) on
+2026-12-07, with the disposable test password `filecat-test`. Each holds `hello.txt` (37 bytes, "Hello from a
+password-protected ZIP." and a line feed, SHA-256 `7c30f1180ddd83bbce18833cb198f5420c227bc76f050c6f3052759dc6dff103`)
+and `pattern.bin` (700 bytes, byte *i* = (7*i* + 3) mod 251, SHA-256
+`9faad7a877054fb8bb500e15e8a1d3cff65778822c22be9fa48eeb31b8464cba`), added from their folder with
+`7z a -tzip -pfilecat-test`: `-mem=ZipCrypto -mx=5` (Deflate), `-mem=ZipCrypto -mx=0` (stored),
+`-mem=AES128 -mx=0`, `-mem=AES192 -mx=5` and `-mem=AES256 -mx=5` (WinZip AES, AE-2). `Stream` was written to standard
+output (`-mem=ZipCrypto -mx=5 -so`), so its members carry data descriptors (general-purpose bit 3), the layout whose
+ZipCrypto check byte may be the modification time's. `7z t -pfilecat-test` reports every one intact.
+
+| File | Bytes | SHA-256 |
+|---|---:|---|
+| `FileCat.ZipPassword.ZipCrypto.Deflate.zip` | 635 | `91459397a9c5686eab18902552a8e8a237d8a08e4d42baa2f4e3928b2919a51f` |
+| `FileCat.ZipPassword.ZipCrypto.Stored.zip` | 1,047 | `611ca0a28616aaa8be230ff55d4578fbd8d5f56e20ed9823a50bfeb450db0a45` |
+| `FileCat.ZipPassword.ZipCrypto.Stream.zip` | 672 | `c2c2f3b2d74673e07d95cbc4dbb25a6a0632afdd2db7f632ad367c265b19125a` |
+| `FileCat.ZipPassword.Aes128.Stored.zip` | 1,107 | `c89a9c75e2dc3aae0779de4daa60e291f9ecc6e509d8c348504cf19d4dda7c6f` |
+| `FileCat.ZipPassword.Aes192.Deflate.zip` | 703 | `4c7d435a6ad324f3c456fc169eca79e58e8809b6a5b7d4d6f895d47d910e9e44` |
+| `FileCat.ZipPassword.Aes256.Deflate.zip` | 711 | `bd2713d49836bb0019ea4591e0d114a00bdb1647c3e76d49330ea7f834aebaea` |

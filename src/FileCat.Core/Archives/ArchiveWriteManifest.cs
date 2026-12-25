@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -27,7 +28,7 @@ public sealed class ArchiveManifestMember
         _metadata = metadata.ToArray();
     }
 
-    internal static ArchiveWriteException Invalid() => new(ArchiveWriteReason.InvalidRequest, "The archive manifest is invalid.");
+    internal static ArchiveWriteException Invalid() => new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.ArchiveManifestInvalidText);
 }
 
 /// <summary>

@@ -29,6 +29,8 @@ public sealed partial class AnalysisRenderingTests
         Directory.CreateDirectory(other);
         string file = Path.Combine(source, "scan-this.bin");
         File.WriteAllText(file, "original");
+        // M-09: this test reviews the setup form the panel command opens, so the options are always shown first.
+        AlwaysShowAnalysisOptions(profile.Services);
         var vm = new MainViewModel(profile.Services);
         var main = new MainWindow(vm, null);
         vm.Initialize(null);
@@ -43,7 +45,8 @@ public sealed partial class AnalysisRenderingTests
             foreach (string term in new[] { "disk space", "storage", "largest files", "folder usage", "disk map" })
                 Assert.Contains(CommandSearch.Rank(term, search, []), entry => entry.Id == CommandIds.DiskSpace && entry.Enabled);
             Assert.False(vm.GetAvailability(CommandIds.DiskSpaceReview).Enabled);
-            Assert.Empty(profile.Services.Keymap.GetChords(CommandIds.DiskSpace));
+            // L-06: the command has a default chord.
+            Assert.Equal([KeyChord.Parse("Alt+Shift+D")], profile.Services.Keymap.GetChords(CommandIds.DiskSpace));
             var tools = main.FindControl<Menu>("MainMenu")!.Items.OfType<MenuItem>().Single(menu => Equals(menu.Header, "_Tools"));
             var command = tools.Items.OfType<MenuItem>().Single(menu => Equals(menu.Tag, CommandIds.DiskSpace));
             Click(command);
@@ -55,12 +58,22 @@ public sealed partial class AnalysisRenderingTests
             Assert.False(panelFilter.IsChecked == true);
             Assert.False(PrivateIndexChoice(analyzer).IsChecked == true);
 
-            Click(AnalyzerButton(analyzer, "Continue in FileCat"));
+            Click(AnalyzerButton(analyzer, "Hide"));
             Assert.False(analyzer.IsVisible);
+            // L-19: the hidden window comes back on the tab that already holds the panel's folder…
+            vm.RunFromSearch(CommandIds.DiskSpace);
+            await Until(() => analyzer.IsVisible);
+            Assert.Equal(1, analyzer.SessionCount);
+            Click(AnalyzerButton(analyzer, "Hide"));
             tab.Navigate(Location.FileSystem(other));
             vm.RunFromSearch(CommandIds.DiskSpace);
             await Until(() => analyzer.IsVisible);
             Assert.Same(analyzer, profile.Services.DiskSpace.Window);
+            // …and with a new tab for a folder it does not hold yet; the earlier tab stays.
+            var tabs = analyzer.GetVisualDescendants().OfType<TabControl>().Single();
+            Assert.Equal(2, analyzer.SessionCount); Assert.Equal(1, tabs.SelectedIndex);
+            Assert.Equal(new[] { other }, DiskSpaceEntryRoots(analyzer));
+            tabs.SelectedIndex = 0;
             Assert.Equal(new[] { source }, DiskSpaceEntryRoots(analyzer));
 
             Click(AnalyzerButton(analyzer, "Start analysis"));
@@ -86,9 +99,8 @@ public sealed partial class AnalysisRenderingTests
             await vm.ExecuteAsync(CommandIds.DiskSpace);
             Assert.Same(analyzer, profile.Services.DiskSpace.Window);
             Assert.Equal(new[] { other }, DiskSpaceEntryRoots(analyzer));
-            var tabs = analyzer.GetVisualDescendants().OfType<TabControl>().Single();
-            Assert.Equal(1, tabs.SelectedIndex);
-            Click(AnalyzerButton(analyzer, "Continue in FileCat"));
+            Assert.Equal(2, tabs.SelectedIndex);
+            Click(AnalyzerButton(analyzer, "Hide"));
             Assert.False(analyzer.IsVisible);
             confirm = vm.ConfirmExitWithActiveWorkAsync();
             await Until(() => dialogs.IsOpen);
@@ -157,8 +169,7 @@ public sealed partial class AnalysisRenderingTests
                 button.IsEffectivelyVisible && button.Content as string == "Open recorded result");
             if (unavailable)
             {
-                await Until(() => window.GetVisualDescendants().OfType<TextBlock>().Any(text => text.IsEffectivelyVisible &&
-                    text.Text?.Contains("Secure private storage is unavailable. Using bounded memory", StringComparison.Ordinal) == true));
+                await Until(() => NoticeShown(window, "Secure private storage is unavailable. Using bounded memory"));
                 Assert.Null(RecordedResult());
                 Assert.Equal(originalState, File.ReadAllBytes(profile.Services.Paths.AnalysisPrivateStateFile));
             }
@@ -219,6 +230,8 @@ public sealed partial class AnalysisRenderingTests
         Directory.CreateDirectory(first);
         Directory.CreateDirectory(second);
         File.WriteAllText(Path.Combine(source, "file.txt"), "original");
+        // M-09: this test checks the roots each command fills in, without scanning them (a whole drive among them).
+        AlwaysShowAnalysisOptions(profile.Services);
         var vm = new MainViewModel(profile.Services);
         var main = new MainWindow(vm, null);
         vm.Initialize(null);
@@ -263,6 +276,10 @@ public sealed partial class AnalysisRenderingTests
         finally { await CloseDiskSpaceEntryAsync(profile.Services, vm, main); }
     }
 
+    /// <summary>M-09: Disk usage on a panel folder then shows the setup form instead of scanning at once.</summary>
+    private static void AlwaysShowAnalysisOptions(AppServices services) =>
+        services.Settings.AnalysisPreferences = services.Settings.AnalysisPreferences with { AlwaysShowOptions = true };
+
     private static string[] DiskSpaceEntryRoots(DiskSpaceWindow window)
     {
         Frame(window);
@@ -277,8 +294,12 @@ public sealed partial class AnalysisRenderingTests
         return window.GetVisualDescendants().OfType<Button>().Single(button => button.Content as string == label);
     }
 
-    private static CheckBox PrivateIndexChoice(Window window) => window.GetVisualDescendants().OfType<CheckBox>()
-        .Single(box => AutomationLabel(box) == "Use a private index for standard analysis");
+    private static CheckBox PrivateIndexChoice(Window window)
+    {
+        // M-09: the private index choice is among the setup form's Options.
+        if (!SetupOptions(window).IsExpanded) ShowSetupOptions(window);
+        return window.GetVisualDescendants().OfType<CheckBox>().Single(box => AutomationLabel(box) == "Use a private index for standard analysis");
+    }
 
     private static MenuItem ContextItem(ContextMenu menu, string label) =>
         menu.Items.OfType<MenuItem>().Single(item => item.Header as string == label);

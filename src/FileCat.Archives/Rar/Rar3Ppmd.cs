@@ -21,12 +21,12 @@ internal sealed class Rar3Ppmd
         _model.Coder.Start(input);
         if (!reset)
         {
-            if (!_ready) throw RarData.Corrupt("a PPMd block continues a model that was never set up");
+            if (!_ready) throw RarData.Corrupt(RarMsg.PpmdBlockContinuesModelNeverSetUpText);
             return;
         }
         _ready = false;
-        if (maxOrder < 2) throw RarData.Corrupt("PPMd model order");
-        if (megabytes < 1 || (long)megabytes << 20 > RarLimits.MaxPpmdMemoryBytes) throw RarData.Corrupt("PPMd model size");
+        if (maxOrder < 2) throw RarData.Corrupt(RarMsg.PpmdModelOrderText);
+        if (megabytes < 1 || (long)megabytes << 20 > RarLimits.MaxPpmdMemoryBytes) throw RarData.Corrupt(RarMsg.PpmdModelSizeText);
         _model.Init(maxOrder, megabytes << 20);
         _ready = true;
     }
@@ -47,15 +47,16 @@ internal sealed class Rar3Ppmd
             // A backstop only: every index the model reads back from its memory is checked before use (CheckContext,
             // GetStates, CheckBlock, TextByte), every derived table index is checked where it is formed, and the walks
             // are bounded. No path is meant to reach this; if one does, it is damaged data, not a crash.
-            throw RarData.Corrupt("PPMd model");
+            throw RarData.Corrupt(RarMsg.PpmdModelText);
         }
         catch (InvalidDataException ex) when (!RarData.IsDamage(ex))
         {
             // The model's own damage ("PPMd model" or "PPMd data"); the coder's reads report theirs as RAR data errors.
-            throw RarData.Corrupt(ex.Message);
+            bool data = ex.Message == "PPMd data"; // l10n: technical (the library's exception text)
+            throw RarData.Corrupt(data ? RarMsg.PpmdDataText : RarMsg.PpmdModelText);
         }
         // An escape from the order-0 context is 7z's end mark; RAR's encoder never writes one.
-        if (symbol < 0) throw RarData.Corrupt("PPMd data");
+        if (symbol < 0) throw RarData.Corrupt(RarMsg.PpmdDataText);
         return (byte)symbol;
     }
 }
@@ -85,9 +86,9 @@ internal struct RarPpmdRangeDecoder : IPpmdRangeDecoder
 
     public uint GetThreshold(uint total)
     {
-        if (total == 0) throw RarData.Corrupt("PPMd data");
+        if (total == 0) throw RarData.Corrupt(RarMsg.PpmdDataText);
         _range /= total;
-        if (_range == 0) throw RarData.Corrupt("PPMd data");
+        if (_range == 0) throw RarData.Corrupt(RarMsg.PpmdDataText);
         return unchecked(_code - _low) / _range;
     }
 

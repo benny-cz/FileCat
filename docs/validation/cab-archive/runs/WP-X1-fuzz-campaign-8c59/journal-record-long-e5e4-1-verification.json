@@ -1,0 +1,16 @@
+{
+  "image": "cab-fuzz-candidate-e5e4",
+  "run": "journal-record-long-e5e4-1",
+  "target": "journal-record",
+  "family": "shared",
+  "cpu_seconds": 10689.446462,
+  "executions": 106740600,
+  "accepted": 26973,
+  "refused": 106713627,
+  "oracle_skipped": 0,
+  "methods": 14,
+  "seeds": 6,
+  "slow_units": 0,
+  "reach": {},
+  "transport_sha256": "1dad6af875fd364887fd48bfc9d25ffa8170c1a309aaf479bea3e81a7363828e"
+}

@@ -1,5 +1,7 @@
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.Archives;
@@ -17,23 +19,27 @@ internal static partial class ArchiveUnixOrigin
         ct.ThrowIfCancellationRequested();
         var format = OperatingSystem.IsMacOS() ? ArchiveOriginFormat.MacQuarantine : ArchiveOriginFormat.LinuxOriginUrl;
         if (origin.Format != format || origin.State == ArchiveOriginState.Unavailable)
-            throw new IOException("The archive origin cannot be preserved on the private edit copy.");
+            throw Fault.New<IOException>(ArchivesMsg.ArchiveOriginCannotPreservedPrivateEditText);
         if (origin.State == ArchiveOriginState.Absent) return;
         var existing = Read(handle, ct);
         if (existing.Digest == origin.Digest) return;
-        if (existing.State != ArchiveOriginState.Absent) throw new IOException("The new working file already has different or unreadable origin data.");
+        if (existing.State != ArchiveOriginState.Absent) throw Fault.New<IOException>(ArchivesMsg.NewWorkingFileAlreadyHasDifferentText);
         bool added = false;
         try
         {
             handle.DangerousAddRef(ref added);
-            if (UnixFiles.Stat(handle) is not { IsRegular: true }) throw new IOException("An owned regular edit file is required.");
+            if (UnixFiles.Stat(handle) is not { IsRegular: true }) throw Fault.New<IOException>(ArchivesMsg.OwnedRegularEditFileRequiredText);
             int fd = checked((int)handle.DangerousGetHandle()); byte[] bytes = origin.Bytes.ToArray();
             int result = OperatingSystem.IsMacOS()
                 ? MacSet(fd, UnixFileOperations.QuarantineAttribute, bytes, bytes.Length, 0, 2 /* XATTR_CREATE */)
                 : LinuxSet(fd, UnixFileOperations.OriginAttribute, bytes, bytes.Length, 1 /* XATTR_CREATE */);
-            if (result != 0) throw new IOException("The private edit origin could not be created without replacement.", Marshal.GetLastPInvokeError());
+            if (result != 0)
+            {
+                int error = Marshal.GetLastPInvokeError();
+                throw Fault.Attach(new IOException(ArchivesMsg.PrivateEditOriginCouldNotCreated, error), ArchivesMsg.PrivateEditOriginCouldNotCreatedText);
+            }
             if (Read(handle, CancellationToken.None).Digest != origin.Digest)
-                throw new IOException("The private edit origin did not survive exact readback.");
+                throw Fault.New<IOException>(ArchivesMsg.PrivateEditOriginDidNotSurviveText);
             ct.ThrowIfCancellationRequested();
         }
         finally { if (added) handle.DangerousRelease(); }
@@ -43,7 +49,7 @@ internal static partial class ArchiveUnixOrigin
     {
         ArgumentNullException.ThrowIfNull(handle);
         bool mac = OperatingSystem.IsMacOS();
-        if (!mac && !OperatingSystem.IsLinux()) throw new PlatformNotSupportedException("A native Unix origin attribute is required.");
+        if (!mac && !OperatingSystem.IsLinux()) throw Fault.New<PlatformNotSupportedException>(ArchivesMsg.NativeUnixOriginAttributeRequiredText);
         cancellationToken.ThrowIfCancellationRequested();
         var format = mac ? ArchiveOriginFormat.MacQuarantine : ArchiveOriginFormat.LinuxOriginUrl;
         string name = mac ? UnixFileOperations.QuarantineAttribute : UnixFileOperations.OriginAttribute;
@@ -52,7 +58,7 @@ internal static partial class ArchiveUnixOrigin
         {
             // Keep the descriptor alive across every native call; disposal cannot recycle it underneath a read.
             handle.DangerousAddRef(ref added);
-            if (handle.IsInvalid) throw new ArgumentException("A live held Unix file is required.", nameof(handle));
+            if (handle.IsInvalid) throw Fault.Attach(new ArgumentException(ArchivesMsg.LiveHeldUnixFileRequired, nameof(handle)), ArchivesMsg.LiveHeldUnixFileRequiredText);
             int fd = checked((int)handle.DangerousGetHandle());
             var before = UnixFiles.Stat(handle);
             if (before is not { IsRegular: true } && before is not { IsDirectory: true })

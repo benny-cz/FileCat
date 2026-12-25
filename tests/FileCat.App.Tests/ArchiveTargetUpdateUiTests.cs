@@ -4,8 +4,11 @@ using System.Security.Cryptography;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using FileCat.Core.Archives;
+using FileCat.Archives.Writing;
+using FileCat.App.Services;
 using FileCat.Core.Commands;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using Fixture = FileCat.App.Tests.ArchiveCreationWorkflowTests.Fixture;
 
 namespace FileCat.App.Tests;
@@ -24,9 +27,26 @@ public sealed class ArchiveTargetUpdateUiTests
     {
         var backend = new Backend(format, actualMode); using var f = await Fixture.Open(customBackends: new([backend]));
         var command = f.Vm.ExecuteAsync(CommandIds.Pack); await f.Ready(); f.SelectFormat(format);
-        string target = f.Input("Archive path").Text!; File.WriteAllText(target, "owned synthetic archive input");
-        if (enteredMode != 0) { f.Combo("Password protection").SelectedIndex = enteredMode; f.Input("Archive password").Text = f.Input("Confirm archive password").Text = Secret; }
-        var password = f.Input("Archive password"); var confirmation = f.Input("Confirm archive password"); f.Click("Pack");
+        string target = f.Input("Archive path").Text!;
+        if (DesktopReleaseFeatures.DestinationPanelReview)
+            await Wait(() => f.Button("Pack")?.IsEffectivelyEnabled == true);
+        File.WriteAllText(target, "owned synthetic archive input");
+        if (enteredMode != 0 && !DesktopReleaseFeatures.DestinationPanelReview)
+        {
+            f.Combo("Password protection").SelectedIndex = enteredMode;
+            f.Input("Archive password").Text = f.Input("Confirm archive password").Text = Secret;
+        }
+        var password = f.Input("Archive password"); var confirmation = f.Input("Confirm archive password");
+        f.Click("Pack");
+        if (DesktopReleaseFeatures.DestinationPanelReview)
+        {
+            await Wait(() => f.Button("Continue")?.IsEffectivelyEnabled == true,
+                () => "Visible text: " + f.Text() + "; Pack enabled: " + f.Button("Pack")?.IsEffectivelyEnabled +
+                    "; Continue enabled: " + f.Button("Continue")?.IsEffectivelyEnabled);
+            // Discovering an existing target clears the creation password; review takes the archive's read password here.
+            if (enteredMode != 0) f.Input("Archive password").Text = Secret;
+            f.Click("Continue");
+        }
         await Wait(() => f.Button("Add") is not null); Assert.Empty(f.Services.Jobs.Jobs); f.Click("Add"); await f.Complete(command);
         var job = Assert.Single(f.Services.Jobs.Jobs); await Wait(() => job.State.IsFinished()); Assert.Equal(JobState.Completed, job.State);
         Assert.NotNull(backend.Plan!.NativeBaseline); Assert.NotNull(backend.Plan.ReviewedManifestDigest);
@@ -41,9 +61,23 @@ public sealed class ArchiveTargetUpdateUiTests
     {
         var backend = new Backend(ArchiveWriteFormat.Rar5, 2); using var f = await Fixture.Open(customBackends: new([backend]));
         var command = f.Vm.ExecuteAsync(CommandIds.Pack); await f.Ready(); f.SelectFormat(backend.Format);
-        string target = f.Input("Archive path").Text!; File.WriteAllText(target, "owned protected input");
-        f.Combo("Password protection").SelectedIndex = 1; f.Input("Archive password").Text = f.Input("Confirm archive password").Text = "wrong";
-        f.Click("Pack"); await Wait(() => f.Button("Continue") is not null);
+        string target = f.Input("Archive path").Text!;
+        if (DesktopReleaseFeatures.DestinationPanelReview)
+            await Wait(() => f.Button("Pack")?.IsEffectivelyEnabled == true);
+        File.WriteAllText(target, "owned protected input");
+        if (!DesktopReleaseFeatures.DestinationPanelReview)
+        {
+            f.Combo("Password protection").SelectedIndex = 1;
+            f.Input("Archive password").Text = f.Input("Confirm archive password").Text = "wrong";
+        }
+        f.Click("Pack");
+        if (DesktopReleaseFeatures.DestinationPanelReview)
+        {
+            await Wait(() => f.Button("Continue")?.IsEffectivelyEnabled == true);
+            f.Input("Archive password").Text = "wrong";
+            f.Click("Continue");
+        }
+        await Wait(() => f.Button("Continue") is not null);
         Assert.Contains("Cannot update this archive", f.Text()); Assert.Empty(f.Services.Jobs.Jobs); Assert.Equal("owned protected input", File.ReadAllText(target));
         f.Input("Archive password").Text = f.Input("Confirm archive password").Text = Secret;
         await Wait(() => f.Button("Continue")?.IsEffectivelyEnabled == true); f.Click("Continue"); await Wait(() => f.Button("Add") is not null);
@@ -57,9 +91,22 @@ public sealed class ArchiveTargetUpdateUiTests
     {
         var backend = new Backend(ArchiveWriteFormat.SevenZip, 2) { HoldOpen = true }; using var f = await Fixture.Open(customBackends: new([backend]));
         var command = f.Vm.ExecuteAsync(CommandIds.Pack); await f.Ready(); f.SelectFormat(backend.Format);
-        string target = f.Input("Archive path").Text!; File.WriteAllText(target, "owned protected input");
-        f.Combo("Password protection").SelectedIndex = 2; f.Input("Archive password").Text = f.Input("Confirm archive password").Text = Secret;
+        string target = f.Input("Archive path").Text!;
+        if (DesktopReleaseFeatures.DestinationPanelReview)
+            await Wait(() => f.Button("Pack")?.IsEffectivelyEnabled == true);
+        File.WriteAllText(target, "owned protected input");
+        if (!DesktopReleaseFeatures.DestinationPanelReview)
+        {
+            f.Combo("Password protection").SelectedIndex = 2;
+            f.Input("Archive password").Text = f.Input("Confirm archive password").Text = Secret;
+        }
         var password = f.Input("Archive password"); f.Click("Pack");
+        if (DesktopReleaseFeatures.DestinationPanelReview)
+        {
+            await Wait(() => f.Button("Continue")?.IsEffectivelyEnabled == true);
+            password.Text = Secret;
+            f.Click("Continue");
+        }
         try
         {
             await Wait(() => backend.OpenEntered.IsSet); if (shutdown) f.Services.Io.Dispose(); else f.Click("Cancel");
@@ -75,15 +122,23 @@ public sealed class ArchiveTargetUpdateUiTests
     {
         var backend = new Backend(ArchiveWriteFormat.Tar, 0); using var f = await Fixture.Open(customBackends: new([backend]));
         var command = f.Vm.ExecuteAsync(CommandIds.Pack); await f.Ready(); f.SelectFormat(backend.Format);
-        string target = f.Input("Archive path").Text!; File.WriteAllText(target, "owned archive input"); f.Click("Pack");
+        string target = f.Input("Archive path").Text!;
+        if (DesktopReleaseFeatures.DestinationPanelReview)
+            await Wait(() => f.Button("Pack")?.IsEffectivelyEnabled == true);
+        File.WriteAllText(target, "owned archive input"); f.Click("Pack");
+        if (DesktopReleaseFeatures.DestinationPanelReview)
+        {
+            await Wait(() => f.Button("Continue")?.IsEffectivelyEnabled == true);
+            f.Click("Continue");
+        }
         await Wait(() => f.Button("Add") is not null); f.Click("Cancel"); await f.Complete(command);
         Assert.Empty(f.Services.Jobs.Jobs); Assert.Equal("owned archive input", File.ReadAllText(target)); Assert.Equal(0, backend.ActiveLeases);
     }
 
-    private static async Task Wait(Func<bool> condition)
+    private static async Task Wait(Func<bool> condition, Func<string>? details = null)
     {
         var clock = Stopwatch.StartNew();
-        while (!condition()) { Dispatcher.UIThread.RunJobs(); if (clock.Elapsed > TimeSpan.FromSeconds(20)) throw new TimeoutException("Archive update UI did not settle."); await Task.Delay(10); }
+        while (!condition()) { Dispatcher.UIThread.RunJobs(); if (clock.Elapsed > TimeSpan.FromSeconds(20)) throw new TimeoutException("Archive update UI did not settle. " + details?.Invoke()); await Task.Delay(10); }
     }
 
     // Dispatch/ownership fixture only. The Windows actual-worker lane separately proves archive preservation.
@@ -91,25 +146,29 @@ public sealed class ArchiveTargetUpdateUiTests
     {
         public ArchiveWriteFormat Format { get; }
         public ArchiveTargetReviewer TargetReviewer { get; }
+        /// <summary>The scripted assessment (for CAB the strict catalog, in process), which a composed job core also uses.</summary>
+        internal ArchiveAssessmentClient Assessor { get; }
         internal ArchivePlan? Plan; internal int ActiveLeases, Assessments; internal bool HoldOpen, MemberCatalog;
+        internal string? TargetPath;
         internal readonly ManualResetEventSlim OpenEntered = new(), ReleaseOpen = new();
         private readonly int actualMode;
         private readonly CancellationToken token = TestContext.Current.CancellationToken;
         internal Backend(ArchiveWriteFormat format, int mode)
         {
             Format = format; actualMode = mode;
+            Assessor = new((nonce, _) => { Interlocked.Increment(ref Assessments); return new Process(nonce, Reply); }, protocolVersion: 2);
             TargetReviewer = new((path, ct) =>
             {
                 OpenEntered.Set(); if (HoldOpen && !ReleaseOpen.Wait(TimeSpan.FromSeconds(10))) throw new TimeoutException("Owned native open not released.");
                 ct.ThrowIfCancellationRequested(); return new Lease(this, path);
-            }, new((nonce, _) => { Interlocked.Increment(ref Assessments); return new Process(nonce, Reply); }, protocolVersion: 2));
+            }, Assessor);
         }
         public ArchiveJobAvailability Availability(ArchivePlan plan) => ArchiveJobAvailability.Ready;
         public void Execute(ArchiveJobExecution execution)
         {
             Plan = execution.Plan;
             if (actualMode != 0) { using var grant = execution.Password!.CreateGrant(); Assert.True(grant.UseOnce(value => value.SequenceEqual(Secret))); }
-            execution.Job.SetSummary("Observed reviewed update dispatch.");
+            execution.Job.SetSummary(LocalizedText.Rendered("Observed reviewed update dispatch."));
         }
         private byte[] Reply(Guid nonce, byte[] input, ArchiveWorkerProtocol send)
         {
@@ -127,6 +186,32 @@ public sealed class ArchiveTargetUpdateUiTests
             {
                 byte[] reason = new byte[4]; BinaryPrimitives.WriteInt32LittleEndian(reason, (int)ArchiveWriteException.ProtectionMismatch((ArchiveEncryptionMode)actualMode).Reason);
                 send.Write(output, ArchiveWorkerMessage.Refused, reason); return output.ToArray();
+            }
+            if (Format == ArchiveWriteFormat.Cab)
+            {
+                try
+                {
+                    using var source = File.OpenRead(TargetPath ?? throw new InvalidOperationException("No CAB target was opened."));
+                    var catalog = StrictCabCatalog.Read(source, request.SourceSha256, token);
+                    var cabManifest = StrictCabCatalog.Manifest(request.Profile, catalog, token);
+                    var assessment = new ArchiveAssessment(cabManifest, catalog.Revision, catalog.Length, request.SourceSha256)
+                    { FolderWitnesses = catalog.Witnesses };
+                    var cabRecords = new ArchiveWorkerRecords(send, output, writing: true);
+                    cabRecords.Write(ArchiveControlRecord.Catalog, ArchiveAssessmentWire.Catalog(assessment));
+                    foreach (var member in cabManifest.Members)
+                        cabRecords.Write(ArchiveControlRecord.Member, ArchiveAssessmentWire.Member(member));
+                    cabRecords.Write(ArchiveControlRecord.FolderWitnesses,
+                        ArchiveAssessmentWire.FolderWitnesses(catalog.Witnesses));
+                    send.Write(output, ArchiveWorkerMessage.Completed, Convert.FromHexString(cabManifest.Digest));
+                    return output.ToArray();
+                }
+                catch (ArchiveWriteException error)
+                {
+                    byte[] reason = new byte[4];
+                    BinaryPrimitives.WriteInt32LittleEndian(reason, (int)error.Reason);
+                    send.Write(output, ArchiveWorkerMessage.Refused, reason);
+                    return output.ToArray();
+                }
             }
             var actual = new ArchiveWriteProfile(request.Profile.Format, request.Profile.Version, request.Profile.CompressionLevel, request.Profile.DictionaryBytes,
                 request.Profile.SevenZip, request.Profile.Rar5, actualMode == 0 ? null : new((ArchiveEncryptionMode)actualMode));
@@ -148,7 +233,7 @@ public sealed class ArchiveTargetUpdateUiTests
         private sealed class Lease : IArchiveTargetReadLease, IArchiveRetainedFile
         {
             private readonly Backend owner; private readonly string path; private bool disposed;
-            internal Lease(Backend owner, string path) { this.owner = owner; this.path = path; Interlocked.Increment(ref owner.ActiveLeases); }
+            internal Lease(Backend owner, string path) { this.owner = owner; this.path = path; owner.TargetPath = path; Interlocked.Increment(ref owner.ActiveLeases); }
             public IArchiveRetainedFile File => this; public string ObjectIdentity => "owned-ui-target";
             public ArchiveFileObservation Observe(CancellationToken ct) => new(new(ObjectIdentity, new FileInfo(path).Length,
                 Convert.ToHexString(SHA256.HashData(System.IO.File.ReadAllBytes(path)))), "parent", System.IO.Path.GetFileName(path), new('C', 64),
@@ -159,7 +244,7 @@ public sealed class ArchiveTargetUpdateUiTests
         }
     }
 
-    private sealed class Process : IArchiveWorkerProcess
+    internal sealed class Process : IArchiveWorkerProcess
     {
         private readonly MemoryStream input = new(); private readonly DeferredOutput output; private bool disposed;
         internal Process(Guid nonce, Func<Guid, byte[], ArchiveWorkerProtocol, byte[]> reply)

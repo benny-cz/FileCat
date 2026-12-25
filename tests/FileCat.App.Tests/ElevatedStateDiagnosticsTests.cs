@@ -28,7 +28,7 @@ public sealed class ElevatedStateDiagnosticsTests
             AppLog.Info("OWNED-HIGH-STARTUP-CONTROL");
             AppLog.AppendCrash(paths.LogDirectory, "OWNED-HIGH-CRASH-CONTROL");
             var notices = new List<string>();
-            services.StateSaveFailed += notices.Add;
+            services.StateSaveFailed += text => notices.Add(text);
             vm.SaveWorkspace(null); // same route called by the 60-second autosave timer
             Assert.Contains(notices, n => n.Contains("did not save", StringComparison.OrdinalIgnoreCase) && n.Contains("administrator", StringComparison.OrdinalIgnoreCase));
             Assert.Equal(original, File.ReadAllText(marker));

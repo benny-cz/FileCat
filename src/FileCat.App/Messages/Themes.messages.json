@@ -1,0 +1,42 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Themes",
+  "messages": {
+    "Themes": {
+      "text": "Themes",
+      "role": "accessibleName",
+      "note": "Name of the list from which a person chooses the colors of FileCat."
+    },
+    "Animate": {
+      "text": "Animate theme effects",
+      "role": "choice",
+      "note": "A box to tick: some themes have moving pictures or effects."
+    },
+    "Hint": {
+      "text": "Arrow keys try each theme on FileCat itself. {enter} keeps it; {escape} goes back.",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "escape": { "type": "key", "chord": "Escape" } },
+      "role": "label"
+    },
+    "ReducedMotion": {
+      "text": "The system asks for reduced motion, so animated themes stand still.",
+      "role": "label"
+    },
+    "ThemeTitle": {
+      "text": "Theme",
+      "role": "title",
+      "note": "Title of the window in which a person chooses the colors of FileCat."
+    },
+    "Keep": {
+      "text": "Keep",
+      "role": "button",
+      "note": "Button: FileCat stays in the theme that is chosen in the list. The other button, Cancel, goes back to the theme before."
+    },
+    "Chosen": {
+      "text": "Theme: {name}.",
+      "args": { "name": { "type": "msg", "example": "Dark" } },
+      "role": "notification",
+      "note": "{name}: the name of the theme that was chosen."
+    }
+  }
+}

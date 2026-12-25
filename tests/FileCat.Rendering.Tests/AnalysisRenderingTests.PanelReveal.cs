@@ -108,7 +108,7 @@ public sealed partial class AnalysisRenderingTests
     {
         var commands = ContextMenuFactory.Build(vm).ItemsSource!.OfType<MenuItem>().ToArray();
         foreach (string command in new[] { CommandIds.Open, CommandIds.View, CommandIds.Properties, CommandIds.PermissionsOwnership, CommandIds.Reveal })
-            Assert.Contains(commands, item => item.IsEnabled && Equals(item.Header, vm.Services.Commands.Get(command)!.Title));
+            Assert.Contains(commands, item => item.IsEnabled && Equals(item.Header, vm.Services.Commands.Get(command)!.Title.ToString()));
 
         Assert.Equal(path, vm.PropertiesPathForFocus());
         var permissions = MainViewModel.CapturePermissionsSelection(vm.ActiveTab!);

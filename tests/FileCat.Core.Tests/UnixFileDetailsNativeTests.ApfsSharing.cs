@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using FileCat.Core.Records;
+using FileCat.Tests;
 
 namespace FileCat.Core.Tests;
 
@@ -42,9 +43,9 @@ public sealed partial class UnixFileDetailsNativeTests
                 Assert.Equal(ReportContentKind.MetadataOnly, full.ContentKind);
                 Assert.Equal(summary.Identity.Value, full.Summary.Identity.Value);
                 var section = Assert.Single(full.Technical.Sections, s => s.Title == "APFS file sharing");
-                Assert.Contains(("Sharing", expected), section.Fields);
-                Assert.Contains(("Sparse representation flag", "Clear"), section.Fields);
-                Assert.Contains(("Private bytes reported", RecordText.Bytes(privateSize)), section.Fields);
+                Assert.Contains(("Sharing", expected), section.Fields.Shown());
+                Assert.Contains(("Sparse representation flag", "Clear"), section.Fields.Shown());
+                Assert.Contains(("Private bytes reported", RecordText.Bytes(privateSize)), section.Fields.Shown());
                 return Assert.Single(section.Fields, field => field.Name == "Clone ID").Value;
             }
 
@@ -65,7 +66,7 @@ public sealed partial class UnixFileDetailsNativeTests
             }
             var sparseReport = reader.ReadFull(sparse, FileDetailsPolicy.MetadataOnly, ct);
             var sparseSection = Assert.Single(sparseReport.Technical.Sections, s => s.Title == "APFS file sharing");
-            Assert.Contains(("Sparse representation flag", "Set"), sparseSection.Fields);
+            Assert.Contains(("Sparse representation flag", "Set"), sparseSection.Fields.Shown());
             Assert.Equal(sparseOffset + 1, new FileInfo(sparse).Length);
             string link = Path.Combine(root, "link");
             File.CreateSymbolicLink(link, "source");

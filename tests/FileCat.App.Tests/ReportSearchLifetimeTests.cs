@@ -10,6 +10,7 @@ using Avalonia.Headless.XUnit;
 using FileCat.App.Controls;
 using FileCat.App.Views;
 using FileCat.Core.Content;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.App.Tests;
@@ -22,7 +23,7 @@ public sealed class ReportSearchLifetimeTests
     [AvaloniaFact]
     public async Task Typing_in_report_finds_without_enter_and_retires_stale_border()
     {
-        var window = new ReportWindow("Record", "sample", _ => Task.FromResult("alpha beta alpha"));
+        var window = new ReportWindow(LocalizedText.Rendered("Record"), "sample", _ => Task.FromResult("alpha beta alpha"));
         try
         {
             window.Show();
@@ -62,7 +63,7 @@ public sealed class ReportSearchLifetimeTests
         File.WriteAllText(path, new string(chars), new UTF8Encoding(false));
         byte[] hash = SHA256.HashData(File.ReadAllBytes(path));
         int productions = 0;
-        var window = new ReportWindow("Owned record", path, async _ =>
+        var window = new ReportWindow(LocalizedText.Rendered("Owned record"), path, async _ =>
         {
             if (Interlocked.Increment(ref productions) == 1) return await File.ReadAllTextAsync(path);
             return "Owned refreshed report\nfresh\n";
@@ -135,7 +136,7 @@ public sealed class ReportSearchLifetimeTests
     [AvaloniaFact]
     public async Task An_ordinary_report_search_still_finds_forward_and_backward()
     {
-        var window = new ReportWindow("Owned record", "owned report", _ => Task.FromResult("prior fresh prior\n"));
+        var window = new ReportWindow(LocalizedText.Rendered("Owned record"), "owned report", _ => Task.FromResult("prior fresh prior\n"));
         try
         {
             window.Show();

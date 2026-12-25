@@ -8,6 +8,54 @@ namespace FileCat.Platform.Windows.Tests;
 public sealed class HexJournalProvenanceTests
 {
     [Fact]
+    public void Discard_refuses_a_changed_or_replaced_journal_and_leaves_the_target_untouched()
+    {
+        Assert.SkipWhen(!OperatingSystem.IsWindows(), "Windows hex recovery journal retirement requires a local Windows volume.");
+        string root = Directory.CreateTempSubdirectory("filecat-hex-discard-review-").FullName;
+        try
+        {
+            var changed = Stopped(root);
+            byte[] original = File.ReadAllBytes(changed.JournalPath);
+            byte[] modified = (byte[])original.Clone();
+            modified[^1] ^= 1;
+            File.WriteAllBytes(changed.JournalPath, modified);
+            Assert.Throws<InvalidDataException>(() => HexSaveJournal.Discard(changed));
+            Assert.Equal(modified, File.ReadAllBytes(changed.JournalPath));
+            Assert.Equal([1, 2, 3, 4], File.ReadAllBytes(changed.TargetPath));
+
+            File.WriteAllBytes(changed.JournalPath, original);
+            string moved = changed.JournalPath + ".kept";
+            File.Move(changed.JournalPath, moved);
+            File.WriteAllBytes(changed.JournalPath, original);
+            Assert.Throws<IOException>(() => HexSaveJournal.Discard(changed));
+            Assert.Equal(original, File.ReadAllBytes(changed.JournalPath));
+            Assert.Equal(original, File.ReadAllBytes(moved));
+            Assert.Equal([1, 2, 3, 4], File.ReadAllBytes(changed.TargetPath));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public void Discard_refuses_a_competing_journal_writer_claim()
+    {
+        Assert.SkipWhen(!OperatingSystem.IsWindows(), "Windows hex recovery journal retirement requires a local Windows volume.");
+        string root = Directory.CreateTempSubdirectory("filecat-hex-discard-claim-").FullName;
+        try
+        {
+            var record = Stopped(root);
+            byte[] journal = File.ReadAllBytes(record.JournalPath);
+            WorkspaceAutosaveSlot.WithShortWriterLock(Path.Combine(Path.GetDirectoryName(record.JournalPath)!, ".hex-recovery"), _ =>
+            {
+                Assert.Throws<IOException>(() => HexSaveJournal.Discard(record));
+                Assert.Throws<IOException>(() => HexSaveJournal.Recover(record, rollback: false));
+            });
+            Assert.Equal(journal, File.ReadAllBytes(record.JournalPath));
+            Assert.Equal([1, 2, 3, 4], File.ReadAllBytes(record.TargetPath));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
     public void A_journal_encrypted_after_review_is_kept_and_recovery_does_not_write_the_target()
     {
         RequireEfs();
@@ -214,6 +262,9 @@ public sealed class HexJournalProvenanceTests
     private static HexRecoveryRecord Stopped(string root)
     {
         string target = Path.Join(root, "target"), journals = Path.Join(root, "journals"); File.WriteAllBytes(target, [1, 2, 3, 4]);
+        // Recovery claims require the same private state directory that an installed profile creates.
+        if (!OperatingSystem.IsWindows())
+            Directory.CreateDirectory(journals, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         string journal;
         using (var file = new ProtectedHexFile(target))
         using (var overlay = new HexPatchOverlay(file))

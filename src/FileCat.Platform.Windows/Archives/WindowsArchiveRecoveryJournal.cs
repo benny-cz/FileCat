@@ -1,9 +1,11 @@
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Elevation;
 using FileCat.Core.FileSystem;
 using Microsoft.Win32.SafeHandles;
 using System.Security.Cryptography;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows.Archives;
 
@@ -18,7 +20,7 @@ internal sealed class WindowsArchiveRecoveryJournal : IDisposable
 
     private WindowsArchiveRecoveryJournal(string path, string? expectedSha256, CancellationToken ct)
     {
-        if (!Path.IsPathFullyQualified(path)) throw new ArgumentException("An absolute recovery journal is required.");
+        if (!Path.IsPathFullyQualified(path)) throw Fault.New<ArgumentException>(ArchivesMsg.AbsoluteRecoveryJournalRequiredText);
         string full = Path.GetFullPath(path); parent = WindowsArchiveDirectory.Open(Path.GetDirectoryName(full)!); leaf = Path.GetFileName(full);
         try
         {
@@ -26,7 +28,7 @@ internal sealed class WindowsArchiveRecoveryJournal : IDisposable
             {
                 WindowsArchiveDirectory.ValidateLeaf(leaf); parent.VerifyNamespace();
                 handle = NtFile.OpenOrThrow(parent.Handle, leaf, NtFile.GenericRead | NtFile.GenericWrite | NtFile.Synchronize | 0x20000,
-                    NtFile.ShareRead, NtFile.Open, NtFile.NonDirectoryFile | NtFile.OpenReparsePoint, "Retain exclusive archive recovery journal");
+                    NtFile.ShareRead, NtFile.Open, NtFile.NonDirectoryFile | NtFile.OpenReparsePoint, ArchivesMsg.RetainExclusiveArchiveRecoveryJournalText);
                 try
                 {
                     identity = ProtectedHexFile.Identity(handle); Review();
@@ -45,15 +47,15 @@ internal sealed class WindowsArchiveRecoveryJournal : IDisposable
     private static string HashCurrent(Stream stream, CancellationToken ct)
     {
         long length = stream.Length;
-        if (length is <= 0 or > ArchiveWritePolicy.MaxMetadataBytes) throw new IOException("The archive journal exceeds its review bound.");
+        if (length is <= 0 or > ArchiveWritePolicy.MaxMetadataBytes) throw Fault.New<IOException>(ArchivesMsg.ArchiveJournalExceedsItsReviewBoundText);
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256); byte[] buffer = new byte[64 * 1024]; long consumed = 0;
         for (int read; (read = stream.Read(buffer)) != 0;)
         {
             ct.ThrowIfCancellationRequested(); consumed = checked(consumed + read);
-            if (consumed > length) throw new IOException("The retained archive journal changed during review.");
+            if (consumed > length) throw Fault.New<IOException>(ArchivesMsg.RetainedArchiveJournalChangedDuringReviewText);
             hash.AppendData(buffer, 0, read);
         }
-        if (consumed != length || stream.Length != length) throw new IOException("The retained archive journal changed during review.");
+        if (consumed != length || stream.Length != length) throw Fault.New<IOException>(ArchivesMsg.RetainedArchiveJournalChangedDuringReviewText);
         return Convert.ToHexString(hash.GetHashAndReset());
     }
     private void Review()
@@ -62,7 +64,7 @@ internal sealed class WindowsArchiveRecoveryJournal : IDisposable
         {
             parent.VerifyNamespace(); parent.RequireName(leaf, identity);
             if (ProtectedHexFile.Identity(handle) != identity || WindowsArchiveNative.Regular(handle, ArchiveWritePolicy.MaxMetadataBytes, false, false) != 1)
-                throw new IOException("The retained recovery journal is no longer the reviewed single-link regular object.");
+                throw Fault.New<IOException>(ArchivesMsg.RetainedRecoveryJournalNoLongerReviewedText);
         }
     }
     public void Dispose() { try { Journal.Dispose(); } finally { parent.Dispose(); } }

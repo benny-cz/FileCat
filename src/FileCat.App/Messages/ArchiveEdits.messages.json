@@ -1,0 +1,171 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "ArchiveEdits",
+  "messages": {
+    "NoStableIdentity": {
+      "text": "The private edit file has no stable native identity.",
+      "role": "error",
+      "note": "Edit file: the private copy of a file from an archive that the person edits. Identity: how the system tells one file from another."
+    },
+    "EditMemberTitle": {
+      "text": "Edit archive member",
+      "role": "title",
+      "note": "Title of a dialog. Member: a file in an archive."
+    },
+    "SeveralWithThisName": {
+      "text": "Several members have this name. Extract the selected copy to edit it; direct commit is unavailable for duplicate names.",
+      "role": "dialogBody",
+      "note": "Member: a file in an archive. Commit: to write the edited file back into its archive."
+    },
+    "ExtractThisCopy": {
+      "text": "Extract this copy…",
+      "role": "button",
+      "note": "Button of the dialog “Edit archive member”: the selected file is copied out of the archive. The other button is “Cancel”."
+    },
+    "CannotEditMember": {
+      "text": "Cannot edit this archive member: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences that say why."
+    },
+    "EarlierEditClosed": {
+      "text": "The earlier edit of this member is no longer open. Press {edit} again to start a new edit.",
+      "args": { "edit": { "type": "command", "id": "file.edit" } },
+      "role": "error",
+      "deferred": true
+    },
+    "OpeningEarlierEdit": {
+      "text": "Opening the earlier edit of “{name}”…",
+      "args": { "name": "name" },
+      "role": "notification",
+      "deferred": true
+    },
+    "RefreshBeforeEditing": {
+      "text": "Refresh the archive before starting an edit.",
+      "role": "notification"
+    },
+    "PrepareEditTitle": {
+      "text": "Prepare archive edit",
+      "role": "title",
+      "note": "Title of the dialog that shows a check of the archive while it runs."
+    },
+    "CheckingMember": {
+      "text": "Checking the exact unique member and its complete source revision.",
+      "role": "status",
+      "note": "In the dialog “Prepare archive edit”, while the check runs. Member: a file in an archive. Revision: the state of the archive that was read."
+    },
+    "ExtractingForArchiveEdit": {
+      "text": "Extracting “{name}” for an explicit archive edit…",
+      "args": { "name": "name" },
+      "role": "notification",
+      "deferred": true
+    },
+    "SignatureLostWithEdit": {
+      "text": "This cabinet is digitally signed. Committing your edit will remove its signature; FileCat asks before it does.",
+      "role": "notification",
+      "note": "Said when a file of a signed cabinet (a CAB archive) opens for editing. To commit the edit: to write the changed file back into the cabinet.",
+      "safety": true,
+      "deferred": true,
+      "ref": "CAB-RV-08e"
+    },
+    "NoArchiveProfile": {
+      "text": "This session has no supported archive profile.",
+      "role": "error",
+      "note": "Session: an edit of a file from an archive. Profile: how FileCat writes this archive."
+    },
+    "ProfileUnavailable": {
+      "text": "This archive edit profile is unavailable.",
+      "role": "error",
+      "note": "Profile: how FileCat writes the archive that the edited file comes from."
+    },
+    "EditKeptTitle": {
+      "text": "Archive edit kept",
+      "role": "title",
+      "note": "Title of the dialog when an edit could not be written back: the private copy stays.",
+      "safety": true
+    },
+    "ArchiveNotPrepared": {
+      "text": "{archive} was not prepared for this commit: the check was stopped, or the archive is missing, moved, unsupported or no longer writable. Your working copy and edit session are kept. Save a copy, or show the working copy to copy it into an archive or folder you choose.",
+      "args": { "archive": { "type": "name", "max": 400 } },
+      "role": "dialogBody",
+      "note": "{archive}: the file name of the archive. Working copy: the private copy that the editor changes.",
+      "safety": true
+    },
+    "ShowWorkingCopy": {
+      "text": "Show working copy",
+      "role": "button",
+      "note": "Button of the dialog “Archive edit kept”: the panel shows the folder with the private copy, and the copy is selected."
+    },
+    "EditConflictTitle": {
+      "text": "Archive edit conflict",
+      "role": "title",
+      "note": "Title of the dialog when the file changed in the archive while the person edited a copy of it.",
+      "safety": true
+    },
+    "MemberNoLongerSame": {
+      "text": "“{member}” changed, disappeared or became ambiguous. Your working copy is kept.",
+      "args": { "member": { "type": "path", "max": 32000 } },
+      "role": "dialogBody",
+      "note": "The file in the archive that the edit began from. Ambiguous: several files have this name now.",
+      "safety": true
+    },
+    "ApplyToCurrentQuestion": {
+      "text": "The complete current archive was checked. “{member}” still has the same bytes and metadata. Apply this edit to the current archive?",
+      "args": { "member": { "type": "path", "max": 32000 } },
+      "role": "question",
+      "note": "Another part of the archive changed after the person started editing.",
+      "safety": true
+    },
+    "ApplyToCurrent": {
+      "text": "Apply edit to the current archive",
+      "role": "button",
+      "note": "Button of the question “The archive changed”: the edited file is written into the archive as it is now. The other button is “Cancel”.",
+      "safety": true
+    },
+    "CommitIntoSignedTitle": {
+      "text": "Commit into a signed cabinet",
+      "role": "title",
+      "note": "Title of the question whether to write an edited file into a CAB archive that has a digital signature.",
+      "safety": true,
+      "ref": "CAB-RV-16"
+    },
+    "WorkingCopySelected": {
+      "text": "Your working copy is selected. Copy it ({copy}) into an archive or folder you choose; the edit session stays open.",
+      "args": { "copy": { "type": "command", "id": "file.copy" } },
+      "role": "notification",
+      "safety": true,
+      "deferred": true
+    },
+    "NoPublicationReceipt": {
+      "text": "No native publication receipt is available. The previous edit baseline is kept.",
+      "role": "error",
+      "note": "Receipt: what FileCat records when the changed archive stands under its name. Baseline: the version that the edit started from.",
+      "safety": true
+    },
+    "CheckSavedTitle": {
+      "text": "Check saved archive",
+      "role": "title",
+      "note": "Title of the dialog that shows a check of the saved archive while it runs.",
+      "deferred": true
+    },
+    "ReadingSavedArchive": {
+      "text": "Reading the complete saved archive to confirm your edit before updating the saved edit baseline.",
+      "role": "status",
+      "note": "In the dialog “Check saved archive”, while the check runs. Baseline: the version that the edit started from.",
+      "deferred": true
+    },
+    "ConfirmEditTitle": {
+      "text": "Confirm archive edit",
+      "role": "title",
+      "note": "Title of the dialog that shows a check of the saved archive while it runs.",
+      "deferred": true
+    },
+    "ReadingPublishedMember": {
+      "text": "Reading the actual published member before updating the saved edit baseline.",
+      "role": "status",
+      "note": "In the dialog “Confirm archive edit”, while the check runs. Member: the edited file as it stands in the archive now.",
+      "deferred": true
+    }
+  }
+}

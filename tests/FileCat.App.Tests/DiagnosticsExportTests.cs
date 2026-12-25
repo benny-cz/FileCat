@@ -76,6 +76,35 @@ public sealed class DiagnosticsExportTests
         }
     }
 
+    [AvaloniaFact]
+    public async Task Linux_bundle_refuses_a_competing_owner_then_publishes_a_complete_zip()
+    {
+        if (!OperatingSystem.IsLinux()) { Assert.Skip("The held-directory ZIP route is Linux-only."); return; }
+        string root = Directory.CreateTempSubdirectory("filecat-owned-diagnostics-").FullName;
+        try
+        {
+            var paths = AppPaths.Resolve(overrideRoot: root);
+            using var peer = new AccountMutationCoordinator(paths.SettingsDirectory);
+            using var owner = new AccountMutationCoordinator(paths.SettingsDirectory);
+            using var services = AppServices.CreateForPathsWithMutationOwner(paths, owner);
+            await services.StartupSweep;
+            string export = Path.Join(root, "export");
+            Directory.CreateDirectory(export);
+            using (var held = peer.TryAcquire())
+            {
+                Assert.NotNull(held);
+                Assert.Throws<IOException>(() => DiagnosticsBundle.Write(services, export));
+                Assert.Empty(Directory.GetFiles(export));
+            }
+            string bundle = DiagnosticsBundle.Write(services, export);
+            Assert.Equal([bundle], Directory.GetFiles(export));
+            using var zip = ZipFile.OpenRead(bundle);
+            Assert.True(Assert.Single(zip.Entries, entry => entry.FullName == "environment.txt").Length > 0);
+            Assert.True(Assert.Single(zip.Entries, entry => entry.FullName == "settings.json").Length > 0);
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
     private static Dictionary<string, string> Export(AppServices services, string folder)
     {
         string bundle = DiagnosticsBundle.Write(services, folder);

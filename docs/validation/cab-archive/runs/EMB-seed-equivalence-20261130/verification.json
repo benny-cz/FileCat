@@ -1,0 +1,38 @@
+{
+  "schema": "filecat-worker-seed-archive-parity/1",
+  "candidateCommit": "df5e4a332598997cfc909ff763789a62bf30efad",
+  "generatedDirectory": "{repo}\\.tmp\\worktrees\\cab-archive\\.tmp\\current-worker-seeds-df5e",
+  "harnessSha256": "7f8aa90453aad275782c55c2789d94931e59dbdd9342f0f9c3654d3a734cfac2",
+  "coreSha256": "6b09219d27b4d28b15723c06a80f7b0edb79e6a66f4f45e11721137f437ffe74",
+  "archives": [
+    {
+      "archive": "docs/validation/cab-archive/runs/G-EMB-structured-win-913-20261130/seeds.tar.gz",
+      "archiveSha256": "7bc3524cf1434e99ecc0b5f276ea68f71b458c4230762a43b5eff829940d92e7",
+      "targets": {
+        "cab-host-reader": {
+          "recorded": 5,
+          "generated": 5,
+          "missing": [],
+          "extra": [],
+          "changed": []
+        },
+        "cfb-msi": {
+          "recorded": 5,
+          "generated": 5,
+          "missing": [],
+          "extra": [],
+          "changed": []
+        },
+        "pe-cabinet-locator": {
+          "recorded": 7,
+          "generated": 7,
+          "missing": [],
+          "extra": [],
+          "changed": []
+        }
+      }
+    }
+  ],
+  "targets": 3,
+  "match": true
+}

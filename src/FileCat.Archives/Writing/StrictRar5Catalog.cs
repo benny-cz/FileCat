@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using FileCat.Archives.Rar;
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
 
 namespace FileCat.Archives.Writing;
 
@@ -32,7 +33,7 @@ internal static class StrictRar5Catalog
         {
             ct.ThrowIfCancellationRequested();
             if (member.DictionaryBytes > MaximumDictionaryBytes)
-                throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, "This RAR requires a dictionary above the strict write profile's 64 MiB limit.");
+                throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, WritingMsg.RarDictionaryTooLargeText(MaximumDictionaryBytes));
             if (member.Encryption is not null && password is null)
                 throw ArchiveWriteException.PasswordRequired();
         }
@@ -61,14 +62,14 @@ internal static class StrictRar5Catalog
                     {
                         ct.ThrowIfCancellationRequested();
                         int n = data.Read(buffer.AsSpan(0, (int)Math.Min(buffer.Length, member.Length - produced)));
-                        if (n <= 0) throw Invalid("The stored RAR member ends early.");
+                        if (n <= 0) throw Invalid(WritingMsg.StoredRarMemberEndsEarlyText);
                         Append(buffer.AsSpan(0, n));
                     }
                     for (int padding = 0; ; padding++)
                     {
                         ct.ThrowIfCancellationRequested();
                         if (data.ReadByte() == -1) break;
-                        if (padding == (cipher is null ? 0 : 15)) throw Invalid("The stored RAR member has trailing data.");
+                        if (padding == (cipher is null ? 0 : 15)) throw Invalid(WritingMsg.StoredRarMemberHasTrailingDataText);
                     }
                 }
                 else
@@ -87,24 +88,24 @@ internal static class StrictRar5Catalog
                         if (done) break;
                         long before = window.Written;
                         done = decoder.Decode(window);
-                        if (window.Written > member.Length) throw Invalid("The RAR decoder produced more than the declared member size.");
-                        if (!done && window.Written == before) throw Invalid("The RAR decoder cannot complete its pending output.");
+                        if (window.Written > member.Length) throw Invalid(WritingMsg.RarDecoderProducedMoreThanDeclaredText);
+                        if (!done && window.Written == before) throw Invalid(WritingMsg.RarDecoderCannotCompleteItsPendingText);
                     }
                     if (window.HasPendingFilters || window.HasFilteredOutput)
-                        throw Invalid("A RAR filter extends beyond the member's data.");
+                        throw Invalid(WritingMsg.RarFilterExtendsBeyondMembersDataText);
                     bits.VerifyPackedEnd(cipher is null ? 0 : 15, ct);
                     filters = decoder.Filters;
                 }
-                if (produced != member.Length || packed.Remaining != 0) throw Invalid("The RAR member's complete extents disagree with its headers.");
+                if (produced != member.Length || packed.Remaining != 0) throw Invalid(WritingMsg.RarMembersCompleteExtentsDisagreeWithText);
                 if (member.Crc32 is { } expected && (cipher?.ProtectCrc(crc.Value) ?? crc.Value) != expected)
-                    throw Invalid("The RAR member checksum does not match its data or password.");
+                    throw Invalid(WritingMsg.RarMemberChecksumDoesNotMatchText);
                 if (blake is not null)
                 {
                     byte[] hash = blake.Finish(); byte[]? final = null;
                     try
                     {
                         final = cipher?.ProtectHash(hash) ?? hash;
-                        if (!final.AsSpan().SequenceEqual(member.Blake2sp)) throw Invalid("The RAR member BLAKE2sp hash does not match its data or password.");
+                        if (!final.AsSpan().SequenceEqual(member.Blake2sp)) throw Invalid(WritingMsg.RarMemberBLAKE2spHashDoesNotText);
                     }
                     finally { CryptographicOperations.ZeroMemory(hash); if (final is not null) CryptographicOperations.ZeroMemory(final); }
                 }
@@ -112,7 +113,7 @@ internal static class StrictRar5Catalog
 
                 void Append(ReadOnlySpan<byte> bytes)
                 {
-                    if (bytes.Length > member.Length - produced) throw Invalid("The RAR decoder returned excess member content.");
+                    if (bytes.Length > member.Length - produced) throw Invalid(WritingMsg.RarDecoderReturnedExcessMemberContentText);
                     produced += bytes.Length; sha.AppendData(bytes); crc.Append(bytes); blake?.Append(bytes);
                 }
             }
@@ -123,9 +124,9 @@ internal static class StrictRar5Catalog
         catch (ArchiveWriteException) { throw; }
         catch (InvalidDataException ex) when (ex.InnerException is ArchiveWriteException) { throw (ArchiveWriteException)ex.InnerException; }
         catch (InvalidDataException ex) when (RarData.IsUnsupported(ex))
-        { throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "The RAR payload uses an unsupported feature.", ex); }
-        catch (InvalidDataException ex) { throw new ArchiveWriteException(ArchiveWriteReason.InvalidArchive, "The RAR payload or password check is invalid.", ex); }
-        catch (EndOfStreamException ex) { throw new ArchiveWriteException(ArchiveWriteReason.InvalidArchive, "The RAR payload ends unexpectedly.", ex); }
+        { throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, WritingMsg.RarPayloadUsesUnsupportedFeatureText, ex); }
+        catch (InvalidDataException ex) { throw new ArchiveWriteException(ArchiveWriteReason.InvalidArchive, WritingMsg.RarPayloadPasswordCheckInvalidText, ex); }
+        catch (EndOfStreamException ex) { throw new ArchiveWriteException(ArchiveWriteReason.InvalidArchive, WritingMsg.RarPayloadEndsUnexpectedlyText, ex); }
         finally { CryptographicOperations.ZeroMemory(buffer); }
     }
 
@@ -139,12 +140,12 @@ internal static class StrictRar5Catalog
             ct.ThrowIfCancellationRequested();
             int wanted = (int)Math.Min(Math.Min(buffer.Length, ArchiveIoAuthority.MaximumReadBytes), Remaining);
             int n = source.Read(buffer[..wanted]);
-            if (n < 0 || n > wanted) throw Invalid("The packed RAR source violated its read grant.");
-            if (n == 0 && Remaining > 0 && !buffer.IsEmpty) throw Invalid("The packed RAR member ends early.");
+            if (n < 0 || n > wanted) throw Invalid(WritingMsg.PackedRarSourceViolatedItsReadText);
+            if (n == 0 && Remaining > 0 && !buffer.IsEmpty) throw Invalid(WritingMsg.PackedRarMemberEndsEarlyText);
             _hash.AppendData(buffer[..n]); Remaining -= n; return n;
         }
         internal string Digest()
-        { if (Remaining != 0) throw Invalid("The packed RAR member has not been verified completely."); return Convert.ToHexString(_hash.GetCurrentHash()); }
+        { if (Remaining != 0) throw Invalid(WritingMsg.PackedRarMemberHasNotVerifiedText); return Convert.ToHexString(_hash.GetCurrentHash()); }
         protected override void Dispose(bool disposing) { if (disposing) _hash.Dispose(); base.Dispose(disposing); }
         public override int Read(byte[] buffer, int offset, int count) => Read(buffer.AsSpan(offset, count));
         public override bool CanRead => true; public override bool CanSeek => false; public override bool CanWrite => false;
@@ -156,6 +157,6 @@ internal static class StrictRar5Catalog
         public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
 
-    private static ArchiveWriteException Invalid(string message) => new(ArchiveWriteReason.InvalidArchive, message);
-    private static ArchiveWriteException Changed() => new(ArchiveWriteReason.SourceChanged, "The RAR source changed between its framing and complete content passes.");
+    private static ArchiveWriteException Invalid(LocalizedText message) => new(ArchiveWriteReason.InvalidArchive, message);
+    private static ArchiveWriteException Changed() => new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.RarSourceChangedBetweenItsFramingText);
 }

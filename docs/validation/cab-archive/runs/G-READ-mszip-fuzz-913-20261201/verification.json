@@ -1,0 +1,18 @@
+{
+  "image": "cab-fuzz-913",
+  "run": "cab-mszip-decoder-long-913-1",
+  "target": "cab-mszip-decoder",
+  "family": "cab-read",
+  "cpu_seconds": 9652.143376,
+  "executions": 8269077,
+  "accepted": 33924,
+  "refused": 8235153,
+  "oracle_skipped": 0,
+  "methods": 5,
+  "seeds": 3,
+  "slow_units": 0,
+  "reach": {
+    "mszip-history": 18832
+  },
+  "transport_sha256": "659a6dd2902552965438244302d20822027481920c851b010ec27eb086fc7508"
+}

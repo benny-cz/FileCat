@@ -219,7 +219,15 @@ public sealed class FolderCountRetiredResultTests(ITestOutputHelper output)
             services?.Dispose();
             Assert.Equal(expectedHash, Hash(payload));
             Assert.Equal(parent, Path.GetDirectoryName(Path.GetFullPath(root)));
-            Directory.Delete(root, recursive: true);
+            // A tab can retire a newly created native watcher after its UI closure. The
+            // counted-file hash is checked above; wait briefly for that handle to close.
+            var cleanup = System.Diagnostics.Stopwatch.StartNew();
+            while (Directory.Exists(root))
+            {
+                try { Directory.Delete(root, recursive: true); }
+                catch (IOException) when (cleanup.Elapsed < TimeSpan.FromSeconds(5))
+                { await Task.Delay(50); }
+            }
             if (observation is not null) output.WriteLine(JsonSerializer.Serialize(observation));
         }
         Assert.True(problems.Count == 0, string.Join("; ", problems));

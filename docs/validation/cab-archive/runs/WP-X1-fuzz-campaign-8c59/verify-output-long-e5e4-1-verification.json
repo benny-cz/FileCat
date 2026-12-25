@@ -1,0 +1,16 @@
+{
+  "image": "cab-fuzz-candidate-e5e4",
+  "run": "verify-output-long-e5e4-1",
+  "target": "verify-output",
+  "family": "tar",
+  "cpu_seconds": 12142.810514,
+  "executions": 11668301,
+  "accepted": 4055,
+  "refused": 11664246,
+  "oracle_skipped": 0,
+  "methods": 278,
+  "seeds": 3,
+  "slow_units": 0,
+  "reach": {},
+  "transport_sha256": "847430c888f78e1173c4999b1864d4168063f4db3eac89741e30555b0fe64d57"
+}

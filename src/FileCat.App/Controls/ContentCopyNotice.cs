@@ -3,6 +3,8 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Controls;
 
@@ -10,7 +12,7 @@ namespace FileCat.App.Controls;
 internal sealed class ContentCopyNotice : Border
 {
     private readonly TextBox _result = new() { IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MaxHeight = 112, MinHeight = 44 };
-    private readonly Button _stop = new() { Content = "Stop copy", IsVisible = false };
+    private readonly Button _stop = new() { Content = ControlsMsg.StopCopy, IsVisible = false };
     internal string ResultText => _result.Text ?? "";
     internal event Action? StopRequested;
 
@@ -18,9 +20,10 @@ internal sealed class ContentCopyNotice : Border
     {
         IsVisible = false;
         Padding = new Thickness(8, 4);
+        // l10n: technical (a style class of the notice)
         Classes.Add("banner");
-        AutomationProperties.SetName(_result, "Copy result and completeness");
-        var dismiss = new Button { Content = "Dismiss copy result", VerticalAlignment = VerticalAlignment.Top };
+        AutomationProperties.SetName(_result, ControlsMsg.CopyResultName);
+        var dismiss = new Button { Content = ControlsMsg.DismissCopyResult, VerticalAlignment = VerticalAlignment.Top };
         dismiss.Click += (_, _) => { if (_stop.IsVisible) StopRequested?.Invoke(); IsVisible = false; };
         _stop.Click += (_, _) => StopRequested?.Invoke();
         var actions = new StackPanel { Spacing = 4, Margin = new Thickness(8, 0, 0, 0), Children = { _stop, dismiss } };
@@ -28,7 +31,7 @@ internal sealed class ContentCopyNotice : Border
         Child = new DockPanel { Children = { actions, _result } };
     }
 
-    internal void Show(string message, bool running = false)
+    internal void Show([DisplayText] string message, bool running = false)
     {
         _result.Text = message;
         _stop.IsVisible = running;

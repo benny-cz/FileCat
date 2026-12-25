@@ -1,4 +1,6 @@
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 using FileCat.Core.Selection;
 
@@ -51,31 +53,31 @@ internal static class ExternalViewBuilder
     }
 
     public static DiskView BuildView(EntryStore store, int count, DiskIntIndex order, Mask? filter,
-        bool showHidden, string scratchDirectory, CancellationToken ct)
+        bool showHidden, string scratchDirectory, CancellationToken ct, ListingModel.NameMatch? quickNameFilter = null)
     {
         DiskIntIndex? visible = null, positions = null;
         try
         {
             int first = HasParent(store, count) ? 1 : 0;
-            if (order.Capacity != count - first) throw new InvalidOperationException("Sorted index does not match the listing generation.");
+            if (order.Capacity != count - first) throw Fault.New<InvalidOperationException>(ListingMsg.SortedIndexDoesNotMatchListingText);
             visible = new DiskIntIndex(scratchDirectory, count);
             positions = new DiskIntIndex(scratchDirectory, count);
             int visibleCount = 0;
-            if (first == 1)
+            if (first == 1 && quickNameFilter is null)
             {
                 visible.Write(visibleCount, 0);
                 positions.Write(0, ++visibleCount);
             }
             // Without hiding or a filter every entry is visible: nothing needs to be read.
-            bool filtering = !showHidden || filter is not null;
+            bool filtering = !showHidden || filter is not null || quickNameFilter is not null;
             using var reader = filtering ? store.OpenSpillReader(count) : null;
             for (int i = 0; i < order.Capacity; i++)
             {
                 if ((i & 4095) == 0) ct.ThrowIfCancellationRequested();
                 int index = order.Read(i);
                 if (filtering && !(reader is not null
-                        ? Passes(reader.Get(index), filter, showHidden)
-                        : Passes(new EntryView(store[index]), filter, showHidden))) continue;
+                        ? Passes(reader.Get(index), filter, showHidden, quickNameFilter)
+                        : Passes(new EntryView(store[index]), filter, showHidden, quickNameFilter))) continue;
                 visible.Write(visibleCount, index);
                 positions.Write(index, ++visibleCount);
             }
@@ -92,9 +94,11 @@ internal static class ExternalViewBuilder
     }
 
     /// <summary>Hidden-item and filter rules of a view (the name is materialized only when a filter is set).</summary>
-    internal static bool Passes(scoped in EntryView e, Mask? filter, bool showHidden) =>
+    internal static bool Passes(scoped in EntryView e, Mask? filter, bool showHidden,
+        ListingModel.NameMatch? quickNameFilter = null) =>
         (showHidden || (e.Flags & (EntryFlags.Hidden | EntryFlags.System)) == 0) &&
-        (filter is null || filter.Shows(e.Name, e.IsContainer));
+        (filter is null || filter.Shows(e.Name, e.IsContainer)) &&
+        (quickNameFilter is null || quickNameFilter(e.Name));
 
     private static bool HasParent(EntryStore store, int count) => count > 0 && store[0].Kind == EntryKind.Parent;
 

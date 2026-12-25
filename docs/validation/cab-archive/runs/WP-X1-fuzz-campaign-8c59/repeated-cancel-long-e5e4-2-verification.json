@@ -1,0 +1,16 @@
+{
+  "image": "cab-fuzz-candidate-e5e4",
+  "run": "repeated-cancel-long-e5e4-2",
+  "target": "repeated-cancel",
+  "family": "shared",
+  "cpu_seconds": 10171.238237,
+  "executions": 772663,
+  "accepted": 176417,
+  "refused": 596246,
+  "oracle_skipped": 0,
+  "methods": 469,
+  "seeds": 3,
+  "slow_units": 0,
+  "reach": {},
+  "transport_sha256": "ada8a35879139c08cef078598e15f28013384cfb7849de99c42702b140211b97"
+}

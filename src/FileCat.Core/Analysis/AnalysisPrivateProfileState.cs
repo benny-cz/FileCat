@@ -1,4 +1,6 @@
 using System.Text.Json;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -41,5 +43,5 @@ public sealed class AnalysisPrivateProfileState(AnalysisPrivateInventoryStore st
         }
         catch (Exception error) when (error is JsonException or InvalidOperationException or KeyNotFoundException) { throw Invalid(); }
     }
-    private static InvalidDataException Invalid() => new("The private analysis profile identity has an unsupported or invalid format. Existing state was preserved.");
+    private static InvalidDataException Invalid() => Fault.New<InvalidDataException>(AnalysisMsg.PrivateAnalysisProfileIdentityHasUnsupportedText);
 }

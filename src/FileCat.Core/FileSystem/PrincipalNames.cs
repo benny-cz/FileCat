@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.FileSystem;
 
@@ -120,7 +122,7 @@ public sealed class PrincipalNames : IDisposable
             long chars = 0;
             foreach (var entry in _cache.Values)
                 chars += entry.Principal.Id.Length + (long)entry.Principal.Authority.Length +
-                    (entry.Answer.Name?.Length ?? 0) + (entry.Answer.Type?.Length ?? 0) + (entry.Answer.Reason?.Length ?? 0);
+                    (entry.Answer.Name?.Length ?? 0) + (entry.Answer.Type?.ToString().Length ?? 0) + (entry.Answer.Reason?.ToString().Length ?? 0);
             if (chars > maxCharacters) { characterLimit = true; return null; }
             if (!budget.TryReserve(snapshot, 256 + _cache.Count * 256L + chars * 2)) return null;
             try { snapshot.Characters = (int)chars; snapshot.Answers = _cache.ToDictionary(pair => pair.Key, pair => pair.Value.Answer); return snapshot; }
@@ -180,7 +182,7 @@ public sealed class PrincipalNames : IDisposable
                     _running.Add(entry);
                     generationToken = _generationCancellation.Token;
                 }
-                PrincipalName answer = new(NameStatus.Unavailable, Reason: "Account lookup is unavailable just now.");
+                PrincipalName answer = new(NameStatus.Unavailable, Reason: FileSystemMsg.AccountLookupUnavailableJustNowText);
                 bool acquired = false;
                 try
                 {
@@ -192,12 +194,12 @@ public sealed class PrincipalNames : IDisposable
                     var elapsed = Stopwatch.StartNew();
                     answer = _source.LookUp(entry.Principal);
                     if (answer.Status == NameStatus.NotFound && elapsed.ElapsedMilliseconds >= _slowAfter)
-                        answer = new(NameStatus.Unavailable, Reason: "Account lookup did not return a name promptly. It can be retried later.");
+                        answer = new(NameStatus.Unavailable, Reason: FileSystemMsg.AccountLookupDidNotReturnNameText);
                 }
                 catch (OperationCanceledException) { }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception
                     or EntryPointNotFoundException or DllNotFoundException or ArgumentException)
-                { answer = new(NameStatus.Unavailable, Reason: "Account lookup is unavailable just now."); }
+                { answer = new(NameStatus.Unavailable, Reason: FileSystemMsg.AccountLookupUnavailableJustNowText); }
                 finally
                 {
                     if (acquired) { Interlocked.Decrement(ref _nativeActive); NativeSlots.Release(); }
@@ -210,7 +212,7 @@ public sealed class PrincipalNames : IDisposable
                     {
                         if (answer.Status is not (NameStatus.Resolved or NameStatus.NotFound or NameStatus.Unavailable) ||
                             answer.Name?.Length > 1024 || AnswerChars(answer) > _maxChars / 2)
-                            answer = new(NameStatus.Unavailable, Reason: "The account lookup answer exceeded the supported limit.");
+                            answer = new(NameStatus.Unavailable, Reason: FileSystemMsg.AccountLookupAnswerExceededSupportedLimitText);
                         int extra = AnswerChars(answer) - AnswerChars(entry.Answer);
                         entry.Pending = false;
                         if (MakeRoom(extra, false, entry))
@@ -237,7 +239,7 @@ public sealed class PrincipalNames : IDisposable
         }
     }
 
-    private static int AnswerChars(PrincipalName answer) => (answer.Name?.Length ?? 0) + (answer.Type?.Length ?? 0) + (answer.Reason?.Length ?? 0);
+    private static int AnswerChars(PrincipalName answer) => (answer.Name?.Length ?? 0) + (answer.Type?.ToString().Length ?? 0) + (answer.Reason?.ToString().Length ?? 0);
 
     private bool MakeRoom(int chars, bool newEntry, Entry? keep)
     {

@@ -14,7 +14,12 @@ using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using FileCat.App.Services;
 using FileCat.Core.Compare;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
+using FileCat.App.Controls;
+using FileCat.Core.Commands;
 
 namespace FileCat.App.Views;
 
@@ -28,6 +33,9 @@ internal enum CompareTextCopyAction { Selection, Line, Difference }
 internal sealed class CompareTextView : Grid, IDisposable
 {
     internal const int MaximumLineCharacters = 16_384;
+
+    /// <summary>The key Shift in a sentence that names it beside a click or the arrow keys.</summary>
+    internal static KeyChord ShiftKey => new("Shift", KeyMods.None);
     private readonly ListBox _rows;
     private readonly ScrollBar _horizontal = new()
     {
@@ -35,6 +43,7 @@ internal sealed class CompareTextView : Grid, IDisposable
         SmallChange = 40, MinHeight = 16,
     };
     private int _generation, _revealRequest;
+    private string _contentFontName = ThemeManager.ContentFontFamily.Name;
     private bool _wrap, _disposed, _metricsQueued, _settingOffset;
     private double _extent, _paneWidth;
     private PendingReveal? _pendingReveal;
@@ -76,9 +85,9 @@ internal sealed class CompareTextView : Grid, IDisposable
         Children.Add(rows);
         SetRow(_horizontal, 1);
         Children.Add(_horizontal);
-        AutomationProperties.SetName(this, "Aligned source text comparison");
-        AutomationProperties.SetName(_horizontal, "Horizontal position of both comparison files");
-        AutomationProperties.SetHelpText(_horizontal, "Scrolls both unwrapped source panes together. Alt+Left and Alt+Right also scroll them; Wrap long lines keeps each source pair aligned.");
+        AutomationProperties.SetName(this, ViewerMsg.AlignedComparison);
+        AutomationProperties.SetName(_horizontal, ViewerMsg.HorizontalPosition);
+        AutomationProperties.SetHelpText(_horizontal, ViewerMsg.HorizontalPositionHelp());
         ScrollViewer.SetHorizontalScrollBarVisibility(rows, ScrollBarVisibility.Disabled);
         // A finite viewport is essential: an ordinary StackPanel would materialize the whole comparison.
         rows.ItemsPanel = new FuncTemplate<Panel?>(() => new VirtualizingStackPanel());
@@ -133,6 +142,20 @@ internal sealed class CompareTextView : Grid, IDisposable
 
     private IEnumerable<CompareTextRow> RealizedRows() => _rows.GetRealizedContainers()
         .SelectMany(c => c.GetVisualDescendants().OfType<CompareTextRow>());
+
+    internal void ContentFontChanged()
+    {
+        string family = ThemeManager.ContentFontFamily.Name;
+        if (_disposed || _contentFontName == family) return;
+        _contentFontName = family;
+        foreach (var row in RealizedRows())
+        {
+            if (row.LeftCell is { } left) left.FontFamily = ThemeManager.ContentFontFamily;
+            if (row.RightCell is { } right) right.FontFamily = ThemeManager.ContentFontFamily;
+        }
+        QueueMetrics();
+        if (_rows.SelectedIndex >= 0) RevealSelected();
+    }
 
     internal CompareSourceCell? SourceAt(Point point)
     {
@@ -283,8 +306,9 @@ internal sealed class CompareTextView : Grid, IDisposable
     private void InvalidateSelection()
     {
         AutomationProperties.SetHelpText(this, OrderedSelection() is { } selected
-            ? $"{(selected.Start.Side == 0 ? "Left" : "Right")} source selected from aligned row {selected.Start.Row + 1:N0}, character {selected.Start.Offset + 1:N0}, to row {selected.End.Row + 1:N0}, character {selected.End.Offset + 1:N0}. Ctrl+C copies source text; gaps are omitted and selected lines use LF."
-            : "Choose a source side by clicking its text. Drag, Shift+click, or use Shift+arrow keys to select; Ctrl+C copies source text.");
+            ? ViewerMsg.SelectedSource(selected.Start.Side == 0 ? ComparedSide.Left : ComparedSide.Right, selected.Start.Row + 1,
+                selected.Start.Offset + 1, selected.End.Row + 1, selected.End.Offset + 1)
+            : ViewerMsg.ChooseSourceSide(ShiftKey));
         foreach (var row in RealizedRows())
         {
             row.LeftCell?.InvalidateVisual();
@@ -527,31 +551,31 @@ internal sealed class CompareTextRow : Grid
         HorizontalAlignment = HorizontalAlignment.Stretch;
         Difference = IsExceptional ? new(-1, 0, 0) : CompareTextEvidence.FirstDifference(source.LeftText, source.RightText, CancellationToken.None);
         var spans = !IsExceptional && source.Kind == DiffKind.Changed ? InlineDiff.Compare(source.LeftText, source.RightText) : null;
-        AddNumber(0, source.LeftLine, "Left", source.Kind == DiffKind.LeftOnly ? "− " : "", source.EndingDiffers);
-        AddNumber(2, source.RightLine, "Right", source.Kind == DiffKind.RightOnly ? "+ " : "", false);
-        LeftCell = AddSource(1, 0, source.LeftLine, source.LeftText, "Left", spans?.Left);
-        RightCell = AddSource(3, 1, source.RightLine, source.RightText, "Right", spans?.Right);
+        AddNumber(0, source.LeftLine, ComparedSide.Left, source.Kind == DiffKind.LeftOnly ? "− " : "", source.EndingDiffers);
+        AddNumber(2, source.RightLine, ComparedSide.Right, source.Kind == DiffKind.RightOnly ? "+ " : "", false);
+        LeftCell = AddSource(1, 0, source.LeftLine, source.LeftText, ComparedSide.Left, spans?.Left);
+        RightCell = AddSource(3, 1, source.RightLine, source.RightText, ComparedSide.Right, spans?.Right);
         AutomationProperties.SetName(this, source.ToString());
         AutomationProperties.SetHelpText(this, source.Kind == DiffKind.Unaligned
-            ? "Unaligned source content; no line-by-line match is claimed. Alt+L opens complete source-line details."
-            : source.EndingDiffers ? "Source text matches but line endings differ. Binary view exposes the exact ending bytes."
-            : "Both source lines share this row. Underlined text identifies changed spans. Alt+L focuses selectable source-line details.");
+            ? ViewerMsg.UnalignedContent()
+            : source.EndingDiffers ? ViewerMsg.OnlyLineEndingsDiffer
+            : ViewerMsg.LinesShareRow());
     }
 
-    private void AddNumber(int column, int? line, string side, string prefix, bool ending)
+    private void AddNumber(int column, int? line, ComparedSide side, string prefix, bool ending)
     {
         var label = new TextBlock
         {
-            Text = line is { } n ? prefix + n.ToString("N0", CultureInfo.CurrentCulture) + (ending ? " ⏎≠" : "") : "—",
+            Text = line is { } n ? prefix + Fmt.Number(n) + (ending ? " ⏎≠" : "") : "—",
             Margin = new Thickness(2, 2, 6, 2), HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Top, Classes = { "muted" },
         };
-        AutomationProperties.SetName(label, line is { } number ? $"{side} source line {number:N0}" : $"{side} gap, no corresponding source line");
+        AutomationProperties.SetName(label, line is { } number ? ViewerMsg.SourceLineNumber(side, number) : ViewerMsg.GapWithoutLine(side));
         SetColumn(label, column);
         Children.Add(label);
     }
 
-    private CompareSourceCell? AddSource(int column, int sideIndex, int? line, string text, string side, IReadOnlyList<(int Start, int Length)>? spans)
+    private CompareSourceCell? AddSource(int column, int sideIndex, int? line, string text, ComparedSide side, IReadOnlyList<(int Start, int Length)>? spans)
     {
         Control content;
         CompareSourceCell? cell = null;
@@ -559,24 +583,24 @@ internal sealed class CompareTextRow : Grid
         {
             var full = new Button
             {
-                Content = new TextBlock { Text = $"{text.Length:N0}-character source line — inspect complete line", TextWrapping = TextWrapping.Wrap },
+                Content = new TextBlock { Text = ViewerMsg.LongLine(text.Length), TextWrapping = TextWrapping.Wrap },
                 HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Top,
                 Margin = new Thickness(0, 2, 4, 2),
             };
-            AutomationProperties.SetName(full, $"Inspect complete {side.ToLowerInvariant()} source line {line:N0}, {text.Length:N0} UTF-16 characters");
-            AutomationProperties.SetHelpText(full, $"This line exceeds the {CompareTextView.MaximumLineCharacters:N0}-character main-row shaping limit. Full-line details provide all source text through bounded parts.");
+            AutomationProperties.SetName(full, ViewerMsg.InspectCompleteLine(side, line ?? 0, text.Length));
+            AutomationProperties.SetHelpText(full, ViewerMsg.LongLineHelp(CompareTextView.MaximumLineCharacters));
             full.Click += (_, _) => _owner.OpenDetails(this);
             content = full;
         }
         else if (line is null)
         {
             content = new Border();
-            AutomationProperties.SetName(content, side + " gap, no source text");
+            AutomationProperties.SetName(content, ViewerMsg.GapWithoutText(side));
         }
         else
         {
             cell = new CompareSourceCell(_owner, text, spans, sideIndex);
-            AutomationProperties.SetName(cell, $"{side} source line {line:N0}");
+            AutomationProperties.SetName(cell, ViewerMsg.SourceLineNumber(side, line ?? 0));
             content = cell;
         }
         SetColumn(content, column);
@@ -609,12 +633,14 @@ internal sealed class CompareTextRow : Grid
 /// A source-faithful bounded text cell. Its read-only text peer exposes the complete source, while
 /// owned measurement and drawing keep arranging/scrolling from rebuilding every wrapped text line.
 /// </summary>
-internal sealed class CompareSourceCell : TemplatedControl
+internal sealed class CompareSourceCell : TemplatedControl, Controls.ILayoutReportText
 {
+    /// <summary>All it draws is a line of a file; the view's messages are text blocks around it.</summary>
+    IEnumerable<Controls.LayoutReportedText> Controls.ILayoutReportText.ReportTexts() => [];
+
     // Grid can measure star cells at zero while resolving columns. Do not shape a 16K source
     // into one visual row per character before the actual readable pane width is known.
     internal const double MinimumShapingWidth = 80;
-    private static readonly FontFamily Mono = new("Cascadia Mono,Consolas,Menlo,DejaVu Sans Mono,monospace");
     private readonly CompareTextView _owner;
     private readonly IReadOnlyList<(int Start, int Length)>? _spans;
     private TextLayout? _sourceLayout;
@@ -651,11 +677,11 @@ internal sealed class CompareSourceCell : TemplatedControl
         Cursor = new Cursor(StandardCursorType.Ibeam);
         Margin = new Thickness(0, 2, 4, 2);
         Text = source;
-        FontFamily = Mono;
-        AutomationProperties.SetHelpText(this, "Read-only source text. Drag or Shift+click to select source characters; Ctrl+C copies them without line numbers. Alt+L opens complete source-line details.");
-        var copySelected = new MenuItem { Header = "Copy selected text" };
-        var copyLine = new MenuItem { Header = "Copy this source line" };
-        var copyDifference = new MenuItem { Header = "Copy aligned difference" };
+        FontFamily = ThemeManager.ContentFontFamily;
+        AutomationProperties.SetHelpText(this, ViewerMsg.ReadOnlySourceText(CompareTextView.ShiftKey));
+        var copySelected = new MenuItem { Header = ViewerMsg.CopySelectedText };
+        var copyLine = new MenuItem { Header = ViewerMsg.CopyThisSourceLine };
+        var copyDifference = new MenuItem { Header = ViewerMsg.CopyAlignedDifference };
         copySelected.Click += (_, _) => _owner.RequestCopy(CompareTextCopyAction.Selection, this);
         copyLine.Click += (_, _) => _owner.RequestCopy(CompareTextCopyAction.Line, this);
         copyDifference.Click += (_, _) => _owner.RequestCopy(CompareTextCopyAction.Difference, this);
@@ -772,10 +798,11 @@ internal sealed class CompareSourceCell : TemplatedControl
     private sealed class SourceTextPeer(CompareSourceCell source) : ControlAutomationPeer(source), IValueProvider
     {
         protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Text;
+        [return: Technical]
         protected override string GetClassNameCore() => "ComparisonSourceText";
         public bool IsReadOnly => true;
         public string Value => source.Text;
-        public void SetValue(string? value) => throw new InvalidOperationException("Comparison source text is read-only.");
+        public void SetValue(string? value) => throw Fault.New<InvalidOperationException>(ViewerMsg.SourceTextReadOnlyText);
     }
 
     internal void ReleaseLayout()

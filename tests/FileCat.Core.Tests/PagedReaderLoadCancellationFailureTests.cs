@@ -71,7 +71,13 @@ public sealed class PagedReaderLoadCancellationFailureTests(ITestOutputHelper ou
         Exception? expectedOther = pendingClose ? closeFailure : null;
         bool otherContract = unhandled || ReferenceEquals(expectedOther, observed.Error);
         bool readCountCorrect = observed.Error is not null || observed.Read == (primary == "none" ? 16 : 0);
-        string? expectedVisibleReadError = readErrorWasHandled && primary != "disposed" && !pendingClose ? original!.Message : null;
+        string? expectedVisibleReadError = !readErrorWasHandled || pendingClose ? null : primary switch
+        {
+            "io" => "The operation failed. System message: “owned original blocking page failure” (IOException).",
+            "denied" => "Access was denied. System message: “owned original blocking page failure” (UnauthorizedAccessException).",
+            "damaged" => "The operation failed. System message: “owned original blocking page failure” (InvalidDataException).",
+            _ => null,
+        };
         bool actualVisibleReadErrorCorrect = readError == expectedVisibleReadError;
         bool bytesExact = source.ActualPrefix.SequenceEqual(input[..16]) && originalHash == finalHash;
         bool resourcesExact = source.HandleClosed && source.ProductCloses == 1 && budget.UsedBytes == 0 && budget.Readers == 0 && repeated is null;

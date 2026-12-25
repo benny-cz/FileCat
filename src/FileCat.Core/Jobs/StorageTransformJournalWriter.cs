@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Jobs;
 
@@ -38,7 +40,7 @@ internal sealed class StorageTransformJournalWriter : IDisposable
         byte[] begin = EncodeRecord("storage-begin", 1, header.JobId, header);
         if (byteLimit < begin.Length + _remainingRootBytes + StorageJournalPolicy.ClosureBytes ||
             recordLimit < 1 + _remainingRootRecords + StorageJournalPolicy.ClosureRecords)
-            throw new IOException("The storage journal cannot reserve its fixed summary and closure capacity.");
+            throw Localization.Fault.New<IOException>(JobsMsg.StorageJournalCannotReserveItsFixedText);
         Append(begin, "storage-begin");
     }
 
@@ -47,11 +49,11 @@ internal sealed class StorageTransformJournalWriter : IDisposable
         lock (_lock)
         {
             RequireWritable();
-            if (_callReserved || _collector.Pending is not null || _collector.Summary is not null || _collector.EffectUncertain) throw new InvalidOperationException("One resolved storage call must settle before another intent.");
+            if (_callReserved || _collector.Pending is not null || _collector.Summary is not null || _collector.EffectUncertain) throw Localization.Fault.New<InvalidOperationException>(JobsMsg.OneResolvedStorageCallMustSettleText);
             if (_header.RequiresEfsRecoveryEvidence
                 ? recovery is null || !recovery.Matches(_header.EfsConsent!, recovery.InvokerSid)
                 : recovery is not null)
-                throw new ArgumentException("The encryption intent requires its own reviewed EFS recovery key evidence.", nameof(recovery));
+                throw Localization.Fault.Attach(new ArgumentException(JobsMsg.EncryptionIntentRequiresItsOwnReviewed, nameof(recovery)), JobsMsg.EncryptionIntentRequiresItsOwnReviewedText);
             if (_bytes > _byteLimit - _remainingRootBytes - StorageJournalPolicy.ClosureBytes - StorageJournalPolicy.CallBytes ||
                 _sequence > _recordLimit - _remainingRootRecords - StorageJournalPolicy.ClosureRecords - StorageJournalPolicy.CallRecords)
                 throw new StorageJournalLimitException();
@@ -73,7 +75,7 @@ internal sealed class StorageTransformJournalWriter : IDisposable
     {
         ArgumentNullException.ThrowIfNull(result);
         if (result.NativeCallAttempted && !call.IsAdmitted)
-            throw new InvalidOperationException("A native result requires this call's one-shot admission.");
+            throw Localization.Fault.New<InvalidOperationException>(JobsMsg.NativeResultRequiresThisCallsOneText);
         Complete(call, new(call.Intent.Call, result.NativeCallAttempted ? StorageCallDisposition.Observed : StorageCallDisposition.NotAttempted,
             result.NativeCallAttempted ? null : StorageNoCallReason.StateChanged, result));
     }
@@ -100,9 +102,9 @@ internal sealed class StorageTransformJournalWriter : IDisposable
         lock (_lock)
         {
             RequireWritable();
-            if (_callReserved || _remainingRootRecords <= 0) throw new InvalidOperationException("The storage root summary cannot be written now.");
+            if (_callReserved || _remainingRootRecords <= 0) throw Localization.Fault.New<InvalidOperationException>(JobsMsg.StorageRootSummaryCannotWrittenNowText);
             byte[] record = EncodeRecord("storage-root", _sequence + 1, _header.JobId, summary);
-            if (record.Length > StorageJournalPolicy.RootSummaryBytes) throw new IOException("The storage root summary exceeds its fixed slot.");
+            if (record.Length > StorageJournalPolicy.RootSummaryBytes) throw Localization.Fault.New<IOException>(JobsMsg.StorageRootSummaryExceedsItsFixedText);
             Append(record, "storage-root");
             _remainingRootRecords--; _remainingRootBytes -= StorageJournalPolicy.RootSummaryBytes;
         }
@@ -114,7 +116,7 @@ internal sealed class StorageTransformJournalWriter : IDisposable
         {
             RequireWritable();
             if (_callReserved || result.Action != _header.Action || result.Scope != _header.Scope || result.ReviewRevision != _header.ReviewRevision)
-                throw new IOException("Unresolved storage effects cannot receive a terminal record.");
+                throw Localization.Fault.New<IOException>(JobsMsg.UnresolvedStorageEffectsCannotReceiveTerminalText);
             var summary = new StorageJournalSummary(StorageJournalCounts.From(result.Counts), result.Roots, result.Reasons,
                 result.Discovery, result.Canceled, result.PersistenceFault, result.ReviewPending, result.ExecutionRefused)
             {
@@ -130,19 +132,19 @@ internal sealed class StorageTransformJournalWriter : IDisposable
     internal void Fault() { lock (_lock) { _faulted = true; _collector.Fault(); } }
     private void RequireWritable()
     {
-        if (_disposed || _faulted || _collector.Damaged || _collector.Ended) throw new IOException("The storage writer is faulted or already closed; retain its evidence.");
+        if (_disposed || _faulted || _collector.Damaged || _collector.Ended) throw Localization.Fault.New<IOException>(JobsMsg.StorageWriterFaultedAlreadyClosedRetainText);
     }
     private void RequireCall(StorageJournalCall call)
     {
         if (!ReferenceEquals(call.Writer, this) || call.JobId != _header.JobId || call.IsSettled || !_callReserved ||
-            _collector.Pending?.Call != call.Intent.Call) throw new InvalidOperationException("This storage call receipt is stale or belongs to another writer.");
+            _collector.Pending?.Call != call.Intent.Call) throw Localization.Fault.New<InvalidOperationException>(JobsMsg.ThisStorageCallReceiptStaleBelongsText);
     }
-    private void Append(byte[] bytes, string type)
+    private void Append(byte[] bytes, [Technical] string type)
     {
         if (_bytes > _byteLimit - bytes.Length || _sequence >= _recordLimit) throw new StorageJournalLimitException();
         using var document = Decode(bytes);
         var next = _collector.Fork(); next.Read(document.RootElement);
-        if (next.Damaged) { _faulted = true; _collector.Fault(); throw new IOException("The storage record violates the collector protocol: " + type); }
+        if (next.Damaged) { _faulted = true; _collector.Fault(); throw Localization.Fault.New<IOException>(JobsMsg.StorageRecordViolatesProtocolText(type)); }
         if (type == "storage-intent") _collector = next; // pending BEFORE attempting an intent write; no rollback after uncertain I/O
         try
         {
@@ -154,9 +156,9 @@ internal sealed class StorageTransformJournalWriter : IDisposable
         catch { _faulted = true; _collector.Fault(); throw; }
     }
 
-    private byte[] EncodeRecord<T>(string type, long sequence, Guid job, T data) => Encode(type, sequence, job, data, StorageJournalPolicy.VersionFor(_header));
+    private byte[] EncodeRecord<T>([Technical] string type, long sequence, Guid job, T data) => Encode(type, sequence, job, data, StorageJournalPolicy.VersionFor(_header));
 
-    internal static byte[] Encode<T>(string type, long sequence, Guid job, T data, int version = StorageJournalPolicy.Version)
+    internal static byte[] Encode<T>([Technical] string type, long sequence, Guid job, T data, int version = StorageJournalPolicy.Version)
     {
         var envelope = new StorageTransformJournalCollector.StorageEnvelope(type, version, sequence, job,
             JsonSerializer.SerializeToElement(data, StorageTransformJournalCollector.Json));
@@ -173,7 +175,7 @@ internal sealed class StorageTransformJournalWriter : IDisposable
         if (line.Length is < 12 or > StorageJournalPolicy.RecordBytes || line[^1] != '\n' || line[8] != ' ' ||
             !uint.TryParse(System.Text.Encoding.ASCII.GetString(line[..8]), System.Globalization.NumberStyles.HexNumber,
                 System.Globalization.CultureInfo.InvariantCulture, out uint checksum) || Crc32.HashToUInt32(line[9..^1]) != checksum)
-            throw new InvalidDataException("The storage record is torn, oversized or has an invalid checksum.");
+            throw Localization.Fault.New<InvalidDataException>(JobsMsg.StorageRecordTornOversizedHasInvalidText);
         return JsonDocument.Parse(record[9..^1], new JsonDocumentOptions { MaxDepth = 32 });
     }
     public void Dispose()
@@ -187,7 +189,7 @@ internal sealed class StorageTransformJournalWriter : IDisposable
         public override void Write(byte[] buffer, int offset, int count) => Write(buffer.AsSpan(offset, count));
         public override void Write(ReadOnlySpan<byte> buffer)
         {
-            if (Length > StorageJournalPolicy.RecordBytes - 10 - buffer.Length) throw new IOException("The exact storage record exceeds 256 KiB; no path or identity was truncated.");
+            if (Length > StorageJournalPolicy.RecordBytes - 10 - buffer.Length) throw Localization.Fault.New<IOException>(JobsMsg.ExactStorageRecordExceedsSizeNoText(256L << 10));
             _memory.Write(buffer);
         }
         public override bool CanRead => false;
@@ -215,4 +217,8 @@ internal sealed class StorageJournalCall(StorageTransformJournalWriter writer, G
     internal bool TryDeny() => Interlocked.CompareExchange(ref _state, 3, 0) == 0;
     internal void MarkSettled() => Interlocked.Exchange(ref _state, 2);
 }
-internal sealed class StorageJournalLimitException() : IOException("The storage recovery-record limit was reached; select smaller scopes.");
+internal sealed class StorageJournalLimitException : IOException
+{
+    internal StorageJournalLimitException() : this(JobsMsg.StorageRecordLimitReachedText) { }
+    private StorageJournalLimitException(LocalizedText text) : base(text.ToString()) => Fault.Attach(this, text);
+}

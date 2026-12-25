@@ -127,7 +127,7 @@ public sealed class RemoteEditSessionTests : IDisposable
         // Even if the check were skipped, the job refuses to replace a different version.
         var refused = await CommitAsync(session, session.RemoteBaseline);
         Assert.Equal(JobState.Failed, refused.State);
-        Assert.Contains(refused.Issues, i => i.Message.Contains("changed on the server", StringComparison.Ordinal));
+        Assert.Contains(refused.Issues, i => i.Message.ToString().Contains("changed on the server", StringComparison.Ordinal));
         Assert.Equal("theirs, longer", _server.Read("/srv/notes.txt"));
 
         // The explicit overwrite replaces the version seen now.

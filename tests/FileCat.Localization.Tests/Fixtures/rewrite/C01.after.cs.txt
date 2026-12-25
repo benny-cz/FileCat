@@ -1,0 +1,16 @@
+using Avalonia.Automation;
+using Avalonia.Controls;
+using FileCat.App.Messages;
+
+namespace FileCat.App.Rules;
+
+class C01
+{
+    static void Show(TextBlock status, Button button)
+    {
+        status.Text = C01Msg.AlreadyThisCommandsShortcut;
+        button.Content = C01Msg.Stop;
+        ToolTip.SetTip(button, C01Msg.StopsAfterFileThatBeingCopied);
+        AutomationProperties.SetName(button, C01Msg.StopCopying);
+    }
+}

@@ -287,10 +287,12 @@ public sealed class ArchiveUpdateTests : IDisposable
     {
         var manager = operations is null ? _jobs : new JobManager(operations, _providers, Path.Combine(_dir.Path, "journal-native"));
         var job = manager.Submit(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = plan, Sources = sources ?? [] });
-        var deadline = DateTime.UtcNow + (timeout ?? TimeSpan.FromSeconds(20));
+        // On the monotonic clock: a wall-clock step (a VM's clock set right after its host slept) ended this wait at once.
+        long started = System.Diagnostics.Stopwatch.GetTimestamp();
+        var limit = timeout ?? TimeSpan.FromSeconds(20);
         while (!job.State.IsFinished())
         {
-            if (DateTime.UtcNow > deadline) throw new TimeoutException($"Job still {job.State}");
+            if (System.Diagnostics.Stopwatch.GetElapsedTime(started) > limit) throw new TimeoutException($"Job still {job.State}");
             await Task.Delay(10, TestContext.Current.CancellationToken);
         }
         return job;
@@ -733,7 +735,7 @@ public sealed class ArchiveUpdateTests : IDisposable
         var bytes = File.ReadAllBytes(zip);
         var stale = await RunAsync(new ArchivePlan(zip, baseline, [new ArchiveChange(ArchiveChangeKind.Delete, "a.txt")]));
         Assert.Equal(JobState.Failed, stale.State);
-        Assert.Contains(stale.Issues, i => i.Message.Contains("changed after it was opened", StringComparison.Ordinal));
+        Assert.Contains(stale.Issues, i => i.Message.ToString().Contains("changed after it was opened", StringComparison.Ordinal));
         Assert.Equal(bytes, File.ReadAllBytes(zip));
 
         var collision = await RunAsync(new ArchivePlan(zip, ArchiveBaseline.Of(zip), [new ArchiveChange(ArchiveChangeKind.Rename, "a.txt", NewMemberPath: "b.txt")]));
@@ -763,8 +765,8 @@ public sealed class ArchiveUpdateTests : IDisposable
         var test = _jobs.Submit(new JobRequest { Kind = JobKind.ArchiveTest, Sources = [ItemRef.ForFileSystemPath(zip, EntryKind.File)] });
         while (!test.State.IsFinished()) await Task.Delay(10, TestContext.Current.CancellationToken);
         Assert.Contains(test.Issues, i => i.Path.Contains("bad.txt", StringComparison.Ordinal) && i.Severity == IssueSeverity.Error);
-        Assert.Contains(test.Issues, i => i.Message.StartsWith("1 members intact", StringComparison.Ordinal));
-        Assert.Equal("1 members intact, 1 damaged", test.Summary);
+        Assert.Contains(test.Issues, i => i.Message.ToString().StartsWith("1 member intact", StringComparison.Ordinal));
+        Assert.Equal("1 member intact, 1 damaged", test.Summary);
         string intact = MakeZip("intact.zip", ("a.txt", "a"), ("b.txt", "b"));
         var clean = _jobs.Submit(new JobRequest { Kind = JobKind.ArchiveTest, Sources = [ItemRef.ForFileSystemPath(intact, EntryKind.File)] });
         while (!clean.State.IsFinished()) await Task.Delay(10, TestContext.Current.CancellationToken);
@@ -778,7 +780,7 @@ public sealed class ArchiveUpdateTests : IDisposable
         File.WriteAllBytes(locked, raw);
         var refused = await RunAsync(new ArchivePlan(locked, ArchiveBaseline.Of(locked), [new ArchiveChange(ArchiveChangeKind.CreateFolderEntry, "x")]));
         Assert.Equal(JobState.Failed, refused.State);
-        Assert.Contains(refused.Issues, i => i.Message.Contains("encrypted", StringComparison.Ordinal));
+        Assert.Contains(refused.Issues, i => i.Message.ToString().Contains("encrypted", StringComparison.Ordinal));
     }
 
     private static int IndexOf(byte[] haystack, byte[] needle)

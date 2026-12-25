@@ -1,0 +1,109 @@
+{
+  "authenticode-signature": {
+    "files": 6,
+    "identical": 2,
+    "differ": {
+      "signed-blob.bin": {
+        "guest": 1529,
+        "windows": 1529
+      },
+      "signed-cab.bin": {
+        "guest": 1638,
+        "windows": 1638
+      },
+      "signed-pe-nine.bin": {
+        "guest": 13825,
+        "windows": 13825
+      },
+      "signed-pe-table.bin": {
+        "guest": 3073,
+        "windows": 3073
+      }
+    },
+    "sameNames": true
+  },
+  "cab-header": {
+    "files": 17,
+    "identical": 17,
+    "differ": {},
+    "sameNames": true
+  },
+  "cab-inspector": {
+    "files": 18,
+    "identical": 17,
+    "differ": {
+      "signed.bin": {
+        "guest": 1637,
+        "windows": 1637
+      }
+    },
+    "sameNames": true
+  },
+  "cab-lzx-decoder": {
+    "files": 8,
+    "identical": 8,
+    "differ": {},
+    "sameNames": true
+  },
+  "cab-lzx-tokens": {
+    "files": 6,
+    "identical": 6,
+    "differ": {},
+    "sameNames": true
+  },
+  "cab-mszip-decoder": {
+    "files": 3,
+    "identical": 3,
+    "differ": {},
+    "sameNames": true
+  },
+  "cab-reader": {
+    "files": 18,
+    "identical": 18,
+    "differ": {},
+    "sameNames": true
+  },
+  "cab-set": {
+    "files": 5,
+    "identical": 5,
+    "differ": {},
+    "sameNames": true
+  },
+  "cab-test": {
+    "files": 23,
+    "identical": 23,
+    "differ": {},
+    "sameNames": true
+  },
+  "capture-record": "not made by make-worker-seeds (record target)",
+  "journal-record": "not made by make-worker-seeds (record target)",
+  "journal-state": "not made by make-worker-seeds (record target)",
+  "manifest-member": "not made by make-worker-seeds (record target)",
+  "publication-races": {
+    "files": 181,
+    "identical": 181,
+    "differ": {},
+    "sameNames": true
+  },
+  "repeated-cancel": {
+    "files": 3,
+    "identical": 3,
+    "differ": {},
+    "sameNames": true
+  },
+  "save-copy-intent": "not made by make-worker-seeds (record target)",
+  "save-copy-receipt": "not made by make-worker-seeds (record target)",
+  "session-record": "not made by make-worker-seeds (record target)",
+  "stream-faults": {
+    "files": 12,
+    "identical": 12,
+    "differ": {},
+    "sameNames": true
+  },
+  "worker-frames": {
+    "files": 13,
+    "identical": 13,
+    "differ": {},
+    "sameNames": true
+  }
+}

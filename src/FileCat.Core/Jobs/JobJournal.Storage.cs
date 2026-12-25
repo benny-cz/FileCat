@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Jobs;
 
@@ -7,14 +9,14 @@ public sealed partial class JobJournal
 {
     private StorageTransformJournalWriter? _storageJournal;
     private IDisposable? _storageWriterCharge;
-    internal StorageTransformJournalWriter Storage => _storageJournal ?? throw new InvalidOperationException("This is not a storage journal.");
+    internal StorageTransformJournalWriter Storage => _storageJournal ?? throw Fault.New<InvalidOperationException>(JobsMsg.ThisNotStorageJournalText);
     internal StorageJournalPrefix? StoragePrefix => _storageJournal?.Prefix;
 
     internal static StorageJournalHeader CaptureStorageHeader(JobRequest request, Guid id, DateTime created)
     {
-        if (request.Kind != JobKind.StorageTransform || request.StorageTransform is not { } payload) throw new ArgumentException("Missing storage approval.");
+        if (request.Kind != JobKind.StorageTransform || request.StorageTransform is not { } payload) throw Fault.New<ArgumentException>(JobsMsg.MissingStorageApprovalText);
         var paths = StoragePaths.Capture(request.Sources);
-        if (payload.Roots.IsDefault || payload.Roots.Length != paths.Length) throw new ArgumentException("Missing storage root mappings.");
+        if (payload.Roots.IsDefault || payload.Roots.Length != paths.Length) throw Fault.New<ArgumentException>(JobsMsg.MissingStorageRootMappingsText);
         var header = new StorageJournalHeader(id, created, payload.Action, payload.Scope, payload.ReviewRevision,
             paths.Select((path, i) => new StorageJournalRoot(i, payload.Roots[i].PinIndex, path.Path, payload.Roots[i].Observation)).ToImmutableArray())
             { EfsConsent = payload.EfsConsent, RequiresEfsRecoveryEvidence = payload.Action == StorageAction.EncryptEfs };

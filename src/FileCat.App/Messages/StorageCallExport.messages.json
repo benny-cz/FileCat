@@ -1,0 +1,39 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "StorageCallExport",
+  "messages": {
+    "SaveTitle": {
+      "text": "Save all recorded calls from this snapshot — choose a new file",
+      "role": "title",
+      "note": "Title of the system's dialog that asks for a file."
+    },
+    "ChooseLocalFile": {
+      "text": "Choose a local file for the storage evidence export.",
+      "role": "notification"
+    },
+    "Saved": {
+      "text": "Saved all recorded calls through sequence {sequence} to {path}.",
+      "args": { "sequence": "number", "path": "path" },
+      "role": "notification",
+      "note": "Sequence: the number of a record."
+    },
+    "NotComplete": {
+      "text": "Storage call export did not complete: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences."
+    },
+    "SessionClosed": {
+      "text": "This FileCat session has closed.",
+      "role": "error"
+    },
+    "FileName": {
+      "text": "storage-{id}-sequence-{sequence}{extension}",
+      "args": { "id": { "type": "code", "example": "5f0c1d2e3a4b5c6d7e8f901234567890" }, "sequence": { "type": "code", "example": "18" },
+        "extension": { "type": "code", "example": ".fcj" } },
+      "role": "proposedName",
+      "note": "File name that FileCat proposes for the exported record of a storage operation. {sequence}: the number of the last record in it. {extension}: the end of the name, which says what kind of file it is."
+    }
+  }
+}

@@ -1,0 +1,694 @@
+{
+  "schema": "filecat-cab-lzx-bsdtar/1",
+  "packetSha256": "a231c6367ca3892f6dfa7174095e2382ca36e3c633b52bb3d7a0fa77142457d8",
+  "corpusSha256": "91c91ca53f0062d6472dc0a41b3998caf52331e9cb218ab8bd383cc9c728fdd0",
+  "bsdtarVersion": "bsdtar 3.7.2 - libarchive 3.7.2 zlib/1.3 liblzma/5.4.5 bz2lib/1.0.8 liblz4/1.9.4 libzstd/1.5.5 ",
+  "rows": [
+    {
+      "case": "w15-l2-per-file",
+      "cabinet": "C1",
+      "cabinetSha256": "bef267c988c2d3872d0201797ff0688654e4edd28965c1d1670d2988e330bdf5",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w15-l2-per-file",
+      "cabinet": "C2",
+      "cabinetSha256": "4c69ea5cc975c112116a1bbb8b4ea4de5801ad7933b804cd3fd18baa030ecc76",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w15-l2-per-file",
+      "cabinet": "C3",
+      "cabinetSha256": "73507b55583eb1b7e03fcffb98d606f6c4225b827e03454ca5fe6be3598b939e",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w15-l2-per-file",
+      "cabinet": "C4",
+      "cabinetSha256": "7a3135886ed4aa5d720ffa0cd9a5b65fdabf613a7c053840f89eb61b8e2bbb03",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w15-l2-per-file",
+      "cabinet": "C5",
+      "cabinetSha256": "a82a3f0fb0372b76a57a5f16df1ffc2cd1208a66d0940c35ba11f239a2795d90",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w15-l2-per-file",
+      "cabinet": "C6",
+      "cabinetSha256": "0ffb55a79dca982c76ba3d5fc2710d6ae2091c382762aea4276b1dd2abdee5fb",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w15-l2-solid",
+      "cabinet": "solid",
+      "cabinetSha256": "a3a83c2e30ebfb61e24db415546b5afb9daabc91bed9d126b83f92a179c78286",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w15-l3-per-file",
+      "cabinet": "C1",
+      "cabinetSha256": "d13619255e475220deeac11079672301de26d69ad7aa1c877faba56d4278a8d0",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w15-l3-per-file",
+      "cabinet": "C2",
+      "cabinetSha256": "dc9825463621f0e1c02b7bf8275b117ae62c397a025dc0f75e8926cad92a75ea",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w15-l3-per-file",
+      "cabinet": "C3",
+      "cabinetSha256": "d476ca05a6fc4ff38a96cf64c5bbcfa95c2db84024c8804f4772f0746fb9e677",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w15-l3-per-file",
+      "cabinet": "C4",
+      "cabinetSha256": "b6efa3515dbbd7bb607968f97351cf19d3dcb5bfa22574f1cc31bcc171e4b549",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w15-l3-per-file",
+      "cabinet": "C5",
+      "cabinetSha256": "c1b75833dfc765d6e4be02a6a8f3265983df9c4380ae4e8e7d5127af19c76b87",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w15-l3-per-file",
+      "cabinet": "C6",
+      "cabinetSha256": "110334e75dcbcd17fa90226c54c1cd07774613a624fb9896f21a3ac831e806f5",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w15-l3-solid",
+      "cabinet": "solid",
+      "cabinetSha256": "f7572690eb5078d417862eb8996213f4501b4042560600a2b2a75dc23a43715c",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w16-l2-per-file",
+      "cabinet": "C1",
+      "cabinetSha256": "d8eafb2577b31b5cd3f0d57829c49f9da7750eae974215eb901d3885a8fe75ec",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w16-l2-per-file",
+      "cabinet": "C2",
+      "cabinetSha256": "6f3fb13edd51574cdbad9d406a6c03b93f419b99bfdcfdad2f1ffdc82b1a21a1",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w16-l2-per-file",
+      "cabinet": "C3",
+      "cabinetSha256": "6f5f3827f8165485088f8d51ce1786858d5868452aeb695532deb3e6b06f2196",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w16-l2-per-file",
+      "cabinet": "C4",
+      "cabinetSha256": "1ea2c55845fec0e649abaccc446a3db55972c3a7bdd6a94904194203d52b155f",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w16-l2-per-file",
+      "cabinet": "C5",
+      "cabinetSha256": "25abd4c95a85eafd1d9c89ec074250a50a88b75822a132193cf476da3f9947d0",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w16-l2-per-file",
+      "cabinet": "C6",
+      "cabinetSha256": "d5cacf9404e7e434a726e442a1069c1b443d6aa77472062897f8b3771ffe84ad",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w16-l2-solid",
+      "cabinet": "solid",
+      "cabinetSha256": "630d4738bcc4d1be75fca32ba94b8d36400fb7d33162733bb0373d609ef89daa",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w16-l3-per-file",
+      "cabinet": "C1",
+      "cabinetSha256": "97e63ec1cf91c66328528fe62d6c56d90cd69653deac8d8c15df6698008b3ce8",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w16-l3-per-file",
+      "cabinet": "C2",
+      "cabinetSha256": "8e6ca900bb626f0dc957ccd2f22f9af8763e6940705d7344663087369f8a1acd",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w16-l3-per-file",
+      "cabinet": "C3",
+      "cabinetSha256": "ce50c8d3cf52c6143b65b19ef6468ae3b5d611605cb3ff377eae03c410f14e54",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w16-l3-per-file",
+      "cabinet": "C4",
+      "cabinetSha256": "fd7f0c44201d9bff3fdab4dda1118f76e77025969199a562f7231ca512f26510",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w16-l3-per-file",
+      "cabinet": "C5",
+      "cabinetSha256": "de00bacac22aa7031fb3a2c5ab224c39d3321926caa7fb96a3c8789b06331e13",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w16-l3-per-file",
+      "cabinet": "C6",
+      "cabinetSha256": "4d271a34584002364b424815bcee82381686f440e6e25a750ba593c2d4d1ea70",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w16-l3-solid",
+      "cabinet": "solid",
+      "cabinetSha256": "62161d7042d1c3ff405b6dd88b17a7f3a8200c0a5c0c1e0c52b95f14db31bded",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w17-l2-per-file",
+      "cabinet": "C1",
+      "cabinetSha256": "592d98aea04d0d2ce928d4e41d1b21278d935b4902710c5f970b532dadb12ebe",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w17-l2-per-file",
+      "cabinet": "C2",
+      "cabinetSha256": "679b56d007a81b1600af011f6b7ff9b4ee52f67ddef3f6b41047d3be0b7f7529",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w17-l2-per-file",
+      "cabinet": "C3",
+      "cabinetSha256": "913395a02fe83de1f6587914b6b3b1968a907eb909576b0460e3641744a4e099",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w17-l2-per-file",
+      "cabinet": "C4",
+      "cabinetSha256": "3914a0f8c4a8a6dfc8bbde394ef10712ebe951445372c1edb0ef9a584a76bd77",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w17-l2-per-file",
+      "cabinet": "C5",
+      "cabinetSha256": "150e0c11f61ed935a227a7346b3c60a8e3b75116cbc92329232d8b8ec6ffdbf5",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w17-l2-per-file",
+      "cabinet": "C6",
+      "cabinetSha256": "479cd5d96b4b18b8f59e3f635af0434b072d063276a0f31ac69ecffbc694cae6",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w17-l2-solid",
+      "cabinet": "solid",
+      "cabinetSha256": "9d2272577e41cd1d8889cff34ae319bd5e3222854d3636730a45773019d1ec38",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w17-l3-per-file",
+      "cabinet": "C1",
+      "cabinetSha256": "3411b136d385df2a497bb74c5a2712f2d365a22755aa22ff2589418b8ff445c6",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w17-l3-per-file",
+      "cabinet": "C2",
+      "cabinetSha256": "c935ac9c814a9a8e9cb0ba2c8043cc89bc8c93b6e57fc7b668d423ea1d346ea6",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w17-l3-per-file",
+      "cabinet": "C3",
+      "cabinetSha256": "1d3f00c0aee22ef017a5a87fc2665bbb6b2770d50d0e19149fb818915d2330c5",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w17-l3-per-file",
+      "cabinet": "C4",
+      "cabinetSha256": "0cfc201512688d64351ef80d174eea80b6b0ca0b6e6e8a25a1dcfadd467bb619",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w17-l3-per-file",
+      "cabinet": "C5",
+      "cabinetSha256": "a855d84b5574f95c58ee1adff18675c304280d51abeeb32e87ea8dc2a4998079",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w17-l3-per-file",
+      "cabinet": "C6",
+      "cabinetSha256": "0dc2de78d8bf1e4e3c985235d836f8ceb28ed18da649491410fae02731699070",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w17-l3-solid",
+      "cabinet": "solid",
+      "cabinetSha256": "9fd342228cb2755b236b9be14cdb9ae7804ab38241cf3234daa99f413345dc17",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w18-l2-per-file",
+      "cabinet": "C1",
+      "cabinetSha256": "99a81b7d3c0fbaf03f2a1c963942c682363198c105b0da35506b310fc08d07d3",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w18-l2-per-file",
+      "cabinet": "C2",
+      "cabinetSha256": "43aab652c9578921250108a4e05c1af7d4150e9043882f7c77408e2ffeeeb2c6",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w18-l2-per-file",
+      "cabinet": "C3",
+      "cabinetSha256": "dae8c3dbb0e8ec8feac9716e0ce96fc704aaf90e8ec6f14d4933e1e2595ebca8",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w18-l2-per-file",
+      "cabinet": "C4",
+      "cabinetSha256": "e72d41487f0d055a194761251b20f3a3401154d23b0276d0976ddea2bfe07f1c",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w18-l2-per-file",
+      "cabinet": "C5",
+      "cabinetSha256": "ea11a93ad9f9ae659bfe0ced56a9f05f0b241d248fb41fb86d99918916d75b6e",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w18-l2-per-file",
+      "cabinet": "C6",
+      "cabinetSha256": "195eda77f95f7a07451c0ef8e896816e2134c13b6a45ea20c622c68ddd192974",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w18-l2-solid",
+      "cabinet": "solid",
+      "cabinetSha256": "f7142b7454af0917301b1fb7da3cd8297e6727f6a514ef9cf5bc1a51e8b71d7a",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w18-l3-per-file",
+      "cabinet": "C1",
+      "cabinetSha256": "3e653e36b1303d06ccd79ecdcf7b1159364c698cc3b7c413c6ac7b0359855499",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w18-l3-per-file",
+      "cabinet": "C2",
+      "cabinetSha256": "02ae7ea1c3354660e3b8da20b5cac4eaac47e0ecf41c41ff28ffd3c8710f5aef",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w18-l3-per-file",
+      "cabinet": "C3",
+      "cabinetSha256": "4263f9f29158a3d4cce2eca30a36bf20a22bc6977941cc29106e94fdb1865ac0",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w18-l3-per-file",
+      "cabinet": "C4",
+      "cabinetSha256": "a1670952a8bcf65db71ad7f551ccb0ed21c3007b906f7ef68ca95b13f6c9c85b",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w18-l3-per-file",
+      "cabinet": "C5",
+      "cabinetSha256": "930d6fd664e161652d95bd730b26f895cd31a5e69e9411a9dced09be781adf8b",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w18-l3-per-file",
+      "cabinet": "C6",
+      "cabinetSha256": "e7dd7cca74d8a3197476fbd93d77b829f39e490e423f8756eb9aac36a0a54768",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w18-l3-solid",
+      "cabinet": "solid",
+      "cabinetSha256": "50e0ec3630528d05c9865c328686aa32cefb98b7e17c1c78817489c328130487",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w19-l2-per-file",
+      "cabinet": "C1",
+      "cabinetSha256": "83f578c9c3b830737ff1f06059b05fbb004aead6a255dd7725ad6664c3644e1e",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w19-l2-per-file",
+      "cabinet": "C2",
+      "cabinetSha256": "12086e2a81db363ab757d65c434153ffd88078ef14d4cf75956d9bb524baeb8c",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w19-l2-per-file",
+      "cabinet": "C3",
+      "cabinetSha256": "897bc12b4931161f70cf92319278a0d4d5050afb3e466397a3e89010f66db45a",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w19-l2-per-file",
+      "cabinet": "C4",
+      "cabinetSha256": "111270c182749d5ba857186b57f4bff3a63f8f571efa15d45cae00e3be5a39c9",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w19-l2-per-file",
+      "cabinet": "C5",
+      "cabinetSha256": "f3bf1d49a3a6ebb53b24d9231e48b80d8deaf4720ce153fa1d00c46f40df815d",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w19-l2-per-file",
+      "cabinet": "C6",
+      "cabinetSha256": "42a8ac80f47afeff9e3b59e6ad6a4b8c30d45e1cf54ee5fc8d8c4ac218bbcf32",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w19-l2-solid",
+      "cabinet": "solid",
+      "cabinetSha256": "e322a489c48c164ea6529bafafc50cdb125e2e1a698a20ced720ae6950db7df1",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w19-l3-per-file",
+      "cabinet": "C1",
+      "cabinetSha256": "6b042ad8f660a19bb8eda36cbc51e511ef588dc681ee2ddd25075c451e3ed67e",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w19-l3-per-file",
+      "cabinet": "C2",
+      "cabinetSha256": "b41f9f9e55bfb402bcfcf7063da722091809c2c00277bf5f49ebac67184e0325",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w19-l3-per-file",
+      "cabinet": "C3",
+      "cabinetSha256": "11b767b05296042563be7aca01b3a3161da27857683d3d5135139e44cdc9c42d",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w19-l3-per-file",
+      "cabinet": "C4",
+      "cabinetSha256": "00f7e633200cc6b05d659fa0217a66d470386c71e54f448b10e2fb534af3b441",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w19-l3-per-file",
+      "cabinet": "C5",
+      "cabinetSha256": "f8fc1da3ffdd8de8d0ca0607a25aa30c595d28e466c17a68e0e30cd7c2b43959",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w19-l3-per-file",
+      "cabinet": "C6",
+      "cabinetSha256": "7eda9907f5dd9d85adda7e64afc7743362eff4221c57d5802ede1484131456a4",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w19-l3-solid",
+      "cabinet": "solid",
+      "cabinetSha256": "6b16e1e8346afc07afad075d69c4493b8e45218d38cd57dc11bd93e51d01eaa3",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w20-l2-per-file",
+      "cabinet": "C1",
+      "cabinetSha256": "d4c761a82eb24d77fc189ca135f01e09d9afe56c65916a62f1c761f67fb32c14",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w20-l2-per-file",
+      "cabinet": "C2",
+      "cabinetSha256": "cc5438dadd02f068b0620ccbed92cd5b2c3270826c9fbec3896193294a43cac8",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w20-l2-per-file",
+      "cabinet": "C3",
+      "cabinetSha256": "ea8f4ad092f04fa9e4b28559e8a76928c807b812ae7dbe4c69f015963bba779d",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w20-l2-per-file",
+      "cabinet": "C4",
+      "cabinetSha256": "cdbf88398c2025859ccd37b50f13e6f43b076e66427984e9094a9e2ee820b175",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w20-l2-per-file",
+      "cabinet": "C5",
+      "cabinetSha256": "7c7083c15eeb4fe3b70c647ed466b0ce8b63787ce90843607e983d3ef0678174",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w20-l2-per-file",
+      "cabinet": "C6",
+      "cabinetSha256": "34b222fe9c185187e92297bb9946450f62714bb363c1567b11a03fd594e814b9",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w20-l2-solid",
+      "cabinet": "solid",
+      "cabinetSha256": "cc3a8ca71ddd39a6c0708d55fbbf24b727f122fd2961ac5f685f773998e72184",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w20-l3-per-file",
+      "cabinet": "C1",
+      "cabinetSha256": "cb1c695ebaeaa9573a37fa6152c7e855b868ce7f822fca1ade3ef21e9ce77964",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w20-l3-per-file",
+      "cabinet": "C2",
+      "cabinetSha256": "11153b0ee2612bcf7a4ba50f487b7cfcac745ff63202e6860b8cd7391fd70569",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w20-l3-per-file",
+      "cabinet": "C3",
+      "cabinetSha256": "9318de12c1eb3c75803a2160a79aeed74fbc01b7048a670156531669d1203047",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w20-l3-per-file",
+      "cabinet": "C4",
+      "cabinetSha256": "de4cf10525f3ec54feba8de9bda78870bb4209ee65e477d1544306974c088980",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w20-l3-per-file",
+      "cabinet": "C5",
+      "cabinetSha256": "9249cfd4c09a5bc672b5beb8dd9382e39aa644339e3deb5488abbbb4acdec273",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w20-l3-per-file",
+      "cabinet": "C6",
+      "cabinetSha256": "195d3c5b265d7fe78d020ae8b66a3e60d30a0a4c3731a5b33de7e812678a9eb3",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w20-l3-solid",
+      "cabinet": "solid",
+      "cabinetSha256": "e0d8459eac4a5dd6f0f1c2d9e0c1dc2549940e65699ee7efb060844934abc917",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w21-l2-per-file",
+      "cabinet": "C1",
+      "cabinetSha256": "6136ec36fdbad0d78e780dd5c8c43e3f0b8278b650c564e7b9d6ef9273deef1a",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w21-l2-per-file",
+      "cabinet": "C2",
+      "cabinetSha256": "fc95f3e0c21ea9e8e7fe08a420a2f81deafb68f00c27716b49922253fc342cdd",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w21-l2-per-file",
+      "cabinet": "C3",
+      "cabinetSha256": "6b2145bb87a8480f87f82f37f03cf24370bd081772fd31b187bf05d070b94db2",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w21-l2-per-file",
+      "cabinet": "C4",
+      "cabinetSha256": "2282cfc8e4ee87b8bbd6ff6b95acfcfbbb71f3bb712433ff8d7233b4d71076a7",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w21-l2-per-file",
+      "cabinet": "C5",
+      "cabinetSha256": "e1d1f262d767a1adf4b8ddf690c3ca123f419584de5ee062701d51c93c369289",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w21-l2-per-file",
+      "cabinet": "C6",
+      "cabinetSha256": "d2618cbeac4dc4907bdc36adaac176ab9c4a113f23b3e32fa2c80bbda392d6d2",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w21-l2-solid",
+      "cabinet": "solid",
+      "cabinetSha256": "6cbb2b7f202f80ec454be8dfab7b44d00d4149a95e1a35da35f37b8182d3abad",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w21-l3-per-file",
+      "cabinet": "C1",
+      "cabinetSha256": "c28ca9d92541bde5e6fb637e72a68ffbb263bb128393eba7735a1ddfe9073fb2",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w21-l3-per-file",
+      "cabinet": "C2",
+      "cabinetSha256": "56aa933d926bed1110c92adb22cc5a585991f1b2fb141ae85416865b748f6a40",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w21-l3-per-file",
+      "cabinet": "C3",
+      "cabinetSha256": "8a05d0350e64fc24b4acee5cbbd01aba44b4c8c7558e9cd43df55ea063f42dc1",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w21-l3-per-file",
+      "cabinet": "C4",
+      "cabinetSha256": "df976d93d2bfc745b8cbcb40d00c130498f2b43d12a2296b255891746ab55d63",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w21-l3-per-file",
+      "cabinet": "C5",
+      "cabinetSha256": "28286562736da638e2e9449e7be51a0e937d7d3444c9e39e6f5c05e438cb0160",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w21-l3-per-file",
+      "cabinet": "C6",
+      "cabinetSha256": "c81e494532400d423a8747303cd1f742afafea35630ab1a888e16bc1447ad151",
+      "result": "passed",
+      "error": ""
+    },
+    {
+      "case": "w21-l3-solid",
+      "cabinet": "solid",
+      "cabinetSha256": "a7ab3dd7c7c7e2ca1700264feb82ad14d2c80f4e3892912605cd5eb56e9733c4",
+      "result": "passed",
+      "error": ""
+    }
+  ]
+}

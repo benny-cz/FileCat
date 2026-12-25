@@ -1,5 +1,9 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using FileCat.App.Messages;
+using FileCat.App.Services;
+using FileCat.Core.Jobs;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Selection;
 
 namespace FileCat.App.ViewModels;
@@ -13,10 +17,18 @@ public sealed partial class TabViewModel
     private Task? _quickSearchWork;
     private string? _quickSearchCandidate;
     private string? _pendingQuickSearchText;
+    private EntryStore? _quickSearchRestoreStore;
+    private int _quickSearchRestoreIndex = -1;
+    private bool _quickSearchRestorePending;
     [ObservableProperty] private bool _isQuickSearchPending;
 
     public string? ShownQuickSearch => _pendingQuickSearchText ?? QuickSearch;
     public bool ShownQuickSearchNoMatch => QuickSearchNoMatch && !IsQuickSearchPending;
+    public string QuickSearchNoMatchText => "  · " + (Services.Settings.QuickSearchHidesNonmatchingItems ? TabMsg.NoMatchingItems : TabMsg.NoNameMatches);
+    public string QuickSearchFilterSummary => Services.Settings.QuickSearchHidesNonmatchingItems && QuickSearch is { Length: > 0 }
+        ? " · " + Fmt.Parts(TabMsg.QuickSearchShownText(Listing.VisibleCount, Listing.TotalCount),
+            Listing.GetMarkStats().HiddenByFilter is > 0 and var hidden ? TabMsg.MarksHiddenText(hidden) : null)
+        : string.Empty;
 
     partial void OnQuickSearchNoMatchChanged(bool value) => OnPropertyChanged(nameof(ShownQuickSearchNoMatch));
     partial void OnIsQuickSearchPendingChanged(bool value) => OnPropertyChanged(nameof(ShownQuickSearchNoMatch));
@@ -31,6 +43,8 @@ public sealed partial class TabViewModel
     public bool QuickSearchType(string text)
     {
         if (_disposed) return false;
+        QuickSearchPreedit = null; // The input method has finished this text, or text came from another keyboard.
+        if (QuickSearch is null && Services.Settings.QuickSearchHidesNonmatchingItems) RememberQuickSearchFocus();
         if (_quickSearchCancel is null && Listing.VisibleCount <= BackgroundQuickSearchFrom)
         {
             string candidate = (QuickSearch ?? string.Empty) + text;
@@ -73,8 +87,14 @@ public sealed partial class TabViewModel
         _quickSearchCandidate = null;
         IsQuickSearchPending = false;
         SetPendingQuickSearch(null);
+        _quickSearchRestorePending = Listing.QuickNameFilter is not null &&
+            ReferenceEquals(_quickSearchRestoreStore, Listing.Store) && _quickSearchRestoreIndex >= 0;
         QuickSearch = null;
         QuickSearchNoMatch = false;
+        Listing.QuickNameFilter = null;
+        OnPropertyChanged(nameof(QuickSearchFilterSummary));
+        OnPropertyChanged(nameof(QuickSearchNoMatchText));
+        if (!_quickSearchRestorePending) ForgetQuickSearchFocus();
     }
 
     private void QueueQuickSearch(QuickSearchKey key, string text = "")
@@ -137,7 +157,7 @@ public sealed partial class TabViewModel
             if (!_disposed && ReferenceEquals(_quickSearchCancel, cancel))
             {
                 EndQuickSearch();
-                Banner = "Quick search could not finish: " + ex.Message;
+                Banner = TabMsg.QuickSearchFailed(ErrorText.ForPeople(ex));
             }
         }
         finally
@@ -155,7 +175,8 @@ public sealed partial class TabViewModel
 
     private bool ApplyQuickSearch(QuickSearchKey key, string candidate, int row)
     {
-        if (key == QuickSearchKey.Text && row < 0)
+        bool filterRows = Services.Settings.QuickSearchHidesNonmatchingItems;
+        if (key == QuickSearchKey.Text && row < 0 && !filterRows)
         {
             QuickSearchNoMatch = true;
             QuickSearch ??= string.Empty;
@@ -163,8 +184,15 @@ public sealed partial class TabViewModel
         }
         if (key is QuickSearchKey.Text or QuickSearchKey.Backspace)
         {
+            if (filterRows && key == QuickSearchKey.Backspace && candidate.Length == 0)
+            {
+                EndQuickSearch();
+                return true;
+            }
             QuickSearch = candidate;
-            QuickSearchNoMatch = false;
+            QuickSearchNoMatch = filterRows && candidate.Length > 0 && row < 0;
+            if (filterRows) Listing.QuickNameFilter = candidate.Length == 0 ? null : QuickMatcher(candidate);
+            OnPropertyChanged(nameof(QuickSearchFilterSummary));
         }
         if (row >= 0) Listing.SetFocus(row);
         return true;
@@ -181,6 +209,54 @@ public sealed partial class TabViewModel
         var comparison = System.Text.Ascii.IsValid(text) ? StringComparison.OrdinalIgnoreCase : StringComparison.CurrentCultureIgnoreCase;
         return name => wildcard ? Wildcard.IsMatch(name, pattern)
             : anywhere ? name.Contains(text, comparison) : name.StartsWith(text, comparison);
+    }
+
+    private void RememberQuickSearchFocus()
+    {
+        _quickSearchRestoreStore = Listing.Store;
+        _quickSearchRestoreIndex = Listing.FocusedStoreIndex;
+        _quickSearchRestorePending = false;
+    }
+
+    private void ForgetQuickSearchFocus()
+    {
+        _quickSearchRestoreStore = null;
+        _quickSearchRestoreIndex = -1;
+        _quickSearchRestorePending = false;
+    }
+
+    /// <summary>Apply a Settings change to an already active transient query.</summary>
+    internal void RefreshQuickSearchFilter()
+    {
+        if (_disposed) return;
+        if (Services.Settings.QuickSearchHidesNonmatchingItems && QuickSearch is { Length: > 0 } query)
+        {
+            if (Listing.QuickNameFilter is null) RememberQuickSearchFocus();
+            Listing.QuickNameFilter = QuickMatcher(query);
+        }
+        else
+        {
+            Listing.QuickNameFilter = null;
+            if (!Services.Settings.QuickSearchHidesNonmatchingItems) ForgetQuickSearchFocus();
+        }
+        OnPropertyChanged(nameof(QuickSearchFilterSummary));
+        OnPropertyChanged(nameof(QuickSearchNoMatchText));
+    }
+
+    private void OnQuickSearchListingChanged(ListingChange change)
+    {
+        if ((change & (ListingChange.Rows | ListingChange.State | ListingChange.Reset | ListingChange.Marks)) == 0) return;
+        if (_quickSearchRestorePending && Listing.AppliedViewSpecVersion == Listing.ViewSpecVersion)
+        {
+            int index = ReferenceEquals(_quickSearchRestoreStore, Listing.Store)
+                ? Listing.GetVisibleIndex(_quickSearchRestoreIndex) : -1;
+            ForgetQuickSearchFocus();
+            if (index >= 0) Listing.SetFocus(index);
+        }
+        if (Listing.QuickNameFilter is not null && Listing.AppliedViewSpecVersion == Listing.ViewSpecVersion &&
+            QuickSearch is { Length: > 0 })
+            QuickSearchNoMatch = Listing.VisibleCount == 0;
+        OnPropertyChanged(nameof(QuickSearchFilterSummary));
     }
 
     private void UpdatePendingQuickSearch()

@@ -1,7 +1,13 @@
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
+using FileCat.Core.State;
 using FileCat.Core.Verification;
 
 namespace FileCat.App.ViewModels;
+
+/// <summary>Where a file stands with its checksums and signatures, as the status line counts files.</summary>
+internal enum ChecksumStanding { Failed, Unsure, Verified, PreviouslyChecked, NotChecked }
 
 /// <summary>Checksums and signatures beside files (D-57): which rows have them, what each row's check found, and the folder's sum.</summary>
 public sealed partial class TabViewModel
@@ -9,7 +15,7 @@ public sealed partial class TabViewModel
     /// <summary>Folders with more entries than this are not searched for checksum files (a manifest there is still checked on request).</summary>
     private const int SidecarScanLimit = 200_000;
     private bool _hasSidecars;
-    private string? _verificationSummary;
+    private LocalizedText? _verificationSummary;
     private bool _summaryRunning, _summaryAgain;
 
     /// <summary>Whether this folder holds checksum files or signatures: only then do its rows ask what they verify.</summary>
@@ -53,11 +59,12 @@ public sealed partial class TabViewModel
     /// <summary>The same for an administrator window (Windows) or FileCat running as root, which checks none either (I655).</summary>
     internal static VerificationResult ElevatedOn(bool windows) => windows ? AdministratorUnchecked : RootUnchecked;
 
-    private static readonly VerificationResult AdministratorUnchecked = new(VerificationState.NotChecked, "not checked (elevated)",
-        ["FileCat runs as administrator and checks no file by itself.", "File → Verify checks this file now."]);
+    private static readonly VerificationResult AdministratorUnchecked = Unchecked(ElevatedAccount.Administrator);
 
-    private static readonly VerificationResult RootUnchecked = new(VerificationState.NotChecked, "not checked (root)",
-        ["FileCat runs as root and checks no file by itself.", "File → Verify checks this file now."]);
+    private static readonly VerificationResult RootUnchecked = Unchecked(ElevatedAccount.Root);
+
+    private static VerificationResult Unchecked(ElevatedAccount account) => new(VerificationState.NotChecked, TabMsg.NotCheckedElevatedText(account),
+        [TabMsg.ElevatedChecksNothingText(account), TabMsg.VerifyChecksNowText]);
 
     /// <summary>
     /// A row's check, once known (null for rows nothing covers, and while it is worked out): asked of the metadata
@@ -89,19 +96,15 @@ public sealed partial class TabViewModel
         }), TaskScheduler.Default);
     }
 
-    /// <summary>The focused file's result for the status line (" · ✓ SHA-256 · signed by …"), once known.</summary>
-    private string FocusedVerification(in EntryData e, int storeIndex) =>
-        _hasSidecars && Verification(e, storeIndex) is { Text.Length: > 0 } r ? " · " + r.Text : string.Empty;
+    /// <summary>The focused file's result for the status line ("✓ SHA-256 · signed by …"), once known.</summary>
+    private LocalizedText? FocusedVerification(in EntryData e, int storeIndex) =>
+        _hasSidecars && Verification(e, storeIndex) is { Text.IsEmpty: false } r ? r.Text : null;
 
     /// <summary>The words for a row's tooltip: what its check found and why, and when (a kept result is not read again).</summary>
-    public string? VerificationTip(in EntryData e, int storeIndex)
+    public LocalizedText? VerificationTip(in EntryData e, int storeIndex)
     {
-        if (Verification(e, storeIndex) is not { } r || r.Text.Length == 0 && r.Details.Count == 0) return null;
-        var lines = new List<string> { r.Text };
-        lines.AddRange(r.Details);
-        if (r.CheckedUtc is { } at)
-            lines.Add($"Checked {at.ToLocalTime().ToString("g", System.Globalization.CultureInfo.CurrentCulture)}; File → Verify checksums and signatures reads it again.");
-        return string.Join("\n", lines);
+        if (Verification(e, storeIndex) is not { } r || r.Text.IsEmpty && r.Details.Count == 0) return null;
+        return Fmt.Lines([r.Text, .. r.Details, r.CheckedUtc is { } at ? TabMsg.CheckedAtText(at.ToLocalTime()) : null]);
     }
 
     /// <summary>
@@ -125,18 +128,19 @@ public sealed partial class TabViewModel
         string folder = location.Path;
         _ = Task.Run(() =>
         {
-            string? text = null;
+            LocalizedText? text = null;
             try
             {
                 var (good, bad, unknown, notChecked, historical) = service.Summary(folder, names);
+                var tallies = new List<LocalizedText>();
+                void Tally(ChecksumStanding state, int files) { if (files > 0) tallies.Add(TabMsg.ChecksumTallyText(state, files)); }
                 // Worst first.
-                var parts = new List<string>();
-                if (bad > 0) parts.Add($"{bad} failed");
-                if (unknown > 0) parts.Add($"{unknown} unsure");
-                if (good > 0) parts.Add($"{good} verified");
-                if (historical > 0) parts.Add($"{historical} previously checked");
-                if (notChecked > 0) parts.Add($"{notChecked} not checked");
-                text = parts.Count > 0 ? "checksums: " + string.Join(", ", parts) : null;
+                Tally(ChecksumStanding.Failed, bad);
+                Tally(ChecksumStanding.Unsure, unknown);
+                Tally(ChecksumStanding.Verified, good);
+                Tally(ChecksumStanding.PreviouslyChecked, historical);
+                Tally(ChecksumStanding.NotChecked, notChecked);
+                text = tallies.Count > 0 ? TabMsg.ChecksumsText(Fmt.List(tallies, ListKind.Plain)) : null;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { }
             finally

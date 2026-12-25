@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -21,7 +23,7 @@ public sealed class AnalysisCapturedComparisonBundle : AnalysisCapturedOutput
         Taint = AnalysisPrivacy.Join(previous.Snapshot.Taint, current.Snapshot.Taint);
     }
     public static AnalysisCapturedComparisonBundle Capture(DeviceIoScheduler io, AnalysisSnapshotLease previous, AnalysisSnapshotLease current,
-        AnalysisComparisonView view, ImmutableDictionary<string, string>? roots = null, string previousLabel = "Previous observations",
+        AnalysisComparisonView view, ImmutableDictionary<string, string>? roots = null, string previousLabel = AnalysisPreviousLabel.Observations,
         ImmutableDictionary<string, string>? previousRootIds = null, ImmutableDictionary<string, string>? currentRootIds = null)
     {
         ArgumentNullException.ThrowIfNull(io); ArgumentNullException.ThrowIfNull(previous); ArgumentNullException.ThrowIfNull(current);
@@ -38,7 +40,7 @@ public sealed class AnalysisCapturedComparisonBundle : AnalysisCapturedOutput
         Func<AnalysisExportDestination> createDestination, bool redactPaths, CancellationToken cancellation)
     {
         AnalysisPrivateInventoryStore.ValidateComparisonName(name);
-        if (redactPaths) throw new ArgumentException("A comparison bundle includes both complete inventories, exact names, locations and identifiers. Choose a human report to omit paths.", nameof(redactPaths));
+        if (redactPaths) throw Fault.Attach(new ArgumentException(AnalysisMsg.ComparisonBundleIncludesBothCompleteInventories, nameof(redactPaths)), AnalysisMsg.ComparisonBundleIncludesBothCompleteInventoriesText);
         var previous = (_previous ?? throw new ObjectDisposedException(nameof(AnalysisCapturedComparisonBundle))).Snapshot;
         var current = (_current ?? throw new ObjectDisposedException(nameof(AnalysisCapturedComparisonBundle))).Snapshot;
         return AnalysisInventoryFormat.ExportNewAsync(Io, devices, name, createDestination,

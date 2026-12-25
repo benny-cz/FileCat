@@ -178,7 +178,7 @@ def checksum(scope, content):
                    "explicit checksum clipboard copy")
     result = copied.decode("utf-8")
     if (f"SHA-256: {expected_sha}" not in result or f"CRC-32: {expected_crc}" not in result or
-            f"{len(content)} of {len(content)} bytes read" not in result or scope not in result):
+            f"{len(content)} of {len(content)} {'byte' if len(content) == 1 else 'bytes'} read" not in result or scope not in result):
         raise AssertionError(f"Checksum result differed: {result!r}; desktop: {visual}")
     pointer_click_viewer(500, 132)
     return {"scope": scope, "result": result, "explicitCopyMatched": True, "screenshot": visual}
@@ -276,7 +276,7 @@ def run(bundle, report, narrow=False, changed=False):
             raise AssertionError("The test-owned binary did not open focused in Hex mode")
         key(123, shift=True)  # Shift+Left at byte zero selects exactly that one byte.
         selection = focused_value()
-        if "Selected bytes 0 through 0, 1 bytes" not in selection:
+        if "Selected bytes 0 through 0, 1 byte" not in selection:
             raise AssertionError(f"One-byte Hex selection was not active: {selection!r}")
         if changed:
             receipt["staleScope"] = stale_scope(source / FIXTURE)

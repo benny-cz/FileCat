@@ -1,4 +1,6 @@
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows.Archives;
 
@@ -14,7 +16,7 @@ internal sealed partial class WindowsArchiveFile
         {
             EnsureLive(); ct.ThrowIfCancellationRequested(); ArchiveCreationOrigin.RequireSupported(required);
             if (!artifact || !createdWritable || createdKind != WindowsArchiveArtifactKind.Stage || !rebuildClaimed || evidenceClaimed || writable || namespaceChanged || !mayRename)
-                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "Creation origin requires the sealed rebuilt stage.");
+                throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.CreationOriginRequiresSealedRebuiltStage), ArchivesMsg.CreationOriginRequiresSealedRebuiltStageText);
             ((IArchiveRetainedFile)this).Review(sealedStage, ct);
             var before = CaptureOuterMetadata(ct);
             WindowsArchiveNative.RequireOnlyDataStream(handle, sealedStage.Version.Length);
@@ -34,13 +36,13 @@ internal sealed partial class WindowsArchiveFile
         {
             EnsureLive(); WindowsArchiveDirectory.ValidateLeaf(targetLeaf); ct.ThrowIfCancellationRequested();
             if (!artifact || !createdWritable || createdKind != WindowsArchiveArtifactKind.Stage || !rebuildClaimed || evidenceClaimed || writable || namespaceChanged || !mayRename)
-                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "Only this transaction's sealed rebuilt private stage can create a new archive.");
+                throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.OnlyThisTransactionsSealedRebuiltPrivate), ArchivesMsg.OnlyThisTransactionsSealedRebuiltPrivateText);
             parent.VerifyNamespace(); parent.RequireName(KnownName, Identity); parent.CheckPrivate(handle);
             ArchiveCreationOrigin.RequireSupported(verified.Origin);
             WindowsArchiveNative.RequireCreationStreams(handle, verified.Version.Length, verified.Origin);
             var observed = ObserveRetained(ct); var metadata = CaptureOuterMetadata(ct);
             if (!observed.Matches(verified) || metadata.Digest != verified.MetadataDigest)
-                throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, "The private creation stage changed after verification.");
+                throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.SourceChanged, ArchivesMsg.PrivateCreationStageChangedAfterVerification), ArchivesMsg.PrivateCreationStageChangedAfterVerificationText);
             byte[] witness = ArchiveCreationMetadata.EncodeWitness(w =>
             {
                 w.Write(metadata.Origin.State == ArchiveOriginState.Present ? 2 : 1); w.Write(WindowsArchiveOuterMetadata.QueriedSecurityInformation);
@@ -79,5 +81,5 @@ internal sealed partial class WindowsArchiveFile
             return observed;
         }
     }
-    private static ArchiveWriteException PublicationChanged() => new(ArchiveWriteReason.NeedsReview, "The new archive's native name, bytes, permissions or mark changed; retain the transaction for review.");
+    private static ArchiveWriteException PublicationChanged() => Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.NewArchivesNativeNameBytesPermissions), ArchivesMsg.NewArchivesNativeNameBytesPermissionsText);
 }

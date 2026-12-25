@@ -1,0 +1,1482 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Remote",
+  "area": "Sftp",
+  "messages": {
+    "ConnectingCanceled": {
+      "text": "Connecting was canceled.",
+      "role": "error",
+      "note": "The person closed a question that connecting to a server needed."
+    },
+    "ConnectionNotConfigured": {
+      "text": "This connection is not configured any more.",
+      "role": "error"
+    },
+    "AllConnectionsBusy": {
+      "text": {
+        "one": "The {count} connection to {server} is busy; try again when a transfer finishes.",
+        "other": "All {count} connections to {server} are busy; try again when a transfer finishes."
+      },
+      "args": { "count": "count", "server": { "type": "name", "max": 255, "example": "anna@example.org" } },
+      "plural": "count",
+      "role": "error"
+    },
+    "HostKeyNotAccepted": {
+      "text": "The host key of {server} was not accepted, so FileCat did not connect.",
+      "args": { "server": { "type": "name", "max": 255, "example": "anna@example.org" } },
+      "role": "error",
+      "safety": true
+    },
+    "PasswordNotSaved": {
+      "text": "The password was not saved, so FileCat keeps it only until it closes.",
+      "role": "notification",
+      "note": "The reason follows as a sentence of its own.",
+      "safety": true
+    },
+    "DidNotConnect": {
+      "text": "FileCat did not connect: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: the reason, a sentence."
+    },
+    "CertificatePinNotVerified": {
+      "text": "FileCat did not connect: the certificate pin could not be verified after saving.",
+      "role": "notification",
+      "note": "A pin: the certificate that a person trusts for one server, which FileCat remembers.",
+      "safety": true
+    },
+    "CertificateTrustChangedDuringApproval": {
+      "text": "FileCat did not connect: certificate trust changed during approval. Review the current certificate again.",
+      "role": "notification",
+      "safety": true
+    },
+    "HostKeyRevoked": {
+      "text": "FileCat did not connect to {host}: its {keyType} key ({fingerprint}) is marked revoked in {file}.",
+      "args": {
+        "host": { "type": "name", "max": 255, "example": "files.example.org" },
+        "keyType": { "type": "code", "example": "ssh-ed25519" },
+        "fingerprint": { "type": "code", "example": "SHA256:47DEQpj8HBSa" },
+        "file": { "type": "path", "example": "C:\\Users\\Anna\\.ssh\\known_hosts" }
+      },
+      "role": "notification",
+      "note": "{keyType}: the kind of the key, such as ssh-ed25519. {fingerprint}: a short form of the key. {file}: the file that marks it.",
+      "safety": true
+    },
+    "HostKeyNotChecked": {
+      "text": "FileCat did not connect to {host}: its key could not be checked.",
+      "args": { "host": { "type": "name", "max": 255, "example": "files.example.org" } },
+      "role": "notification",
+      "note": "The reason follows as a sentence of its own.",
+      "safety": true
+    },
+    "HostKeyNotVerified": {
+      "text": "FileCat did not connect: the host key could not be verified after saving.",
+      "role": "notification",
+      "safety": true
+    },
+    "HostKeyTrustChangedDuringApproval": {
+      "text": "FileCat did not connect: host-key trust changed during approval. Review the current key again.",
+      "role": "notification",
+      "safety": true
+    },
+    "HostKeyTrustNotReadWhileElevated": {
+      "text": {
+        "administrator": "FileCat does not read user-profile host-key trust while running as administrator. Reopen it without elevation.",
+        "root": "FileCat does not read user-profile host-key trust while running as root. Start it as your usual user."
+      },
+      "args": { "account": { "type": "enum", "of": "FileCat.Core.State.ElevatedAccount", "members": ["administrator", "root"] } },
+      "select": "account",
+      "role": "error",
+      "note": "“Host-key trust”: the keys of servers that the person trusts, kept in the user's profile.",
+      "safety": true
+    },
+    "HostKeyTrustNotUsedWhileElevated": {
+      "text": {
+        "administrator": "FileCat does not read or save user-profile host-key trust while running as administrator. Reopen it without elevation.",
+        "root": "FileCat does not read or save user-profile host-key trust while running as root. Start it as your usual user."
+      },
+      "args": { "account": { "type": "enum", "of": "FileCat.Core.State.ElevatedAccount", "members": ["administrator", "root"] } },
+      "select": "account",
+      "role": "error",
+      "note": "“Host-key trust”: the keys of servers that the person trusts, kept in the user's profile.",
+      "safety": true
+    },
+    "KnownHostsFileTooLarge": {
+      "text": "{file} is larger than {size}, so no key is trusted without it.",
+      "args": { "file": { "type": "path", "example": "C:\\Users\\Anna\\.ssh\\known_hosts" }, "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "error",
+      "note": "{file}: the file with the keys of known servers. It could mark a key as revoked, so FileCat trusts none while it cannot read all of it.",
+      "safety": true
+    },
+    "KnownHostsLineTooLong": {
+      "text": "{file} has a line longer than {size}, so no key is trusted without it.",
+      "args": { "file": { "type": "path", "example": "C:\\Users\\Anna\\.ssh\\known_hosts" }, "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "error",
+      "note": "{file}: the file with the keys of known servers. It could mark a key as revoked, so FileCat trusts none while it cannot read all of it.",
+      "safety": true
+    },
+    "KnownHostsTooManyEntries": {
+      "text": {
+        "one": "{file} has more than {count} entry for this server, so no key is trusted without it.",
+        "other": "{file} has more than {count} entries for this server, so no key is trusted without it."
+      },
+      "args": { "file": { "type": "path", "example": "C:\\Users\\Anna\\.ssh\\known_hosts" }, "count": "count" },
+      "plural": "count",
+      "role": "error",
+      "note": "{file}: the file with the keys of known servers. It could mark a key as revoked, so FileCat trusts none while it cannot read all of it.",
+      "safety": true
+    },
+    "KnownHostsNotRead": {
+      "text": "{file} could not be read, so no key is trusted without it: {detail}",
+      "args": { "file": { "type": "path", "example": "C:\\Users\\Anna\\.ssh\\known_hosts" }, "detail": "msg" },
+      "role": "error",
+      "note": "{file}: the file with the keys of known servers. It could mark a key as revoked, so FileCat trusts none while it cannot read it. {detail}: what the system says.",
+      "safety": true
+    },
+    "HostKeyQuestionDiffers": {
+      "text": "The approved host-key question does not match the presented key.",
+      "role": "error",
+      "safety": true
+    },
+    "HostKeyTrustOwnedByAnotherSession": {
+      "text": "Another FileCat session owns account file changes; host-key trust was not saved.",
+      "role": "error",
+      "note": "Two FileCats run, and only one of them may change the files in the user's profile.",
+      "safety": true
+    },
+    "HostKeyTrustChangedInAnotherSession": {
+      "text": "Host-key trust changed in another session. Review the current key again.",
+      "role": "error",
+      "note": "Another running FileCat trusted or changed a key meanwhile.",
+      "safety": true
+    },
+    "KnownHostsExceedsInputBudget": {
+      "text": "FileCat's known-hosts file exceeds its input budget; trust was not saved.",
+      "role": "error",
+      "note": "The file with the keys of servers that a person trusts is larger than FileCat reads.",
+      "safety": true
+    },
+    "EditedPathLeftFolder": {
+      "text": "The edited server path no longer belongs to this folder.",
+      "role": "error"
+    },
+    "EditedNameIsLinkOrFolder": {
+      "text": "The edited server name is now a link or folder; the private edit is kept.",
+      "role": "error",
+      "note": "“The private edit”: the copy of the file on this computer, with the person's changes.",
+      "safety": true
+    },
+    "ServerFileChangedDuringReview": {
+      "text": "The server file changed while its edit was reviewed; the private edit is kept.",
+      "role": "error",
+      "note": "“The private edit”: the copy of the file on this computer, with the person's changes.",
+      "safety": true
+    },
+    "ServerFileChangedDuringBaseline": {
+      "text": "The server file changed while its edit baseline was checked; the private edit is kept.",
+      "role": "error",
+      "note": "The baseline: the file as it was when the edit started. “The private edit”: the copy of the file on this computer, with the person's changes.",
+      "safety": true
+    },
+    "ServerFolderChangedOrLink": {
+      "text": "A server folder changed or became a link; the private edit is kept.",
+      "role": "error",
+      "note": "“The private edit”: the copy of the file on this computer, with the person's changes.",
+      "safety": true
+    },
+    "EditedNameListedMoreThanOnce": {
+      "text": "The server listed the edited name more than once; the private edit is kept.",
+      "role": "error",
+      "note": "“The private edit”: the copy of the file on this computer, with the person's changes.",
+      "safety": true
+    },
+    "RetainedEditExceededLength": {
+      "text": "The retained edit upload exceeded its captured length.",
+      "role": "error",
+      "note": "An edited file goes to the server. The copy that FileCat keeps of it is longer than when FileCat took it."
+    },
+    "RetainedEditDiffers": {
+      "text": "The retained edit upload differs from its captured bytes.",
+      "role": "error",
+      "note": "An edited file goes to the server. The copy that FileCat keeps of it is not what FileCat took."
+    },
+    "NameNotValidUnicode": {
+      "text": "The name is not valid Unicode, or stands for bytes that are not, so it cannot be sent to the server as it is.",
+      "role": "error"
+    },
+    "EmptyNameReported": {
+      "text": "The server reported an empty name.",
+      "role": "error"
+    },
+    "RelativeNameReported": {
+      "text": "The server reported a relative name.",
+      "role": "error",
+      "note": "A relative name: “.” or “..”."
+    },
+    "NameWithSlashReported": {
+      "text": "The server reported a name with a slash or NUL.",
+      "role": "error",
+      "note": "NUL: the character with the code 0."
+    },
+    "ItIsNotShown": {
+      "text": "It is not shown.",
+      "role": "error",
+      "note": "“It” is an item on a server whose name FileCat cannot use. A sentence about the name stands before it."
+    },
+    "OpenFreshPermissionsReview": {
+      "text": "Open a fresh SFTP permissions review.",
+      "role": "error"
+    },
+    "ExpectedChangesDiffer": {
+      "text": "The expected server changes differ from the review.",
+      "role": "error"
+    },
+    "AcceptSetIdEffects": {
+      "text": "Accept the reviewed set-ID effects before applying the SFTP changes.",
+      "role": "error",
+      "note": "“Set-ID”: the Unix bits that make a program run as its owner or its group.",
+      "safety": true
+    },
+    "ModeCall": {
+      "text": "SFTP {call} (mode)",
+      "args": { "call": { "type": "code", "example": "lsetstat@openssh.com" } },
+      "role": "label",
+      "note": "{call}: the name of a request of SFTP. It changes the mode, the Unix permission bits. Shown after the label “Call” in the review of a change of permissions.",
+      "deferred": true
+    },
+    "GroupCall": {
+      "text": "SFTP {call} (group)",
+      "args": { "call": { "type": "code", "example": "lsetstat@openssh.com" } },
+      "role": "label",
+      "note": "{call}: the name of a request of SFTP. It changes the group of the file. Shown after the label “Call” in the review of a change of permissions.",
+      "deferred": true
+    },
+    "ChooseGroupId": {
+      "text": "Choose a numerical group ID from this SFTP authority.",
+      "role": "error",
+      "note": "“This SFTP authority”: the server, whose groups have numbers."
+    },
+    "ReviewOneGroupOrMode": {
+      "text": "Review one SFTP group assignment, one mode change, or both.",
+      "role": "error",
+      "note": "The mode: the Unix permission bits."
+    },
+    "ReviewSetIdBeforeGroup": {
+      "text": "Review the existing set-ID bits explicitly before changing the SFTP group. The server may clear them during a group change.",
+      "role": "error",
+      "note": "“Set-ID bits”: the Unix bits that make a program run as its owner or its group.",
+      "safety": true
+    },
+    "ReviewSetGroupIdBit": {
+      "text": "Review the existing set-group-ID bit explicitly. The server may clear it during a mode change.",
+      "role": "error",
+      "note": "“Set-group-ID bit”: the Unix bit that makes a program run as its group.",
+      "safety": true
+    },
+    "ModeChangesRefused": {
+      "text": "The server has refused mode changes in this session.",
+      "role": "error",
+      "note": "The mode: the Unix permission bits."
+    },
+    "ReviewStateBeforeDispatch": {
+      "text": "Review the current SFTP state before dispatch.",
+      "role": "error"
+    },
+    "ChangeRequiresGroupOrMode": {
+      "text": "The reviewed SFTP change requires a group or mode.",
+      "role": "error",
+      "note": "The mode: the Unix permission bits."
+    },
+    "ReplyLost": {
+      "text": "The reply was lost. The change may have reached the server.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ModeChangeNotApplied": {
+      "text": "The server could not apply this mode change.",
+      "role": "status",
+      "note": "The mode: the Unix permission bits.",
+      "safety": true,
+      "deferred": true
+    },
+    "GroupChangeNotApplied": {
+      "text": "The server could not apply this group change.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "PathObservedAgain": {
+      "text": "The server path was observed again after the connection was lost.",
+      "role": "status",
+      "deferred": true
+    },
+    "NoPermissionsAdapter": {
+      "text": "This connection has no exact-path SFTP permissions adapter.",
+      "role": "error"
+    },
+    "SessionChangedInspectAgain": {
+      "text": "The selected SFTP session changed. Inspect the item again.",
+      "role": "error"
+    },
+    "AttributesDifferFromListing": {
+      "text": "The current SFTP attributes differ from the selected listing.",
+      "role": "error"
+    },
+    "ObjectChangedAfterReview": {
+      "text": "The SFTP object changed after review.",
+      "role": "error"
+    },
+    "PathNotCorroborated": {
+      "text": "The reviewed SFTP path can no longer be corroborated.",
+      "role": "error"
+    },
+    "ObjectOrAncestorChanged": {
+      "text": "The SFTP object or an ancestor changed after review.",
+      "role": "error",
+      "note": "An ancestor: a folder that the item lies in."
+    },
+    "ReviewObservedState": {
+      "text": "Review the observed SFTP state before dispatching another change.",
+      "role": "error"
+    },
+    "ConnectionLostBeforeDispatch": {
+      "text": "The SFTP connection was lost before dispatch.",
+      "role": "error"
+    },
+    "ProfileChangedAfterDispatch": {
+      "text": "The SFTP profile changed after dispatch.",
+      "role": "error",
+      "note": "The profile: the saved settings of a connection to a server."
+    },
+    "AuthorityNotObservedAgain": {
+      "text": "The original SFTP authority could not be re-observed.",
+      "role": "error",
+      "note": "“The original SFTP authority”: the server and the account that the change was sent to."
+    },
+    "SubsystemChangedAfterDispatch": {
+      "text": "The SFTP subsystem changed after dispatch.",
+      "role": "error",
+      "note": "The subsystem: the part of an SSH server that serves files."
+    },
+    "ConnectionChangedAfterReview": {
+      "text": "The authenticated SFTP connection changed after the review started.",
+      "role": "error"
+    },
+    "AuthenticatedConnectionLost": {
+      "text": "The authenticated SFTP connection was lost.",
+      "role": "error"
+    },
+    "ProfileChangedAfterReview": {
+      "text": "The authenticated SFTP profile changed after the review started.",
+      "role": "error",
+      "note": "The profile: the saved settings of a connection to a server."
+    },
+    "RootLoginInspectionOnly": {
+      "text": "The root login is inspection-only for SFTP permissions.",
+      "role": "error",
+      "note": "“Root” is the name of the administrator's account on Unix systems."
+    },
+    "PathNotAddressedExactly": {
+      "text": "The selected SFTP path or the start directory cannot be addressed exactly.",
+      "role": "error"
+    },
+    "ReviewNeedsOrdinaryLeaf": {
+      "text": "SFTP permission review requires an ordinary leaf and bounded ancestry.",
+      "role": "error",
+      "note": "A leaf: the file or folder itself. Ancestry: the folders that it lies in."
+    },
+    "LeafNeedsCompleteAttributes": {
+      "text": "The SFTP leaf needs an ordinary type and complete non-root permission attributes.",
+      "role": "error",
+      "note": "A leaf: the file or folder itself. “Non-root”: not owned by the account root."
+    },
+    "AncestorOwnedByAnotherAccount": {
+      "text": "An SFTP ancestor is owned by another server account.",
+      "role": "error",
+      "note": "An ancestor: a folder that the item lies in."
+    },
+    "LeafOwnerDiffersFromStart": {
+      "text": "The SFTP leaf owner differs from the account's start-directory owner.",
+      "role": "error",
+      "note": "A leaf: the file or folder itself. The start directory: the folder in which a connection begins."
+    },
+    "LeafOwnerNotCorroborated": {
+      "text": "The server could not corroborate the leaf owner as the signed-in account.",
+      "role": "error",
+      "note": "A leaf: the file or folder itself."
+    },
+    "PathWithoutExactObservation": {
+      "text": "The server path lacks an exact LSTAT observation.",
+      "role": "error",
+      "note": "LSTAT: the request of SFTP that asks about an item itself, also when it is a link."
+    },
+    "AncestorNotOrdinaryDirectory": {
+      "text": "An SFTP ancestor is not an observed ordinary directory with an owner.",
+      "role": "error",
+      "note": "An ancestor: a folder that the item lies in."
+    },
+    "AncestorWritableByOthers": {
+      "text": "An SFTP ancestor permits group or other users to write.",
+      "role": "error",
+      "note": "An ancestor: a folder that the item lies in."
+    },
+    "InspectOriginalBeforeReview": {
+      "text": "Inspect the original SFTP file or folder before reviewing changes.",
+      "role": "error"
+    },
+    "OriginalPathOrPermissionsChanged": {
+      "text": "The original server path, connection or permissions changed. Inspect the item again.",
+      "role": "error"
+    },
+    "ReviewNeedsFileOrFolder": {
+      "text": "SFTP permission review requires a selected file or folder and its connection.",
+      "role": "error"
+    },
+    "ReviewNeedsAbsoluteFolder": {
+      "text": "This SFTP review requires the selected folder's absolute server path.",
+      "role": "error"
+    },
+    "EntriesWithoutAuthority": {
+      "text": "These entries lack a configured SFTP authority.",
+      "role": "status",
+      "note": "The items in the panel belong to no connection that FileCat knows.",
+      "deferred": true
+    },
+    "NoPermissionsReader": {
+      "text": "This connection has no exact-path SFTP permissions reader.",
+      "role": "status",
+      "deferred": true
+    },
+    "SftpConnectionChanged": {
+      "text": "The SFTP connection changed during inspection. Refresh the folder and try again.",
+      "role": "status",
+      "deferred": true
+    },
+    "PermissionsReadDenied": {
+      "text": "The server denied the permissions read.",
+      "role": "status",
+      "deferred": true
+    },
+    "NameNotAddressedExactly": {
+      "text": "The selected name cannot be addressed exactly.",
+      "role": "status",
+      "deferred": true
+    },
+    "PathNotEncodedExactly": {
+      "text": "The selected SFTP path cannot be encoded exactly.",
+      "role": "status",
+      "deferred": true
+    },
+    "PathGone": {
+      "text": "The selected SFTP path is gone.",
+      "role": "status",
+      "deferred": true
+    },
+    "ChangesNeedOrdinaryItem": {
+      "text": "SFTP changes require an ordinary file or folder.",
+      "role": "status",
+      "deferred": true
+    },
+    "ChangesNeedCompleteReport": {
+      "text": "The server must report the complete mode, owner, group, size and modification time.",
+      "role": "status",
+      "note": "The mode: the Unix permission bits.",
+      "deferred": true
+    },
+    "ChangesNeedNonRootOwner": {
+      "text": "SFTP permission changes require a non-root owner and account.",
+      "role": "status",
+      "note": "“Non-root”: other than the account root, the administrator of Unix systems.",
+      "deferred": true
+    },
+    "TypeFolder": {
+      "text": "Folder",
+      "role": "label",
+      "note": "What kind of item a server reports, in the inspector of permissions.",
+      "deferred": true
+    },
+    "TypeFile": {
+      "text": "File",
+      "role": "label",
+      "note": "What kind of item a server reports, in the inspector of permissions.",
+      "deferred": true
+    },
+    "TypeSymbolicLink": {
+      "text": "Symbolic link",
+      "role": "label",
+      "note": "What kind of item a server reports, in the inspector of permissions.",
+      "deferred": true
+    },
+    "TypeFifo": {
+      "text": "FIFO",
+      "role": "label",
+      "note": "What kind of item a server reports, in the inspector of permissions: a named pipe of a Unix system. The word is a technical name.",
+      "deferred": true
+    },
+    "TypeUnreported": {
+      "text": "Type unreported",
+      "role": "label",
+      "note": "Stands where the inspector of permissions names the kind of an item: the server did not say it.",
+      "deferred": true
+    },
+    "TypeSpecialObject": {
+      "text": "Special object",
+      "role": "label",
+      "note": "What kind of item a server reports, in the inspector of permissions: neither a file, a folder nor a link, such as a device.",
+      "deferred": true
+    },
+    "ServerAwaitsQualification": {
+      "text": "This SFTP server build is awaiting qualification for permission changes.",
+      "role": "error",
+      "note": "FileCat's makers have not tested changes of permissions with this version of the server yet."
+    },
+    "WindowsServerInspectionOnly": {
+      "text": "Windows OpenSSH exposes an inspection-only permission view.",
+      "role": "error",
+      "note": "OpenSSH on Windows shows permissions, but does not let FileCat change them."
+    },
+    "NoFollowExtensionMissing": {
+      "text": "This server lacks the version 1 no-follow security extension.",
+      "role": "error",
+      "note": "The server cannot change an item itself where a link stands in its place."
+    },
+    "NoIdentifiedOpenSshRelease": {
+      "text": "This SFTP server has no identified OpenSSH release for permission changes.",
+      "role": "error"
+    },
+    "ReleaseAwaitsQualification": {
+      "text": "This OpenSSH release is awaiting permission-write qualification.",
+      "role": "error",
+      "note": "FileCat's makers have not tested changes of permissions with this version of the server yet."
+    },
+    "SubsystemDiffersFromRelease": {
+      "text": "The advertised SFTP subsystem differs from the qualified OpenSSH release.",
+      "role": "error",
+      "note": "The subsystem: the part of an SSH server that serves files."
+    },
+    "NoAgentAnswered": {
+      "text": {
+        "windows": "No SSH agent answered. Start the \"OpenSSH Authentication Agent\" service, or the SSH agent of your password manager, and add your key to it.",
+        "macOS": "No SSH agent answered at SSH_AUTH_SOCK. Start ssh-agent (or your desktop's agent) and add your key with ssh-add.",
+        "linux": "No SSH agent answered at SSH_AUTH_SOCK. Start ssh-agent (or your desktop's agent) and add your key with ssh-add."
+      },
+      "args": { "host": { "type": "enum", "of": "FileCat.Core.Localization.HostSystem", "members": ["windows", "macOS", "linux"] } },
+      "select": "host",
+      "role": "error",
+      "note": "An SSH agent: a program that holds a person's keys and signs with them. “OpenSSH Authentication Agent”: the name of the service as Windows lists it. SSH_AUTH_SOCK: an environment variable. ssh-agent and ssh-add: programs."
+    },
+    "AgentDidNotListKeys": {
+      "text": "The SSH agent did not list its keys.",
+      "role": "error",
+      "note": "An SSH agent: a program that holds a person's keys and signs with them."
+    },
+    "AgentListedTooManyKeys": {
+      "text": "The SSH agent listed too many keys.",
+      "role": "error",
+      "note": "An SSH agent: a program that holds a person's keys and signs with them."
+    },
+    "AgentRefusedToSign": {
+      "text": "The SSH agent refused to sign (the key may need confirmation, or its password manager may be locked).",
+      "role": "error",
+      "note": "An SSH agent: a program that holds a person's keys and signs with them."
+    },
+    "AgentDidNotSign": {
+      "text": "The SSH agent did not sign.",
+      "role": "error",
+      "note": "An SSH agent: a program that holds a person's keys and signs with them."
+    },
+    "AgentAnsweredOutOfBounds": {
+      "text": "The SSH agent answered out of bounds.",
+      "role": "error",
+      "note": "An SSH agent: a program that holds a person's keys and signs with them. Its answer is empty or far too long."
+    },
+    "AgentClosedConnection": {
+      "text": "The SSH agent closed the connection.",
+      "role": "error",
+      "note": "An SSH agent: a program that holds a person's keys and signs with them."
+    },
+    "AgentAnswerTruncated": {
+      "text": "The SSH agent's answer is truncated.",
+      "role": "error",
+      "note": "An SSH agent: a program that holds a person's keys and signs with them."
+    },
+    "NoAgentKnown": {
+      "text": "No SSH agent is known here: SSH_AUTH_SOCK is not set. Start ssh-agent and add your key with ssh-add.",
+      "role": "error",
+      "note": "An SSH agent: a program that holds a person's keys and signs with them. SSH_AUTH_SOCK: an environment variable. ssh-agent and ssh-add: programs."
+    },
+    "AgentHoldsNoKeys": {
+      "text": "The SSH agent holds no keys. Add your key to it (ssh-add, or unlock your password manager), then connect again.",
+      "role": "error",
+      "note": "An SSH agent: a program that holds a person's keys and signs with them. ssh-add: a program."
+    },
+    "HostKeyNotApproved": {
+      "text": "The server host key was not approved.",
+      "role": "error",
+      "safety": true
+    },
+    "AgentKeysNotAccepted": {
+      "text": "{server} accepted none of the SSH agent's keys for {user}: {detail}",
+      "args": {
+        "server": { "type": "name", "max": 255, "example": "anna@example.org" },
+        "user": { "type": "name", "max": 255, "example": "anna" },
+        "detail": "msg"
+      },
+      "role": "error",
+      "note": "An SSH agent: a program that holds a person's keys. {server}: the server's name, with the account in front of it. {user}: the account. {detail}: what the server or the system says, usually in English."
+    },
+    "NoAnswerAfterReview": {
+      "text": {
+        "one": "{server} did not answer within {count} second after its server key was reviewed.",
+        "other": "{server} did not answer within {count} seconds after its server key was reviewed."
+      },
+      "args": { "server": { "type": "name", "max": 255, "example": "anna@example.org" }, "count": "count" },
+      "plural": "count",
+      "role": "error"
+    },
+    "NoAnswer": {
+      "text": { "one": "{server} did not answer within {count} second.", "other": "{server} did not answer within {count} seconds." },
+      "args": { "server": { "type": "name", "max": 255, "example": "anna@example.org" }, "count": "count" },
+      "plural": "count",
+      "role": "error"
+    },
+    "CouldNotReach": {
+      "text": "Could not reach {server}: {detail}",
+      "args": { "server": { "type": "name", "max": 255, "example": "anna@example.org" }, "detail": "msg" },
+      "role": "error",
+      "note": "{server}: the server's name, with the account in front of it. {detail}: what the system says, often in another language."
+    },
+    "NoPrivateKeyFile": {
+      "text": "No private key file is set for this connection.",
+      "role": "error"
+    },
+    "PrivateKeyFileMissing": {
+      "text": "The private key file “{file}” does not exist.",
+      "args": { "file": { "type": "path", "example": "C:\\Users\\Anna\\.ssh\\id_ed25519" } },
+      "role": "error"
+    },
+    "PassphraseNotCorrect": {
+      "text": "The key passphrase is not correct.",
+      "role": "error",
+      "note": "The passphrase that opens the file with a private key."
+    },
+    "PrivateKeyFileNotRead": {
+      "text": "The private key file could not be read: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "{detail}: what a library says, usually in English."
+    },
+    "ItemNotOnServer": {
+      "text": "The item does not exist on the server: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "{detail}: the server's own words, usually in English."
+    },
+    "PermissionDenied": {
+      "text": "The server denied permission: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "{detail}: the server's own words, usually in English."
+    },
+    "ServerStoppedAnswering": {
+      "text": "The server stopped answering.",
+      "role": "error"
+    },
+    "ConnectionClosed": {
+      "text": "The connection was closed.",
+      "role": "error"
+    },
+    "ConnectionDiffersFromProfile": {
+      "text": "The authenticated SFTP connection differs from the configured profile.",
+      "role": "error",
+      "note": "The profile: the saved settings of a connection to a server."
+    },
+    "AccountAtPort": {
+      "text": "{account} · port {port}",
+      "args": { "account": { "type": "name", "max": 255, "example": "anna@example.org" }, "port": { "type": "number", "style": "plain" } },
+      "role": "inspectorValue",
+      "note": "The connection to a server, in the inspector of permissions. {account}: the account and the server's name. {port}: the number of a network port."
+    },
+    "LocationWithoutConnection": {
+      "text": "This SFTP location names no connection.",
+      "role": "error"
+    },
+    "ItemsWithoutFtpConnection": {
+      "text": "These items do not belong to a configured FTP connection.",
+      "role": "status",
+      "deferred": true
+    },
+    "NoFtpPermissions": {
+      "text": "This connection has no FTP permission observations.",
+      "role": "status",
+      "deferred": true
+    },
+    "FtpConnectionChanged": {
+      "text": "The FTP connection changed during inspection. Refresh the folder and try again.",
+      "role": "status",
+      "deferred": true
+    },
+    "PermissionListingDenied": {
+      "text": "The server denied the permission listing.",
+      "role": "status",
+      "deferred": true
+    },
+    "ClosedConnection": {
+      "text": "(closed connection)",
+      "role": "label",
+      "note": "Stands in the path of a panel where the account and the server's name would be: “sftp://(closed connection)/home”."
+    },
+    "NoRecycleBinOnServers": {
+      "text": "Servers have no Recycle Bin; items on a server are deleted permanently after you confirm.",
+      "role": "status",
+      "note": "Why a command is not available in a folder of a server.",
+      "safety": true,
+      "deferred": true
+    },
+    "ServersDoNotReportChanges": {
+      "text": "Servers do not report changes; press {refresh} to refresh.",
+      "args": { "refresh": { "type": "command", "id": "nav.refresh" } },
+      "role": "status",
+      "note": "Why a command is not available in a folder of a server. {refresh}: the key of the command Refresh.",
+      "deferred": true
+    },
+    "FilesNotCreatedOnServers": {
+      "text": "New files are not created on servers directly yet; create the file in a local folder and copy it with {copy}.",
+      "args": { "copy": { "type": "command", "id": "file.copy" } },
+      "role": "status",
+      "note": "Why a command is not available in a folder of a server. {copy}: the key of the command Copy.",
+      "deferred": true
+    },
+    "EditsGoThroughSessions": {
+      "text": "Files on servers open in an editor through edit sessions ({edit}).",
+      "args": { "edit": { "type": "command", "id": "file.edit" } },
+      "role": "status",
+      "note": "Why a command is not available in a folder of a server. {edit}: the key of the command Edit.",
+      "deferred": true
+    },
+    "ItemNoLongerOnServer": {
+      "text": "“{name}” no longer exists on the server.",
+      "args": { "name": "name" },
+      "role": "error"
+    },
+    "ItemIsFolder": {
+      "text": "“{name}” is a folder.",
+      "args": { "name": "name" },
+      "role": "error",
+      "note": "An item that should be a file."
+    },
+    "RemoteFileEndedEarly": {
+      "text": "The remote file ended before its reported size.",
+      "role": "error"
+    },
+    "CouldNotReadFolder": {
+      "text": "Could not read the folder",
+      "role": "title",
+      "note": "Part of a copy, a move or a deletion on a server that failed.",
+      "deferred": true
+    },
+    "CouldNotDeleteItem": {
+      "text": "Could not delete the item",
+      "role": "title",
+      "note": "Part of a job on a server that failed.",
+      "deferred": true
+    },
+    "CouldNotReadDestinationFolder": {
+      "text": "Could not read the destination folder",
+      "role": "title",
+      "note": "Part of a copy to a server that failed.",
+      "deferred": true
+    },
+    "CouldNotCreateFolder": {
+      "text": "Could not create a folder",
+      "role": "title",
+      "note": "Part of a copy to a server that failed.",
+      "deferred": true
+    },
+    "CouldNotCheckEditedContent": {
+      "text": "Could not check the edited destination content",
+      "role": "title",
+      "note": "An edited file goes back to a server, and FileCat first compares what is there with what the edit started from.",
+      "deferred": true
+    },
+    "CouldNotCheckContentBeforeReplacing": {
+      "text": "Could not check the destination content before replacing",
+      "role": "title",
+      "note": "Part of a copy to a server that failed.",
+      "deferred": true
+    },
+    "CouldNotRenameExistingItem": {
+      "text": "Could not rename the existing item",
+      "role": "title",
+      "note": "A copy to a server keeps both items, and the one already there was to get another name.",
+      "deferred": true
+    },
+    "CouldNotCopyFileToServer": {
+      "text": "Could not copy the file to the server",
+      "role": "title",
+      "deferred": true
+    },
+    "CouldNotMoveItem": {
+      "text": "Could not move the item",
+      "role": "title",
+      "note": "A move from one folder of a server to another that failed.",
+      "deferred": true
+    },
+    "CouldNotRenameItem": {
+      "text": "Could not rename the item",
+      "role": "title",
+      "note": "A new name on a server that failed.",
+      "deferred": true
+    },
+    "CouldNotCreateTheFolder": {
+      "text": "Could not create the folder",
+      "role": "title",
+      "note": "A new folder on a server that failed.",
+      "deferred": true
+    },
+    "RetryConnectsAgain": {
+      "text": "Retry connects again.",
+      "role": "error",
+      "note": "“Retry” is a button below the text. It stands after the reason of a failure: the connection to the server was lost."
+    },
+    "LinksRenamedOnlyOnOpenSsh": {
+      "text": "it is a link, and FileCat renames and moves links over SFTP only on OpenSSH servers: others may rename the link's target instead (ProFTPD's SFTP does).",
+      "role": "label",
+      "note": "Follows “Could not rename the item: ” or “Could not move the item: ”. ProFTPD: a server program.",
+      "deferred": true
+    },
+    "FolderKeptItemsNotDeleted": {
+      "text": "The folder was kept because some items in it were not deleted.",
+      "role": "error",
+      "safety": true
+    },
+    "NotUploadedDestinationNotOrdinary": {
+      "text": "Not uploaded: the reviewed server destination is missing, linked, or no longer an ordinary folder. Refresh and review {copy} again.",
+      "args": { "copy": { "type": "command", "id": "file.copy" } },
+      "role": "error",
+      "note": "“Linked”: a link stands in the path. {copy}: the key of the command Copy."
+    },
+    "NotUploadedServerSourceChanged": {
+      "text": "Not uploaded: a selected server source changed or could not be checked after review. Refresh and select it again.",
+      "role": "error"
+    },
+    "NotUploadedLocalSourceChanged": {
+      "text": "Not uploaded: the selected local source changed after review. Select it again.",
+      "role": "error"
+    },
+    "NameNotPossibleOnServer": {
+      "text": "“{name}” cannot be a name on the server.",
+      "args": { "name": "name" },
+      "role": "error"
+    },
+    "NameNotPossibleOnServerBecause": {
+      "text": "“{name}” cannot be a name on the server: {problem}",
+      "args": { "name": "name", "problem": "msg" },
+      "role": "error",
+      "note": "{problem}: a sentence, such as “The server reported an empty name.”"
+    },
+    "TimeNotKept": {
+      "text": "The server did not keep this file's modified time: on the server it shows when the file arrived.",
+      "role": "error",
+      "safety": true
+    },
+    "TimesNotKept": {
+      "text": {
+        "one": "The server did not keep the modified time of {count} uploaded file, which is this one: on the server it shows when the file arrived.",
+        "other": "The server did not keep the modified times of {count} uploaded files, this one among them: on the server they show when the files arrived."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "error",
+      "safety": true
+    },
+    "NotUploadedLocalFolderChanged": {
+      "text": "Not uploaded: the selected local folder changed after review.",
+      "role": "error"
+    },
+    "FolderNotRead": {
+      "text": "The folder could not be read: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "{detail}: the reason, a sentence."
+    },
+    "LinkSkipped": {
+      "text": "Links are not followed while copying to a server; it was skipped.",
+      "role": "error"
+    },
+    "LinkSkippedOpenTarget": {
+      "text": "Links are not followed while copying to a server; it was skipped. Open the target explicitly to copy its contents.",
+      "role": "error"
+    },
+    "EmptiedFolderNotRemoved": {
+      "text": "Everything was moved, but the emptied folder could not be removed: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "{detail}: the reason, a sentence.",
+      "safety": true
+    },
+    "NotCopiedDestinationChanged": {
+      "text": "Not copied: a server destination folder changed or became a link after review.",
+      "role": "error"
+    },
+    "FileTakesFolderName": {
+      "text": "“{name}” exists on the server and is not a folder. Rename one of them, then copy again.",
+      "args": { "name": "name" },
+      "role": "error"
+    },
+    "FileNoLongerExists": {
+      "text": "The file no longer exists.",
+      "role": "error"
+    },
+    "LocalSourceChangedAfterReview": {
+      "text": "the selected local source changed after review; select it again.",
+      "role": "label",
+      "note": "Follows “Could not copy the file to the server: ”.",
+      "deferred": true
+    },
+    "UploadSourceGone": {
+      "text": "The upload source no longer exists.",
+      "role": "error"
+    },
+    "LocalSourceChangedBeforeRemoval": {
+      "text": "The local source changed before it could be removed.",
+      "role": "error",
+      "note": "A move to a server: the file is on the server, and the original on this computer was to be removed."
+    },
+    "NoApprovalToMoveWithoutEfs": {
+      "text": "The current local file has no matching approval to move without Windows EFS protection.",
+      "role": "error",
+      "note": "EFS: the name of the Windows encryption of files.",
+      "safety": true
+    },
+    "HeldSourceNotSelectedFile": {
+      "text": "The held local source is not the selected file.",
+      "role": "error",
+      "note": "A move to a server: FileCat keeps the original under another name until it has compared it with the copy."
+    },
+    "LocalSourceBecameEfsProtected": {
+      "text": "The local source became EFS-protected and was kept.",
+      "role": "error",
+      "note": "EFS: the name of the Windows encryption of files.",
+      "safety": true
+    },
+    "PublishedFileNotExpected": {
+      "text": "The published server file is no longer the complete expected file.",
+      "role": "error"
+    },
+    "HeldBytesDiffer": {
+      "text": "The held local bytes differ from the published server bytes.",
+      "role": "error",
+      "note": "A move to a server: FileCat keeps the original under another name until it has compared it with the copy."
+    },
+    "HeldSourceChangedDuringVerification": {
+      "text": "The held local source changed during verification.",
+      "role": "error",
+      "note": "A move to a server: FileCat keeps the original under another name until it has compared it with the copy."
+    },
+    "LocalSourceBecameEfsDuringVerification": {
+      "text": "The local source became EFS-protected during verification and was kept.",
+      "role": "error",
+      "note": "EFS: the name of the Windows encryption of files.",
+      "safety": true
+    },
+    "CopiedSourceKept": {
+      "text": "Copied to the server, but the local source could not be proven identical to the published copy or safely removed. It was kept here; both versions may exist.",
+      "role": "error",
+      "note": "The reason follows as a sentence of its own.",
+      "safety": true
+    },
+    "CopiedSourceRetainedElsewhere": {
+      "text": "Copied to the server, but the local source could not be restored to its original name. It is retained at {path}; review both locations before retrying.",
+      "args": { "path": { "type": "path", "max": 32000 } },
+      "role": "error",
+      "note": "{path}: the name under which the original is now. The reason follows as a sentence of its own.",
+      "safety": true
+    },
+    "ItemNotReadForUpload": {
+      "text": "Could not read the item for upload: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "{detail}: the reason, a sentence."
+    },
+    "FolderNotOpenedForCopying": {
+      "text": "This folder cannot be opened for copying.",
+      "role": "error"
+    },
+    "FolderListingWarning": {
+      "text": "Folder listing warning: {warning}",
+      "args": { "warning": "msg" },
+      "role": "error",
+      "note": "{warning}: a sentence that the list of the folder gave, such as why something is missing in it."
+    },
+    "ItemWithoutContent": {
+      "text": "This item has no content to copy.",
+      "role": "error"
+    },
+    "NotWrittenFileGone": {
+      "text": "Not written: the file is gone from the server.",
+      "role": "error"
+    },
+    "NotWrittenNameIsLink": {
+      "text": "Not written: on the server this name is a link, and FileCat does not write through links; your edit is kept.",
+      "role": "error",
+      "safety": true
+    },
+    "NotWrittenChangedAfterEditStarted": {
+      "text": "Not written: the file changed on the server after the edit started; your edit is kept.",
+      "role": "error",
+      "safety": true
+    },
+    "NotWrittenContentChangedAfterReview": {
+      "text": "Not written: the file content changed on the server after the edit was reviewed; your edit is kept.",
+      "role": "error",
+      "safety": true
+    },
+    "ExistingItemGone": {
+      "text": "The existing item is gone.",
+      "role": "error"
+    },
+    "ExistingItemRenamed": {
+      "text": "The existing item was renamed to “{name}”.",
+      "args": { "name": "name" },
+      "role": "error",
+      "safety": true
+    },
+    "SkippedNameExists": {
+      "text": "Skipped: an item with this name exists on the server.",
+      "role": "error"
+    },
+    "UploadRestartedQuicker": {
+      "text": "The upload was interrupted and went again from the start: over this connection that is quicker than continuing where the server's copy ends.",
+      "role": "error"
+    },
+    "UploadRestarted": {
+      "text": "The upload was interrupted and went again from the start: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "{detail}: the reason, such as “the server does not continue uploads (451 Append/Restart not permitted, try again).”"
+    },
+    "UploadContinuedAt": {
+      "text": "The upload was interrupted and continued at {position}, after the part already on the server was checked.",
+      "args": { "position": { "type": "size", "style": "exact" } },
+      "role": "error",
+      "note": "{position}: how much of the file was on the server already, such as “1,048,576 bytes”."
+    },
+    "EfsFileNotIdentified": {
+      "text": "FileCat could not identify the EFS-protected file opened for upload.",
+      "role": "error",
+      "note": "EFS: the name of the Windows encryption of files.",
+      "safety": true
+    },
+    "UploadWithoutEfsTitle": {
+      "text": "Upload without Windows EFS?",
+      "role": "title",
+      "note": "The title of a question. EFS: the name of the Windows encryption of files.",
+      "safety": true
+    },
+    "UploadWithoutEfs": {
+      "text": "The server copy and its temporary file will lose Windows EFS protection.\n\nSource: {source}\nDestination: {destination}\nTemporary server file: {temporary}",
+      "args": {
+        "source": { "type": "path", "max": 16000 },
+        "destination": { "type": "path", "max": 16000 },
+        "temporary": { "type": "path", "max": 16000 }
+      },
+      "role": "question",
+      "note": "EFS: the name of the Windows encryption of files.",
+      "safety": true,
+      "deferred": true
+    },
+    "UploadWithoutEfsResuming": {
+      "text": "The server copy and its temporary file will lose Windows EFS protection.\n\nSource: {source}\nDestination: {destination}\nTemporary server file to resume: {resumed}\nTemporary server file if restarted: {restarted}",
+      "args": {
+        "source": { "type": "path", "max": 16000 },
+        "destination": { "type": "path", "max": 16000 },
+        "resumed": { "type": "path", "max": 16000 },
+        "restarted": { "type": "path", "max": 16000 }
+      },
+      "role": "question",
+      "note": "EFS: the name of the Windows encryption of files. An earlier attempt was interrupted; the new one goes on with its file or starts again with another.",
+      "safety": true,
+      "deferred": true
+    },
+    "SparseUploadUsesMoreSpace": {
+      "text": "The upload sends the full logical contents of the sparse file. The server copy may use more disk space.",
+      "role": "question",
+      "note": "A sparse file: one with long empty stretches that take no room on the disk.",
+      "safety": true,
+      "deferred": true
+    },
+    "UploadWithoutEfsButton": {
+      "text": "Upload without EFS",
+      "role": "button",
+      "note": "The button that answers the question “Upload without Windows EFS?”.",
+      "safety": true
+    },
+    "DestinationChangedDuringUpload": {
+      "text": "the reviewed server destination folder changed during uploading; the incoming copy stayed unpublished.",
+      "role": "label",
+      "note": "Follows “Could not copy the file to the server: ”. “Unpublished”: the copy did not get its final name.",
+      "safety": true,
+      "deferred": true
+    },
+    "LocalSourceChangedDuringUpload": {
+      "text": "the selected local source changed during uploading; select it again.",
+      "role": "label",
+      "note": "Follows “Could not copy the file to the server: ”.",
+      "deferred": true
+    },
+    "SourceChangedDuringUpload": {
+      "text": "The source changed during uploading, so the copy was not published.",
+      "role": "error",
+      "note": "“Published”: given its final name.",
+      "safety": true
+    },
+    "ServerHoldsOtherSize": {
+      "text": "The server holds {held} of the {sent} sent, so the copy was not published.",
+      "args": { "held": { "type": "size", "style": "exact" }, "sent": { "type": "number", "style": "integer" } },
+      "role": "error",
+      "note": "{held}: how much of the file the server has, such as “1,024 bytes”. {sent}: how many bytes FileCat sent, a number alone. “Published”: given its final name.",
+      "safety": true
+    },
+    "LocalSourceChangedDuringVerification": {
+      "text": "the selected local source changed during verification; select it again.",
+      "role": "label",
+      "note": "Follows “Could not copy the file to the server: ”.",
+      "deferred": true
+    },
+    "SourceChangedDuringVerification": {
+      "text": "The source changed during verification, so the copy was not published.",
+      "role": "error",
+      "note": "“Published”: given its final name.",
+      "safety": true
+    },
+    "SkippedUploadAttempt": {
+      "text": "Skipped the new upload attempt. An earlier attempt may have reached the temporary server file. No final copy was published.",
+      "role": "error",
+      "safety": true
+    },
+    "SkippedUploadLosesEfs": {
+      "text": "Skipped the upload because it would lose Windows EFS protection.",
+      "role": "error",
+      "note": "EFS: the name of the Windows encryption of files.",
+      "safety": true
+    },
+    "ReadBackDiffers": {
+      "text": "Read-back verification found different content on the server; the copy was discarded, and nothing was published under this name.",
+      "role": "error",
+      "note": "“Read back”: FileCat reads the copy again from the server and compares it.",
+      "safety": true
+    },
+    "SparseFileSentWhole": {
+      "text": "The upload sent the full logical contents of a sparse file. The server copy may use more disk space.",
+      "role": "error",
+      "note": "A sparse file: one with long empty stretches that take no room on the disk."
+    },
+    "UploadedWithoutEfs": {
+      "text": "Uploaded without Windows EFS protection, as approved.",
+      "role": "error",
+      "note": "EFS: the name of the Windows encryption of files.",
+      "safety": true
+    },
+    "CheckFileBeforeRelying": {
+      "text": "Check the file before relying on it.",
+      "role": "error",
+      "note": "Stands after a sentence that says how much of a file could not be read.",
+      "safety": true
+    },
+    "EfsNotVerifiedOnSource": {
+      "text": "FileCat could not verify Windows EFS protection on the actual opened upload source.",
+      "role": "error",
+      "note": "EFS: the name of the Windows encryption of files.",
+      "safety": true
+    },
+    "UploadSourceChangedIdentity": {
+      "text": "The opened upload source changed identity. The earlier remote stage was not published.",
+      "role": "error",
+      "note": "“The earlier remote stage”: the temporary file on the server.",
+      "safety": true
+    },
+    "UploadSourceBecameEfs": {
+      "text": "The opened upload source became EFS-protected without a matching approval. The earlier remote stage was not published.",
+      "role": "error",
+      "note": "EFS: the name of the Windows encryption of files. “The earlier remote stage”: the temporary file on the server.",
+      "safety": true
+    },
+    "ApprovedEfsSourceChanged": {
+      "text": "The approved EFS source changed protection before publication. The earlier remote stage was not published.",
+      "role": "error",
+      "note": "EFS: the name of the Windows encryption of files. “The earlier remote stage”: the temporary file on the server.",
+      "safety": true
+    },
+    "DestinationChangedOrLink": {
+      "text": "the reviewed server destination folder changed or became a link; the incoming copy stayed unpublished.",
+      "role": "label",
+      "note": "Follows “Could not copy the file to the server: ”. “Unpublished”: the copy did not get its final name.",
+      "safety": true,
+      "deferred": true
+    },
+    "NotWrittenFileGoneEditKept": {
+      "text": "Not written: the file is gone from the server; your edit is kept.",
+      "role": "error",
+      "safety": true
+    },
+    "NotWrittenChangedDuringUpload": {
+      "text": "Not written: the file changed on the server while the edit was uploading; your edit is kept.",
+      "role": "error",
+      "safety": true
+    },
+    "NotWrittenDestinationChangedDuringUpload": {
+      "text": "Not written: the destination changed on the server during the upload. Review its current version before replacing it.",
+      "role": "error",
+      "safety": true
+    },
+    "NotWrittenContentChangedDuringUpload": {
+      "text": {
+        "copy": "Not written: the destination content changed on the server during the upload. Review its current version before replacing it; the incoming copy was not published.",
+        "edit": "Not written: the destination content changed on the server during the upload. Review its current version before replacing it; your edit is kept."
+      },
+      "args": { "upload": { "type": "enum", "of": "FileCat.Remote.Sftp.UploadKind", "members": ["copy", "edit"] } },
+      "select": "upload",
+      "role": "error",
+      "note": "“Published”: given its final name.",
+      "safety": true
+    },
+    "NotWrittenLinkTargetAtRisk": {
+      "text": "Not written: this server may rename a link's target. The link and incoming copy were kept; remove or rename the link explicitly after reviewing it.",
+      "role": "error",
+      "safety": true
+    },
+    "NotWrittenDestinationLinkChanged": {
+      "text": "Not written: the destination link changed before replacement. Review the server before trying again.",
+      "role": "error",
+      "safety": true
+    },
+    "NotWrittenFileChangedBeforeReplacement": {
+      "text": "Not written: the file changed on the server before non-atomic replacement; your edit is kept.",
+      "role": "error",
+      "note": "“Non-atomic”: the server needs several steps to replace a file.",
+      "safety": true
+    },
+    "NotWrittenDestinationChangedBeforeReplacement": {
+      "text": "Not written: the destination changed on the server before non-atomic replacement. Review its current version before replacing it.",
+      "role": "error",
+      "note": "“Non-atomic”: the server needs several steps to replace a file.",
+      "safety": true
+    },
+    "NotWrittenContentChangedBeforeReplacement": {
+      "text": {
+        "copy": "Not written: the destination content changed on the server before non-atomic replacement. Review its current version before replacing it; the incoming copy was not published.",
+        "edit": "Not written: the destination content changed on the server before non-atomic replacement. Review its current version before replacing it; your edit is kept."
+      },
+      "args": { "upload": { "type": "enum", "of": "FileCat.Remote.Sftp.UploadKind", "members": ["copy", "edit"] } },
+      "select": "upload",
+      "role": "error",
+      "note": "“Non-atomic”: the server needs several steps to replace a file. “Published”: given its final name.",
+      "safety": true
+    },
+    "NotWrittenDestinationDisappeared": {
+      "text": "Not written: the destination disappeared before non-atomic replacement. Review the server before trying again.",
+      "role": "error",
+      "note": "“Non-atomic”: the server needs several steps to replace a file.",
+      "safety": true
+    },
+    "NotWrittenBackupNameTaken": {
+      "text": "Not written: the recovery backup name already exists on the server. Review its temporary files before replacing this destination.",
+      "role": "error",
+      "safety": true
+    },
+    "NotWrittenOldNotMovedAside": {
+      "text": "Not written: the server could not move the old destination aside. {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "{detail}: the reason, a sentence."
+    },
+    "NotWrittenSavedNotVerified": {
+      "text": "Not written: the saved destination could not be verified. {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "{detail}: the reason, a sentence. “The saved destination”: the old file, which FileCat gave another name on the server."
+    },
+    "NotWrittenNotPublished": {
+      "text": "Not written: the server could not publish the incoming copy. {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "{detail}: the reason, a sentence. “Publish”: give the copy its final name."
+    },
+    "InspectKeptFiles": {
+      "text": "Inspect {destination}, backup {backup}, and incoming stage {stage}; FileCat kept recovery tracking open.",
+      "args": {
+        "destination": { "type": "path", "max": 16000 },
+        "backup": { "type": "path", "max": 16000 },
+        "stage": { "type": "path", "max": 16000 }
+      },
+      "role": "error",
+      "note": "Three files on a server: where the copy was to go, the old file under another name, and the new copy under a temporary name. FileCat goes on listing the interrupted job.",
+      "safety": true
+    },
+    "SavedVersionDisappeared": {
+      "text": "The saved destination version disappeared.",
+      "role": "error",
+      "note": "The old file, which FileCat gave another name on the server, is gone.",
+      "safety": true
+    },
+    "SavedVersionDiffers": {
+      "text": "The saved destination version differs from the approved version.",
+      "role": "error",
+      "note": "The old file, which FileCat gave another name on the server, is not the one that a person agreed to replace."
+    },
+    "AnotherItemAppeared": {
+      "text": "Another item appeared at the destination while the old version was moved aside.",
+      "role": "error"
+    },
+    "OldBackupNotRemoved": {
+      "text": "The new copy was published, but the old destination backup could not be safely removed. Review {backup} before closing recovery tracking: {detail}",
+      "args": { "backup": { "type": "path", "max": 32000 }, "detail": "msg" },
+      "role": "error",
+      "note": "{backup}: the old file under another name on the server. {detail}: the reason, a sentence.",
+      "safety": true
+    },
+    "ReplacedInSteps": {
+      "text": "This server cannot replace a file in one step. FileCat kept the old version under a hidden recovery name until the new copy took its name.",
+      "role": "error",
+      "safety": true
+    },
+    "PartialCopyMayRemain": {
+      "text": "A partial copy may remain under the reviewed server folder. That folder changed or could not be checked, so FileCat did not delete by its old path.",
+      "role": "error",
+      "safety": true
+    },
+    "PartialCopyLeft": {
+      "text": "A partial copy is left on the server under this temporary name; delete it when the server is reachable.",
+      "role": "error",
+      "safety": true
+    },
+    "FolderHasThisName": {
+      "text": "A folder on the server has this name",
+      "role": "title",
+      "note": "The title of a question: a file goes to a server, where a folder has its name.",
+      "safety": true
+    },
+    "ItemHasThisName": {
+      "text": "An item with this name exists on the server",
+      "role": "title",
+      "note": "The title of a question: a file goes to a server, where an item has its name.",
+      "safety": true
+    },
+    "UploadSourceInvalidLength": {
+      "text": "The upload source has an invalid length.",
+      "role": "error"
+    },
+    "UploadSourceExceededLength": {
+      "text": "The upload source exceeded its length or returned an invalid read count.",
+      "role": "error"
+    },
+    "UploadSourceEndedEarly": {
+      "text": "The upload source ended before its length.",
+      "role": "error"
+    },
+    "UploadSourceNotConsumed": {
+      "text": "The server did not consume the complete upload source.",
+      "role": "error"
+    },
+    "UploadProviderInvalidLength": {
+      "text": "The upload provider has an invalid length.",
+      "role": "error",
+      "note": "The upload provider: the archive, the server or the device that the file comes from."
+    },
+    "UploadProviderChanged": {
+      "text": "The upload provider changed before verification.",
+      "role": "error",
+      "note": "The upload provider: the archive, the server or the device that the file comes from."
+    },
+    "UploadProviderExceededLength": {
+      "text": "The upload provider exceeded its length or returned an invalid read count.",
+      "role": "error",
+      "note": "The upload provider: the archive, the server or the device that the file comes from."
+    },
+    "UploadProviderEndedElsewhere": {
+      "text": "The upload provider ended at a different length than it states.",
+      "role": "error",
+      "note": "The upload provider: the archive, the server or the device that the file comes from."
+    },
+    "UploadProviderRevisionChanged": {
+      "text": "The upload provider revision changed while reading.",
+      "role": "error",
+      "note": "The upload provider: the archive, the server or the device that the file comes from."
+    },
+    "UploadProviderLengthChanged": {
+      "text": "The upload provider length changed or contradicts its revision.",
+      "role": "error",
+      "note": "The upload provider: the archive, the server or the device that the file comes from."
+    },
+    "NotMovedDestinationNotOrdinary": {
+      "text": "Not moved: the reviewed server destination is missing, linked, or no longer an ordinary folder. Refresh and review {move} again.",
+      "args": { "move": { "type": "command", "id": "file.move" } },
+      "role": "error",
+      "note": "“Linked”: a link stands in the path. {move}: the key of the command Move."
+    },
+    "NotMovedDestinationChanged": {
+      "text": "Not moved: the reviewed server destination folder changed or became a link.",
+      "role": "error"
+    },
+    "ItemAlreadyHere": {
+      "text": "The item is already here.",
+      "role": "error",
+      "note": "An item was to be moved into the folder that it is in."
+    },
+    "FolderIntoItself": {
+      "text": "A folder cannot be moved into itself.",
+      "role": "error"
+    },
+    "NameExistsInReviewedFolder": {
+      "text": "“{name}” exists in the reviewed destination folder; nothing was moved. Rename one of them first.",
+      "args": { "name": "name" },
+      "role": "error",
+      "safety": true
+    },
+    "NameExistsInDestination": {
+      "text": "“{name}” exists in the destination folder; nothing was moved. Rename one of them first.",
+      "args": { "name": "name" },
+      "role": "error",
+      "safety": true
+    },
+    "ServerItemChangedSinceReview": {
+      "text": "the selected server item changed since review; refresh its folder and review {move} again.",
+      "args": { "move": { "type": "command", "id": "file.move" } },
+      "role": "label",
+      "note": "Follows “Could not move the item: ”. {move}: the key of the command Move.",
+      "deferred": true
+    },
+    "ItemAlreadyGone": {
+      "text": "It was already gone.",
+      "role": "error",
+      "note": "An item on a server was to be deleted."
+    },
+    "ServerItemChangedBeforeDeleting": {
+      "text": "The server item changed since it was selected. Refresh its folder and review the current item before deleting it.",
+      "role": "error"
+    },
+    "ServerOriginalKept": {
+      "text": "Copied to disk; the server original was kept because this server cannot bind deletion to the exact downloaded object. It exists in both places.",
+      "role": "error",
+      "safety": true
+    },
+    "NameExistsNothingRenamed": {
+      "text": "An item named “{name}” exists; nothing was renamed.",
+      "args": { "name": "name" },
+      "role": "error",
+      "safety": true
+    },
+    "ServerItemChangedBeforeRenaming": {
+      "text": "The server item changed since it was selected. Refresh its folder and review the current item before renaming it.",
+      "role": "error"
+    },
+    "NameExistsNoFolderCreated": {
+      "text": "An item named “{name}” exists; no folder was created.",
+      "args": { "name": "name" },
+      "role": "error",
+      "safety": true
+    }
+  }
+}

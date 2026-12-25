@@ -122,7 +122,7 @@ public sealed class LiveDriveRecoveryTests : IDisposable
                 Assert.True(a.AsSpan().SequenceEqual(b), $"{offset}+{length}");
             }
             static int Deleted(IBlockSource source, CancellationToken ct) =>
-                All(Assert.Single(RecoveryScanner.Scan(source, ct), v => v.FileSystem != "Unknown").Root).Count(i => i.IsDeleted);
+                All(Assert.Single(RecoveryScanner.Scan(source, ct), v => v.FileSystem is not null).Root).Count(i => i.IsDeleted);
             int pipedDeleted = Deleted(piped, ct);
             int directDeleted = Deleted(direct, ct);
             TestContext.Current.TestOutputHelper?.WriteLine($"Deleted-entry comparison: pipe={pipedDeleted}, direct={directDeleted}.");
@@ -166,8 +166,8 @@ public sealed class LiveDriveRecoveryTests : IDisposable
             Assert.Equal(piped.Length, direct.Length);
             Assert.Equal(piped.SectorSize, direct.SectorSize);
             // A whole disk holds its partition table, so the scan finds the volume at its own offset.
-            var fromDisk = RecoveryScanner.Scan(direct, ct).Where(v => v.FileSystem != "Unknown").ToList();
-            var throughPipe = RecoveryScanner.Scan(piped, ct).Where(v => v.FileSystem != "Unknown").ToList();
+            var fromDisk = RecoveryScanner.Scan(direct, ct).Where(v => v.FileSystem is not null).ToList();
+            var throughPipe = RecoveryScanner.Scan(piped, ct).Where(v => v.FileSystem is not null).ToList();
             TestContext.Current.TestOutputHelper?.WriteLine(
                 $"{device} ({direct.Length / (1024 * 1024)} MiB): direct found {fromDisk.Count} file systems, " +
                 $"the helper's protocol found {throughPipe.Count}: " +
@@ -199,7 +199,7 @@ public sealed class LiveDriveRecoveryTests : IDisposable
             },
         });
         var scan = clock.Elapsed;
-        var volume = Assert.Single(volumes, v => v.FileSystem != "Unknown");
+        var volume = Assert.Single(volumes, v => v.FileSystem is not null);
         var items = All(volume.Root).Where(i => i.IsDeleted && !i.IsDirectory).ToList();
         log?.WriteLine($"{name} ({volume.FileSystem}, {source.Length / (1024 * 1024)} MiB): scanned in {scan.TotalSeconds:F1} s; " +
                        $"{items.Count:N0} deleted files ({items.Sum(i => i.Size) / (1024 * 1024)} MiB): " +

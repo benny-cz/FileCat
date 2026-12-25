@@ -1,0 +1,23 @@
+{
+  "id": "video2",
+  "title": "A larger project",
+  "poster_at": 18,
+  "shots": [
+    {"source": "captures/video2-windows-panels-raw.mp4", "in": 0, "out": 30, "caption": "Windows, Cyberpunk theme. Arrange four panels, open tabs, and switch between related folders."},
+    {"source": "captures/video2-windows-inspector-raw.mp4", "in": 0, "out": 14, "caption": "Inspect the installed FileCat executable's PE information and signature presence."},
+    {"source": "captures/video2-windows-archive-raw.mp4", "in": 0, "out": 36, "caption": "Windows, Steampunk theme. Enter a ZIP archive and read its README inside FileCat."},
+    {"source": "captures/video2-windows-unpack-raw.mp4", "in": 0, "out": 30, "caption": "Back in Cyberpunk, review Unpack to Extracted and see the resulting release-kit folder."},
+    {"source": "captures/video2-ubuntu-raw.webm", "in": 5, "out": 27, "caption": "Ubuntu, Classic theme. Connect to the fictional FileCat demo server over SFTP."},
+    {"source": "captures/video2-ubuntu-raw.webm", "in": 27, "out": 47, "caption": "Browse the server's Release folder beside the local Incoming folder."},
+    {"source": "captures/video2-ubuntu-raw.webm", "in": 47, "out": 57, "caption": "Mark a file and folder, then review their local copy destination."},
+    {"source": "captures/video2-ubuntu-raw.webm", "in": 70, "out": 90, "caption": "Start the SFTP copy and inspect the completed Operations result in Incoming."},
+    {"source": "captures/video2-ubuntu-raw.webm", "in": 91, "out": 116, "caption": "Change to High Contrast and navigate to the synthetic Disk-usage folder."},
+    {"source": "captures/video2-ubuntu-disk-raw.webm", "in": 0, "out": 31, "caption": "FileCat disk usage compares the 6 MiB media folder with 3 MiB exports and tiny notes, using treemap, sunburst, and table views."},
+    {"source": "captures/video2-mac-update-review.mov", "in": 0, "out": 12, "caption": "macOS, Psychedelic theme. Review Update from Project to Backup, including the new assets folder."},
+    {"source": "captures/video2-mac-update-result.mov", "in": 0, "out": 8, "caption": "The desktop FileCat operation completes, and Backup gains the new folder."},
+    {"source": "captures/video2-mac-desktop-compare.mov", "in": 0, "out": 12, "caption": "Compare Project and Backup again with subfolders included."},
+    {"source": "captures/video2-mac-desktop-diff.mov", "in": 0, "out": 8, "caption": "Only retired-draft.txt remains on the Backup side."},
+    {"source": "captures/video2-mac-mirror-continuous.mov", "in": 0, "out": 12, "caption": "In filecat-tui, compare the same local Project and Backup folders."},
+    {"source": "captures/video2-mac-mirror-continuous.mov", "in": 23, "out": 42, "caption": "Switch from Update to Mirror, review the target-only draft removal, and complete one operation with no skipped or failed items."}
+  ]
+}

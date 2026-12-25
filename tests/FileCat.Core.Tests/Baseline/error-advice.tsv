@@ -1,0 +1,19 @@
+Access	Access is denied. If the destination is a protected folder, Windows Controlled Folder Access may be blocking FileCat.
+BadName	The name is not valid on the destination (reserved names or characters).
+Blocked	Windows Security blocked this file because it contains a threat or potentially unwanted software.
+Cloud	The cloud storage provider (for example OneDrive) is unavailable, so this online-only file cannot be read.
+CrossDevice	The destination is on another volume, so the item cannot simply be renamed there.
+Device	The device is not ready or was disconnected (removable media ejected?).
+DiskFull	There is not enough free space on the destination.
+Encryption	The file is encrypted (EFS) and the destination cannot keep it encrypted.
+Exists	An item with this name appeared at the destination meanwhile.
+Hardware	The device reported a hardware or I/O error; the medium may be damaged.
+NotFound	The item no longer exists or its folder was removed.
+Offline	The network location is no longer reachable; the connection was lost or the server is offline.
+Policy	A system policy (for example Smart App Control or an administrator rule) blocks this file.
+Privilege	A required privilege is not held (creating symbolic links needs Developer Mode or administrator rights).
+Quota	Your disk quota on the destination is used up.
+Sharing	The item is in use by another program or window (for example an open viewer or editor, or an antivirus scan).
+TooLong	The name or path is too long for the destination.
+Unsupported	The destination does not support this operation.
+WriteProtect	The destination is write-protected.

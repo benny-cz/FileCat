@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=FileCat
+GenericName=File Manager
+Comment=Multi-panel file manager with built-in viewers and recovery
+Exec=FileCat %F
+Icon=eu.filecat.FileCat
+Terminal=false
+Categories=System;FileTools;FileManager;Utility;
+MimeType=inode/directory;
+StartupWMClass=FileCat

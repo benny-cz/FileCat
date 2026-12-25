@@ -175,7 +175,7 @@ public sealed class ChoiceIconLifetimeTests
         var task = dialogs.ChooseAsync(new ChoiceOptions("Owned icon lifetime control", items)
         {
             Icons = provider,
-            Search = customSearch ? q => q.Length == 0 ? Enumerable.Range(0, items.Length).ToArray() : Enumerable.Range(0, items.Length).Where(i => items[i].Title == q).ToArray() : null,
+            Search = customSearch ? q => [.. Enumerable.Range(0, items.Length).Where(i => q.Length == 0 || items[i].Title == q).Select(i => new ChoiceMatch(i))] : null,
         });
         window.UpdateLayout(); // Realize the modal's scrollable body before querying the filter.
         var filter = Assert.Single(host.GetVisualDescendants().OfType<TextBox>());

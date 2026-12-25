@@ -1,30 +1,37 @@
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.Core.Analysis;
 using FileCat.Core.Commands;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.App.ViewModels;
 
 public sealed partial class MainViewModel
 {
-    internal const string AnalyzeDiskSpaceTitle = "Analyze disk space…";
-    internal const string AnalyzeSelectedFoldersTitle = "Analyze selected folders…";
+    internal static string AnalyzeDiskSpaceTitle => DiskSpaceMsg.Analyze;
+    internal static string AnalyzeSelectedFoldersTitle => DiskSpaceMsg.AnalyzeSelected;
 
     private void OpenDiskSpaceFromTools()
     {
-        string? folder = ActiveTab?.Location is { IsFileSystem: true } location ? FullDiskSpacePath(location.Path) : null;
+        string? folder = ActiveDiskSpaceFolder();
         OpenDiskSpace(folder is null ? [] : [folder], fromTools: true);
     }
+
+    /// <summary>The active panel's folder as Disk usage scans it; null when the panel shows no filesystem folder.</summary>
+    private string? ActiveDiskSpaceFolder() => ActiveTab?.Location is { IsFileSystem: true } location ? FullDiskSpacePath(location.Path) : null;
 
     internal void OpenDiskSpace(IReadOnlyList<string> roots, bool fromTools = false)
     {
         if (Scope is null && _dialogs is { IsOpen: true }) return;
         if (AnalysisAdmission.Refusal() is { } reason) { Notify(reason); return; }
         string? panelFilter = ActiveTab?.Listing is { IsDisposed: false, Filter: { } mask } ? AnalysisPanelFilter.Capture(mask) ?? "" : null;
-        if (fromTools) Services.DiskSpace.OpenFromTools(roots, panelFilter);
-        else Services.DiskSpace.Open(roots, panelFilter);
+        // M-09: on a panel folder the command scans at once, unless the user always wants the options first.
+        bool startAtOnce = roots.Count > 0 && Services.Settings.AnalysisPreferences?.AlwaysShowOptions != true;
+        if (fromTools) Services.DiskSpace.OpenFromTools(roots, panelFilter, startAtOnce);
+        else Services.DiskSpace.Open(roots, panelFilter, startAtOnce);
     }
 
     private bool ShowReadOnlyAnalysisFolder(AnalysisPanelFolder folder)
@@ -105,7 +112,7 @@ public sealed partial class MainViewModel
             if (!await VerifyAnalysisPanelItemsAsync(tab, items)) return false;
             if (ReferenceEquals(ActiveTab, tab) && (useMarks ? listing.MarkRevision == marks &&
                 (listing.HasMarks || listing.FocusedStoreIndex == focus) : listing.FocusedStoreIndex == focus)) return true;
-            Notify("The selection changed while FileCat checked the Disk Usage results.");
+            Notify(DiskSpaceMsg.SelectionChangedText);
             return false;
         }
         finally { ItemSources.Release(items); }
@@ -141,7 +148,7 @@ public sealed partial class MainViewModel
         catch (OperationCanceledException) when (lifetime.IsCancellationRequested) { return false; }
         catch (AnalysisCloseUnconfirmedException)
         {
-            Notify("FileCat could not confirm closure after checking the Disk Usage results.", true);
+            Notify(DiskSpaceMsg.ClosureNotConfirmedText, true);
             return false;
         }
     }
@@ -157,7 +164,7 @@ public sealed partial class MainViewModel
             ? FullDiskSpacePath(listing.GetItemRef(index).FileSystemPath) : null;
     }
 
-    internal static string? DiskSpaceDriveRoot(DriveTag drive) => drive.Ready && drive.DriveType != nameof(DriveType.Network)
+    internal static string? DiskSpaceDriveRoot(DriveTag drive) => drive.Ready && drive.Kind != DriveKind.Network
         ? FullDiskSpacePath(drive.RootPath) : null;
 
     private static string? FullDiskSpacePath(string? path) => path is not null && Path.IsPathFullyQualified(path) ? path : null;
@@ -180,11 +187,11 @@ public sealed partial class MainViewModel
     private async Task<bool> ConfirmExitWithAnalysesAsync()
     {
         if (!Services.HasTemporaryAnalyses) return true;
-        var answer = await Dialogs.ShowCustomAsync("Disk space analyses are open",
-            new Avalonia.Controls.TextBlock { Text = "Exiting stops active scans and discards unsaved analysis results.",
+        var answer = await Dialogs.ShowCustomAsync(DiskSpaceMsg.OpenAnalysesTitle,
+            new Avalonia.Controls.TextBlock { Text = DiskSpaceMsg.ExitDiscards,
                 TextWrapping = Avalonia.Media.TextWrapping.Wrap },
-            [new DialogButton("Keep FileCat open", "keep", IsDefault: true, IsCancel: true),
-             new DialogButton("Review and save", "review"), new DialogButton("Stop and exit", "stop", IsDanger: true)]);
+            [new DialogButton(OperationsMsg.KeepFileCatOpen, "keep", IsDefault: true, IsCancel: true),
+             new DialogButton(DiskSpaceMsg.ReviewAndSave, "review"), new DialogButton(DiskSpaceMsg.StopAndExit, "stop", IsDanger: true)]);
         if (answer as string == "review") Services.DiskSpace.ReviewTemporaryWork();
         return answer as string == "stop";
     }

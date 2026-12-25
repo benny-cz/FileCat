@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -202,7 +203,7 @@ public sealed class TransferVerificationBoundsTests(ITestOutputHelper output)
         private sealed class PartialSource(VerificationProvider owner, bool verifying) : Source(owner, verifying), IPartialContent
         {
             public IReadOnlyList<(long Offset, long Length)> MissingRanges => Owner._behavior == "partial-range-before" || Owner._behavior == "partial-range-during" && ReadStarted ? [(0, Math.Max(1, Owner._length))] : [];
-            public string? Caveat => Owner._behavior == "partial-before" || Owner._behavior == "partial-during" && ReadStarted ? "Owned control: reopened verification bytes are uncertain." : null;
+            public LocalizedText? Caveat => Owner._behavior == "partial-before" || Owner._behavior == "partial-during" && ReadStarted ? LocalizedText.Rendered("Owned control: reopened verification bytes are uncertain.") : null;
         }
     }
 }

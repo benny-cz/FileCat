@@ -7,6 +7,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Threading;
 
@@ -22,7 +23,7 @@ public sealed class StorageHistoryAccountingTests
     {
         var manager = new JobManager(new PortableFileOperations(), new ProviderRegistry(), Path.GetTempPath());
         var center = new OperationCenterViewModel(manager) { IsOpen = true, IsStorageHistoryAccounting = true, StorageAccountingStatus = new string('x', 1200) };
-        var job = new Job(new JobRequest { Kind = JobKind.Copy }, "Unrelated copy", "device", [], []); job.SetState(JobState.Running);
+        var job = new Job(new JobRequest { Kind = JobKind.Copy }, LocalizedText.Rendered("Unrelated copy"), "device", [], []); job.SetState(JobState.Running);
         var row = new JobViewModel(job); row.Refresh(); center.Jobs.Add(row); center.UpdateSummary();
         var view = new OperationsView { DataContext = center }; var window = new Window { Width = 640, Height = 420, Content = view };
         try

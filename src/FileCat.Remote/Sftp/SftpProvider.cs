@@ -1,9 +1,12 @@
+using FileCat.Core.Compare;
 using FileCat.Core.Diagnostics;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 using FileCat.Remote.Ftp;
+using FileCat.Remote.Messages;
 
 namespace FileCat.Remote.Sftp;
 
@@ -12,7 +15,7 @@ namespace FileCat.Remote.Sftp;
 /// FileCat its home folder, and its session is the connection profile's id. Nothing here assumes atomic replace,
 /// change watches, stable IDs, checksums, or server-side copy.
 /// </summary>
-public sealed partial class SftpProvider : ResourceProvider, IOriginMarkSource
+public sealed partial class SftpProvider : ResourceProvider, IOriginMarkSource, ISelectedSourceReview
 {
     public const string Home = "~";
     private const int MaxLinksResolved = 500;
@@ -38,6 +41,13 @@ public sealed partial class SftpProvider : ResourceProvider, IOriginMarkSource
 
     private RemoteProfile? Profile(Location location) => location.Session is { } id ? Connections.Profile(id) : null;
 
+    internal bool IsFtpLocation(Location location) => Profile(location) is { IsFtp: true };
+
+    private SftpNameFacts? _nameFacts;
+
+    /// <summary>Name equivalence in server folders (C-02): each folder probed, lookups by exact name, no file IDs.</summary>
+    public override IFolderNameFacts? NameFacts => _nameFacts ??= new SftpNameFacts(this);
+
     /// <summary>The absolute remote path; "~" and "~/…" use the home folder (the channel's, or the one already known).</summary>
     public string Resolve(Location location, ISftpChannel? channel = null)
     {
@@ -49,32 +59,70 @@ public sealed partial class SftpProvider : ResourceProvider, IOriginMarkSource
     }
 
     public SftpLease Lease(Location location, CancellationToken ct) =>
-        Connections.Lease(location.Session ?? throw new IOException("This SFTP location names no connection."), ct);
+        Connections.Lease(location.Session ?? throw Fault.New<IOException>(SftpMsg.LocationWithoutConnectionText), ct);
+
+    /// <summary>Preflight a reviewed server target with the job executor's own rule: a folder, and no link in its path.</summary>
+    public bool IsOrdinaryDestinationDirectory(Location location, CancellationToken ct)
+    {
+        using var lease = Lease(location, ct);
+        try { return RemoteDirectoryReview.IsOrdinary(lease.Channel, Resolve(location, lease.Channel), ct); }
+        catch (RemoteDisconnectedException) { lease.Broken = true; throw; }
+    }
+
+    public bool MatchesSelectedSources(IReadOnlyList<ItemRef> items, CancellationToken ct)
+    {
+        foreach (var group in items.GroupBy(item => item.Parent))
+        {
+            if (group.Key.Scheme != Scheme) return false;
+            using var lease = Lease(group.Key, ct);
+            string folder = Resolve(group.Key, lease.Channel);
+            IReadOnlyList<IRemoteEntry> listed;
+            try { listed = lease.Channel.ListAll(folder, ct); }
+            catch (RemoteDisconnectedException) { lease.Broken = true; throw; }
+            var budget = new RemoteListingBudget(job: true);
+            var fresh = new Dictionary<string, IRemoteEntry>(StringComparer.Ordinal);
+            foreach (var entry in listed)
+            {
+                ct.ThrowIfCancellationRequested();
+                budget.Add(entry.Name);
+                if (!fresh.TryAdd(entry.Name, entry)) return false;
+            }
+            foreach (var item in group)
+            {
+                ct.ThrowIfCancellationRequested();
+                if ((item.Flags & EntryFlags.Link) != 0 || !fresh.TryGetValue(item.Name, out var entry) ||
+                    entry.IsLink || entry.IsDirectory != item.IsContainer ||
+                    !entry.IsDirectory && item.Size >= 0 && entry.Size != item.Size ||
+                    item.Modified > 0 && entry.ModifiedUtc.Ticks != item.Modified) return false;
+            }
+        }
+        return true;
+    }
 
     public PermissionSnapshot[] InspectFtpPermissions(Location location, IReadOnlyList<PermissionSubject> subjects, CancellationToken ct)
     {
         if (Profile(location) is not { IsFtp: true } profile || subjects.Any(subject =>
             subject.OriginalLocation != location || subject.Authority.Kind != PermissionAuthorityKind.RemoteSession ||
             subject.Authority.Id != profile.Id || subject.Kind is not (PermissionObjectKind.File or PermissionObjectKind.Directory)))
-            return Unavailable(PermissionReadStatus.Unsupported, "These items do not belong to a configured FTP connection.");
+            return Unavailable(PermissionReadStatus.Unsupported, SftpMsg.ItemsWithoutFtpConnectionText);
         string protocol = profile.Protocol;
         try
         {
             using var lease = Lease(location, ct);
-            if (lease.Channel is not FtpChannel channel) return Unavailable(PermissionReadStatus.Unsupported, "This connection has no FTP permission observations.");
+            if (lease.Channel is not FtpChannel channel) return Unavailable(PermissionReadStatus.Unsupported, SftpMsg.NoFtpPermissionsText);
             try
             {
                 var authority = new PermissionAuthority(PermissionAuthorityKind.RemoteSession, profile.Id, lease.Generation);
                 var snapshots = channel.InspectPermissions(Resolve(location, channel), subjects, protocol, authority, ct);
                 return lease.IsCurrent && Profile(location) == profile && profile.Protocol == protocol ? snapshots
-                    : Unavailable(PermissionReadStatus.Stale, "The FTP connection changed during inspection. Refresh the folder and try again.");
+                    : Unavailable(PermissionReadStatus.Stale, SftpMsg.FtpConnectionChangedText);
             }
             catch (RemoteDisconnectedException) { lease.Broken = true; throw; }
         }
-        catch (UnauthorizedAccessException) { return Unavailable(PermissionReadStatus.Denied, "The server denied the permission listing."); }
-        catch (IOException error) { return Unavailable(PermissionReadStatus.Failed, error.Message); }
+        catch (UnauthorizedAccessException) { return Unavailable(PermissionReadStatus.Denied, SftpMsg.PermissionListingDeniedText); }
+        catch (IOException error) { return Unavailable(PermissionReadStatus.Failed, ErrorText.ForPeople(error)); }
 
-        PermissionSnapshot[] Unavailable(PermissionReadStatus status, string reason) =>
+        PermissionSnapshot[] Unavailable(PermissionReadStatus status, LocalizedText reason) =>
             subjects.Select(subject => FtpChannel.Unavailable(subject, status, reason)).ToArray();
     }
 
@@ -82,13 +130,13 @@ public sealed partial class SftpProvider : ResourceProvider, IOriginMarkSource
     {
         string path = Resolve(location);
         var profile = Profile(location);
-        return (profile?.Protocol ?? RemoteProtocols.Sftp) + "://" + (profile?.Display ?? "(closed connection)") + (path.StartsWith('/') ? path : "/" + path);
+        return (profile?.Protocol ?? RemoteProtocols.Sftp) + "://" + (profile?.Display ?? SftpMsg.ClosedConnection) + (path.StartsWith('/') ? path : "/" + path);
     }
 
     public override string GetDisplayName(Location location)
     {
         string path = Resolve(location);
-        if (path == "/" || path == Home) return Profile(location)?.Display ?? "SFTP";
+        if (path == "/" || path == Home) return Profile(location)?.Display ?? RemoteProtocols.ShortName(RemoteProtocols.Sftp);
         return RemotePath.Name(path);
     }
 
@@ -107,18 +155,18 @@ public sealed partial class SftpProvider : ResourceProvider, IOriginMarkSource
 
     /// <summary>One queue per server: its bandwidth and connection limit are what jobs share.</summary>
     public override string GetDeviceKey(Location location) =>
-        Profile(location) is { } p ? $"{p.Protocol}://{p.Host.ToLowerInvariant()}:{p.Port}" : "sftp";
+        Profile(location) is { } p ? $"{p.Protocol}://{p.Host.ToLowerInvariant()}:{p.Port}" : RemoteProtocols.Sftp;
 
     public override LocationCapabilities GetCapabilities(Location location) =>
         LocationCapabilities.Enumerate | LocationCapabilities.ReadContent | LocationCapabilities.CreateDirectory | LocationCapabilities.Delete |
         LocationCapabilities.Rename | LocationCapabilities.TransferTarget | LocationCapabilities.MoveSource;
 
-    public override string ExplainUnavailable(Location location, LocationCapabilities capability) => capability switch
+    public override LocalizedText ExplainUnavailable(Location location, LocationCapabilities capability) => capability switch
     {
-        LocationCapabilities.Recycle => "Servers have no Recycle Bin; items on a server are deleted permanently after you confirm.",
-        LocationCapabilities.Watch => "Servers do not report changes; press Ctrl+R to refresh.",
-        LocationCapabilities.CreateFile => "New files are not created on servers directly yet; create the file in a local folder and copy it with F5.",
-        LocationCapabilities.ExternalEdit => "Files on servers open in an editor through edit sessions (F4).",
+        LocationCapabilities.Recycle => SftpMsg.NoRecycleBinOnServersText,
+        LocationCapabilities.Watch => SftpMsg.ServersDoNotReportChangesText(),
+        LocationCapabilities.CreateFile => SftpMsg.FilesNotCreatedOnServersText(),
+        LocationCapabilities.ExternalEdit => SftpMsg.EditsGoThroughSessionsText(),
         _ => base.ExplainUnavailable(location, capability),
     };
 
@@ -145,6 +193,7 @@ public sealed partial class SftpProvider : ResourceProvider, IOriginMarkSource
         else if (path.StartsWith("/~/", StringComparison.Ordinal)) path = path[1..];
         var saved = _savedProfiles().FirstOrDefault(p => p.Protocol == protocol && string.Equals(p.Host, host, StringComparison.OrdinalIgnoreCase) && p.Port == port &&
                                                          (user.Length == 0 || string.Equals(p.User, user, StringComparison.Ordinal)));
+        // l10n: technical (the name of the guest account in FTP)
         var profile = saved ?? _addTemporary(new RemoteProfile
         {
             Name = (user.Length > 0 ? user + "@" : "") + host,
@@ -179,7 +228,7 @@ public sealed partial class SftpProvider : ResourceProvider, IOriginMarkSource
                 budget.Add(e.Name);
                 if (RemotePath.ProblemWithName(e.Name) is { } problem)
                 {
-                    sink.ReportIssue($"{problem} It is not shown.");
+                    sink.ReportIssue(Fmt.Sentences(problem, SftpMsg.ItIsNotShownText));
                     continue;
                 }
                 var kind = e.IsDirectory ? EntryKind.Directory : EntryKind.File;
@@ -224,6 +273,10 @@ public sealed partial class SftpProvider : ResourceProvider, IOriginMarkSource
     /// <summary>The absolute path of an item in a listed folder.</summary>
     public string PathOf(ItemRef item, ISftpChannel? channel = null) => RemotePath.Combine(Resolve(item.Parent, channel), item.Name);
 
+    // FTP also marks MLSD entries missing from LIST as links. An explicit file copy can read the named item
+    // just as the viewer does. OpenContent checks the current type before opening a file stream.
+    public override bool CanCopySelectedFileLink(ItemRef item) => Profile(item.Parent) is { IsFtp: true };
+
     /// <summary>
     /// Content for viewing and copying: the item keeps one connection leased until the content is disposed. Call it
     /// off the UI thread, because connecting may ask the user.
@@ -245,15 +298,15 @@ public sealed partial class SftpProvider : ResourceProvider, IOriginMarkSource
             }
             else
             {
-                var stat = lease.Channel.Stat(path) ?? throw new FileNotFoundException($"\"{item.Name}\" no longer exists on the server.");
-                if (stat.IsDirectory) throw new IOException($"\"{item.Name}\" is a folder.");
+                var stat = lease.Channel.Stat(path) ?? throw Fault.New<FileNotFoundException>(SftpMsg.ItemNoLongerOnServerText(item.Name));
+                if (stat.IsDirectory) throw Fault.New<IOException>(SftpMsg.ItemIsFolderText(item.Name));
                 // Resolve metadata before opening the stream: a profile lookup can fail, and no content owner exists yet.
                 displayName = GetDisplayPath(item.Parent.WithPath(path));
                 read = new RemoteRead(stat, lease.Channel.OpenRead(path, stat.Size), StatIsOpenedRevision: false);
             }
             if (read.Content is not { } content)
-                throw read.Stat is { IsDirectory: true } ? new IOException($"\"{item.Name}\" is a folder.")
-                    : new FileNotFoundException($"\"{item.Name}\" no longer exists on the server.");
+                throw read.Stat is { IsDirectory: true } ? Fault.New<IOException>(SftpMsg.ItemIsFolderText(item.Name))
+                    : Fault.New<FileNotFoundException>(SftpMsg.ItemNoLongerOnServerText(item.Name));
             try
             {
                 return new SftpContentSource(lease, content, displayName, path, read.Stat!.Value, read.StatIsOpenedRevision);
@@ -274,6 +327,7 @@ public sealed partial class SftpProvider : ResourceProvider, IOriginMarkSource
     }
 
     /// <summary>Downloads are marked as coming from the internet (ZoneId 3), naming the server but never the user.</summary>
+    [return: Technical]
     public string? GetOriginMark(Location container) =>
         Profile(container) is { } p ? $"[ZoneTransfer]\r\nZoneId=3\r\nHostUrl={p.Protocol}://{p.Host}{(p.Port == RemoteProtocols.DefaultPort(p.Protocol) ? "" : ":" + p.Port)}/\r\n" : "[ZoneTransfer]\r\nZoneId=3\r\n";
 }
@@ -317,7 +371,7 @@ internal sealed class SftpContentSource(SftpLease lease, Stream stream, string d
                 {
                     int next = _stream.Read(buffer.Slice(read, requested - read));
                     if (next <= 0)
-                        throw new EndOfStreamException("The remote file ended before its reported size.");
+                        throw Fault.New<EndOfStreamException>(SftpMsg.RemoteFileEndedEarlyText);
                     read += next;
                 }
                 return read;

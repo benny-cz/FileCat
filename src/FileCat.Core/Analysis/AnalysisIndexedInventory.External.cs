@@ -1,3 +1,5 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -11,7 +13,7 @@ public sealed partial class AnalysisIndexedInventory
     {
         ArgumentNullException.ThrowIfNull(io); ArgumentNullException.ThrowIfNull(storageDevices);
         ArgumentNullException.ThrowIfNull(createScratch); ArgumentNullException.ThrowIfNull(createProfileQuota); ArgumentNullException.ThrowIfNull(openInput);
-        if (AnalysisAdmission.Refusal() is { } reason) throw new InvalidOperationException(reason);
+        if (AnalysisAdmission.Refusal() is { } reason) throw Fault.New<InvalidOperationException>(reason);
         var devices = storageDevices.Include(inputDevice);
         await Loads.WaitAsync(cancellation).ConfigureAwait(false);
         AnalysisScratchWorkspace? workspace = null; AnalysisIndexedInventory? result = null;
@@ -22,7 +24,7 @@ public sealed partial class AnalysisIndexedInventory
                 AnalysisPrivateDirectory? scratch = createScratch(); AnalysisProfileQuota? quota = null;
                 try
                 {
-                    quota = createProfileQuota() ?? throw new InvalidOperationException("Private profile capacity is required for an inventory import.");
+                    quota = createProfileQuota() ?? throw Fault.New<InvalidOperationException>(AnalysisMsg.PrivateProfileCapacityRequiredInventoryImportText);
                     workspace = new(scratch, AnalysisLimits.ScratchBytes, AnalysisScratchBudget.Shared, quota); scratch = null;
                 }
                 finally

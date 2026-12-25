@@ -1,0 +1,16 @@
+{
+  "image": "cab-fuzz-candidate-e5e4",
+  "run": "rar5-strict-long-e5e4-1",
+  "target": "rar5-strict",
+  "family": "rar5",
+  "cpu_seconds": 20407.410457,
+  "executions": 142717066,
+  "accepted": 551066,
+  "refused": 142166000,
+  "oracle_skipped": 0,
+  "methods": 95,
+  "seeds": 14,
+  "slow_units": 0,
+  "reach": {},
+  "transport_sha256": "6d77c9fb1a878302e1924eee337e8503c2586065d40ee6549e13cb9fdb880cc4"
+}

@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Preparation",
+  "messages": {
+    "MarkedItemsGone": {
+      "text": "The marked items no longer exist or cannot be read.",
+      "role": "notification",
+      "note": "The reason follows as a sentence of its own."
+    },
+    "AttributesNeedFileSystem": {
+      "text": "Attributes can be changed for file-system items.",
+      "role": "error"
+    },
+    "InvalidByteCount": {
+      "text": "The signature source returned an invalid byte count.",
+      "role": "error"
+    }
+  }
+}

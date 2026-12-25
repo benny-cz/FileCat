@@ -1,6 +1,8 @@
 using System.Buffers.Binary;
 using System.Collections.Immutable;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -101,7 +103,7 @@ internal static class AnalysisIndexedValueCodec
     { writer.Write(value.Ticks); writer.Write(checked((short)value.Offset.TotalMinutes)); }
     private static void OptionalDate(BinaryWriter writer, DateTimeOffset? value)
     { writer.Write(value.HasValue); if (value.HasValue) Date(writer, value.Value); }
-    private static InvalidDataException Invalid() => new("Invalid private analysis value record.");
+    private static InvalidDataException Invalid() => Fault.New<InvalidDataException>(AnalysisMsg.InvalidPrivateAnalysisValueRecordText);
 
     private ref struct Reader
     {

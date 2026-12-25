@@ -1,4 +1,6 @@
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -48,7 +50,7 @@ internal sealed class ArchiveCreationCleanup : IDisposable
             Facts = lease.Journal.CurrentArchiveCreationCleanup(lease.Catalog.Nonce);
             if (Facts.ScopeSha256 != lease.Catalog.ScopeSha256 || Facts.Target != lease.Catalog.Target ||
                 Facts.TargetMetadataSha256 != lease.Catalog.TargetMetadataSha256 || Facts.TargetOriginSha256 != lease.Catalog.TargetOriginSha256)
-                throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "The creation cleanup scope changed.");
+                throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.CreationCleanupScopeChangedText);
         }
         catch { lease.Dispose(); throw; }
     }
@@ -94,12 +96,12 @@ internal sealed class ArchiveCreationCleanup : IDisposable
         void Append(ArchiveCreationCleanupPhase phase)
         { var next = Facts.Advance(phase); journal.ArchiveCreationCleanup(next); Facts = next; }
     }
-    internal void Finish(string summary)
+    internal void Finish(LocalizedText summary)
     {
         lock (gate)
         {
             ObjectDisposedException.ThrowIf(disposed, this);
-            if (!Facts.IsResolved) throw new InvalidOperationException("Creation cleanup is not complete.");
+            if (!Facts.IsResolved) throw Fault.New<InvalidOperationException>(ArchivesMsg.CreationCleanupNotCompleteText);
             lease.Journal.RequireCurrentArchiveCreationCleanup(Facts); lease.ReviewTarget(CancellationToken.None);
             lease.Journal.Finish(JobState.Completed, summary);
         }

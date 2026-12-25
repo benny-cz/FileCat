@@ -1,0 +1,93 @@
+{
+  "schema": "filecat-cab-direct-suite-envelope/1",
+  "sourceCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+  "sourcePacketSha256": "d4778082565a04187068a548ee8ef254d10d29e986fffffc2b551a1b998d61a8",
+  "runnerScriptSha256": "465b648bfdbe90a7c7ce5696c4651c0d675a76c087a4655daae86a37d98ee8e7",
+  "originalTrxSha256": "00878bbfdeb9398f95635f19cf8a542a54cb07d4863eb6f9567b06a2a53a7054",
+  "originalTestLogSha256": "0fd03e1f5f351bb1b29450f70373c32da2a816666e6ffae0765fceefa8b23a80",
+  "assemblySha256": "e6713cd35225079e59400977d1ef15967f1a8ef0287006bff100635ed5999859",
+  "integrity": "medium",
+  "runSettings": [
+    "xUnit.ParallelizeTestCollections=false"
+  ],
+  "hostLoadCsvSha256": "fc70e3b61ae6959bee4fe80925a7b4fc1ba7230ea402700805b412899c93ac7b",
+  "run": "alone on a quiet host, after the chain (budgets-rerun)",
+  "rerunScriptSha256": "799dd4c40014ab8105fc13edabbe56d20443678348cda093c4fc48c8ac9f22a7",
+  "firstRun": {
+    "trxSha256": "96d1ceacf6edf783a3a317a4e4f4a434330667dcb65250a2e9508e32a772dc59",
+    "failed": [
+      "FileCat.Core.Tests.CabBudgetMeasurementTests.Encoding_needs_at_most_half_its_allowance(method: \"lzx2\", itemId: \"C1\", tenthsOfSecondPerMiB: 15)",
+      "FileCat.Core.Tests.CabBudgetMeasurementTests.Encoding_needs_at_most_half_its_allowance(method: \"lzx3\", itemId: \"C1\", tenthsOfSecondPerMiB: 30)"
+    ],
+    "hostLoadCsvSha256": "1e455dee190e422c87a46b71da4eb1c578ed84042a811d75fcd9397f361dfcdd",
+    "encodeCpuSeconds": {
+      "stored/C3": [
+        3.890625,
+        15.542969
+      ],
+      "lzx3/C3": [
+        42.765625,
+        46.628906
+      ],
+      "lzx2/C3": [
+        23.125,
+        23.314453
+      ],
+      "stored/C1": [
+        1.671875,
+        6.0
+      ],
+      "lzx2/C1": [
+        10.578125,
+        9.0
+      ],
+      "mszip3/C1": [
+        2.015625,
+        6.0
+      ],
+      "mszip3/C3": [
+        4.9375,
+        15.542969
+      ],
+      "lzx3/C1": [
+        20.9375,
+        18.0
+      ]
+    },
+    "cause": "host load: 88 to 100 % of 24 logical processors (the Linux guest about 11); every encoding took about twice the CPU of the same encoder in e5e4 and 3103"
+  },
+  "encodeCpuSeconds": {
+    "mszip3/C3": [
+      2.3125,
+      15.542969
+    ],
+    "stored/C1": [
+      0.59375,
+      6.0
+    ],
+    "lzx3/C1": [
+      11.484375,
+      18.0
+    ],
+    "mszip3/C1": [
+      0.90625,
+      6.0
+    ],
+    "lzx3/C3": [
+      21.6875,
+      46.628906
+    ],
+    "stored/C3": [
+      1.75,
+      15.542969
+    ],
+    "lzx2/C1": [
+      5.15625,
+      9.0
+    ],
+    "lzx2/C3": [
+      11.15625,
+      23.314453
+    ]
+  }
+}

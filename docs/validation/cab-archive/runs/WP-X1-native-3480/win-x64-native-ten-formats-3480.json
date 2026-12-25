@@ -1,0 +1,111 @@
+{
+  "schema": "filecat-cab-evidence/1",
+  "caseId": "native-ten-formats",
+  "rid": "win-x64",
+  "testedCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+  "testedTree": "b602bb93e6afa607fa5142b9f43a0ce7355c5f5c",
+  "sourcePacketSha256": "375ce76ea083ec76a845e944ac32c1c6b9bdb7107c440b65d7f3661b27bdbcf7",
+  "workerSha256": "c5021fb41b5051a8aab99132d7f0795bf78f8bccb2a295edcfabc3036148e47e",
+  "integrity": "medium",
+  "result": "passed",
+  "suites": [
+    {
+      "project": "FileCat.Core.Tests",
+      "selection": "shared-contract-regressions",
+      "passed": 53,
+      "skipped": 1,
+      "skippedReason": "the snapshot row of ArchiveWitnessWireTests runs only in the production Unix CAB job lane"
+    },
+    {
+      "project": "FileCat.App.Tests",
+      "selection": "native-ten-formats",
+      "passed": 72,
+      "skipped": 25
+    },
+    {
+      "project": "FileCat.App.Tests",
+      "selection": "installed-or-packaged-route",
+      "passed": 13,
+      "skipped": 0
+    }
+  ],
+  "formats": [
+    {
+      "format": "Zip",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveZipWorkerNativeUiTests.Actual_workers_create_change_and_edit_a_ZIP_where_a_ZIP_route_is_composed",
+      "trx": "win-x64-app-ten-formats-3480.trx"
+    },
+    {
+      "format": "Tar",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Tar, mode: 0)",
+      "trx": "win-x64-app-ten-formats-3480.trx"
+    },
+    {
+      "format": "TarGzip",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: TarGzip, mode: 0)",
+      "trx": "win-x64-app-ten-formats-3480.trx"
+    },
+    {
+      "format": "TarBzip2",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: TarBzip2, mode: 0)",
+      "trx": "win-x64-app-ten-formats-3480.trx"
+    },
+    {
+      "format": "TarZstd",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: TarZstd, mode: 0)",
+      "trx": "win-x64-app-ten-formats-3480.trx"
+    },
+    {
+      "format": "SevenZip",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: SevenZip, mode: 0)",
+      "trx": "win-x64-app-ten-formats-3480.trx"
+    },
+    {
+      "format": "Gzip",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveStandaloneUiTests.Actual_Windows_workers_compress_replace_and_commit_one_file(format: Gzip)",
+      "trx": "win-x64-app-ten-formats-3480.trx"
+    },
+    {
+      "format": "Bzip2",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveStandaloneUiTests.Actual_Windows_workers_compress_replace_and_commit_one_file(format: Bzip2)",
+      "trx": "win-x64-app-ten-formats-3480.trx"
+    },
+    {
+      "format": "Zstd",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveStandaloneUiTests.Actual_Windows_workers_compress_replace_and_commit_one_file(format: Zstd)",
+      "trx": "win-x64-app-ten-formats-3480.trx"
+    },
+    {
+      "format": "Rar5",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_application_workers_create_from_the_real_format_and_password_dialog(format: Rar5, mode: 0)",
+      "trx": "win-x64-app-ten-formats-3480.trx"
+    }
+  ],
+  "sources": [
+    {
+      "file": "win-x64-core-ten-formats-3480.trx",
+      "sha256": "2dbf5c8ae70a0b4619d8725feb3a7cc520b07996de01b76aa5e03f89fea18e34",
+      "originalSha256": "946f7c2336280638ddcd0c7870a33d85a7ec3abe0435355fa25615f0129491ce"
+    },
+    {
+      "file": "win-x64-app-ten-formats-3480.trx",
+      "sha256": "7c0294064491d63f4b0c8294dce5506ab2809ba3e6ea6b27b091da487ee37f8f",
+      "originalSha256": "608df3ff7839a1ca3b13b46577fc5386b03d8ff480ae8e81374b85ae16b058f9"
+    },
+    {
+      "file": "win-x64-portable-package-route-3480.trx",
+      "sha256": "479064b10647843766c8f5f6f7f7d3f385dc15aa798e73f66d7895cadfc13798",
+      "originalSha256": "29fe6f21846df0e9d0ccf5bdf6b637b0f883e5f777c40a58ccb52663f885d643"
+    }
+  ]
+}

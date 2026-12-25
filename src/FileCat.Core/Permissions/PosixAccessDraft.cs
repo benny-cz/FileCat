@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Permissions;
 
@@ -32,20 +34,20 @@ internal sealed class PosixAccessDraft(PermissionSnapshot snapshot, bool isDefau
     internal static byte EffectiveRights(PosixAclEntry row, byte mask) =>
         row.Tag is PosixAclTag.NamedUser or PosixAclTag.NamedGroup or PosixAclTag.OwningGroup ? (byte)(row.Rights & mask) : row.Rights;
 
-    internal string? ValidateNewPrincipal(bool group, string? text, out Principal principal)
+    internal LocalizedText? ValidateNewPrincipal(bool group, string? text, out Principal principal)
     {
         principal = default;
-        if (Rows.IsEmpty) return "Create a default ACL before adding named entries.";
+        if (Rows.IsEmpty) return PermissionsMsg.CreateDefaultAclBeforeAddingNamedText;
         if (text is not { Length: > 0 and <= 10 } || !text.All(char.IsAsciiDigit) ||
             !uint.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out uint id) || id == uint.MaxValue)
-            return "Enter a numeric ID from 0 to 4294967294.";
+            return PermissionsMsg.EnterNumericIdFrom0ToText;
 
         principal = new(group ? PrincipalKind.UnixGroup : PrincipalKind.UnixUser, id.ToString(CultureInfo.InvariantCulture), _authority);
         var proposed = principal;
         if (Rows.Any(row => row.Principal == proposed))
-            return "This account already has an entry.";
+            return PermissionsMsg.ThisAccountAlreadyHasEntryText;
         int needed = Rows.Any(row => row.Tag == PosixAclTag.Mask) ? 1 : 2;
-        return Rows.Length + needed > PermissionSnapshots.MaxAclEntries ? "The ACL has reached the entry limit." : null;
+        return Rows.Length + needed > PermissionSnapshots.MaxAclEntries ? PermissionsMsg.AclHasReachedEntryLimitText : null;
     }
 
     internal bool TryAdd(bool group, string? text, byte rights, out int index)

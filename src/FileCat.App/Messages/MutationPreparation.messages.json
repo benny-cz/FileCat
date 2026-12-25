@@ -1,0 +1,48 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "MutationPreparation",
+  "messages": {
+    "WholeArchiveRewritten": {
+      "text": "The whole archive ({size}) is rewritten, which takes a while.",
+      "args": { "size": "size" },
+      "role": "dialogBody",
+      "note": "Follows a question about a change to a large archive.",
+      "safety": true,
+      "deferred": true
+    },
+    "ArchiveNoLongerExists": {
+      "text": "The archive no longer exists.",
+      "role": "error"
+    },
+    "ArchiveIsFolder": {
+      "text": "The archive path is a folder.",
+      "role": "error"
+    },
+    "ArchiveFileReadOnly": {
+      "text": "The archive file is read-only; clear its read-only attribute to change it.",
+      "role": "error"
+    },
+    "ArchiveChangedMeanwhile": {
+      "text": "The archive changed while its update was being prepared; refresh and try again.",
+      "role": "error"
+    },
+    "TooManyMembers": {
+      "text": "The archive has more than {max} members.",
+      "args": { "max": "number" },
+      "role": "error",
+      "note": "Members: the files and folders in an archive."
+    },
+    "TooManyNames": {
+      "text": "Too many archive member and parent names to prepare this update.",
+      "role": "error",
+      "note": "Member: a file or a folder in an archive; parent: the folder that holds it."
+    },
+    "CannotReadArchive": {
+      "text": "Cannot read the archive: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences that say why."
+    }
+  }
+}

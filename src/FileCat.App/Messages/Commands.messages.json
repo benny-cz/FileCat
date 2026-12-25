@@ -1,0 +1,657 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Commands",
+  "messages": {
+    "Failed": {
+      "text": "{command} failed: {detail}",
+      "args": { "command": "msg", "detail": "msg" },
+      "role": "notification",
+      "note": "{command}: the title of a command, such as “Copy” or “Pack into archive…”. {detail}: one or more whole sentences."
+    },
+    "FlatpakOpenWithDesktop": {
+      "text": "Open and Open with… hand the file to a program through your desktop.",
+      "role": "notification",
+      "note": "The end of a notice about FileCat's Flatpak, which cannot start other programs itself. “Open” and “Open with…” are menu entries."
+    },
+    "FlatpakNoPermissions": {
+      "text": "Permissions and owners are unavailable in FileCat's Flatpak, which sees every other account as nobody.",
+      "role": "notification",
+      "note": "Flatpak: a way to install programs on Linux that keeps them apart from the system. nobody: the name of an account; it is not translated.",
+      "safety": true
+    },
+    "UncPathsOnWindows": {
+      "text": "UNC paths are available on Windows network shares and mapped drives.",
+      "role": "notification",
+      "note": "UNC path: the form \\\\server\\share\\file. A mapped drive: a drive letter for a network folder."
+    },
+    "WindowsOnly": {
+      "text": "This command is available on Windows.",
+      "role": "notification"
+    },
+    "AlreadyAdministrator": {
+      "text": "This FileCat window is already running as administrator.",
+      "role": "notification",
+      "safety": true
+    },
+    "AnalyzeUnelevated": {
+      "text": "Start an ordinary, unelevated FileCat to analyze storage.",
+      "role": "notification",
+      "note": "Unelevated: without administrator rights."
+    },
+    "OpenFindFirst": {
+      "text": "Open Find to use this action; its shortcut can be changed in the keyboard reference.",
+      "role": "notification"
+    },
+    "OpenDiskUsageFirst": {
+      "text": "Open Disk usage to use this action. Its shortcut can be changed in the keyboard reference.",
+      "role": "notification"
+    },
+    "NoWorkingSetFocused": {
+      "text": "No working set is focused. {create} creates one.",
+      "args": { "create": { "type": "command", "id": "file.mkdir" } },
+      "role": "notification",
+      "note": "{create}: a key, such as F7."
+    },
+    "FocusArchives": {
+      "text": "Focus or mark archives to unpack.",
+      "role": "notification"
+    },
+    "WaitForResultsPermissions": {
+      "text": "Wait for the results to finish before inspecting permissions.",
+      "role": "notification",
+      "safety": true
+    },
+    "FocusForPermissions": {
+      "text": "Focus or mark objects to inspect their permissions.",
+      "role": "notification",
+      "note": "Objects: files, folders, Registry keys and others.",
+      "safety": true
+    },
+    "FocusForCompression": {
+      "text": "Focus or mark files or folders to change NTFS compression.",
+      "role": "notification"
+    },
+    "CompressionLocalOnly": {
+      "text": "NTFS compression acts on local filesystem originals, including local search results and working sets.",
+      "role": "notification"
+    },
+    "WaitForResultsEfs": {
+      "text": "Wait for these results to finish updating before reviewing EFS protection.",
+      "role": "notification",
+      "note": "EFS: the file encryption of Windows.",
+      "safety": true
+    },
+    "EfsUsualUser": {
+      "text": "Open FileCat as your usual Windows user to review EFS protection and keys.",
+      "role": "notification",
+      "note": "EFS: the file encryption of Windows.",
+      "safety": true
+    },
+    "EfsBackupOpen": {
+      "text": "An EFS key backup review is already open.",
+      "role": "notification",
+      "safety": true
+    },
+    "FocusForEfs": {
+      "text": "Focus or mark items to review their EFS protection.",
+      "role": "notification",
+      "safety": true
+    },
+    "EfsLocalOnly": {
+      "text": "EFS review requires ordinary local filesystem originals.",
+      "role": "notification",
+      "safety": true
+    },
+    "FileRecordUnsupported": {
+      "text": "File-system details are unsupported on this system.",
+      "role": "notification"
+    },
+    "HiddenDataUnsupported": {
+      "text": "Supplementary file data is unsupported on this system.",
+      "role": "notification"
+    },
+    "FocusFileSystemItem": {
+      "text": "Focus a file or folder on a filesystem; archive, remote and virtual display paths are not local objects.",
+      "role": "notification"
+    },
+    "RemoveFromSetScope": {
+      "text": "Remove from set works in search results and working sets; it never deletes anything.",
+      "role": "notification",
+      "note": "“Remove from set” is the name of the command.",
+      "safety": true
+    },
+    "NothingFocusedOrMarked": {
+      "text": "Nothing is focused or marked.",
+      "role": "notification"
+    },
+    "ChooseRegistryItemToExport": {
+      "text": "Choose a Registry key or value to export.",
+      "role": "notification"
+    },
+    "OpenConcreteKeyToImport": {
+      "text": "Open a concrete HKCU, HKLM, or HKU Registry key to import into its scope.",
+      "role": "notification",
+      "note": "HKCU, HKLM and HKU: names of parts of the Windows Registry."
+    },
+    "FocusRegistryValueToSave": {
+      "text": "Focus a Registry value to save its raw data.",
+      "role": "notification"
+    },
+    "OpenRegistryKeyToLoad": {
+      "text": "Open a Registry key to load value data into it.",
+      "role": "notification"
+    },
+    "OpenRegistryFirst": {
+      "text": "Open a Registry location first.",
+      "role": "notification"
+    },
+    "OnlyAliasViews": {
+      "text": "Only HKCR and HKCC are merged or alias views; other Registry keys are edited where they are shown.",
+      "role": "notification",
+      "note": "HKCR and HKCC: names of parts of the Windows Registry."
+    },
+    "FocusFileForHex": {
+      "text": "Focus a file to edit its bytes.",
+      "role": "notification"
+    },
+    "HexNeedsDrive": {
+      "text": "Only files on a drive can be edited byte by byte; extract or copy this item first.",
+      "role": "notification"
+    },
+    "HexLocalDrives": {
+      "text": "Hex editing works on local drives, where other computers cannot write the file; copy it to a local drive first.",
+      "role": "notification",
+      "safety": true
+    },
+    "RegistryKeysNotEditable": {
+      "text": "Registry keys have no editable value data. Select a value, or use a named Registry command.",
+      "role": "notification"
+    },
+    "RegistryNoMove": {
+      "text": "Moving a Registry item is not a single atomic operation. Use Copy, then review and delete the source explicitly.",
+      "role": "notification",
+      "safety": true,
+      "quotes": ["Core.CommandKeyBar.Copy"]
+    },
+    "RegistryNoDuplicate": {
+      "text": "Choose a Registry key in the target panel, then use Copy.",
+      "role": "notification",
+      "quotes": ["Core.CommandKeyBar.Copy"]
+    },
+    "WorkingSetNoFolders": {
+      "text": "A working set holds references to items elsewhere; create folders in a real location. {create} in the list of working sets ({up}) creates another set.",
+      "args": { "create": { "type": "command", "id": "file.mkdir" }, "up": { "type": "key", "chord": "Back" } },
+      "role": "notification",
+      "note": "{create} and {up}: keys, such as F7 and Backspace; {up} goes up one level."
+    },
+    "ResultSetNoFolders": {
+      "text": "Result sets hold references to items elsewhere; create folders in a real location.",
+      "role": "notification",
+      "note": "Result set: the results of a search, in a panel."
+    },
+    "OpenPlaceForList": {
+      "text": "Open a folder, archive, or connected file panel to create a list.",
+      "role": "notification"
+    },
+    "NotAFolder": {
+      "text": "The focused item is not a folder.",
+      "role": "notification"
+    },
+    "HiddenDataNotCurrent": {
+      "text": "Deleting supplementary data requires a current bound inventory. Refresh the inventory and try again.",
+      "role": "notification",
+      "note": "Supplementary data: streams and attributes that a file carries beside its content. Inventory: the list of them in the panel.",
+      "safety": true
+    },
+    "CopyInstead": {
+      "text": "Use {copy} to copy instead.",
+      "args": { "copy": { "type": "command", "id": "file.copy" } },
+      "role": "notification",
+      "note": "Follows a sentence that says why the items cannot be moved. {copy}: a key, such as F5."
+    },
+    "CopyToClipboardInstead": {
+      "text": "Copy items to the clipboard ({copy}) instead.",
+      "args": { "copy": { "type": "command", "id": "clipboard.copy" } },
+      "role": "notification",
+      "note": "Follows a sentence that says why the items cannot be cut. {copy}: a key, such as Ctrl+C."
+    },
+    "ViewInstead": {
+      "text": "View it with {view}.",
+      "args": { "view": { "type": "command", "id": "file.view" } },
+      "role": "notification",
+      "note": "Follows a sentence that says why the item cannot be edited. {view}: a key, such as F3."
+    },
+    "NoEarlierLocation": {
+      "text": "No earlier location in this tab.",
+      "role": "notification"
+    },
+    "NoLaterLocation": {
+      "text": "No later location in this tab.",
+      "role": "notification"
+    },
+    "NoClosedTabs": {
+      "text": "No recently closed tabs.",
+      "role": "notification"
+    },
+    "NoPreviousWorkspace": {
+      "text": "No previous workspace to restore.",
+      "role": "notification"
+    },
+    "LastPanelStays": {
+      "text": "The last panel cannot be closed.",
+      "role": "notification"
+    },
+    "NoLocation": {
+      "text": "No location.",
+      "role": "notification",
+      "note": "The panel shows no place."
+    },
+    "NotAvailableHere": {
+      "text": "Not available here.",
+      "role": "notification",
+      "note": "Shown when the person runs a command that does not work in the place that the panel shows."
+    },
+    "NoColumnProfile": {
+      "text": "There is no column profile {number}. Settings → Columns defines up to {max} profiles.",
+      "args": { "number": { "type": "number", "example": "7" }, "max": { "type": "number", "example": "9" } },
+      "role": "notification",
+      "note": "A column profile: a set of columns for the file list, called with a key such as Alt+7.",
+      "quotes": ["App.Settings.SettingsTitle", "App.Settings.ColumnsPage"]
+    },
+    "ColumnsShown": {
+      "text": "Columns: {name} ({key})",
+      "args": { "name": { "type": "msg", "example": "Permissions" }, "key": { "type": "msg", "example": "Alt+2" } },
+      "role": "notification",
+      "note": "The set of columns that the file list shows now, and the key that shows it."
+    },
+    "OwnColumns": {
+      "text": "This view keeps its own columns; {name} ({key}) applies when this tab shows a folder, an archive or a connection.",
+      "args": { "name": { "type": "msg", "example": "Permissions" }, "key": { "type": "msg", "example": "Alt+2" } },
+      "role": "notification",
+      "note": "{name}: a set of columns. {key}: the key that shows it."
+    },
+    "CannotBeEntered": {
+      "text": "The focused item cannot be entered: it is neither a folder nor a supported archive.",
+      "role": "notification"
+    },
+    "NoAncestors": {
+      "text": "This location has no path ancestors to browse. {edit} edits its full location.",
+      "args": { "edit": { "type": "key", "chord": "Ctrl+L" } },
+      "role": "notification",
+      "note": "Ancestors: the folders above this one. {edit}: a key, such as Ctrl+L."
+    },
+    "HiddenShown": {
+      "text": "Hidden and system items are shown (dimmed).",
+      "role": "notification"
+    },
+    "HiddenHidden": {
+      "text": "Hidden and system items are hidden.",
+      "role": "notification"
+    },
+    "TabLocked": {
+      "text": "Tab locked: navigating from it opens a new tab.",
+      "role": "notification"
+    },
+    "TabUnlocked": {
+      "text": "Tab unlocked.",
+      "role": "notification",
+      "note": "The tab’s lock was removed: the tab follows the panel to other folders again. The opposite is locking the tab."
+    },
+    "ClosePanelTitle": {
+      "text": "Close panel",
+      "role": "title",
+      "note": "Title of a question; the button that agrees has the same words."
+    },
+    "ClosePanelQuestion": {
+      "text": {
+        "one": "Close panel {panel} and its {tabs} tab? Closed tabs can be reopened with {reopen}.",
+        "other": "Close panel {panel} and its {tabs} tabs? Closed tabs can be reopened with {reopen}."
+      },
+      "args": { "panel": { "type": "number", "example": "3" }, "tabs": "count", "reopen": { "type": "command", "id": "tab.reopen" } },
+      "plural": "tabs",
+      "role": "question",
+      "note": "{reopen}: a key, such as Ctrl+Shift+T."
+    },
+    "ClosePanel": {
+      "text": "Close panel",
+      "role": "button",
+      "note": "Button that closes one panel of the window with all its tabs; the other button is Cancel."
+    },
+    "SelectedSoFar": {
+      "text": {
+        "one": "Selected the {count} item listed so far; this folder is still being read. {all} selects everything once the listing is complete.",
+        "other": "Selected the {count} items listed so far; this folder is still being read. {all} selects everything once the listing is complete."
+      },
+      "args": { "count": "count", "all": { "type": "command", "id": "mark.allComplete" } },
+      "plural": "count",
+      "role": "notification",
+      "note": "{all}: a key, such as Ctrl+Shift+A."
+    },
+    "NoEarlierSelection": {
+      "text": "No earlier operation selection in this tab.",
+      "role": "notification",
+      "note": "Operation selection: the items that were marked when the last copy, move or deletion began."
+    },
+    "SelectionGone": {
+      "text": "The earlier operation selection is no longer available after the folder changed.",
+      "role": "notification"
+    },
+    "PicturesOff": {
+      "text": "Pictures: file list in this tab.",
+      "role": "notification"
+    },
+    "PicturesOn": {
+      "text": "Pictures: thumbnail grid in this tab.",
+      "role": "notification"
+    },
+    "ThemeShown": {
+      "text": "Theme: {theme}. View → Theme… shows them all with a preview.",
+      "args": { "theme": { "type": "msg", "example": "Midnight" } },
+      "role": "notification",
+      "note": "“View → Theme…” is a menu entry.",
+      "quotes": ["App.MainMenu.View", "Core.CommandTitles.ThemePick"]
+    },
+    "TerminalNeedsFolder": {
+      "text": "A terminal opens in a folder on disk, or as an SSH session on an SFTP server.",
+      "role": "notification"
+    },
+    "NotInThisBuild": {
+      "text": "“{command}” is not available in this build yet.",
+      "args": { "command": { "type": "msg", "example": "Hex recovery" } },
+      "role": "notification",
+      "note": "{command}: the name of a command."
+    },
+    "NoTargetPanel": {
+      "text": "This panel has no target panel. Press {choose} to choose one.",
+      "args": { "choose": { "type": "command", "id": "panel.chooseTarget" } },
+      "role": "notification",
+      "note": "{choose}: a key, such as Shift+F12. The target panel is where a copy goes.",
+      "safety": true
+    },
+    "SelectOneForProperties": {
+      "text": "Select one item to show its properties.",
+      "role": "notification"
+    },
+    "SelectForProperties": {
+      "text": "Select a file, folder, or drive to show its properties.",
+      "role": "notification"
+    },
+    "PropertiesNotOpened": {
+      "text": "System properties could not be opened for this item.",
+      "role": "notification",
+      "note": "System properties: the property window of Windows."
+    },
+    "CheckingForUpdate": {
+      "text": "Checking for a newer FileCat release…",
+      "role": "notification"
+    },
+    "UpdatesTitle": {
+      "text": "Check for updates",
+      "role": "title",
+      "note": "Title of a message with the result."
+    },
+    "LatestRelease": {
+      "text": "FileCat {version} is the latest release.",
+      "args": { "version": { "type": "code", "example": "1.2.0" } },
+      "role": "dialogBody",
+      "note": "{version}: the version of FileCat that runs, for example “1.2.0”."
+    },
+    "UpdateTitle": {
+      "text": "Update available",
+      "role": "title",
+      "note": "Title of a dialog: a newer version of FileCat exists."
+    },
+    "UpdateAvailable": {
+      "text": "FileCat {latest} is available; this is {current}.",
+      "args": { "latest": { "type": "code", "example": "1.3.0" }, "current": { "type": "code", "example": "1.2.0" } },
+      "role": "dialogBody",
+      "note": "{latest} and {current}: version numbers.",
+      "deferred": true
+    },
+    "UpdateByYourself": {
+      "text": "FileCat never downloads or installs updates itself.",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "UpdateFlatpak": {
+      "text": "This is the Flatpak: update it in your software center, or with \"{command}\".",
+      "args": { "command": { "type": "code", "example": "flatpak update eu.filecat.FileCat" } },
+      "role": "dialogBody",
+      "note": "{command}: a command for a terminal. Flatpak: a way to install programs on Linux.",
+      "deferred": true
+    },
+    "UpdateLater": {
+      "text": "Not now",
+      "role": "button",
+      "note": "Button: do nothing about the newer version now. The next daily check shows it again."
+    },
+    "UpdateSkip": {
+      "text": "Skip this version",
+      "role": "button",
+      "note": "Button: the daily check does not show this version again."
+    },
+    "UpdateSkipHelp": {
+      "text": "Do not show FileCat {version} in automatic startup checks. A newer version or a manual check can still be shown.",
+      "args": { "version": { "type": "code", "example": "1.3.0" } },
+      "role": "accessibleHelp",
+      "note": "{version}: the newer version that was found, for example “1.3.0”. Describes the box “Skip this version”."
+    },
+    "UpdateOpenPage": {
+      "text": "Open release page",
+      "role": "button",
+      "note": "Button that opens the web page of the newer version in the browser."
+    },
+    "CouldNotOpen": {
+      "text": "Could not open “{name}”: {detail}",
+      "args": { "name": "name", "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "notification",
+      "note": "{detail}: what went wrong, a sentence of its own."
+    },
+    "MarkedWithoutSizing": {
+      "text": "Marked without sizing: folder sizing is off for network, removable, and cloud locations (Settings → Behavior). Count in the status line counts them anyway.",
+      "role": "notification",
+      "note": "Sizing: finding out how large a folder is. “Count” is a button in the line below the file list.",
+      "quotes": ["App.Settings.SettingsTitle", "App.Settings.BehaviorPage", "App.MainWindow.CountSizes"]
+    },
+    "FolderSizesOnDrives": {
+      "text": "Folder sizes are counted on drives and shares.",
+      "role": "notification"
+    },
+    "FolderSizesCounted": {
+      "text": "The marked folders' sizes are counted already.",
+      "role": "notification"
+    },
+    "MarkFoldersToCount": {
+      "text": "Mark folders, or put the cursor on one, to count their sizes.",
+      "role": "notification"
+    },
+    "FolderReplaced": {
+      "text": "“{name}” was replaced while its size was counted; count it again.",
+      "args": { "name": "name" },
+      "role": "notification"
+    },
+    "FoldersUnreadable": {
+      "text": {
+        "one": "“{name}”: {count} folder could not be read; the size is a lower bound.",
+        "other": "“{name}”: {count} folders could not be read; the size is a lower bound."
+      },
+      "args": { "name": "name", "count": "count" },
+      "plural": "count",
+      "role": "notification",
+      "note": "The size of the folder {name} is at least the shown one."
+    },
+    "SelectingWhenListed": {
+      "text": "Selecting everything once this folder is completely listed…",
+      "role": "notification"
+    },
+    "SelectedAll": {
+      "text": { "one": "Selected {count} item.", "other": "Selected all {count} items." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "notification",
+      "note": "Selecting is marking items in a panel. The number of marked items follows."
+    },
+    "ListingHadProblems": {
+      "text": "The listing reported problems; see the banner.",
+      "role": "notification",
+      "note": "The banner: a line above the file list that says what could not be read."
+    },
+    "WindowKind": {
+      "text": { "viewer": "Viewer", "hexEditor": "Hex editor", "comparison": "Comparison" },
+      "args": { "kind": { "type": "enum", "of": "FileCat.App.ViewModels.FileWindowKind", "members": ["viewer", "hexEditor", "comparison"] } },
+      "select": "kind",
+      "role": "label",
+      "note": "What an open window of FileCat is, in a list of such windows.",
+      "deferred": true
+    },
+    "CompareWindow": {
+      "text": "Compare",
+      "role": "label",
+      "note": "Name of a comparison window that has no title of its own."
+    },
+    "NoFileWindows": {
+      "text": "No viewer, hex editor, or comparison windows are open. {view} opens the focused file in a viewer.",
+      "args": { "view": { "type": "command", "id": "file.view" } },
+      "role": "notification",
+      "note": "{view}: a key, such as F3."
+    },
+    "FileWindowsTitle": {
+      "text": "Viewer and editor windows",
+      "role": "title"
+    },
+    "FileWindowsHint": {
+      "text": "Type to filter · {enter} switches to the window · {esc} closes",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint"
+    },
+    "ClearIncludingPinned": {
+      "text": "Clear, including pinned",
+      "role": "button",
+      "note": "Button: forget the history and also the entries that were pinned in it. The other buttons are “Clear history”, which keeps the pinned ones, and Cancel.",
+      "safety": true
+    },
+    "ClearHistory": {
+      "text": "Clear history",
+      "role": "button",
+      "note": "Button: forget the history but keep the pinned entries. The other buttons are “Clear, including pinned” and Cancel.",
+      "safety": true
+    },
+    "ClearHistoryTitle": {
+      "text": "Clear history",
+      "role": "title",
+      "note": "Title of a question.",
+      "safety": true
+    },
+    "ClearHistoryQuestion": {
+      "text": "Forget recent folders and files, command lines, copy destinations, masks, search terms, and recently used commands? Bookmarks stay.",
+      "role": "question",
+      "safety": true,
+      "deferred": true
+    },
+    "PinnedStay": {
+      "text": { "one": "{count} pinned entry stays unless you clear it too.", "other": "{count} pinned entries stay unless you clear them too." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "Pinned entries: folders and files of the history that a person keeps at its top.",
+      "safety": true,
+      "deferred": true
+    },
+    "HistoryCleared": {
+      "text": "History cleared. Bookmarks were kept.",
+      "role": "notification",
+      "safety": true
+    },
+    "SelectTitle": {
+      "text": "Select",
+      "role": "title",
+      "note": "Title of a dialog that marks files by a mask. The opposite is Unselect."
+    },
+    "UnselectTitle": {
+      "text": "Unselect",
+      "role": "title",
+      "note": "Title of a dialog that removes marks from files by a mask. The opposite is Select."
+    },
+    "MaskPrompt": {
+      "text": "Mask (for example {example}, /regex/, trailing {separator} for folders, @saved filter):",
+      "args": { "example": { "type": "code", "example": "*.cs;*.axaml|*Test*" }, "separator": { "type": "code", "example": "\\" } },
+      "role": "label",
+      "note": "A mask is a pattern for names. /regex/: a regular expression between slashes. @saved filter: the name of a saved filter after the sign @."
+    },
+    "IncludeFolders": {
+      "text": "Include folders",
+      "role": "choice",
+      "note": "Check box: the mask also applies to folders."
+    },
+    "SelectedByMask": {
+      "text": { "one": "Selected {count} item matching “{mask}”.", "other": "Selected {count} items matching “{mask}”." },
+      "args": { "count": "count", "mask": { "type": "text", "max": 200, "example": "*.txt" } },
+      "plural": "count",
+      "role": "notification",
+      "note": "{mask}: a pattern of file names that the person typed, for example “*.txt”. The opposite is “Unselected”."
+    },
+    "UnselectedByMask": {
+      "text": { "one": "Unselected {count} item matching “{mask}”.", "other": "Unselected {count} items matching “{mask}”." },
+      "args": { "count": "count", "mask": { "type": "text", "max": 200, "example": "*.txt" } },
+      "plural": "count",
+      "role": "notification",
+      "note": "{mask}: a pattern of file names that the person typed, for example “*.txt”. The opposite is “Selected”."
+    },
+    "QuickFilterTitle": {
+      "text": "Quick filter",
+      "role": "title",
+      "note": "Title of a dialog that hides the files that do not match a mask."
+    },
+    "QuickFilterPrompt": {
+      "text": "Show only the files that match (folders show unless the mask names them, as in {example}); empty shows all. Marks on hidden items are kept:",
+      "args": { "example": { "type": "code", "example": "src\\" } },
+      "role": "label",
+      "note": "Above a text box for a mask, a pattern for names. {example}: a folder's name with the separator of this system.",
+      "safety": true
+    },
+    "CopiedEntries": {
+      "text": { "one": "Copied {count} entry to the clipboard.", "other": "Copied {count} entries to the clipboard." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "notification",
+      "note": "Names or paths were copied as text."
+    },
+    "BookmarkSet": {
+      "text": "Bookmark {number} set to {place}. {go} returns here.",
+      "args": {
+        "number": { "type": "number", "example": "4" },
+        "place": { "type": "path", "example": "C:\\Work" },
+        "go": { "type": "msg", "example": "Ctrl+4" }
+      },
+      "role": "notification",
+      "note": "{go}: a key."
+    },
+    "BookmarkNotSet": {
+      "text": "Bookmark {number} is not set. {set} sets it to the current location.",
+      "args": { "number": { "type": "number", "example": "4" }, "set": { "type": "msg", "example": "Ctrl+Shift+4" } },
+      "role": "notification",
+      "note": "{set}: a key."
+    },
+    "HiddenDataNotViewable": {
+      "text": "“{name}” cannot be viewed or extracted here.",
+      "args": { "name": "name" },
+      "role": "notification"
+    },
+    "RefreshList": {
+      "text": "Refresh the list and try again.",
+      "role": "notification"
+    },
+    "NothingToOpen": {
+      "text": "Nothing to open.",
+      "role": "notification",
+      "note": "Shown when no item is under the cursor, so that there is nothing to open."
+    },
+    "OpenNeedsExtraction": {
+      "text": "“{name}” can be viewed with {view}; opening it with an application needs extraction first ({copy}).",
+      "args": { "name": "name", "view": { "type": "command", "id": "file.view" }, "copy": { "type": "command", "id": "file.copy" } },
+      "role": "notification",
+      "note": "{view} and {copy}: keys, such as F3 and F5."
+    }
+  }
+}

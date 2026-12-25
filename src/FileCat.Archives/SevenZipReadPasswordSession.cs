@@ -1,5 +1,7 @@
 using System.Security.Cryptography;
 using FileCat.Archives.Writing;
+using FileCat.Core.Archives;
+using FileCat.Core.Localization;
 
 namespace FileCat.Archives;
 
@@ -26,14 +28,20 @@ internal sealed class SevenZipReadPasswordSession : IDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this); _ct.ThrowIfCancellationRequested();
         if (salt.Length > 16 || iv.Length != 16 || countPower is < 0 or > 24 && countPower != 63)
-            throw new InvalidDataException("The encrypted 7z coder parameters are invalid or exceed the read profile.");
+            throw Fault.New<InvalidDataException>(WritingMsg.Encrypted7zCoderParametersInvalidExceedText);
         var identity = (countPower, Convert.ToHexString(salt));
         if (!_keys.TryGetValue(identity, out var key))
         {
             // Bounded FIFO: eviction clears a key; future reuse still spends this job's monotonic KDF budget.
             if (_keys.Count == 16) { var oldest = _order.Dequeue(); _keys[oldest].Dispose(); _keys.Remove(oldest); }
             try { key = SevenZipEncryptionPrimitives.Derive(_password, salt, countPower, _budget, _ct); }
-            catch (FileCat.Core.Archives.ArchiveWriteException ex) { throw new InvalidDataException("The 7z password derivation exceeds this job's supported work budget.", ex); }
+            catch (ArchiveWriteException ex)
+            {
+                // Without its key the list stays encrypted: the reader says so, as when no password was given.
+                var error = Fault.New<InvalidDataException>(WritingMsg.N7zPasswordDerivationExceedsThisJobsText, ex);
+                Fault.SetReason(error, ArchivePasswordProblem.ExistingPasswordNeeded);
+                throw error;
+            }
             _keys.Add(identity, key); _order.Enqueue(identity);
         }
         byte[] ownedKey = key.Key.ToArray(), ownedIv = iv.ToArray();

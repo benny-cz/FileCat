@@ -2,8 +2,28 @@ using System.Runtime.InteropServices;
 using System.Text;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Inspect;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Records;
+
+/// <summary>Mount flags of macOS (sys/mount.h, MNT_…) that have words of their own in a report; mount(8) names the others.</summary>
+internal enum MacMountFlag : uint
+{
+    ReadOnly = 0x1,
+    Synchronous = 0x2,
+    Asynchronous = 0x40,
+    NfsExported = 0x100,
+    Removable = 0x200,
+    Quarantine = 0x400,
+    Local = 0x1000,
+    WithQuotas = 0x2000,
+    RootFileSystem = 0x4000,
+    Automounted = 0x40_0000,
+    Journaled = 0x80_0000,
+    Snapshot = 0x4000_0000,
+}
 
 /// <summary>
 /// macOS volumes in a file's record (D-56): the item's volume as statfs gives it (mount point, file system, device,
@@ -25,6 +45,7 @@ public sealed unsafe partial class UnixFileRecords
         /// does not open (EBUSY); the raw one does, reads past the system's cache (what the disk holds now), and reads
         /// whole sectors only.
         /// </summary>
+        [Technical]
         public string? RawDevice =>
             Source.StartsWith("/dev/disk", StringComparison.Ordinal) ? string.Concat("/dev/rdisk", Source.AsSpan("/dev/disk".Length))
             : Source.StartsWith("/dev/rdisk", StringComparison.Ordinal) ? Source : null;
@@ -67,62 +88,66 @@ public sealed unsafe partial class UnixFileRecords
     /// </summary>
     private static InspectionSection? MacFatSection(MacMount mount, string path)
     {
-        const string Title = "Directory entry";
+        var title = RecordsMsg.DirectoryEntryText;
         string relative = Path.GetRelativePath(mount.MountPoint, MacResolvedPath(path));
         if (relative == ".") return null; // the root folder has no entry of its own
         if (relative == ".." || relative.StartsWith("../", StringComparison.Ordinal) || Path.IsPathRooted(relative))
-            return new InspectionSection(Title, []) { Lines = RecordText.Wrap($"Where it lies on the volume mounted at {mount.MountPoint} could not be worked out.") };
+            return new InspectionSection(title, []) { Lines = RecordText.Wrap(RecordsMsg.PlaceOnVolumeUnknownText(PathValue.Local(mount.MountPoint))) };
         if (mount.RawDevice is not { } device)
-            return new InspectionSection(Title, []) { Lines = RecordText.Wrap($"Its volume is mounted from {mount.Source}, not from a disk device FileCat can read.") };
+            return new InspectionSection(title, []) { Lines = RecordText.Wrap(RecordsMsg.VolumeNotFromDiskDeviceText(mount.Source)) };
         if (GetEuid() != 0)
         {
-            string what = mount.Type == "exfat"
-                ? "the entry set and its checksum, every time with its UTC offset, its first cluster"
-                : "the 8.3 name and case bits, every time as FAT keeps it, its first cluster";
-            return new InspectionSection(Title, []) { Lines = RecordText.Wrap($"Its raw directory entry ({what}) is read from {device}, which needs root.") };
+            var raw = PathValue.Local(device);
+            return new InspectionSection(title, []) { Lines = RecordText.Wrap(mount.Type == "exfat" ? RecordsMsg.RawEntrySetNeedsRootText(raw) : RecordsMsg.RawDirectoryEntryNeedsRootText(raw)) };
         }
         try
         {
             using var disk = SectorDevice.Open(device);
-            if (FatEntries.Describe(disk.Read, relative, out string? problem) is { } entry) return entry;
-            // The raw device gives what the disk holds now: an entry made moments ago may still be only in memory.
-            if (problem is null || problem.Contains("was not found", StringComparison.Ordinal))
-                problem = (problem ?? "It was not found.") + " The disk is read as it is now, past the system's cache, so an item made moments ago may not be on it yet.";
-            return new InspectionSection(Title, []) { Lines = RecordText.Wrap(problem) };
+            if (FatEntries.Describe(disk.Read, relative, out LocalizedText? problem, out bool notFound) is { } entry) return entry;
+            return new InspectionSection(title, []) { Lines = RecordText.Wrap(MacEntryProblem(problem, notFound)) };
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return new InspectionSection(Title, []) { Lines = RecordText.Wrap($"{device} could not be read: {ex.Message}") };
+            return new InspectionSection(title, []) { Lines = RecordText.Wrap(RecordsMsg.DeviceCouldNotBeReadText(PathValue.Local(device), ErrorText.ForPeople(ex))) };
         }
     }
+
+    /// <summary>
+    /// Why the volume's own entries do not show the item. The raw device gives what the disk holds now, so an entry made
+    /// moments ago may still be only in memory: one that was not found says so.
+    /// </summary>
+    internal static LocalizedText MacEntryProblem(LocalizedText? problem, bool notFound) =>
+        problem is null || notFound
+            ? Fmt.Sentences(problem ?? RecordsMsg.EntryNotFoundText, RecordsMsg.DiskReadPastCacheText)
+            : problem;
 
     /// <summary>The item's volume (macOS): where it is mounted, its file system, its device, its mount options; for HFS+, its journal.</summary>
     private static InspectionSection MacVolumeSection(MacMount mount)
     {
-        var fields = new List<(string, string)>
+        var fields = new List<InspectionField>
         {
-            ("Mounted at", mount.MountPoint),
-            ("File system", mount.Type),
-            ("Source", mount.Source),
-            ("Options", Words(mount.Flags, MacMountFlagNames)),
+            (RecordsMsg.MountedAtText, ReportValues.LocalPath(mount.MountPoint)),
+            (RecordsMsg.FileSystemText, ReportValues.Code(mount.Type)),
+            (RecordsMsg.SourceText, ReportValues.Outside(mount.Source)),
+            (RecordsMsg.MountOptionsText, MacMountOptions(mount.Flags)),
         };
         var children = new List<InspectionSection>();
         if (mount.Type == "hfs") children.Add(MacHfsJournal(mount));
-        return new InspectionSection("Volume", fields) { Children = children };
+        return new InspectionSection(RecordsMsg.VolumeText, fields) { Children = children };
     }
 
     /// <summary>HFS+'s journal, read from the volume's raw device (as root); without root, what the system says of it.</summary>
     private static InspectionSection MacHfsJournal(MacMount mount)
     {
-        const string Title = "Journal (HFS+)";
+        var title = RecordsMsg.JournalOfVolumeText;
         bool journaled = (mount.Flags & MacJournaledFlag) != 0;
         string? device = mount.RawDevice;
         if (GetEuid() != 0 || device is null)
         {
-            List<string> lines = !journaled ? []
-                : device is null ? RecordText.Wrap($"Its volume is mounted from {mount.Source}, not from a disk device FileCat can read.")
-                : RecordText.Wrap($"Where the journal lies, whether transactions wait in it to be replayed, its sequence number and checksum are read from {device}, which needs root.");
-            return new InspectionSection(Title, [("Journaled", journaled ? "yes (the system says so)" : "no (the system says so)")]) { Lines = lines };
+            List<LocalizedText> lines = !journaled ? []
+                : device is null ? RecordText.Wrap(RecordsMsg.VolumeNotFromDiskDeviceText(mount.Source))
+                : RecordText.Wrap(RecordsMsg.JournalNeedsRootText(PathValue.Local(device)));
+            return new InspectionSection(title, [(RecordsMsg.JournaledText, journaled ? RecordsMsg.JournaledSystemSaysYesText : RecordsMsg.JournaledSystemSaysNoText)]) { Lines = lines };
         }
         try
         {
@@ -131,20 +156,34 @@ public sealed unsafe partial class UnixFileRecords
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return new InspectionSection(Title, []) { Lines = RecordText.Wrap($"{device} could not be read: {ex.Message}") };
+            return new InspectionSection(title, []) { Lines = RecordText.Wrap(RecordsMsg.DeviceCouldNotBeReadText(PathValue.Local(device), ErrorText.ForPeople(ex))) };
         }
     }
 
-    /// <summary>Mount flags (MNT_*) as macOS's mount(8) names them.</summary>
-    private static readonly (ulong Flag, string Text)[] MacMountFlagNames =
+    /// <summary>The mount flags (MNT_*) that a report shows under the names of macOS's mount(8).</summary>
+    [FormatIdentifiers]
+    private static readonly (uint Flag, string Name)[] MacMountNames =
     [
-        (0x1, "read-only"), (0x2, "synchronous"), (0x4, "noexec"), (0x8, "nosuid"), (0x10, "nodev"), (0x20, "union"),
-        (0x40, "asynchronous"), (0x80, "protect"), (0x100, "NFS exported"), (0x200, "removable"), (0x400, "quarantine"),
-        (0x1000, "local"), (0x2000, "with quotas"), (0x4000, "root file system"), (0x8000, "volfs"), (0x10_0000, "nobrowse"),
-        (0x20_0000, "noowners"), (0x40_0000, "automounted"), (0x80_0000, "journaled"), (0x100_0000, "nouserxattr"),
-        (0x200_0000, "defwrite"), (0x400_0000, "multilabel"), (0x800_0000, "nofollow"), (0x1000_0000, "noatime"),
-        (0x4000_0000, "snapshot"), (0x8000_0000, "strictatime"),
+        (0x4, "noexec"), (0x8, "nosuid"), (0x10, "nodev"), (0x20, "union"), (0x80, "protect"), (0x8000, "volfs"),
+        (0x10_0000, "nobrowse"), (0x20_0000, "noowners"), (0x100_0000, "nouserxattr"), (0x200_0000, "defwrite"),
+        (0x400_0000, "multilabel"), (0x800_0000, "nofollow"), (0x1000_0000, "noatime"), (0x8000_0000, "strictatime"),
     ];
+
+    /// <summary>How a volume is mounted, in the order of the flags' bits.</summary>
+    private static LocalizedText MacMountOptions(uint flags)
+    {
+        var parts = new List<LocalizedText>();
+        for (uint bit = 1; bit != 0; bit <<= 1)
+        {
+            if ((flags & bit) == 0) continue;
+            string? name = MacMountNames.FirstOrDefault(n => n.Flag == bit).Name;
+            if (name is not null) parts.Add(ReportValues.Code(name));
+            else if (Enum.IsDefined((MacMountFlag)bit)) parts.Add(RecordsMsg.MountFlagNameText((MacMountFlag)bit));
+        }
+        uint known = MacMountNames.Aggregate(0u, (all, n) => all | n.Flag) | Enum.GetValues<MacMountFlag>().Aggregate(0u, (all, f) => all | (uint)f);
+        if ((flags & ~known) != 0) parts.Add(ReportValues.Hex(flags & ~known));
+        return Fmt.List(parts, ListKind.Plain);
+    }
 
     /// <summary>
     /// Reads whole sectors at <paramref name="offset"/> (a sector boundary) into <paramref name="buffer"/> (whole
@@ -235,7 +274,8 @@ public sealed unsafe partial class UnixFileRecords
             if (got < 0)
             {
                 int errno = Marshal.GetLastPInvokeError();
-                throw new IOException($"Reading {buffer.Length:N0} bytes at byte {offset:N0} failed: {Marshal.GetPInvokeErrorMessage(errno)}", errno);
+                var text = RecordsMsg.ReadingAtByteFailedText(buffer.Length, offset, SystemMessage(errno));
+                throw Fault.Attach(new IOException(text.ToString(), errno), text);
             }
             return (int)got;
         }

@@ -2,6 +2,9 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.Permissions;
@@ -20,9 +23,9 @@ internal sealed unsafe partial class LinuxPermissionService
     {
         using var inspection = Inspect(subject, PermissionSections.None, cancellation);
         if (!CanCheckAccess(inspection.Snapshot))
-            throw new NotSupportedException(inspection.Snapshot.BindingProblem ?? "The current-process access check is unavailable for this object.");
+            throw Fault.New<NotSupportedException>(inspection.Snapshot.BindingProblem ?? PermissionsMsg.CurrentProcessAccessCheckUnavailableThisObjectText);
         using var lease = inspection.TransferLease<LinuxBoundPermission>() ??
-            throw new NotSupportedException(inspection.Snapshot.BindingProblem ?? "FileCat could not bind the object for the access check.");
+            throw Fault.New<NotSupportedException>(inspection.Snapshot.BindingProblem ?? PermissionsMsg.FileCatCouldNotBindObjectAccessText);
         return lease.CheckEffectiveAccess(cancellation);
     }
 
@@ -38,19 +41,19 @@ internal sealed unsafe partial class LinuxPermissionService
             var stamp = ReadStamp(pin);
             if (stamp.Identity != original.Identity || (stamp.Valid & ChangeTime) == 0 ||
                 !namespaceMatches(mounts, cancellation, stamp))
-                throw new PermissionBindingConflictException("The original object or its access path changed before the check.");
+                throw new PermissionBindingConflictException(PermissionsMsg.OriginalObjectItsAccessPathChangedText);
             var mount = AdmitMount(pin, stamp, mounts, binding.MountRoot, additionalFileSystems);
             if (mount.FileSystem != binding.FileSystem || mount.PosixAclDisabled != binding.PosixAclDisabled)
-                throw new PermissionBindingConflictException("The mounted filesystem or its ACL policy changed before the check.");
+                throw new PermissionBindingConflictException(PermissionsMsg.MountedFilesystemItsAclPolicyChangedText);
             ulong flags = VerifiedMountFlags(pin, mount.FileSystem) & AccessMountFlags;
             var credentials = ReadAccessCredentials(proc, pid);
             bool directory = stamp.FileKind == DirectoryType;
             DateTimeOffset checkedAt = DateTimeOffset.UtcNow;
             var checks = ImmutableArray.CreateBuilder<PermissionAccessCheck>(directory ? 5 : 4);
-            checks.Add(CheckRight(directory ? "List names" : "Read content", 4));
-            checks.Add(CheckRight(directory ? "Write permission on this directory" : "Write content", 2));
-            checks.Add(CheckRight(directory ? "Search known names" : "Execute permission", 1));
-            if (directory) checks.Add(CheckRight("Write and search together", 3));
+            checks.Add(CheckRight(directory ? PermissionsMsg.ListNamesText : PermissionsMsg.ReadContentText, 4));
+            checks.Add(CheckRight(directory ? PermissionsMsg.WritePermissionThisDirectoryText : PermissionsMsg.WriteContentText, 2));
+            checks.Add(CheckRight(directory ? PermissionsMsg.SearchKnownNamesText : PermissionsMsg.ExecutePermissionText, 1));
+            if (directory) checks.Add(CheckRight(PermissionsMsg.WriteSearchTogetherText, 3));
             Stamp? parentStamp = null;
             checks.Add(CheckDelete(mounts, stamp, credentials, ref parentStamp));
 
@@ -58,18 +61,18 @@ internal sealed unsafe partial class LinuxPermissionService
             if (ReadAccessCredentials(proc, pid) != credentials || AdmitMount(pin, stamp, refreshedMounts, binding.MountRoot, additionalFileSystems) != mount ||
                 (VerifiedMountFlags(pin, mount.FileSystem) & AccessMountFlags) != flags || ReadStamp(pin) != stamp || !namespaceMatches(refreshedMounts, cancellation, stamp) ||
                 parent is not null && ReadStamp(parent) != parentStamp)
-                throw new PermissionBindingConflictException("The object, credentials or mount changed during the access check.");
+                throw new PermissionBindingConflictException(PermissionsMsg.ObjectCredentialsMountChangedDuringAccessText);
             return new(binding.Identity, checkedAt, credentials.EffectiveUid, credentials.EffectiveGid,
                 credentials.FileSystemUid, credentials.FileSystemGid, credentials.Groups.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToImmutableArray(),
                 credentials.Capabilities, mount.ReadOnly || (flags & MountReadOnly) != 0, (flags & MountNoExecute) != 0,
                 (flags & MountNoSetId) != 0, checks.MoveToImmutable());
         }
-        catch (ReadFailure failure) { throw new IOException(failure.Message, failure); }
+        catch (ReadFailure failure) { throw Fault.New<IOException>(ErrorText.ForPeople(failure), failure); }
         finally { parent?.Dispose(); }
 
-        PermissionAccessCheck CheckRight(string right, int mode) => Check(pin, right, mode);
+        PermissionAccessCheck CheckRight(LocalizedText right, int mode) => Check(pin, right, mode);
 
-        PermissionAccessCheck Check(SafeFileHandle handle, string right, int mode)
+        PermissionAccessCheck Check(SafeFileHandle handle, LocalizedText right, int mode)
         {
             cancellation.ThrowIfCancellationRequested();
             if (Faccessat2(Faccessat2Number, handle, "", mode, AtEffectiveAccess | AtEmptyPath) == 0)
@@ -89,13 +92,13 @@ internal sealed unsafe partial class LinuxPermissionService
         // modules and an active swap file can still refuse the removal.
         PermissionAccessCheck CheckDelete(Dictionary<ulong, Mount> mounts, Stamp entry, AccessCredentials credentials, ref Stamp? parentStamp)
         {
-            const string right = "Delete this entry from its parent";
+            var right = PermissionsMsg.DeleteThisEntryFromItsParentText;
             if (names.Length == 0) return new(right, PermissionReadStatus.Unsupported, null);
             if (ancestry[^2].Mount != entry.Mount || ancestry[^2].Device != entry.Device) return new(right, PermissionReadStatus.Denied, 16);
             parent = Walk(names[..^1], mounts, additionalFileSystems, cancellation, out var parents, out _);
             var folder = parents[^1];
             if (folder.Identity != ancestry[^2].Identity)
-                throw new PermissionBindingConflictException("The original parent changed before the access check.");
+                throw new PermissionBindingConflictException(PermissionsMsg.OriginalParentChangedBeforeAccessCheckText);
             parentStamp = folder;
             var search = Check(parent, right, 3);
             if (search.Status != PermissionReadStatus.Present) return search;
@@ -137,7 +140,7 @@ internal sealed unsafe partial class LinuxPermissionService
                 ulong.TryParse(capabilities, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out _))
                 return new(uids[1], gids[1], uids[3], gids[3], groups, capabilities);
         }
-        throw new IOException("FileCat could not observe the thread's access credentials in procfs.");
+        throw Fault.New<IOException>(PermissionsMsg.FileCatCouldNotObserveThreadsAccessText);
 
         static string[] ParseIds(string line) => line[5..].Split('\t', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
     }

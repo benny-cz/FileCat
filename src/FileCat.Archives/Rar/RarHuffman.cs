@@ -26,7 +26,7 @@ internal sealed class RarHuffman
         count.Clear();
         foreach (byte n in lengths)
         {
-            if (n > MaxBits) throw RarData.Corrupt("Huffman code length over 15 bits");
+            if (n > MaxBits) throw RarData.Corrupt(WritingMsg.HuffmanCodeLengthOver15BitsText);
             count[n]++;
         }
         count[0] = 0;
@@ -36,7 +36,7 @@ internal sealed class RarHuffman
         for (int bits = 1; bits <= MaxBits; bits++)
         {
             limit += count[bits] << (MaxBits - bits);
-            if (limit > 1 << MaxBits) throw RarData.Corrupt("over-subscribed Huffman table");
+            if (limit > 1 << MaxBits) throw RarData.Corrupt(WritingMsg.OverSubscribedHuffmanTableText);
             _limit[bits] = limit;
             _pos[bits] = _pos[bits - 1] + count[bits - 1];
         }
@@ -86,7 +86,7 @@ internal sealed class RarHuffman
     /// </summary>
     public bool TryDecode(RarBitReader input, out int symbol)
     {
-        if (!IsBuilt) throw RarData.Corrupt("compressed block without code tables");
+        if (!IsBuilt) throw RarData.Corrupt(WritingMsg.CompressedBlockWithoutCodeTablesText);
         int value = (int)input.Peek(MaxBits);
         int length;
         if (value < _limit[_quickBits])
@@ -104,10 +104,10 @@ internal sealed class RarHuffman
                 // Zero padding past the end can form an unused code; with real bits there it is damage.
                 symbol = 0;
                 if (input.BufferedRealBits < MaxBits) return false;
-                throw RarData.Corrupt("invalid Huffman code");
+                throw RarData.Corrupt(WritingMsg.InvalidHuffmanCodeText);
             }
             int index = _pos[length] + ((value - _limit[length - 1]) >> (MaxBits - length));
-            if ((uint)index >= (uint)_symbolCount) throw RarData.Corrupt("invalid Huffman code");
+            if ((uint)index >= (uint)_symbolCount) throw RarData.Corrupt(WritingMsg.InvalidHuffmanCodeText);
             symbol = _symbols[index];
         }
         return input.TrySkip(length);
@@ -151,7 +151,7 @@ internal sealed class RarHuffman
             byte value = 0;
             if (l < 18)
             {
-                if (i == 0) throw RarData.Corrupt("code-length repeat with nothing to repeat");
+                if (i == 0) throw RarData.Corrupt(WritingMsg.CodeLengthRepeatWithNothingToRepeatText);
                 value = lengths[i - 1];
             }
             for (; count > 0 && i < lengths.Length; count--) lengths[i++] = value;

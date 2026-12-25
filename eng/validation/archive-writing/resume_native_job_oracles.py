@@ -29,6 +29,8 @@ for document in sorted((out / 'jobs').glob('format-*/*.json')):
     facts = json.loads(document.read_text())
     # Extension mapping is derived from the declared format, never the misleading user target suffix.
     format_name = document.parent.name.split('-')[1]
+    if format_name == 'Cab':
+        raise ValueError('CAB exports are checked by eng/validation/cab-archive/CabInterop')
     extension = {'Tar': '.tar', 'TarGzip': '.tar.gz', 'TarBzip2': '.tar.bz2', 'TarZstd': '.tar.zst', 'SevenZip': '.7z', 'Rar5': '.rar'}[format_name]
     archive = document.with_name(document.stem + extension)
     assert sha(archive).upper() == facts['revision']

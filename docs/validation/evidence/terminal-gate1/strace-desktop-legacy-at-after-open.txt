@@ -1,0 +1,55 @@
+602305 07:13:44.071443 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=602352, si_uid=1000, si_status=1, si_utime=0, si_stime=0} ---
+602305 07:13:44.110636 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=602353, si_uid=1000, si_status=1, si_utime=0, si_stime=0} ---
+602305 07:13:44.392486 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=602412, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+602477 07:14:07.980360 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=602479, si_uid=0, si_status=0, si_utime=43 /* 0.43 s */, si_stime=13 /* 0.13 s */} ---
+602346 07:14:07.986929 --- SIGCHLD {si_signo=SIGCHLD, si_code=CLD_EXITED, si_pid=602477, si_uid=1000, si_status=0, si_utime=0, si_stime=0} ---
+602346 07:14:07.992823 openat(AT_FDCWD, "/dev/loop11", O_RDONLY|O_CLOEXEC) = 190
+602346 07:14:07.992966 close(190)       = 0
+602642 07:14:10.003093 openat(AT_FDCWD, "/dev/loop11", O_RDONLY|O_EXCL|O_NOCTTY|O_CLOEXEC) = 189
+602305 07:14:20.542485 close(189)       = 0
+602305 07:14:21.717750 --- SIGTERM {si_signo=SIGTERM, si_code=SI_USER, si_pid=602801, si_uid=0} ---
+602305 07:14:21.717941 --- SIGTERM {si_signo=SIGTERM, si_code=SI_USER, si_pid=602305, si_uid=1000} ---
+602642 07:14:21.719682 +++ killed by SIGTERM +++
+602431 07:14:21.719718 +++ killed by SIGTERM +++
+602428 07:14:21.719727 +++ killed by SIGTERM +++
+602424 07:14:21.719732 +++ killed by SIGTERM +++
+602418 07:14:21.719737 +++ killed by SIGTERM +++
+602411 07:14:21.719757 +++ killed by SIGTERM +++
+602349 07:14:21.719763 +++ killed by SIGTERM +++
+602347 07:14:21.719768 +++ killed by SIGTERM +++
+602346 07:14:21.719773 +++ killed by SIGTERM +++
+602344 07:14:21.719789 +++ killed by SIGTERM +++
+602342 07:14:21.719795 +++ killed by SIGTERM +++
+602341 07:14:21.719800 +++ killed by SIGTERM +++
+602340 07:14:21.719806 +++ killed by SIGTERM +++
+602339 07:14:21.719811 +++ killed by SIGTERM +++
+602338 07:14:21.719816 +++ killed by SIGTERM +++
+602337 07:14:21.719821 +++ killed by SIGTERM +++
+602336 07:14:21.719840 +++ killed by SIGTERM +++
+602335 07:14:21.719846 +++ killed by SIGTERM +++
+602334 07:14:21.719851 +++ killed by SIGTERM +++
+602333 07:14:21.719856 +++ killed by SIGTERM +++
+602332 07:14:21.719861 +++ killed by SIGTERM +++
+602331 07:14:21.719866 +++ killed by SIGTERM +++
+602330 07:14:21.719871 +++ killed by SIGTERM +++
+602329 07:14:21.719876 +++ killed by SIGTERM +++
+602328 07:14:21.719881 +++ killed by SIGTERM +++
+602327 07:14:21.719886 +++ killed by SIGTERM +++
+602326 07:14:21.719891 +++ killed by SIGTERM +++
+602325 07:14:21.719896 +++ killed by SIGTERM +++
+602324 07:14:21.719911 +++ killed by SIGTERM +++
+602323 07:14:21.719917 +++ killed by SIGTERM +++
+602322 07:14:21.719922 +++ killed by SIGTERM +++
+602321 07:14:21.719927 +++ killed by SIGTERM +++
+602320 07:14:21.719932 +++ killed by SIGTERM +++
+602319 07:14:21.719938 +++ killed by SIGTERM +++
+602310 07:14:21.719943 +++ killed by SIGTERM +++
+602309 07:14:21.719947 +++ killed by SIGTERM +++
+602308 07:14:21.719952 +++ killed by SIGTERM +++
+602307 07:14:21.719958 +++ killed by SIGTERM +++
+602306 07:14:21.719963 +++ killed by SIGTERM +++
+602478 07:14:21.720005 +++ killed by SIGTERM +++
+602413 07:14:21.720011 +++ killed by SIGTERM +++
+602343 07:14:21.720016 +++ killed by SIGTERM +++
+602345 07:14:21.751314 +++ killed by SIGTERM +++
+602305 07:14:21.751344 +++ killed by SIGTERM +++

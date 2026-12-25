@@ -61,6 +61,8 @@ public sealed partial class AnalysisRenderingTests
             window.AddSession(model, [@"C:\"]); window.Show(); Frame(window);
             Assert.Contains(window.GetVisualDescendants().OfType<Button>(),
                 b => b.IsEffectivelyVisible && b.IsEnabled && b.Content is "Start analysis");
+            // M-09: the helper's notice is among the scan's options.
+            ShowSetupOptions(window);
             Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(),
                 b => b.IsEffectivelyVisible && b.Content is "Fast NTFS scan…");
             Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(),

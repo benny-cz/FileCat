@@ -1,0 +1,15 @@
+stage=control
+start_utc=2026-12-15T23:58:32Z
+end_utc=2026-12-15T23:59:07Z
+duration_limit_seconds=30
+exit_code=124
+home=/tmp/filecat-ecryptfs-retry-20261216/home
+data=/tmp/filecat-ecryptfs-retry-20261216/control-data
+config=/tmp/filecat-ecryptfs-retry-20261216/control-config
+home_fs=ecryptfs
+data_fs=ext4
+config_fs=ext4
+diagnostic_log_bytes=234
+settings_error_count=0
+workspace_pause_count=0
+settings_bytes=1597

@@ -28,7 +28,7 @@ public sealed partial class UnixFileDetailsNativeTests
 
             var full = reader.ReadFull(path, FileDetailsPolicy.MetadataOnly, ct);
             Assert.Equal(before.Identity.Value, full.Summary.Identity.Value);
-            Assert.Contains(full.Summary.Notes, note => note.Contains("dataless", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(full.Summary.Notes, note => note.ToString().Contains("dataless", StringComparison.OrdinalIgnoreCase));
             Assert.Collection(full.Technical.Sections,
                 section => Assert.Equal("Native getattrlist metadata", section.Title));
 
@@ -89,13 +89,13 @@ public sealed partial class UnixFileDetailsNativeTests
             Assert.Equal(FactState.Known, before.Identity.State);
             Assert.Equal(FactState.Known, before.NativeAttributes.State);
             Assert.NotEqual(0UL, before.NativeAttributes.Value & MacMaterializationPolicy.DatalessFlag);
-            Assert.Contains(before.Notes, note => note.Contains("dataless", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(before.Notes, note => note.ToString().Contains("dataless", StringComparison.OrdinalIgnoreCase));
             Assert.Equal(priorPolicy, MacMaterializationPolicy.Get());
 
             var full = reader.ReadFull(path, FileDetailsPolicy.MetadataOnly, ct);
             Assert.Equal(FileObjectKind.Directory, full.Summary.Kind);
             Assert.Equal(before.Identity.Value, full.Summary.Identity.Value);
-            Assert.Contains(full.Summary.Notes, note => note.Contains("dataless", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(full.Summary.Notes, note => note.ToString().Contains("dataless", StringComparison.OrdinalIgnoreCase));
             Assert.Collection(full.Technical.Sections,
                 section => Assert.Equal("Native getattrlist metadata", section.Title));
             Assert.Equal(priorPolicy, MacMaterializationPolicy.Get());

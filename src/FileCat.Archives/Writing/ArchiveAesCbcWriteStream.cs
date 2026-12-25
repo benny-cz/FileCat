@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
 
 namespace FileCat.Archives.Writing;
 
@@ -27,7 +28,7 @@ internal sealed class ArchiveAesCbcWriteStream : Stream
     {
         if (!output.CanWrite || key.Length != 32 || iv.Length != 16 ||
             maximumPlaintext is < 0 or > ArchiveWritePolicy.MaxPhysicalBytes)
-            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "The archive cipher parameters or output grant are invalid.");
+            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, WritingMsg.ArchiveCipherParametersOutputGrantInvalidText);
         ct.ThrowIfCancellationRequested(); _output = output; _ct = ct; _maximumPlaintext = maximumPlaintext;
         int blockBytes = ArchiveIoAuthority.MaximumReadBytes & ~15; // proxy frames reserve control bytes; the payload cap is not block-aligned
         _plain = new byte[blockBytes]; _encrypted = new byte[blockBytes];
@@ -51,7 +52,7 @@ internal sealed class ArchiveAesCbcWriteStream : Stream
         {
             _ct.ThrowIfCancellationRequested();
             if (buffer.Length > _maximumPlaintext - PlaintextBytes)
-                throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, "The archive cipher input exceeds its granted extent.");
+                throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, WritingMsg.ArchiveCipherInputExceedsItsGrantedText);
             while (!buffer.IsEmpty)
             {
                 _ct.ThrowIfCancellationRequested();
@@ -68,7 +69,7 @@ internal sealed class ArchiveAesCbcWriteStream : Stream
     internal void Finish()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        if (_failed) throw new IOException("The archive cipher stream is no longer writable.");
+        if (_failed) throw Fault.New<IOException>(WritingMsg.ArchiveCipherStreamNoLongerWritableText);
         if (_completed) return;
         Writable();
         try
@@ -83,7 +84,7 @@ internal sealed class ArchiveAesCbcWriteStream : Stream
             byte[] final = _encryptor.TransformFinalBlock([], 0, 0);
             try
             {
-                if (final.Length != 0) throw new CryptographicException("Archive CBC finalization produced an unexpected block.");
+                if (final.Length != 0) throw Fault.New<CryptographicException>(WritingMsg.ArchiveCbcFinalizationProducedUnexpectedBlockText);
             }
             finally { CryptographicOperations.ZeroMemory(final); }
             _ct.ThrowIfCancellationRequested(); _completed = true; ClearCrypto();
@@ -94,7 +95,7 @@ internal sealed class ArchiveAesCbcWriteStream : Stream
     public override void Flush()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        if (_failed) throw new IOException("The archive cipher stream is no longer writable.");
+        if (_failed) throw Fault.New<IOException>(WritingMsg.ArchiveCipherStreamNoLongerWritableText);
         try
         {
             _ct.ThrowIfCancellationRequested();
@@ -109,7 +110,7 @@ internal sealed class ArchiveAesCbcWriteStream : Stream
     {
         _ct.ThrowIfCancellationRequested();
         int written = _encryptor.TransformBlock(_plain, 0, count, _encrypted, 0);
-        if (written != count) throw new CryptographicException("Archive CBC transform produced an unexpected extent.");
+        if (written != count) throw Fault.New<CryptographicException>(WritingMsg.ArchiveCbcTransformProducedUnexpectedExtentText);
         int remaining = _pending - count;
         if (remaining > 0) _plain.AsSpan(count, remaining).CopyTo(_plain);
         CryptographicOperations.ZeroMemory(_plain.AsSpan(remaining)); _pending = remaining;
@@ -123,7 +124,7 @@ internal sealed class ArchiveAesCbcWriteStream : Stream
     private void Writable()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        if (_failed || _completed) throw new IOException("The archive cipher stream is no longer writable.");
+        if (_failed || _completed) throw Fault.New<IOException>(WritingMsg.ArchiveCipherStreamNoLongerWritableText);
     }
     private void Stop() { _failed = true; ClearCrypto(); }
     private void ClearCrypto()

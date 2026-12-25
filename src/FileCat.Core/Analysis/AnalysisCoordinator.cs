@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -10,6 +12,14 @@ public sealed record AnalysisProgress(int ObservedPaths, ulong Issues, AnalysisP
     // Runtime resource lifecycle, separate from an already frozen metadata revision.
     public ulong SourceCloseFailures { get; init; }
     public int PreviewPaths { get; init; }
+    /// <summary>
+    /// The allocation reported for the entries observed so far, each counted as it is read. Hard links, compression and
+    /// sparse files can make it exceed what the volume reports as used.
+    /// </summary>
+    public ulong ObservedBytes { get; init; }
+    /// <summary>The regular files and the folders among the observed paths.</summary>
+    public long ObservedFiles { get; init; }
+    public long ObservedFolders { get; init; }
     public bool PreviewLimited { get; init; }
     public bool DatasetReady { get; init; }
     public bool MemoryFallback { get; init; }
@@ -20,6 +30,7 @@ public sealed record AnalysisProgress(int ObservedPaths, ulong Issues, AnalysisP
 
 public sealed partial class AnalysisCoordinator(DeviceIoScheduler io, string? profileIdentity = null)
 {
+    [Technical]
     private readonly string _profileIdentity = profileIdentity ?? "ephemeral:" + Guid.NewGuid().ToString("N");
     // Ownership of prepared sources transfers to the session, including blocked native requests.
     public AnalysisSession Start(IReadOnlyList<IAnalysisBackend> sources, IProgress<AnalysisProgress>? progress = null,
@@ -92,6 +103,7 @@ public sealed partial class AnalysisSession : IDisposable
             var bases = sources.Select(source => source.Basis);
             if (components == AnalysisComponentPreset.DetailedAllocation)
                 bases = bases.Concat(sources.OfType<IAnalysisDetailedBackend>().Select(source => source.ExtraAllocationBasis).OfType<string>());
+            // l10n: technical (a rule of the scan policy)
             _policy = new() { BasisIds = bases.Distinct(StringComparer.Ordinal).ToImmutableArray(), PackagePolicy = "contents-included",
                 ComponentPreset = components == AnalysisComponentPreset.DetailedAllocation ? "detailed" : "standard", Limits = AnalysisLimits.EffectivePolicy,
                 Exclusions = storage is null ? _folderExclusions.PolicyRules :
@@ -147,7 +159,7 @@ public sealed partial class AnalysisSession : IDisposable
         lock (_sync)
         {
             ObjectDisposedException.ThrowIf(_released, this);
-            if (_snapshotLeases >= AnalysisLimits.SnapshotConsumers) throw new InvalidOperationException("This analysis already has eight active snapshot consumers.");
+            if (_snapshotLeases >= AnalysisLimits.SnapshotConsumers) throw Fault.New<InvalidOperationException>(AnalysisMsg.ThisAnalysisAlreadyHasEightActiveText);
             _snapshotLeases++;
             return new(snapshot, () =>
             {
@@ -191,7 +203,7 @@ public sealed partial class AnalysisSession : IDisposable
     }
     public void Stop()
         => Stop(null);
-    private void Stop(string? issue, bool ntfsAuthorizationDeclined = false)
+    private void Stop([Technical] string? issue, bool ntfsAuthorizationDeclined = false)
     {
         lock (_sync)
         {
@@ -219,7 +231,7 @@ public sealed partial class AnalysisSession : IDisposable
         {
             await GlobalScans.WaitAsync(_cancel.Token).ConfigureAwait(false); admitted = true;
             payloadAdmission = AnalysisPendingPayload.Working.Acquire(AnalysisPendingPayload.WorkingPerScan);
-            if (_io.IsStopped) throw new OperationCanceledException("Analysis I/O has stopped.");
+            if (_io.IsStopped) throw Fault.New<OperationCanceledException>(AnalysisMsg.AnalysisIoStoppedText);
             await NormalizeRootsAsync().ConfigureAwait(false);
             await PrepareStorageAsync().ConfigureAwait(false);
             for (int i = 0; i < _sources.Length; i++)
@@ -323,7 +335,7 @@ public sealed partial class AnalysisSession : IDisposable
                     await PauseBoundaryAsync().ConfigureAwait(false);
                     var relation = await AnalysisIo.Run(_io, device, _ =>
                     {
-                        if (AnalysisAdmission.Refusal() is { } reason) throw new InvalidOperationException(reason);
+                        if (AnalysisAdmission.Refusal() is { } reason) throw Fault.New<InvalidOperationException>(reason);
                         return _sources[parent].ContainsRoot(_sources[child]);
                     }, _cancel.Token).ConfigureAwait(false);
                     _cancel.Token.ThrowIfCancellationRequested();
@@ -358,6 +370,7 @@ public sealed partial class AnalysisSession : IDisposable
             rootEntry = await AnalysisIo.Run(_io, device, detailed.ReadDetailedRoot, _cancel.Token).ConfigureAwait(false);
         var rootId = await AppendObservationAsync(rootEntry, 0, root.Id, source.Basis).ConfigureAwait(false);
         if (!rootId.HasValue) { Issue("memory-or-observation-limit"); return; }
+        CountObserved(rootEntry);
         // Publish the first observation before a child enumeration can block. The setup-time
         // preview may already have consumed the initial dirty notification with an empty store.
         if (rootId.Value == 1) Report();
@@ -417,7 +430,7 @@ public sealed partial class AnalysisSession : IDisposable
                         batch = await AnalysisIo.Run(_io, device, _ => ReadBatch(source, entry, enumeration, carry), _cancel.Token).ConfigureAwait(false);
                     }
                     catch (AnalysisSourceChangedException) { Issue("source-changed-or-boundary", id); break; }
-                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Issue("enumeration-unavailable", id); break; }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Issue(AnalysisReadFailure.Code(ex), id); break; }
                     _cancel.Token.ThrowIfCancellationRequested();
                     finished = batch.Finished;
                     carry = batch.Carry;
@@ -434,6 +447,7 @@ public sealed partial class AnalysisSession : IDisposable
                         var child = batch.Entries[childAt];
                         ulong? childId = storedIds.IsDefault ? _store.Append(child, id, root.Id, source.Basis, _policy.ComponentPreset == "detailed") : storedIds[childAt];
                         if (childId is null) { Issue("memory-or-observation-limit", id); return; }
+                        CountObserved(child);
                         if (child.ExtraAllocation?.Measurement.State == MeasurementState.Changed)
                             Issue("extra-data-changed-during-observation", childId, MeasurementState.Changed);
                         if (child.IssueCode is { } issueCode) Issue(issueCode, childId, child.MetadataState);
@@ -474,10 +488,10 @@ public sealed partial class AnalysisSession : IDisposable
                 await OnStorageDeviceAsync(async () => { await frontier.DisposeAsync().ConfigureAwait(false); return true; }).ConfigureAwait(false);
         }
     }
-    private sealed record Batch(List<AnalysisEntry> Entries, bool Finished, bool Limited, AnalysisEntry? Carry = null, string? Error = null);
+    private sealed record Batch(List<AnalysisEntry> Entries, bool Finished, bool Limited, AnalysisEntry? Carry = null, [Technical] string? Error = null);
     private static Batch ReadBatch(IAnalysisBackend source, AnalysisEntry directory, IEnumerator<AnalysisEntry> iterator, AnalysisEntry? carry)
     {
-        if (AnalysisAdmission.Refusal() is { } refusal) throw new InvalidOperationException(refusal);
+        if (AnalysisAdmission.Refusal() is { } refusal) throw Fault.New<InvalidOperationException>(refusal);
         source.ValidateReadScope(directory);
         var entries = new List<AnalysisEntry>(); long bytes = 0;
         var timer = System.Diagnostics.Stopwatch.StartNew();
@@ -487,7 +501,7 @@ public sealed partial class AnalysisSession : IDisposable
             {
                 try { if (!iterator.MoveNext()) return Finish(new(entries, true, false)); }
                 catch (AnalysisSourceChangedException) { return Finish(new(entries, true, false, Error: "source-changed-or-boundary")); }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return Finish(new(entries, true, false, Error: "enumeration-unavailable")); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return Finish(new(entries, true, false, Error: AnalysisReadFailure.Code(ex))); }
             }
             var entry = carry ?? iterator.Current; carry = null;
             long cost = AnalysisPendingPayload.EntryBytes(entry);
@@ -510,17 +524,31 @@ public sealed partial class AnalysisSession : IDisposable
             QueueCaptureIssue(code, node, state, rootId);
         }
     }
+    private long _observedBytes, _observedFiles, _observedFolders;
+    /// <summary>Counts an observed entry by kind, and adds its known allocation to the progress byte count.</summary>
+    private void CountObserved(AnalysisEntry entry)
+    {
+        if (entry.Kind == AnalysisKind.File) Interlocked.Increment(ref _observedFiles);
+        else if (entry.Kind == AnalysisKind.Directory) Interlocked.Increment(ref _observedFolders);
+        if (entry.IncludedByPolicy && entry.Allocation.State == MeasurementState.Known && entry.Allocation.Value is { } bytes && bytes > 0)
+            Interlocked.Add(ref _observedBytes, (long)UInt128.Min(bytes, (UInt128)(long.MaxValue / 4)));
+    }
+    private readonly AnalysisProgressOrder _reportOrder = new();
+    private long _reportSequence;
     private void Report()
     {
-        AnalysisProgress p;
-        lock (_sync) { if (_disposed) return; p = new(_storage is null || _memoryFallback ? _store.Count : _capturedPaths, _store.IssueCount, _phase) { SourceCloseFailures = _sourceCloseFailures,
+        AnalysisProgress p; long sequence;
+        lock (_sync) { if (_disposed) return; sequence = ++_reportSequence; p = new(_storage is null || _memoryFallback ? _store.Count : _capturedPaths, _store.IssueCount, _phase) { SourceCloseFailures = _sourceCloseFailures,
             PreviewPaths = _store.Count, PreviewLimited = _previewLimited, DatasetReady = _dataset is not null, MemoryFallback = _memoryFallback,
+            ObservedBytes = (ulong)Interlocked.Read(ref _observedBytes),
+            ObservedFiles = Interlocked.Read(ref _observedFiles), ObservedFolders = Interlocked.Read(ref _observedFolders),
             SessionId = _identity.SessionId, Epoch = _identity.Epoch, NtfsDiscoveryRecords = _ntfsDiscoveryPending ? _ntfsDiscoveryRecords : null,
             WaitingForNtfsAuthorization = _ntfsDiscoveryPending && _ntfsDiscoveryRecords is null,
             NtfsAuthorizationDeclined = _ntfsAuthorizationDeclined }; }
         // Observers do not own traversal or handle lifetimes. A released/broken UI subscription cannot
         // skip independent closes, strand a scan reservation or turn valid observations into a producer failure.
-        try { _progress?.Report(p); } catch (Exception) { }
+        // Snapshots arrive in the order they were taken, so a late older one cannot undo a newer phase.
+        _reportOrder.Deliver(sequence, () => { try { _progress?.Report(p); } catch (Exception) { } });
     }
     public void Dispose()
     {

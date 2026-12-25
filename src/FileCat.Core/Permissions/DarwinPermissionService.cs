@@ -3,6 +3,9 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.Permissions;
@@ -12,7 +15,7 @@ internal sealed unsafe partial class DarwinPermissionService(bool qualifyParentW
     bool qualifyProtectionWrites = false, bool qualifyAclWrites = false, bool qualifyGroupWrites = false,
     bool qualifyAccessChecks = false, bool qualifyModeTrees = false, bool qualifyAclTrees = false) : IPermissionService
 {
-    private const string Source = "Darwin getattrlistat";
+    [Technical] private const string Source = "Darwin getattrlistat";
     private const int SearchNoFollow = 0x61100000; // O_SEARCH | O_CLOEXEC | O_NOFOLLOW_ANY
     private const nuint NoFollow = 1;
     private const uint Returned = 0x80000000, ExtendedSecurity = 0x00400000;
@@ -29,7 +32,7 @@ internal sealed unsafe partial class DarwinPermissionService(bool qualifyParentW
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (!OperatingSystem.IsMacOS() || RuntimeInformation.ProcessArchitecture != Architecture.Arm64 || !PermissionSnapshots.IsLocal(subject))
-            return PermissionSnapshots.Unavailable(subject, sections, PermissionReadStatus.Unsupported, "This reader requires a local macOS arm64 subject.");
+            return PermissionSnapshots.Unavailable(subject, sections, PermissionReadStatus.Unsupported, PermissionsMsg.ThisReaderRequiresLocalMacOSArm64Text);
         InspectionPin? retained = null;
         try
         {
@@ -48,7 +51,7 @@ internal sealed unsafe partial class DarwinPermissionService(bool qualifyParentW
         string path = Path.TrimEndingDirectorySeparator(subject.RawLocator);
         if (PathUtil.HasAmbiguousUnixName(path) || !Path.IsPathFullyQualified(path) || Path.GetFullPath(path) != path ||
             path.Count(character => character == '/') > PermissionSnapshots.MaxPathDepth)
-            return Unavailable(subject, sections, PermissionReadStatus.Unsupported, "This reader requires an exact filesystem path.");
+            return Unavailable(subject, sections, PermissionReadStatus.Unsupported, PermissionsMsg.ThisReaderRequiresExactFilesystemPathText);
         string leaf = path == "/" ? "." : Path.GetFileName(path);
         string directory = Path.GetDirectoryName(path) ?? "/";
         SafeFileHandle? parent = null;
@@ -56,24 +59,24 @@ internal sealed unsafe partial class DarwinPermissionService(bool qualifyParentW
         try
         {
             parent = OpenDirectory(directory);
-            var parentIdentity = UnixFiles.Stat(parent)?.Identity ?? throw new ReadFailure(PermissionReadStatus.Incomplete, "The parent identity is unavailable.");
+            var parentIdentity = UnixFiles.Stat(parent)?.Identity ?? throw new ReadFailure(PermissionReadStatus.Incomplete, PermissionsMsg.ParentIdentityUnavailableText);
             var parentMount = ReadMount(parent);
             var mount = parentMount;
             var before = ReadEntry(parent, leaf);
             if (before.FileSystem != mount.Id)
             {
                 if (before.Kind != PermissionObjectKind.Directory)
-                    throw new ReadFailure(PermissionReadStatus.Unsupported, "The original crossed a mount boundary without a directory binding.");
+                    throw new ReadFailure(PermissionReadStatus.Unsupported, PermissionsMsg.OriginalCrossedMountBoundaryWithoutDirectoryText);
                 descriptor = OpenMetadataDescriptor(parent, leaf, before.Kind);
                 mount = ReadMount(descriptor);
                 if (mount.Root != path || before.FileSystem != mount.Id || ReadEntry(descriptor, null) != before)
-                    throw new ReadFailure(PermissionReadStatus.Stale, "The original mount root could not be corroborated.");
+                    throw new ReadFailure(PermissionReadStatus.Stale, PermissionsMsg.OriginalMountRootCouldNotCorroboratedText);
             }
             var identity = new PermissionIdentity(before.Object, $"darwin:{mount.Id:X16}:{mount.Root}",
                 path == mount.Root ? PermissionObjectKind.VolumeRoot : before.Kind, subject.Authority);
             if (!PermissionSnapshots.Matches(subject, identity) ||
                 !PermissionSnapshots.MatchesListing(subject, before.Size, before.Modified?.UtcTicks))
-                throw new ReadFailure(PermissionReadStatus.Stale, "The original object or listing metadata changed.");
+                throw new ReadFailure(PermissionReadStatus.Stale, PermissionsMsg.OriginalObjectListingMetadataChangedText);
 
             var binding = new PermissionBinding(identity, mount.Type, mount.Root, before.Links, (mount.Flags & MountReadOnly) != 0);
             var snapshot = descriptor is null ? ReadSnapshot(subject, binding, sections, parent, leaf, before, mount)
@@ -86,21 +89,21 @@ internal sealed unsafe partial class DarwinPermissionService(bool qualifyParentW
             using var currentParent = OpenDirectory(directory);
             if (UnixFiles.Stat(currentParent)?.Identity != parentIdentity || ReadMount(currentParent) != parentMount ||
                 ReadEntry(currentParent, leaf) != before || descriptor is not null && (ReadMount(descriptor) != mount || ReadEntry(descriptor, null) != before))
-                throw new ReadFailure(PermissionReadStatus.Stale, "The original entry or namespace changed during inspection.");
+                throw new ReadFailure(PermissionReadStatus.Stale, PermissionsMsg.OriginalEntryNamespaceChangedDuringInspectionText);
             ct.ThrowIfCancellationRequested();
             pin = new(parent, directory, leaf, parentIdentity, parentMount, mount, before, descriptor);
             parent = null;
             descriptor = null;
             return snapshot;
         }
-        catch (ReadFailure error) { return Unavailable(subject, sections, error.Status, error.Message, error.NativeError); }
+        catch (ReadFailure error) { return Unavailable(subject, sections, error.Status, ErrorText.ForPeople(error), error.NativeError); }
         catch (Exception error) when (error is EntryPointNotFoundException or DllNotFoundException)
-        { return Unavailable(subject, sections, PermissionReadStatus.Unsupported, "Required Darwin metadata calls are unavailable."); }
+        { return Unavailable(subject, sections, PermissionReadStatus.Unsupported, PermissionsMsg.RequiredDarwinMetadataCallsUnavailableText); }
         finally { descriptor?.Dispose(); parent?.Dispose(); }
     }
 
     private static PermissionSnapshot Unavailable(PermissionSubject subject, PermissionSections sections, PermissionReadStatus status,
-        string reason, int? error = null)
+        LocalizedText reason, int? error = null)
     {
         using var observation = PermissionSnapshots.Unavailable(subject, sections, status, reason, Source, error);
         return observation.Snapshot;
@@ -111,7 +114,7 @@ internal sealed unsafe partial class DarwinPermissionService(bool qualifyParentW
     {
         DateTimeOffset now = DateTimeOffset.UtcNow;
         string authority = subject.Authority.Id;
-        string source = leaf is null ? "Darwin fgetattrlist" : Source;
+        string source = SourceOf(leaf);
         var snapshot = PermissionSnapshots.Create(subject, PermissionModel.DarwinAcl, binding, sections, now, source);
         if (sections.HasFlag(PermissionSections.Owner)) snapshot = snapshot with { Owner = Present(Id(PrincipalKind.UnixUser, entry.Owner)) };
         if (sections.HasFlag(PermissionSections.Group)) snapshot = snapshot with { Group = Present(Id(PrincipalKind.UnixGroup, entry.Group)) };
@@ -130,7 +133,7 @@ internal sealed unsafe partial class DarwinPermissionService(bool qualifyParentW
     private static SafeFileHandle OpenDirectory(string path)
     {
         int descriptor = Open(path, SearchNoFollow);
-        if (descriptor < 0) throw NativeFailure("Open the original parent for search", Marshal.GetLastPInvokeError());
+        if (descriptor < 0) throw NativeFailure(PermissionStep.OpenOriginalParent, Marshal.GetLastPInvokeError());
         return new(descriptor, ownsHandle: true);
     }
 
@@ -140,16 +143,16 @@ internal sealed unsafe partial class DarwinPermissionService(bool qualifyParentW
         Span<byte> data = stackalloc byte[124];
         ReadAt(parent, leaf, request, data);
         if ((UInt(data, 4) & Metadata) != Metadata || UInt(data, 0) is < 116 or > 124)
-            throw new ReadFailure(PermissionReadStatus.Incomplete, "The original did not return all required identity and security metadata.");
+            throw new ReadFailure(PermissionReadStatus.Incomplete, PermissionsMsg.OriginalDidNotReturnAllRequiredText);
         PermissionObjectKind kind = UInt(data, 36) switch
         {
             1 => PermissionObjectKind.File,
             2 => PermissionObjectKind.Directory,
-            _ => throw new ReadFailure(PermissionReadStatus.Unsupported, "Darwin permission inspection here requires a regular file or directory.")
+            _ => throw new ReadFailure(PermissionReadStatus.Unsupported, PermissionsMsg.DarwinPermissionInspectionHereRequiresRegularText)
         };
         uint available = UInt(data, kind == PermissionObjectKind.Directory ? 12 : 16);
         if ((available & LinkCount) == 0 || leaf is not null && UInt(data, 112) == 0)
-            throw new ReadFailure(PermissionReadStatus.Incomplete, "The original link count is unavailable.");
+            throw new ReadFailure(PermissionReadStatus.Incomplete, PermissionsMsg.OriginalLinkCountUnavailableText);
         ulong inode = ULong(data, 104);
         var identity = new FileIdentity(UInt(data, 24), $"{inode:X16}0000000000000000");
         long? size = kind == PermissionObjectKind.File && (available & DataLength) != 0 && UInt(data, 0) == 124
@@ -165,7 +168,7 @@ internal sealed unsafe partial class DarwinPermissionService(bool qualifyParentW
         const int referenceSize = 8, fileIdSize = 8;
         var request = new AttrList { Count = 5, Common = Returned | AclIdentity | ExtendedSecurity };
         byte[] data = new byte[reference + referenceSize + fileIdSize + 44 + 24 * PermissionSnapshots.MaxAclEntries];
-        string source = leaf is null ? "Darwin fgetattrlist" : Source;
+        string source = SourceOf(leaf);
         try
         {
             ReadAt(parent, leaf, request, data);
@@ -174,24 +177,24 @@ internal sealed unsafe partial class DarwinPermissionService(bool qualifyParentW
             bool hasAcl = (returned & ExtendedSecurity) != 0;
             int fileId = reference + (hasAcl ? referenceSize : 0);
             if (used < fileId + fileIdSize || used > data.Length || (returned & AclIdentity) != AclIdentity)
-                throw new ReadFailure(PermissionReadStatus.Incomplete, "The ACL observation lacks the required identity evidence.");
+                throw new ReadFailure(PermissionReadStatus.Incomplete, PermissionsMsg.AclObservationLacksRequiredIdentityEvidenceText);
             uint type = expected.Kind == PermissionObjectKind.File ? 1u : 2u;
             if (ULong(data, 24) != expected.FileSystem || UInt(data, 32) != type || ULong(data, fileId) != expected.Inode ||
                 Long(data, 36) != expected.Changed || Long(data, 44) != expected.ChangedNanos)
-                throw new ReadFailure(PermissionReadStatus.Stale, "The security observation did not identify the original Darwin entry.");
+                throw new ReadFailure(PermissionReadStatus.Stale, PermissionsMsg.SecurityObservationDidNotIdentifyOriginalText);
             if (!hasAcl)
                 return SupportsAcl(parent) ? new(PermissionReadStatus.Absent, source, now) :
-                    new(PermissionReadStatus.Unsupported, source, now, Reason: "Extended security support could not be verified for this volume.");
+                    new(PermissionReadStatus.Unsupported, source, now, Reason: PermissionsMsg.ExtendedSecuritySupportCouldNotVerifiedText);
             uint displacement = UInt(data, reference), length = UInt(data, reference + 4);
             if (displacement < referenceSize + fileIdSize || displacement > used - reference || length > used - reference - displacement)
-                throw new InvalidDataException("The Darwin ACL reference is outside the returned metadata.");
+                throw Fault.New<InvalidDataException>(PermissionsMsg.DarwinAclReferenceOutsideReturnedMetadataText);
             var acl = DarwinPermissionAcl.Decode(data.AsSpan(reference + (int)displacement, (int)length), authority);
             return acl is null ? new(PermissionReadStatus.Absent, source, now) : new(PermissionReadStatus.Present, source, now, new PermissionAclValue(acl));
         }
         catch (ReadFailure error) when (error.Status is PermissionReadStatus.Denied or PermissionReadStatus.Unsupported)
-        { return new(error.Status, source, now, Reason: error.Message, NativeError: error.NativeError); }
-        catch (OverflowException error) { return new(PermissionReadStatus.Incomplete, source, now, Reason: error.Message); }
-        catch (InvalidDataException error) { return new(PermissionReadStatus.Failed, source, now, Reason: error.Message); }
+        { return new(error.Status, source, now, Reason: ErrorText.ForPeople(error), NativeError: error.NativeError); }
+        catch (OverflowException error) { return new(PermissionReadStatus.Incomplete, source, now, Reason: ErrorText.ForPeople(error)); }
+        catch (InvalidDataException error) { return new(PermissionReadStatus.Failed, source, now, Reason: ErrorText.ForPeople(error)); }
     }
 
     private static bool SupportsAcl(SafeFileHandle parent)
@@ -203,7 +206,7 @@ internal sealed unsafe partial class DarwinPermissionService(bool qualifyParentW
             if (GetHeldAttributes(parent, &request, result, (nuint)data.Length, 0) != 0)
             {
                 int error = Marshal.GetLastPInvokeError();
-                if (error == MacMaterializationPolicy.Required) throw NativeFailure("Read ACL volume capabilities", error);
+                if (error == MacMaterializationPolicy.Required) throw NativeFailure(PermissionStep.ReadAclCapabilities, error);
                 return false;
             }
         }
@@ -218,7 +221,7 @@ internal sealed unsafe partial class DarwinPermissionService(bool qualifyParentW
             int returned = leaf is null ? GetHeldAttributes(handle, &request, result, (nuint)data.Length, 0)
                 : GetAttributesAt(handle, leaf, &request, result, (nuint)data.Length, NoFollow);
             if (returned != 0)
-                throw NativeFailure("Read the exact Darwin entry", Marshal.GetLastPInvokeError());
+                throw NativeFailure(PermissionStep.ReadDarwinEntry, Marshal.GetLastPInvokeError());
         }
     }
 
@@ -227,12 +230,12 @@ internal sealed unsafe partial class DarwinPermissionService(bool qualifyParentW
         // Darwin arm64 struct statfs holds fsid at 48, mount flags at 64 and the two fixed strings at 72 and 88.
         Span<byte> data = stackalloc byte[2168];
         fixed (byte* result = data)
-            if (StatFileSystem(parent, result) != 0) throw NativeFailure("Read the held Darwin volume", Marshal.GetLastPInvokeError());
+            if (StatFileSystem(parent, result) != 0) throw NativeFailure(PermissionStep.ReadDarwinVolume, Marshal.GetLastPInvokeError());
         string type = Text(data.Slice(72, 16));
         string root = Text(data.Slice(88, 1024));
         uint flags = UInt(data, 64);
         if ((flags & MountLocal) == 0 || type is not ("apfs" or "hfs") || !root.StartsWith('/'))
-            throw new ReadFailure(PermissionReadStatus.Unsupported, "This reader requires a local APFS or HFS+ filesystem.");
+            throw new ReadFailure(PermissionReadStatus.Unsupported, PermissionsMsg.ThisReaderRequiresLocalApfsHfsText);
         return new(ULong(data, 48), type, root, flags, UInt(data, 56));
     }
 
@@ -249,22 +252,36 @@ internal sealed unsafe partial class DarwinPermissionService(bool qualifyParentW
             ? DateTimeOffset.FromUnixTimeSeconds(seconds).AddTicks(nanos / 100) : null;
     }
 
+    /// <summary>The call that reads an entry: by the descriptor FileCat keeps open, or by its name.</summary>
+    [return: Technical]
+    private static string SourceOf(string? leaf) => leaf is null ? "Darwin fgetattrlist" : Source;
+
     private static uint UInt(ReadOnlySpan<byte> data, int offset) => BinaryPrimitives.ReadUInt32LittleEndian(data[offset..]);
     private static ulong ULong(ReadOnlySpan<byte> data, int offset) => BinaryPrimitives.ReadUInt64LittleEndian(data[offset..]);
     private static long Long(ReadOnlySpan<byte> data, int offset) => BinaryPrimitives.ReadInt64LittleEndian(data[offset..]);
-    private static Exception NativeFailure(string action, int error) => error == MacMaterializationPolicy.Required
-        ? new IOException(action, error) : new ReadFailure(error switch
-        {
-            2 or 20 => PermissionReadStatus.Gone,
-            1 or 13 => PermissionReadStatus.Denied,
-            45 or 62 or 102 => PermissionReadStatus.Unsupported,
-            _ => PermissionReadStatus.Failed
-        }, $"{action} failed (errno {error}).", error);
-
-    private sealed class ReadFailure(PermissionReadStatus status, string message, int? error = null) : Exception(message)
+    private static Exception NativeFailure(PermissionStep step, int error)
     {
-        internal PermissionReadStatus Status { get; } = status;
-        internal int? NativeError { get; } = error;
+        var text = PermissionsMsg.StepFailedText(step, error);
+        return error == MacMaterializationPolicy.Required
+            ? Fault.Attach(new IOException(text.ToString(), error), text) : new ReadFailure(error switch
+            {
+                2 or 20 => PermissionReadStatus.Gone,
+                1 or 13 => PermissionReadStatus.Denied,
+                45 or 62 or 102 => PermissionReadStatus.Unsupported,
+                _ => PermissionReadStatus.Failed
+            }, text, error);
+    }
+
+    private sealed class ReadFailure : Exception
+    {
+        internal ReadFailure(PermissionReadStatus status, LocalizedText text, int? error = null) : base(text.ToString())
+        {
+            (Status, NativeError) = (status, error);
+            Fault.Attach(this, text);
+        }
+
+        internal PermissionReadStatus Status { get; }
+        internal int? NativeError { get; }
     }
 
     private readonly record struct Mount(ulong Id, string Type, string Root, uint Flags, uint Owner);

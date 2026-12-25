@@ -1,4 +1,6 @@
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Edit;
 
@@ -6,7 +8,7 @@ public sealed partial class EditSessionStore
 {
     private EditSavedCopyRecovery ReviewSavedCopy(EditSaveCopyIntent intent,CancellationToken ct)
     {
-        if(nativeCopyOpen is null)return Result(EditSavedCopyRecoveryState.NeedsReview,"The native destination reader is unavailable. All files are kept.");
+        if(nativeCopyOpen is null)return Result(EditSavedCopyRecoveryState.NeedsReview,EditMsg.NativeDestinationReaderUnavailableAllFilesText);
         try
         {
             using var destination=nativeCopyOpen(intent.DestinationDirectory,ct);destination.Review(ct);
@@ -22,7 +24,7 @@ public sealed partial class EditSessionStore
             if(ready is null)
             {
                 if(outcome is not null||targetObservation is not null)throw Changed();
-                Finish();return Result(EditSavedCopyRecoveryState.Interrupted,"No verified saved-copy receipt or public destination is present. Retained files still need review.");
+                Finish();return Result(EditSavedCopyRecoveryState.Interrupted,EditMsg.NoVerifiedSavedCopyReceiptPublicText);
             }
             intent.RequireReceipt(ready.Value.Record);
             if(ready.Value.Record.Phase!="prepared"||ready.Value.Record.Sequence!=1)throw Changed();
@@ -38,13 +40,13 @@ public sealed partial class EditSessionStore
                 if(targetObservation is null||stageObservation is not null||targetObservation.Version.Identity!=expected.OutputIdentity||
                     !MatchesBytes(targetObservation,expected)||targetObservation.MetadataDigest!=expected.PublishedMetadataDigest)throw Changed();
                 Finish();return Result(EditSavedCopyRecoveryState.MatchesRecordedCopy,
-                    "The current destination matches the recorded saved copy. Retained source and receipt files remain for cleanup review.");
+                    EditMsg.CurrentDestinationMatchesRecordedSavedCopyText);
             }
             // A prepared or uncertain receipt cannot establish that no earlier rename occurred. Show observations,
             // retain both versions, and require a new explicit recovery action rather than replaying publication.
             if(stageObservation is not null&&(stageObservation.Version.Identity!=ready.Value.Record.OutputIdentity||
                 !MatchesBytes(stageObservation,ready.Value.Record)||stageObservation.MetadataDigest!=ready.Value.Record.MetadataDigest))throw Changed();
-            Finish();return Result(EditSavedCopyRecoveryState.NeedsReview,"The saved-copy outcome is unconfirmed. All captured, private and destination files are kept.");
+            Finish();return Result(EditSavedCopyRecoveryState.NeedsReview,EditMsg.SavedCopyOutcomeUnconfirmedAllCapturedText);
 
             (EditSaveCopyRecord Record,ArchiveFileObservation Observation) Read(IArchiveRetainedArtifact file)
             {
@@ -63,11 +65,11 @@ public sealed partial class EditSessionStore
             }
         }
         catch(Exception error)when(error is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException or NotSupportedException or System.ComponentModel.Win32Exception)
-        {return Result(EditSavedCopyRecoveryState.NeedsReview,"The saved-copy destination, receipts or native ownership changed or cannot be reviewed completely. All files are kept.");}
-        EditSavedCopyRecovery Result(EditSavedCopyRecoveryState state,string reason)=>new(intent.DestinationPath,state,reason);
+        {return Result(EditSavedCopyRecoveryState.NeedsReview,EditMsg.SavedCopyDestinationReceiptsNativeOwnershipText);}
+        EditSavedCopyRecovery Result(EditSavedCopyRecoveryState state,LocalizedText reason)=>new(intent.DestinationPath,state,reason);
     }
     private static bool MatchesBytes(ArchiveFileObservation observed,EditSaveCopyRecord expected)=>
         observed.Version.Length==expected.Length&&observed.Version.Sha256==expected.Sha256&&observed.Origin.Digest==expected.OriginDigest&&
         observed.MemberModified==new ArchiveTimestamp(expected.ModifiedSeconds,expected.ModifiedNanoseconds);
-    private static IOException Changed()=>new("The saved-copy recovery facts do not match the current native files. All copies are kept.");
+    private static IOException Changed()=>Fault.New<IOException>(EditMsg.SavedCopyRecoveryFactsDoNotText);
 }

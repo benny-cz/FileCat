@@ -1,0 +1,101 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "FileList",
+  "messages": {
+    "FolderChanged": {
+      "text": "The folder changed while Create file list was open. Open it again in the current folder.",
+      "role": "notification",
+      "note": "“Create file list” is the name of the command and its window.",
+      "quotes": ["Core.CommandTitles.CreateFileList"]
+    },
+    "SelectFirst": {
+      "text": "Select or focus an item first.",
+      "role": "notification"
+    },
+    "WindowTitle": {
+      "text": "File list",
+      "role": "title",
+      "note": "Title of a window that shows a list of the files in a folder as text.",
+      "deferred": true
+    },
+    "SaveDialogUnavailable": {
+      "text": "The save dialog is not available.",
+      "role": "error"
+    },
+    "SaveTitle": {
+      "text": "Save file list as UTF-8 text",
+      "role": "title",
+      "note": "Title of the system’s window that asks for the name and the folder of a file. UTF-8 is a way to store text."
+    },
+    "FileName": {
+      "text": "file-list{extension}",
+      "args": { "extension": { "type": "code", "example": ".txt" } },
+      "role": "proposedName",
+      "note": "The name that FileCat proposes for the saved list. A file name without spaces."
+    },
+    "TextFiles": {
+      "text": "Text",
+      "role": "choice",
+      "note": "A kind of files in the system’s window that asks where to save: text files (*.txt)."
+    },
+    "ChooseLocal": {
+      "text": "Choose a local destination for the file list.",
+      "role": "error"
+    },
+    "ReplaceTitle": {
+      "text": "Replace file list?",
+      "role": "title",
+      "note": "Title of the question whether an existing file is replaced.",
+      "safety": true
+    },
+    "ReplaceQuestion": {
+      "text": "Replace {path} with this file list?",
+      "args": { "path": { "type": "path", "max": 32000, "example": "C:\\Data\\file-list.txt" } },
+      "role": "question",
+      "note": "{path}: the file that exists and is replaced.",
+      "safety": true
+    },
+    "ReplaceFile": {
+      "text": "Replace file",
+      "role": "button",
+      "note": "Button: the existing file is replaced. The other button is Cancel.",
+      "safety": true
+    },
+    "Creating": {
+      "text": "Creating file list…",
+      "role": "notification",
+      "note": "Shown while the names of the files are gathered."
+    },
+    "ClipboardUnavailable": {
+      "text": "The clipboard is not available.",
+      "role": "error"
+    },
+    "LinesCopied": {
+      "text": { "one": "Copied {count} file-list line to the clipboard.", "other": "Copied {count} file-list lines to the clipboard." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "notification",
+      "note": "Each line of a file list names one item."
+    },
+    "DestinationMissing": {
+      "text": "The file-list destination is missing.",
+      "role": "error"
+    },
+    "Saved": {
+      "text": "Saved the file list to {path}.",
+      "args": { "path": { "type": "path", "example": "C:\\Data\\file-list.txt" } },
+      "role": "notification"
+    },
+    "TimedOut": {
+      "text": "Creating the file list timed out. No partial list was exported.",
+      "role": "notification"
+    },
+    "Failed": {
+      "text": "Could not create the file list: {detail}",
+      "args": { "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences that say what went wrong."
+    }
+  }
+}

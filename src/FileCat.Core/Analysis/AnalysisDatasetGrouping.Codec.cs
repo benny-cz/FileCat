@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -80,12 +82,12 @@ public sealed partial class AnalysisDatasetGrouping
                 ReferenceLogical = new(referenceLogical, referenceFiles, referenceMissing) };
     });
     private static void WriteDefinition(BinaryWriter writer, AnalysisGroupDefinition definition)
-    { WriteText(writer, definition.Value); WriteText(writer, definition.Label); WriteText(writer, definition.Family); }
+    { WriteText(writer, definition.Value); WriteNullable(writer, definition.Location); WriteText(writer, definition.Family); }
     private static AnalysisGroupDefinition ReadDefinition(BinaryReader reader)
     {
-        string value = ReadText(reader, AnalysisLimits.RawNameBytes + 1024), label = ReadText(reader, 4096), family = ReadText(reader, 64);
-        if (string.IsNullOrEmpty(value) || string.IsNullOrEmpty(label) || string.IsNullOrEmpty(family)) throw Invalid();
-        return AnalysisGroupingRules.Create(value, label, family);
+        string value = ReadText(reader, AnalysisLimits.RawNameBytes + 1024); string? location = ReadNullable(reader); string family = ReadText(reader, 64);
+        if (string.IsNullOrEmpty(value) || string.IsNullOrEmpty(family)) throw Invalid();
+        return AnalysisGroupingRules.Create(value, family, location);
     }
     private static void WriteMeasurement(BinaryWriter writer, AnalysisMeasurement amount)
     { writer.Write((byte)amount.State); Write128(writer, amount.Value ?? 0); }
@@ -123,7 +125,7 @@ public sealed partial class AnalysisDatasetGrouping
     private static byte[] Encode(Action<BinaryWriter> write)
     {
         using var stream = new MemoryStream(); using (var writer = new BinaryWriter(stream, Utf8, true)) write(writer);
-        if (stream.Length > AnalysisScratchVector.MaximumRecordBytes) throw new IOException("The captured grouping record exceeds its storage budget."); return stream.ToArray();
+        if (stream.Length > AnalysisScratchVector.MaximumRecordBytes) throw Fault.New<IOException>(AnalysisMsg.CapturedGroupingRecordExceedsItsStorageText); return stream.ToArray();
     }
     private static T Decode<T>(byte[] bytes, Func<BinaryReader, T> read)
     {

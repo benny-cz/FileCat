@@ -3,6 +3,7 @@ extern alias UpstreamSharpCompress;
 using System.Runtime.ExceptionServices;
 using FileCat.Archives;
 using FileCat.Archives.Rar;
+using FileCat.Core.Localization;
 using UpstreamSharpCompress::SharpCompress.Archives;
 using UpstreamRarArchive = UpstreamSharpCompress::SharpCompress.Archives.Rar.RarArchive;
 using UpstreamSharpCompress::SharpCompress.Readers;
@@ -34,7 +35,7 @@ internal sealed class UpstreamRarReader : IMemberReader
         _volumes = volumes;
         _numberedVolumeGap = numberedVolumeGap;
         _sequential = archive.IsSolid;
-        Format = volumes.Count > 1 ? $"RAR ({volumes.Count} volumes)" : "RAR";
+        Format = LocalizedText.Rendered(volumes.Count > 1 ? $"RAR ({volumes.Count} volumes)" : "RAR");
         _entries = archive.Entries.ToList();
         _ordinals = new int[_entries.Count];
         var counts = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -46,7 +47,7 @@ internal sealed class UpstreamRarReader : IMemberReader
         }
     }
 
-    public string Format { get; }
+    public LocalizedText Format { get; }
 
     public bool SharesCursor => _sequential;
 
@@ -85,11 +86,11 @@ internal sealed class UpstreamRarReader : IMemberReader
             ? "The archive's file list is encrypted; FileCat does not ask for archive passwords."
             : "The archive cannot be read: " + ex.Message;
 
-    public IEnumerable<MemberInfo> List(Action<string> warn, CancellationToken ct)
+    public IEnumerable<MemberInfo> List(Action<LocalizedText> warn, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         if (_numberedVolumeGap || !_archive.IsComplete)
-            warn("Some volumes of this archive are missing; members that continue in them cannot be extracted.");
+            warn(LocalizedText.Rendered("Some volumes of this archive are missing; members that continue in them cannot be extracted."));
         for (int i = 0; i < _entries.Count; i++)
         {
             ct.ThrowIfCancellationRequested();

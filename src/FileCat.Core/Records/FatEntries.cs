@@ -2,6 +2,9 @@ using System.Buffers.Binary;
 using System.Globalization;
 using System.Text;
 using FileCat.Core.Inspect;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Records;
 
@@ -19,21 +22,30 @@ public static class FatEntries
     /// The entry of <paramref name="relativePath"/> ("docs\report.txt", separators of either kind) on the volume that
     /// <paramref name="read"/> reads (offset, count), or null with <paramref name="problem"/> saying why.
     /// </summary>
-    public static InspectionSection? Describe(Func<long, int, byte[]> read, string relativePath, out string? problem)
+    public static InspectionSection? Describe(Func<long, int, byte[]> read, string relativePath, out LocalizedText? problem) =>
+        Describe(read, relativePath, out problem, out _);
+
+    /// <summary>
+    /// The same; <paramref name="notFound"/> is true when the problem is that the volume's entries, which could be read,
+    /// do not hold the item.
+    /// </summary>
+    internal static InspectionSection? Describe(Func<long, int, byte[]> read, string relativePath, out LocalizedText? problem, out bool notFound)
     {
         problem = null;
+        notFound = false;
         byte[] boot;
         try { boot = read(0, 512); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { problem = "The volume could not be read: " + ex.Message; return null; }
-        if (boot.Length < 512) { problem = "The volume's boot sector could not be read."; return null; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { problem = RecordsMsg.VolumeCouldNotBeReadText(ErrorText.ForPeople(ex)); return null; }
+        if (boot.Length < 512) { problem = RecordsMsg.BootSectorCouldNotBeReadText; return null; }
         var parts = relativePath.Split(['\\', '/'], StringSplitOptions.RemoveEmptyEntries);
         try
         {
-            return boot.AsSpan(3, 8).SequenceEqual("EXFAT   "u8) ? ExFat.Describe(read, boot, parts, out problem) : Fat.Describe(read, boot, parts, out problem);
+            return boot.AsSpan(3, 8).SequenceEqual("EXFAT   "u8) ? ExFat.Describe(read, boot, parts, out problem, out notFound)
+                : Fat.Describe(read, boot, parts, out problem, out notFound);
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentOutOfRangeException)
         {
-            problem = "Its directory entry could not be read: " + ex.Message;
+            problem = RecordsMsg.DirectoryEntryCouldNotBeReadText(ErrorText.ForPeople(ex));
             return null;
         }
     }
@@ -59,9 +71,10 @@ public static class FatEntries
 
     private static class Fat
     {
-        public static InspectionSection? Describe(Func<long, int, byte[]> read, byte[] boot, string[] parts, out string? problem)
+        public static InspectionSection? Describe(Func<long, int, byte[]> read, byte[] boot, string[] parts, out LocalizedText? problem, out bool notFound)
         {
             problem = null;
+            notFound = false;
             int bytesPerSector = BinaryPrimitives.ReadUInt16LittleEndian(boot.AsSpan(11));
             int sectorsPerCluster = boot[13];
             int reserved = BinaryPrimitives.ReadUInt16LittleEndian(boot.AsSpan(14));
@@ -70,7 +83,7 @@ public static class FatEntries
             long totalSectors = BinaryPrimitives.ReadUInt16LittleEndian(boot.AsSpan(19)) is var small and > 0 ? small : BinaryPrimitives.ReadUInt32LittleEndian(boot.AsSpan(32));
             long fatSectors = BinaryPrimitives.ReadUInt16LittleEndian(boot.AsSpan(22)) is var fat16 and > 0 ? fat16 : BinaryPrimitives.ReadUInt32LittleEndian(boot.AsSpan(36));
             if (bytesPerSector is not (512 or 1024 or 2048 or 4096) || sectorsPerCluster == 0 || fats == 0 || fatSectors == 0)
-                throw new InvalidDataException("the boot sector does not describe a FAT volume");
+                throw Fault.New<InvalidDataException>(RecordsMsg.BootSectorNotOfFatVolumeText);
             long rootSectors = (rootEntries * 32L + bytesPerSector - 1) / bytesPerSector;
             long dataStart = reserved + fats * fatSectors + rootSectors;
             long clusters = (totalSectors - dataStart) / sectorsPerCluster;
@@ -84,25 +97,24 @@ public static class FatEntries
             List<(long Offset, int Length)> directory = bits == 32
                 ? volume.Chain(rootCluster).Select(c => (volume.ClusterOffset(c), (int)clusterBytes)).ToList()
                 : [((reserved + fats * fatSectors) * (long)bytesPerSector, (int)(rootSectors * bytesPerSector))];
-            string where = "the root folder";
             for (int depth = 0; depth < parts.Length; depth++)
             {
                 var entry = Find(volume, directory, parts[depth]);
                 if (entry is null)
                 {
-                    problem = $"“{parts[depth]}” was not found in {where} (the volume's own entries were read).";
+                    problem = NotFound(parts, depth);
+                    notFound = true;
                     return null;
                 }
                 if (depth == parts.Length - 1) return Section(volume, entry, bits);
                 if ((entry.Short[11] & 0x10) == 0)
                 {
-                    problem = $"“{parts[depth]}” is not a folder.";
+                    problem = RecordsMsg.NotFolderText(parts[depth]);
                     return null;
                 }
                 directory = volume.Chain(entry.FirstCluster).Select(c => (volume.ClusterOffset(c), (int)clusterBytes)).ToList();
-                where = $"“{parts[depth]}”";
             }
-            problem = "The root folder has no directory entry of its own on FAT: its location is fixed by the boot sector.";
+            problem = RecordsMsg.RootFolderHasNoEntryOnFatText;
             return null;
         }
 
@@ -192,34 +204,32 @@ public static class FatEntries
         private static InspectionSection Section(Volume volume, Entry entry, int bits)
         {
             var e = entry.Short;
-            var fields = new List<(string, string)>
+            var fields = new List<InspectionField>
             {
-                ("Short name", $"{ShortName(e)} (stored as “{Encoding.Latin1.GetString(e, 0, 11)}”)"),
+                (RecordsMsg.ShortNameText, RecordsMsg.NameStoredAsText(ShortName(e), Encoding.Latin1.GetString(e, 0, 11))),
             };
             if (entry.LongName is { } longName)
-                fields.Add(("Long name", $"{longName} ({entry.LongEntries.Count} long-name entr{(entry.LongEntries.Count == 1 ? "y" : "ies")}, checksum {(entry.ChecksumOk ? "matches" : "does not match: they may belong to another name")})"));
-            fields.Add(("Attributes", RecordText.Attributes(e[11])));
+                fields.Add((RecordsMsg.LongNameText, entry.ChecksumOk ? RecordsMsg.LongNameChecksumMatchesText(longName, entry.LongEntries.Count)
+                    : RecordsMsg.LongNameChecksumDiffersText(longName, entry.LongEntries.Count)));
+            fields.Add((RecordsMsg.AttributesText, RecordText.Attributes(e[11])));
             byte nt = e[12];
-            var cases = new List<string>();
-            if ((nt & 0x08) != 0) cases.Add("base in lower case");
-            if ((nt & 0x10) != 0) cases.Add("extension in lower case");
-            fields.Add(("Reserved byte", $"0x{nt:X2}" + (cases.Count > 0 ? $" · {string.Join(", ", cases)} (Windows' undocumented case bits: a lower-case 8.3 name with no long name)" : "")));
-            fields.Add(("Created", DosTime(BinaryPrimitives.ReadUInt16LittleEndian(e.AsSpan(16)), BinaryPrimitives.ReadUInt16LittleEndian(e.AsSpan(14)), e[13]) + " (to 10 ms)"));
-            fields.Add(("Modified", DosTime(BinaryPrimitives.ReadUInt16LittleEndian(e.AsSpan(24)), BinaryPrimitives.ReadUInt16LittleEndian(e.AsSpan(22)), 0) + " (to 2 seconds)"));
-            fields.Add(("Accessed", DosDate(BinaryPrimitives.ReadUInt16LittleEndian(e.AsSpan(18))) + " (a date only)"));
+            var cases = new List<LocalizedText>();
+            if ((nt & 0x08) != 0) cases.Add(RecordsMsg.BaseInLowerCaseText);
+            if ((nt & 0x10) != 0) cases.Add(RecordsMsg.ExtensionInLowerCaseText);
+            fields.Add((RecordsMsg.ReservedByteText, Fmt.Parts(ReportValues.Code($"0x{nt:X2}"),
+                cases.Count > 0 ? RecordsMsg.CaseBitsText(Fmt.List(cases, ListKind.Plain)) : null)));
+            fields.Add((RecordsMsg.CreatedTimeText, RecordsMsg.TimeTo10MsText(DosTime(BinaryPrimitives.ReadUInt16LittleEndian(e.AsSpan(16)), BinaryPrimitives.ReadUInt16LittleEndian(e.AsSpan(14)), e[13]))));
+            fields.Add((RecordsMsg.ModifiedTimeText, RecordsMsg.TimeTo2SecondsText(DosTime(BinaryPrimitives.ReadUInt16LittleEndian(e.AsSpan(24)), BinaryPrimitives.ReadUInt16LittleEndian(e.AsSpan(22)), 0))));
+            fields.Add((RecordsMsg.AccessedTimeText, RecordsMsg.DateOnlyText(DosDate(BinaryPrimitives.ReadUInt16LittleEndian(e.AsSpan(18))))));
             uint first = entry.FirstCluster;
             long size = BinaryPrimitives.ReadUInt32LittleEndian(e.AsSpan(28));
-            fields.Add(("Size", RecordText.Bytes(size)));
-            fields.Add(("First cluster", first == 0 ? "none (empty)" : first.ToString("N0", CultureInfo.CurrentCulture)));
-            if (first >= 2)
-            {
-                var chain = volume.Chain(first);
-                fields.Add(("Clusters", $"{chain.Count:N0} in {Fragments(chain):N0} fragment{(Fragments(chain) == 1 ? "" : "s")} (FAT{bits} chain)"));
-            }
-            fields.Add(("Entry at", $"byte {entry.Offset:N0} of the volume"));
-            var lines = RecordText.Wrap("FAT keeps local times with no time zone. The raw entries (long-name entries first, as they lie on the volume):").ToList();
+            fields.Add((RecordsMsg.SizeText, RecordText.Bytes(size)));
+            fields.Add((RecordsMsg.FirstClusterText, FirstCluster(first)));
+            if (first >= 2) fields.Add((RecordsMsg.ClustersText, Clusters(volume.Chain(first), $"FAT{bits}")));
+            fields.Add((RecordsMsg.EntryAtText, RecordsMsg.ByteOfVolumeText(entry.Offset)));
+            var lines = RecordText.Wrap(RecordsMsg.FatKeepsLocalTimesText);
             foreach (var raw in entry.LongEntries.Append(e)) lines.AddRange(RecordText.HexLines(raw, 32));
-            return new InspectionSection($"Directory entry (FAT{bits})", fields) { Lines = lines };
+            return new InspectionSection(RecordsMsg.DirectoryEntryOfText($"FAT{bits}"), fields) { Lines = lines };
         }
     }
 
@@ -227,11 +237,12 @@ public static class FatEntries
 
     private static class ExFat
     {
-        public static InspectionSection? Describe(Func<long, int, byte[]> read, byte[] boot, string[] parts, out string? problem)
+        public static InspectionSection? Describe(Func<long, int, byte[]> read, byte[] boot, string[] parts, out LocalizedText? problem, out bool notFound)
         {
             problem = null;
+            notFound = false;
             int sectorShift = boot[108], clusterShift = boot[109];
-            if (sectorShift is < 9 or > 12 || clusterShift > 25 - sectorShift) throw new InvalidDataException("the boot sector does not describe an exFAT volume");
+            if (sectorShift is < 9 or > 12 || clusterShift > 25 - sectorShift) throw Fault.New<InvalidDataException>(RecordsMsg.BootSectorNotOfExfatVolumeText);
             long sector = 1L << sectorShift, clusterBytes = sector << clusterShift;
             long fatOffset = BinaryPrimitives.ReadUInt32LittleEndian(boot.AsSpan(80)) * sector;
             long fatLength = BinaryPrimitives.ReadUInt32LittleEndian(boot.AsSpan(84)) * sector;
@@ -240,26 +251,25 @@ public static class FatEntries
             uint root = BinaryPrimitives.ReadUInt32LittleEndian(boot.AsSpan(96));
             var volume = new Volume(read, fatOffset, fatLength, heap, clusterBytes, 32, clusters);
             var directory = volume.Chain(root);
-            string where = "the root folder";
             for (int depth = 0; depth < parts.Length; depth++)
             {
                 var set = Find(volume, directory, parts[depth]);
                 if (set is null)
                 {
-                    problem = $"“{parts[depth]}” was not found in {where} (the volume's own entries were read).";
+                    problem = NotFound(parts, depth);
+                    notFound = true;
                     return null;
                 }
                 if (depth == parts.Length - 1) return Section(volume, set);
                 bool folder = (BinaryPrimitives.ReadUInt16LittleEndian(set.Entries[0].AsSpan(4)) & 0x10) != 0;
                 if (!folder)
                 {
-                    problem = $"“{parts[depth]}” is not a folder.";
+                    problem = RecordsMsg.NotFolderText(parts[depth]);
                     return null;
                 }
                 directory = set.NoFatChain ? Enumerable.Range(0, (int)Math.Min((set.Length + clusterBytes - 1) / clusterBytes, 1 << 20)).Select(i => set.FirstCluster + (uint)i).ToList() : volume.Chain(set.FirstCluster);
-                where = $"“{parts[depth]}”";
             }
-            problem = "The root folder has no directory entry of its own on exFAT: the boot sector points to it.";
+            problem = RecordsMsg.RootFolderHasNoEntryOnExfatText;
             return null;
         }
 
@@ -318,47 +328,44 @@ public static class FatEntries
             var stream = set.Stream;
             ushort stored = BinaryPrimitives.ReadUInt16LittleEndian(file.AsSpan(2));
             ushort computed = SetChecksum(set.Entries);
-            var fields = new List<(string, string)>
+            var fields = new List<InspectionField>
             {
-                ("Name", set.Name),
-                ("Entry set", $"{set.Entries.Count} entries, checksum 0x{stored:X4} {(stored == computed ? "matches" : $"does not match (0x{computed:X4}): the set was changed without its checksum")}"),
-                ("Attributes", RecordText.Attributes(BinaryPrimitives.ReadUInt16LittleEndian(file.AsSpan(4)))),
-                ("Created", Stamp(file, 8, file[20], file[22])),
-                ("Modified", Stamp(file, 12, file[21], file[23])),
-                ("Accessed", Stamp(file, 16, 0, file[24])),
+                (RecordsMsg.NameText, ReportValues.Outside(set.Name)),
+                (RecordsMsg.EntrySetText, stored == computed ? RecordsMsg.EntrySetChecksumMatchesText(set.Entries.Count, $"0x{stored:X4}")
+                    : RecordsMsg.EntrySetChecksumDiffersText(set.Entries.Count, $"0x{stored:X4}", $"0x{computed:X4}")),
+                (RecordsMsg.AttributesText, RecordText.Attributes(BinaryPrimitives.ReadUInt16LittleEndian(file.AsSpan(4)))),
+                (RecordsMsg.CreatedTimeText, Stamp(file, 8, file[20], file[22])),
+                (RecordsMsg.ModifiedTimeText, Stamp(file, 12, file[21], file[23])),
+                (RecordsMsg.AccessedTimeText, Stamp(file, 16, 0, file[24])),
             };
             byte flags = stream[1];
-            var flagWords = new List<string>();
-            if ((flags & 0x01) != 0) flagWords.Add("allocation possible");
-            if ((flags & 0x02) != 0) flagWords.Add("no FAT chain: its clusters are contiguous");
-            fields.Add(("Stream flags", $"0x{flags:X2}" + (flagWords.Count > 0 ? " · " + string.Join(", ", flagWords) : "")));
+            var flagWords = new List<LocalizedText>();
+            if ((flags & 0x01) != 0) flagWords.Add(RecordsMsg.AllocationPossibleText);
+            if ((flags & 0x02) != 0) flagWords.Add(RecordsMsg.NoFatChainText);
+            fields.Add((RecordsMsg.StreamFlagsText, Fmt.Parts(ReportValues.Code($"0x{flags:X2}"), Fmt.List(flagWords, ListKind.Plain))));
             long valid = (long)BinaryPrimitives.ReadUInt64LittleEndian(stream.AsSpan(8));
-            fields.Add(("Size", RecordText.Bytes(set.Length)));
-            fields.Add(("Valid data", valid == set.Length ? "all of it" : $"{valid:N0} bytes (written so far; the rest reads as zeros)"));
-            fields.Add(("First cluster", set.FirstCluster == 0 ? "none (empty)" : set.FirstCluster.ToString("N0", CultureInfo.CurrentCulture)));
-            if (set.FirstCluster >= 2 && !set.NoFatChain)
-            {
-                var chain = volume.Chain(set.FirstCluster);
-                fields.Add(("Clusters", $"{chain.Count:N0} in {Fragments(chain):N0} fragment{(Fragments(chain) == 1 ? "" : "s")} (FAT chain)"));
-            }
-            else if (set.FirstCluster >= 2)
-                fields.Add(("Clusters", $"{(set.Length + volume.ClusterBytes - 1) / volume.ClusterBytes:N0}, contiguous"));
-            fields.Add(("Name hash", $"0x{BinaryPrimitives.ReadUInt16LittleEndian(stream.AsSpan(4)):X4}"));
-            if (set.Offset >= 0) fields.Add(("Entry set at", $"byte {set.Offset:N0} of the volume"));
-            var lines = RecordText.Wrap("exFAT keeps each time to 10 ms with the offset from UTC of the clock that wrote it. The raw entries (file, stream, names):").ToList();
+            fields.Add((RecordsMsg.SizeText, RecordText.Bytes(set.Length)));
+            fields.Add((RecordsMsg.ValidDataText, valid == set.Length ? RecordsMsg.ValidDataAllText : RecordsMsg.ValidDataPartText(valid)));
+            fields.Add((RecordsMsg.FirstClusterText, FirstCluster(set.FirstCluster)));
+            if (set.FirstCluster >= 2)
+                fields.Add((RecordsMsg.ClustersText, set.NoFatChain ? RecordsMsg.ContiguousClustersText((set.Length + volume.ClusterBytes - 1) / volume.ClusterBytes)
+                    : Clusters(volume.Chain(set.FirstCluster), "FAT")));
+            fields.Add((RecordsMsg.NameHashText, ReportValues.Code($"0x{BinaryPrimitives.ReadUInt16LittleEndian(stream.AsSpan(4)):X4}")));
+            if (set.Offset >= 0) fields.Add((RecordsMsg.EntrySetAtText, RecordsMsg.ByteOfVolumeText(set.Offset)));
+            var lines = RecordText.Wrap(RecordsMsg.ExfatKeepsTimesWithOffsetText);
             foreach (var raw in set.Entries) lines.AddRange(RecordText.HexLines(raw, 32));
-            return new InspectionSection("Directory entry (exFAT)", fields) { Lines = lines };
+            return new InspectionSection(RecordsMsg.DirectoryEntryOfText("exFAT"), fields) { Lines = lines };
         }
 
         /// <summary>A packed DOS time and date with exFAT's 10 ms increment and UTC offset (15-minute steps, bit 7 marks it valid).</summary>
-        private static string Stamp(byte[] e, int at, byte tenMs, byte offset)
+        private static LocalizedText Stamp(byte[] e, int at, byte tenMs, byte offset)
         {
             uint stamp = BinaryPrimitives.ReadUInt32LittleEndian(e.AsSpan(at));
-            string when = DosTime((ushort)(stamp >> 16), (ushort)stamp, tenMs);
-            if ((offset & 0x80) == 0) return when + " (no time zone recorded)";
+            var when = DosTime((ushort)(stamp >> 16), (ushort)stamp, tenMs);
+            if ((offset & 0x80) == 0) return RecordsMsg.TimeWithoutZoneText(when);
             int quarter = (sbyte)(byte)(offset << 1) >> 1;
             var zone = TimeSpan.FromMinutes(quarter * 15);
-            return $"{when} UTC{(zone < TimeSpan.Zero ? "−" : "+")}{zone:hh\\:mm}";
+            return RecordsMsg.TimeInZoneText(when, $"UTC{(zone < TimeSpan.Zero ? "−" : "+")}{zone:hh\\:mm}");
         }
 
         /// <summary>The entry set checksum: every byte of every entry, but the checksum field itself.</summary>
@@ -376,6 +383,16 @@ public static class FatEntries
     }
 
     // ---- Shared -----------------------------------------------------------------------------------------------
+
+    /// <summary>The item at <paramref name="depth"/> of the path is not in the folder before it.</summary>
+    private static LocalizedText NotFound(string[] parts, int depth) =>
+        depth == 0 ? RecordsMsg.NotFoundInRootFolderText(parts[depth]) : RecordsMsg.NotFoundInFolderText(parts[depth], parts[depth - 1]);
+
+    private static LocalizedText FirstCluster(uint cluster) => cluster == 0 ? RecordsMsg.NoClustersText : ReportValues.Count(cluster);
+
+    /// <summary>How many clusters a chain has and in how many pieces they lie.</summary>
+    /// <param name="table">The table that links them: "FAT16".</param>
+    private static LocalizedText Clusters(List<uint> chain, [Technical] string table) => RecordsMsg.ClustersInFragmentsText(chain.Count, Fragments(chain), table);
 
     /// <summary>
     /// Whether two names are the same in Unicode's composed form, case ignored: macOS gives paths with accents
@@ -446,21 +463,22 @@ public static class FatEntries
     }
 
     /// <summary>A DOS date and time with a 10 ms addition (0–199): "2026-09-30 10:00:01.23".</summary>
-    private static string DosTime(ushort date, ushort time, byte tenMs)
+    private static LocalizedText DosTime(ushort date, ushort time, byte tenMs)
     {
-        if (date == 0) return "not set";
+        if (date == 0) return RecordsMsg.TimeNotSetText;
         int year = 1980 + (date >> 9), month = (date >> 5) & 15, day = date & 31;
         int hour = time >> 11, minute = (time >> 5) & 63, second = (time & 31) * 2 + tenMs / 100;
         int hundredths = tenMs % 100;
         return month is < 1 or > 12 || day is < 1 or > 31 || hour > 23 || minute > 59 || second > 59
-            ? $"invalid (date 0x{date:X4}, time 0x{time:X4})"
-            : $"{year:0000}-{month:00}-{day:00} {hour:00}:{minute:00}:{second:00}.{hundredths:00}";
+            ? RecordsMsg.InvalidDosTimeText($"0x{date:X4}", $"0x{time:X4}")
+            : ReportValues.Code(string.Create(CultureInfo.InvariantCulture, $"{year:0000}-{month:00}-{day:00} {hour:00}:{minute:00}:{second:00}.{hundredths:00}"));
     }
 
-    private static string DosDate(ushort date)
+    private static LocalizedText DosDate(ushort date)
     {
-        if (date == 0) return "not set";
+        if (date == 0) return RecordsMsg.TimeNotSetText;
         int year = 1980 + (date >> 9), month = (date >> 5) & 15, day = date & 31;
-        return month is < 1 or > 12 || day is < 1 or > 31 ? $"invalid (0x{date:X4})" : $"{year:0000}-{month:00}-{day:00}";
+        return month is < 1 or > 12 || day is < 1 or > 31 ? RecordsMsg.InvalidTimeText($"0x{date:X4}")
+            : ReportValues.Code(string.Create(CultureInfo.InvariantCulture, $"{year:0000}-{month:00}-{day:00}"));
     }
 }

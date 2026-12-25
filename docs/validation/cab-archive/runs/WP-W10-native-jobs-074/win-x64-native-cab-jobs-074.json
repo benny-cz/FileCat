@@ -1,0 +1,28 @@
+{
+  "schema": "filecat-cab-evidence/1",
+  "caseId": "native-cab-jobs",
+  "rid": "win-x64",
+  "testedCommit": "074977cb97318c2879c212808c5a885a37be3ecd",
+  "testedTree": "d1016c5dc723e94a1bb1bacf2a71409e3014998a",
+  "sourcePacketSha256": "468d3c94ae1bb8711b6f2c01f5d404acd09a6530245a31fc0c96e93cb174a0d2",
+  "result": "passed",
+  "backend": "native-windows",
+  "integrity": "medium",
+  "testProject": "FileCat.Platform.Windows.Tests",
+  "testClass": "CabNativeJobTests",
+  "testAssemblySha256": "ac21cd14f4185dcaf38a3805d00e30977027d0c104686f4a3df6035fea86edd0",
+  "workerSha256": "798973d064c4fa4ceafa08c4141e2603f5db3b8d317460869a8c9329a616fea0",
+  "testPassedCount": 16,
+  "testSkippedCount": 0,
+  "testFailedCount": 0,
+  "caseSelectionMatchesPrior": true,
+  "originalTrxSha256": "b69e72ab04e294a9797b5dc57fd57d2e8327267af4ca202118546d7422ad7773",
+  "testTrxSha256": "cba02e02d8d5c1eeb07a2d50f0950b4d29fd21133ef67eeec2755e3507d742a7",
+  "localRawPacketSha256": "f42b350bd897d4c9929342d2c2cefc7576dbf01350c2332b498d9ef7f5ac268c",
+  "sources": [
+    {
+      "file": "win-x64-native-cab-jobs-074.trx",
+      "sha256": "cba02e02d8d5c1eeb07a2d50f0950b4d29fd21133ef67eeec2755e3507d742a7"
+    }
+  ]
+}

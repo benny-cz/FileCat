@@ -1,0 +1,37 @@
+{
+  "Schema": "filecat-cab-lzx-benchmark/1",
+  "RecordSha256": "91C91CA53F0062D6472DC0A41B3998CAF52331E9CB218AB8BD383CC9C728FDD0",
+  "ReferenceMakecabSha256": "0580E09A7C12F3144FCEF1EEA64067B5BA36A2070D31DB01B697CAC1CA64D369",
+  "ReferenceCabinetSha256": "5A40A149FA96A2788BA281E2E964AC983DE3C6EA931E9DF44B6693F1FAE10EDF",
+  "Window": 21,
+  "Level": 3,
+  "Layout": "per-file",
+  "Scope": "one-item-probe",
+  "Results": [
+    {
+      "Layout": "per-file",
+      "Window": 21,
+      "Level": 3,
+      "Items": [
+        "C6"
+      ],
+      "ReferencePayload": 24912,
+      "FileCatPayload": 25284,
+      "ReferenceCabinet": 26007,
+      "FileCatCabinet": 26379,
+      "FileCatProcessorSeconds": 3.96875,
+      "PeakWorkingSetBytes": 87187456,
+      "MaxIdleSeconds": 0.1087995,
+      "FindSeconds": 0.7150565,
+      "ParseSeconds": 3.0276034,
+      "CostSeconds": 0.0207536,
+      "EmitSeconds": 0.0141574,
+      "ExpandedPositions": 1769472,
+      "RelaxAttempts": 901296360,
+      "CandidateVisits": 2612322,
+      "FullLengthSteps": 91392
+    }
+  ],
+  "ReferencePayloadSum": 24912,
+  "FileCatPayloadSum": 25284
+}

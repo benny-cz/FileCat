@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -26,28 +27,28 @@ public static partial class AnalysisComparisonFormat
             using (var input = new Slice(buffered, parsed.PreviousBytes, digest, cancellation))
             {
                 previous = await AnalysisInventoryFormat.InspectContainerAsync(input, verify, io, device, cancellation).ConfigureAwait(false);
-                if (input.Remaining != 0 || previous.Bytes != parsed.PreviousBytes) throw Invalid("Previous comparison input has trailing data.");
+                if (input.Remaining != 0 || previous.Bytes != parsed.PreviousBytes) throw Invalid(AnalysisMsg.PreviousComparisonInputHasTrailingDataText);
             }
             using (var input = new Slice(buffered, parsed.CurrentBytes, digest, cancellation))
             {
                 current = await AnalysisInventoryFormat.InspectContainerAsync(input, verify, io, device, cancellation).ConfigureAwait(false);
-                if (input.Remaining != 0 || current.Bytes != parsed.CurrentBytes) throw Invalid("Current comparison input has trailing data.");
+                if (input.Remaining != 0 || current.Bytes != parsed.CurrentBytes) throw Invalid(AnalysisMsg.CurrentComparisonInputHasTrailingDataText);
             }
-            if (previous.Id != parsed.PreviousId || current.Id != parsed.CurrentId) throw Invalid("Saved comparison input identity mismatch.");
+            if (previous.Id != parsed.PreviousId || current.Id != parsed.CurrentId) throw Invalid(AnalysisMsg.SavedComparisonInputIdentityMismatchText);
             byte[] trailer = await AnalysisIo.Run(io, device, token =>
             {
                 verify(); var bytes = Line(buffered, 256, token);
-                if (buffered.ReadByte() != -1) throw Invalid("Saved comparison has trailing data.");
+                if (buffered.ReadByte() != -1) throw Invalid(AnalysisMsg.SavedComparisonHasTrailingDataText);
                 verify(); return bytes;
             }, cancellation).ConfigureAwait(false);
             await Task.Run(() =>
             {
                 cancellation.ThrowIfCancellationRequested(); using var end = Document(trailer); Fields(end.RootElement, "kind", "sha256");
                 if (Text(end.RootElement, "kind") != "comparison-trailer" || Text(end.RootElement, "sha256") != Convert.ToHexStringLower(digest.GetCurrentHash()))
-                    throw Invalid("Saved comparison checksum is invalid.");
+                    throw Invalid(AnalysisMsg.SavedComparisonChecksumInvalidText);
             }, cancellation).ConfigureAwait(false);
             var joined = AnalysisPrivacy.Join(previous.Taint, current.Taint);
-            if ((joined & parsed.Taint) != parsed.Taint) throw Invalid("Saved comparison privacy declarations disagree with their inputs.");
+            if ((joined & parsed.Taint) != parsed.Taint) throw Invalid(AnalysisMsg.SavedComparisonPrivacyDeclarationsDisagreeWithText);
             digest.AppendData(trailer); cancellation.ThrowIfCancellationRequested();
             return new(parsed.Id, checked(header.Length + parsed.PreviousBytes + parsed.CurrentBytes + trailer.Length), parsed.SavedUtc,
                 AnalysisPrivacy.Join(parsed.Taint, joined), Convert.ToHexStringLower(digest.GetHashAndReset()));

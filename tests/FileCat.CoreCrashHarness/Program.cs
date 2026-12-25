@@ -9,10 +9,45 @@ using FileCat.Core.State;
 using FileCat.Core.Analysis;
 using FileCat.Core.Archives;
 
+// H-19: what a program started through a command line receives, as its own parser and Windows' split it.
+if (args is [ArgvProbe.Marker, ..])
+    return ArgvProbe.Run(args);
+
+if (args is ["--desktop-portal", .. var portalRequest] && OperatingSystem.IsLinux())
+    return DesktopPortalHarness.Run(portalRequest);
+
 if (args is ["--permissions-journal-crash", var journalParent, var journalBoundary])
     return await PermissionJournalCrash.Run(journalParent, journalBoundary);
 if (args is ["--permissions-journal-crash", var routedParent, var routedBoundary, var journalRoute])
     return await PermissionJournalCrash.Run(routedParent, routedBoundary, journalRoute);
+
+if (args is ["--copy-replace-crash", var replaceRoot, var replaceBoundary])
+    return LinuxCopyReplacementCrash.Run(replaceRoot, replaceBoundary);
+
+if (args is ["--copy-relative-folder-crash", var relativeFolderRoot])
+    return LinuxRelativeFolderCrash.Run(relativeFolderRoot);
+
+if (args is ["--continuation-crash", var continuationRoot, var continuationBoundary, var continuationRoute])
+    return ContinuationCrash.Run(continuationRoot, continuationBoundary, continuationRoute);
+
+if (args is ["--machine-guard-hold", var guardRoot])
+    return MachineLaunchGuardHarness.Hold(guardRoot);
+if (args is ["--machine-guard-probe", var probeRoot, var markerPath])
+    return MachineLaunchGuardHarness.Probe(probeRoot, markerPath);
+if (args is ["--account-owner-hold", var ownerGuardRoot, var ownerRoot])
+    return MachineLaunchGuardHarness.HoldAccountOwner(ownerGuardRoot, ownerRoot);
+if (args is ["--windows-guard-hold", var windowsScope, var windowsMarker])
+    return MachineLaunchGuardHarness.HoldWindows(windowsScope, windowsMarker);
+if (args is ["--windows-guard-probe", var probeScope, var probeMarker, var probeFile])
+    return MachineLaunchGuardHarness.ProbeWindows(probeScope, probeMarker, probeFile);
+if (args is ["--windows-account-owner-hold", var ownerScope, var ownerMarker, var windowsOwnerRoot])
+    return MachineLaunchGuardHarness.HoldWindowsAccountOwner(ownerScope, ownerMarker, windowsOwnerRoot);
+if (args is ["--mac-guard-hold", var macRoot, var macMarker])
+    return MachineLaunchGuardHarness.HoldMac(macRoot, macMarker, owner: false);
+if (args is ["--mac-account-owner-hold", var macOwnerRoot, var macOwnerMarker])
+    return MachineLaunchGuardHarness.HoldMac(macOwnerRoot, macOwnerMarker, owner: true);
+if (args is ["--mac-guard-probe", var macProbeRoot, var macProbeMarker, var macProbeFile])
+    return MachineLaunchGuardHarness.ProbeMac(macProbeRoot, macProbeMarker, macProbeFile);
 
 if (args is ["--analysis-memory-counter-control"])
     return AnalysisPhysicalMemoryNative.Control();
@@ -154,7 +189,7 @@ if (args is ["--matroska-depth"])
         BinaryPrimitives.WriteUInt32BigEndian(bytes.AsSpan(at + 4, 4), 0x10000000u | (uint)((depth - i - 1) * 8));
     }
     var report = MediaInspector.Inspect(new MemoryContentSource("owned.mkv", bytes), CancellationToken.None);
-    bool bounded = report?.Warnings.Any(w => w.Contains("nesting limit", StringComparison.Ordinal)) == true;
+    bool bounded = report?.Warnings.Any(w => w.ToString().Contains("nesting limit", StringComparison.Ordinal)) == true;
     Console.WriteLine($"bytes={bytes.Length} depth={depth} bounded={bounded} warnings={string.Join(" | ", report?.Warnings ?? [])}");
     return bounded ? 0 : 6;
 }
@@ -226,7 +261,7 @@ if (args is ["--job-depth"] or ["--job-depth", _] &&
         var jobDeadline = DateTime.UtcNow.AddSeconds(60);
         while (!copy.State.IsFinished() && DateTime.UtcNow < jobDeadline) await Task.Delay(10);
         bool copyBounded = copy.State.IsFinished() && (jobDepth > 512
-            ? copy.Issues.Any(i => i.Message.Contains("level copy limit", StringComparison.Ordinal))
+            ? copy.Issues.Any(i => i.Message.ToString().Contains("level copy limit", StringComparison.Ordinal))
             : copy.State == JobState.Completed);
         var delete = manager.Submit(new JobRequest
         {
@@ -238,7 +273,7 @@ if (args is ["--job-depth"] or ["--job-depth", _] &&
         // This harness deliberately uses PortableFileOperations, exercising the recursive fallback
         // even on Windows; production Windows deletion uses its separate native bound adapter.
         bool deleteBounded = delete.State.IsFinished() && (jobDepth > 512
-            ? delete.Issues.Any(i => i.Message.Contains("level delete limit", StringComparison.Ordinal))
+            ? delete.Issues.Any(i => i.Message.ToString().Contains("level delete limit", StringComparison.Ordinal))
             : delete.State == JobState.Completed && !Directory.Exists(source));
         Console.WriteLine($"depth={jobDepth} copy={copy.State} copyBounded={copyBounded} copyIssues={string.Join(" | ", copy.Issues.Select(i => i.Message))} delete={delete.State} deleteBounded={deleteBounded} deleteIssues={string.Join(" | ", delete.Issues.Select(i => i.Message))}");
         return copyBounded && deleteBounded ? 0 : 8;
@@ -286,7 +321,7 @@ if (args is ["--undo-high-guard", var fixtureRoot] && WindowsTokenAuthority.IsHi
     var result = undo.UndoReport?.Outcomes;
     bool kept = Directory.Exists(current) && !Directory.Exists(originalPath) &&
         (substitution || childEdit) &&
-        result?.Any(o => o.Outcome == UndoOutcomeKind.Kept && o.Reason.Contains("Elevated directory Undo is refused", StringComparison.Ordinal)) == true;
+        result?.Any(o => o.Outcome == UndoOutcomeKind.Kept && o.Reason.ToString().Contains("Elevated directory Undo is refused", StringComparison.Ordinal)) == true;
     Console.WriteLine($"high={WindowsTokenAuthority.IsHighIntegrity} moved={move.State} undo={undo.State} kept={kept} originalExists={Directory.Exists(originalPath)} result={string.Join(" | ", result?.Select(o => o.Reason) ?? [])}");
     return kept ? 0 : 13;
 }

@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Recovery;
 
@@ -53,7 +54,7 @@ public sealed class RecoveryImageReplacementTests(ITestOutputHelper output)
     {
         public List<EntryData> Rows { get; } = [];
         public void AddBatch(ReadOnlySpan<EntryData> entries) => Rows.AddRange(entries.ToArray());
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
     private sealed class MutatingSink(Action mutate) : IEnumerationSink
     {
@@ -61,7 +62,7 @@ public sealed class RecoveryImageReplacementTests(ITestOutputHelper output)
         public int ProgressCount { get; private set; }
         public List<EntryData> Rows { get; } = [];
         public void AddBatch(ReadOnlySpan<EntryData> entries) => Rows.AddRange(entries.ToArray());
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
         public void ReportProgress(string text)
         {
             ProgressCount++;
@@ -76,7 +77,7 @@ public sealed class RecoveryImageReplacementTests(ITestOutputHelper output)
         public int IssueCount { get; private set; }
         public List<EntryData> Rows { get; } = [];
         public void AddBatch(ReadOnlySpan<EntryData> entries) => Rows.AddRange(entries.ToArray());
-        public void ReportIssue(string message)
+        public void ReportIssue(LocalizedText message)
         {
             IssueCount++;
             if (_mutated) return;

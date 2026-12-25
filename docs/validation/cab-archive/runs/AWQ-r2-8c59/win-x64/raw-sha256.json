@@ -1,0 +1,54 @@
+[
+  {
+    "file": "cab-structured-8c59-win-cab-read-evidence.tar.gz",
+    "sha256": "231555f356039d23cb937c467b943254fa44273a174000f38e0a872a9fd7e7cc"
+  },
+  {
+    "file": "cab-structured-8c59-win-cab-read-pass2-evidence.tar.gz",
+    "sha256": "eaebb22a56024a757cabdc8a21cc931df897b1abe96d47c8f59cf6744f0f5002"
+  },
+  {
+    "file": "cab-structured-8c59-win-cab-embedded-evidence.tar.gz",
+    "sha256": "3dc2b732de35ecb90d6cea8281a60706ada3bde746a7e111e684d4b8a12c5475"
+  },
+  {
+    "file": "cab-structured-8c59-win-cab-trust-evidence.tar.gz",
+    "sha256": "b97a50ddf1e40ecf6a1f7899e658b8fee0bc2a5fcee9cebe09d52ed07bea978f"
+  },
+  {
+    "file": "cab-structured-8c59-win-zip-evidence.tar.gz",
+    "sha256": "1a5d81216757b65ae677dfaf7935951f4352692d04e6d6cb15b4c40a89b03fb0"
+  },
+  {
+    "file": "cab-structured-8c59-win-zip-pass2-evidence.tar.gz",
+    "sha256": "35c28507d3ff0d433a992d37da8d0c062c0dcb07eab4d733d0fe03c5e9e90984"
+  },
+  {
+    "file": "cab-structured-8c59-win-cab-write-evidence.tar.gz",
+    "sha256": "d19f940eb5e780e96bdb982e04bba769aa878aca0b1924d0b31ad2921a3ff440"
+  },
+  {
+    "file": "cab-structured-8c59-win-shared-evidence.tar.gz",
+    "sha256": "f83cda4b5ff9fb99a42731a3a0a26a8eb9f4335683efe8fd89176b7795b7649e"
+  },
+  {
+    "file": "cab-structured-8c59-win-shared-pass2-evidence.tar.gz",
+    "sha256": "4d4cf6be4578dfe134f7341e175c6482af4b3d752b9fcc80ec2fb1017ffa70a2"
+  },
+  {
+    "file": "cab-structured-8c59-win-tar-evidence.tar.gz",
+    "sha256": "3d803afda93488e79b9c8da83e99a6c37536291a681ef073697304a66df576e0"
+  },
+  {
+    "file": "cab-structured-8c59-win-compressed-evidence.tar.gz",
+    "sha256": "7a415cad27d47f2c104870bc35a7c9c153fe14ecaff87ad3dc1799b653a9d50f"
+  },
+  {
+    "file": "cab-structured-8c59-win-sevenzip-evidence.tar.gz",
+    "sha256": "46f472870a75e590248529859a23df3e1123f78fd55a4e6ff29071d3120b4357"
+  },
+  {
+    "file": "cab-structured-8c59-win-rar5-evidence.tar.gz",
+    "sha256": "0c4e57556cde84063ae0c76074894e28ca73f5db58c5416690d57dcaa872f10b"
+  }
+]

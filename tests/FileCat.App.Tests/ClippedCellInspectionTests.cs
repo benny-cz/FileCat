@@ -12,6 +12,7 @@ using Avalonia.VisualTree;
 using FileCat.App.Controls;
 using FileCat.App.Views;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Search;
 using Location = FileCat.Core.Resources.Location;
@@ -53,8 +54,8 @@ public sealed class ClippedCellInspectionTests
         // Isolate pointer inspection from legitimate paint demand for the Unix Details Permissions column,
         // including its horizontally hidden focused cell. The zero-reference assertion covers these two cells.
         f.Services.Columns.Replace([("Split name", [
-            new ColumnSpec(ColumnField.Name, "Name", 200, Star: true),
-            new ColumnSpec(ColumnField.Extension, "Ext", 56),
+            new ColumnSpec(ColumnField.Name, LocalizedText.Rendered("Name"), 200, Star: true),
+            new ColumnSpec(ColumnField.Extension, LocalizedText.Rendered("Ext"), 56),
         ])]);
         f.Tab.ColumnProfile = 0;
         await f.Load();
@@ -90,14 +91,14 @@ public sealed class ClippedCellInspectionTests
         };
         using var f = new FileListFixture(new FileListFixture.ListProvider { Entries = [entry] });
         f.Services.Columns.Replace([("Inspect", [
-            new ColumnSpec(ColumnField.Name, "Name", 90),
-            new ColumnSpec(ColumnField.Folder, "Folder", 65),
-            new ColumnSpec(ColumnField.Details, "Details", 65),
+            new ColumnSpec(ColumnField.Name, LocalizedText.Rendered("Name"), 90),
+            new ColumnSpec(ColumnField.Folder, LocalizedText.Rendered("Folder"), 65),
+            new ColumnSpec(ColumnField.Details, LocalizedText.Rendered("Details"), 65),
         ])]);
         f.Tab.ColumnProfile = 0;
         await f.Load();
         Assert.Equal(detail.Replace("\u200B", "\\u200B"), f.List.CellString(entry,
-            new ColumnSpec(ColumnField.Details, "Details", 65)));
+            new ColumnSpec(ColumnField.Details, LocalizedText.Rendered("Details"), 65)));
         Dispatcher.UIThread.RunJobs();
         // Listing completion can precede the headless compositor's next frame.
         // Render explicitly before asserting which cells were actually drawn.
@@ -182,7 +183,7 @@ public sealed class ClippedCellInspectionTests
     {
         string old = "old-" + new string('x', 145);
         using var f = new FileListFixture([old, .. Enumerable.Range(0, 70).Select(i => $"row-{i:D2}-" + new string('y', 145))]);
-        f.Services.Columns.Replace([("Inspect", [new ColumnSpec(ColumnField.Name, "Name", 200)])]);
+        f.Services.Columns.Replace([("Inspect", [new ColumnSpec(ColumnField.Name, LocalizedText.Rendered("Name"), 200)])]);
         f.Tab.ColumnProfile = 0;
         await f.Load();
         Hover(f, Row(f, old), 65);

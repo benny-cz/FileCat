@@ -3,6 +3,8 @@ using System.Runtime.InteropServices;
 using FileCat.Core.Archives;
 using FileCat.Core.Archives.Unix;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Edit;
 
@@ -35,12 +37,12 @@ internal sealed partial class UnixEditDirectoryLease
         lock (Gate)
         {
             RequireOpen(); Leaf(name); ReviewCore(ct);
-            if (!isPrivate) throw new UnauthorizedAccessException("Discard requires a private native edit namespace.");
+            if (!isPrivate) throw Fault.New<UnauthorizedAccessException>(EditMsg.DiscardRequiresPrivateNativeEditNamespaceText);
             var result = new UnixEditDirectoryLease(System.IO.Path.Combine(Path, name), UnixArchiveNative.ChildDirectory(directory, name), user, true, this, name)
             { discard = true };
             try
             {
-                if (expected is not null && result.Identity != expected) throw new IOException("The reviewed edit folder was replaced. Its files are kept.");
+                if (expected is not null && result.Identity != expected) throw Fault.New<IOException>(EditMsg.ReviewedEditFolderReplacedItsFilesText);
                 ReviewCore(ct); return result;
             }
             catch { result.Dispose(); throw; }
@@ -52,14 +54,14 @@ internal sealed partial class UnixEditDirectoryLease
         lock (Gate)
         {
             RequireOpen(); Leaf(name); ReviewCore(ct);
-            if (!isPrivate || !discard) throw new UnauthorizedAccessException("Discard requires a reviewed private native edit namespace.");
+            if (!isPrivate || !discard) throw Fault.New<UnauthorizedAccessException>(EditMsg.DiscardRequiresReviewedPrivateNativeEditText);
             var file = UnixArchiveNative.Child(directory, name);
             try
             {
                 if (UnixFiles.Stat(file) is not { IsRegular: true } facts || facts.Owner != user)
-                    throw new IOException("The reviewed edit file is not an ordinary file of this user. Its files are kept.");
-                if (expected is not null && facts.Identity.ToString() != expected) throw new IOException("The reviewed edit file was replaced. Its files are kept.");
-                if (ArchiveUnixOuterMetadata.Capture(file).Native.LinkCount != 1) throw new IOException("The reviewed edit file has another link. Its files are kept.");
+                    throw Fault.New<IOException>(EditMsg.ReviewedEditFileNotOrdinaryFileText);
+                if (expected is not null && facts.Identity.ToString() != expected) throw Fault.New<IOException>(EditMsg.ReviewedEditFileReplacedItsFilesText);
+                if (ArchiveUnixOuterMetadata.Capture(file).Native.LinkCount != 1) throw Fault.New<IOException>(EditMsg.ReviewedEditFileHasAnotherLinkText);
                 ReviewCore(ct); return new FileStream(file, FileAccess.Read);
             }
             catch { file.Dispose(); throw; }
@@ -71,10 +73,10 @@ internal sealed partial class UnixEditDirectoryLease
         lock (Gate)
         {
             if (!ObserveSnapshot(file, name, ct, expected.Version.Length, working).Matches(expected))
-                throw new IOException("The reviewed edit file changed. Its files are kept.");
+                throw Fault.New<IOException>(EditMsg.ReviewedEditFileChangedItsFilesText);
             // Reviewed files that another program holds are refused before anything is removed, as Windows' sharing refuses
             // them during review; the removal takes the lease again and reviews the content under it.
-            if (UnixExactRemoval.TakeLease(file.SafeFileHandle, What(name)) is { } refused) throw Kept(refused);
+            if (UnixExactRemoval.TakeLease(file.SafeFileHandle, What(name), out bool inUse) is { } refused) throw Kept(refused, inUse);
             UnixExactRemoval.ReleaseLease(file.SafeFileHandle);
         }
     }
@@ -83,18 +85,18 @@ internal sealed partial class UnixEditDirectoryLease
     {
         lock (Gate)
         {
-            if (UnixExactRemoval.TakeLease(file.SafeFileHandle, What(name)) is { } refused) throw Kept(refused);
+            if (UnixExactRemoval.TakeLease(file.SafeFileHandle, What(name), out bool inUse) is { } refused) throw Kept(refused, inUse);
             UnixExactRemoval.ReleaseLease(file.SafeFileHandle);
         }
     }
 
     // What the user is told about: the file by its name, as a temporary copy of FileCat's where it is one (a commit copy,
     // or the copy of an edit that was stopped while it was made).
-    private string What(string name) => capture ? "FileCat's temporary copy “" + name + "”" : "“" + name + "”";
-    private IOException Kept(string why)
+    private RemovalSubject What(string name) => new(capture ? RemovalKind.TemporaryCopy : RemovalKind.File, name);
+    private IOException Kept(LocalizedText why, bool inUse = false)
     {
-        string text = char.ToUpperInvariant(why[0]) + why[1..] + "." + (capture ? " It is kept for cleanup review at " + Path : " Its files are kept.");
-        return UnixExactRemoval.IsInUse(why) ? new EditFileInUseException(text) : new IOException(text);
+        var text = Fmt.Sentences(why, capture ? EditMsg.KeptForCleanupReviewText(PathValue.Local(Path)) : EditMsg.ItsFilesAreKeptText);
+        return inUse ? new EditFileInUseException(text) : Fault.New<IOException>(text);
     }
 
     // The removal of one reviewed file (DeleteSnapshot in a lease opened for discard or created removable). The Linux lease
@@ -105,14 +107,14 @@ internal sealed partial class UnixEditDirectoryLease
         var held = file.SafeFileHandle; bool leased = false;
         try
         {
-            if (UnixExactRemoval.TakeLease(held, What(name)) is { } refused) throw Kept(refused);
+            if (UnixExactRemoval.TakeLease(held, What(name), out bool inUse) is { } refused) throw Kept(refused, inUse);
             leased = true;
             if (!ObserveSnapshot(file, name, ct, expected.Version.Length, working).Matches(expected))
-                throw new IOException("The reviewed edit file changed. Its files are kept.");
+                throw Fault.New<IOException>(EditMsg.ReviewedEditFileChangedItsFilesText);
             if (UnixFiles.Stat(held) is not { IsRegular: true } facts || facts.Identity.ToString() != expected.Version.Identity ||
                 ArchiveUnixOuterMetadata.Capture(held).Native.LinkCount != 1)
-                throw new IOException("The reviewed edit file was replaced. Its files are kept.");
-            if (UnixExactRemoval.Unlink(directory, name, held, expected.Version.Identity, What(name), ct) is { } kept) throw Kept(kept);
+                throw Fault.New<IOException>(EditMsg.ReviewedEditFileReplacedItsFilesText);
+            if (UnixExactRemoval.Unlink(directory, name, held, expected.Version.Identity, What(name), out inUse, ct) is { } kept) throw Kept(kept, inUse);
         }
         finally { if (leased) UnixExactRemoval.ReleaseLease(held); }
     }
@@ -121,11 +123,11 @@ internal sealed partial class UnixEditDirectoryLease
     private void RemoveReviewedFolder(CancellationToken ct)
     {
         RequireNoChildren(); ReviewCore(ct);
-        if (parent is null || leaf is null) throw new IOException("The edit store's own folder is never removed.");
-        if (Names(ct, 8).Count != 0) throw new IOException("The private edit folder is not empty. Its files are kept.");
+        if (parent is null || leaf is null) throw Fault.New<IOException>(EditMsg.EditStoresOwnFolderNeverRemovedText);
+        if (Names(ct, 8).Count != 0) throw Fault.New<IOException>(EditMsg.PrivateEditFolderNotEmptyItsText);
         parent.ReviewRetained(ct);
         ct.ThrowIfCancellationRequested();
-        if (UnixExactRemoval.RemoveFolder(parent.Handle, leaf, Identity, "the reviewed edit folder") is { } kept) throw Kept(kept);
+        if (UnixExactRemoval.RemoveFolder(parent.Handle, leaf, Identity, RemovalKind.ReviewedEditFolder) is { } kept) throw Kept(kept);
         // As on Windows, the removed folder's lease ends here, so its parent no longer counts it as a live child and can be
         // removed next (a commit capture removes "files", then itself).
         Dispose();

@@ -1,0 +1,189 @@
+{
+  "schema": "filecat-fuzz-mixed-candidate/1",
+  "candidate": "e38c1c50e87c4cbce938accefa49ef4173c0af7b",
+  "runs": [
+    {
+      "image": "cab-fuzz-17e",
+      "run": "cab-strict-catalog-long-17e-1",
+      "target": "cab-strict-catalog",
+      "minimum_cpu_seconds": 7200,
+      "testedCommit": "17e6440816a9e3a4148b3992008003341c7c3392",
+      "changedBuildInputs": [
+        {
+          "path": "eng/validation/archive-writing/ArchiveFuzzHarness/CabEmbeddedTargets.cs",
+          "testedBlob": "4bb896c0d131a6115a492d826b8c51afa9221695",
+          "candidateBlob": "c8cfd6f0f3edfe1d7a91a5f04f455f9de7271641",
+          "reason": "This embedded-MSI path is not exercised by the strict CAB catalog target."
+        },
+        {
+          "path": "src/FileCat.Archives/Cab/CompoundFileReader.cs",
+          "testedBlob": "011ee6212d4e277138d8c4c6754973320381faa6",
+          "candidateBlob": "0364c65e5f63a402afa1420aa31954227cf06faf",
+          "reason": "This embedded-MSI path is not exercised by the strict CAB catalog target."
+        },
+        {
+          "path": "src/FileCat.Archives/Writing/CabLzxEncoder.PackageMerge.cs",
+          "testedBlob": "41612f2132217103e126789a2cee3637fa6592e3",
+          "candidateBlob": "4ac6cb38755e7fdd9dafca15155f155b9b5934b4",
+          "reason": "This encoder implementation is not called by the strict catalog read and classification target."
+        },
+        {
+          "path": "src/FileCat.Archives/Writing/CabLzxEncoder.cs",
+          "testedBlob": "ebc0e5f634b1076be77ae66ccb9a21cd3f745add",
+          "candidateBlob": "7e9eb5fc3de8f8882d7890c58ccbd224db8b2351",
+          "reason": "This encoder implementation is not called by the strict catalog read and classification target."
+        },
+        {
+          "path": "src/FileCat.Archives/Writing/CabLzxMatchFinder.cs",
+          "testedBlob": "980731cfecae348f03a534af4442b2c3210be152",
+          "candidateBlob": "242075220cb33dc341821f0059a42a0b7c285f82",
+          "reason": "This encoder implementation is not called by the strict catalog read and classification target."
+        },
+        {
+          "path": "src/FileCat.Core/Archives/ArchiveCabTransformPlan.cs",
+          "testedBlob": "1abd7af5f783953975664edd50900e603647cc80",
+          "candidateBlob": "a81fb88602361e34bad7241d14cb568709648a0c",
+          "reason": "The CAB planner changed; this target invokes codec or strict-catalog entry points without planning a transform."
+        },
+        {
+          "path": "src/FileCat.Core/Commands/CommandRegistry.cs",
+          "testedBlob": "76e8db6eeb0886907c37b74914a57beddf91a921",
+          "candidateBlob": "feaa86a3c4c9023923fdaa5ba2293949e9e166df",
+          "reason": "This main-branch UI or disk-listing change is outside the CAB fuzz target call graph."
+        },
+        {
+          "path": "src/FileCat.Core/Commands/KeyChord.cs",
+          "testedBlob": "0de7218ec3c812dc002ea190842d3c44e90fa83f",
+          "candidateBlob": "f5d23ad5cf621fedff1c2fce6ecf91b82d62e56b",
+          "reason": "This main-branch UI or disk-listing change is outside the CAB fuzz target call graph."
+        },
+        {
+          "path": "src/FileCat.Core/FileSystem/LocalFileSystemProvider.cs",
+          "testedBlob": "c8b820f8b0767826507d6390fa09110ade2fd4d1",
+          "candidateBlob": "c0e1991a406d77fd51865b570c0f607657bb94e4",
+          "reason": "This main-branch UI or disk-listing change is outside the CAB fuzz target call graph."
+        },
+        {
+          "path": "src/FileCat.Core/Listing/ExternalViewBuilder.cs",
+          "testedBlob": "334936ddff4fb677f0e5e850769508804a194d7b",
+          "candidateBlob": "2fee1bcf9637dcb471d6ba31c26325ba96ec97fe",
+          "reason": "This main-branch UI or disk-listing change is outside the CAB fuzz target call graph."
+        },
+        {
+          "path": "src/FileCat.Core/State/StateModels.cs",
+          "testedBlob": "09ff2f976330c6d0371aed746746c6032d477f3e",
+          "candidateBlob": "616c9bddad7b7d64ed6a4386035d58be55a8b970",
+          "reason": "The changed AppSettings theme documentation is never read by this fuzz target."
+        },
+        {
+          "path": "tests/FileCat.Core.Tests/MsiTestTableWriter.cs",
+          "testedBlob": "2807a57d79e300a15148a1e7048ffc1d95effad2",
+          "candidateBlob": "d153aa93d6434bd8b9968df778bc90b4492bfb16",
+          "reason": "This embedded-MSI path is not exercised by the strict CAB catalog target."
+        }
+      ]
+    },
+    {
+      "image": "cab-fuzz-913",
+      "run": "cab-mszip-roundtrip-long-913-1",
+      "target": "cab-mszip-roundtrip",
+      "minimum_cpu_seconds": 7200,
+      "testedCommit": "9139963aafb1d02eb913b4e3a4c66b12f89d7228",
+      "changedBuildInputs": [
+        {
+          "path": "src/FileCat.Core/Archives/ArchiveCabTransformPlan.cs",
+          "testedBlob": "1abd7af5f783953975664edd50900e603647cc80",
+          "candidateBlob": "a81fb88602361e34bad7241d14cb568709648a0c",
+          "reason": "The CAB planner changed; this target invokes codec or strict-catalog entry points without planning a transform."
+        },
+        {
+          "path": "src/FileCat.Core/Commands/CommandRegistry.cs",
+          "testedBlob": "76e8db6eeb0886907c37b74914a57beddf91a921",
+          "candidateBlob": "feaa86a3c4c9023923fdaa5ba2293949e9e166df",
+          "reason": "This main-branch UI or disk-listing change is outside the CAB fuzz target call graph."
+        },
+        {
+          "path": "src/FileCat.Core/Commands/KeyChord.cs",
+          "testedBlob": "0de7218ec3c812dc002ea190842d3c44e90fa83f",
+          "candidateBlob": "f5d23ad5cf621fedff1c2fce6ecf91b82d62e56b",
+          "reason": "This main-branch UI or disk-listing change is outside the CAB fuzz target call graph."
+        },
+        {
+          "path": "src/FileCat.Core/FileSystem/LocalFileSystemProvider.cs",
+          "testedBlob": "c8b820f8b0767826507d6390fa09110ade2fd4d1",
+          "candidateBlob": "c0e1991a406d77fd51865b570c0f607657bb94e4",
+          "reason": "This main-branch UI or disk-listing change is outside the CAB fuzz target call graph."
+        },
+        {
+          "path": "src/FileCat.Core/Listing/ExternalViewBuilder.cs",
+          "testedBlob": "334936ddff4fb677f0e5e850769508804a194d7b",
+          "candidateBlob": "2fee1bcf9637dcb471d6ba31c26325ba96ec97fe",
+          "reason": "This main-branch UI or disk-listing change is outside the CAB fuzz target call graph."
+        },
+        {
+          "path": "src/FileCat.Core/State/StateModels.cs",
+          "testedBlob": "09ff2f976330c6d0371aed746746c6032d477f3e",
+          "candidateBlob": "616c9bddad7b7d64ed6a4386035d58be55a8b970",
+          "reason": "The changed AppSettings theme documentation is never read by this fuzz target."
+        },
+        {
+          "path": "tests/FileCat.Core.Tests/MsiTestTableWriter.cs",
+          "testedBlob": "2807a57d79e300a15148a1e7048ffc1d95effad2",
+          "candidateBlob": "d153aa93d6434bd8b9968df778bc90b4492bfb16",
+          "reason": "This embedded-MSI path is not exercised by the strict CAB catalog target."
+        }
+      ]
+    },
+    {
+      "image": "cab-fuzz-913",
+      "run": "cab-lzx-roundtrip-long-913-1",
+      "target": "cab-lzx-roundtrip",
+      "minimum_cpu_seconds": 7200,
+      "testedCommit": "9139963aafb1d02eb913b4e3a4c66b12f89d7228",
+      "changedBuildInputs": [
+        {
+          "path": "src/FileCat.Core/Archives/ArchiveCabTransformPlan.cs",
+          "testedBlob": "1abd7af5f783953975664edd50900e603647cc80",
+          "candidateBlob": "a81fb88602361e34bad7241d14cb568709648a0c",
+          "reason": "The CAB planner changed; this target invokes codec or strict-catalog entry points without planning a transform."
+        },
+        {
+          "path": "src/FileCat.Core/Commands/CommandRegistry.cs",
+          "testedBlob": "76e8db6eeb0886907c37b74914a57beddf91a921",
+          "candidateBlob": "feaa86a3c4c9023923fdaa5ba2293949e9e166df",
+          "reason": "This main-branch UI or disk-listing change is outside the CAB fuzz target call graph."
+        },
+        {
+          "path": "src/FileCat.Core/Commands/KeyChord.cs",
+          "testedBlob": "0de7218ec3c812dc002ea190842d3c44e90fa83f",
+          "candidateBlob": "f5d23ad5cf621fedff1c2fce6ecf91b82d62e56b",
+          "reason": "This main-branch UI or disk-listing change is outside the CAB fuzz target call graph."
+        },
+        {
+          "path": "src/FileCat.Core/FileSystem/LocalFileSystemProvider.cs",
+          "testedBlob": "c8b820f8b0767826507d6390fa09110ade2fd4d1",
+          "candidateBlob": "c0e1991a406d77fd51865b570c0f607657bb94e4",
+          "reason": "This main-branch UI or disk-listing change is outside the CAB fuzz target call graph."
+        },
+        {
+          "path": "src/FileCat.Core/Listing/ExternalViewBuilder.cs",
+          "testedBlob": "334936ddff4fb677f0e5e850769508804a194d7b",
+          "candidateBlob": "2fee1bcf9637dcb471d6ba31c26325ba96ec97fe",
+          "reason": "This main-branch UI or disk-listing change is outside the CAB fuzz target call graph."
+        },
+        {
+          "path": "src/FileCat.Core/State/StateModels.cs",
+          "testedBlob": "09ff2f976330c6d0371aed746746c6032d477f3e",
+          "candidateBlob": "616c9bddad7b7d64ed6a4386035d58be55a8b970",
+          "reason": "The changed AppSettings theme documentation is never read by this fuzz target."
+        },
+        {
+          "path": "tests/FileCat.Core.Tests/MsiTestTableWriter.cs",
+          "testedBlob": "2807a57d79e300a15148a1e7048ffc1d95effad2",
+          "candidateBlob": "d153aa93d6434bd8b9968df778bc90b4492bfb16",
+          "reason": "This embedded-MSI path is not exercised by the strict CAB catalog target."
+        }
+      ]
+    }
+  ]
+}

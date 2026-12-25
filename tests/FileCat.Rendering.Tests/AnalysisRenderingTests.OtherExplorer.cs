@@ -17,9 +17,10 @@ namespace FileCat.Rendering.Tests;
 public sealed partial class AnalysisRenderingTests
 {
     private static string OtherStatus(Window window) => window.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(text => text.IsEffectivelyVisible && AutomationLabel(text) == "Indexed analysis status")?.Text ?? "";
-    private static bool ExactOtherReady(Window window) => OtherStatus(window).StartsWith("Exact Other subset.", StringComparison.Ordinal);
-    private static bool OtherParentReady(Window window) => OtherStatus(window).StartsWith("Complete under the scan policy.", StringComparison.Ordinal) ||
-        OtherStatus(window).StartsWith("Partial results", StringComparison.Ordinal);
+    private static string OtherCoverage(Window window) => window.GetVisualDescendants().OfType<TextBlock>().FirstOrDefault(text => text.IsEffectivelyVisible && AutomationLabel(text) == "Indexed analysis coverage")?.Text ?? "";
+    private static bool ExactOtherReady(Window window) => OtherCoverage(window).StartsWith("Exact Other subset.", StringComparison.Ordinal);
+    private static bool OtherParentReady(Window window) => OtherCoverage(window).StartsWith("Complete under the scan policy.", StringComparison.Ordinal) ||
+        OtherCoverage(window).StartsWith("Partial results", StringComparison.Ordinal);
     private static string OtherViewDiagnostic(Window window) => string.Join(" | ", window.GetVisualDescendants().OfType<TextBlock>()
         .Where(text => text.IsEffectivelyVisible).Select(text => text.Text));
     private static void OtherKeyStroke(Window window, Key key, PhysicalKey physical)
@@ -69,7 +70,7 @@ public sealed partial class AnalysisRenderingTests
             foreach (int sort in new[] { 0, 1, 2, 3, 4 }) foreach (bool direction in new[] { false, true })
             {
                 object? old = list.ItemsSource; order.SelectedIndex = sort; descending.IsChecked = direction;
-                string label = order.SelectedItem + (direction ? " · Descending" : " · Ascending") + " · exact geometry subset";
+                string label = " · " + (sort == 0 ? FileCat.App.ViewModels.DiskSpaceViewModel.MeasureHeading(AnalysisMetric.Files) : order.SelectedItem) + (direction ? " · Descending" : " · Ascending") + " · exact geometry subset";
                 await Until(() => ExactOtherReady(window) && !ReferenceEquals(old, list.ItemsSource) && window.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text?.EndsWith(label, StringComparison.Ordinal) == true));
                 var actual = new HashSet<ulong>();
                 while (true)
@@ -80,7 +81,7 @@ public sealed partial class AnalysisRenderingTests
                 }
                 Assert.True(expected.SetEquals(actual)); Assert.True(IndexedSelectionCount(window, matching, matching));
             }
-            Click(window, "Parent"); await Until(() => OtherParentReady(window) && list.Items.OfType<AnalysisHierarchyRow>().Count() > 1, () => OtherViewDiagnostic(window));
+            Click(window, "Up"); await Until(() => OtherParentReady(window) && list.Items.OfType<AnalysisHierarchyRow>().Count() > 1, () => OtherViewDiagnostic(window));
             Click(window, "Back"); await Until(() => ExactOtherReady(window), () => OtherViewDiagnostic(window)); Assert.All(list.Items.OfType<AnalysisHierarchyRow>(), row => Assert.Contains(row.Path.Id, expected));
             Assert.True(window.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, "Forward")).IsEnabled);
             Click(window, "Forward"); await Until(() => OtherParentReady(window), () => OtherViewDiagnostic(window)); Click(window, "Back"); await Until(() => ExactOtherReady(window), () => OtherViewDiagnostic(window));
@@ -88,7 +89,7 @@ public sealed partial class AnalysisRenderingTests
             await Until(() => ExactOtherReady(window) && window.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text?.EndsWith(" · Name · Ascending · exact geometry subset", StringComparison.Ordinal) == true));
             IndexedPersistenceControl<TextBox>(window, "Filter indexed observations").Text = "name:future-only.bin";
             File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(source.PayloadPath)!, "future-only.bin"), [5]);
-            Click(window, "Save named analysis"); await Until(() => window.GetVisualDescendants().OfType<TextBox>().Any(control => control.IsEffectivelyVisible && AutomationLabel(control) == "Inventory filename"));
+            Click(window, "Save…"); await Until(() => window.GetVisualDescendants().OfType<TextBox>().Any(control => control.IsEffectivelyVisible && AutomationLabel(control) == "Inventory filename"));
             IndexedPersistenceControl<TextBox>(window, "Inventory filename").Text = "other.fcdsa"; Click(window, "Save new inventory");
             await Until(() => OtherStatus(window).StartsWith("Saved other.fcdsa", StringComparison.Ordinal), () => OtherViewDiagnostic(window));
             await using (var prepared = await AnalysisIndexedAcquisition.PrepareAsync(profile.Services, token, indexedStorage: false))
@@ -98,7 +99,7 @@ public sealed partial class AnalysisRenderingTests
             }
             using (var saved = await ReadOtherReference(profile, "other.fcdsa"))
             { Assert.Equal(snapshot.Nodes.Length, saved.Snapshot.Nodes.Length); Assert.DoesNotContain(saved.Snapshot.Nodes, row => row.Name == "future-only.bin"); }
-            Click(window, "Open saved analysis"); await Until(() => window.GetVisualDescendants().OfType<TextBox>().Any(control => control.IsEffectivelyVisible && AutomationLabel(control) == "Saved inventory filename"));
+            Click(window, "Open saved…"); await Until(() => window.GetVisualDescendants().OfType<TextBox>().Any(control => control.IsEffectivelyVisible && AutomationLabel(control) == "Saved inventory filename"));
             Click(window, "Browse saved analyses"); await Until(() => window.GetVisualDescendants().OfType<ComboBox>().Any(control => control.IsEffectivelyVisible && AutomationLabel(control) == "Saved analyses" && control.ItemCount == 2));
             var choices = IndexedPersistenceControl<ComboBox>(window, "Saved analyses"); choices.SelectedItem = choices.Items.Cast<object>().Single(item => item.ToString()!.StartsWith("other.fcdsa ·", StringComparison.Ordinal)); Click(window, "Open inventory");
             await Until(() => window.SessionCount == 2 && ExactOtherReady(window), () => OtherViewDiagnostic(window)); Frame(window);

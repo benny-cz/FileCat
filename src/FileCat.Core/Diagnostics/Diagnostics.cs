@@ -1,6 +1,7 @@
 using System.Diagnostics.Tracing;
 using System.Security.Cryptography;
 using System.Text;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
 
 namespace FileCat.Core.Diagnostics;
@@ -76,6 +77,7 @@ public static class AppLog
     public static string CurrentLogFile => _file ?? string.Empty;
 
     /// <summary>Redacts a path unless diagnostic mode is on.</summary>
+    [return: Technical]
     public static string P(string? path)
     {
         if (string.IsNullOrEmpty(path)) return "<none>";
@@ -83,6 +85,7 @@ public static class AppLog
     }
 
     /// <summary>The short stable hash the log writes in place of a path.</summary>
+    [return: Technical]
     internal static string Hash(string path)
     {
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(path));
@@ -109,13 +112,14 @@ public static class AppLog
     }
 
     /// <summary>
-    /// One record, on one line: its time, level and message, and an error's type and own message. Unless diagnostic mode
-    /// is on, the paths in the message and in the error's text are hashed (I643): .NET's file errors quote whole paths
-    /// ("Could not find file '…'"), and messages carry a server's or a helper's text as it came.
+    /// One record, on one line: its time, level and message, and an error's type and own message, in English whatever the
+    /// interface's language is. Unless diagnostic mode is on, the paths in the message and in the error's text are hashed
+    /// (I643): .NET's file errors quote whole paths ("Could not find file '…'"), and messages carry a server's or a helper's
+    /// text as it came.
     /// </summary>
     internal static string Record(DateTime time, LogLevel level, string message, Exception? ex, bool diagnosticMode)
     {
-        string text = ex is null ? message : message + " | " + ex.GetType().Name + ": " + ex.Message;
+        string text = ex is null ? message : message + " | " + ex.GetType().Name + ": " + Fault.English(ex);
         return OneLine($"{time:O} {level,-7} {(diagnosticMode ? text : LogRedaction.HashRecord(text))}");
     }
 
@@ -134,6 +138,7 @@ public static class AppLog
     /// One record per line: line breaks and other control characters in a message (a server's error text, a file's name)
     /// are written escaped, so no such text can pose as records of its own in a log sent for support (V23 B13).
     /// </summary>
+    [return: Technical]
     internal static string OneLine(string line)
     {
         static bool Control(char c) => c is < ' ' and not (char)9 or (char)0x7F or (char)0x85 or (char)0x2028 or (char)0x2029;
@@ -142,6 +147,7 @@ public static class AppLog
         foreach (char c in line)
         {
             if (!Control(c)) escaped.Append(c);
+            // l10n: technical (an escaped control character in a log line)
             else escaped.Append(c switch { '\r' => @"\r", '\n' => @"\n", _ => $@"\u{(int)c:x4}" });
         }
         return escaped.ToString();

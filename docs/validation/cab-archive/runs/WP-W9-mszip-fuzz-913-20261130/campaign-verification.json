@@ -1,0 +1,105 @@
+{
+  "candidate": "9139963aafb1d02eb913b4e3a4c66b12f89d7228",
+  "transports": 1,
+  "cpu_hours_by_family": {
+    "cab-write": 2.978
+  },
+  "cpu_hours_by_target": {
+    "cab-strict-catalog": 0.0,
+    "cab-lzx-roundtrip": 0.0,
+    "cab-mszip-roundtrip": 2.978,
+    "cab-writer": 0.0,
+    "cab-plan-assessment": 0.0
+  },
+  "executions": 1515749,
+  "targets_below_floor": [
+    "cab-lzx-roundtrip",
+    "cab-plan-assessment",
+    "cab-strict-catalog",
+    "cab-writer"
+  ],
+  "families_below_floor": [
+    "cab-write"
+  ],
+  "reach": {
+    "cab-write": {
+      "refusal-QuantumUnavailable": 0,
+      "refusal-OversizedBlock": 0,
+      "rule-7": 0,
+      "refusal-InvalidHeader": 0,
+      "refusal-NameNotUtf8": 0,
+      "frame-guard": 0,
+      "refusal-UnusedBlockBytes": 0,
+      "class-unchanged": 0,
+      "class-emptied": 0,
+      "refusal-UnknownCompressionMethod": 0,
+      "refusal-SignedWithExtraReserve": 0,
+      "refusal-UnknownCompressionBits": 0,
+      "refusal-BrokenSignatureReference": 0,
+      "refusal-UnknownHeaderFlags": 0,
+      "refusal-InvalidArchive": 0,
+      "refusal-UnsafeName": 0,
+      "refusal-NameClash": 0,
+      "refusal-NonStandardLayout": 0,
+      "refusal-OverlappingFiles": 0,
+      "refusal-TrailingData": 0,
+      "refusal-ReservedFieldInUse": 0,
+      "refusal-TooManyCabFolders": 0,
+      "refusal-SetMember": 0,
+      "refusal-UnownedBytes": 0,
+      "class-touched": 0,
+      "raw-and-encoded": 0,
+      "refusal-UnknownAttributes": 0
+    }
+  },
+  "reach_below_floor": {
+    "cab-write": [
+      "class-emptied",
+      "class-touched",
+      "class-unchanged",
+      "frame-guard",
+      "raw-and-encoded",
+      "refusal-BrokenSignatureReference",
+      "refusal-InvalidArchive",
+      "refusal-InvalidHeader",
+      "refusal-NameClash",
+      "refusal-NameNotUtf8",
+      "refusal-NonStandardLayout",
+      "refusal-OverlappingFiles",
+      "refusal-OversizedBlock",
+      "refusal-QuantumUnavailable",
+      "refusal-ReservedFieldInUse",
+      "refusal-SetMember",
+      "refusal-SignedWithExtraReserve",
+      "refusal-TooManyCabFolders",
+      "refusal-TrailingData",
+      "refusal-UnknownAttributes",
+      "refusal-UnknownCompressionBits",
+      "refusal-UnknownCompressionMethod",
+      "refusal-UnknownHeaderFlags",
+      "refusal-UnownedBytes",
+      "refusal-UnsafeName",
+      "refusal-UnusedBlockBytes",
+      "rule-7"
+    ]
+  },
+  "floors_met": false,
+  "runs": [
+    {
+      "image": "cab-fuzz-913",
+      "run": "cab-mszip-roundtrip-long-913-1",
+      "target": "cab-mszip-roundtrip",
+      "family": "cab-write",
+      "cpu_seconds": 10721.390402,
+      "executions": 1515749,
+      "accepted": 1509079,
+      "refused": 6670,
+      "oracle_skipped": 0,
+      "methods": 5,
+      "seeds": 15,
+      "slow_units": 0,
+      "reach": {},
+      "transport_sha256": "d06ede8339077c9c52e29060deacd256d988ff7a7f1f08216b1ea05b24254251"
+    }
+  ]
+}

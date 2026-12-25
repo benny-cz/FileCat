@@ -1,3 +1,7 @@
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Analysis;
 
 public sealed partial class OwnedAnalysisStore
@@ -19,21 +23,21 @@ public sealed partial class OwnedAnalysisStore
                 work.Writer = data.Store!.OpenCatalogLock(token);
                 var selected = Select(data, review.Entry.InventoryId, token);
                 if (selected.Catalog != review.CatalogId || selected.Entry != review.Entry || selected.Pending is not null)
-                    throw new InvalidDataException("The reviewed saved analysis changed. Prepare a new replacement review.");
+                    throw Fault.New<InvalidDataException>(Analysis2Msg.ReviewedSavedAnalysisChangedPrepareNewText);
                 new AnalysisSavedCatalog(data.Store).ValidateReplacementBudget(review.Entry, incomingId, incomingDetails.Bytes,
                     incomingDetails.Coverage, incomingDetails.Taint, view, token);
                 using var directory = data.Store.BorrowDirectory();
                 work.Metadata = directory.OpenMaintenance(originalMetadata);
                 if (MetadataIdentity(work.Metadata) != (review.MetadataIdentity, review.MetadataSha256))
-                    throw new InvalidDataException("The reviewed metadata object or bytes changed.");
+                    throw Fault.New<InvalidDataException>(Analysis2Msg.ReviewedMetadataObjectBytesChangedText);
                 work.Old = directory.OpenReplacementFile(review.Entry.Name);
                 if (work.Old.Identity != review.PayloadIdentity || work.Old.Stream.Length != review.Entry.Bytes)
-                    throw new InvalidDataException("The reviewed saved inventory object changed.");
+                    throw Fault.New<InvalidDataException>(Analysis2Msg.ReviewedSavedInventoryObjectChangedText);
                 return true;
             }, cancellation).ConfigureAwait(false);
             var oldDetails = await AnalysisInventoryFormat.InspectContainerAsync(work.Old!.Stream, work.Old.Verify, _io, devices, cancellation).ConfigureAwait(false);
             ValidateContainer(review.Entry, oldDetails);
-            if (oldDetails.Sha256 != review.PayloadSha256) throw new InvalidDataException("The reviewed saved bytes changed.");
+            if (oldDetails.Sha256 != review.PayloadSha256) throw Fault.New<InvalidDataException>(Analysis2Msg.ReviewedSavedBytesChangedText);
             await AnalysisIo.Run(_io, devices, token =>
             {
                 RequireCatalog(data, review.CatalogId, token); work.Writer!.Verify(); work.Old.Verify();
@@ -42,11 +46,11 @@ public sealed partial class OwnedAnalysisStore
                 work.IncomingIdentity = work.Prepared.PublishedIdentity;
                 work.ClosePrepared();
                 using var directory = data.Store!.BorrowDirectory(); work.Incoming = directory.OpenReplacementFile(incomingName);
-                if (work.Incoming.Identity != work.IncomingIdentity) throw new IOException("The incoming private name was substituted after publication.");
+                if (work.Incoming.Identity != work.IncomingIdentity) throw Fault.New<IOException>(Analysis2Msg.IncomingPrivateNameSubstitutedAfterPublicationText);
                 return true;
             }, cancellation).ConfigureAwait(false);
             var confirmedIncoming = await AnalysisInventoryFormat.InspectContainerAsync(work.Incoming!.Stream, work.Incoming.Verify, _io, devices, cancellation).ConfigureAwait(false);
-            if (confirmedIncoming != incomingDetails) throw new InvalidDataException("The published incoming inventory no longer matches the prepared bytes.");
+            if (confirmedIncoming != incomingDetails) throw Fault.New<InvalidDataException>(Analysis2Msg.PublishedIncomingInventoryNoLongerMatchesText);
 
             // Preserve a complete verified previous version above the usual free-space reserve.
             // No original-name switch occurs until both actual publication and close finish.
@@ -62,7 +66,7 @@ public sealed partial class OwnedAnalysisStore
                 {
                     token.ThrowIfCancellationRequested(); work.Old.Verify();
                     int read = work.Old.Stream.Read(buffer.AsSpan(0, (int)Math.Min(buffer.Length, review.Entry.Bytes - copied)));
-                    if (read == 0) throw new InvalidDataException("The previous inventory ended during backup.");
+                    if (read == 0) throw Fault.New<InvalidDataException>(Analysis2Msg.PreviousInventoryEndedDuringBackupText);
                     work.Backup.Stream.Write(buffer.AsSpan(0, read)); work.Backup.FlushBatch(); return read;
                 }, cancellation).ConfigureAwait(false);
                 copied += count;
@@ -70,13 +74,13 @@ public sealed partial class OwnedAnalysisStore
             await AnalysisIo.Run(_io, devices, token => { token.ThrowIfCancellationRequested(); work.Backup.Prepare(); return true; }, cancellation).ConfigureAwait(false);
             var backupDetails = await AnalysisInventoryFormat.InspectContainerAsync(work.Backup.PreparedStream, work.Backup.Verify, _io, devices, cancellation).ConfigureAwait(false);
             ValidateContainer(review.Entry, backupDetails);
-            if (backupDetails.Sha256 != review.PayloadSha256) throw new InvalidDataException("The complete previous-version backup could not be verified.");
+            if (backupDetails.Sha256 != review.PayloadSha256) throw Fault.New<InvalidDataException>(Analysis2Msg.CompletePreviousVersionBackupCouldNotText);
             await AnalysisIo.Run(_io, devices, token =>
             {
                 work.Backup.PublishPrepared(review.Entry.InventoryId, token); work.PreviousPublished = true;
                 work.PreviousIdentity = work.Backup.PublishedIdentity; work.CloseBackup();
                 using var directory = data.Store!.BorrowDirectory(); work.Previous = directory.OpenReplacementFile(previousName);
-                if (work.Previous.Identity != work.PreviousIdentity) throw new IOException("The previous private name was substituted after publication.");
+                if (work.Previous.Identity != work.PreviousIdentity) throw Fault.New<IOException>(Analysis2Msg.PreviousPrivateNameSubstitutedAfterPublicationText);
                 RequireCatalog(data, review.CatalogId, token); work.Writer!.Verify(); work.Metadata!.Verify(); work.Old.Verify(); work.Incoming!.Verify();
                 token.ThrowIfCancellationRequested(); work.SwitchAttempted = true;
                 work.Incoming.ReplaceOwned(work.Old); work.Switched = true;
@@ -110,26 +114,26 @@ public sealed partial class OwnedAnalysisStore
             catch (Exception close) { failure = failure is null ? close : new AggregateException(failure, close); }
         }
         var receipt = work.Committed ? new AnalysisInventoryReceipt(incomingId, review.Entry.Name, incomingDetails.Bytes) : null;
-        if (failure is null) return Outcome(OwnedAnalysisReplacementState.Replaced, null, receipt, "The named analysis was replaced. The previous private copy was removed.");
+        if (failure is null) return Outcome(OwnedAnalysisReplacementState.Replaced, null, receipt, Analysis2Msg.NamedAnalysisReplacedText);
         bool uncertain = AnalysisCloseUnconfirmedException.IsPresent(failure) || ContainsPublicationUncertainty(failure) ||
             work.SwitchAttempted && !work.Switched && !work.Restored;
         if (work.Committed && !uncertain)
             return Outcome(OwnedAnalysisReplacementState.ReplacedPreviousKept, operation, receipt,
-                "The new named analysis was saved. Previous-version cleanup is incomplete; review its pending replacement before further maintenance.");
+                Analysis2Msg.NewSavedPreviousCleanupIncompleteText);
         bool kept = !uncertain && work.Restored;
         if (kept && failure is OperationCanceledException) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
         var state = uncertain ? OwnedAnalysisReplacementState.Uncertain : kept ? OwnedAnalysisReplacementState.Kept : OwnedAnalysisReplacementState.RecoveryRequired;
-        string detail = state switch
+        LocalizedText detail = state switch
         {
-            OwnedAnalysisReplacementState.Kept => "The existing saved analysis was kept. Replacement was not completed. " + failure.Message,
+            OwnedAnalysisReplacementState.Kept => Fmt.Sentences(Analysis2Msg.ExistingKeptReplacementNotCompletedText, ErrorText.ForPeople(failure)),
             OwnedAnalysisReplacementState.Uncertain => work.Committed
-                ? "The new analysis was saved, but private cleanup could not be confirmed. Keep remaining files and inspect pending maintenance."
-                : "The replacement outcome could not be confirmed. Keep remaining files and inspect pending maintenance before retrying.",
-            _ => "The replacement is incomplete. Remaining versions were preserved; inspect its pending replacement before retrying."
+                ? Analysis2Msg.NewAnalysisSavedCleanupUnconfirmedText
+                : Analysis2Msg.ReplacementOutcomeUnconfirmedText,
+            _ => Analysis2Msg.ReplacementIncompleteText
         };
         throw new OwnedAnalysisReplacementException(Outcome(state, kept ? null : operation, receipt, detail), failure);
 
-        OwnedAnalysisReplacementOutcome Outcome(OwnedAnalysisReplacementState state, Guid? pendingOperation, AnalysisInventoryReceipt? saved, string detail) =>
+        OwnedAnalysisReplacementOutcome Outcome(OwnedAnalysisReplacementState state, Guid? pendingOperation, AnalysisInventoryReceipt? saved, LocalizedText detail) =>
             new(state, review.Entry.InventoryId, incomingId, review.Entry.Name, pendingOperation, saved, detail);
     }
 
@@ -140,9 +144,9 @@ public sealed partial class OwnedAnalysisStore
         using var directory = data.Store!.BorrowDirectory();
         if (work.Switched)
         {
-            if (work.Previous is null || work.Previous.Identity != work.PreviousIdentity) throw new IOException("The verified previous copy is unavailable for rollback.");
+            if (work.Previous is null || work.Previous.Identity != work.PreviousIdentity) throw Fault.New<IOException>(Analysis2Msg.VerifiedPreviousCopyUnavailableRollbackText);
             work.Incoming ??= directory.OpenReplacementFile(review.Entry.Name);
-            if (work.Incoming.Identity != work.IncomingIdentity) throw new IOException("The current name changed. Its new occupant was preserved.");
+            if (work.Incoming.Identity != work.IncomingIdentity) throw Fault.New<IOException>(Analysis2Msg.CurrentNameChangedItsNewOccupantText);
             work.Previous.ReplaceOwned(work.Incoming); work.CloseIncoming(); work.CloseOld();
             work.ClosePrevious(); work.PreviousPublished = false; work.IncomingPublished = false;
         }
@@ -153,17 +157,17 @@ public sealed partial class OwnedAnalysisStore
             // retain the marker rather than opening a name and assuming it belongs to this work.
             if (work.IncomingPublished)
             {
-                if (work.Incoming is null || work.Incoming.Identity != work.IncomingIdentity) throw new IOException("The incoming private publication needs fresh recovery inspection.");
+                if (work.Incoming is null || work.Incoming.Identity != work.IncomingIdentity) throw Fault.New<IOException>(Analysis2Msg.IncomingPrivatePublicationNeedsFreshRecoveryText);
                 work.Incoming.RemoveOwned(); work.CloseIncoming(); work.IncomingPublished = false;
             }
             if (work.PreviousPublished)
             {
-                if (work.Previous is null || work.Previous.Identity != work.PreviousIdentity) throw new IOException("The previous private publication needs fresh recovery inspection.");
+                if (work.Previous is null || work.Previous.Identity != work.PreviousIdentity) throw Fault.New<IOException>(Analysis2Msg.PreviousPrivatePublicationNeedsFreshRecoveryText);
                 work.Previous.RemoveOwned(); work.ClosePrevious(); work.PreviousPublished = false;
             }
         }
         if (work.Metadata?.MaintenanceName == pending) work.Metadata.MoveOwnedNew(originalMetadata);
-        else if (work.Metadata is not null && work.Metadata.MaintenanceName != originalMetadata) throw new IOException("The previous catalog record could not be restored.");
+        else if (work.Metadata is not null && work.Metadata.MaintenanceName != originalMetadata) throw Fault.New<IOException>(Analysis2Msg.PreviousCatalogRecordCouldNotRestoredText);
         work.Restored = true; return true;
     }, CancellationToken.None);
 

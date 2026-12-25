@@ -1,0 +1,18 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "EfsFileBackup",
+  "messages": {
+    "Unavailable": {
+      "text": "EFS key backup is unavailable here.",
+      "role": "notification",
+      "note": "EFS is Windows’ encryption of files. The key is what makes them readable; a backup of it is kept in a file."
+    },
+    "NotReviewed": {
+      "text": "Could not review EFS key backup.",
+      "role": "notification",
+      "note": "EFS is Windows’ encryption of files. The key is what makes them readable; a backup of it is kept in a file. A sentence that says why follows.",
+      "safety": true
+    }
+  }
+}

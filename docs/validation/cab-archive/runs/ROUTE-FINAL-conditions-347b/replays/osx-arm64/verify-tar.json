@@ -1,0 +1,50 @@
+{
+  "replay": "replay-347b-osx-arm64-tar.tar.gz",
+  "image": "cab-fuzz-candidate-e5e4",
+  "targets": 5,
+  "skipped": [],
+  "files": 29616,
+  "failures": 0,
+  "rows": [
+    {
+      "target": "create-inputs",
+      "files": 10474,
+      "accepted": 10296,
+      "refused": 178,
+      "rid": "osx-arm64",
+      "cpu_seconds": 35.5
+    },
+    {
+      "target": "member-keys",
+      "files": 7789,
+      "accepted": 7499,
+      "refused": 290,
+      "rid": "osx-arm64",
+      "cpu_seconds": 19.5
+    },
+    {
+      "target": "tar-strict",
+      "files": 729,
+      "accepted": 64,
+      "refused": 665,
+      "rid": "osx-arm64",
+      "cpu_seconds": 0.1
+    },
+    {
+      "target": "update-changes",
+      "files": 6564,
+      "accepted": 6186,
+      "refused": 378,
+      "rid": "osx-arm64",
+      "cpu_seconds": 16.3
+    },
+    {
+      "target": "verify-output",
+      "files": 4060,
+      "accepted": 3,
+      "refused": 4057,
+      "rid": "osx-arm64",
+      "cpu_seconds": 2.4
+    }
+  ]
+}

@@ -240,7 +240,7 @@ end tell
             raise AssertionError("Mac AX synchronization mode is unavailable")
         choose_second_option(mode)
         warning = wait_for(lambda: next((n["name"] for n in nodes() if n["role"] == "AXTextField" and
-            f'Mirror changes the target "{left}"' in n["name"]), None), "Mirror warning with full target")
+            f"Mirror changes the target “{left}”" in n["name"]), None), "Mirror warning with full target")
         receipt["mirrorWarning"] = warning
         try:
             await_spoken_path("Reversed Mirror target", left, "Mirror changes the target")

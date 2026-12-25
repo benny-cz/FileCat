@@ -1,11 +1,14 @@
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Platform;
 
 [SupportedOSPlatform("linux")]
 internal sealed partial class LinuxFileApplications : UnixFileApplications
 {
+    [Technical]
     private const string Gio = "libgio-2.0.so.0", Glib = "libglib-2.0.so.0", GObject = "libgobject-2.0.so.0";
 
     protected override (IReadOnlyList<FileApplication>, IReadOnlyList<FileApplication>) FindApplications(string path)
@@ -36,7 +39,7 @@ internal sealed partial class LinuxFileApplications : UnixFileApplications
         }
         catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException)
         {
-            throw new PlatformNotSupportedException("The GLib/GIO desktop library is required to choose an application on Linux.", ex);
+            throw Fault.New<PlatformNotSupportedException>(PlatformMsg.GLibGioDesktopLibraryRequiredToText, ex);
         }
     }
 
@@ -48,7 +51,7 @@ internal sealed partial class LinuxFileApplications : UnixFileApplications
             nint info = g_file_query_info(file, "standard::content-type", 0, 0, out nint error);
             try
             {
-                if (info == 0) throw new IOException(ErrorMessage(error, "The file type could not be determined."));
+                if (info == 0) throw Refusal(error, PlatformMsg.FileTypeCouldNotDeterminedText);
                 return Marshal.PtrToStringUTF8(g_file_info_get_content_type(info));
             }
             finally
@@ -101,7 +104,7 @@ internal sealed partial class LinuxFileApplications : UnixFileApplications
         nint app = g_desktop_app_info_new(applicationId);
         try
         {
-            if (app == 0 || !AcceptsFile(app)) throw new IOException("The selected application is no longer available for files.");
+            if (app == 0 || !AcceptsFile(app)) throw Fault.New<IOException>(PlatformMsg.SelectedApplicationNoLongerAvailableFilesText);
             nint file = g_file_new_for_path(path);
             nint list = g_list_prepend(0, file);
             try
@@ -109,7 +112,7 @@ internal sealed partial class LinuxFileApplications : UnixFileApplications
                 int launched = g_app_info_launch(app, list, 0, out nint error);
                 try
                 {
-                    if (launched == 0) throw new IOException(ErrorMessage(error, "The desktop could not open the file in that application."));
+                    if (launched == 0) throw Refusal(error, PlatformMsg.DesktopCouldNotOpenFileThatText);
                 }
                 finally { if (error != 0) g_error_free(error); }
             }
@@ -122,8 +125,13 @@ internal sealed partial class LinuxFileApplications : UnixFileApplications
         finally { Unref(app); }
     }
 
-    private static string ErrorMessage(nint error, string fallback) => error == 0 ? fallback
-        : Marshal.PtrToStringUTF8(Marshal.PtrToStructure<GError>(error).Message) ?? fallback;
+    /// <summary>What GLib says, or FileCat's own sentence where it says nothing.</summary>
+    private static IOException Refusal(nint error, LocalizedText otherwise)
+    {
+        string? said = error == 0 ? null : Marshal.PtrToStringUTF8(Marshal.PtrToStructure<GError>(error).Message);
+        // l10n: technical (GLib's own message)
+        return said is null ? Fault.New<IOException>(otherwise) : new IOException(said);
+    }
 
     private static void Unref(nint instance)
     {
@@ -136,7 +144,7 @@ internal sealed partial class LinuxFileApplications : UnixFileApplications
     private readonly struct GError { public readonly uint Domain; public readonly int Code; public readonly nint Message; }
 
     [LibraryImport(Gio, StringMarshalling = StringMarshalling.Utf8)] private static partial nint g_file_new_for_path(string path);
-    [LibraryImport(Gio, StringMarshalling = StringMarshalling.Utf8)] private static partial nint g_file_query_info(nint file, string attributes, int flags, nint cancellable, out nint error);
+    [LibraryImport(Gio, StringMarshalling = StringMarshalling.Utf8)] private static partial nint g_file_query_info(nint file, [Technical] string attributes, int flags, nint cancellable, out nint error);
     [LibraryImport(Gio)] private static partial nint g_file_info_get_content_type(nint info);
     [LibraryImport(Gio, StringMarshalling = StringMarshalling.Utf8)] private static partial nint g_app_info_get_default_for_type(string type, int mustSupportUris);
     [LibraryImport(Gio, StringMarshalling = StringMarshalling.Utf8)] private static partial nint g_app_info_get_all_for_type(string type);

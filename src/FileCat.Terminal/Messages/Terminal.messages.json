@@ -1,0 +1,1257 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Terminal",
+  "area": "Terminal",
+  "messages": {
+    "TheCMenu": {
+      "text": "the {menu} menu",
+      "args": { "menu": "key" },
+      "role": "label",
+      "note": "The Actions menu, inside a sentence or in front of a hint's label, where a key that the terminal keeps for itself has no other way: \"the C menu opens Quit\". {menu} is the key that opens it: C, or another one while letters type on the command line.",
+      "deferred": true
+    },
+    "CtrlQTwice": {
+      "text": "{ctrlQ} twice",
+      "args": { "ctrlQ": { "type": "key", "chord": "Ctrl+Q" } },
+      "role": "label",
+      "note": "Stands for F10 in a sentence or in front of a hint's label where the terminal keeps F10 for itself: \"Ctrl+Q twice Quit\".",
+      "deferred": true
+    },
+    "OnlyOrdinaryLocalFolderCanBookmarked": {
+      "text": "Only an ordinary local folder can be bookmarked.",
+      "role": "error",
+      "deferred": true
+    },
+    "FolderAlreadyInHotlist": {
+      "text": "This folder is already in the hotlist.",
+      "role": "error",
+      "deferred": true
+    },
+    "HotlistHoldsAtMostFolders": {
+      "text": {
+        "one": "The hotlist holds at most {limit} folder; {remove} removes one.",
+        "other": "The hotlist holds at most {limit} folders; {remove} removes one."
+      },
+      "args": { "limit": { "type": "count", "example": "100" }, "remove": { "type": "key", "chord": "D" } },
+      "plural": "limit",
+      "role": "error",
+      "deferred": true
+    },
+    "SavedHotlistReadOnly": {
+      "text": "the saved hotlist is read-only here.",
+      "role": "label",
+      "note": "The reason after “The hotlist changed for this session only:”. Another version of FileCat wrote the file, or it cannot be read, so this session does not change it.",
+      "deferred": true
+    },
+    "HotlistChangedThisSessionOnly": {
+      "text": "The hotlist changed for this session only: {problem}",
+      "args": { "problem": { "type": "msg", "example": "the saved hotlist is read-only here." } },
+      "role": "error",
+      "note": "The hotlist is the list of bookmarked folders in filecat-tui. The change could not be saved. {problem}: why, a finished text.",
+      "deferred": true
+    },
+    "NothingCopiedOverSsh": {
+      "text": "Nothing copied over SSH: FILECAT_OSC52=1 copies through your terminal with OSC 52.",
+      "role": "error",
+      "deferred": true
+    },
+    "NothingCopiedProblem": {
+      "text": "Nothing copied: {problem}",
+      "args": { "problem": { "type": "msg", "example": "xclip is not an executable program." } },
+      "role": "error",
+      "note": "Nothing was put on the clipboard. {problem}: what is wrong with the program that would write it, a finished sentence.",
+      "deferred": true
+    },
+    "NothingCopiedNoPbcopy": {
+      "text": "Nothing copied: no pbcopy here; FILECAT_OSC52=1 copies through your terminal with OSC 52.",
+      "role": "error",
+      "deferred": true
+    },
+    "NothingCopiedNoWlCopyXclipXsel": {
+      "text": "Nothing copied: no wl-copy, xclip or xsel here; FILECAT_OSC52=1 copies through your terminal with OSC 52.",
+      "role": "error",
+      "deferred": true
+    },
+    "NothingCopiedNoGraphicalSession": {
+      "text": "Nothing copied: no graphical session here; FILECAT_OSC52=1 copies through your terminal with OSC 52.",
+      "role": "error",
+      "deferred": true
+    },
+    "WindowsClipboard": {
+      "text": "Windows clipboard",
+      "role": "label",
+      "note": "The clipboard of Windows, in brackets after “Copied the path to the clipboard”. In its place stands the name of a program on other systems, such as xclip.",
+      "deferred": true
+    },
+    "RouteDoesNotWriteLocally": {
+      "text": "this route does not write locally.",
+      "role": "label",
+      "note": "The reason after “The path was not copied:”. FileCat has no way to write the clipboard of this computer here.",
+      "deferred": true
+    },
+    "ProgramDidNotStart": {
+      "text": "{program} did not start.",
+      "args": { "program": { "type": "code", "example": "xclip" } },
+      "role": "error",
+      "note": "{program}: the program that writes the clipboard, such as pbcopy, wl-copy or xclip. Also follows “The path was not copied:”.",
+      "deferred": true
+    },
+    "ProgramDidNotFinishWithin": {
+      "text": { "one": "{program} did not finish within {seconds} second.", "other": "{program} did not finish within {seconds} seconds." },
+      "args": { "program": { "type": "code", "example": "xclip" }, "seconds": { "type": "count", "example": "3" } },
+      "plural": "seconds",
+      "role": "error",
+      "note": "{program}: the program that writes the clipboard, such as pbcopy, wl-copy or xclip. Also follows “The path was not copied:”.",
+      "deferred": true
+    },
+    "ProgramExitedWithCode": {
+      "text": "{program} exited with code {code}.",
+      "args": { "program": { "type": "code", "example": "xclip" }, "code": { "type": "number", "style": "plain", "example": "1" } },
+      "role": "error",
+      "note": "{program}: the program that writes the clipboard, such as pbcopy, wl-copy or xclip. {code}: its exit code; 0 would mean success. Also follows “The path was not copied:”.",
+      "deferred": true
+    },
+    "NoClipboardWindow": {
+      "text": "no clipboard window (error {error}).",
+      "args": { "error": { "type": "number", "style": "plain", "example": "1400" } },
+      "role": "label",
+      "note": "The reason after “The path was not copied:”. Windows did not create the hidden window that FileCat needs to own the clipboard. {error}: the error number of Windows.",
+      "deferred": true
+    },
+    "AnotherProgramHoldsClipboard": {
+      "text": "another program holds the clipboard.",
+      "role": "label",
+      "note": "The reason after “The path was not copied:”. Another program keeps the clipboard open, so FileCat cannot write it.",
+      "deferred": true
+    },
+    "ClipboardCouldNotEmptied": {
+      "text": "the clipboard could not be emptied (error {error}).",
+      "args": { "error": { "type": "number", "style": "plain", "example": "5" } },
+      "role": "label",
+      "note": "The reason after “The path was not copied:”. {error}: the error number of Windows.",
+      "deferred": true
+    },
+    "NoMemoryClipboardText": {
+      "text": "no memory for the clipboard text.",
+      "role": "label",
+      "note": "The reason after “The path was not copied:”. Windows gave FileCat no memory for the text.",
+      "deferred": true
+    },
+    "ClipboardTextCouldNotWritten": {
+      "text": "the clipboard text could not be written.",
+      "role": "label",
+      "note": "The reason after “The path was not copied:”.",
+      "deferred": true
+    },
+    "ClipboardRefusedText": {
+      "text": "the clipboard refused the text (error {error}).",
+      "args": { "error": { "type": "number", "style": "plain", "example": "5" } },
+      "role": "label",
+      "note": "The reason after “The path was not copied:”. {error}: the error number of Windows.",
+      "deferred": true
+    },
+    "FocusedNameContainsControlCharacter": {
+      "text": "The focused name contains a control character.",
+      "role": "error",
+      "deferred": true
+    },
+    "NameWouldMakeCommandTooLong": {
+      "text": "The name would make the command too long.",
+      "role": "error",
+      "deferred": true
+    },
+    "ExpandedCommandTooLong": {
+      "text": "The expanded command is too long for this shell.",
+      "role": "error",
+      "deferred": true
+    },
+    "FocusedItemRequired": {
+      "text": "%f requires a focused item other than the parent row.",
+      "role": "error",
+      "note": "%f stands for the focused name in a typed command. The parent row (“..”) leads to the folder above.",
+      "deferred": true
+    },
+    "VariableNotSet": {
+      "text": "The variable {name} is not set.",
+      "args": { "name": { "type": "msg", "example": "PROJECT" } },
+      "role": "error",
+      "note": "{name}: the environment variable that a typed cd command names, as FileCat shows outside text in the terminal.",
+      "deferred": true
+    },
+    "CommandProfileCouldNotRead": {
+      "text": "{file} could not be read as a command profile. Check its path, size and settings.",
+      "args": { "file": { "type": "code", "example": "terminal-commands.json" } },
+      "role": "error",
+      "note": "{file}: the file that holds the settings of the command line and the programs that open files.",
+      "deferred": true
+    },
+    "NoSettingsFolderSoThisLasts": {
+      "text": "this session has no settings folder, so this lasts until FileCat exits.",
+      "role": "label",
+      "note": "Ends the status text “Not saved: …” about the switch in the Actions menu that keeps the command line open: “this” is the choice the person made there.",
+      "deferred": true
+    },
+    "ElevatedSessionSavesNothingSoThisLasts": {
+      "text": "an elevated or root session does not save settings, so this lasts until FileCat exits.",
+      "role": "label",
+      "note": "Ends the status text “Not saved: …” about the switch in the Actions menu that keeps the command line open: “this” is the choice the person made there.",
+      "deferred": true
+    },
+    "CommandFileCouldNotReadSoLeft": {
+      "text": "{file} could not be read, so it was left as it is.",
+      "args": { "file": { "type": "code", "example": "terminal-commands.json" } },
+      "role": "error",
+      "note": "{file}: the file that holds the settings of the command line and the programs that open files.",
+      "deferred": true
+    },
+    "CommandFileTooLargeToReadAgain": {
+      "text": "{file} would be too large to read again.",
+      "args": { "file": { "type": "code", "example": "terminal-commands.json" } },
+      "role": "error",
+      "note": "{file}: the file that holds the settings of the command line and the programs that open files. FileCat did not write it, because it could not read a larger one.",
+      "deferred": true
+    },
+    "NoOpenerConfigured": {
+      "text": "No opener is configured for this file type. {view} views the file.",
+      "args": { "view": { "type": "command", "id": "file.view" } },
+      "role": "error",
+      "deferred": true
+    },
+    "MoreThanOneOpenerConfigured": {
+      "text": "More than one opener is configured for this file type. Choose one rule in {file}.",
+      "args": { "file": { "type": "code", "example": "terminal-commands.json" } },
+      "role": "error",
+      "note": "An opener is a program that opens files with a certain extension. {file}: the file in which the person lists them.",
+      "deferred": true
+    },
+    "EncodingWithKey": {
+      "text": "{encoding} ({f8})",
+      "args": { "encoding": { "type": "code", "example": "UTF-8" }, "f8": { "type": "key", "chord": "F8" } },
+      "role": "label",
+      "note": "In the header of the viewer: the character encoding that the person chose with this key. {encoding}: its name.",
+      "deferred": true
+    },
+    "EncodingGuessed": {
+      "text": "{encoding} (guessed)",
+      "args": { "encoding": { "type": "code", "example": "UTF-16 LE" } },
+      "role": "label",
+      "note": "In the header of the viewer: a character encoding that nothing in the file states and that FileCat took from the bytes.",
+      "deferred": true
+    },
+    "BinaryContent": {
+      "text": "binary",
+      "role": "label",
+      "note": "In the header of the viewer, where the name of a character encoding stands otherwise: the file does not hold text.",
+      "deferred": true
+    },
+    "EncodingNotUtf8": {
+      "text": "{encoding} (not UTF-8)",
+      "args": { "encoding": { "type": "code", "example": "windows-1250" } },
+      "role": "label",
+      "note": "In the header of the viewer: the character encoding that FileCat reads the file with, because its bytes are not UTF-8.",
+      "deferred": true
+    },
+    "EndOfFile": {
+      "text": "End of file",
+      "role": "label",
+      "note": "The only line of the viewer when it stands behind the last byte of a file, or when the file is empty.",
+      "deferred": true
+    },
+    "EndOfFileMark": {
+      "text": "{line} end of file {line}",
+      "args": { "line": { "type": "code", "example": "──" } },
+      "role": "label",
+      "note": "Stands after the last line of a file in the viewer. {line}: a short line drawn on both sides of the words.",
+      "deferred": true
+    },
+    "LoadingBytes": {
+      "text": "Loading bytes…",
+      "role": "status",
+      "note": "In the viewer that shows a file in hexadecimal, while its bytes are read.",
+      "deferred": true
+    },
+    "LoadingText": {
+      "text": "Loading text…",
+      "role": "status",
+      "note": "In the viewer that shows a file as text, while it is read.",
+      "deferred": true
+    },
+    "HeldFileChangedDuringLineLookup": {
+      "text": "The held file changed during line lookup. Refresh and try again.",
+      "role": "error",
+      "deferred": true
+    },
+    "HeldFileChangedDuringSearch": {
+      "text": "The held file changed during search. Refresh and try again.",
+      "role": "error",
+      "deferred": true
+    },
+    "EnterHexBytes": {
+      "text": "Enter hex bytes such as 4D 5A or 0x4D,0x5A.",
+      "role": "error",
+      "deferred": true
+    },
+    "CharsetChoseAscii": {
+      "text": "--charset or FILECAT_CHARSET chose ASCII",
+      "role": "label",
+      "note": "In brackets after “Glyphs: ascii” on the page Key capture: why filecat-tui draws with ASCII characters. --charset is an option of its command line, FILECAT_CHARSET a variable of its environment.",
+      "deferred": true
+    },
+    "LocaleNotUtf8": {
+      "text": "the locale is not UTF-8; FILECAT_CHARSET=utf-8 or --charset utf-8 says the terminal is",
+      "role": "label",
+      "note": "In brackets after “Glyphs: ascii” on the page Key capture: why filecat-tui draws with ASCII characters, and how a person says that the terminal can show UTF-8 after all.",
+      "deferred": true
+    },
+    "PseudoConsole": {
+      "text": "a pseudo console (Windows Terminal through the default-terminal setting)",
+      "role": "label",
+      "note": "In brackets after “Glyphs: full” on the page Key capture: the terminal that FileCat found. Windows Terminal is a program, and Windows can be set to open it for every console.",
+      "deferred": true
+    },
+    "AVteTerminal": {
+      "text": "a VTE terminal",
+      "role": "label",
+      "note": "The terminal that FileCat found, where it cannot tell which: one of those built on the library VTE (GNOME Terminal is one). Stands in a list of names and in brackets.",
+      "deferred": true
+    },
+    "VsCodeTerminal": {
+      "text": "the VS Code terminal",
+      "role": "label",
+      "note": "The terminal that FileCat found: the one inside the editor Visual Studio Code. Stands in brackets.",
+      "deferred": true
+    },
+    "LinuxConsole": {
+      "text": "the Linux console",
+      "role": "label",
+      "note": "The terminal that FileCat found: the text screen of Linux without a desktop. Stands in brackets.",
+      "deferred": true
+    },
+    "UnidentifiedHost": {
+      "text": "an unidentified host",
+      "role": "label",
+      "note": "In brackets after “Glyphs: safe” on the page Key capture: FileCat does not know which terminal it runs in.",
+      "deferred": true
+    },
+    "UnidentifiedTerminal": {
+      "text": "an unidentified terminal",
+      "role": "label",
+      "note": "After “Host:” on the page Key capture and in Help: FileCat does not know which terminal it runs in.",
+      "deferred": true
+    },
+    "CommandIn": {
+      "text": "command in {folder}",
+      "args": { "folder": { "type": "msg", "example": "\"/home/ana\"" } },
+      "role": "label",
+      "note": "Printed above the output of a command that was typed in filecat-tui, after the program's name. {folder}: the folder the command runs in.",
+      "deferred": true
+    },
+    "ProgramItselfDidNotStart": {
+      "text": "The program did not start.",
+      "role": "error",
+      "deferred": true
+    },
+    "VariableNeedsBalancedQuotes": {
+      "text": "{variable} needs a program and arguments with balanced double quotes around any part containing spaces.",
+      "args": { "variable": { "type": "code", "example": "EDITOR" } },
+      "role": "error",
+      "note": "{variable}: the environment variable that names the editor, VISUAL or EDITOR.",
+      "deferred": true
+    },
+    "VariableContainsShellSyntax": {
+      "text": "{variable} contains shell syntax. Set it to a program and plain arguments, for example nano or vim -p.",
+      "args": { "variable": { "type": "code", "example": "EDITOR" } },
+      "role": "error",
+      "note": "{variable}: the environment variable that names the editor, VISUAL or EDITOR. Shell syntax: characters such as | or ; that a shell would act on.",
+      "deferred": true
+    },
+    "NoForegroundEditorFound": {
+      "text": "No foreground editor was found. Set VISUAL or EDITOR to an editor that waits until you save, or install nvim, vim or nano.",
+      "role": "error",
+      "deferred": true
+    },
+    "NoEditorFound": {
+      "text": "No editor was found. Set VISUAL or EDITOR, or install nano or vi.",
+      "role": "error",
+      "deferred": true
+    },
+    "VariableMustNameAbsolutePath": {
+      "text": "{variable} must be an absolute path to a program.",
+      "args": { "variable": { "type": "code", "example": "SHELL" } },
+      "role": "error",
+      "note": "{variable}: the environment variable that names the shell, SHELL or ComSpec.",
+      "deferred": true
+    },
+    "ProgramPathMustAbsolute": {
+      "text": "a program path must be absolute.",
+      "role": "label",
+      "note": "The reason after the name of an environment variable and a colon: “EDITOR: a program path must be absolute.”",
+      "deferred": true
+    },
+    "NotFoundOnPath": {
+      "text": "{program} was not found on an absolute PATH entry.",
+      "args": { "program": { "type": "msg", "example": "nano" } },
+      "role": "error",
+      "note": "{program}: the program that FileCat looked for. PATH: the environment variable that lists the folders of programs. Also follows “EDITOR:”.",
+      "deferred": true
+    },
+    "NotOrdinaryExeProgram": {
+      "text": "{program} is not an ordinary local .exe program.",
+      "args": { "program": { "type": "msg", "example": "nano.cmd" } },
+      "role": "error",
+      "note": "{program}: the path of the program, as FileCat shows outside text in the terminal. Also follows “EDITOR:”.",
+      "deferred": true
+    },
+    "NotExecutableProgram": {
+      "text": "{program} is not an executable program.",
+      "args": { "program": { "type": "msg", "example": "/usr/local/bin/nano" } },
+      "role": "error",
+      "note": "{program}: the path of the program, as FileCat shows outside text in the terminal. Also follows “EDITOR:”.",
+      "deferred": true
+    },
+    "FolderOfProgramCannotChecked": {
+      "text": "{item} cannot be checked.",
+      "args": { "item": { "type": "msg", "example": "/usr/local/bin" } },
+      "role": "error",
+      "note": "Before it starts a program, FileCat checks who can change the program and the folders it is in. {item}: the path of the one it could not check. Also follows “EDITOR:”.",
+      "deferred": true
+    },
+    "ProgramNotTrusted": {
+      "text": "{program} is not trusted: {item} can be changed by another account.",
+      "args": { "program": { "type": "msg", "example": "/opt/tools/nano" }, "item": { "type": "msg", "example": "/opt/tools" } },
+      "role": "error",
+      "note": "Before it starts a program, FileCat checks who can change the program and the folders it is in. {program}: its path. {item}: the path of the program or folder that another account can change. Also follows “EDITOR:”.",
+      "deferred": true
+    },
+    "FileRevisionUnavailable": {
+      "text": "File revision is unavailable.",
+      "role": "error",
+      "deferred": true
+    },
+    "SelectedFileChangedSincePanelListed": {
+      "text": "The selected file changed since its panel was listed. Refresh it before editing.",
+      "role": "error",
+      "deferred": true
+    },
+    "EditExistingBytesAtOnce": {
+      "text": "Edit 1 to 8 existing bytes at once.",
+      "role": "error",
+      "deferred": true
+    },
+    "BytesChangedAfterEditReview": {
+      "text": "These bytes changed after the edit review. Read them again before editing.",
+      "role": "error",
+      "deferred": true
+    },
+    "KeyFileLinkOrTooLarge": {
+      "text": "{file} is a link or larger than {limit}; default keys are in use.",
+      "args": {
+        "file": { "type": "code", "example": "terminal-keys.json" },
+        "limit": { "type": "size", "style": "binaryWhole", "example": "64 KiB" }
+      },
+      "role": "error",
+      "note": "{file}: the file in which a person can change the keys of filecat-tui. {limit}: the largest size that FileCat reads.",
+      "deferred": true
+    },
+    "KeyFileMustJsonObject": {
+      "text": "{file} must be a JSON object of command ids; default keys are in use.",
+      "args": { "file": { "type": "code", "example": "terminal-keys.json" } },
+      "role": "error",
+      "note": "{file}: the file in which a person can change the keys of filecat-tui. A command id is a name such as file.copy.",
+      "deferred": true
+    },
+    "KeyFileNavigationUnknown": {
+      "text": "{file}: \"navigation\" is \"vi\" or \"default\", not {value}; default keys are in use.",
+      "args": { "file": { "type": "code", "example": "terminal-keys.json" }, "value": { "type": "msg", "example": "\"emacs\"" } },
+      "role": "error",
+      "note": "{file}: the file in which a person can change the keys of filecat-tui. \"navigation\" is a setting in it that turns on the keys of the editor vi; vi and default are its values. These three words are not translated. {value}: what the file says instead, as it is written there.",
+      "deferred": true
+    },
+    "KeyFileUnknownCommand": {
+      "text": "{file} names an unknown command “{command}”; default keys are in use.",
+      "args": { "file": { "type": "code", "example": "terminal-keys.json" }, "command": { "type": "msg", "example": "file.cop" } },
+      "role": "error",
+      "note": "{file}: the file in which a person can change the keys of filecat-tui. {command}: the name in it that no command of FileCat has.",
+      "deferred": true
+    },
+    "KeyFileNeedsChords": {
+      "text": "{file}: “{command}” needs an array of chords such as {example}.",
+      "args": {
+        "file": { "type": "code", "example": "terminal-keys.json" },
+        "command": { "type": "msg", "example": "file.copy" },
+        "example": { "type": "code", "example": "[\"F5\", \"Alt+C\"]" }
+      },
+      "role": "error",
+      "note": "{file}: the file in which a person can change the keys of filecat-tui. {command}: the command it names. {example}: an array as JSON writes it. A chord is a key with the keys that are held down with it.",
+      "deferred": true
+    },
+    "KeyFileNotKeyChord": {
+      "text": "{file}: “{chord}” is not a key chord; default keys are in use.",
+      "args": { "file": { "type": "code", "example": "terminal-keys.json" }, "chord": { "type": "msg", "example": "Ctl+K" } },
+      "role": "error",
+      "note": "{file}: the file in which a person can change the keys of filecat-tui. {chord}: what it holds in the place of a key.",
+      "deferred": true
+    },
+    "KeyFileCouldNotRead": {
+      "text": "{file} could not be read; default keys are in use. {problem}",
+      "args": {
+        "file": { "type": "code", "example": "terminal-keys.json" },
+        "problem": { "type": "msg", "example": "Access to the file was denied." }
+      },
+      "role": "error",
+      "note": "{file}: the file in which a person can change the keys of filecat-tui. {problem}: why, a finished text.",
+      "deferred": true
+    },
+    "InvalidMoveBinding": {
+      "text": "Invalid binding “{binding}” for {move}.",
+      "args": { "binding": { "type": "msg", "example": "Ctl+K" }, "move": { "type": "code", "example": "move.up" } },
+      "role": "error",
+      "note": "On the page Key capture: a key that the file terminal-keys.json gives to a movement and that FileCat cannot read. {binding}: what the file holds. {move}: the name of the movement, such as move.up.",
+      "deferred": true
+    },
+    "MoveKeyTaken": {
+      "text": "{key} is bound to both {existing} and {move}; {existing} wins.",
+      "args": {
+        "key": { "type": "msg", "example": "j" },
+        "existing": { "type": "code", "example": "move.down" },
+        "move": { "type": "code", "example": "move.up" }
+      },
+      "role": "error",
+      "note": "On the page Key capture: the file terminal-keys.json gives one key to two movements. {key}: the key, or two keys pressed in turn. {existing} and {move}: the names of the movements, such as move.up.",
+      "deferred": true
+    },
+    "MoveKeyTakenByCommand": {
+      "text": "{key} is bound to both {command} and {move}; {move} wins where it moves.",
+      "args": {
+        "key": { "type": "msg", "example": "j" },
+        "command": { "type": "code", "example": "panel.open" },
+        "move": { "type": "code", "example": "move.up" }
+      },
+      "role": "error",
+      "note": "On the page Key capture: the file terminal-keys.json gives a key to a movement that a command has already. {key}: the key. {command}: the command's name. {move}: the movement's name. The movement wins on every page where there is something to move in.",
+      "deferred": true
+    },
+    "MoveKeyStartsTwoKeys": {
+      "text": "{key} is bound to {move} and starts two keys; it waits for the second key.",
+      "args": { "key": { "type": "msg", "example": "g" }, "move": { "type": "code", "example": "move.top" } },
+      "role": "error",
+      "note": "On the page Key capture: the key alone moves, and it is also the first of two keys pressed in turn, so FileCat waits for the second. {key}: the key. {move}: the movement's name, such as move.top.",
+      "deferred": true
+    },
+    "TwoKeysInTurn": {
+      "text": "{first} {second}",
+      "args": { "first": { "type": "msg", "example": "g" }, "second": { "type": "msg", "example": "Ctrl+D" } },
+      "role": "label",
+      "note": "Two keys that are pressed one after the other. {first}: the key that is pressed first.",
+      "deferred": true
+    },
+    "SavedPromptHistoryReadOnly": {
+      "text": "The saved prompt history is read-only here.",
+      "role": "error",
+      "deferred": true
+    },
+    "NoRemoteTrustStateDirectory": {
+      "text": "No remote trust state directory exists.",
+      "role": "error",
+      "deferred": true
+    },
+    "TooManyRemoteConnections": {
+      "text": {
+        "one": "This terminal session has {count} remote connection. Restart it before adding another server.",
+        "other": "This terminal session has {count} remote connections. Restart it before adding another server."
+      },
+      "args": { "count": { "type": "count", "example": "128" } },
+      "plural": "count",
+      "role": "error",
+      "deferred": true
+    },
+    "NoAccountOwnerForSourceEvidence": {
+      "text": "No account owner is available for source evidence.",
+      "role": "error",
+      "deferred": true
+    },
+    "SourceNameTooLongForReceipt": {
+      "text": "A source name is too long for the bounded terminal receipt.",
+      "role": "error",
+      "deferred": true
+    },
+    "RetainedSourceNamesCouldNotRead": {
+      "text": "The retained source names could not be read: {problem}",
+      "args": { "problem": { "type": "msg", "example": "The source-name receipt ended early." } },
+      "role": "error",
+      "note": "FileCat keeps the names of the items of a running operation in a file of its own and could not read them back. {problem}: why, a finished text.",
+      "deferred": true
+    },
+    "RetainedSourceNameRecordIncomplete": {
+      "text": "A retained source-name record is incomplete.",
+      "role": "error",
+      "deferred": true
+    },
+    "SourceNameReceiptEndedEarly": {
+      "text": "The source-name receipt ended early.",
+      "role": "error",
+      "deferred": true
+    },
+    "ChoosedirNamesLink": {
+      "text": "--choosedir names a link; the folder was not written.",
+      "role": "error",
+      "deferred": true
+    },
+    "ChoosedirNamesFolder": {
+      "text": "--choosedir names a folder; the folder was not written.",
+      "role": "error",
+      "deferred": true
+    },
+    "ChoosedirCouldNotWritten": {
+      "text": "--choosedir could not be written: {problem}",
+      "args": { "problem": { "type": "msg", "example": "Access to the file was denied." } },
+      "role": "error",
+      "note": "The option --choosedir names a file that gets the path of the folder shown last when filecat-tui ends. {problem}: why FileCat could not write it, a finished text.",
+      "deferred": true
+    },
+    "PressKeyToReturn": {
+      "text": "Press a key to return to FileCat.",
+      "role": "consoleHelp",
+      "deferred": true
+    },
+    "NamesWithControlCharactersRefused": {
+      "text": "Names with control characters are refused ({character} at position {position}); they cannot be typed or shown safely.",
+      "args": { "character": { "type": "code", "example": "U+000A" }, "position": "ordinal" },
+      "role": "error",
+      "note": "{character}: the character by its number in Unicode, such as U+000A for a line break. {position}: its place in the name, counted from 1.",
+      "deferred": true
+    },
+    "SeveralLinesPasted": {
+      "text": "Several lines were pasted and this field takes one, so nothing was pasted.",
+      "role": "error",
+      "deferred": true
+    },
+    "PasteTooLong": {
+      "text": {
+        "one": "The paste has {count} character; this field takes {limit}, so nothing was pasted.",
+        "other": "The paste has {count} characters; this field takes {limit}, so nothing was pasted."
+      },
+      "args": { "count": { "type": "count", "example": "5,000" }, "limit": { "type": "number", "style": "integer", "example": "4,096" } },
+      "plural": "count",
+      "role": "error",
+      "deferred": true
+    },
+    "RequiresInteractiveConsoleWindow": {
+      "text": "filecat-tui requires an interactive console (Windows Terminal, a console window or an SSH session with a terminal).",
+      "role": "error",
+      "note": "Printed when filecat-tui is started where nobody can see it, for example with its output sent to a file. filecat-tui is the program's name.",
+      "deferred": true
+    },
+    "ConsoleCannotShowVirtualTerminalSequences": {
+      "text": "This console cannot show virtual terminal sequences; filecat-tui needs Windows 10 version 1809 or later.",
+      "role": "error",
+      "deferred": true
+    },
+    "ColorDepthAndStep": {
+      "text": "Colors: {depth} (step {step}: {signal})",
+      "args": {
+        "depth": { "type": "code", "example": "truecolor" },
+        "step": { "type": "number", "style": "plain", "example": "4" },
+        "signal": { "type": "msg", "example": "COLORTERM=truecolor" }
+      },
+      "role": "report",
+      "note": "On the page Key capture: how many colors filecat-tui uses and why. {depth}: truecolor, 256, 16 or none. {step}: the number of the check that decided it. {signal}: what that check found, often a variable of the environment with its value.",
+      "deferred": true
+    },
+    "ColorSettingNotedOnly": {
+      "text": "{variable} is noted, it cannot raise the depth",
+      "args": { "variable": { "type": "code", "example": "FORCE_COLOR" } },
+      "role": "label",
+      "note": "Follows “Colors: 16 (step 11: no signal);” on the page Key capture. {variable}: a variable of the environment that asks for more colors than FileCat found.",
+      "deferred": true
+    },
+    "ColorSettingIgnored": {
+      "text": "{setting} is not none, 16, 256 or truecolor and was ignored",
+      "args": { "setting": { "type": "msg", "example": "--colors=lots" } },
+      "role": "label",
+      "note": "Follows “Colors: 16 (step 11: no signal);” on the page Key capture. {setting}: an option of the command line or a variable of the environment with its value. none, 16, 256 and truecolor are the values it can have and are not translated.",
+      "deferred": true
+    },
+    "TmuxListsRgb": {
+      "text": "tmux client features list RGB",
+      "role": "label",
+      "note": "After “Colors: truecolor (step 8:” on the page Key capture: what decided the number of colors. The program tmux says that its terminal has the feature named RGB.",
+      "deferred": true
+    },
+    "SshSessionNoOtherSignal": {
+      "text": "SSH session, no other signal",
+      "role": "label",
+      "note": "After “Colors: 16 (step 11:” on the page Key capture: FileCat runs in a session over SSH, and nothing tells how many colors its terminal has.",
+      "deferred": true
+    },
+    "SettingNoOtherSignal": {
+      "text": "{setting}, no other signal",
+      "args": { "setting": { "type": "msg", "example": "TERM=xterm" } },
+      "role": "label",
+      "note": "After “Colors: 16 (step 11:” on the page Key capture: only this variable of the environment is known, and it does not say how many colors the terminal has.",
+      "deferred": true
+    },
+    "NoSignal": {
+      "text": "no signal",
+      "role": "label",
+      "note": "After “Colors: 16 (step 11:” on the page Key capture: nothing tells how many colors the terminal has.",
+      "deferred": true
+    },
+    "ConsoleWithoutVtProcessing": {
+      "text": "no console with VT processing",
+      "role": "label",
+      "note": "After “Colors:” and a step on the page Key capture: the console of Windows does not understand the control sequences of terminals (VT).",
+      "deferred": true
+    },
+    "ConsoleBuildTooOld": {
+      "text": "Windows console build {build}, before {first}",
+      "args": {
+        "build": { "type": "number", "style": "plain", "example": "10240" },
+        "first": { "type": "number", "style": "plain", "example": "15063" }
+      },
+      "role": "label",
+      "note": "After “Colors:” and a step on the page Key capture: the console of this Windows cannot show all colors. {build}: the number of this Windows. {first}: the first one that can.",
+      "deferred": true
+    },
+    "ConsoleWithVtProcessing": {
+      "text": "Windows console with VT processing, build {build}",
+      "args": { "build": { "type": "number", "style": "plain", "example": "26100" } },
+      "role": "label",
+      "note": "After “Colors: truecolor (step 7:” on the page Key capture: the console of Windows understands the control sequences of terminals (VT). {build}: the number of this Windows.",
+      "deferred": true
+    },
+    "NoTerminfoEntry": {
+      "text": "no terminfo entry for {term}",
+      "args": { "term": { "type": "msg", "example": "xterm-new" } },
+      "role": "label",
+      "note": "After “Colors:” and a step on the page Key capture. terminfo is the database in which Unix systems describe terminals. {term}: the terminal's name in it.",
+      "deferred": true
+    },
+    "TerminfoWithoutRgbOrTc": {
+      "text": "terminfo {term} has neither RGB nor Tc",
+      "args": { "term": { "type": "msg", "example": "xterm-256color" } },
+      "role": "label",
+      "note": "After “Colors:” and a step on the page Key capture. terminfo is the database in which Unix systems describe terminals. {term}: the terminal's name in it. RGB and Tc are the names of features for all colors.",
+      "deferred": true
+    },
+    "TerminfoHasCapability": {
+      "text": "terminfo {capability} ({term})",
+      "args": { "capability": { "type": "code", "example": "RGB" }, "term": { "type": "msg", "example": "xterm-256color" } },
+      "role": "label",
+      "note": "After “Colors: truecolor (step 8:” on the page Key capture. terminfo is the database in which Unix systems describe terminals. {capability}: the feature for all colors that it lists. {term}: the terminal's name in it.",
+      "deferred": true
+    },
+    "PaletteMeasuredFromConsole": {
+      "text": "Palette measured: the console's color table.",
+      "role": "report",
+      "note": "On the page Key capture: FileCat read the 16 colors that this console shows and chose its own colors by them.",
+      "deferred": true
+    },
+    "FallbackOfRole": {
+      "text": {
+        "text": "{role} (Text)",
+        "bold": "{role} (bold)",
+        "chip": "{role} (chip)",
+        "reverse": "{role} (reverse)",
+        "marker": "{role} (marker)"
+      },
+      "args": {
+        "fallback": { "type": "enum", "of": "FileCat.Terminal.RoleFallback", "members": ["text", "bold", "chip", "reverse", "marker"] },
+        "role": { "type": "msg", "example": "search hit" }
+      },
+      "select": "fallback",
+      "role": "label",
+      "note": "In the list after “Fallbacks:” on the page Key capture: a color of a theme that a person made could not be used, and in brackets what stands for it. {role}: what the color is for. Text: the theme's own text color, a name that is not translated. Bold: bold letters. Chip: letters on a colored field. Reverse: letter and background color exchanged. Marker: only the sign after a name.",
+      "deferred": true
+    },
+    "RoleFallbackYields": {
+      "text": "{role} (marker ({token} yields))",
+      "args": { "role": { "type": "msg", "example": "folder" }, "token": { "type": "code", "example": "TextDirectory" } },
+      "role": "label",
+      "note": "In the list after “Fallbacks:” on the page Key capture: a color of a theme that a person made is too close to the color of a warning or an error, so it gives way and only the sign after the name is left. {role}: what the color is for. {token}: the color's name in the theme file.",
+      "deferred": true
+    },
+    "SystemChoseTheme": {
+      "text": "System chose {theme} ({reason}).",
+      "args": { "theme": { "type": "msg", "example": "Classic Dark" }, "reason": { "type": "msg", "example": "the system's dark setting" } },
+      "role": "report",
+      "note": "On the page Key capture. System is the theme “System (light or dark)”, which picks another theme. {theme}: the one it picked. {reason}: why.",
+      "deferred": true
+    },
+    "LookBackground": {
+      "text": { "light": "Background: light ({source}).", "dark": "Background: dark ({source})." },
+      "args": {
+        "background": { "type": "enum", "of": "FileCat.Terminal.TerminalBackground", "members": ["light", "dark"] },
+        "source": { "type": "msg", "example": "COLORFGBG" }
+      },
+      "select": "background",
+      "role": "report",
+      "note": "On the page Key capture: whether the background of the terminal is light or dark. {source}: how FileCat knows, such as the name of a variable of the environment.",
+      "deferred": true
+    },
+    "SourceOfBackground": {
+      "text": {
+        "osc11": "the terminal's OSC 11 answer",
+        "colorFgBg": "COLORFGBG",
+        "consoleTable": "the console's color table",
+        "default": "no answer, dark assumed"
+      },
+      "args": {
+        "source": { "type": "enum", "of": "FileCat.Terminal.BackgroundSource", "members": ["osc11", "colorFgBg", "consoleTable", "default"] }
+      },
+      "select": "source",
+      "role": "label",
+      "note": "In brackets after “Background: dark” on the page Key capture: how FileCat knows it. OSC 11 is a question to the terminal, COLORFGBG a variable of the environment.",
+      "deferred": true
+    },
+    "Glyphs": {
+      "text": "Glyphs: {tier} ({reason}).",
+      "args": { "tier": { "type": "code", "example": "full" }, "reason": { "type": "msg", "example": "Windows Terminal" } },
+      "role": "report",
+      "note": "On the page Key capture: which signs filecat-tui draws lines and marks with. {tier}: full, safe, narrow or ascii, the values of the variable FILECAT_GLYPHS. {reason}: why, often the name of the terminal.",
+      "deferred": true
+    },
+    "NamesOneCellWide": {
+      "text": {
+        "reorder": "Names: right-to-left letters put in order by FileCat ({reason}); ambiguous characters one cell wide.",
+        "escape": "Names: right-to-left letters escaped ({reason}); ambiguous characters one cell wide."
+      },
+      "args": {
+        "order": { "type": "enum", "of": "FileCat.Terminal.RightToLeftNames", "members": ["reorder", "escape"] },
+        "reason": { "type": "msg", "example": "default" }
+      },
+      "select": "order",
+      "role": "report",
+      "note": "On the page Key capture: how names in Hebrew or Arabic letters are shown, and how wide the terminal draws characters whose width differs between fonts. {reason}: why FileCat shows the names this way. Escaped: each such letter is shown as the number of its character.",
+      "deferred": true
+    },
+    "NamesTwoCellsWide": {
+      "text": {
+        "reorder": "Names: right-to-left letters put in order by FileCat ({reason}); ambiguous characters two cells wide, as the terminal answered.",
+        "escape": "Names: right-to-left letters escaped ({reason}); ambiguous characters two cells wide, as the terminal answered."
+      },
+      "args": {
+        "order": { "type": "enum", "of": "FileCat.Terminal.RightToLeftNames", "members": ["reorder", "escape"] },
+        "reason": { "type": "msg", "example": "tmux" }
+      },
+      "select": "order",
+      "role": "report",
+      "note": "On the page Key capture: how names in Hebrew or Arabic letters are shown, and how wide the terminal draws characters whose width differs between fonts. {reason}: why FileCat shows the names this way. Escaped: each such letter is shown as the number of its character.",
+      "deferred": true
+    },
+    "ReasonDefault": {
+      "text": "default",
+      "role": "label",
+      "note": "In brackets after a choice of FileCat on the page Key capture: nothing asked for another one.",
+      "deferred": true
+    },
+    "MonochromeAttributesOnly": {
+      "text": "Monochrome: attributes only.",
+      "role": "report",
+      "note": "On the page Key capture: filecat-tui draws without colors and uses only bold, underlined and reversed letters.",
+      "deferred": true
+    },
+    "ThemePaintedAtTruecolor": {
+      "text": "{theme} painted at truecolor.",
+      "args": { "theme": { "type": "msg", "example": "Classic Dark" } },
+      "role": "report",
+      "note": "On the page Key capture: the theme is drawn in its own colors, because the terminal can show all colors (truecolor). {theme}: its name.",
+      "deferred": true
+    },
+    "ThemeFallbacks": {
+      "text": "Fallbacks: {roles}.",
+      "args": { "roles": { "type": "msg", "example": "search hit (reverse), error (chip)" } },
+      "role": "report",
+      "note": "On the page Key capture: the colors of a theme made by a person that could not be used, because they cannot be read or told apart. {roles}: a list; each entry says what the color is for and what stands for it.",
+      "deferred": true
+    },
+    "ThemeDrawnWithAnsiTable": {
+      "text": "{theme} is drawn with the ANSI table at {depth} colors: painted themes need truecolor.",
+      "args": { "theme": { "type": "msg", "example": "Classic Dark" }, "depth": { "type": "code", "example": "256" } },
+      "role": "report",
+      "note": "On the page Key capture. {theme}: the name of the chosen theme. {depth}: how many colors the terminal can show. ANSI table: the 16 colors of the terminal itself. truecolor: all colors.",
+      "deferred": true
+    },
+    "LsColorsApplies": {
+      "text": "LS_COLORS applies.",
+      "role": "report",
+      "note": "On the page Key capture: file names have the colors that this variable of the environment gives them.",
+      "deferred": true
+    },
+    "SystemHighContrastOn": {
+      "text": "the system's high contrast is on",
+      "role": "label",
+      "note": "In brackets after “System chose High Contrast” on the page Key capture: why the theme was picked. High contrast is a setting of the operating system.",
+      "deferred": true
+    },
+    "SystemSetting": {
+      "text": { "light": "the system's light setting", "dark": "the system's dark setting" },
+      "args": { "background": { "type": "enum", "of": "FileCat.Terminal.TerminalBackground", "members": ["light", "dark"] } },
+      "select": "background",
+      "role": "label",
+      "note": "In brackets after “System chose Classic Dark” on the page Key capture: why the theme was picked. The operating system lets a person choose light or dark programs.",
+      "deferred": true
+    },
+    "NothingSaidOtherwise": {
+      "text": "nothing said otherwise",
+      "role": "label",
+      "note": "In brackets after “System chose Classic Dark” on the page Key capture: why the theme was picked. FileCat found no sign of a light background.",
+      "deferred": true
+    },
+    "CharsetTakesUtf8OrAscii": {
+      "text": "--charset takes utf-8 or ascii; {value} is ignored.",
+      "args": { "value": { "type": "msg", "example": "latin1" } },
+      "role": "error",
+      "note": "{value}: what the person gave the option instead.",
+      "deferred": true
+    },
+    "TerminalDrawsAmbiguousWide": {
+      "text": "the terminal draws East Asian Ambiguous characters wide",
+      "role": "label",
+      "note": "In brackets after “Glyphs: narrow” on the page Key capture. “East Asian Ambiguous” is the name of a class in Unicode: characters that some terminals draw one cell wide and others two.",
+      "deferred": true
+    },
+    "TerminalDrawsAmbiguousWideOver": {
+      "text": "the terminal draws East Asian Ambiguous characters wide, over {choice}",
+      "args": { "choice": { "type": "msg", "example": "FILECAT_GLYPHS=full" } },
+      "role": "label",
+      "note": "In brackets after “Glyphs: narrow” on the page Key capture. “East Asian Ambiguous” is the name of a class in Unicode: characters that some terminals draw one cell wide and others two. {choice}: what the person had asked for, which cannot be used here.",
+      "deferred": true
+    },
+    "PickersPreview": {
+      "text": "the picker's preview",
+      "role": "label",
+      "note": "In brackets after a theme's name on the page Key capture, where its source stands: the page that lists the themes shows it, and it is not chosen yet.",
+      "deferred": true
+    },
+    "MultiplexerHidesBidiMode": {
+      "text": "a terminal multiplexer, which does not pass the bidi mode on",
+      "role": "label",
+      "note": "In brackets after “right-to-left letters escaped” on the page Key capture: why. A multiplexer is a program such as tmux that runs several terminals in one. Bidi mode: a setting of terminals for text from right to left.",
+      "deferred": true
+    },
+    "TerminalMayReorderText": {
+      "text": "{terminal}, which may reorder text in any mode",
+      "args": { "terminal": { "type": "code", "example": "Konsole" } },
+      "role": "label",
+      "note": "In brackets after “right-to-left letters escaped” on the page Key capture: why. {terminal}: the name of a terminal that may put letters from right to left into another order by itself.",
+      "deferred": true
+    },
+    "TerminalNotChecked": {
+      "text": "{terminal}, not checked",
+      "args": { "terminal": { "type": "code", "example": "iTerm2" } },
+      "role": "label",
+      "note": "In brackets after “right-to-left letters escaped” on the page Key capture: why. {terminal}: the name of a terminal. Nobody has tried yet how it shows letters from right to left.",
+      "deferred": true
+    },
+    "TerminalDrawsCellsInOrder": {
+      "text": "the terminal draws cells in order once bidi is explicit",
+      "role": "label",
+      "note": "In brackets after “right-to-left letters put in order by FileCat” on the page Key capture: why that works. Explicit: the program and not the terminal decides the order of the letters.",
+      "deferred": true
+    },
+    "ThemeDefault": {
+      "text": "the default",
+      "role": "label",
+      "note": "In brackets after a theme's name on the page Key capture, where its source stands: nobody chose a theme.",
+      "deferred": true
+    },
+    "UserThemeMark": {
+      "text": "(user theme)",
+      "role": "label",
+      "note": "Stands after a theme's name in the list of themes: a theme that the person defined in a file.",
+      "deferred": true
+    },
+    "UserThemeRefusedMark": {
+      "text": "(user theme, refused)",
+      "role": "label",
+      "note": "Stands after a theme's name in the list of themes: a theme that the person defined in a file and that FileCat does not use, because its text could not be read.",
+      "deferred": true
+    },
+    "UserThemeFromFile": {
+      "text": "A user theme from {file}.",
+      "args": { "file": { "type": "code", "example": "terminal-theme.json" } },
+      "role": "dialogBody",
+      "note": "Describes a theme in the list of themes. {file}: the file in which the person defined it.",
+      "deferred": true
+    },
+    "AnsiTheme": {
+      "text": "ANSI (the terminal's own colors)",
+      "role": "label",
+      "note": "The name of a theme in the list of themes. ANSI is its name in settings and is not translated.",
+      "deferred": true
+    },
+    "SystemTheme": {
+      "text": "System (light or dark)",
+      "role": "label",
+      "note": "The name of a theme in the list of themes: it picks a light or a dark theme by the terminal and the operating system.",
+      "deferred": true
+    },
+    "AnsiThemeDescription": {
+      "text": "Your terminal's colors and attributes; FileCat never changes its palette.",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "SystemThemeDescription": {
+      "text": "Classic or Classic Dark from the terminal's background, High Contrast when the system asks for it.",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "ThemeFileCouldNotRead": {
+      "text": "{file} could not be read; the default theme is used.",
+      "args": { "file": { "type": "code", "example": "terminal-theme.json" } },
+      "role": "error",
+      "note": "{file}: the file that holds the theme of filecat-tui.",
+      "deferred": true
+    },
+    "ThemeFileCouldNotReadProblem": {
+      "text": "{file} could not be read; the default theme is used. {problem}",
+      "args": {
+        "file": { "type": "code", "example": "terminal-theme.json" },
+        "problem": { "type": "msg", "example": "Access to the file was denied." }
+      },
+      "role": "error",
+      "note": "{file}: the file that holds the theme of filecat-tui. {problem}: why, a finished text.",
+      "deferred": true
+    },
+    "NoSettingsFolderSoThemeKept": {
+      "text": "this session has no settings folder, so the theme is kept until FileCat exits.",
+      "role": "label",
+      "note": "Ends the status text “Theme Classic applies until FileCat exits: …” with the reason.",
+      "deferred": true
+    },
+    "ElevatedSessionSavesNothingSoThemeKept": {
+      "text": "an elevated or root session does not save settings, so the theme is kept until FileCat exits.",
+      "role": "label",
+      "note": "Ends the status text “Theme Classic applies until FileCat exits: …” with the reason.",
+      "deferred": true
+    },
+    "ThemeFileReadOnly": {
+      "text": "{file} is read-only here.",
+      "args": { "file": { "type": "code", "example": "terminal-theme.json" } },
+      "role": "error",
+      "note": "{file}: the file that holds the theme of filecat-tui. Another version of FileCat wrote it, or it cannot be read, so this session does not change it.",
+      "deferred": true
+    },
+    "DesktopsTheme": {
+      "text": "the desktop's theme (followDesktop)",
+      "role": "label",
+      "note": "In brackets after a theme's name on the page Key capture, where its source stands: FileCat's program with windows uses this theme. followDesktop is the setting that asks for it.",
+      "deferred": true
+    },
+    "DesktopsThemeCouldNotRead": {
+      "text": "followDesktop, but the desktop's theme could not be read",
+      "role": "label",
+      "note": "In brackets after a theme's name on the page Key capture, where its source stands. followDesktop is the setting that asks for the theme of FileCat's program with windows.",
+      "deferred": true
+    },
+    "ThemeUnknown": {
+      "text": "Theme “{theme}” ({source}) is unknown; ANSI is used.",
+      "args": { "theme": { "type": "msg", "example": "Clasic" }, "source": { "type": "msg", "example": "--theme" } },
+      "role": "error",
+      "note": "{theme}: the name that the person gave. {source}: where the name stands: an option, a variable of the environment or a file. ANSI is the name of a theme.",
+      "deferred": true
+    },
+    "NotThemeToken": {
+      "text": "“{name}” is not a theme token",
+      "args": { "name": { "type": "msg", "example": "Windoww" } },
+      "role": "label",
+      "note": "In the list after “User theme “Mine”:”: a name in the theme file that names no color of a theme. A theme token is the name of one color.",
+      "deferred": true
+    },
+    "NotColor": {
+      "text": "{name} is not {form}",
+      "args": { "name": { "type": "msg", "example": "Success" }, "form": { "type": "code", "example": "#RRGGBB" } },
+      "role": "label",
+      "note": "In the list after “User theme “Mine”:”: a color in the theme file that cannot be read. {name}: which color. {form}: how a color is written.",
+      "deferred": true
+    },
+    "UserThemeProblems": {
+      "text": "User theme “{theme}”: {problems}.",
+      "args": { "theme": { "type": "msg", "example": "Mine" }, "problems": { "type": "msg", "example": "Success is not #RRGGBB" } },
+      "role": "error",
+      "note": "{theme}: the theme's name in the theme file. {problems}: what FileCat cannot use in it, one or more short texts.",
+      "deferred": true
+    },
+    "UserThemeRefused": {
+      "text": "User theme “{theme}” is refused: its Text is {ratio}:1 on its page, below 3:1; ANSI is used.",
+      "args": { "theme": { "type": "msg", "example": "Mine" }, "ratio": { "type": "number", "style": "fixed2", "example": "2.41" } },
+      "role": "error",
+      "note": "{theme}: the theme's name in the theme file. Text: the name of the color of its letters, which is not translated. {ratio}: the contrast between the letters and their background. ANSI is the name of a theme.",
+      "deferred": true
+    },
+    "UserThemeHardToRead": {
+      "text": "User theme “{theme}”: its Text is {ratio}:1 on its page, below 4.5:1.",
+      "args": { "theme": { "type": "msg", "example": "Mine" }, "ratio": { "type": "number", "style": "fixed2", "example": "3.90" } },
+      "role": "error",
+      "note": "{theme}: the theme's name in the theme file. Text: the name of the color of its letters, which is not translated. {ratio}: the contrast between the letters and their background.",
+      "deferred": true
+    },
+    "RoleName": {
+      "text": {
+        "cursorBar": "cursor bar",
+        "secondary": "secondary",
+        "path": "path and location",
+        "marked": "marked",
+        "warning": "warning",
+        "error": "error",
+        "success": "success",
+        "folder": "folder",
+        "link": "link",
+        "archive": "archive",
+        "program": "program",
+        "compressed": "compressed",
+        "encrypted": "encrypted",
+        "titleTarget": "target title label",
+        "inactiveCursor": "inactive marker",
+        "searchHit": "search hit",
+        "changedByte": "changed byte",
+        "separator": "separator",
+        "warningCursor": "warning row under the cursor",
+        "errorCursor": "error row under the cursor"
+      },
+      "args": {
+        "role": {
+          "type": "enum",
+          "of": "FileCat.Terminal.TerminalRole",
+          "members": [
+            "cursorBar",
+            "secondary",
+            "path",
+            "marked",
+            "warning",
+            "error",
+            "success",
+            "folder",
+            "link",
+            "archive",
+            "program",
+            "compressed",
+            "encrypted",
+            "titleTarget",
+            "inactiveCursor",
+            "searchHit",
+            "changedByte",
+            "separator",
+            "warningCursor",
+            "errorCursor"
+          ]
+        }
+      },
+      "select": "role",
+      "role": "label",
+      "note": "What a color of a theme is for, in the list after “Fallbacks:” on the page Key capture: “search hit (reverse)”. Secondary: text that is less important. Link, program, archive, compressed, encrypted: names of files of that kind. Target title label: the title of the panel that is not active.",
+      "deferred": true
+    },
+    "HelpHeading": {
+      "text": {
+        "panels": "PANELS",
+        "viKeys": "VI KEYS",
+        "prompts": "PROMPTS",
+        "inspectAndAct": "INSPECT & ACT",
+        "findFiles": "FIND FILES",
+        "archives": "ARCHIVES",
+        "diskImageRecovery": "DISK-IMAGE RECOVERY",
+        "remoteFolders": "REMOTE FOLDERS",
+        "bulkRename": "BULK RENAME",
+        "quickViewAndLinks": "QUICK VIEW AND LINKS",
+        "compareDirectories": "COMPARE DIRECTORIES",
+        "compareFiles": "COMPARE FILES",
+        "checksums": "CHECKSUMS",
+        "diskUsage": "DISK USAGE",
+        "reviewedTransfers": "REVIEWED TRANSFERS",
+        "createItems": "CREATE FOLDER / EMPTY FILE",
+        "undo": "UNDO",
+        "operationsAndRecovery": "OPERATIONS & RECOVERY",
+        "editorAndShell": "EDITOR & SHELL",
+        "viewer": "VIEWER",
+        "terminalNotes": "TERMINAL NOTES",
+        "thisTerminal": "THIS TERMINAL"
+      },
+      "args": {
+        "section": {
+          "type": "enum",
+          "of": "FileCat.Terminal.HelpSection",
+          "members": [
+            "panels",
+            "viKeys",
+            "prompts",
+            "inspectAndAct",
+            "findFiles",
+            "archives",
+            "diskImageRecovery",
+            "remoteFolders",
+            "bulkRename",
+            "quickViewAndLinks",
+            "compareDirectories",
+            "compareFiles",
+            "checksums",
+            "diskUsage",
+            "reviewedTransfers",
+            "createItems",
+            "undo",
+            "operationsAndRecovery",
+            "editorAndShell",
+            "viewer",
+            "terminalNotes",
+            "thisTerminal"
+          ]
+        }
+      },
+      "select": "section",
+      "role": "title",
+      "note": "The heading of a section of Help in filecat-tui, which lists the keys. English writes headings in capital letters; write them as your language does. Panels: the two lists of files. Viewer: the page that shows a file. This terminal: the keys that the terminal program around FileCat keeps for itself.",
+      "deferred": true
+    },
+    "HelpHeadingDelete": {
+      "text": { "recycleBin": "RECYCLE BIN / DELETE", "macTrash": "TRASH / DELETE", "trash": "TRASH / DELETE" },
+      "args": { "bin": { "type": "enum", "of": "FileCat.Core.Jobs.BinKind", "members": ["recycleBin", "macTrash", "trash"] } },
+      "select": "bin",
+      "role": "title",
+      "note": "The heading of a section of Help in filecat-tui: the keys that move files to the Recycle Bin or the Trash and the keys that delete them for good. Delete is an action here. English writes headings in capital letters.",
+      "deferred": true
+    },
+    "NeitherNfcNorNfd": {
+      "text": "neither NFC nor NFD",
+      "role": "label",
+      "note": "Stands after a file name that looks like another one in the same folder. NFC and NFD are two ways to store letters with accents in Unicode; the name uses neither of them throughout.",
+      "deferred": true
+    },
+    "WriteFolderJournals": {
+      "text": "journals",
+      "role": "label",
+      "note": "What FileCat keeps in one of its own folders, in a list of folders: the records of copies, moves and other work on files, by which unfinished work is found again.",
+      "deferred": true
+    },
+    "WriteFolderSessionScratch": {
+      "text": "session scratch",
+      "role": "label",
+      "note": "What FileCat keeps in one of its own folders, in a list of folders: temporary files of this run of the program.",
+      "deferred": true
+    },
+    "WriteFolderListingScratch": {
+      "text": "listing scratch",
+      "role": "label",
+      "note": "What FileCat keeps in one of its own folders, in a list of folders: temporary files that hold the names of very large folders.",
+      "deferred": true
+    },
+    "WriteFolderHexRecovery": {
+      "text": "hex recovery",
+      "role": "label",
+      "note": "What FileCat keeps in one of its own folders, in a list of folders: the old bytes of files that are edited byte by byte, so that an interrupted save can be undone.",
+      "deferred": true
+    },
+    "WriteFolderRuntimeTemporaryFiles": {
+      "text": "runtime temporary files",
+      "role": "label",
+      "note": "What is written into a folder, in a list of folders: temporary files of the .NET runtime that FileCat runs on.",
+      "deferred": true
+    },
+    "WriteFolderProtectedSession": {
+      "text": "protected session state and scratch",
+      "role": "label",
+      "note": "What FileCat keeps in one of its own folders, in a list of folders: everything that a run as administrator writes, in a folder that only the administrator can open.",
+      "deferred": true
+    }
+  }
+}

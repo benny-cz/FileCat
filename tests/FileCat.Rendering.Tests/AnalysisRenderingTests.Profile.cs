@@ -68,7 +68,7 @@ public sealed partial class AnalysisRenderingTests
         try
         {
             Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
-            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), c => c.IsEffectivelyVisible && c.Text?.Contains("Private profile continuity could not be loaded or created", StringComparison.Ordinal) == true);
+            Assert.True(NoticeShown(window, "Private profile continuity could not be loaded or created"));
         }
         finally { window.ForceClose(); await window.WaitForIndexedCloseAsync(); }
     }

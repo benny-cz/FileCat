@@ -2,7 +2,9 @@ using Avalonia;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using FileCat.App.Controls.DiskSpace;
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
 using FileCat.Core.Threading;
 
 namespace FileCat.App.Services;
@@ -55,7 +57,7 @@ internal sealed class AnalysisCapturedChart : AnalysisCapturedOutput
         while (true)
         {
             long current = Interlocked.Read(ref s_reserved);
-            if (reservation > Budget - current) throw new InvalidOperationException("Chart export memory is in use or this image is too large. Choose a smaller image or wait for other chart exports to finish.");
+            if (reservation > Budget - current) throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.ChartExportMemoryUseThisImageText);
             if (Interlocked.CompareExchange(ref s_reserved, current + reservation, current) == current) break;
         }
         var captured = new AnalysisCapturedChart(io, source, format, redact, reservation);
@@ -81,14 +83,15 @@ internal sealed class AnalysisCapturedChart : AnalysisCapturedOutput
     protected override Task<AnalysisExportReceipt> ExportCoreAsync(string name, AnalysisIoDevices devices,
         Func<AnalysisExportDestination> createDestination, bool redactPaths, CancellationToken cancellation)
     {
+        // l10n: technical (the extension of the file that is written)
         string extension = _format == AnalysisChartFormat.Svg ? ".svg" : ".png";
         AnalysisExportDestination.ValidateName(name);
         if (!name.EndsWith(extension, StringComparison.Ordinal) || redactPaths != _redacted)
-            throw new ArgumentException("The chart format or redaction differs from the reviewed capture.");
+            throw Fault.New<ArgumentException>(DiskUsageServicesMsg.ChartFormatRedactionDiffersFromReviewedText);
         return AnalysisInventoryFormat.ExportNewAsync(Io, devices, name, createDestination, async (sink, token) =>
         {
             var bytes = _encoded ?? throw new ObjectDisposedException(nameof(AnalysisCapturedChart));
-            if (!bytes.TryGetBuffer(out var buffer)) throw new InvalidOperationException("The captured chart buffer is unavailable.");
+            if (!bytes.TryGetBuffer(out var buffer)) throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.CapturedChartBufferUnavailableText);
             for (int position = 0; position < buffer.Count;)
             {
                 int offset = position, length = Math.Min(64 * 1024, buffer.Count - position);
@@ -123,7 +126,7 @@ internal sealed class AnalysisCapturedChart : AnalysisCapturedOutput
         public override void Write(byte[] buffer, int offset, int count) { Check(count); base.Write(buffer, offset, count); }
         public override void Write(ReadOnlySpan<byte> buffer) { Check(buffer.Length); base.Write(buffer); }
         public override void WriteByte(byte value) { Check(1); base.WriteByte(value); }
-        public override void SetLength(long value) { if (value < 0 || value > _limit) throw new IOException("The encoded chart exceeds its memory limit."); base.SetLength(value); }
-        private void Check(int count) { if (Position > _limit - count) throw new IOException("The encoded chart exceeds its memory limit."); }
+        public override void SetLength(long value) { if (value < 0 || value > _limit) throw Fault.New<IOException>(DiskUsageServicesMsg.EncodedChartExceedsItsMemoryLimitText); base.SetLength(value); }
+        private void Check(int count) { if (Position > _limit - count) throw Fault.New<IOException>(DiskUsageServicesMsg.EncodedChartExceedsItsMemoryLimitText); }
     }
 }

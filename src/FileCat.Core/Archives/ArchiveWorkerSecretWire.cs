@@ -4,6 +4,8 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -68,9 +70,9 @@ public sealed class ArchiveWorkerSecretGrant : IDisposable
             _password = null; CryptographicOperations.ZeroMemory(MemoryMarshal.AsBytes(password.AsSpan()));
         }
     }
-    public override string ToString() => "Archive worker secret grant";
-    private static ArchiveWriteException Invalid() => new(ArchiveWriteReason.InvalidRequest,
-        "The archive password cannot be represented exactly or exceeds the secret grant limit.");
+    public override string ToString() => "Archive worker secret grant"; // l10n: technical (stands for the secret in a debugger or a log)
+    private static ArchiveWriteException Invalid() => new ArchiveWriteException(ArchiveWriteReason.InvalidRequest,
+        ArchivesMsg.ArchivePasswordCannotRepresentedExactlyExceedsText);
 }
 
 // Make the persistence prohibition explicit rather than depending on the serializer's span-constructor handling.
@@ -81,7 +83,7 @@ internal sealed class ArchiveWorkerSecretGrantJsonConverter : JsonConverter<Arch
         => throw Refused();
     public override void Write(Utf8JsonWriter writer, ArchiveWorkerSecretGrant value, JsonSerializerOptions options)
         => throw Refused();
-    private static NotSupportedException Refused() => new("Archive worker secrets cannot be serialized or persisted.");
+    private static NotSupportedException Refused() => Fault.New<NotSupportedException>(ArchivesMsg.ArchiveWorkerSecretsCannotSerializedPersistedText);
 }
 
 /// <summary>
@@ -96,9 +98,9 @@ public static class ArchiveWorkerSecretWire
     {
         ArgumentNullException.ThrowIfNull(profile);
         if ((profile.Encryption.Mode != ArchiveEncryptionMode.None) != (grant is not null))
-            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "The password grant does not match the requested archive password mode.");
+            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.PasswordGrantDoesNotMatchRequestedText);
         if (grant is not null && protocolVersion != ArchiveWorkerProtocol.SecretVersion)
-            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "This password-bearing job requires the fixed protocol-2 worker endpoint.");
+            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, ArchivesMsg.ThisPasswordBearingJobRequiresFixedText);
     }
     internal const int PrefixBytes = 38; // schema u16, role u8, encoding u8, request SHA-256, UTF-16 byte length u16
     internal const int MaximumPayloadBytes = PrefixBytes + ArchiveWorkerSecretGrant.MaximumCharacters * 2;
@@ -154,6 +156,6 @@ public static class ArchiveWorkerSecretWire
         try { ArchiveWritePolicy.ValidateDigest(digest); }
         catch (ArchiveWriteException) { throw Fault(); }
     }
-    internal static ArchiveWriteException Fault() => new(ArchiveWriteReason.ProtocolViolation,
-        "The archive worker secret contract is invalid.");
+    internal static ArchiveWriteException Fault() => new ArchiveWriteException(ArchiveWriteReason.ProtocolViolation,
+        ArchivesMsg.ArchiveWorkerSecretContractInvalidText);
 }

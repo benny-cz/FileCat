@@ -1,0 +1,16 @@
+{
+  "schema": "filecat-fuzz-seed-parity/1",
+  "target": "cab-inspector",
+  "candidate": "9139963aafb1d02eb913b4e3a4c66b12f89d7228",
+  "image": "cab-fuzz-913",
+  "transportSha256": "fcf1fcd9eb4204ab6bb2c4ee2d436d37c3c8dad772bcdb836f450a2fd6743ffc",
+  "seedArchiveSha256": "8cdb53dac0a9932bb78dd057fea97b54adb72fc4b8520db267681f55bedbd308",
+  "recordedCount": 18,
+  "generatedCount": 18,
+  "missingFromImage": [],
+  "extraInImage": [],
+  "changed": [
+    "signed.bin"
+  ],
+  "match": false
+}

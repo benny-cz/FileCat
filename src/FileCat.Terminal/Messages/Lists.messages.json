@@ -1,0 +1,482 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Terminal",
+  "area": "Lists",
+  "messages": {
+    "ThisHotlistKeptThisSessionOnly": {
+      "text": "This hotlist is kept for this session only.",
+      "role": "status",
+      "deferred": true
+    },
+    "OnlyOrdinaryLocalFolderCanBookmarked": {
+      "text": "Only an ordinary local folder can be bookmarked.",
+      "role": "status",
+      "deferred": true
+    },
+    "AddedPath": {
+      "text": "Added {path}.",
+      "args": { "path": "msg" },
+      "role": "status",
+      "note": "A folder has been added to the list of bookmarked folders. {path}: that folder.",
+      "deferred": true
+    },
+    "RemovedPath": {
+      "text": "Removed {path}.",
+      "args": { "path": "msg" },
+      "role": "status",
+      "note": "A folder has been removed from the list of bookmarked folders; the folder itself stays. {path}: that folder.",
+      "deferred": true
+    },
+    "HotlistHasNoFolderCount": {
+      "text": "The hotlist has no folder {number}.",
+      "args": { "number": { "type": "number", "style": "integer" } },
+      "role": "status",
+      "note": "Said when a digit is pressed for which the list of bookmarked folders has no folder.",
+      "deferred": true
+    },
+    "NotOrdinaryLocalFolderNowPath": {
+      "text": "Not an ordinary local folder now: {path}. {d} removes it.",
+      "args": { "path": { "type": "msg", "example": "/home/anna/photos" }, "d": { "type": "key", "chord": "D" } },
+      "role": "status",
+      "note": "Said when a bookmarked folder is opened that is no longer there. {path}: that folder.",
+      "deferred": true
+    },
+    "BookmarkedLocalFoldersEnter19": {
+      "fit": ["Bookmarked local folders. {enter} or 1-9 goes there in the ACTIVE panel.", "{enter} or 1-9 goes there in the ACTIVE panel."],
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "status",
+      "note": "On the page of bookmarked folders. 1-9 are keys: each opens the folder with that number.",
+      "deferred": true
+    },
+    "NoBookmarksYetAddsActivePanels": {
+      "text": "No bookmarks yet. {a} adds the ACTIVE panel's folder.",
+      "args": { "a": { "type": "key", "chord": "A" } },
+      "role": "status",
+      "deferred": true
+    },
+    "EnterGo19GoA": {
+      "fit": ["{enter} Go  {key:1-9} Go  {a} Add this folder  {d} Remove  {esc} Back", "{enter} Go  {a} Add  {d} Remove  {esc} Back"],
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "a": { "type": "key", "chord": "A" },
+        "d": { "type": "key", "chord": "D" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page of bookmarked folders. The keys 1 to 9 open the folder with that number.",
+      "deferred": true
+    },
+    "WorkingSetsNeedAccountOwnedState": {
+      "text": "Working sets need an account-owned state folder in this terminal package.",
+      "role": "status",
+      "deferred": true
+    },
+    "WaitCompleteLocalArchiveConnectedServer": {
+      "text": "Wait for a complete local, archive or connected server listing before collecting references.",
+      "role": "status",
+      "deferred": true
+    },
+    "FocusMark1LimitVisibleItems": {
+      "text": "Focus or mark 1–{limit} visible items to add as references.",
+      "args": { "limit": { "type": "number", "style": "integer" } },
+      "role": "status",
+      "deferred": true
+    },
+    "CollectOriginalsFromLocalFolderArchive": {
+      "text": "Collect originals from a local folder, archive or server, not references to references.",
+      "role": "status",
+      "deferred": true
+    },
+    "WorkingSetStateReadOnlyHere": {
+      "text": "Working set state is read-only here; existing references can still be inspected.",
+      "role": "error",
+      "deferred": true
+    },
+    "ThisWorkingSetStateReadOnly": {
+      "text": "This working set state is read-only.",
+      "role": "error",
+      "deferred": true
+    },
+    "WorkingSetOpenedMarkLocalArchive": {
+      "text": "Working set opened. Mark local, archive or same-server references for batch {f5}; {enter} opens one original.",
+      "args": { "f5": { "type": "key", "chord": "F5" }, "enter": { "type": "key", "chord": "Enter" } },
+      "role": "status",
+      "note": "A panel now shows a working set. \"Reference\": the entry stands for a file somewhere else, its original.",
+      "deferred": true
+    },
+    "ArchiveMembersStayTheirArchivesUse": {
+      "text": "Archive members stay in their archives. Use {f5} to extract copies into a local TARGET.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "status",
+      "deferred": true
+    },
+    "ArchiveBatchF5AcceptsArchiveLocal": {
+      "text": "Archive batch {f5} accepts archive and local originals; review server originals separately.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "status",
+      "deferred": true
+    },
+    "MixedLocalArchiveF5NeedsOrdinary": {
+      "text": "Mixed local + archive {f5} needs ordinary files, Linux and an existing local TARGET folder.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "status",
+      "deferred": true
+    },
+    "ReviewAtMost64CollectedArchive": {
+      "text": "Review at most 64 collected archive references in one extraction.",
+      "role": "status",
+      "deferred": true
+    },
+    "TwoArchiveMembersWouldUseSame": {
+      "text": "Two archive members would use the same target name. Narrow the marks or choose separate folders.",
+      "role": "status",
+      "deferred": true
+    },
+    "BatchF5F6NeedsReferencesFrom": {
+      "text": "Batch {f5}/{f6} needs references from one connected server; review mixed originals separately.",
+      "args": { "f5": { "type": "key", "chord": "F5" }, "f6": { "type": "key", "chord": "F6" } },
+      "role": "status",
+      "deferred": true
+    },
+    "ReviewAtMost64CollectedServer": {
+      "text": "Review at most 64 collected server references in one transfer.",
+      "role": "status",
+      "deferred": true
+    },
+    "BatchF5F6NeedsReferencesFromOne": {
+      "text": "Batch {f5}/{f6} needs references from one server connection. Review other servers separately.",
+      "args": { "f5": { "type": "key", "chord": "F5" }, "f6": { "type": "key", "chord": "F6" } },
+      "role": "status",
+      "deferred": true
+    },
+    "TwoServerReferencesWouldUseSame": {
+      "text": "Two server references would use the same target name. Narrow the marks or rename one original.",
+      "role": "status",
+      "deferred": true
+    },
+    "ThisWorkingSetReadOnlyF6": {
+      "text": "This working set is read-only. {f6} cannot save moved server references.",
+      "args": { "f6": { "type": "key", "chord": "F6" } },
+      "role": "status",
+      "deferred": true
+    },
+    "OriginalServerFolderIncompleteHasMarks": {
+      "text": "The original server folder is incomplete or has marks. Refresh or unmark it, then review the set again.",
+      "role": "status",
+      "deferred": true
+    },
+    "CollectedOriginalChangedServerReviewSet": {
+      "text": "A collected original changed on the server. Review the set again.",
+      "role": "status",
+      "deferred": true
+    },
+    "CollectedOriginalDisappearedFromServerReview": {
+      "text": "A collected original disappeared from the server. Review the set again.",
+      "role": "status",
+      "deferred": true
+    },
+    "ThisWorkingSetReadOnlyF6Cannot": {
+      "text": "This working set is read-only. {f6} cannot save a moved server reference.",
+      "args": { "f6": { "type": "key", "chord": "F6" } },
+      "role": "status",
+      "deferred": true
+    },
+    "SourcePanelHasMarksUnmarkThem": {
+      "text": "The source panel has marks. Unmark them before reviewing this one reference.",
+      "role": "status",
+      "deferred": true
+    },
+    "ReferencedOriginalNotCompleteListingReview": {
+      "text": "The referenced original is not in a complete listing. Review it in the panel again.",
+      "role": "status",
+      "deferred": true
+    },
+    "ReferencedItemMissingChangedTypeReview": {
+      "text": "The referenced item is missing or changed type. Review the current panel again.",
+      "role": "status",
+      "deferred": true
+    },
+    "OriginalChangedSinceItCollectedReview": {
+      "text": "The original changed since it was collected. Review its fresh panel row again.",
+      "role": "status",
+      "deferred": true
+    },
+    "FocusMarkReferencesToRemoveFrom": {
+      "text": "Focus or mark references to remove from this set. Originals stay untouched.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "TypeExactSetNameToRemove": {
+      "text": "Type the exact set name to remove its references. Original files stay.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "SetRemovedItsOriginalFilesFolders": {
+      "text": "Set removed. Its original files and folders were not changed.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ReferencesOnlyRemovingOneNeverDeletes": {
+      "text": "References only; removing one never deletes an original.",
+      "role": "label",
+      "safety": true,
+      "deferred": true
+    },
+    "HotlistPath": {
+      "text": "Hotlist: {path}",
+      "args": { "path": "msg" },
+      "role": "status",
+      "note": "The panel has gone to a bookmarked folder. \"Hotlist\": the list of bookmarked folders. {path}: that folder.",
+      "deferred": true
+    },
+    "EnterSaveNameCtrlUClearEsc": {
+      "text": "{enter} Save name   {ctrlU} Clear   {esc} Back",
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "ctrlU": { "type": "key", "chord": "Ctrl+U" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "cells": 59,
+      "deferred": true
+    },
+    "EnterRemoveSetAfterExactName": {
+      "text": "{enter} Remove set after exact name   {esc} Keep references",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "PPanelEnterOriginalF5Copy": {
+      "fit": [
+        "{p} Panel   {enter} Original   {f5} Copy one   {f6} Move server   {f8} Remove ref   {esc} Sets",
+        "{p} Panel {enter} Original {f5} Copy {f6} Move {f8} Remove {esc} Sets"
+      ],
+      "args": {
+        "p": { "type": "key", "chord": "P" },
+        "enter": { "type": "key", "chord": "Enter" },
+        "f5": { "type": "key", "chord": "F5" },
+        "f6": { "type": "key", "chord": "F6" },
+        "f8": { "type": "key", "chord": "F8" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page that shows the references of a working set. \"Original\": go to the file for which the reference stands. \"Move server\": move a file on a server. \"Remove ref\": take the reference out of the set. \"Sets\": back to the list of sets.",
+      "deferred": true
+    },
+    "HiddenFilesFoldersShownAltOemPeriodHides": {
+      "text": "Hidden files and folders are shown; {altOemPeriod} hides them.",
+      "args": { "altOemPeriod": { "type": "key", "chord": "Alt+OemPeriod" } },
+      "role": "status",
+      "deferred": true
+    },
+    "HiddenFilesFoldersNotShownAltOemPeriod": {
+      "text": "Hidden files and folders are not shown; {altOemPeriod} shows them.",
+      "args": { "altOemPeriod": { "type": "key", "chord": "Alt+OemPeriod" } },
+      "role": "status",
+      "deferred": true
+    },
+    "F6MovesOneCollectedOriginalWithin": {
+      "text": "{f6} moves one collected original within its connected server; choose a server TARGET.",
+      "args": { "f6": { "type": "key", "chord": "F6" } },
+      "role": "status",
+      "deferred": true
+    },
+    "F5CopiesOneLocalArchiveConnected": {
+      "text": "{f5} copies one local, archive or connected server reference into a local or connected server TARGET.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "status",
+      "deferred": true
+    },
+    "SetListKeys": {
+      "fit": {
+        "panels": [
+          "{enter} Open / Add references   {f7} New   {f2} Name   {f8} Remove set   {esc} Panels",
+          "{enter} Open/Add {f7} New {f2} Name {f8} Remove {esc} Panels"
+        ],
+        "results": [
+          "{enter} Open / Add references   {f7} New   {f2} Name   {f8} Remove set   {esc} Results",
+          "{enter} Open/Add {f7} New {f2} Name {f8} Remove {esc} Results"
+        ]
+      },
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "f7": { "type": "key", "chord": "F7" },
+        "f2": { "type": "key", "chord": "F2" },
+        "f8": { "type": "key", "chord": "F8" },
+        "esc": { "type": "key", "chord": "Escape" },
+        "returnTo": { "type": "enum", "of": "FileCat.Terminal.SetsReturnTo", "members": ["panels", "results"] }
+      },
+      "select": "returnTo",
+      "role": "hint",
+      "note": "Keys of the list of working sets, collections of references to files. \"Panels\" and \"Results\": the page that Esc goes back to, the two panels or the results of a search.",
+      "deferred": true
+    },
+    "NoSetsKeys": {
+      "text": { "panels": "{f7} New set   {esc} Panels", "results": "{f7} New set   {esc} Results" },
+      "args": {
+        "f7": { "type": "key", "chord": "F7" },
+        "esc": { "type": "key", "chord": "Escape" },
+        "returnTo": { "type": "enum", "of": "FileCat.Terminal.SetsReturnTo", "members": ["panels", "results"] }
+      },
+      "select": "returnTo",
+      "role": "hint",
+      "note": "Keys of the empty list of working sets, collections of references to files. \"Panels\" and \"Results\": the page that Esc goes back to, the two panels or the results of a search.",
+      "deferred": true
+    },
+    "AddedReferences": {
+      "text": { "one": "Added {count} reference; {others}. Originals stay.", "other": "Added {count} references; {others}. Originals stay." },
+      "args": { "count": "count", "others": { "type": "msg", "example": "2 already present or beyond the set limit" } },
+      "plural": "count",
+      "role": "status",
+      "note": "After references to files have been added to a working set. {others}: how many were not added. The files themselves stay where they are.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReferencesNotAdded": {
+      "text": { "one": "{count} already present or beyond the set limit", "other": "{count} already present or beyond the set limit" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Part of a sentence, after \"Added 3 references;\": how many references were not added, as the working set has them already or holds as many as it can.",
+      "deferred": true
+    },
+    "RemovedReferences": {
+      "text": {
+        "one": "Removed {count} reference. The original item was not changed.",
+        "other": "Removed {count} references. The original item was not changed."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ResultSetUnavailablePress": {
+      "text": "This result set is unavailable or read-only. Press {keys} to inspect persistent sets.",
+      "args": { "keys": { "type": "msg", "example": ":, W, Enter" } },
+      "role": "status",
+      "note": "{keys}: the keys to press, one after the other. \"Persistent sets\": the working sets that FileCat keeps.",
+      "deferred": true
+    },
+    "ResultSetUnavailableOpen": {
+      "text": "This result set is unavailable or read-only. Open {w} to inspect persistent sets.",
+      "args": { "w": { "type": "key", "chord": "W" } },
+      "role": "status",
+      "note": "{w}: a key that opens the page of the working sets, which FileCat keeps.",
+      "deferred": true
+    },
+    "RemovedFromResultSet": {
+      "text": {
+        "one": "Removed {count} reference from the result set. Original items stay untouched.",
+        "other": "Removed {count} references from the result set. Original items stay untouched."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "CreatedSetWithReferences": {
+      "text": {
+        "one": "Created the set and added {count} reference. Originals stay.",
+        "other": "Created the set and added {count} references. Originals stay."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "After a new working set has been created. The files themselves stay where they are.",
+      "safety": true,
+      "deferred": true
+    },
+    "WorkingSetReferencesTitle": {
+      "text": "WORKING SET / REFERENCES",
+      "role": "title",
+      "note": "Title of the page that shows the references to files in one working set.",
+      "deferred": true
+    },
+    "WorkingSetsTitle": {
+      "text": "WORKING SETS",
+      "role": "title",
+      "note": "Title of the list of working sets, collections of references to files.",
+      "deferred": true
+    },
+    "ChooseSetForReferences": {
+      "text": {
+        "one": "Choose a set for {count} visible reference, or {f7} to create one.",
+        "other": "Choose a set for {count} visible references, or {f7} to create one."
+      },
+      "args": { "count": "count", "f7": { "type": "key", "chord": "F7" } },
+      "plural": "count",
+      "role": "status",
+      "note": "Above the list of working sets while marked files wait to be added to one of them.",
+      "deferred": true
+    },
+    "SetCount": {
+      "text": { "one": "{count} set", "other": "{count} sets" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Above the list of working sets: how many there are.",
+      "deferred": true
+    },
+    "KeyCreatesSet": {
+      "text": "{f7} creates one",
+      "args": { "f7": { "type": "key", "chord": "F7" } },
+      "role": "status",
+      "note": "Above the empty list of working sets, after \"0 sets\": the key makes a new one.",
+      "deferred": true
+    },
+    "KeysCreateAndOpenSet": {
+      "text": "{f7} creates · {enter} opens",
+      "args": { "f7": { "type": "key", "chord": "F7" }, "enter": { "type": "key", "chord": "Enter" } },
+      "role": "status",
+      "note": "Above the list of working sets, after their number: the keys that make a new one and open the chosen one.",
+      "deferred": true
+    },
+    "ReferenceCount": {
+      "text": { "one": "{count} reference", "other": "{count} references" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "In a row of the list of working sets: how many references to files the set holds.",
+      "deferred": true
+    },
+    "TypeSetNamePrompt": {
+      "text": "Type set name",
+      "role": "label",
+      "note": "Before the field in which the person types the name of a working set, so that it is removed.",
+      "deferred": true
+    },
+    "NewSetPrompt": {
+      "text": "New set",
+      "role": "label",
+      "note": "Before the field in which the person types the name of a new working set.",
+      "deferred": true
+    },
+    "RenameSetPrompt": {
+      "text": "Rename set",
+      "role": "label",
+      "note": "Before the field in which the person types another name for a working set.",
+      "deferred": true
+    },
+    "HotlistTitle": {
+      "text": "HOTLIST",
+      "role": "title",
+      "note": "Title of the page of bookmarked folders; their number follows.",
+      "deferred": true
+    },
+    "HotlistFolderCount": {
+      "text": { "one": "{count} folder", "other": "{count} folders" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "title",
+      "note": "Beside the title of the page of bookmarked folders: how many there are.",
+      "deferred": true
+    }
+  }
+}

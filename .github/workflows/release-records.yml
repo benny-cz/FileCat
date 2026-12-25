@@ -10,6 +10,9 @@ on:
 permissions:
   contents: read
 
+env:
+  FILECAT_UI_LANGUAGE: en # Scripts match FileCat's English texts.
+
 jobs:
   validate:
     name: Release tracking tables
@@ -20,4 +23,6 @@ jobs:
         with:
           persist-credentials: false
       - name: Validate release tracking tables
-        run: python3 eng/validation/validate-release-issue-register.py
+        run: |
+          python3 eng/validation/validate-release-issue-register.py
+          python3 eng/validation/validate-release-issue-register.py --release 1.1.0 --selection read,write

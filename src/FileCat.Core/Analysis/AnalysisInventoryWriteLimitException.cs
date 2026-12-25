@@ -1,8 +1,16 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Analysis;
 
 /// <summary>The complete inventory cannot fit a requested finite cap; no partial inventory was published.</summary>
-internal sealed class AnalysisInventoryWriteLimitException(long maximumBytes)
-    : IOException("The complete inventory exceeds the configured byte limit. Existing inventories were kept.")
+internal sealed class AnalysisInventoryWriteLimitException : IOException
 {
-    internal long MaximumBytes { get; } = maximumBytes;
+    internal AnalysisInventoryWriteLimitException(long maximumBytes) : this(AnalysisMsg.InventoryExceedsByteLimitText, maximumBytes) { }
+    private AnalysisInventoryWriteLimitException(LocalizedText text, long maximumBytes) : base(text.ToString())
+    {
+        MaximumBytes = maximumBytes;
+        Fault.Attach(this, text);
+    }
+    internal long MaximumBytes { get; }
 }

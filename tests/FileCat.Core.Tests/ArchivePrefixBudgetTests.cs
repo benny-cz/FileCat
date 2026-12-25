@@ -4,6 +4,7 @@ using System.Text.Json;
 using FileCat.Archives;
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -83,6 +84,6 @@ public sealed class ArchivePrefixBudgetTests(ITestOutputHelper output) : IDispos
     {
         public List<string> Names { get; } = [];
         public void AddBatch(ReadOnlySpan<EntryData> entries) { foreach (var entry in entries) Names.Add(entry.Name); }
-        public void ReportIssue(string message) => throw new Xunit.Sdk.XunitException(message);
+        public void ReportIssue(LocalizedText message) => throw new Xunit.Sdk.XunitException(message);
     }
 }

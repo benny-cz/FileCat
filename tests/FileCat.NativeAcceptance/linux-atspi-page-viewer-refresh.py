@@ -82,7 +82,7 @@ def run(app_path: Path, report: Path, helper: Path):
                  seconds=20)
         status = wait_for(lambda: next((node.get_name() for node in tree(viewer)
             if node.get_role_name() == "label" and
-            f'Found "{query}" in the page.' in (node.get_name() or "")), None),
+            f"Found “{query}” in the page." in (node.get_name() or "")), None),
             f"rendered {query!r} status", seconds=20)
         return {"count": "1 match", "status": status}
 

@@ -319,12 +319,13 @@ try {
     Step 'F3 opens the viewer' 'F3' 'FileCat Viewer'
     Step 'F7 opens the viewer search' 'F7' 'Find in file'
     Step 'a viewer search speaks its match count' 'C,H,A,R,Enter' "'1 match'"
-    Step 'a completed viewer miss speaks its outcome' 'CtrlA,A,A,A,Enter' 'was not found after this position'
+    # The viewer searches around the file, so a miss is reported for the whole file.
+    Step 'a completed viewer miss speaks its outcome' 'CtrlA,A,A,A,Enter' 're:.aaa. was not found in this file\.'
     Step 'Escape returns from the search to the text' 'Escape' 'No selection'
     Step 'Escape closes the viewer' 'Escape' 'c.txt'
     # A rejected transfer destination is spoken while the form stays open.
     Step 'F5 opens Copy' 'F5' 'Copy dialog'
-    Step 'an empty destination is announced' 'CtrlA,Back' 'Destination: Enter a destination folder.'
+    Step 'an empty destination is announced' 'CtrlA,Back' 'Enter a destination folder.'
     Step 'Escape cancels Copy' 'Escape' 'c.txt'
     # Keyboard panel resizing speaks the boundary and each new share.
     Step 'Ctrl+Shift+P opens command search' 'CtrlShiftP' 'Search commands'

@@ -43,4 +43,28 @@ public sealed class AppPathsOwnFolderTests : IDisposable
         Assert.Equal(Private, File.GetUnixFileMode(target));
         Assert.Equal(Private, File.GetUnixFileMode(scratchTarget));
     }
+
+    [Fact]
+    public void Data_profile_tightens_its_local_writer_directory()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Folder modes are Linux's and macOS's.");
+        string root = SharedFolder("data profile");
+        var paths = AppPaths.Resolve(overrideRoot: root);
+
+        Assert.Equal(Private, File.GetUnixFileMode(paths.SettingsDirectory));
+        Assert.Equal(Private, File.GetUnixFileMode(paths.LocalDirectory));
+        Assert.Equal(Private, File.GetUnixFileMode(paths.WorkspacesDirectory));
+    }
+
+    [Fact]
+    public void Data_profile_does_not_chmod_a_linked_local_directory_target()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Folder modes are Linux's and macOS's.");
+        string root = SharedFolder("linked local data"), target = SharedFolder("local target");
+        _links.FolderLink(Path.Combine(root, "local"), target);
+
+        AppPaths.Resolve(overrideRoot: root);
+
+        Assert.Equal(Shared, File.GetUnixFileMode(target));
+    }
 }

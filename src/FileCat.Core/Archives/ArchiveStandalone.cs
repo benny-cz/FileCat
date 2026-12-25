@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Archives;
 
 /// <summary>
@@ -8,12 +11,14 @@ namespace FileCat.Core.Archives;
 public static class ArchiveStandalone
 {
     /// <summary>The single synthetic member of every standalone manifest.</summary>
+    [Technical]
     public const string MemberName = "content";
 
     public static bool IsStandalone(ArchiveWriteFormat format) =>
         format is ArchiveWriteFormat.Gzip or ArchiveWriteFormat.Bzip2 or ArchiveWriteFormat.Zstd;
 
     /// <summary>The suffix whose removal gives the displayed member name (".gz", ".bz2" or ".zst").</summary>
+    [return: Technical]
     public static string Suffix(ArchiveWriteFormat format) => format switch
     {
         ArchiveWriteFormat.Gzip => ".gz",
@@ -35,7 +40,7 @@ public static class ArchiveStandalone
             ArchiveWriteFormat.Gzip => [5, operatingSystem, extraFlags ?? ArchiveTarFeatures.Flags(profile.CompressionLevel)],
             ArchiveWriteFormat.Bzip2 => [6, bzip2BlockSize],
             ArchiveWriteFormat.Zstd => [7, zstdChecksum],
-            _ => throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "Not a standalone compressed-file profile."),
+            _ => throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.NotStandaloneCompressedFileProfileText),
         };
         Validate(profile, features); return features;
     }
@@ -50,7 +55,7 @@ public static class ArchiveStandalone
             ArchiveWriteFormat.Zstd => features.Length == 2 && features[0] == 7 && features[1] == 1,
             _ => false,
         };
-        if (!valid) throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "The compressed file's wrapper is outside its admitted profile.");
+        if (!valid) throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, ArchivesMsg.CompressedFilesWrapperOutsideItsAdmittedText);
     }
 
     /// <summary>The complete manifest of one standalone stream: one synthetic member with its exact length and SHA-256.</summary>
@@ -61,11 +66,9 @@ public static class ArchiveStandalone
     }
 
     /// <summary>A refusal for any change other than one file into a new stream or one replacement of its content.</summary>
-    public static ArchiveWriteException OneFileOnly() => new(ArchiveWriteReason.InvalidRequest,
-        "A compressed file holds exactly one file. Choose a TAR-based archive (for example TAR + gzip) for several items.");
+    public static ArchiveWriteException OneFileOnly() => new ArchiveWriteException(ArchiveWriteReason.InvalidRequest,
+        ArchivesMsg.CompressedFileHoldsExactlyOneFileText);
 
     /// <summary>Why folders, deletion and renaming are never offered inside a compressed file, with what to do instead.</summary>
-    public const string MemberChangesUnavailable =
-        "A compressed file holds exactly one file: it has no folders, and its contents cannot be renamed or deleted inside it. " +
-        "Rename or delete the compressed file itself from its folder, or copy one file onto it with F5 to replace its contents.";
+    public static LocalizedText MemberChangesUnavailable => ArchivesMsg.MemberChangesUnavailableText();
 }

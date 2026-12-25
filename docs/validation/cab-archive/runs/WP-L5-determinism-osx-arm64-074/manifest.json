@@ -1,0 +1,40 @@
+{
+  "schema": "filecat-cab-mac-determinism-evidence/1",
+  "sourceCommit": "074977cb97318c2879c212808c5a885a37be3ecd",
+  "sourcePacketSha256": "468d3c94ae1bb8711b6f2c01f5d404acd09a6530245a31fc0c96e93cb174a0d2",
+  "testAssemblySha256": "1941fda6f32d48d36c9041c2ff5d9d97d0c4b1900278434dbe5742b9b336c3b1",
+  "invocationScriptSha256": "e26f21b35f78b8783d1ea9068ac73e7a8b1ae04f274c3b01d34b1dabe6315b66",
+  "rawPacketSha256": "defea4ec6761f6d7b5d020976aa1706fe570423adf06935c5b301b2913197da6",
+  "files": [
+    {
+      "path": "mac-determinism.trx",
+      "rawSha256": "a53c508b3fea990799a5077e3c73a548f83cace0d7042be7dd9638b65ba9d4fc",
+      "storedSha256": "10cf0db25e4576a08049992081d7d8fb5f5e5d0abc626b8dc9f53d0cf2b8f928",
+      "roleRedacted": true
+    },
+    {
+      "path": "test.log",
+      "rawSha256": "c7bb07a62380838be3140e74ecc572e1f3a4fbbc418769bb58359bc079c7236c",
+      "storedSha256": "29c97f392a859a88ecfd750f337fefaaaac60333d25acda7d090174f693e664f",
+      "roleRedacted": true
+    },
+    {
+      "path": "machine.txt",
+      "rawSha256": "231608dfe7f3cbd33e7c0e495bdd7b0bb006f9257535470cd48d45ecf90bc529",
+      "storedSha256": "4d7008fdfe1727ca62794436c2874292a369ceb4cf9991fc6dcbaabddec5290f",
+      "roleRedacted": true
+    },
+    {
+      "path": "summary.json",
+      "rawSha256": "451687379153c9d30087a6116e55b2266f13646866a46c6401fdb981af486339",
+      "storedSha256": "451687379153c9d30087a6116e55b2266f13646866a46c6401fdb981af486339",
+      "roleRedacted": false
+    },
+    {
+      "path": "status.txt",
+      "rawSha256": "c26de83abdc9496cd1301470918ec39ecca1cf389ef0ae1c6504da1800d1c431",
+      "storedSha256": "c26de83abdc9496cd1301470918ec39ecca1cf389ef0ae1c6504da1800d1c431",
+      "roleRedacted": false
+    }
+  ]
+}

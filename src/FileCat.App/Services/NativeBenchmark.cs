@@ -1,3 +1,4 @@
+// l10n-file: technical (the benchmark of the native window, which a developer runs: its texts go to a result file and to the console)
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text.Json;
@@ -10,7 +11,9 @@ using FileCat.App.ViewModels;
 using FileCat.App.Views;
 using FileCat.Core.Commands;
 using FileCat.Core.Diagnostics;
+using FileCat.Core.FileSystem;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Selection;
 using Location = FileCat.Core.Resources.Location;
@@ -42,21 +45,96 @@ internal static class NativeBenchmark
         }
         try
         {
-            string json = results.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
-            if (chosen) File.WriteAllText(output, json);
-            else
-            {
-                using var file = new FileStream(output, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-                file.Write(System.Text.Encoding.UTF8.GetBytes(json));
-            }
+            Save(services, output, results.ToJsonString(new JsonSerializerOptions { WriteIndented = true }), chosen);
             AppLog.Info("Benchmark results written to " + AppLog.P(output));
             Console.WriteLine(output);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            if (!results.ContainsKey("error")) results["error"] = "Benchmark results could not be written: " + ex.Message;
             AppLog.Error("Benchmark results could not be written", ex);
+            Console.Error.WriteLine("FileCat benchmark results could not be written: " + ex.Message);
         }
-        (Avalonia.Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown(results.ContainsKey("error") ? 1 : 0);
+        End(results.ContainsKey("error") ? 1 : 0);
+    }
+
+    /// <summary>Writes a result file under the account's mutation owner; a <paramref name="chosen"/> file may exist already.</summary>
+    private static void Save(AppServices services, string output, string json, bool chosen)
+    {
+        byte[] bytes = System.Text.Encoding.UTF8.GetBytes(json);
+        using var owner = services.Jobs.BeginDirectMutation();
+        owner?.Verify();
+        if (OperatingSystem.IsLinux())
+            LinuxReviewedTextOutput.SaveNewBytes(Path.GetFullPath(output), bytes, () => owner?.Verify(), () => { }, CancellationToken.None);
+        else
+        {
+            using var file = new FileStream(output, chosen ? FileMode.Create : FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            file.Write(bytes);
+        }
+        owner?.Verify();
+    }
+
+    private static void End(int exitCode) =>
+        (Avalonia.Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown(exitCode);
+
+    /// <summary>
+    /// The times of one start (<c>--benchmark-startup</c>), taken with <see cref="DateTime.UtcNow"/> at Main's first
+    /// statement, at the return of the language choice, at the end of <see cref="AppServices"/>' constructor and when the
+    /// main window opened. One that was not taken stays default.
+    /// </summary>
+    internal sealed class StartupStamps
+    {
+        public DateTime MainUtc, LocStartUtc, ServicesUtc, OpenedUtc;
+    }
+
+    internal static readonly StartupStamps Stamps = new();
+
+    /// <summary>
+    /// Ends a measured start: when the first frame after the window opened has been drawn, the stamps go to the file of
+    /// --benchmark-out and the application exits, with 1 when there is no such file or it cannot be written.
+    /// </summary>
+    internal static void RunStartup(MainWindow window, StartupOptions options, StartupStamps stamps) =>
+        window.RequestAnimationFrame(_ =>
+        {
+            var firstFrameUtc = DateTime.UtcNow;
+            int exitCode = 1;
+            try
+            {
+                if (string.IsNullOrEmpty(options.BenchmarkOut)) throw new IOException("--benchmark-startup needs --benchmark-out <file>.");
+                using var process = Process.GetCurrentProcess();
+                process.Refresh();
+                Save(AppServices.Current, options.BenchmarkOut,
+                    StartupJson(stamps, process.StartTime.ToUniversalTime(), firstFrameUtc, process.PrivateMemorySize64, Loc.Language.Id), chosen: true);
+                exitCode = 0;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                AppLog.Error("Startup benchmark results could not be written", ex);
+                Console.Error.WriteLine("FileCat startup benchmark results could not be written: " + ex.Message);
+            }
+            End(exitCode);
+        });
+
+    /// <summary>
+    /// One measured start as JSON: every time in milliseconds since the process started, to one decimal; null for a stamp
+    /// that was not taken.
+    /// </summary>
+    internal static string StartupJson(StartupStamps stamps, DateTime processStartUtc, DateTime firstFrameUtc, long privateBytes, string language)
+    {
+        double? Since(DateTime stamp) => stamp == default ? null : Math.Round((stamp - processStartUtc).TotalMilliseconds, 1);
+        return new JsonObject
+        {
+            ["kind"] = "startup",
+            ["version"] = 1,
+            ["language"] = language,
+            ["processStartUtc"] = processStartUtc.ToString("O", System.Globalization.CultureInfo.InvariantCulture),
+            ["mainMs"] = Since(stamps.MainUtc),
+            ["locStartMs"] = Since(stamps.LocStartUtc),
+            ["servicesMs"] = Since(stamps.ServicesUtc),
+            ["openedMs"] = Since(stamps.OpenedUtc),
+            ["firstFrameMs"] = Since(firstFrameUtc),
+            ["privateBytes"] = privateBytes,
+        }.ToJsonString();
     }
 
     private static async Task RunCoreAsync(MainWindow window, MainViewModel vm, AppServices services, StartupOptions options, string root, JsonObject results)
@@ -97,7 +175,7 @@ internal static class NativeBenchmark
         results["complete_ms"] = Math.Round(clock.Elapsed.TotalMilliseconds);
         foreach (var t in tabs)
         {
-            if (t.Listing.Error is { } error) throw new InvalidOperationException(error);
+            if (t.Listing.Error is { } error) throw Fault.New<InvalidOperationException>(LocalizedText.Rendered(error));
             if (t.Listing.TotalCount != count) throw new InvalidOperationException($"Expected {count} entries; got {t.Listing.TotalCount}.");
         }
         results["machine_cpu_busy_pct_load"] = cpu.BusyPercentSinceMark();

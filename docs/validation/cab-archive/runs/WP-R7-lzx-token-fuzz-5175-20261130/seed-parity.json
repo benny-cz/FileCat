@@ -1,0 +1,14 @@
+{
+  "schema": "filecat-fuzz-seed-parity/1",
+  "target": "cab-lzx-tokens",
+  "candidate": "5175ee12762a1aebce0d70a70c4d953827612a05",
+  "image": "cab-fuzz-5175",
+  "transportSha256": "c198b1cfb7e1e7cfd44f3e0e5aea1c57c61b397a4ea2e459e266e7a973f51f2e",
+  "seedArchiveSha256": "8cdb53dac0a9932bb78dd057fea97b54adb72fc4b8520db267681f55bedbd308",
+  "recordedCount": 7,
+  "generatedCount": 7,
+  "missingFromImage": [],
+  "extraInImage": [],
+  "changed": [],
+  "match": true
+}

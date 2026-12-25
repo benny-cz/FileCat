@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 using FileCat.Remote.Sftp;
@@ -38,7 +39,7 @@ public sealed class RemotePoolRetirementTests(ITestOutputHelper output)
         int decisions = 0, attempts = 0;
         if (operation == "job-retry")
         {
-            var job = new Job(new JobRequest { Kind = JobKind.Copy, Destination = SftpProvider.At(rig.Profile, "/"), Sources = [] }, "Owned retry", "owned", [], []);
+            var job = new Job(new JobRequest { Kind = JobKind.Copy, Destination = SftpProvider.At(rig.Profile, "/"), Sources = [] }, LocalizedText.Rendered("Owned retry"), "owned", [], []);
             using var journal = JobJournal.Create(rig.Root, job);
             var executor = new RetryExecutor(job, journal, rig.Provider, fault);
             var work = Task.Run(() => Record.Exception(executor.Execute), TestContext.Current.CancellationToken);
@@ -215,7 +216,7 @@ public sealed class RemotePoolRetirementTests(ITestOutputHelper output)
         protected override Location ConnectionLocation => Job.Request.Destination!;
         protected override void Run()
         {
-            Remote("/one.dat", "read the owned file", () =>
+            Remote("/one.dat", LocalizedText.Rendered("Could not read the owned file"), () =>
             {
                 Attempts++;
                 var channel = (FaultChannel)Channel;

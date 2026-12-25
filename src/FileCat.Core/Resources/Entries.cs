@@ -1,4 +1,5 @@
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 
 namespace FileCat.Core.Resources;
 
@@ -18,8 +19,8 @@ public enum EntryKind : byte
 /// <summary>Provider-owned, safe single-line text for the Kind and Details columns.</summary>
 public interface IDisplayDetails
 {
-    string KindText { get; }
-    string DetailsText { get; }
+    [DisplayText] string KindText { get; }
+    [DisplayText] string DetailsText { get; }
 }
 
 /// <summary>A row about an item that lives elsewhere (a change-journal entry): Enter goes to the item, when it still exists.</summary>
@@ -195,8 +196,29 @@ public sealed class ItemRef : IEquatable<ItemRef>
 
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? ArchiveRevision { get; init; }
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public string? ArchiveMutationProblem { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public LocalizedText? ArchiveMutationProblem { get; init; }
+
+    /// <summary>Read-only evidence from the archive index that produced this row; not a persisted job authority.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? ArchiveSourceToken { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? ArchiveSourceIdentity { get; init; }
+
+    /// <summary>Read-only image evidence from the deleted-item listing; never persisted as job authority.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? RecoverySourceToken { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? RecoverySourceIdentity { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? RecoveryEvidence { get; init; }
+    /// <summary>The listing row's own details behind <see cref="RecoveryEvidence"/>, for a host that formats them itself.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public IDisplayDetails? RecoveryDetails { get; init; }
+
+    /// <summary>Transient provider object identity; a journal continuation must take a fresh listing.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? ProviderSourceIdentity { get; init; }
 
     /// <summary>Folder relative to a result set's search root (keep-relative-paths copies). Not identity.</summary>
     public string? RelativeFolder { get; init; }
@@ -213,6 +235,9 @@ public sealed class ItemRef : IEquatable<ItemRef>
         NativeAttributes = e.Attributes,
         ArchiveRevision = (e.Tag as FileCat.Core.Archives.IArchiveMemberRevision)?.ArchiveRevision,
         ArchiveMutationProblem = (e.Tag as FileCat.Core.Archives.IArchiveMemberRevision)?.ArchiveMutationProblem,
+        ArchiveSourceToken = (e.Tag as FileCat.Core.Archives.IArchiveSourceEvidence)?.ArchiveSourceToken,
+        ArchiveSourceIdentity = (e.Tag as FileCat.Core.Archives.IArchiveSourceEvidence)?.ArchiveSourceIdentity,
+        ProviderSourceIdentity = (e.Tag as IProviderSourceIdentity)?.SourceIdentity,
     };
 
     public static ItemRef ForFileSystemPath(string fullPath, EntryKind kind)

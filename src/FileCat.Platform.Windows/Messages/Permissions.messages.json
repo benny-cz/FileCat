@@ -1,0 +1,1749 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Platform.Windows",
+  "area": "Permissions",
+  "messages": {
+    "FolderOnlyGrantRequiresSimpleUnprotected": {
+      "text": "A folder-only grant requires a simple, unprotected DACL on a writable local NTFS directory.",
+      "role": "error"
+    },
+    "ThisObjectHasNoReviewableNtfs": {
+      "text": "This object has no reviewable NTFS access-rule list.",
+      "role": "error"
+    },
+    "OriginalDaclCouldNotRead": {
+      "text": "The original DACL could not be read.",
+      "role": "error"
+    },
+    "EnterRuleNumberShownBoundNtfs": {
+      "text": "Enter a rule number shown in the bound NTFS permissions list.",
+      "role": "error"
+    },
+    "OnlyOneExplicitNonInheritingAllow": {
+      "text": "Only one explicit non-inheriting ALLOW rule can be removed here.",
+      "role": "error"
+    },
+    "ThisAccessRuleAlreadyPrepared": {
+      "text": "This access rule was already prepared.",
+      "role": "error"
+    },
+    "OriginalBindingReleasedReopenItsPermissions": {
+      "text": "The original binding was released. Reopen its permissions.",
+      "role": "error"
+    },
+    "EnterCompleteWindowsSidSuchAs": {
+      "text": "Enter a complete Windows SID, such as S-1-5-4.",
+      "role": "error"
+    },
+    "ThisSidAlreadyHasExplicitAllow": {
+      "text": "This SID already has an explicit allow rule. Review that rule in the desktop editor.",
+      "role": "error"
+    },
+    "AccessRulesChangedAfterListRead": {
+      "text": "The access rules changed after the list was read, so nothing was removed. Read them again and choose again.",
+      "role": "error",
+      "safety": true
+    },
+    "ChosenRuleNotWhereListShowed": {
+      "text": "The chosen rule is not where the list showed it, so nothing was removed.",
+      "role": "error",
+      "safety": true
+    },
+    "ReviewProposedAccessRuleBeforeApplying": {
+      "text": "Review the proposed access rule before applying it.",
+      "role": "error"
+    },
+    "FullControl": {
+      "text": "Full control",
+      "role": "label",
+      "note": "A combination of rights in an access rule, named as in the Security window of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "Modify": {
+      "text": "Modify",
+      "role": "label",
+      "note": "A combination of rights in an access rule, named as in the Security window of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "ReadExecute": {
+      "text": "Read and execute",
+      "role": "label",
+      "note": "A combination of rights in an access rule, named as in the Security window of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "ListFolderContents": {
+      "text": "List folder contents",
+      "role": "label",
+      "note": "A combination of rights in an access rule, named as in the Security window of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "Read": {
+      "text": "Read",
+      "role": "label",
+      "note": "A combination of rights in an access rule, named as in the Security window of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "Special": {
+      "text": "Special",
+      "role": "label",
+      "note": "Rights in an access rule that are none of the usual combinations, named as in the Security window of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "WindowsReturnedInvalidTokenPrivilegeList": {
+      "text": "Windows returned an invalid token privilege list.",
+      "role": "error"
+    },
+    "FileSecurityHelperAlreadyImpersonating": {
+      "text": "The file security helper is already impersonating.",
+      "role": "error"
+    },
+    "CreateKnownAllowDenyAccessEntry": {
+      "text": "Create a known allow or deny access entry.",
+      "role": "error"
+    },
+    "ReviewedWindowsAclOccurrenceNoLonger": {
+      "text": "The reviewed Windows ACL occurrence is no longer present.",
+      "role": "error"
+    },
+    "BytesReviewedWindowsAclOccurrenceChanged": {
+      "text": "The bytes of the reviewed Windows ACL occurrence changed.",
+      "role": "error"
+    },
+    "OnlyKnownExplicitAccessEntryCan": {
+      "text": "Only a known explicit access entry can be changed here.",
+      "role": "error"
+    },
+    "InheritanceFlagsRequireTheirOwnReview": {
+      "text": "Inheritance flags require their own review.",
+      "role": "error"
+    },
+    "ThisAccessEntryHasInheritanceFlags": {
+      "text": "This access entry has inheritance flags outside the reviewed scope.",
+      "role": "error"
+    },
+    "SimilarExplicitRuleAlreadyExistsReview": {
+      "text": "A similar explicit rule already exists. Review its rights separately.",
+      "role": "error"
+    },
+    "OpaqueRulePreventsChoosingCanonicalInsertion": {
+      "text": "An opaque rule prevents choosing a canonical insertion position.",
+      "role": "error"
+    },
+    "ReviewExistingNoncanonicalOrderBeforeAdding": {
+      "text": "Review the existing noncanonical order before adding a rule.",
+      "role": "error"
+    },
+    "InheritedRuleUsesFormatFileCatCannot": {
+      "text": "An inherited rule uses a format FileCat cannot convert to an explicit rule.",
+      "role": "error"
+    },
+    "ReplacingAbsentNullUnsupportedDaclRequires": {
+      "text": "Replacing an absent, NULL or unsupported DACL requires separate review.",
+      "role": "error"
+    },
+    "ReplacementMustKnownExplicitAllowDeny": {
+      "text": "A replacement must be a known explicit allow or deny entry.",
+      "role": "error"
+    },
+    "TypedWindowsAccessEntryDiffersFrom": {
+      "text": "The typed Windows access entry differs from its native bytes.",
+      "role": "error"
+    },
+    "PatchedWindowsAclExceedsItsNative": {
+      "text": "The patched Windows ACL exceeds its native size or entry limit.",
+      "role": "error"
+    },
+    "ChooseSupportedFileRightsAtLeast": {
+      "text": "Choose supported file rights and at least one of success or failure.",
+      "role": "error"
+    },
+    "ThisSystemAclRevisionUnavailableEditing": {
+      "text": "This system ACL revision is unavailable for editing.",
+      "role": "error"
+    },
+    "LabelPolicyEntriesPrecedeAuditEntries": {
+      "text": "Label or policy entries precede audit entries in this system ACL, so Windows may reorder it.",
+      "role": "error"
+    },
+    "ReviewedAuditEntryOccurrenceChanged": {
+      "text": "The reviewed audit entry occurrence changed.",
+      "role": "error"
+    },
+    "SelectKnownExplicitFileAuditEntry": {
+      "text": "Select a known explicit file audit entry to change it.",
+      "role": "error"
+    },
+    "AddingAuditEntryRequiresOneExplicit": {
+      "text": "Adding an audit entry requires one explicit new rule.",
+      "role": "error"
+    },
+    "AuditAclHasExplicitEntriesAfter": {
+      "text": "The audit ACL has explicit entries after inherited entries.",
+      "role": "error"
+    },
+    "ReplacementRequiresKnownExplicitAuditEntry": {
+      "text": "The replacement requires a known explicit audit entry for this authority.",
+      "role": "error"
+    },
+    "TypedAuditEntryDiffersFromIts": {
+      "text": "The typed audit entry differs from its native bytes.",
+      "role": "error"
+    },
+    "WindowsDidNotReturnSelfRelative": {
+      "text": "Windows did not return a self-relative security descriptor.",
+      "role": "error"
+    },
+    "SimpleWindowsAceHasInvalidSid": {
+      "text": "A simple Windows ACE has an invalid SID length.",
+      "role": "error"
+    },
+    "SimpleWindowsAuditAceHasInvalid": {
+      "text": "A simple Windows audit ACE has an invalid SID length.",
+      "role": "error"
+    },
+    "WindowsAclHeaderIncomplete": {
+      "text": "The Windows ACL header is incomplete.",
+      "role": "error"
+    },
+    "WindowsAclLengthEntryCountInvalid": {
+      "text": "The Windows ACL length or entry count is invalid.",
+      "role": "error"
+    },
+    "WindowsAclExceedsEntryLimit": {
+      "text": "The Windows ACL exceeds the entry limit.",
+      "role": "error"
+    },
+    "WindowsAceHeaderIncomplete": {
+      "text": "A Windows ACE header is incomplete.",
+      "role": "error"
+    },
+    "WindowsAceLengthInvalid": {
+      "text": "A Windows ACE length is invalid.",
+      "role": "error"
+    },
+    "WindowsSecurityDescriptorOffsetInvalid": {
+      "text": "A Windows security descriptor offset is invalid.",
+      "role": "error"
+    },
+    "WindowsReturnedInvalidSecurityIdentifier": {
+      "text": "Windows returned an invalid security identifier.",
+      "role": "error"
+    },
+    "SidBelongsToDifferentPermissionsAuthority": {
+      "text": "The SID belongs to a different permissions authority.",
+      "role": "error"
+    },
+    "SidHasInvalidRevisionIdentifierAuthority": {
+      "text": "The SID has an invalid revision or identifier authority.",
+      "role": "error"
+    },
+    "SidHasOutRangeSubauthority": {
+      "text": "The SID has an out-of-range subauthority.",
+      "role": "error"
+    },
+    "NtfsPermissionHistoryRequiresWindows": {
+      "text": "NTFS permission history requires Windows.",
+      "role": "error"
+    },
+    "CurrentNtfsAclInspectionRequiresWindows": {
+      "text": "Current NTFS ACL inspection requires Windows.",
+      "role": "error"
+    },
+    "SelectRetainedLocalPermissionsSource": {
+      "text": "Select a retained local permissions source.",
+      "role": "error"
+    },
+    "CurrentNtfsPathCouldNotBound": {
+      "text": "The current NTFS path could not be bound.",
+      "role": "error"
+    },
+    "VerifiedLocalNtfsDiscretionaryDescriptorRequired": {
+      "text": "A verified local NTFS discretionary descriptor is required.",
+      "role": "error"
+    },
+    "CurrentWindowsTokenHasNoUser": {
+      "text": "The current Windows token has no user SID.",
+      "role": "error"
+    },
+    "ThisAclContainsRuleWhoseConditions": {
+      "text": "This ACL contains a rule whose conditions or object types FileCat cannot evaluate.",
+      "role": "status",
+      "deferred": true
+    },
+    "WindowsTokenOriginalObjectItsSecurity": {
+      "text": "The Windows token, original object or its security changed during the estimate.",
+      "role": "error"
+    },
+    "ListNames": {
+      "text": "List names",
+      "role": "label",
+      "note": "A right on a folder in the list of what the person may do there, with the answer yes or no beside it.",
+      "deferred": true,
+      "safety": true
+    },
+    "ReadContent": {
+      "text": "Read content",
+      "role": "label",
+      "note": "A right on a file in the list of what the person may do with it, with the answer yes or no beside it.",
+      "deferred": true,
+      "safety": true
+    },
+    "AddFile": {
+      "text": "Add a file",
+      "role": "label",
+      "note": "A right on a folder in the list of what the person may do there, with the answer yes or no beside it.",
+      "deferred": true,
+      "safety": true
+    },
+    "WriteContent": {
+      "text": "Write content",
+      "role": "label",
+      "note": "A right on a file in the list of what the person may do with it, with the answer yes or no beside it.",
+      "deferred": true,
+      "safety": true
+    },
+    "AddSubfolder": {
+      "text": "Add a subfolder",
+      "role": "label",
+      "note": "A right on a folder in the list of what the person may do there, with the answer yes or no beside it.",
+      "deferred": true,
+      "safety": true
+    },
+    "AppendContent": {
+      "text": "Append content",
+      "role": "label",
+      "note": "A right on a file in the list of what the person may do with it, with the answer yes or no beside it.",
+      "deferred": true,
+      "safety": true
+    },
+    "TraverseThisDirectory": {
+      "text": "Traverse this directory",
+      "role": "label",
+      "note": "A right on a folder in the list of what the person may do there, with the answer yes or no beside it.",
+      "deferred": true,
+      "safety": true
+    },
+    "ExecuteThisFile": {
+      "text": "Execute this file",
+      "role": "label",
+      "note": "A right on a file in the list of what the person may do with it, with the answer yes or no beside it.",
+      "deferred": true,
+      "safety": true
+    },
+    "MayReadPermissions": {
+      "text": "Read permissions",
+      "role": "label",
+      "note": "A right on a file or folder in the list of what the person may do with it, with the answer yes or no beside it.",
+      "deferred": true,
+      "safety": true
+    },
+    "ChangeAccessRules": {
+      "text": "Change access rules",
+      "role": "label",
+      "note": "A right on a file or folder in the list of what the person may do with it, with the answer yes or no beside it.",
+      "deferred": true,
+      "safety": true
+    },
+    "OriginalObjectChangedWhileReadingIts": {
+      "text": "The original object changed while reading its mandatory label.",
+      "role": "error"
+    },
+    "SecurityHandleDidNotMatchOriginal": {
+      "text": "The security handle did not match the original object.",
+      "role": "error"
+    },
+    "ReadHeldObjectsMandatoryLabel": {
+      "text": "Read the held object's mandatory label",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "MandatoryLabelDescriptorTruncated": {
+      "text": "The mandatory label descriptor is truncated.",
+      "role": "error"
+    },
+    "MandatoryLabelAclOutsideDescriptor": {
+      "text": "The mandatory label ACL is outside the descriptor.",
+      "role": "error"
+    },
+    "MandatoryLabelEntryTruncated": {
+      "text": "A mandatory label entry is truncated.",
+      "role": "error"
+    },
+    "MandatoryLabelNamesUnexpectedIntegritySid": {
+      "text": "The mandatory label names an unexpected integrity SID.",
+      "role": "error"
+    },
+    "ReviewNonInheritingAllowDenyRule": {
+      "text": "Review a non-inheriting allow or deny rule in one bound fixed NTFS folder.",
+      "role": "error"
+    },
+    "ThisFolderContainsNoDescendantFolders": {
+      "text": "This folder contains no descendant folders to review.",
+      "role": "error"
+    },
+    "ThisFolderContainsNoFilesTo": {
+      "text": "This folder contains no files to review.",
+      "role": "error"
+    },
+    "CapturedObjectChangedIdentityFileAcquired": {
+      "text": "A captured object changed identity or a file acquired another name.",
+      "role": "error"
+    },
+    "PathCapturedFolderChangesRequireQualified": {
+      "text": "{path}: Captured folder changes require a qualified unprotected DACL.",
+      "args": { "path": "path" },
+      "role": "error",
+      "note": "Captured: recorded before the change. DACL: the list of access rules. Unprotected: it takes rules from the folder above."
+    },
+    "BoundLocalWindowsObjectInstalledFileCat": {
+      "text": "A bound local Windows object in installed FileCat is required.",
+      "role": "error"
+    },
+    "WindowsObjectInspectionHasEndedInspect": {
+      "text": "The Windows object inspection has ended. Inspect it again.",
+      "role": "error"
+    },
+    "WindowsFileSecurityInspectionDeclined": {
+      "text": "The Windows file security inspection was declined.",
+      "role": "error"
+    },
+    "InstalledWindowsHelperCouldNotCorroborate": {
+      "text": "The installed Windows helper could not corroborate the reviewed object.",
+      "role": "error"
+    },
+    "ReviewedObjectItsNamespaceItsMetadata": {
+      "text": "The reviewed object, its namespace or its metadata changed.",
+      "role": "error"
+    },
+    "WindowsPermissionBindingCouldNotVerified": {
+      "text": "The Windows permission binding could not be verified.",
+      "role": "error"
+    },
+    "WindowsSecurityHelperRequiresOneReviewed": {
+      "text": "The Windows security helper requires one reviewed inspection.",
+      "role": "error"
+    },
+    "ReviewedWindowsSecurityObjectChangedDuring": {
+      "text": "The reviewed Windows security object changed during inspection.",
+      "role": "error"
+    },
+    "ReadCompleteHeldSecurityDescriptor": {
+      "text": "Read the complete held security descriptor",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "HeldWindowsObjectItsAncestorsNo": {
+      "text": "The held Windows object or its ancestors no longer match the reviewed target.",
+      "role": "error"
+    },
+    "RequestOnlyWindowsOwnerGroupAccess": {
+      "text": "Request only Windows owner, group, access, inheritance or audit sections.",
+      "role": "error"
+    },
+    "OnlyAdministratorFileCatWindowReadsWindows": {
+      "text": "Only an administrator FileCat window reads Windows security with its own privileges.",
+      "role": "error"
+    },
+    "ReadingWindowsSecurityAdministratorWindow": {
+      "text": "Reading Windows security in an administrator window is qualified only for native x64 FileCat on Windows 11, not on Windows on Arm or in an emulated process.",
+      "role": "error"
+    },
+    "BoundLocalWindowsObjectFixedNtfs": {
+      "text": "A bound local Windows object on a fixed NTFS volume is required.",
+      "role": "error"
+    },
+    "ReviewOneQualifiedAccessRuleChange": {
+      "text": "Review one qualified access-rule change on the original NTFS directory. A volume root requires separate approval.",
+      "role": "error"
+    },
+    "ThisDirectoryRequiresSimpleUnprotectedDacl": {
+      "text": "This directory requires a simple unprotected DACL.",
+      "role": "error"
+    },
+    "FolderOnlySetterRequiresSimpleDacl": {
+      "text": "The folder-only setter requires a simple DACL whose explicit rules can keep their reviewed order.",
+      "role": "error"
+    },
+    "ReviewedFolderHasNoVerifiedInheritance": {
+      "text": "The reviewed folder has no verified inheritance parent.",
+      "role": "error"
+    },
+    "CapturedFolderAncestryDoesNotMatch": {
+      "text": "The captured folder ancestry does not match its original path.",
+      "role": "error"
+    },
+    "OriginalParentDirectoryPathUnavailable": {
+      "text": "The original parent directory path is unavailable.",
+      "role": "error"
+    },
+    "SelectedFoldersInheritanceParentItsAncestry": {
+      "text": "The selected folder's inheritance parent or its ancestry changed.",
+      "role": "error"
+    },
+    "ParentDirectoryChangedDuringItsAcl": {
+      "text": "The parent directory changed during its ACL read.",
+      "role": "error"
+    },
+    "CompleteParentDaclRequiredToPreview": {
+      "text": "A complete parent DACL is required to preview inherited rules.",
+      "role": "error"
+    },
+    "InheritanceParentCouldNotVerified": {
+      "text": "The inheritance parent could not be verified.",
+      "role": "error"
+    },
+    "ParentDaclChangedReviewInheritanceAgain": {
+      "text": "The parent DACL changed. Review inheritance again.",
+      "role": "error"
+    },
+    "WindowsInheritanceAlreadyEnabled": {
+      "text": "Windows inheritance is already enabled.",
+      "role": "error"
+    },
+    "DaclAlreadyProtected": {
+      "text": "The DACL is already protected.",
+      "role": "error"
+    },
+    "VerifiedParentDaclRequiredToEnable": {
+      "text": "A verified parent DACL is required to enable inheritance.",
+      "role": "error"
+    },
+    "WindowsMayMergeRepeatedAccessRules": {
+      "text": "Windows may merge repeated access rules during this inheritance change. FileCat cannot preserve each reviewed rule.",
+      "role": "error",
+      "safety": true
+    },
+    "InheritableParentRuleUsesFormatFileCat": {
+      "text": "An inheritable parent rule uses a format FileCat cannot project.",
+      "role": "error"
+    },
+    "ObjectsOwnerPrimaryGroupRequiredTo": {
+      "text": "The object's owner and primary group are required to project inheritance.",
+      "role": "error"
+    },
+    "WindowsCouldNotProjectInheritedRules": {
+      "text": "Windows could not project the inherited rules.",
+      "role": "error"
+    },
+    "WindowsReturnedInvalidInheritanceProjection": {
+      "text": "Windows returned an invalid inheritance projection.",
+      "role": "error"
+    },
+    "InheritanceProjectionExceedsDescriptorLimit": {
+      "text": "The inheritance projection exceeds the descriptor limit.",
+      "role": "error"
+    },
+    "WindowsMergeCouldNotPreserveEvery": {
+      "text": "The Windows merge could not preserve every explicit rule in order.",
+      "role": "error"
+    },
+    "ConvertingToAutomaticInheritanceRequiresReviewed": {
+      "text": "Converting to automatic inheritance requires a reviewed legacy DACL on the original file or folder.",
+      "role": "error"
+    },
+    "ParentFoldersRulesChangedInspectItem": {
+      "text": "The parent folder's rules changed. Inspect the item again.",
+      "role": "error"
+    },
+    "StoredDaclAlreadyReadsThisWay": {
+      "text": "The stored DACL already reads this way.",
+      "role": "error"
+    },
+    "CallInheritanceConversion": {
+      "text": "Windows NtSetSecurityObject inheritance conversion",
+      "role": "label",
+      "deferred": true,
+      "note": "How FileCat writes permissions. NtSetSecurityObject: the name of a function of Windows; it stays as it is. Inheritance conversion: rules of the folder above become rules of this object, or the other way round."
+    },
+    "InspectedObjectHasNoBinding": {
+      "text": "The inspected object has no binding.",
+      "role": "error"
+    },
+    "ParentFolderAnotherVolume": {
+      "text": "The parent folder is on another volume.",
+      "role": "error"
+    },
+    "ParentFolderChangedDuringItsAcl": {
+      "text": "The parent folder changed during its ACL read.",
+      "role": "error"
+    },
+    "CompleteParentDaclRequiredToRead": {
+      "text": "A complete parent DACL is required to read the legacy DACL as Windows tools do.",
+      "role": "error"
+    },
+    "WindowsCouldNotReadLegacyDacl": {
+      "text": "Windows could not read the legacy DACL against its parent.",
+      "role": "error"
+    },
+    "WindowsReturnedInvalidReadingLegacyDacl": {
+      "text": "Windows returned an invalid reading of the legacy DACL.",
+      "role": "error"
+    },
+    "ReadingExceedsDescriptorLimit": {
+      "text": "The reading exceeds the descriptor limit.",
+      "role": "error"
+    },
+    "WindowsReadLegacyDaclWithoutEntries": {
+      "text": "Windows read the legacy DACL without entries.",
+      "role": "error"
+    },
+    "ReadingHasNoDacl": {
+      "text": "The reading has no DACL.",
+      "role": "error"
+    },
+    "ReFSPermissionsInspectionOnlyFileCat": {
+      "text": "ReFS permissions are inspection-only in FileCat.",
+      "role": "error"
+    },
+    "PermissionsRemovableNtfsVolumesInspectionOnly": {
+      "text": "Permissions on removable NTFS volumes are inspection-only in FileCat.",
+      "role": "error"
+    },
+    "ThisPermissionsWriterRequiresOrdinaryFile": {
+      "text": "This permissions writer requires an ordinary file on a writable local NTFS volume.",
+      "role": "error"
+    },
+    "OwnersSidPrimaryGroupDaclControl": {
+      "text": "The owner's SID, primary group, DACL and control could not all be verified.",
+      "role": "error"
+    },
+    "NativeInheritanceRequiresOneReviewedAccess": {
+      "text": "Native inheritance requires one reviewed access-rule change on the original local NTFS folder.",
+      "role": "error"
+    },
+    "InheritanceProtectionChangesUnavailableThisRoute": {
+      "text": "Inheritance protection changes are unavailable on this route.",
+      "role": "error"
+    },
+    "ReviewOneOwnerDaclChangeOriginal": {
+      "text": "Review one owner or DACL change for the original Windows file.",
+      "role": "error"
+    },
+    "ThisNativeInheritanceRouteNeedsChange": {
+      "text": "This native inheritance route needs a change to the selected folder's access rules.",
+      "role": "error"
+    },
+    "SelectOwnerSidAssignableByFileCats": {
+      "text": "Select an owner SID assignable by FileCat's ordinary token.",
+      "role": "error"
+    },
+    "ThisWindowsPermissionBindingHasAlready": {
+      "text": "This Windows permission binding has already been released.",
+      "role": "error"
+    },
+    "OriginalObjectMountFolderChanged": {
+      "text": "The original object, mount or folder changed.",
+      "role": "error"
+    },
+    "OriginalPathNoLongerIdentifiesHeld": {
+      "text": "The original path no longer identifies the held object.",
+      "role": "error"
+    },
+    "WindowsSecurityChangedAfterInspection": {
+      "text": "Windows security changed after inspection.",
+      "role": "error"
+    },
+    "ReviewedWindowsObjectCouldNotVerified": {
+      "text": "The reviewed Windows object could not be verified.",
+      "role": "error"
+    },
+    "ReadableWindowsDaclControlRequired": {
+      "text": "A readable Windows DACL and control are required.",
+      "role": "error"
+    },
+    "ThisWindowsRouteEditsOneExplicit": {
+      "text": "This Windows route edits one explicit access entry or assigns an owner.",
+      "role": "error"
+    },
+    "SecuritySectionsNeededToVerifyWindows": {
+      "text": "The security sections needed to verify the Windows change are unavailable.",
+      "role": "error"
+    },
+    "OrdinaryWindowsTokenChangedBeforeWrite": {
+      "text": "The ordinary Windows token changed before the write.",
+      "role": "error"
+    },
+    "ReviewedObjectItsOriginalNamespaceCould": {
+      "text": "The reviewed object or its original namespace could not be verified.",
+      "role": "error"
+    },
+    "WindowsPermissionWritesRequireRecheckedReviewed": {
+      "text": "Windows permission writes require the rechecked reviewed component.",
+      "role": "error"
+    },
+    "SecurityReadBackOriginalObjectIts": {
+      "text": "Security was read back on the original object. Its name or folder changed during the call.",
+      "role": "status",
+      "deferred": true,
+      "safety": true
+    },
+    "SecurityReadBackHeldObjectIts": {
+      "text": "Security was read back on the held object. Its original name could not be rechecked.",
+      "role": "status",
+      "deferred": true,
+      "safety": true
+    },
+    "HeldWindowsObjectChangedWhileReading": {
+      "text": "The held Windows object changed while reading security.",
+      "role": "error"
+    },
+    "HeldWindowsObjectCouldNotVerified": {
+      "text": "The held Windows object could not be verified.",
+      "role": "error"
+    },
+    "SecurityHandleDidNotIdentifyReviewed": {
+      "text": "The security handle did not identify the reviewed object.",
+      "role": "error"
+    },
+    "FileSystemCouldNotWriteIts": {
+      "text": "The file system could not write its pending changes to the device (error {error}). The change may not persist; inspect the object again once its device is available.",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "status",
+      "deferred": true,
+      "safety": true
+    },
+    "PropagationNeedsBoundFolderWritableFixed": {
+      "text": "Propagation needs a bound folder on a writable fixed local NTFS volume.",
+      "role": "error"
+    },
+    "SelectedFolderExceedsPropagationReviewPath": {
+      "text": "The selected folder exceeds the propagation review path limit.",
+      "role": "error"
+    },
+    "SelectedFolderVolumeChangedBeforeBoundary": {
+      "text": "The selected folder or volume changed before the boundary could be captured.",
+      "role": "error"
+    },
+    "SelectedFolderItsAncestryChangedDuring": {
+      "text": "The selected folder or its ancestry changed during boundary inspection.",
+      "role": "error"
+    },
+    "WindowsPropagationBoundaryCouldNotCorroborated": {
+      "text": "The Windows propagation boundary could not be corroborated.",
+      "role": "error"
+    },
+    "SelectedFolderDiffersFromReviewedBoundary": {
+      "text": "The selected folder differs from the reviewed boundary.",
+      "role": "error"
+    },
+    "PropagationBoundaryChangedReviewCurrentTree": {
+      "text": "The propagation boundary changed. Review the current tree.",
+      "role": "error"
+    },
+    "TreeExceedsDepthThatCanInspected": {
+      "text": "The tree exceeds the depth that can be inspected with retained directory handles.",
+      "role": "error"
+    },
+    "ListHeldFolder": {
+      "text": "List the held folder",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "TreeContainsReparsePointMountedFolder": {
+      "text": "The tree contains a reparse point, mounted folder, offline entry or an entry that requires recall.",
+      "role": "error"
+    },
+    "DiscoveredEntryHasNoStableNative": {
+      "text": "A discovered entry has no stable native identity.",
+      "role": "error"
+    },
+    "DiscoveredPathExceedsPropagationReviewPath": {
+      "text": "A discovered path exceeds the propagation review path or depth limit.",
+      "role": "error"
+    },
+    "DiscoveredEntryChangedIdentityKindVolume": {
+      "text": "A discovered entry changed identity, kind or volume during boundary inspection.",
+      "role": "error"
+    },
+    "TreeContainsFileWithAnotherHard": {
+      "text": "The tree contains a file with another hard-link name.",
+      "role": "error"
+    },
+    "DirectoryChangedWhileItsMembershipBeing": {
+      "text": "A directory changed while its membership was being inspected.",
+      "role": "error"
+    },
+    "TreeExceedsPropagationReviewEntryMemory": {
+      "text": "The tree exceeds the propagation review entry or memory limit.",
+      "role": "error"
+    },
+    "TreeContainsMoreThanOneName": {
+      "text": "The tree contains more than one name for an object.",
+      "role": "error"
+    },
+    "SelectOriginalFixedNtfsFolderWith": {
+      "text": "Select an original fixed NTFS folder with a readable access ACL as the reset source.",
+      "role": "error"
+    },
+    "CapturedObjectItsOriginalNameChanged": {
+      "text": "A captured object or its original name changed.",
+      "role": "error"
+    },
+    "CouldNotVerifyUnprotectedDiscretionaryAcl": {
+      "text": "Could not verify an unprotected discretionary ACL for {path}.",
+      "args": { "path": "path" },
+      "role": "error"
+    },
+    "ThisFolderContainsNoEligibleDescendants": {
+      "text": "This folder contains no eligible descendants to reset.",
+      "role": "error"
+    },
+    "WindowsResetRequiresUnprotectedDaclWith": {
+      "text": "Windows reset requires an unprotected DACL with verified automatic inheritance.",
+      "role": "error"
+    },
+    "WindowsDidNotDeriveCompleteInherited": {
+      "text": "Windows did not derive a complete inherited access ACL for this object.",
+      "role": "error"
+    },
+    "InheritanceSourceChangedAfterWindowsReset": {
+      "text": "An inheritance source changed after the Windows reset was reviewed.",
+      "role": "error"
+    },
+    "SmbReadOnly": {
+      "text": "Windows SMB permissions are inspection-only until FileCat can verify the server session and share for changes.",
+      "role": "error"
+    },
+    "WindowsSmbInspectionRequiresExactOriginal": {
+      "text": "Windows SMB inspection requires an exact original within the supported path depth.",
+      "role": "error"
+    },
+    "WindowsSmbShareMappingChanged": {
+      "text": "The Windows SMB share mapping changed.",
+      "role": "error"
+    },
+    "WindowsSmbEntryDiffersFromOriginal": {
+      "text": "The Windows SMB entry differs from the original selection.",
+      "role": "error"
+    },
+    "ThisWindowsSmbRouteDoesNot": {
+      "text": "This Windows SMB route does not request the server audit ACL.",
+      "role": "status",
+      "deferred": true
+    },
+    "WindowsSmbMappingEntryChangedDuring": {
+      "text": "The Windows SMB mapping or entry changed during inspection.",
+      "role": "error"
+    },
+    "WindowsSmbShareRootDiffersFrom": {
+      "text": "The Windows SMB share root differs from the captured path.",
+      "role": "error"
+    },
+    "WindowsSmbPathComponentResolvedOutside": {
+      "text": "A Windows SMB path component resolved outside its captured share.",
+      "role": "error"
+    },
+    "WindowsSmbAncestorNoLongerDirectory": {
+      "text": "A Windows SMB ancestor is no longer a directory.",
+      "role": "error"
+    },
+    "WindowsSmbEntryReparsePointOffline": {
+      "text": "A Windows SMB entry is a reparse point, offline, or requires recall.",
+      "role": "error"
+    },
+    "InspectedHandleDidNotReportSupported": {
+      "text": "The inspected handle did not report a supported Windows SMB dialect.",
+      "role": "error"
+    },
+    "WindowsSmbClientReportsThisEntry": {
+      "text": "The Windows SMB client reports this entry offline.",
+      "role": "error"
+    },
+    "WindowsSmbDfsPathsLackCorroborated": {
+      "text": "Windows SMB DFS paths lack a corroborated permissions route.",
+      "role": "error"
+    },
+    "WindowsDidNotCorroborateSmbShare": {
+      "text": "Windows did not corroborate the SMB share path by handle.",
+      "role": "error"
+    },
+    "OriginalWindowsSmbMappingNoLonger": {
+      "text": "The original Windows SMB mapping is no longer available at this location.",
+      "role": "error"
+    },
+    "ThisReaderRequiresLocalWindowsFile": {
+      "text": "This reader requires a local Windows file or directory.",
+      "role": "error"
+    },
+    "OriginalMustOrdinaryLocalFilesystemPath": {
+      "text": "The original must be an ordinary local filesystem path.",
+      "role": "error"
+    },
+    "OriginalExceedsPathDepthLimit": {
+      "text": "The original exceeds the path-depth limit.",
+      "role": "error"
+    },
+    "OriginalTypeVolumeObjectIdentityChanged": {
+      "text": "The original type, volume or object identity changed.",
+      "role": "error"
+    },
+    "FileDiffersFromOriginalListingObservation": {
+      "text": "The file differs from the original listing observation. Refresh the listing and select it again.",
+      "role": "error"
+    },
+    "ReadingWindowsAuditAclRequiresAuthorized": {
+      "text": "Reading the Windows audit ACL requires an authorized FileCat session with SeSecurityPrivilege.",
+      "role": "status",
+      "deferred": true
+    },
+    "OriginalNamespaceSecurityMetadataChangedDuring": {
+      "text": "The original namespace or security metadata changed during inspection.",
+      "role": "error"
+    },
+    "ReadHeldVolume": {
+      "text": "Read the held volume",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "ThisReaderSupportsNtfsSeparatelyQualified": {
+      "text": "This reader supports NTFS and separately qualified ReFS volumes.",
+      "role": "error"
+    },
+    "OriginalAncestorNoLongerDirectory": {
+      "text": "An original ancestor is no longer a directory.",
+      "role": "error"
+    },
+    "OriginalAncestorReparsePointOfflineRequires": {
+      "text": "The original or an ancestor is a reparse point, offline, or requires recall.",
+      "role": "error"
+    },
+    "HeldEntryDifferentVolumeFromIts": {
+      "text": "The held entry is on a different volume from its ancestor.",
+      "role": "error"
+    },
+    "ReadHeldEntryType": {
+      "text": "Read the held entry type",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "HeldEntryBeingRemoved": {
+      "text": "The held entry is being removed.",
+      "role": "error"
+    },
+    "OriginalEntryTypeChangedDuringInspection": {
+      "text": "The original entry type changed during inspection.",
+      "role": "error"
+    },
+    "OpenExactFilesystemEntry": {
+      "text": "Open the exact filesystem entry",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "SecurityHandleDidNotMatchScreened": {
+      "text": "The security handle did not match the screened object.",
+      "role": "error"
+    },
+    "ObjectChangedWhileReadingItsSecurity": {
+      "text": "The object changed while reading its security descriptor.",
+      "role": "error"
+    },
+    "ReadHeldObjectsSecurityDescriptor": {
+      "text": "Read the held object's security descriptor",
+      "role": "label",
+      "deferred": true,
+      "note": "What FileCat was doing when Windows refused it; a colon and the words of Windows follow."
+    },
+    "SecurityDescriptorOutsideByteLimit": {
+      "text": "The security descriptor is outside the byte limit.",
+      "role": "error"
+    },
+    "WindowsReturnedInvalidSecurityDescriptorLength": {
+      "text": "Windows returned an invalid security descriptor length.",
+      "role": "error"
+    },
+    "WindowsReturnedInvalidSecurityDescriptor": {
+      "text": "Windows returned an invalid security descriptor.",
+      "role": "error"
+    },
+    "CurrentFileCatAccountHasNoUser": {
+      "text": "The current FileCat account has no user SID.",
+      "role": "error"
+    },
+    "WindowsOwnerGroupListOutsideInspection": {
+      "text": "The Windows owner group list is outside the inspection limit.",
+      "role": "error"
+    },
+    "WindowsOwnerGroupListCouldNot": {
+      "text": "The Windows owner group list could not be verified.",
+      "role": "error"
+    },
+    "WindowsTokenChangedWhileReadingOwner": {
+      "text": "The Windows token changed while reading owner choices.",
+      "role": "error"
+    },
+    "WindowsTokenReturnedIncompleteOwnerGroup": {
+      "text": "The Windows token returned an incomplete owner group list.",
+      "role": "error"
+    },
+    "WindowsTokenReturnedMalformedOwnerGroup": {
+      "text": "The Windows token returned a malformed owner group list.",
+      "role": "error"
+    },
+    "WindowsTokenReturnedOwnerSidOutside": {
+      "text": "The Windows token returned an owner SID outside its group SID storage.",
+      "role": "error"
+    },
+    "ThisRouteRequiresFileCatsOrdinaryProcess": {
+      "text": "This route requires FileCat's ordinary process token.",
+      "role": "error"
+    },
+    "FileCatsWindowsTokenCouldNotCorroborated": {
+      "text": "FileCat's Windows token could not be corroborated.",
+      "role": "error"
+    },
+    "FileCatNeedsVerifiedOrdinaryWindowsProcess": {
+      "text": "FileCat needs a verified ordinary Windows process token.",
+      "role": "error"
+    },
+    "FileCatsWindowsTokenIntegrityLevelCould": {
+      "text": "FileCat's Windows token integrity level could not be read.",
+      "role": "error"
+    },
+    "FileCatsWindowsTokenHasUnexpectedIntegrity": {
+      "text": "FileCat's Windows token has an unexpected integrity label.",
+      "role": "error"
+    },
+    "FileCatsWindowsTokenMandatoryPolicyCould": {
+      "text": "FileCat's Windows token mandatory policy could not be read.",
+      "role": "error"
+    },
+    "ReadData": {
+      "text": "Read data",
+      "role": "label",
+      "note": "A right in an access rule, named as in the advanced Security window of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "ListFolder": {
+      "text": "List folder",
+      "role": "label",
+      "note": "A right in an access rule, named as in the advanced Security window of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "WriteData": {
+      "text": "Write data",
+      "role": "label",
+      "note": "A right in an access rule, named as in the advanced Security window of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "CreateFiles": {
+      "text": "Create files",
+      "role": "label",
+      "note": "A right in an access rule, named as in the advanced Security window of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "AppendData": {
+      "text": "Append data",
+      "role": "label",
+      "note": "A right in an access rule, named as in the advanced Security window of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "CreateFolders": {
+      "text": "Create folders",
+      "role": "label",
+      "note": "A right in an access rule, named as in the advanced Security window of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "ExecuteFile": {
+      "text": "Execute file",
+      "role": "label",
+      "note": "A right in an access rule, named as in the advanced Security window of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "TraverseFolder": {
+      "text": "Traverse folder",
+      "role": "label",
+      "note": "A right in an access rule, named as in the advanced Security window of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "ReadAttributes": {
+      "text": "Read attributes",
+      "role": "label",
+      "note": "A right in an access rule, named as in the advanced Security window of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "ReadExtendedAttributes": {
+      "text": "Read extended attributes",
+      "role": "label",
+      "note": "A right in an access rule, named as in the advanced Security window of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "WriteAttributes": {
+      "text": "Write attributes",
+      "role": "label",
+      "note": "A right in an access rule, named as in the advanced Security window of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "WriteExtendedAttributes": {
+      "text": "Write extended attributes",
+      "role": "label",
+      "note": "A right in an access rule, named as in the advanced Security window of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "DeleteChildren": {
+      "text": "Delete children",
+      "role": "label",
+      "note": "A right in an access rule, named as in the advanced Security window of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "DeleteSubfoldersFiles": {
+      "text": "Delete subfolders and files",
+      "role": "label",
+      "deferred": true,
+      "note": "A right in an access rule, named as in the advanced Security window of Windows.",
+      "safety": true
+    },
+    "ReadPermissionsRight": {
+      "text": "Read permissions",
+      "role": "label",
+      "note": "A right in an access rule, named as in the advanced Security window of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "ChangePermissions": {
+      "text": "Change permissions",
+      "role": "label",
+      "note": "A right in an access rule, named as in the advanced Security window of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "TakeOwnership": {
+      "text": "Take ownership",
+      "role": "label",
+      "note": "A right in an access rule, named as in the advanced Security window of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "Synchronize": {
+      "text": "Synchronize",
+      "role": "label",
+      "note": "A right in an access rule, named as in the advanced Security window of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "AccessAuditRules": {
+      "text": "Access audit rules",
+      "role": "label",
+      "note": "A right in an access rule: reading and changing what Windows writes down when somebody uses the file.",
+      "deferred": true,
+      "safety": true
+    },
+    "OtherRights": {
+      "text": "Other rights {mask}",
+      "args": { "mask": "code" },
+      "role": "label",
+      "note": "Rights in an access rule that have no name. {mask}: their number.",
+      "deferred": true,
+      "safety": true
+    },
+    "ThisFolderOnly": {
+      "text": "this folder only",
+      "role": "label",
+      "note": "To which files and folders an access rule applies; it stands inside a sentence. Windows' own words are in its advanced Security window.",
+      "deferred": true,
+      "safety": true
+    },
+    "NothingInheritOnlyNoTargets": {
+      "text": "nothing (inherit-only, no targets)",
+      "role": "label",
+      "note": "To which files and folders an access rule applies; it stands inside a sentence. Windows' own words are in its advanced Security window. Inherit-only: the rule is there only to be passed on, and does not apply to the object itself.",
+      "deferred": true,
+      "safety": true
+    },
+    "ThisFolderSubfoldersFiles": {
+      "text": "this folder, subfolders and files",
+      "role": "label",
+      "note": "To which files and folders an access rule applies; it stands inside a sentence. Windows' own words are in its advanced Security window.",
+      "deferred": true,
+      "safety": true
+    },
+    "ThisFolderSubfolders": {
+      "text": "this folder and subfolders",
+      "role": "label",
+      "note": "To which files and folders an access rule applies; it stands inside a sentence. Windows' own words are in its advanced Security window.",
+      "deferred": true,
+      "safety": true
+    },
+    "ThisFolderFiles": {
+      "text": "this folder and files",
+      "role": "label",
+      "note": "To which files and folders an access rule applies; it stands inside a sentence. Windows' own words are in its advanced Security window.",
+      "deferred": true,
+      "safety": true
+    },
+    "SubfoldersFilesOnly": {
+      "text": "subfolders and files only",
+      "role": "label",
+      "note": "To which files and folders an access rule applies; it stands inside a sentence. Windows' own words are in its advanced Security window.",
+      "deferred": true,
+      "safety": true
+    },
+    "SubfoldersOnly": {
+      "text": "subfolders only",
+      "role": "label",
+      "note": "To which files and folders an access rule applies; it stands inside a sentence. Windows' own words are in its advanced Security window.",
+      "deferred": true,
+      "safety": true
+    },
+    "FilesOnly": {
+      "text": "files only",
+      "role": "label",
+      "note": "To which files and folders an access rule applies; it stands inside a sentence. Windows' own words are in its advanced Security window.",
+      "deferred": true,
+      "safety": true
+    },
+    "WindowsPermissionsRequireWindows": {
+      "text": "Windows permissions require Windows.",
+      "role": "error"
+    },
+    "SelectLocalFileFolder": {
+      "text": "Select a local file or folder.",
+      "role": "error"
+    },
+    "SelectObservedRegularFileFolderItself": {
+      "text": "Select the observed regular file or folder itself; links and reparse points have no local ACL route.",
+      "role": "error"
+    },
+    "PropertiesPageDidNotObtainNative": {
+      "text": "The properties page did not obtain a native file ID. Press {key} to read this item again.",
+      "args": { "key": { "type": "key", "chord": "R" } },
+      "role": "error",
+      "note": "The number that identifies the file is not known. {key}: the key that reads the item again on this page."
+    },
+    "WindowsSmbDialect": {
+      "text": "Windows SMB {dialect}",
+      "args": { "dialect": "code" },
+      "role": "label",
+      "note": "How a shared folder is reached. {dialect}: the version of the protocol SMB, such as 3.1.1.",
+      "deferred": true
+    },
+    "DescriptorPresentedBySmbClientShare": {
+      "text": "The descriptor is presented by the SMB client. Share-level authorization is separate.",
+      "role": "status",
+      "deferred": true
+    },
+    "ChooseSmallerFolderWithAtMost": {
+      "text": {
+        "one": "Choose a smaller folder with at most {count} total entries.",
+        "other": "Choose a smaller folder with at most {count} total entries."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "error"
+    },
+    "ReviewSmallerTreeWithAtMost": {
+      "text": {
+        "one": "Review a smaller tree with at most {count} reset targets.",
+        "other": "Review a smaller tree with at most {count} reset targets."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "error"
+    },
+    "Delete": {
+      "text": "Delete",
+      "role": "label",
+      "note": "A right in an access rule, named as in the advanced Security window of Windows.",
+      "deferred": true,
+      "safety": true
+    },
+    "CallPropagation": {
+      "text": "Windows SetSecurityInfo native propagation",
+      "role": "label",
+      "deferred": true,
+      "note": "How FileCat writes permissions. SetSecurityInfo: the name of a function of Windows; it stays as it is. Propagation: Windows passes the change on to everything below the folder."
+    },
+    "CallResetDacl": {
+      "text": "Windows NtSetSecurityObject reset DACL",
+      "role": "label",
+      "deferred": true,
+      "note": "How FileCat writes permissions. NtSetSecurityObject: the name of a function of Windows; it stays as it is. DACL: the list of access rules. Reset: only the rules of the folder above stay."
+    },
+    "CallVolumeRootDacl": {
+      "text": "Windows NtSetSecurityObject volume-root DACL",
+      "role": "label",
+      "deferred": true,
+      "note": "How FileCat writes permissions. NtSetSecurityObject: the name of a function of Windows; it stays as it is. DACL: the list of access rules, here of a whole drive."
+    },
+    "CallFolderDacl": {
+      "text": "Windows NtSetSecurityObject folder DACL",
+      "role": "label",
+      "deferred": true,
+      "note": "How FileCat writes permissions. NtSetSecurityObject: the name of a function of Windows; it stays as it is. DACL: the list of access rules."
+    },
+    "CallLegacyDacl": {
+      "text": "Windows NtSetSecurityObject legacy DACL",
+      "role": "label",
+      "deferred": true,
+      "note": "How FileCat writes permissions. NtSetSecurityObject: the name of a function of Windows; it stays as it is. DACL: the list of access rules, here of an old kind."
+    },
+    "CallDacl": {
+      "text": "Windows NtSetSecurityObject DACL",
+      "role": "label",
+      "note": "How FileCat writes permissions. NtSetSecurityObject: the name of a function of Windows; it stays as it is. DACL: the list of access rules.",
+      "deferred": true
+    },
+    "CallOwner": {
+      "text": "Windows SetSecurityInfo owner",
+      "role": "label",
+      "note": "How FileCat writes permissions. SetSecurityInfo: the name of a function of Windows; it stays as it is. It writes the owner.",
+      "deferred": true
+    },
+    "RemovableVolumesNeedSeparatelyQualifiedRemovable": {
+      "text": "Removable volumes need the separately qualified removable NTFS reader.",
+      "role": "error"
+    },
+    "ThisReaderSupportsFixedLocalNtfs": {
+      "text": "This reader supports fixed local NTFS volumes.",
+      "role": "error"
+    },
+    "OriginalWithinCloudSyncRoot": {
+      "text": "The original is within a cloud sync root.",
+      "role": "error"
+    },
+    "CloudSyncRootMembershipCouldNot": {
+      "text": "Cloud sync-root membership could not be ruled out.",
+      "role": "error"
+    },
+    "NothingInheritOnlyFile": {
+      "text": "nothing (inherit-only on a file)",
+      "role": "label",
+      "note": "To which files and folders an access rule applies; it stands inside a sentence. Windows' own words are in its advanced Security window. Inherit-only: the rule is there only to be passed on, and does not apply to the object itself.",
+      "deferred": true,
+      "safety": true
+    },
+    "ThisFileOnly": {
+      "text": "this file only",
+      "role": "label",
+      "note": "To which files and folders an access rule applies; it stands inside a sentence.",
+      "deferred": true,
+      "safety": true
+    },
+    "RouteNeedsWindows": {
+      "text": {
+        "reader": "This reader requires Windows.",
+        "propagation": "This propagation requires Windows.",
+        "writer": "This permission writer requires Windows."
+      },
+      "args": {
+        "route": {
+          "type": "enum",
+          "of": "FileCat.Platform.Windows.Permissions.WindowsPermissionRoute",
+          "members": ["reader", "propagation", "writer"]
+        }
+      },
+      "select": "route",
+      "role": "error",
+      "note": "The part of FileCat that reads or changes permissions does not work here. Propagation: passing a change of permissions on to everything below a folder."
+    },
+    "RouteNeedsArmBuild": {
+      "text": {
+        "reader": "On Windows on Arm, this reader needs the Arm64 build of FileCat; this copy runs emulated.",
+        "propagation": "On Windows on Arm, this propagation needs the Arm64 build of FileCat; this copy runs emulated.",
+        "writer": "On Windows on Arm, this permission writer needs the Arm64 build of FileCat; this copy runs emulated."
+      },
+      "args": {
+        "route": {
+          "type": "enum",
+          "of": "FileCat.Platform.Windows.Permissions.WindowsPermissionRoute",
+          "members": ["reader", "propagation", "writer"]
+        }
+      },
+      "select": "route",
+      "role": "error",
+      "note": "The part of FileCat that reads or changes permissions does not work in this copy. Propagation: passing a change of permissions on to everything below a folder. Emulated: Windows runs a program that was made for another processor."
+    },
+    "RouteNeedsArchitecture": {
+      "text": {
+        "reader": "This reader requires Windows x64 or Arm64.",
+        "propagation": "This propagation requires Windows x64 or Arm64.",
+        "writer": "This permission writer requires Windows x64 or Arm64."
+      },
+      "args": {
+        "route": {
+          "type": "enum",
+          "of": "FileCat.Platform.Windows.Permissions.WindowsPermissionRoute",
+          "members": ["reader", "propagation", "writer"]
+        }
+      },
+      "select": "route",
+      "role": "error",
+      "note": "The part of FileCat that reads or changes permissions does not work here. Propagation: passing a change of permissions on to everything below a folder. x64 and Arm64: kinds of processors."
+    },
+    "SectionNeedsBackupPrivilege": {
+      "text": {
+        "administratorWindow": "This administrator window's Windows token lacks the backup privilege needed to read this section.",
+        "helper": "The approving administrator's Windows token lacks the backup privilege needed to read this section."
+      },
+      "args": {
+        "reader": { "type": "enum", "of": "FileCat.Platform.Windows.Permissions.FileSecurityReader", "members": ["administratorWindow", "helper"] }
+      },
+      "select": "reader",
+      "role": "error",
+      "note": "Token: the data that says with which rights a program runs. Backup privilege: the right to read everything for a backup. Section: a part of the permissions, such as the access rules."
+    },
+    "SectionNotRead": {
+      "text": {
+        "administratorWindow": "This administrator window could not read the requested Windows security section.",
+        "helper": "The helper could not read the requested Windows security section."
+      },
+      "args": {
+        "reader": { "type": "enum", "of": "FileCat.Platform.Windows.Permissions.FileSecurityReader", "members": ["administratorWindow", "helper"] }
+      },
+      "select": "reader",
+      "role": "error",
+      "note": "The helper: a small program of FileCat that runs as administrator. Section: a part of the permissions, such as the access rules."
+    },
+    "AuditNeedsPrivilege": {
+      "text": {
+        "administratorWindow": "This administrator window's Windows token lacks the backup or system security privilege needed to read audit rules.",
+        "helper": "The approving administrator's Windows token lacks the backup or system security privilege needed to read audit rules."
+      },
+      "args": {
+        "reader": { "type": "enum", "of": "FileCat.Platform.Windows.Permissions.FileSecurityReader", "members": ["administratorWindow", "helper"] }
+      },
+      "select": "reader",
+      "role": "error",
+      "note": "Token: the data that says with which rights a program runs. Audit rules: what Windows writes down when somebody uses a file."
+    },
+    "AuditNotRead": {
+      "text": {
+        "administratorWindow": "This administrator window could not read the requested Windows audit ACL.",
+        "helper": "The helper could not read the requested Windows audit ACL."
+      },
+      "args": {
+        "reader": { "type": "enum", "of": "FileCat.Platform.Windows.Permissions.FileSecurityReader", "members": ["administratorWindow", "helper"] }
+      },
+      "select": "reader",
+      "role": "error",
+      "note": "The helper: a small program of FileCat that runs as administrator. Audit ACL: the list of what Windows writes down when somebody uses a file."
+    },
+    "AppliesToOneLevel": {
+      "text": "{scope}, one level",
+      "args": { "scope": { "type": "msg", "example": "this folder and subfolders" } },
+      "role": "label",
+      "note": "Which files and folders an access rule reaches. {scope}: such as “this folder and subfolders”. One level: only what is directly in the folder, not what is deeper.",
+      "deferred": true,
+      "safety": true
+    },
+    "PropagationBoundaryLost": {
+      "text": "The reviewed propagation boundary can no longer be established.",
+      "role": "error",
+      "note": "Propagation boundary: the files and folders that a change of permissions passes on to. A sentence that says why can follow."
+    },
+    "CompleteSystemAclRequiredToEdit": {
+      "text": "The complete system ACL is required to edit an audit entry.",
+      "role": "error"
+    },
+    "SelectedOwnerNotAssignableByAuthenticated": {
+      "text": "The selected owner is not assignable by the authenticated requesting token.",
+      "role": "error"
+    },
+    "WindowsTokenItsAssignableOwnerChoices": {
+      "text": "A Windows token or its assignable owner choices changed during authorization.",
+      "role": "error"
+    },
+    "OwnerChangeRequiresVerifiedRequester": {
+      "text": "The owner change requires verified requester and administrator tokens.",
+      "role": "error"
+    },
+    "InstalledHelperRequiresReviewedSecurityChange": {
+      "text": "The installed helper requires a reviewed security change on a local NTFS file or volume root.",
+      "role": "error"
+    },
+    "ReviewedWindowsVolumeReadOnly": {
+      "text": "The reviewed Windows volume is read-only.",
+      "role": "error"
+    },
+    "ReviewedSecurityDescriptorChanged": {
+      "text": "The reviewed security descriptor changed.",
+      "role": "error"
+    },
+    "ReviewedOwningSidCouldNotRead": {
+      "text": "The reviewed owning SID could not be read.",
+      "role": "error"
+    },
+    "ThisOperationRequiresIndependentlyReviewedOwner": {
+      "text": "This operation requires the independently reviewed owner from the requesting token.",
+      "role": "error"
+    },
+    "ReviewedAuditEntryOccurrenceNoLonger": {
+      "text": "The reviewed audit entry occurrence is no longer present.",
+      "role": "error"
+    },
+    "ReadableDiscretionaryAclWithKnownEntry": {
+      "text": "A readable discretionary ACL with known entry structure is required.",
+      "role": "error"
+    },
+    "ReviewedAccessRuleOccurrenceNoLonger": {
+      "text": "The reviewed access rule occurrence is no longer present.",
+      "role": "error"
+    },
+    "ReviewedAccessRuleOccurrenceChanged": {
+      "text": "The reviewed access rule occurrence changed.",
+      "role": "error"
+    },
+    "FileOwnedByAnotherAccountHas": {
+      "text": "A file owned by another account has additional hard-link names. Only a strictly restrictive change can be approved.",
+      "role": "error",
+      "safety": true
+    },
+    "ProjectedDescriptorDiffersFromReviewedResult": {
+      "text": "The projected descriptor differs from the reviewed result.",
+      "role": "error"
+    },
+    "HeldWindowsItemChangedWhileReading": {
+      "text": "The held Windows item changed while reading security.",
+      "role": "error"
+    },
+    "ReviewOneSecurityChangeOriginalLocal": {
+      "text": "Review one security change on the original local NTFS file or volume root.",
+      "role": "error"
+    },
+    "ApproveOneDiscretionaryAccessRuleChange": {
+      "text": "Approve one discretionary access rule change for the reviewed volume root.",
+      "role": "error"
+    },
+    "ProjectedWindowsDescriptorDiffersFromApproved": {
+      "text": "The projected Windows descriptor differs from the approved change.",
+      "role": "error"
+    },
+    "SelectOwnerSidAssignableByRequesting": {
+      "text": "Select an owner SID assignable by the requesting Windows token.",
+      "role": "error"
+    },
+    "AuthorizedInspectionHasEndedInspectItem": {
+      "text": "The authorized inspection has ended. Inspect the item again.",
+      "role": "error"
+    },
+    "ChooseOwnerFromRequestingTokenOne": {
+      "text": "Choose an owner from the requesting token or one known access or audit entry.",
+      "role": "error"
+    },
+    "ChangeRequiresKnownAllowDenyRule": {
+      "text": "The change requires a known allow or deny rule with a SID.",
+      "role": "error"
+    },
+    "ChooseKnownExplicitAuditEntryWith": {
+      "text": "Choose a known explicit audit entry with a SID.",
+      "role": "error"
+    },
+    "ReviewedAuthorizationAlreadyRanHasDifferent": {
+      "text": "The reviewed authorization already ran or has different security sections.",
+      "role": "error"
+    },
+    "RequestingWindowsTokenChangedAfterOwner": {
+      "text": "The requesting Windows token changed after the owner was reviewed.",
+      "role": "error"
+    },
+    "HelperRequiresRecheckedReviewedChange": {
+      "text": "The helper requires the rechecked reviewed change.",
+      "role": "error"
+    },
+    "AdministratorApprovalDeclined": {
+      "text": "Administrator approval was declined.",
+      "role": "status",
+      "deferred": true,
+      "safety": true
+    },
+    "InstalledHelperCouldNotAdmitReviewed": {
+      "text": "The installed helper could not admit the reviewed change.",
+      "role": "status",
+      "deferred": true,
+      "safety": true
+    },
+    "AuthorizedRequestEndedWithoutVerifiedResult": {
+      "text": "The authorized request ended without a verified result. Inspect the original object again.",
+      "role": "status",
+      "deferred": true,
+      "safety": true
+    },
+    "HelperReadBackSecurityOriginalFile": {
+      "text": "The helper read back security on the original file. Its original namespace changed.",
+      "role": "status",
+      "deferred": true,
+      "safety": true
+    },
+    "HelperReadBackSecurityOriginalFileOriginal": {
+      "text": "The helper read back security on the original file. The original namespace could not be confirmed.",
+      "role": "status",
+      "deferred": true,
+      "safety": true
+    },
+    "ApprovingAdministratorsWindowsTokenLacksBackup": {
+      "text": "The approving administrator's Windows token lacks the backup, restore or system security privilege this change requires. Nothing was changed.",
+      "role": "status",
+      "deferred": true,
+      "safety": true
+    },
+    "HelperRefusedChangeBeforeDispatch": {
+      "text": "The helper refused the change before dispatch.",
+      "role": "status",
+      "deferred": true,
+      "safety": true
+    },
+    "WindowsRefusedWriteHelperVerifiedOriginal": {
+      "text": "Windows refused the write and the helper verified the original security.",
+      "role": "status",
+      "deferred": true,
+      "safety": true
+    },
+    "HelperCouldNotVerifyApprovedSecurity": {
+      "text": "The helper could not verify the approved security after dispatch.",
+      "role": "status",
+      "deferred": true,
+      "safety": true
+    },
+    "AdministratorCallVolumeRootDacl": {
+      "text": "Windows administrator NtSetSecurityObject volume-root DACL",
+      "role": "label",
+      "note": "How FileCat's administrator helper writes the permissions of a whole drive. NtSetSecurityObject: the name of a function of Windows; it stays as it is. DACL: the list of access rules.",
+      "deferred": true
+    },
+    "AdministratorCallSacl": {
+      "text": "Windows administrator NtSetSecurityObject SACL",
+      "role": "label",
+      "note": "How FileCat's administrator helper writes audit rules. NtSetSecurityObject: the name of a function of Windows; it stays as it is. SACL: the list of audit rules.",
+      "deferred": true
+    },
+    "AdministratorCallLegacyDacl": {
+      "text": "Windows administrator NtSetSecurityObject legacy DACL",
+      "role": "label",
+      "note": "How FileCat's administrator helper writes access rules of an old kind. NtSetSecurityObject: the name of a function of Windows; it stays as it is. DACL: the list of access rules.",
+      "deferred": true
+    },
+    "AdministratorCallDacl": {
+      "text": "Windows administrator NtSetSecurityObject DACL",
+      "role": "label",
+      "note": "How FileCat's administrator helper writes access rules. NtSetSecurityObject: the name of a function of Windows; it stays as it is. DACL: the list of access rules.",
+      "deferred": true
+    },
+    "AdministratorCallOwner": {
+      "text": "Windows administrator SetSecurityInfo owner",
+      "role": "label",
+      "note": "How FileCat's administrator helper writes the owner of a file. SetSecurityInfo: the name of a function of Windows; it stays as it is.",
+      "deferred": true
+    },
+    "AdministratorCallSetDacl": {
+      "text": "Windows administrator SetSecurityInfo DACL",
+      "role": "label",
+      "note": "How FileCat's administrator helper writes access rules. SetSecurityInfo: the name of a function of Windows; it stays as it is. DACL: the list of access rules.",
+      "deferred": true
+    },
+    "OwnerChange": {
+      "text": "Owner {old} → {new}.",
+      "args": { "old": { "type": "code", "example": "S-1-5-18" }, "new": { "type": "code", "example": "S-1-5-32-544" } },
+      "role": "status",
+      "note": "What will be changed: the owner of a file or folder. {old} and {new}: the numbers that Windows gives to accounts.",
+      "deferred": true,
+      "safety": true
+    },
+    "AuditEntryChange": {
+      "text": "Audit entry",
+      "role": "label",
+      "note": "What will be changed: a new audit rule. Two lines follow: the rule before and after.",
+      "deferred": true,
+      "safety": true
+    },
+    "AuditEntryChangeAt": {
+      "text": "Audit entry {place}",
+      "args": { "place": "ordinal" },
+      "role": "label",
+      "note": "What will be changed: an audit rule. {place}: its place in the list. Two lines follow: the rule before and after.",
+      "deferred": true,
+      "safety": true
+    },
+    "AccessEntryChange": {
+      "text": "Discretionary ACL entry",
+      "role": "label",
+      "note": "What will be changed: a new access rule. Discretionary ACL: the list of access rules. Two lines follow: the rule before and after.",
+      "deferred": true,
+      "safety": true
+    },
+    "AccessEntryChangeAt": {
+      "text": "Discretionary ACL entry {place}",
+      "args": { "place": "ordinal" },
+      "role": "label",
+      "note": "What will be changed: an access rule. Discretionary ACL: the list of access rules. {place}: its place in the list. Two lines follow: the rule before and after.",
+      "deferred": true,
+      "safety": true
+    },
+    "RuleBefore": {
+      "text": "Before {rule}",
+      "args": { "rule": { "type": "msg", "example": "Allow S-1-5-32-545, mask 0x001200A9, flags 0x00" } },
+      "role": "label",
+      "note": "{rule}: the access rule as it is now, or “no entry”.",
+      "deferred": true,
+      "safety": true
+    },
+    "RuleAfter": {
+      "text": "After {rule}",
+      "args": { "rule": { "type": "msg", "example": "Allow S-1-5-32-545, mask 0x001200A9, flags 0x00" } },
+      "role": "label",
+      "note": "{rule}: the access rule as it will be, or “no entry”.",
+      "deferred": true,
+      "safety": true
+    },
+    "NoRule": {
+      "text": "no entry",
+      "role": "label",
+      "note": "It follows “Before” or “After”: there is no such rule before the change, or none after it.",
+      "deferred": true,
+      "safety": true
+    },
+    "RuleInWords": {
+      "text": {
+        "allow": "Allow {account}, mask {mask}, flags {flags}",
+        "deny": "Deny {account}, mask {mask}, flags {flags}",
+        "auditSuccess": "Audit success {account}, mask {mask}, flags {flags}",
+        "auditFailure": "Audit failure {account}, mask {mask}, flags {flags}",
+        "auditBoth": "Audit success and failure {account}, mask {mask}, flags {flags}"
+      },
+      "args": {
+        "kind": {
+          "type": "enum",
+          "of": "FileCat.Platform.Windows.Permissions.ReviewedRuleKind",
+          "members": ["allow", "deny", "auditSuccess", "auditFailure", "auditBoth"]
+        },
+        "account": { "type": "code", "example": "S-1-5-32-545" },
+        "mask": { "type": "code", "example": "0x001200A9" },
+        "flags": { "type": "code", "example": "0x00" }
+      },
+      "select": "kind",
+      "role": "label",
+      "note": "An access rule or an audit rule. It follows “Before” or “After”. {account}: the number of an account. {mask}: the rights, as a number. {flags}: to what the rule applies, as a number.",
+      "deferred": true,
+      "safety": true
+    },
+    "ChooseSmallerTree": {
+      "text": "Choose a smaller folder with at most {targets} targets and {entries} total entries.",
+      "args": { "targets": { "type": "number", "style": "integer" }, "entries": { "type": "number", "style": "integer" } },
+      "role": "error",
+      "note": "{targets}: how many files or folders FileCat changes in one operation; {entries}: how many it reads."
+    }
+  }
+}

@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Analysis;
 
 public sealed partial class OwnedAnalysisStore
@@ -8,7 +11,7 @@ public sealed partial class OwnedAnalysisStore
         CancellationToken cancellation) => _owned.UseAsync(async data =>
     {
         ArgumentNullException.ThrowIfNull(source);
-        if (data.Rolling) throw new InvalidOperationException("Named copies require a named-store owner.");
+        if (data.Rolling) throw Fault.New<InvalidOperationException>(Analysis2Msg.NamedCopiesRequireNamedStoreOwnerText);
         var receipt = await source.SaveNamedAsync(name, Guid.NewGuid(), view, _device.Primary, () =>
         {
             RequireProfile(data, cancellation); return data.Store!.BorrowDirectory();

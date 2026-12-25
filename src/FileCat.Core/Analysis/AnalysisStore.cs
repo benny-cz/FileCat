@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -31,7 +33,7 @@ public sealed class AnalysisStore(bool canonicalPathIds = false, int pathLimit =
         lock (_sync)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
-            if (_sealed || _nodes.Count != 0) throw new InvalidOperationException("Memory fallback requires an empty accepting store.");
+            if (_sealed || _nodes.Count != 0) throw Fault.New<InvalidOperationException>(AnalysisMsg.MemoryFallbackRequiresEmptyAcceptingStoreText);
             pathLimit = AnalysisLimits.Observations;
         }
     }

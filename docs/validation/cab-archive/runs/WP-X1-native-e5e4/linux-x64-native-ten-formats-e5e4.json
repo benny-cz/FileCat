@@ -1,0 +1,109 @@
+{
+  "schema": "filecat-cab-evidence/1",
+  "caseId": "native-ten-formats",
+  "rid": "linux-x64",
+  "testedCommit": "e5e4a4f476d8cf620c65c4773e82c294ecf016a7",
+  "testedTree": "66a39776dda9ec733bd4f275f16c2e20243ed7d9",
+  "sourcePacketSha256": "4e4b65f8c27dde9449ff5108674746be5df57f33e7353d9bbfa9281581191879",
+  "evidencePacketSha256": "7be7829e2b3f32b3ea6687cf91f76e8f0465e6e2269be0aa6b9c35e4b4a11b71",
+  "result": "passed",
+  "suites": [
+    {
+      "project": "FileCat.Core.Tests",
+      "selection": "shared-contract-regressions",
+      "passed": 54,
+      "skipped": 0
+    },
+    {
+      "project": "FileCat.App.Tests",
+      "selection": "native-ten-formats",
+      "passed": 50,
+      "skipped": 46
+    },
+    {
+      "project": "FileCat.App.Tests",
+      "selection": "installed-or-packaged-route",
+      "passed": 13,
+      "skipped": 0
+    }
+  ],
+  "formats": [
+    {
+      "format": "Zip",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveZipWorkerNativeUiTests.Actual_workers_create_change_and_edit_a_ZIP_where_a_ZIP_route_is_composed",
+      "trx": "linux-x64-app-ten-formats-e5e4.trx"
+    },
+    {
+      "format": "Tar",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_Linux_application_workers_create_and_add_through_the_real_dialogs(format: Tar, mode: 0)",
+      "trx": "linux-x64-app-ten-formats-e5e4.trx"
+    },
+    {
+      "format": "TarGzip",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_Linux_application_workers_create_and_add_through_the_real_dialogs(format: TarGzip, mode: 0)",
+      "trx": "linux-x64-app-ten-formats-e5e4.trx"
+    },
+    {
+      "format": "TarBzip2",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_Linux_application_workers_create_and_add_through_the_real_dialogs(format: TarBzip2, mode: 0)",
+      "trx": "linux-x64-app-ten-formats-e5e4.trx"
+    },
+    {
+      "format": "TarZstd",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_Linux_application_workers_create_and_add_through_the_real_dialogs(format: TarZstd, mode: 0)",
+      "trx": "linux-x64-app-ten-formats-e5e4.trx"
+    },
+    {
+      "format": "SevenZip",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_Linux_application_workers_create_and_add_through_the_real_dialogs(format: SevenZip, mode: 0)",
+      "trx": "linux-x64-app-ten-formats-e5e4.trx"
+    },
+    {
+      "format": "Gzip",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveStandaloneUiTests.Actual_Unix_workers_compress_replace_and_commit_one_file(format: Gzip)",
+      "trx": "linux-x64-app-ten-formats-e5e4.trx"
+    },
+    {
+      "format": "Bzip2",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveStandaloneUiTests.Actual_Unix_workers_compress_replace_and_commit_one_file(format: Bzip2)",
+      "trx": "linux-x64-app-ten-formats-e5e4.trx"
+    },
+    {
+      "format": "Zstd",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveStandaloneUiTests.Actual_Unix_workers_compress_replace_and_commit_one_file(format: Zstd)",
+      "trx": "linux-x64-app-ten-formats-e5e4.trx"
+    },
+    {
+      "format": "Rar5",
+      "result": "passed",
+      "testName": "FileCat.App.Tests.ArchiveCreationWorkflowTests.Actual_confined_Linux_application_workers_create_and_add_through_the_real_dialogs(format: Rar5, mode: 0)",
+      "trx": "linux-x64-app-ten-formats-e5e4.trx"
+    }
+  ],
+  "sources": [
+    {
+      "file": "linux-x64-core-ten-formats-e5e4.trx",
+      "sha256": "e53183cf140f02ea4f375aeff84e1ed6c4d326e6900994d06761b750ee7c98ee",
+      "originalSha256": "4879a90ec485972a9a37e566efeb70759a87aa0d2ea9a3feebf213724e4a8ea8"
+    },
+    {
+      "file": "linux-x64-app-ten-formats-e5e4.trx",
+      "sha256": "21b65881cf2c0aa6071ec8031d1376c0622d26cd7c741df84ab2dac991403bcf",
+      "originalSha256": "c5bfe13c3615b769a715b9fe11446546384cd921ff5134b8a7934a7c5ff3027f"
+    },
+    {
+      "file": "linux-x64-linux-package-route-e5e4.trx",
+      "sha256": "bab27dd0e95bcdd8fa44b68acb01c03afeb6825e3711f41f886d65636ef535ac",
+      "originalSha256": "2f1e88ccd328330ad759383cf0e9e934bc7613d285271206ce2aed60ac9ee62a"
+    }
+  ]
+}

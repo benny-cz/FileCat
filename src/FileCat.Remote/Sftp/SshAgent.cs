@@ -2,6 +2,8 @@ using System.Buffers.Binary;
 using System.IO.Pipes;
 using System.Net.Sockets;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Remote.Messages;
 using Renci.SshNet;
 using Renci.SshNet.Security;
 
@@ -15,7 +17,7 @@ namespace FileCat.Remote.Sftp;
 public sealed class SshAgentClient : IDisposable
 {
     /// <summary>The pipe of the Windows OpenSSH Authentication Agent service (also used by 1Password, Bitwarden, KeePassXC).</summary>
-    public const string WindowsPipe = @"\\.\pipe\openssh-ssh-agent";
+    [Technical] public const string WindowsPipe = @"\\.\pipe\openssh-ssh-agent";
     public const uint RsaSha256 = 2, RsaSha512 = 4;
     private const byte Failure = 5, RequestIdentities = 11, IdentitiesAnswer = 12, SignRequest = 13, SignResponse = 14;
     private const int MaxMessage = 256 * 1024;
@@ -62,9 +64,7 @@ public sealed class SshAgentClient : IDisposable
         }
         catch (Exception ex) when (ex is TimeoutException or SocketException or UnauthorizedAccessException or IOException or ArgumentException)
         {
-            throw new IOException(OperatingSystem.IsWindows()
-                ? "No SSH agent answered. Start the \"OpenSSH Authentication Agent\" service, or the SSH agent of your password manager, and add your key to it."
-                : "No SSH agent answered at SSH_AUTH_SOCK. Start ssh-agent (or your desktop's agent) and add your key with ssh-add.", ex);
+            throw Fault.New<IOException>(SftpMsg.NoAgentAnsweredText(Loc.Host), ex);
         }
     }
 
@@ -72,10 +72,10 @@ public sealed class SshAgentClient : IDisposable
     public IReadOnlyList<(byte[] Blob, string Comment)> Identities()
     {
         var reply = Call([RequestIdentities]);
-        if (reply.Length < 5 || reply[0] != IdentitiesAnswer) throw new IOException("The SSH agent did not list its keys.");
+        if (reply.Length < 5 || reply[0] != IdentitiesAnswer) throw Fault.New<IOException>(SftpMsg.AgentDidNotListKeysText);
         var reader = new Reader(reply, 1);
         uint count = reader.UInt32();
-        if (count > 1000) throw new IOException("The SSH agent listed too many keys.");
+        if (count > 1000) throw Fault.New<IOException>(SftpMsg.AgentListedTooManyKeysText);
         var keys = new List<(byte[], string)>();
         for (uint i = 0; i < count; i++) keys.Add((reader.Bytes(), Encoding.UTF8.GetString(reader.Bytes())));
         return keys;
@@ -92,8 +92,8 @@ public sealed class SshAgentClient : IDisposable
         BinaryPrimitives.WriteUInt32BigEndian(request.AsSpan(at), flags);
         var reply = Call(request);
         if (reply.Length > 0 && reply[0] == Failure)
-            throw new IOException("The SSH agent refused to sign (the key may need confirmation, or its password manager may be locked).");
-        if (reply.Length < 5 || reply[0] != SignResponse) throw new IOException("The SSH agent did not sign.");
+            throw Fault.New<IOException>(SftpMsg.AgentRefusedToSignText);
+        if (reply.Length < 5 || reply[0] != SignResponse) throw Fault.New<IOException>(SftpMsg.AgentDidNotSignText);
         return new Reader(reply, 1).Bytes();
     }
 
@@ -115,7 +115,7 @@ public sealed class SshAgentClient : IDisposable
             _stream.Flush();
             ReadExactly(header);
             uint length = BinaryPrimitives.ReadUInt32BigEndian(header);
-            if (length is 0 or > MaxMessage) throw new IOException("The SSH agent answered out of bounds.");
+            if (length is 0 or > MaxMessage) throw Fault.New<IOException>(SftpMsg.AgentAnsweredOutOfBoundsText);
             var reply = new byte[length];
             ReadExactly(reply);
             return reply;
@@ -128,7 +128,7 @@ public sealed class SshAgentClient : IDisposable
         while (done < buffer.Length)
         {
             int n = _stream.Read(buffer[done..]);
-            if (n <= 0) throw new IOException("The SSH agent closed the connection.");
+            if (n <= 0) throw Fault.New<IOException>(SftpMsg.AgentClosedConnectionText);
             done += n;
         }
     }
@@ -172,7 +172,7 @@ public sealed class SshAgentClient : IDisposable
 
         public uint UInt32()
         {
-            if (_at + 4 > data.Length) throw new IOException("The SSH agent's answer is truncated.");
+            if (_at + 4 > data.Length) throw Fault.New<IOException>(SftpMsg.AgentAnswerTruncatedText);
             uint v = BinaryPrimitives.ReadUInt32BigEndian(data.AsSpan(_at));
             _at += 4;
             return v;
@@ -181,7 +181,7 @@ public sealed class SshAgentClient : IDisposable
         public byte[] Bytes()
         {
             uint length = UInt32();
-            if (length > data.Length - _at) throw new IOException("The SSH agent's answer is truncated.");
+            if (length > data.Length - _at) throw Fault.New<IOException>(SftpMsg.AgentAnswerTruncatedText);
             var value = data.AsSpan(_at, (int)length).ToArray();
             _at += (int)length;
             return value;
@@ -190,7 +190,7 @@ public sealed class SshAgentClient : IDisposable
 }
 
 /// <summary>One agent key as SSH.NET's host algorithm: its public blob, and signatures the agent makes.</summary>
-internal sealed class AgentHostAlgorithm(string name, byte[] blob, uint flags, SshAgentClient agent) : HostAlgorithm(name)
+internal sealed class AgentHostAlgorithm([Technical] string name, byte[] blob, uint flags, SshAgentClient agent) : HostAlgorithm(name)
 {
     public override byte[] Data => blob;
 

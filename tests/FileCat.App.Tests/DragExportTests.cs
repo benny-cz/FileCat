@@ -4,6 +4,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Platform.Storage;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
+using FileCat.Core.Localization;
 using FileCat.Core.Search;
 using FileCat.Core.Selection;
 using FileCat.Core.Archives;
@@ -11,6 +12,8 @@ using FileCat.Core.FileSystem;
 using FileCat.Core.Listing;
 using FileCat.Core.Operations;
 using FileCat.Core.Resources;
+using FileCat.Core.Jobs;
+using FileCat.Core.State;
 
 namespace FileCat.App.Tests;
 
@@ -47,7 +50,7 @@ public sealed class DragExportTests
     private sealed class Sink(List<EntryData> entries) : IEnumerationSink
     {
         public void AddBatch(ReadOnlySpan<EntryData> batch) => entries.AddRange(batch.ToArray());
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 
     private sealed class Fixture : IDisposable
@@ -106,7 +109,7 @@ public sealed class DragExportTests
             return Task.FromResult<IStorageItem?>(item);
         }
 
-        internal Task<(DragExport.Prepared? Transfer, string? Refusal)> Prepare(params ItemRef[] items) =>
+        internal Task<(DragExport.Prepared? Transfer, LocalizedText? Refusal)> Prepare(params ItemRef[] items) =>
             DragExport.PrepareAsync(items, Providers, Operations, Root, Convert, TestContext.Current.CancellationToken);
 
         public void Dispose()
@@ -302,6 +305,70 @@ public sealed class DragExportTests
             f.Providers, f.Operations, f.Root,
             (_, _) => { cancellation.Cancel(); throw new OperationCanceledException(cancellation.Token); }, cancellation.Token));
         Assert.Empty(Directory.EnumerateDirectories(Path.Combine(f.Root, "drag")));
+    }
+
+    [AvaloniaFact]
+    public async Task Archive_drag_staging_refuses_a_peer_owner_before_creating_a_copy()
+    {
+        using var f = new Fixture();
+        string coordination = Path.Join(f.Root, "mutation-owner");
+        Directory.CreateDirectory(coordination);
+        if (!OperatingSystem.IsWindows())
+            File.SetUnixFileMode(coordination, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        using var peer = new AccountMutationCoordinator(coordination);
+        using var owner = new AccountMutationCoordinator(coordination);
+        var jobs = JobManager.WithMutationOwner(f.Operations, f.Providers, Path.Join(f.Root, "journals"), owner);
+        string zip = f.Zip(("inside.txt", "archive bytes"));
+        var member = Assert.Single(await f.Members(zip));
+        string drag = Path.Join(f.Root, "drag");
+
+        using (var held = peer.TryAcquire())
+        {
+            Assert.NotNull(held);
+            var (blocked, refusal) = await DragExport.PrepareAsync([member], f.Providers, f.Operations,
+                f.Root, f.Convert, TestContext.Current.CancellationToken, jobs);
+            Assert.Null(blocked);
+            Assert.Contains("another FileCat session", refusal, StringComparison.OrdinalIgnoreCase);
+            Assert.False(Directory.Exists(drag));
+        }
+
+        AccountMutationCoordinator.Lease? interruptedCleanup = null;
+        try
+        {
+            var (failed, retained) = await DragExport.PrepareAsync([member], f.Providers, f.Operations,
+                f.Root, (_, _) =>
+                {
+                    interruptedCleanup = peer.TryAcquire();
+                    return Task.FromResult<IStorageItem?>(null);
+                }, TestContext.Current.CancellationToken, jobs);
+            Assert.NotNull(interruptedCleanup);
+            Assert.Null(failed);
+            Assert.Contains("Private staging remains", retained, StringComparison.Ordinal);
+            Assert.Single(Directory.EnumerateFiles(drag, "inside.txt", SearchOption.AllDirectories));
+        }
+        finally { interruptedCleanup?.Dispose(); }
+
+        var (prepared, problem) = await DragExport.PrepareAsync([member], f.Providers, f.Operations,
+            f.Root, f.Convert, TestContext.Current.CancellationToken, jobs);
+        Assert.Null(problem);
+        Assert.NotNull(prepared);
+        string staged = Assert.Single(prepared.Paths);
+        Assert.Equal("archive bytes", File.ReadAllText(staged));
+        using (var held = peer.TryAcquire())
+        {
+            Assert.NotNull(held);
+            prepared.Dispose();
+            Assert.True(prepared.CleanupDeferred);
+            Assert.True(File.Exists(staged));
+        }
+        var (next, nextProblem) = await DragExport.PrepareAsync([member], f.Providers, f.Operations,
+            f.Root, f.Convert, TestContext.Current.CancellationToken, jobs);
+        Assert.Null(nextProblem);
+        Assert.NotNull(next);
+        string nextPath = Assert.Single(next.Paths);
+        next.Dispose();
+        Assert.False(next.CleanupDeferred);
+        Assert.False(File.Exists(nextPath));
     }
 
     [AvaloniaFact]

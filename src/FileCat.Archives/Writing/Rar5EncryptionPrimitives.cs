@@ -5,6 +5,7 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
 
 namespace FileCat.Archives.Writing;
 
@@ -51,7 +52,7 @@ internal static class Rar5EncryptionPrimitives
         ArchiveCryptoWorkBudget budget, CancellationToken ct)
     {
         if (utf8Password.Length > ArchivePasswordEncoding.MaximumBytes || salt.Length != 16 || countPower is < 0 or > 24)
-            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "The RAR5 password derivation parameters are invalid.");
+            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, WritingMsg.Rar5PasswordDerivationParametersInvalidText);
         ct.ThrowIfCancellationRequested();
         int rounds = 1 << countPower;
         budget.Reserve(rounds + 32L, checked((rounds + 32L) * 256 + utf8Password.Length + 128));
@@ -87,7 +88,7 @@ internal static class Rar5EncryptionPrimitives
 
             void Compute(ReadOnlySpan<byte> input, Span<byte> output)
             {
-                if (!hmac.TryComputeHash(input, output, out int written) || written != 32) throw new CryptographicException("Archive KDF primitive failed.");
+                if (!hmac.TryComputeHash(input, output, out int written) || written != 32) throw Fault.New<CryptographicException>(WritingMsg.ArchiveKdfPrimitiveFailedText);
             }
         }
         catch

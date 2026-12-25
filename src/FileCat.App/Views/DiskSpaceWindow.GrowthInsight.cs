@@ -1,20 +1,23 @@
 using Avalonia.Automation;
 using Avalonia.Controls;
 using FileCat.App.Controls;
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
 public sealed partial class DiskSpaceWindow
 {
+    [Technical]
     private const string GrowthRecipeQuery = "change:growing AND delta>0";
     private static readonly AnalysisRecipeDefinition GrowthRecipe = new(AnalysisMetadataRecipe.GrowthSinceAnalysis, "growth-since-analysis", 1,
-        "Growth since saved analysis", "Show observed increases with known differences in the same recorded scope and measure.",
-        "Attribution changes and unknown baselines stay outside this view.");
+        DiskUsageWindowMsg.GrowthSinceSavedText, DiskUsageWindowMsg.GrowthRuleText,
+        DiskUsageWindowMsg.GrowthLimitationsText);
 
     private static Border CreateGrowthInsight()
     {
-        var action = new Button { Content = "View observed growth" };
+        var action = new Button { Content = DiskUsageWindowMsg.ViewObservedGrowth };
         var host = new Border { Child = action };
         AutomationProperties.SetName(host, GrowthRecipe.Title);
         return host;
@@ -25,10 +28,13 @@ public sealed partial class DiskSpaceWindow
         bool comparable = compatibility?.ComparableValues == true;
         ((Button)host.Child!).IsEnabled = comparable && ready;
         host.Focusable = !comparable || !ready;
-        string detail = !ready ? "Wait for the captured comparison to finish." : !comparable
-            ? "Growth needs compatible recorded scopes, policies, and measurement bases. Open comparison details for the reason."
-            : GrowthRecipe.Rule + " " + GrowthRecipe.Limitations;
-        if (AutomationProperties.GetHelpText(host) == detail) return;
+        // The frame's tag keeps which of the three helps it shows, so an unchanged one is not set again.
+        int shown = !ready ? 0 : !comparable ? 1 : 2;
+        if (Equals(host.Tag, shown)) return;
+        host.Tag = shown;
+        string detail = !ready ? DiskUsageWindowMsg.WaitCapturedComparisonToFinish : !comparable
+            ? DiskUsageWindowMsg.GrowthNeedsCompatibleRecordedScopesPolicies
+            : Fmt.Sentences(GrowthRecipe.Rule, GrowthRecipe.Limitations);
         AutomationProperties.SetHelpText(host, detail);
         AutomationProperties.SetHelpText((Button)host.Child, detail);
         ToolTip.SetTip(host, new RichTip(GrowthRecipe.Title, detail: detail));

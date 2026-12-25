@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Analysis;
 
 /// <summary>Data-only membership for covered bindings. No locator is opened and no live source is produced.</summary>
@@ -21,14 +24,14 @@ public sealed class AnalysisRootScopeIndex
         {
             if ((i & 4095) == 0) cancellation.ThrowIfCancellationRequested();
             var node = _nodes[i];
-            if (!_indices.TryAdd(node.Id, i)) throw new InvalidDataException("Duplicate observation id.");
-            if (node.ParentId == 0) { if (!rootNodes.TryAdd(node.RootId, i)) throw new InvalidDataException("Duplicate root observation."); }
+            if (!_indices.TryAdd(node.Id, i)) throw Fault.New<InvalidDataException>(AnalysisMsg.DuplicateObservationIdText);
+            if (node.ParentId == 0) { if (!rootNodes.TryAdd(node.RootId, i)) throw Fault.New<InvalidDataException>(AnalysisMsg.DuplicateRootObservationText); }
             else
             {
                 if (!_indices.TryGetValue(node.ParentId, out int p) || p == i || _nodes[p].RootId != node.RootId || _nodes[p].Kind != AnalysisKind.Directory)
-                    throw new InvalidDataException("Invalid observation ancestry.");
+                    throw Fault.New<InvalidDataException>(AnalysisMsg.InvalidObservationAncestryText);
                 parent[i] = p; next[i] = first[p]; first[p] = i; depth[i] = depth[p] + 1;
-                if (depth[i] > AnalysisLimits.Depth) throw new InvalidDataException("Observation ancestry exceeds its limit.");
+                if (depth[i] > AnalysisLimits.Depth) throw Fault.New<InvalidDataException>(AnalysisMsg.ObservationAncestryExceedsItsLimitText);
             }
             string? identity = node.ObservedIdentity ?? (node.ObjectId is { } id ? objects.GetValueOrDefault(id)?.VerifiedIdentity : null);
             if (identity is not null)

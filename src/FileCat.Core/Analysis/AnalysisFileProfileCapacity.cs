@@ -1,5 +1,7 @@
 using System.Runtime.ExceptionServices;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -25,7 +27,7 @@ internal sealed class AnalysisFileProfileCapacity : IDisposable
     {
         _directory = directory; _profile = profile; _store = new(directory, leaveOpen: true); _quarantine = quarantine ?? AnalysisResourceQuarantine.Shared;
         if (new AnalysisPrivateProfileState(_store).ReadExisting() != profile)
-            throw new IOException("The retained private profile identity changed before capacity admission.");
+            throw Fault.New<IOException>(AnalysisMsg.RetainedPrivateProfileIdentityChangedBeforeText);
     }
     internal bool SetUnits(int required)
     {
@@ -109,7 +111,7 @@ internal sealed class AnalysisFileProfileCapacity : IDisposable
             throw;
         }
     }
-    private static IOException Invalid() => new("The private profile capacity token is unsupported or invalid. Existing bytes were preserved.");
+    private static IOException Invalid() => Fault.New<IOException>(AnalysisMsg.PrivateProfileCapacityTokenUnsupportedInvalidText);
     private void Retire(int slot)
     {
         if (_closeFailures[slot] is { } prior) throw AnalysisCloseUnconfirmedException.From(prior);

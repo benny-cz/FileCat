@@ -1,0 +1,39 @@
+[Unit]
+Description=Launch locks for FileCat's Flatpak
+Documentation=https://www.filecat.eu/download/
+Requires=filecat-account-bridge.socket
+After=filecat-account-bridge.socket
+
+[Service]
+Type=simple
+# The socket unit made the lock files. This makes one again that has gone missing since. Whether both are root's is the
+# service's to check, so that a FileCat gets an answer when one is not.
+ExecStartPre=-+/usr/bin/systemd-tmpfiles --create /usr/share/filecat-flatpak-bridge/filecat-launch-guard.conf
+ExecStart=/usr/bin/python3 -I -S /usr/libexec/filecat/filecat-account-bridge.py
+User=root
+Group=root
+UMask=0077
+NoNewPrivileges=yes
+# Enough to act as the account that asks, for its own lock file and for the programs it runs.
+CapabilityBoundingSet=CAP_SETUID CAP_SETGID
+# With NoNewPrivileges and the filters below, systemd (255) takes this one from a root service that has it only above.
+AmbientCapabilities=CAP_SETUID
+ProtectSystem=strict
+# The host census must inspect portable apphost images under home directories.
+# ProtectSystem still mounts the host tree read-only except the account guard path.
+ReadWritePaths=/run/user
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+KeyringMode=private
+# Room for REQUEST_LIMIT requests: a thread each, and up to ten files.
+TasksMax=160
+MemoryMax=128M
+LimitNOFILE=2048
+Restart=on-failure
+RestartSec=1s

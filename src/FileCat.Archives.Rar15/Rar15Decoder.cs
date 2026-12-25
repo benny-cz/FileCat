@@ -1,4 +1,5 @@
 // FileCat.Archives.Rar15: RAR 1.5 decompression.
+// l10n-file: technical (an independent library: its texts stay English, and FileCat.Archives words its errors)
 //
 // A C# port of XADMaster's XADRAR15Handle (https://github.com/MacPaw/XADMaster, commit
 // 7cb9ee0abbb163f261e4cb74501e15067032319c), with the semantics it relies on from XADFastLZSSHandle, XADLZSSHandle,

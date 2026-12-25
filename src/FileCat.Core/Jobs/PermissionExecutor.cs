@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Permissions;
 
 namespace FileCat.Core.Jobs;
@@ -7,7 +9,7 @@ internal sealed class PermissionExecutor(Job job, JobJournal journal, ReviewedPe
 {
     public void Execute()
     {
-        if (ReviewedPermissionOperation.ProcessRefusal() is { } refusal) throw new InvalidOperationException(refusal);
+        if (ReviewedPermissionOperation.ProcessRefusal() is { } refusal) throw Fault.New<InvalidOperationException>(refusal);
         var results = review.Targets.Select((target, index) => new PermissionResult(index, target.Binding?.Identity,
             PermissionVerdict.Unattempted, [])).ToArray();
         job.AddTotals(results.Length, 0);
@@ -38,7 +40,7 @@ internal sealed class PermissionExecutor(Job job, JobJournal journal, ReviewedPe
                     }
                     var verdict = Verdict(target, components, observedFinal, finalRevision);
                     results[index] = new(index, target.Binding?.Identity, verdict, components.ToImmutable(),
-                        observedFinal is null ? null : LimitDetail(observedFinal.Detail));
+                        observedFinal?.Detail);
                     journal.PermissionObject(index, verdict, target.Final, finalRevision);
                     Count(index, verdict, target.Subject.DisplayPath);
                 }
@@ -60,7 +62,7 @@ internal sealed class PermissionExecutor(Job job, JobJournal journal, ReviewedPe
                 {
                     if (components.Any(result => result.NativeCall is not null))
                         results[index] = new(index, target.Binding?.Identity, PermissionVerdict.Uncertain, components.ToImmutable(),
-                            "A permissions result could not be recorded durably. Inspect the current object before reviewing another change.");
+                            JobsMsg.PermissionsResultCouldNotRecordedDurablyText);
                     else
                         results[index] = new(index, target.Binding?.Identity, PermissionVerdict.FailedBeforeChange, components.ToImmutable());
                     throw;
@@ -81,7 +83,7 @@ internal sealed class PermissionExecutor(Job job, JobJournal journal, ReviewedPe
         if (before != PermissionReadStatus.Present)
         {
             components.Add(Result(component, before == PermissionReadStatus.Stale ? PermissionVerdict.Conflict : PermissionVerdict.FailedBeforeChange,
-                detail: detail ?? "The original object, authority or reviewed values could not be verified."));
+                detail: detail ?? JobsMsg.OriginalObjectAuthorityReviewedValuesCouldText));
             return false;
         }
         if (component.Before == component.Expected)
@@ -103,7 +105,7 @@ internal sealed class PermissionExecutor(Job job, JobJournal journal, ReviewedPe
                 {
                     // A lost device or an unreadable object is as unverifiable here as before the intent.
                     result = Result(component, before == PermissionReadStatus.Stale ? PermissionVerdict.Conflict : PermissionVerdict.FailedBeforeChange,
-                        detail: detail ?? "The original object, authority or reviewed values could not be verified.");
+                        detail: detail ?? JobsMsg.OriginalObjectAuthorityReviewedValuesCouldText);
                     break;
                 }
                 if (job.AdmitPermissionCall())
@@ -122,7 +124,7 @@ internal sealed class PermissionExecutor(Job job, JobJournal journal, ReviewedPe
         return Applied(result.Verdict);
     }
 
-    private PermissionReadStatus CheckBefore(ReviewedPermissionTarget target, ReviewedPermissionComponent component, out string? detail)
+    private PermissionReadStatus CheckBefore(ReviewedPermissionTarget target, ReviewedPermissionComponent component, out LocalizedText? detail)
     {
         detail = null;
         try
@@ -148,7 +150,7 @@ internal sealed class PermissionExecutor(Job job, JobJournal journal, ReviewedPe
             }
             return PermissionReadStatus.Present;
         }
-        catch (PermissionBindingConflictException error) { detail = LimitDetail(error.Message); return PermissionReadStatus.Stale; }
+        catch (PermissionBindingConflictException error) { detail = ErrorText.ForPeople(error); return PermissionReadStatus.Stale; }
         catch (IOException) { return PermissionReadStatus.Failed; }
         catch (UnauthorizedAccessException) { return PermissionReadStatus.Denied; }
     }
@@ -161,11 +163,11 @@ internal sealed class PermissionExecutor(Job job, JobJournal journal, ReviewedPe
         { call = null; }
         if (call?.BindingConflict == true)
             return Result(component, PermissionVerdict.Conflict, error: call.NativeError,
-                detail: LimitDetail(call.Detail) ?? "The original binding changed before the native write was dispatched.");
+                detail: call.Detail ?? JobsMsg.OriginalBindingChangedBeforeNativeWriteText);
         if (call?.CanceledBeforeChange == true)
-            return Result(component, PermissionVerdict.Unattempted, detail: LimitDetail(call.Detail));
+            return Result(component, PermissionVerdict.Unattempted, detail: call.Detail);
         if (call?.FailedWithoutDispatch == true)
-            return Result(component, PermissionVerdict.FailedBeforeChange, error: call.NativeError, detail: LimitDetail(call.Detail));
+            return Result(component, PermissionVerdict.FailedBeforeChange, error: call.NativeError, detail: call.Detail);
         var readback = Observe(target, component.Before.Sections | component.Expected.Sections);
         PermissionRevision? observed = null;
         PermissionVerdict verdict = PermissionVerdict.Uncertain;
@@ -179,8 +181,8 @@ internal sealed class PermissionExecutor(Job job, JobJournal journal, ReviewedPe
                 verdict = PermissionVerdict.FailedBeforeChange;
         }
         return Result(component, verdict, component.NativeCall, readback?.Verification ?? PermissionVerification.Unavailable, observed?.Digest,
-            call?.NativeError, LimitDetail(readback?.Detail ?? call?.Detail) ?? (verdict == PermissionVerdict.Uncertain
-                ? "The requested state could not be verified on the original object." : null));
+            call?.NativeError, readback?.Detail ?? call?.Detail ?? (verdict == PermissionVerdict.Uncertain
+                ? JobsMsg.RequestedStateCouldNotVerifiedOriginalText : null));
     }
 
     private static PermissionRevision? Revision(PermissionReadBack? readback, PermissionSections sections)
@@ -239,17 +241,16 @@ internal sealed class PermissionExecutor(Job job, JobJournal journal, ReviewedPe
         };
         job.AddIssue(new(IssueSeverity.Error, path, verdict switch
         {
-            PermissionVerdict.Conflict => "The original permissions or binding changed. Review the current state before trying again.",
-            PermissionVerdict.Partial => "Some components changed. Inspect the current state before reviewing a correction.",
-            PermissionVerdict.Uncertain => "The final permissions could not be verified. Inspect the current state.",
-            _ => "The reviewed component could not be applied."
+            PermissionVerdict.Conflict => JobsMsg.OriginalPermissionsBindingChangedReviewCurrentText,
+            PermissionVerdict.Partial => JobsMsg.SomeComponentsChangedInspectCurrentStateText,
+            PermissionVerdict.Uncertain => JobsMsg.FinalPermissionsCouldNotVerifiedInspectText,
+            _ => JobsMsg.ReviewedComponentCouldNotAppliedText
         }, outcome));
     }
 
     private static bool Applied(PermissionVerdict verdict) => verdict is PermissionVerdict.Verified or PermissionVerdict.AlreadyMatching or PermissionVerdict.AppliedWithFolderDrift;
-    private static string? LimitDetail(string? detail) => detail is { Length: > 512 } ? detail[..512] : detail;
 
-    private static PermissionComponentResult Result(ReviewedPermissionComponent component, PermissionVerdict verdict, string? call = null,
-        PermissionVerification verification = PermissionVerification.NotAttempted, string? observed = null, int? error = null, string? detail = null) =>
+    private static PermissionComponentResult Result(ReviewedPermissionComponent component, PermissionVerdict verdict, LocalizedText? call = null,
+        PermissionVerification verification = PermissionVerification.NotAttempted, string? observed = null, int? error = null, LocalizedText? detail = null) =>
         new(component.Change.Section, verdict, call, verification, component.Before.Digest, component.Expected.Digest, observed, error, detail);
 }

@@ -8,6 +8,7 @@ using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Metadata;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
@@ -34,8 +35,8 @@ public sealed class AnalysisRecordValueOrderingTests
 
     private static MetadataValue Owned(Principal principal) => new(MetadataState.Available, principal);
     private static MetadataValue Observed(string text, IComparable? key, bool partial = false, bool quiet = false) =>
-        new(MetadataState.Available, new FileDetailsFields.Cell(text, $"What {text} means.\nScope: entry · Source: fixture", key, partial, quiet));
-    private static VerificationResult Verification(VerificationState state) => new(state, state.ToString(), ["A report line."]);
+        new(MetadataState.Available, new FileDetailsFields.Cell(text, [$"What {text} means.", new TipLine("Scope: entry · Source: fixture", TipLineKind.Source)], key, partial, quiet));
+    private static VerificationResult Verification(VerificationState state) => new(state, LocalizedText.Rendered(state.ToString()), [LocalizedText.Rendered("A report line.")]);
 
     /// <summary>
     /// Every field with a value of each type its producer returns, in ascending order of the field's key, then results
@@ -50,10 +51,10 @@ public sealed class AnalysisRecordValueOrderingTests
         "linkTarget" => [new(new LinkTargetText(@"A:\WindowsApps\FileCat.Fixture\alias.exe", AliasDetail), 0),
             new(@"B:\junction-target", 1), new(new LinkTargetText("c-relative/wsl-target", WslDetail), 2), new(null, null)],
         // Windows' zones, a stream that names none, and macOS' quarantine are records; Linux's origin URL reads "Internet".
-        "zone" => [new(new OriginMark("Internet", "Zone.Identifier: ZoneId=3, the Internet.\nDownloaded from: https://example.test/a.zip"), 0),
-            new(new OriginMark("Intranet", "Zone.Identifier: ZoneId=1, the local intranet."), 1),
-            new(new OriginMark("Marked", "A Zone.Identifier stream is present but names no zone."), 2),
-            new(new OriginMark("Quarantined", "com.apple.quarantine: macOS checks this file when it is first opened."), 3), new(null, null)],
+        "zone" => [new(new OriginMark(LocalizedText.Rendered("Internet"), ["Zone.Identifier: ZoneId=3, the Internet.", "Downloaded from: https://example.test/a.zip"]), 0),
+            new(new OriginMark(LocalizedText.Rendered("Intranet"), ["Zone.Identifier: ZoneId=1, the local intranet."]), 1),
+            new(new OriginMark(LocalizedText.Rendered("Marked"), ["A Zone.Identifier stream is present but names no zone."]), 2),
+            new(new OriginMark(LocalizedText.Rendered("Quarantined"), ["com.apple.quarantine: macOS checks this file when it is first opened."]), 3), new(null, null)],
         "permissions" => [new((UnixFileMode)0b110_000_000, 0), new((UnixFileMode)0b110_100_100, 1), new((UnixFileMode)0b111_101_101, 2),
             new(BuiltInFields.PermissionsUnread(13), null)],
         "owner" => OperatingSystem.IsWindows()
@@ -64,9 +65,9 @@ public sealed class AnalysisRecordValueOrderingTests
         "group" => [new(Owned(new(PrincipalKind.UnixGroup, "2")), 0), new(Owned(new(PrincipalKind.UnixGroup, "10")), 1),
             new(new MetadataValue(MetadataState.Failed, Detail: "The fixture fails this."), null)],
         // A complete inventory's count; one with categories left unread has no count.
-        "hidden" => [new(new FileDetailsFields.Cell("0", "No extra data.", 0), 0), new(new FileDetailsFields.Cell("2", "Two streams.", 2), 1),
-            new(new FileDetailsFields.Cell("17", "Seventeen attributes.", 17), 2),
-            new(new FileDetailsFields.Cell("Partial", "Some categories could not be read.", null, Partial: true), null)],
+        "hidden" => [new(new FileDetailsFields.Cell("0", ["No extra data."], 0), 0), new(new FileDetailsFields.Cell("2", ["Two streams."], 2), 1),
+            new(new FileDetailsFields.Cell("17", ["Seventeen attributes."], 17), 2),
+            new(new FileDetailsFields.Cell("Partial", ["Some categories could not be read."], null, Partial: true), null)],
         "verified" => [new(Verification(VerificationState.Differs), 0), new(Verification(VerificationState.Matches), 1),
             new(Verification(VerificationState.Sidecar), 2), new(null, null)],
         FileDetailsFields.Allocated => [new(Observed("512 bytes", 512L), 0), new(Observed("4,096 bytes", 4096L), 1),
@@ -191,7 +192,7 @@ public sealed class AnalysisRecordValueOrderingTests
         if (analyze)
         {
             await tab.AnalyzeAsync("zone");
-            Assert.Contains("Read Origin for 3 items: 2 current values. 1 without a value.", tab.Banner);
+            Assert.Contains("Read Origin for 3 items: 2 current values, 1 without a value.", tab.Banner);
             Assert.Contains("The order retains all 3 items' results.", tab.Banner);
             Assert.DoesNotContain("could not be retained", tab.Banner);
         }
@@ -237,7 +238,7 @@ public sealed class AnalysisRecordValueOrderingTests
         if (analyze)
         {
             await tab.AnalyzeAsync("linkTarget");
-            Assert.Contains("Read Link target for 3 items: 2 current values. 1 without a value.", tab.Banner);
+            Assert.Contains("Read Link target for 3 items: 2 current values, 1 without a value.", tab.Banner);
             Assert.Contains("The order retains all 3 items' results.", tab.Banner);
             Assert.DoesNotContain("could not be retained", tab.Banner);
         }

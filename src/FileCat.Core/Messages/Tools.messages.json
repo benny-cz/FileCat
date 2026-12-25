@@ -1,0 +1,678 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "Tools",
+  "messages": {
+    "NetworkFolderWayOut": {
+      "text": "Run the program directly, without \"Run through the shell\", or from a mapped network drive.",
+      "role": "error",
+      "quotes": ["App.Apply.ThroughShell"]
+    },
+    "EnterCommand": {
+      "text": "Enter a command.",
+      "role": "error",
+      "note": "Stands where the field for the command is empty."
+    },
+    "CommandsRunThroughShellWithCmdexe": {
+      "text": "Commands run through the shell with cmd.exe on Windows and /bin/sh elsewhere.",
+      "role": "error"
+    },
+    "ThereNoTargetPanelFolderTarget": {
+      "text": "There is no target panel folder for {{target}}.",
+      "role": "error"
+    },
+    "CommandsRunOnlyFilesFoldersDisk": {
+      "text": "Commands run only for files and folders on disk.",
+      "role": "error"
+    },
+    "ThisNameHoldsControlCharacterSuch": {
+      "text": "This name holds a control character, such as a line break, which a command line cannot carry as written.",
+      "role": "error"
+    },
+    "CommandLineWouldExceedWindowsLimit": {
+      "text": "The command line would exceed Windows' limit of {limit} characters.",
+      "args": { "limit": "count" },
+      "role": "error"
+    },
+    "CommandLineWouldExceedWindowsCommand": {
+      "text": "The command line would exceed the Windows command processor's available argument budget.",
+      "role": "error"
+    },
+    "InvocationsRequired": {
+      "text": "The invocations are required.",
+      "role": "error"
+    },
+    "NotRunSeeIssue": {
+      "text": "Not run; see issue.",
+      "role": "status"
+    },
+    "ItemHasNoFolderToRun": {
+      "text": "The item has no folder to run the command in.",
+      "role": "error"
+    },
+    "FolderItemsFolderNotFolderNow": {
+      "text": "“{folder}”, the item's folder, is not a folder now; the command runs only in the item's own folder.",
+      "args": { "folder": "path" },
+      "role": "error"
+    },
+    "ItemsFolderFolderNoLongerExists": {
+      "text": "The item's folder “{folder}” no longer exists; the command runs only in the item's own folder.",
+      "args": { "folder": "path" },
+      "role": "error"
+    },
+    "NoProcessStarted": {
+      "text": "No process was started.",
+      "role": "error"
+    },
+    "NameStillRunningThisItemWhen": {
+      "text": "“{name}” was still running for this item when the job was canceled; it was left to finish.",
+      "args": { "name": "name" },
+      "role": "error",
+      "safety": true,
+      "deferred": true
+    },
+    "ProgramExitedButItsOutputPipes": {
+      "text": "The program exited, but its output pipes stayed open; FileCat stopped collecting output.",
+      "role": "error",
+      "deferred": true
+    },
+    "ExpectedMaskViewEditOpenProgram": {
+      "text": "Expected mask | view, edit, or open | program | arguments | options (three to five columns).",
+      "role": "error"
+    },
+    "ProgramMissing": {
+      "text": "The program is missing.",
+      "role": "error"
+    },
+    "PlainWay": {
+      "text": "Only plain names can go there.",
+      "role": "error",
+      "note": "The way out after a sentence such as ““bash” reads this command line itself …”. There: in that part of the command."
+    },
+    "CodeWay": {
+      "text": "Pass the name as an argument of its own, after the code.",
+      "role": "error"
+    },
+    "RemoteWay": {
+      "text": "The remote shell parses that line again in either mode: only plain names can go there.",
+      "role": "error"
+    },
+    "PowerShellWay": {
+      "text": "Put the command in a script and run it with -File, which passes names to it as they are.",
+      "role": "error"
+    },
+    "ProgramWay": {
+      "text": "Pass the name as an argument instead: no name can go into the code a program runs.",
+      "role": "error"
+    },
+    "LineAlreadyRunsThroughCmdexeWrite": {
+      "text": "The line already runs through cmd.exe: write the command without \"cmd /c\".",
+      "role": "error"
+    },
+    "WriteCommandWithoutCmdCTick": {
+      "text": "Write the command without \"cmd /c\" and tick \"Run through the shell\", which quotes names for cmd.exe.",
+      "role": "error",
+      "quotes": ["App.Apply.ThroughShell"]
+    },
+    "GiveCommandAfterLockFileWithout": {
+      "text": "Give the command after the lock file without -c, so flock runs it without a shell.",
+      "role": "error"
+    },
+    "RunItWithWatchXWhich": {
+      "text": "Run it with watch -x, which runs the command without a shell.",
+      "role": "error"
+    },
+    "PutNamesAfterWhereParallelQuotes": {
+      "text": "Put names after :::, where parallel quotes them.",
+      "role": "error"
+    },
+    "WriteCommandWithoutEval": {
+      "text": "Write the command without eval.",
+      "role": "error",
+      "note": "The way out after a sentence such as ““eval” reads this command line itself …”. eval is a command of the shell."
+    },
+    "WriteCommandWithoutCall": {
+      "text": "Write the command without call.",
+      "role": "error",
+      "note": "The way out after a sentence such as ““call” reads this command line itself …”. call is a command of cmd.exe."
+    },
+    "RunItWithWslExecWhich": {
+      "text": "Run it with \"wsl --exec\", which passes names to the program as they are.",
+      "role": "error"
+    },
+    "PassNamesAsArgumentsTheirOwn": {
+      "text": "Pass names as arguments of their own, after the -S string.",
+      "role": "error"
+    },
+    "RunCommandWithoutSISo": {
+      "text": "Run the command without -s or -i, so sudo runs it without a shell.",
+      "role": "error"
+    },
+    "PassNameAsOperandTakeIt": {
+      "text": "Pass the name as an operand and take it from ARGV in the program, as in BEGIN {{ f = ARGV[1]; delete ARGV[1] }}.",
+      "role": "error"
+    },
+    "OnlyPlainNamesCanGoInto": {
+      "text": "Only plain names can go into a sed script.",
+      "role": "error"
+    },
+    "NamesWithCannotGoIntoMake": {
+      "text": "Names with '$' cannot go into a make variable.",
+      "role": "error"
+    },
+    "OnlyPlainNamesCanGoIntoMakes": {
+      "text": "Only plain names can go into make's --eval text.",
+      "role": "error"
+    },
+    "FilenamePlaceholderFollowsParameterArithmetic": {
+      "text": "A filename placeholder follows parameter arithmetic or a here-document. Pass filenames as ordinary command arguments.",
+      "role": "error"
+    },
+    "CommandCannotContainControlCharacters": {
+      "text": "A command cannot contain control characters.",
+      "role": "error"
+    },
+    "InsertedNameNoLongerMatchesCommand": {
+      "text": "An inserted name no longer matches the command field. Insert it again.",
+      "role": "error"
+    },
+    "ExpandedCommandTooLongThisShell": {
+      "text": "The expanded command is too long for this shell.",
+      "role": "error"
+    },
+    "SRequiresVisibleMarkedItems": {
+      "text": "%s requires visible marked items.",
+      "role": "error"
+    },
+    "FRequiresFocusedItemOtherThan": {
+      "text": "%f requires a focused item other than the parent row.",
+      "role": "error"
+    },
+    "SMustSeparateWordWithSpace": {
+      "text": "%s must be a separate word, with a space between it and adjacent command text.",
+      "role": "error"
+    },
+    "SelectedNameContainsControlCharacter": {
+      "text": "A selected name contains a control character.",
+      "role": "error"
+    },
+    "NameBeginsWithPutItAt": {
+      "text": "A name begins with '-'. Put it at the start of an argument so FileCat can add the folder prefix.",
+      "role": "error"
+    },
+    "ToolArgumentsMustAbsolutePaths": {
+      "text": "Tool arguments must be absolute paths.",
+      "role": "error"
+    },
+    "NameBatchFileCmdexeWouldInterpret": {
+      "text": "“{name}” is a batch file, and cmd.exe would interpret special characters in the arguments (BatBadBut). Point the tool to the real program (for VS Code: Code.exe), or enable shell mode for this tool if you accept that risk.",
+      "args": { "name": "name" },
+      "role": "error",
+      "safety": true
+    },
+    "SelectionTooLongOneCommandLine": {
+      "text": "The selection is too long for one command line. Use the {{listfile}} token for this tool.",
+      "role": "error"
+    },
+    "FixedToolArgumentsTooLongOne": {
+      "text": "The fixed tool arguments are too long for one command line.",
+      "role": "error"
+    },
+    "SelectedFileCannotFitOneCommand": {
+      "text": "A selected file cannot fit one command line. Use the {{listfile}} token for this tool.",
+      "role": "error"
+    },
+    "NoProgramConfiguredThisTool": {
+      "text": "No program is configured for this tool.",
+      "role": "error"
+    },
+    "ToolsValueMustArrayToolDefinitions": {
+      "text": "The @tools: value must be an array of tool definitions.",
+      "role": "error"
+    },
+    "InvalidToolsDefinitionsAtJsonLine": {
+      "text": "Invalid @tools: definitions at JSON line {line}, column {column}.",
+      "args": { "line": "ordinal", "column": "ordinal" },
+      "role": "error"
+    },
+    "UseAtMost31SubmenuLevels": {
+      "text": "Use at most 31 submenu levels.",
+      "role": "error"
+    },
+    "EachToolNeedsNameStringProgram": {
+      "text": "Each tool needs a name, string program and working directory, and an array of string arguments.",
+      "role": "error"
+    },
+    "FieldExceedsItsCountCharacterEditing": {
+      "text": "The field exceeds its {count}-character editing limit.",
+      "args": { "count": "count" },
+      "role": "error"
+    },
+    "ColumnColumnUnmatchedDoubleQuote": {
+      "text": "Column {column}: unmatched double quote.",
+      "args": { "column": "ordinal" },
+      "role": "error"
+    },
+    "FieldMustStringNotNull": {
+      "text": "A field must be a string, not null.",
+      "role": "error"
+    },
+    "InvalidJsonStringField": {
+      "text": "Invalid @json: string field.",
+      "role": "error"
+    },
+    "QuoteEntireFieldUseDoubledQuotes": {
+      "text": "Quote the entire field; use doubled quotes for a literal quote.",
+      "role": "error"
+    },
+    "ExpectedOneQuotedField": {
+      "text": "Expected one quoted field.",
+      "role": "error"
+    },
+    "JsonArgumentArrayMustContainStrings": {
+      "text": "An @json: argument array must contain strings only.",
+      "role": "error"
+    },
+    "InvalidJsonArgumentArraySupplyJson": {
+      "text": "Invalid @json: argument array; supply a JSON array of strings.",
+      "role": "error"
+    },
+    "ExpectedNameProgramArgumentsOptionsTwo": {
+      "text": "expected Name | program | arguments | options (two to four columns); unexpected columns are not ignored.",
+      "role": "error",
+      "note": "Follows “Line 3: ”. Name, program, arguments, options: what stands in the columns, which the character | separates."
+    },
+    "MenuCommandNameEmpty": {
+      "text": "A menu or command name is empty.",
+      "role": "error"
+    },
+    "ValueStartsWithSoProgramCould": {
+      "text": "“{value}” starts with '-', so the program could read it as an option; use {{file}} (the full path) instead.",
+      "args": { "value": { "type": "text", "example": "-x.txt" } },
+      "role": "error",
+      "note": "{value}: a file name. {{file}} is a placeholder of the command and stays as it is."
+    },
+    "NameBatchFileCmdexeWouldInterpretSpecial": {
+      "text": "“{name}” is a batch file, and cmd.exe would interpret special characters in “{special}” or split it at , ; or = (BatBadBut). Use the real program, or \"Run through the shell\", which quotes them.",
+      "args": { "name": { "type": "name", "example": "build.cmd" }, "special": { "type": "text", "example": "a&b.txt" } },
+      "role": "error",
+      "note": "{name}: the program's file name. {special}: an argument. BatBadBut is the name of a known weakness and stays. “Run through the shell” is a check box of the dialog.",
+      "quotes": ["App.Apply.ThroughShell"]
+    },
+    "NameWouldRunCodeMadeFrom": {
+      "text": "“{name}” would run code made from {placeholder}: what the process substitution prints is its script.",
+      "args": { "name": { "type": "name", "example": "bash" }, "placeholder": { "type": "code", "example": "{name}" } },
+      "role": "error",
+      "note": "{name}: a program that runs a script. {placeholder}: FileCat's placeholder in the command, in braces. Process substitution: the shell's <(…). A sentence with the way out follows."
+    },
+    "NameReadsValueAsEscapeCharacter": {
+      "text": "“{name}” reads '\\' in “{value}” as an escape character.",
+      "args": { "name": { "type": "name", "example": "bash" }, "value": { "type": "text", "example": "C:\\Data\\a.txt" } },
+      "role": "error",
+      "note": "{name}: a program such as bash. {value}: the file name or path that FileCat would write there. A sentence with the way out follows."
+    },
+    "LineSendsPlaceholderIntoReaderWhich": {
+      "text": "The line sends {placeholder} into “{reader}”, which runs what it reads as code, so the name would run as a command. Pass the name to it as an argument instead.",
+      "args": { "placeholder": { "type": "code", "example": "{name}" }, "reader": { "type": "name", "example": "sh" } },
+      "role": "error",
+      "note": "{placeholder}: FileCat's placeholder in the command, in braces. {reader}: a program such as sh or python. The line: the command line that the person typed."
+    },
+    "LineSendsPlaceholderIntoSplitterWhich": {
+      "text": "The line sends {placeholder} into “{splitter}”, which splits what it reads at spaces and quotes, so “{value}” would reach the command as other words. Use xargs -0 with names that end in NUL, or pass the name as an argument.",
+      "args": {
+        "placeholder": { "type": "code", "example": "{name}" },
+        "splitter": { "type": "name", "example": "xargs" },
+        "value": { "type": "text", "example": "my file.txt" }
+      },
+      "role": "error",
+      "note": "{placeholder}: FileCat's placeholder in the command, in braces. {splitter}: the program xargs. {value}: the file name or path. NUL: the character with the code 0."
+    },
+    "ThisNameHoldsCharacterWhichPrograms": {
+      "text": "This name holds “{character}”, which programs that read their command line in the Windows code page receive as “{received}”, so the command would change. Rename the item.",
+      "args": { "character": { "type": "code", "example": "ʺ" }, "received": { "type": "code", "example": "\"" } },
+      "role": "error",
+      "note": "{character}, {received}: one character each."
+    },
+    "ItemsFolderFolderCannotReadText": {
+      "text": "The item's folder “{folder}” cannot be read ({reason}); the command runs only in the item's own folder.",
+      "args": { "folder": "path", "reason": { "type": "text", "example": "Access to the path is denied" } },
+      "role": "error",
+      "note": "{reason}: what the system says, without its final period."
+    },
+    "MaskTextNotValidMask": {
+      "text": "“{mask}” is not a valid mask.",
+      "args": { "mask": { "type": "text", "example": "*.tx|" } },
+      "role": "error",
+      "note": "{mask}: a file mask that the person typed, such as *.txt."
+    },
+    "MaskTextNotValidMaskError": {
+      "text": "“{mask}” is not a valid mask: {problem}",
+      "args": { "mask": { "type": "text", "example": "*.tx|" }, "problem": "msg" },
+      "role": "error",
+      "note": "{mask}: a file mask that the person typed, such as *.txt. {problem}: a whole sentence with its own full stop."
+    },
+    "IntentUseViewF3EditF4": {
+      "text": "“{intent}”: use view ({f3}), edit ({f4}), or open (Enter).",
+      "args": { "intent": { "type": "text", "example": "print" }, "f3": { "type": "key", "chord": "F3" }, "f4": { "type": "key", "chord": "F4" } },
+      "role": "error",
+      "note": "{intent}: the word that the person typed. view, edit and open are typed words of this list and stay English."
+    },
+    "UnknownAssociationOptionOptionUseName": {
+      "text": "Unknown association option “{option}” (use name=, dir=, key=, or shell).",
+      "args": { "option": { "type": "text", "example": "folder=C:\\" } },
+      "role": "error",
+      "note": "{option}: what the person typed. name=, dir=, key= and shell are typed words and stay English."
+    },
+    "PlaceholderFollowsWhichWouldEscapeQuote": {
+      "text": "{placeholder} follows a ^, which would escape the quote FileCat puts around its value. Remove the ^.",
+      "args": { "placeholder": { "type": "code", "example": "{name}" } },
+      "role": "error",
+      "note": "{placeholder}: FileCat's placeholder in the command, in braces, or an inserted name."
+    },
+    "PlaceholderFollowsWhichShellsReadDifferently": {
+      "text": "{placeholder} follows $'…', which shells read differently (bash as one quoted string with escapes, dash as $ and a quoted string), so FileCat cannot tell whether it stands inside quotes. Write '…' or \"…\" instead of $'…'.",
+      "args": { "placeholder": { "type": "code", "example": "{name}" } },
+      "role": "error",
+      "note": "{placeholder}: FileCat's placeholder in the command, in braces, or an inserted name. bash and dash are shells; the quotation marks are characters of the command."
+    },
+    "PlaceholderFollowsBackslashWhichWouldEscape": {
+      "text": "{placeholder} follows a backslash, which would escape the quote FileCat puts around its value. Remove the backslash.",
+      "args": { "placeholder": { "type": "code", "example": "{name}" } },
+      "role": "error",
+      "note": "{placeholder}: FileCat's placeholder in the command, in braces, or an inserted name."
+    },
+    "PlaceholderFollowsSoShellWouldExpand": {
+      "text": "{placeholder} follows a $, so the shell would expand its value instead of passing it. Remove the $.",
+      "args": { "placeholder": { "type": "code", "example": "{name}" } },
+      "role": "error",
+      "note": "{placeholder}: FileCat's placeholder in the command, in braces, or an inserted name."
+    },
+    "PlaceholderFollowsWhichShellCouldExpand": {
+      "text": "{placeholder} follows a ~, which the shell could expand to a home folder. Remove the ~.",
+      "args": { "placeholder": { "type": "code", "example": "{name}" } },
+      "role": "error",
+      "note": "{placeholder}: FileCat's placeholder in the command, in braces, or an inserted name."
+    },
+    "ValueStartsWithPlaceholderDoesNot": {
+      "text": "“{value}” starts with '-', and {placeholder} does not start a word here, so a program could read it as an option. Put {placeholder} at the start of a word (FileCat then writes {folder}{value}), or use {{file}} (the full path).",
+      "args": {
+        "value": { "type": "text", "example": "-x.txt" },
+        "placeholder": { "type": "code", "example": "{name}" },
+        "folder": { "type": "code", "example": "./" }
+      },
+      "role": "error",
+      "note": "{value}: a file name. {placeholder}: FileCat's placeholder in the command, in braces. {folder}: ./ or .\\, written directly before the name. {{file}} is a placeholder of the command and stays."
+    },
+    "ValueStartsWithSoProgramCouldRead": {
+      "text": "“{value}” starts with '-', so a program could read it as an option; use {{file}} (the full path) instead of {placeholder}.",
+      "args": { "value": { "type": "text", "example": "-x.txt" }, "placeholder": { "type": "code", "example": "{ext}" } },
+      "role": "error",
+      "note": "{value}: a file name or a part of it. {placeholder}: FileCat's placeholder in the command, in braces. {{file}} is a placeholder of the command and stays."
+    },
+    "TouchesQuote": {
+      "text": "{placeholder} touches a quote in the command. Remove the quotes around it: FileCat quotes each value for cmd.exe itself.",
+      "args": { "placeholder": { "type": "code", "example": "{name}" } },
+      "role": "error",
+      "note": "{placeholder}: FileCat's placeholder in the command, in braces, or an inserted name."
+    },
+    "ProgramExpandedDoesNotExist": {
+      "text": "The program “{path}” does not exist.",
+      "args": { "path": { "type": "path", "example": "C:\\Tools\\diff.exe" } },
+      "role": "error",
+      "note": "{path}: the program's full path."
+    },
+    "ProgramExeNotFoundPath": {
+      "text": "The program “{program}” was not found on PATH.",
+      "args": { "program": { "type": "text", "example": "diff" } },
+      "role": "error",
+      "note": "{program}: the program as the person wrote it. PATH: the environment variable."
+    },
+    "UnknownOptionOptionUseKeyDir": {
+      "text": "unknown option “{option}” (use key=, dir=, or shell).",
+      "args": { "option": { "type": "text", "example": "folder=C:\\" } },
+      "role": "error",
+      "note": "Follows “Line 3: ”. {option}: what the person typed. key=, dir= and shell are typed words and stay English."
+    },
+    "DetailCommandsBuiltIntoShellSuch": {
+      "text": "{problem} Commands built into the shell (such as copy or ren) need \"Run through the shell\".",
+      "args": { "problem": "msg" },
+      "role": "error",
+      "note": "{problem}: a whole sentence, such as “The program “ren” was not found on PATH.” copy and ren are commands and stay. “Run through the shell” is a check box of the dialog.",
+      "quotes": ["App.Apply.ThroughShell"]
+    },
+    "ValueStartsWithNameWouldPass": {
+      "text": "“{value}” starts with '-', and “{name}” would pass it on as a word that a program can read as an option.",
+      "args": { "value": { "type": "text", "example": "-x.txt" }, "name": { "type": "name", "example": "ssh" } },
+      "role": "error",
+      "note": "{value}: a file name. {name}: a program such as ssh or sudo. A sentence with the way out follows."
+    },
+    "RemoteCommandLineReadsItSo": {
+      "text": "The remote command line reads it so too: only names that do not start with '-' can go there.",
+      "role": "error"
+    },
+    "UseFileFullPathWhichNever": {
+      "text": "Use {{file}} (the full path), which never starts with '-'.",
+      "role": "error"
+    },
+    "NotRunDetail": {
+      "text": "Not run: {problem}",
+      "args": { "problem": "msg" },
+      "role": "error",
+      "note": "{problem}: why the command was not run for this item, a whole sentence.",
+      "deferred": true
+    },
+    "ProgramCouldNotStartedOutput": {
+      "text": "The program could not be started: {output}",
+      "args": { "output": "text" },
+      "role": "error",
+      "note": "{output}: what the system says.",
+      "deferred": true
+    },
+    "ProgramEndedWithExitCodeCode": {
+      "text": "The program ended with exit code {code}: {output}",
+      "args": { "code": { "type": "number", "style": "plain" }, "output": "text" },
+      "role": "error",
+      "note": "{output}: the last lines that the program wrote.",
+      "deferred": true
+    },
+    "ProgramEndedWithExitCodeCode2": {
+      "text": "The program ended with exit code {code}.",
+      "args": { "code": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "deferred": true
+    },
+    "OnlyPlainNamesCanGoThere": {
+      "text": "Only plain names can go there: lua runs an argument after its code as a script.",
+      "role": "error"
+    },
+    "PassNameAsArgumentAfterCode": {
+      "text": "Pass the name as an argument after the code, and read it with commandArgs(trailingOnly = TRUE).",
+      "role": "error"
+    },
+    "PassNameAfterArgsReadIt": {
+      "text": "Pass the name after --args, and read it with commandArgs(trailingOnly = TRUE).",
+      "role": "error"
+    },
+    "CouldNotCreateToolsListFile": {
+      "text": "Could not create the tool's list file: {problem}",
+      "args": { "problem": "msg" },
+      "role": "error",
+      "note": "List file: a file with the marked items' paths, handed to the tool. {problem}: the reason, a whole sentence."
+    },
+    "AssociationDetailNeedsValidMaskView": {
+      "text": "Association “{name}” needs a valid mask and view, edit, or open intent.",
+      "args": { "name": { "type": "name", "example": "Pictures" } },
+      "role": "error",
+      "note": "{name}: the association's name. view, edit and open are typed words of this list and stay English."
+    },
+    "CouldNotStartNameEx": {
+      "text": "Could not start “{name}”: {problem}",
+      "args": { "name": { "type": "name", "example": "VS Code" }, "problem": "msg" },
+      "role": "error",
+      "note": "{name}: the name of an external tool. {problem}: the reason, a whole sentence."
+    },
+    "ProgramMissingDetail": {
+      "text": "The program is missing for “{name}”.",
+      "args": { "name": { "type": "name", "example": "VS Code" } },
+      "role": "error",
+      "note": "{name}: the name of an external tool or a user command."
+    },
+    "SelectionExceedsWindowsCommandLineLimit": {
+      "text": {
+        "one": "The selection exceeds the Windows command-line limit, so {count} separate invocation was used.",
+        "other": "The selection exceeds the Windows command-line limit, so {count} separate invocations were used."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Invocation: one start of the program, with a part of the selected files.",
+      "deferred": true
+    },
+    "LineLineDetail": {
+      "text": "Line {line}: {problem}",
+      "args": { "line": "ordinal", "problem": "msg" },
+      "role": "label",
+      "note": "{line}: a line of a list that the person types. {problem}: what is wrong there, a sentence.",
+      "deferred": true
+    },
+    "ReaderWouldInterpret": {
+      "text": {
+        "commandLine": "“{name}” reads this command line itself and would interpret special characters or spaces in “{value}”.",
+        "code": "“{name}” reads this code itself and would interpret special characters or spaces in “{value}”.",
+        "remote": "“{name}” sends this command line to the remote shell, which parses it again and would interpret special characters or spaces in “{value}”."
+      },
+      "args": {
+        "name": { "type": "name", "example": "bash" },
+        "value": { "type": "text", "example": "a&b.txt" },
+        "kind": { "type": "enum", "of": "FileCat.Core.Tools.CommandReaderKind", "members": ["commandLine", "code", "remote"] }
+      },
+      "select": "kind",
+      "role": "error",
+      "note": "{name}: a program that reads its arguments as a command line or as code, such as bash, ssh or python. {value}: the file name or path that FileCat would write there. A sentence with the way out follows."
+    },
+    "ReaderPlaceholderOutsideQuotes": {
+      "text": "“{name}” reads this code itself, and {placeholder} stands outside quotes in it, where even a plain name can be code.",
+      "args": { "name": { "type": "name", "example": "perl" }, "placeholder": { "type": "code", "example": "{name}" } },
+      "role": "error",
+      "note": "{name}: a program that reads its argument as code. {placeholder}: FileCat's placeholder in the command, in braces. A sentence with the way out follows."
+    },
+    "NameReadsValueAsVariable": {
+      "text": "“{name}” reads “{value}” as a variable assignment and expands '$' in it where the variable is used, as in {form}.",
+      "args": { "name": { "type": "name", "example": "make" }, "value": { "type": "text", "example": "A=$x.txt" }, "form": "code" },
+      "role": "error",
+      "note": "{name}: the program make. {value}: the file name or path that FileCat would write there. {form}: make's notation for running a shell command, a dollar sign with parentheses. A sentence with the way out follows."
+    },
+    "PerlNamesInsideQuotes": {
+      "text": "In Perl code a name must also stand inside quotes, since a bare one such as qx:id: runs a program.",
+      "role": "error",
+      "note": "Follows “Pass the name as an argument of its own, after the code.”"
+    },
+    "ShellCodeWay": {
+      "text": "Pass names as arguments after the code instead.",
+      "role": "error",
+      "note": "The way out after “… reads this command line itself …”. The code: what a shell runs with its option -c."
+    },
+    "ShellCodeOrDirectWay": {
+      "text": "Pass names as arguments after the code instead, or write the command without \"{called} -c\".",
+      "args": { "called": { "type": "code", "example": "sh" } },
+      "role": "error",
+      "note": "The way out after “… reads this command line itself …”. {called}: the shell as the person wrote it."
+    },
+    "ShellCodeOrShellModeWay": {
+      "text": "Pass names as arguments after the code instead, or write the command without \"{called} -c\" and tick \"Run through the shell\", which quotes names for /bin/sh.",
+      "args": { "called": { "type": "code", "example": "sh" } },
+      "role": "error",
+      "note": "The way out after “… reads this command line itself …”. {called}: the shell as the person wrote it. “Run through the shell” is a check box of the dialog.",
+      "quotes": ["App.Apply.ThroughShell"]
+    },
+    "NetworkFolderCmd": {
+      "text": "“{folder}” is a network (UNC) or \\\\?\\ folder, where cmd.exe does not run: it would run the command in C:\\Windows instead.",
+      "args": { "folder": { "type": "path", "example": "\\\\server\\share" } },
+      "role": "error",
+      "note": "UNC: a path of the form \\\\server\\share. A sentence with the way out follows."
+    },
+    "NetworkFolderBatchFile": {
+      "text": "“{folder}” is a network (UNC) or \\\\?\\ folder, and “{name}” is a batch file, which cmd.exe would run in C:\\Windows instead.",
+      "args": { "folder": { "type": "path", "example": "\\\\server\\share" }, "name": { "type": "name", "example": "build.cmd" } },
+      "role": "error",
+      "note": "UNC: a path of the form \\\\server\\share. {name}: the program's file name. A sentence with the way out follows."
+    },
+    "NetworkFolderShell": {
+      "text": "“{folder}” is a network (UNC) or \\\\?\\ folder, which “{name}” does not keep: its command could run in another folder.",
+      "args": { "folder": { "type": "path", "example": "\\\\server\\share" }, "name": { "type": "name", "example": "bash.exe" } },
+      "role": "error",
+      "note": "UNC: a path of the form \\\\server\\share. {name}: a shell, which would leave the folder. A sentence with the way out follows."
+    },
+    "NetworkFolderNames": {
+      "text": "“{folder}” is a network (UNC) or \\\\?\\ folder: use {{file}} (the full path) instead of {{name}}, {{stem}} or {{ext}}, which name files relative to a folder that a program, or a command processor it starts, could leave.",
+      "args": { "folder": { "type": "path", "example": "\\\\server\\share" } },
+      "role": "error",
+      "note": "UNC: a path of the form \\\\server\\share. The words in braces are FileCat's placeholders and stay as they are."
+    },
+    "PlaceholderInsideQuotesPosix": {
+      "text": "{placeholder} stands inside quotes in the command. Remove them: FileCat quotes each value for the shell itself.",
+      "args": { "placeholder": { "type": "code", "example": "{name}" } },
+      "role": "error",
+      "note": "{placeholder}: FileCat's placeholder in the command, in braces, or an inserted name."
+    },
+    "PlaceholderInsideQuotesCmd": {
+      "text": "{placeholder} stands inside quotes in the command. Remove them: FileCat quotes each value for cmd.exe itself.",
+      "args": { "placeholder": { "type": "code", "example": "{name}" } },
+      "role": "error",
+      "note": "{placeholder}: FileCat's placeholder in the command, in braces, or an inserted name."
+    },
+    "PlaceholderInsideHereDocument": {
+      "text": "{placeholder} stands inside a here-document, where the shell expands {form} and backquotes in the name. Pass the name as an argument instead.",
+      "args": { "placeholder": { "type": "code", "example": "{name}" }, "form": "code" },
+      "role": "error",
+      "note": "{placeholder}: FileCat's placeholder in the command, in braces, or an inserted name. Here-document: the shell's << form of input. {form}: the shell's command substitution, a dollar sign with parentheses."
+    },
+    "PlaceholderInsideBackquotes": {
+      "text": "{placeholder} stands inside backquotes, where the shell reads quotes differently. Use {form} instead.",
+      "args": { "placeholder": { "type": "code", "example": "{name}" }, "form": "code" },
+      "role": "error",
+      "note": "{placeholder}: FileCat's placeholder in the command, in braces, or an inserted name. Backquotes: the characters ` of a shell command. {form}: the shell's command substitution, a dollar sign with parentheses."
+    },
+    "QuoteBeforePlaceholder": {
+      "text": "The command writes {sequence} before {placeholder}, which cmd.exe and the program read differently, so FileCat cannot quote the value for both.",
+      "args": { "sequence": { "type": "code", "example": "\\\"" }, "placeholder": { "type": "code", "example": "{name}" } },
+      "role": "error",
+      "note": "{sequence}: the characters ^\" or \\\" of the command. {placeholder}: FileCat's placeholder in the command, in braces, or an inserted name."
+    },
+    "DoubledQuoteBeforePlaceholder": {
+      "text": "The command writes \"\" inside quotes before {placeholder}, which cmd.exe and the program read differently, so FileCat cannot quote the value for both.",
+      "args": { "placeholder": { "type": "code", "example": "{name}" } },
+      "role": "error",
+      "note": "{placeholder}: FileCat's placeholder in the command, in braces, or an inserted name. \"\" are two quotation marks of the command and stay as they are."
+    },
+    "CanceledAfter": {
+      "text": "canceled after {done} of {total}",
+      "args": { "done": "number", "total": "number" },
+      "role": "label",
+      "note": "The start of a result that follows the job's title and a colon: “canceled after 3 of 10; 2 succeeded, 1 failed”.",
+      "deferred": true
+    },
+    "Succeeded": {
+      "text": { "one": "{count} succeeded", "other": "{count} succeeded" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "A part of a result that follows the job's title and a colon: “2 succeeded, 1 failed”. {count}: runs of a command.",
+      "deferred": true
+    },
+    "Failed": {
+      "text": { "one": "{count} failed", "other": "{count} failed" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "A part of a result that follows the job's title and a colon: “2 succeeded, 1 failed”. {count}: runs of a command.",
+      "deferred": true
+    },
+    "DuplicateOption": {
+      "text": "Duplicate option “{option}”.",
+      "args": { "option": { "type": "code", "example": "key" } },
+      "role": "error",
+      "note": "{option}: the name of an option that was written twice in one line of the list."
+    }
+  }
+}

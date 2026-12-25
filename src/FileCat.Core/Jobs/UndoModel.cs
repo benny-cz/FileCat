@@ -1,11 +1,13 @@
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Jobs;
 
 public enum UndoAttemptState { Available, Reviewing, Attempting, Consumed, Unavailable }
 public enum UndoOutcomeKind { Restored, Removed, Kept, Failed, NotAttempted }
-public sealed record UndoRemainder(string Path, string Reason);
-public sealed record UndoOutcome(UndoKind Kind, string From, string To, UndoOutcomeKind Outcome, string Reason);
+public sealed record UndoRemainder(string Path, LocalizedText Reason);
+public sealed record UndoOutcome(UndoKind Kind, string From, string To, UndoOutcomeKind Outcome, LocalizedText Reason);
 
 /// <summary>An immutable inverse snapshot. There is no automatic retry of a captured or completed effect.</summary>
 public sealed class UndoPlan
@@ -21,14 +23,14 @@ public sealed class UndoPlan
         },
     };
 
-    internal UndoPlan(Guid originalId, string title, IReadOnlyList<UndoStep> steps, IReadOnlyList<UndoRemainder> remainder, long remainderCount)
+    internal UndoPlan(Guid originalId, LocalizedText title, IReadOnlyList<UndoStep> steps, IReadOnlyList<UndoRemainder> remainder, long remainderCount)
     {
         OriginalId = originalId; OriginalTitle = title;
         _steps = Array.AsReadOnly(steps.Select(CopyStep).ToArray()); _hasRegistry = _steps.Any(s => s.Registry is not null);
         Remainder = Array.AsReadOnly(remainder.ToArray()); RemainderCount = remainderCount;
     }
     public Guid OriginalId { get; }
-    public string OriginalTitle { get; }
+    public LocalizedText OriginalTitle { get; }
     // Registry's public model contains byte arrays. Defensive copies prevent callers from mutating the approval.
     public IReadOnlyList<UndoStep> Steps => _hasRegistry ? Array.AsReadOnly(_steps.Select(CopyStep).ToArray()) : _steps;
     public IReadOnlyList<UndoRemainder> Remainder { get; }
@@ -57,48 +59,58 @@ public sealed class UndoReport
     public bool NeedsRecovery { get; }
     public string? JournalPath { get; }
     public int Count(UndoOutcomeKind kind) => Outcomes.Count(o => o.Outcome == kind);
-    public string Summary => $"{Count(UndoOutcomeKind.Restored):N0} restored · {Count(UndoOutcomeKind.Removed):N0} removed · " +
-        $"{Count(UndoOutcomeKind.Kept):N0} kept · {Count(UndoOutcomeKind.Failed):N0} failed · {Count(UndoOutcomeKind.NotAttempted):N0} not attempted";
-
-    public string ToText(Func<string, string>? display = null)
+    /// <summary>What the undo did, naming only the outcomes that happened ("1 restored · 1 kept"), so it fits a status line.</summary>
+    public LocalizedText Summary
     {
-        display ??= value => value;
-        var text = new StringBuilder("Undo: ").AppendLine(display(Plan.OriginalTitle)).AppendLine(Summary);
-        if (NeedsRecovery) text.AppendLine("Temporary rename items remain unresolved. Keep the journal and review interrupted operations before changing those names.")
-            .AppendLine(display(JournalPath ?? ""));
+        get
+        {
+            var parts = new List<LocalizedText>();
+            foreach (var kind in new[] { UndoOutcomeKind.Restored, UndoOutcomeKind.Removed, UndoOutcomeKind.Kept, UndoOutcomeKind.Failed, UndoOutcomeKind.NotAttempted })
+                if (Count(kind) is var count and > 0) parts.Add(JobsMsg.UndoOutcomeCountText(kind, count));
+            return parts.Count == 0 ? JobsMsg.NothingToUndoText : Fmt.Parts([.. parts]);
+        }
+    }
+
+    [DisplayText]
+    public string ToText()
+    {
+        var text = new StringBuilder().AppendLine(JobTitlesMsg.UndoOperation(Plan.OriginalTitle)).AppendLine(Summary);
+        if (NeedsRecovery) text.AppendLine(JobsMsg.TemporaryRenameItemsUnresolvedText).AppendLine(Whole(JournalPath));
         foreach (var outcome in Outcomes.OrderBy(o => o.Outcome switch { UndoOutcomeKind.Failed => 0, UndoOutcomeKind.Kept => 1, UndoOutcomeKind.NotAttempted => 2, _ => 3 }))
-            text.AppendLine(Describe(outcome, display));
+            text.AppendLine(Describe(outcome));
         if (Plan.RemainderCount > 0)
         {
-            text.AppendLine().AppendLine($"Effects without a recorded inverse: {Plan.RemainderCount:N0}");
-            foreach (var remainder in Plan.Remainder) text.AppendLine(display(remainder.Path) + ": " + display(remainder.Reason));
-            if (Plan.RemainderCount > Plan.Remainder.Count) text.AppendLine($"{Plan.RemainderCount - Plan.Remainder.Count:N0} additional irreversible effects are not individually listed.");
+            text.AppendLine().AppendLine(JobsMsg.EffectsWithoutInverseText(Plan.RemainderCount));
+            foreach (var remainder in Plan.Remainder) text.AppendLine(Fmt.LabelValue(Whole(remainder.Path), remainder.Reason));
+            if (Plan.RemainderCount > Plan.Remainder.Count) text.AppendLine(JobsMsg.MoreIrreversibleEffectsText(Plan.RemainderCount - Plan.Remainder.Count));
         }
         return text.ToString();
     }
 
-    public static string Describe(UndoOutcome outcome, Func<string, string>? display = null)
+    private static LocalizedText Whole(string? path) => LocalizedText.Of(MessageArg.Path(PathValue.Local(path ?? ""), ushort.MaxValue));
+
+    public static LocalizedText Describe(UndoOutcome outcome)
     {
-        display ??= value => value;
-        string from = display(outcome.From), to = display(outcome.To), reason = display(outcome.Reason);
+        PathValue from = PathValue.Local(outcome.From), to = PathValue.Local(outcome.To);
+        bool isBack = outcome.Kind is UndoKind.MoveBack or UndoKind.RenameBatchBack;
         if (outcome.Outcome == UndoOutcomeKind.Restored)
-            return outcome.Kind == UndoKind.RenameBatchBack ? $"Renamed \"{from}\" back to \"{to}\"."
-                : outcome.Kind == UndoKind.RestoreRecycled ? $"Restored \"{to}\" from {RecycleText.FromDestination}." : $"Restored \"{from}\" to \"{to}\".";
+            return outcome.Kind == UndoKind.RenameBatchBack ? JobsMsg.UndoRenamedBackText(from, to)
+                : outcome.Kind == UndoKind.RestoreRecycled ? JobsMsg.UndoRestoredFromBinText(RecycleText.Kind, to) : JobsMsg.UndoMovedBackText(from, to);
         if (outcome.Outcome == UndoOutcomeKind.Removed)
             return outcome.Kind switch
             {
-                UndoKind.RemoveEmptyDirectory => $"Removed the created folder \"{from}\".",
-                UndoKind.RemoveCreatedLink => $"Removed the created link \"{from}\"; its target \"{to}\" was not removed.",
-                UndoKind.RemoveCreatedHardLink => $"Removed the created hard link \"{from}\"; \"{to}\" keeps the data.",
-                _ => $"Removed the created file \"{from}\".",
+                UndoKind.RemoveEmptyDirectory => JobsMsg.UndoRemovedFolderText(from),
+                UndoKind.RemoveCreatedLink => JobsMsg.UndoRemovedLinkText(from, to),
+                UndoKind.RemoveCreatedHardLink => JobsMsg.UndoRemovedHardLinkText(from, to),
+                _ => JobsMsg.UndoRemovedFileText(from),
             };
-        string prefix = outcome.Outcome == UndoOutcomeKind.NotAttempted ? "Not attempted" : outcome.Outcome == UndoOutcomeKind.Failed ? "Failed"
-            : outcome.Kind is UndoKind.MoveBack or UndoKind.RenameBatchBack ? "Not undone" : "Kept";
-        string affected = outcome.Kind == UndoKind.RestoreRecycled ? to : from;
-        return $"{prefix}: \"{affected}\"{(from != to && outcome.Kind is UndoKind.MoveBack or UndoKind.RenameBatchBack ? " → \"" + to + "\"" : "")}: {reason}";
+        var result = outcome.Outcome == UndoOutcomeKind.NotAttempted ? UndoLineKind.NotAttempted : outcome.Outcome == UndoOutcomeKind.Failed ? UndoLineKind.Failed
+            : isBack ? UndoLineKind.NotUndone : UndoLineKind.Kept;
+        return isBack && outcome.From != outcome.To ? JobsMsg.UndoLineWithTargetText(result, from, to, outcome.Reason)
+            : JobsMsg.UndoLineText(result, outcome.Kind == UndoKind.RestoreRecycled ? to : from, outcome.Reason);
     }
 
-    internal static UndoReport NotStarted(UndoPlan plan, string reason, string? journalPath = null) => new(plan,
+    internal static UndoReport NotStarted(UndoPlan plan, LocalizedText reason, string? journalPath = null) => new(plan,
         plan.Steps.Select(s => new UndoOutcome(s.Kind, s.From, s.To, UndoOutcomeKind.NotAttempted, reason)).ToArray(), journalPath: journalPath);
 }
 
@@ -131,7 +143,7 @@ public sealed partial class Job
         lock (_lock)
         {
             if (UndoState != UndoAttemptState.Available) return null;
-            reservation = new UndoReservation(this, new UndoPlan(Id, Title, _undo, _undoRemainder, _undoRemainderCount));
+            reservation = new UndoReservation(this, new UndoPlan(Id, TitleText, _undo, _undoRemainder, _undoRemainderCount));
             _undoReservation = reservation;
         }
         NotifyChanged();
@@ -158,10 +170,10 @@ public sealed partial class Job
         lock (_lock) { changed = ReferenceEquals(_undoReservation, reservation); if (changed) _undoReservation = null; }
         if (changed) NotifyChanged();
     }
-    internal void RecordUndoRemainder(string path, string reason)
+    internal void RecordUndoRemainder(string path, LocalizedText reason)
     {
         lock (_lock) { _undoRemainderCount++; if (_undoRemainder.Count < 1000) _undoRemainder.Add(new(path, reason)); }
     }
-    internal UndoPlan SnapshotUndo() { lock (_lock) return new(Id, Title, _undo, _undoRemainder, _undoRemainderCount); }
+    internal UndoPlan SnapshotUndo() { lock (_lock) return new(Id, TitleText, _undo, _undoRemainder, _undoRemainderCount); }
     internal void SetUndoReport(UndoReport report) { Volatile.Write(ref _undoReport, report); SetSummary(report.Summary); NotifyChanged(); }
 }

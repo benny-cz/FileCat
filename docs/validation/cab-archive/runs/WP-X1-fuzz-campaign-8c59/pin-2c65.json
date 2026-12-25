@@ -1,0 +1,169 @@
+[
+  {
+    "time": "2026-12-04T18:39:05Z",
+    "event": "start",
+    "image": "cab-fuzz-candidate-2c65",
+    "pool": [
+      3,
+      2,
+      1,
+      0
+    ],
+    "cpus": 12
+  },
+  {
+    "time": "2026-12-04T18:39:05Z",
+    "event": "pin",
+    "run": "zip-archives-long-2c65-1",
+    "driver": 75212,
+    "harness": [
+      75228
+    ],
+    "cpu": 3,
+    "threads": 19,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T18:39:05Z",
+    "event": "pin",
+    "run": "zip-archives-long-2c65-2",
+    "driver": 75219,
+    "harness": [
+      75240
+    ],
+    "cpu": 2,
+    "threads": 20,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T18:39:20Z",
+    "event": "pin",
+    "run": "zip-archives-long-2c65-3",
+    "driver": 92843,
+    "harness": [
+      92972
+    ],
+    "cpu": 1,
+    "threads": 18,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-04T18:39:20Z",
+    "event": "pin",
+    "run": "zip-archives-long-2c65-4",
+    "driver": 92889,
+    "harness": [
+      93013
+    ],
+    "cpu": 0,
+    "threads": 17,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-05T00:18:03Z",
+    "event": "pin",
+    "run": "zip-archives-long-2c65-5",
+    "driver": 2629672,
+    "harness": [
+      2629866
+    ],
+    "cpu": 3,
+    "threads": 19,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-05T00:18:03Z",
+    "event": "pin",
+    "run": "zip-archives-long-2c65-6",
+    "driver": 2629733,
+    "harness": [
+      2629912
+    ],
+    "cpu": 2,
+    "threads": 19,
+    "mask": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "time": "2026-12-05T05:56:34Z",
+    "event": "exit",
+    "reason": "no campaign runner for the image"
+  }
+]

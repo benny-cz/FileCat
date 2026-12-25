@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -17,6 +19,7 @@ public sealed class ArchiveSevenZipTransformPlan : ArchiveContainerTransformPlan
     internal override ArchiveCapturedInputs? CaptureOwner { get; }
     internal override IReadOnlyDictionary<int, ArchiveCapturedDirectory> Directories { get; }
     internal long RetainedHeapBytes { get; }
+    [Technical]
     private const string EmptySha256 = "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855";
 
     private ArchiveSevenZipTransformPlan(ArchiveAssessment? source, Dictionary<int, ArchiveTransformInput> inputs,
@@ -118,7 +121,7 @@ public sealed class ArchiveSevenZipTransformPlan : ArchiveContainerTransformPlan
         var features = ArchiveSevenZipEncoding.Features(profile, members.Select(m => m.Expected).ToArray(), originalFeatures);
         ArchiveSevenZipEncoding.ValidateFeatures(members.Select(m => m.Expected).ToArray(), features);
         if (profile.Encryption.Mode == ArchiveEncryptionMode.Data && !members.Any(m => Metadata(m.Expected).Graph?.Encrypted == true))
-            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "Payload password protection requires nonempty file data. Use hidden names for an archive containing only empty files or folders.");
+            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, ArchivesMsg.PayloadPasswordProtectionRequiresNonemptyFileText);
         byte[] featureBytes = features.Encode(); budget.AddMetadata(0, checked(featureBytes.Length * 4L + members.Count * 16L));
         return new(source, captured, frozenEdits, frozenAdditions, members, new(profile, members.Select(m => m.Expected).ToArray(), featureBytes), captureCost, captureOwner, budget.RetainedHeapBytes);
 
@@ -155,6 +158,6 @@ public sealed class ArchiveSevenZipTransformPlan : ArchiveContainerTransformPlan
         foreach (string file in files)
         { ct.ThrowIfCancellationRequested(); string prefix = file + "/"; int next = Array.BinarySearch(ordered, prefix, StringComparer.Ordinal); if (next < 0) next = ~next; if (next < ordered.Length && ordered[next].StartsWith(prefix, StringComparison.Ordinal)) throw ArchiveManifestMember.Invalid(); }
     }
-    private static ArchiveWriteException Unsupported() => new(ArchiveWriteReason.UnsupportedFeature, "The complete 7z source metadata, encoded header or password mode cannot be preserved by this operation.");
-    private static ArchiveWriteException Changed() => new(ArchiveWriteReason.SourceChanged, "The exact reviewed 7z member occurrence is no longer available.");
+    private static ArchiveWriteException Unsupported() => new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, ArchivesMsg.Complete7zSourceMetadataEncodedHeaderText);
+    private static ArchiveWriteException Changed() => new ArchiveWriteException(ArchiveWriteReason.SourceChanged, ArchivesMsg.ExactReviewed7zMemberOccurrenceNoText);
 }

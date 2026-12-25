@@ -1,0 +1,79 @@
+{
+  "passes": [
+    "{repo}\\.tmp\\cab-legacy-structured-win-compressed-823-1-reports-v2.tar.gz",
+    "{repo}\\.tmp\\cab-legacy-structured-win-compressed-823-3-reports.tar.gz"
+  ],
+  "targets": 4,
+  "skipped": [],
+  "cpu_hours": 4.611,
+  "calls": 174944591,
+  "failures": 0,
+  "machines": [
+    [
+      "Microsoft Windows NT 10.0.26320.0",
+      "processors=24"
+    ],
+    [
+      "Microsoft Windows NT 10.0.26320.0",
+      "processors=24"
+    ]
+  ],
+  "rows": [
+    {
+      "pass": "{repo}\\.tmp\\cab-legacy-structured-win-compressed-823-1-reports-v2.tar.gz",
+      "target": "bzip2-strict",
+      "calls": 1880320,
+      "cpu_seconds": 4121.3,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "{repo}\\.tmp\\cab-legacy-structured-win-compressed-823-1-reports-v2.tar.gz",
+      "target": "gzip-strict",
+      "calls": 92616349,
+      "cpu_seconds": 3480.5,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "{repo}\\.tmp\\cab-legacy-structured-win-compressed-823-1-reports-v2.tar.gz",
+      "target": "standalone-streams",
+      "calls": 251718,
+      "cpu_seconds": 2446.3,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "{repo}\\.tmp\\cab-legacy-structured-win-compressed-823-1-reports-v2.tar.gz",
+      "target": "zstd-strict",
+      "calls": 50010899,
+      "cpu_seconds": 3691.7,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "{repo}\\.tmp\\cab-legacy-structured-win-compressed-823-3-reports.tar.gz",
+      "target": "bzip2-strict",
+      "calls": 396705,
+      "cpu_seconds": 689.8,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "{repo}\\.tmp\\cab-legacy-structured-win-compressed-823-3-reports.tar.gz",
+      "target": "gzip-strict",
+      "calls": 19241545,
+      "cpu_seconds": 579.1,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "{repo}\\.tmp\\cab-legacy-structured-win-compressed-823-3-reports.tar.gz",
+      "target": "standalone-streams",
+      "calls": 153645,
+      "cpu_seconds": 1008.5,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "{repo}\\.tmp\\cab-legacy-structured-win-compressed-823-3-reports.tar.gz",
+      "target": "zstd-strict",
+      "calls": 10393410,
+      "cpu_seconds": 583.5,
+      "oracle_skipped": 0
+    }
+  ]
+}

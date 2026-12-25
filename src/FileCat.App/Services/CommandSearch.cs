@@ -1,16 +1,24 @@
+using FileCat.App.Messages;
+using FileCat.Core.Commands;
+using FileCat.Core.Localization;
+
 namespace FileCat.App.Services;
 
 /// <summary>
 /// The command search (plan §4.4, UX-010). Every word typed must match the start of a word in a command's title,
 /// search keywords, menu path, category, id, or shortcut, in any order, or be a close misspelling of one ("recovry").
 /// Title matches rank first, then keywords, then the rest; a title that starts with the whole query ranks higher still,
-/// as does a title with few words besides those typed, and recently used commands break ties.
+/// as does a title with few words besides those typed, and recently used commands break ties. Titles and keywords are searched
+/// in the language of the windows and in English, and the better of the two counts.
 /// </summary>
 internal static class CommandSearch
 {
     /// <summary>A command as the search sees and shows it.</summary>
-    internal sealed record Entry(string Id, string Title, string Category, string? Gesture, string? MenuPath,
-        IReadOnlyList<string> Keywords, bool Enabled = true, string? Reason = null, string? Description = null)
+    /// <param name="EnglishTitle">Its title in English; null where a person's own label stands in its place.</param>
+    /// <param name="EnglishKeywords">Its search words in English.</param>
+    internal sealed record Entry(string Id, [DisplayText] string Title, [DisplayText] string Category, [DisplayText] string? Gesture,
+        [DisplayText] string? MenuPath, IReadOnlyList<string> Keywords, bool Enabled = true, [DisplayText] string? Reason = null,
+        [DisplayText] string? Description = null, [DisplayText] string? EnglishTitle = null, IReadOnlyList<string>? EnglishKeywords = null)
     {
         // Avalonia's list-item peer falls back to the item's ToString for its accessible name.
         // Keep the command ID and record fields out of what a screen reader announces.
@@ -24,50 +32,74 @@ internal static class CommandSearch
     internal static IReadOnlyList<Entry> Rank(string? query, IReadOnlyList<Entry> entries, IReadOnlyList<string> recent,
         int max = 40, bool allWhenEmpty = false)
     {
-        var words = Words(query);
+        var typed = CommandSearchMatcher.Words(query);
+        // Articles between other words ("open with the system") match no command and would refuse them all; the last word
+        // stays, as it may be the start of one still being typed ("a" of archive).
+        var words = typed.Count > 1
+            ? typed.Where((word, index) => index == typed.Count - 1 || word is not ("a" or "an" or "the")).ToList()
+            : typed;
         if (words.Count == 0)
         {
             var listed = recent.Select(id => entries.FirstOrDefault(e => e.Id == id)).OfType<Entry>();
             if (allWhenEmpty) listed = listed.Concat(entries.Where(e => !recent.Contains(e.Id)));
             return listed.Take(max).ToList();
         }
-        string whole = string.Join(' ', words);
-        var scored = new List<(Entry Entry, double Score)>();
+        var found = new List<(Entry Entry, double Score, bool IsEnglish)>();
         foreach (var entry in entries)
         {
+            var shown = new Names(entry.Title, entry.Keywords);
+            var english = EnglishNamesOf(entry);
+            // What has one form in every language.
+            (List<string> Words, double Weight)[] others =
+                [(CommandSearchMatcher.Words(entry.Gesture), 2), (CommandSearchMatcher.Words(entry.MenuPath), 1), (CommandSearchMatcher.Words(entry.Category), 1), (CommandSearchMatcher.Words(entry.Id), 1)];
             double total = 0;
-            foreach (var word in words)
+            bool isEnglish = false;
+            foreach (string word in words)
             {
-                double best = Score(word, entry);
+                double own = shown.Score(word), inEnglish = english?.Score(word) ?? 0;
+                double best = Math.Max(Math.Max(own, inEnglish), others.Max(other => Best(word, other.Words, other.Weight)));
                 if (best <= 0)
                 {
                     total = -1;
                     break;
                 }
                 total += best;
+                isEnglish |= own <= 0 && inEnglish > 0;
             }
             if (total < 0) continue;
-            var titleWords = Words(entry.Title);
-            if (string.Join(' ', titleWords).StartsWith(whole, StringComparison.Ordinal)) total += 5;
-            // A synonym phrase typed as a whole ("new folder" for Create folder) beats its words scattered in a title.
-            else if (entry.Keywords.Any(k => string.Join(' ', Words(k)).StartsWith(whole, StringComparison.Ordinal))) total += 4;
-            // Of two titles with the words typed, the one with fewer other words is closer ("Find files" for "find files").
-            if (titleWords.Count > 0)
-                total += (double)titleWords.Count(t => words.Any(w => t.StartsWith(w, StringComparison.Ordinal))) / titleWords.Count;
+            total += Math.Max(shown.Closeness(words), english?.Closeness(words) ?? 0);
             int used = IndexOf(recent, entry.Id);
             if (used >= 0) total += 1.5 * (recent.Count - used) / recent.Count;
-            scored.Add((entry, total));
+            found.Add((entry, total, isEnglish));
         }
-        return scored.OrderByDescending(s => s.Score).ThenBy(s => s.Entry.Title, StringComparer.CurrentCultureIgnoreCase)
-            .Take(max).Select(s => s.Entry).ToList();
+        var titles = StringComparer.Create(Loc.Language.Culture, ignoreCase: true);
+        return found.OrderByDescending(f => f.Score).ThenBy(f => f.IsEnglish).ThenBy(f => f.Entry.Title, titles)
+            .Take(max).Select(f => f.IsEnglish ? WithEnglishTitle(f.Entry) : f.Entry).ToList();
+    }
+
+    /// <summary>What the entry's English names add to those that are shown; null in English, where they are the same.</summary>
+    private static Names? EnglishNamesOf(Entry entry)
+    {
+        // l10n: same-process (search over shown text)
+        string? title = entry.EnglishTitle == entry.Title ? null : entry.EnglishTitle;
+        string[] keywords = [.. (entry.EnglishKeywords ?? []).Except(entry.Keywords)];
+        return title is null && keywords.Length == 0 ? null : new Names(title, keywords);
+    }
+
+    /// <summary>A result that only English words have found shows why it is there.</summary>
+    private static Entry WithEnglishTitle(Entry entry)
+    {
+        // l10n: same-process (search over shown text)
+        if (entry.EnglishTitle is not { } english || english == entry.Title) return entry;
+        return entry with { Title = Fmt.TitleWithEnglish(LocalizedText.Renamed(entry.Title, LocalizedText.Rendered(english))) };
     }
 
     /// <summary>A result's second line: where the command is in the menus (or its group) and why it does not apply here.</summary>
-    internal static string Detail(Entry entry)
+    internal static LocalizedText Detail(Entry entry)
     {
-        string where = entry.MenuPath ?? entry.Category;
-        if (!entry.Enabled) return $"{where} · unavailable here: {entry.Reason}";
-        return entry.Description is { Length: > 0 } description ? $"{where} · {description}" : where;
+        var where = LocalizedText.Rendered(entry.MenuPath ?? entry.Category);
+        if (!entry.Enabled) return Fmt.Parts(where, ServicesMsg.UnavailableHereText(LocalizedText.Rendered(entry.Reason ?? string.Empty)));
+        return entry.Description is { Length: > 0 } description ? Fmt.Parts(where, LocalizedText.Rendered(description)) : where;
     }
 
     private static int IndexOf(IReadOnlyList<string> list, string id)
@@ -76,28 +108,48 @@ internal static class CommandSearch
         return -1;
     }
 
-    /// <summary>How well one typed word matches the command: 0 when it does not.</summary>
-    private static double Score(string typed, Entry entry)
+    /// <summary>A command's title and keywords in one language, taken apart into words once for a whole query.</summary>
+    private sealed class Names(string? title, IReadOnlyList<string> keywords)
+    {
+        private readonly List<string> _title = CommandSearchMatcher.Words(title);
+        private readonly List<string>[] _keywords = [.. keywords.Select(CommandSearchMatcher.Words)];
+
+        /// <summary>How well one typed word matches them: 0 when it does not.</summary>
+        public double Score(string typed)
+        {
+            double best = Best(typed, _title, 3);
+            foreach (var keyword in _keywords) best = Math.Max(best, Best(typed, keyword, 2));
+            return best;
+        }
+
+        /// <summary>What the query as a whole adds.</summary>
+        public double Closeness(IReadOnlyList<string> typed)
+        {
+            string whole = string.Join(' ', typed);
+            // A synonym phrase typed as a whole ("new folder" for Create folder) beats its words scattered in a title.
+            double sum = Begins(_title) ? 5 : _keywords.Any(Begins) ? 4 : 0;
+            // Of two titles with the words typed, the one with fewer other words is closer ("Find files" for "find files").
+            if (_title.Count > 0) sum += (double)_title.Count(word => typed.Any(t => word.StartsWith(t, StringComparison.Ordinal))) / _title.Count;
+            return sum;
+
+            bool Begins(List<string> words) => string.Join(' ', words).StartsWith(whole, StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>The best match of one typed word among the words of a text.</summary>
+    private static double Best(string typed, List<string> words, double weight)
     {
         double best = 0;
-        void Field(string? text, double weight)
+        bool isAnywhere = CommandSearchMatcher.MatchesAnywhere(typed);
+        foreach (string word in words)
         {
-            if (string.IsNullOrEmpty(text)) return;
-            foreach (var word in Words(text))
-            {
-                double s = word == typed ? 1.0
-                    : word.StartsWith(typed, StringComparison.Ordinal) ? 0.8
-                    : typed.Length >= 4 && Close(typed, word) ? 0.5
-                    : 0;
-                if (s * weight > best) best = s * weight;
-            }
+            double match = word == typed ? 1.0
+                : isAnywhere ? word.Contains(typed, StringComparison.Ordinal) ? 0.8 : typed.Length >= 4 && Close(typed, word) ? 0.5 : 0
+                : word.StartsWith(typed, StringComparison.Ordinal) ? 0.8
+                : typed.Length >= 4 && Close(typed, word) ? 0.5
+                : 0;
+            best = Math.Max(best, match * weight);
         }
-        Field(entry.Title, 3);
-        foreach (var keyword in entry.Keywords) Field(keyword, 2);
-        Field(entry.Gesture, 2);
-        Field(entry.MenuPath, 1);
-        Field(entry.Category, 1);
-        Field(entry.Id, 1);
         return best;
     }
 
@@ -134,24 +186,5 @@ internal static class CommandSearch
             (previous, current) = (current, previous);
         }
         return previous[b.Length];
-    }
-
-    /// <summary>Lowercase words: letters and digits, split at everything else ("Ctrl+Shift+P" is ctrl, shift, p).</summary>
-    internal static List<string> Words(string? text)
-    {
-        var words = new List<string>();
-        if (string.IsNullOrWhiteSpace(text)) return words;
-        var current = new System.Text.StringBuilder();
-        foreach (char c in text)
-        {
-            if (char.IsLetterOrDigit(c)) current.Append(char.ToLowerInvariant(c));
-            else if (current.Length > 0)
-            {
-                words.Add(current.ToString());
-                current.Clear();
-            }
-        }
-        if (current.Length > 0) words.Add(current.ToString());
-        return words;
     }
 }

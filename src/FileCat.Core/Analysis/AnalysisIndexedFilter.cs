@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -8,7 +10,13 @@ public sealed record AnalysisFilterRequest(string Text, bool CaseSensitive = fal
     public AnalysisRootDisplayIds? RootDisplayIds { get; init; }
     internal string? PanelFilter { get; init; }
     internal bool IsEmpty => string.IsNullOrWhiteSpace(Text) && RootId is null && PanelFilter is null;
-    internal string Summary => Text + (PanelFilter is not null ? (Text.Length == 0 ? "Captured panel filter" : " · captured panel filter") : "");
+    internal LocalizedText Summary => PanelFilter is not null && Text.Length == 0 ? AnalysisMsg.CapturedPanelFilterText
+        : Fmt.Parts(Query(Text), PanelFilter is null ? null : AnalysisMsg.AndCapturedPanelFilterText);
+    /// <summary>The query with everything that limits it, as a captured selection says what chose its files.</summary>
+    internal LocalizedText Description => Fmt.Parts(Summary, RootId is { } root ? AnalysisMsg.CapturedRootOfFilterText(root) : null,
+        CaseSensitive ? AnalysisMsg.CaseSensitiveText : null, UnknownOnly ? AnalysisMsg.UncertainResultsText : null);
+    /// <summary>The text of a query as a value; empty for none.</summary>
+    internal static LocalizedText Query(string text) => LocalizedText.Of(MessageArg.Code(text));
     internal AnalysisReportFilterContext ReportContext() => new(Text, CaseSensitive, UnknownOnly, RootId is not null)
     { UsesPanelFilter = PanelFilter is not null };
 }
@@ -46,7 +54,7 @@ internal sealed class AnalysisIndexedFilter : IDisposable, IAnalysisRootMembersh
         int truths = checked((int)((paths + 3) / 4)), contexts = checked((int)((paths + 7) / 8)); _reservation = truths + contexts;
         lock (BudgetGate)
         {
-            if (_reservation > AnalysisLimits.PendingBytes - Reserved) throw new IOException("The shared filter-membership memory budget is in use.");
+            if (_reservation > AnalysisLimits.PendingBytes - Reserved) throw Fault.New<IOException>(AnalysisMsg.SharedFilterMembershipMemoryBudgetUseText);
             Reserved += _reservation;
         }
         try { _truth = new byte[truths]; _context = new byte[contexts]; }
@@ -55,7 +63,7 @@ internal sealed class AnalysisIndexedFilter : IDisposable, IAnalysisRootMembersh
     internal static async Task<AnalysisIndexedFilter> CreateAsync(AnalysisIndexedGraphReader source, AnalysisFilterRequest request, DeviceIoScheduler io, AnalysisIoDevices device, CancellationToken cancellation, bool comparison = false)
     {
         ArgumentNullException.ThrowIfNull(request); ArgumentNullException.ThrowIfNull(request.Text);
-        if (request.RootId is not null && !source.Header.Roots.Any(r => r.Id == request.RootId)) throw new FormatException("Choose a captured root ID.");
+        if (request.RootId is not null && !source.Header.Roots.Any(r => r.Id == request.RootId)) throw Fault.New<FormatException>(AnalysisMsg.ChooseCapturedRootIdText);
         if (request.IsEmpty) request = request with { UnknownOnly = false };
         var filter = await AnalysisIo.Run(io, "analysis-filter-calendar", _ =>
         {
@@ -99,7 +107,7 @@ internal sealed class AnalysisIndexedFilter : IDisposable, IAnalysisRootMembersh
                         if (observed is null && node.ObjectId is { } id)
                         {
                             var range = source.Find(AnalysisIndexedGraphRevision.ObjectIds, AnalysisGraphKeys.Text(id), cancellation: token);
-                            if (range.Count != 1) throw new InvalidDataException("Ambiguous covered-root object.");
+                            if (range.Count != 1) throw Fault.New<InvalidDataException>(AnalysisMsg.AmbiguousCoveredRootObjectText);
                             observed = source.ReadObject(source.ReadIndex(AnalysisIndexedGraphRevision.ObjectIds, range.First, token).Value, token).VerifiedIdentity; bytes += 10_240;
                         }
                         if (observed != identity) continue;
@@ -108,7 +116,7 @@ internal sealed class AnalysisIndexedFilter : IDisposable, IAnalysisRootMembersh
                     else
                     {
                         var node = source.ReadPath(current, token); bytes += Cost(node);
-                        if (++depth > AnalysisLimits.Depth + 1) throw new InvalidDataException("Invalid covered-root ancestry.");
+                        if (++depth > AnalysisLimits.Depth + 1) throw Fault.New<InvalidDataException>(AnalysisMsg.InvalidCoveredRootAncestryText);
                         if (node.ParentId == 0)
                         {
                             if (part == -1 && equal) { exact = candidate.Id; exactCount = Math.Min(2, exactCount + 1); }
@@ -138,7 +146,7 @@ internal sealed class AnalysisIndexedFilter : IDisposable, IAnalysisRootMembersh
     internal long EvaluationBytes => 1024L + (NeedsPath && _textAvailable ? _characters * 2L : 0);
     internal long Walk(AnalysisIndexedGraphReader source, CancellationToken token)
     {
-        var node = source.ReadPath(_walk, token); if (++_depth > AnalysisLimits.Depth + 1) throw new InvalidDataException("Invalid filter ancestry.");
+        var node = source.ReadPath(_walk, token); if (++_depth > AnalysisLimits.Depth + 1) throw Fault.New<InvalidDataException>(AnalysisMsg.InvalidFilterAncestryText);
         if (node.ParentId == 0) _walking = false;
         else { _ancestors.Add(node.ParentId); _walk = node.ParentId; }
         if (node.ParentId != 0 || _comparison && node.Kind != AnalysisKind.Directory)
@@ -165,7 +173,7 @@ internal sealed class AnalysisIndexedFilter : IDisposable, IAnalysisRootMembersh
         => EvaluateCore(obj, allocation, active, !fresh, _node?.MetadataState == MeasurementState.Failed, change, delta);
     private AnalysisTruth EvaluateCore(AnalysisObject? obj, AnalysisMeasurement allocation, MeasurementState active, bool stale, bool unreadable, string? change, AnalysisDelta? delta)
     {
-        if (_walking || _node is null) throw new InvalidOperationException("The filter path is not ready.");
+        if (_walking || _node is null) throw Fault.New<InvalidOperationException>(AnalysisMsg.FilterPathNotReadyText);
         string path = NeedsPath && _textAvailable ? string.Join('/', _parts.AsEnumerable().Reverse()) : "";
         var result = Filter.Evaluate(new(_node, obj, path, allocation, Change: change, Stale: stale,
             Unreadable: unreadable, ActiveState: active, RelativePathTextAvailable: _textAvailable, ExactDelta: delta) { RootMembership = this });

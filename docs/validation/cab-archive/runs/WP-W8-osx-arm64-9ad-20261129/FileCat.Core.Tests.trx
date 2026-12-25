@@ -1,0 +1,46 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="0b4ff13b-14e3-4577-811c-0c1e72bb0b03" name="@macos-test 2026-11-29 13:15:57" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-11-29T13:15:57.2293050+01:00" queuing="2026-11-29T13:15:57.2293050+01:00" start="2026-11-29T13:15:53.6348450+01:00" finish="2026-11-29T13:15:57.2316330+01:00" />
+  <TestSettings name="default" id="9cbe7041-3e19-4c75-b731-93a36c5429e1">
+    <Deployment runDeploymentRoot="_macos-test_2026-11-29_13_15_57" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="f0fdaa76-b2f2-42c4-8948-c969cfd0fa5a" testId="cd735c8e-bfd7-8302-17c3-c450456a58ee" testName="FileCat.Core.Tests.CabEditSaveCopyTests.Unix_cab_save_copy_does_not_replace_a_name_taken_after_staging" computerName="macos-test" duration="00:00:00.0381942" startTime="2026-11-29T13:15:57.1006440+01:00" endTime="2026-11-29T13:15:57.1430050+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="f0fdaa76-b2f2-42c4-8948-c969cfd0fa5a" />
+    <UnitTestResult executionId="eb8c605f-9252-47bc-852e-14da5890cf78" testId="8781f559-ec9d-7796-acc3-98c1864e2c29" testName="FileCat.Core.Tests.CabEditSaveCopyTests.Cab_save_copy_refuses_a_publisher_without_strict_no_replace" computerName="macos-test" duration="00:00:00.0012698" startTime="2026-11-29T13:15:57.1457050+01:00" endTime="2026-11-29T13:15:57.1470100+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="eb8c605f-9252-47bc-852e-14da5890cf78" />
+    <UnitTestResult executionId="d746fb76-3eb6-4922-b7d7-cadd1e6b1df6" testId="a70a9878-d431-730f-1824-9edc46ffc9c1" testName="FileCat.Core.Tests.CabEditSaveCopyTests.Unix_cab_save_copy_claims_a_fresh_name_and_preserves_an_occupied_destination" computerName="macos-test" duration="00:00:00.0175753" startTime="2026-11-29T13:15:57.1471700+01:00" endTime="2026-11-29T13:15:57.1647630+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d746fb76-3eb6-4922-b7d7-cadd1e6b1df6" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="FileCat.Core.Tests.CabEditSaveCopyTests.Cab_save_copy_refuses_a_publisher_without_strict_no_replace" storage="{mac-home}/filecatvalidation/cab-w8-9ad/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="8781f559-ec9d-7796-acc3-98c1864e2c29">
+      <Execution id="eb8c605f-9252-47bc-852e-14da5890cf78" />
+      <TestMethod codeBase="{mac-home}/FileCatValidation/cab-w8-9ad/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabEditSaveCopyTests" name="Cab_save_copy_refuses_a_publisher_without_strict_no_replace" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabEditSaveCopyTests.Unix_cab_save_copy_claims_a_fresh_name_and_preserves_an_occupied_destination" storage="{mac-home}/filecatvalidation/cab-w8-9ad/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="a70a9878-d431-730f-1824-9edc46ffc9c1">
+      <Execution id="d746fb76-3eb6-4922-b7d7-cadd1e6b1df6" />
+      <TestMethod codeBase="{mac-home}/FileCatValidation/cab-w8-9ad/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabEditSaveCopyTests" name="Unix_cab_save_copy_claims_a_fresh_name_and_preserves_an_occupied_destination" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabEditSaveCopyTests.Unix_cab_save_copy_does_not_replace_a_name_taken_after_staging" storage="{mac-home}/filecatvalidation/cab-w8-9ad/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="cd735c8e-bfd7-8302-17c3-c450456a58ee">
+      <Execution id="f0fdaa76-b2f2-42c4-8948-c969cfd0fa5a" />
+      <TestMethod codeBase="{mac-home}/FileCatValidation/cab-w8-9ad/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabEditSaveCopyTests" name="Unix_cab_save_copy_does_not_replace_a_name_taken_after_staging" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="cd735c8e-bfd7-8302-17c3-c450456a58ee" executionId="f0fdaa76-b2f2-42c4-8948-c969cfd0fa5a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8781f559-ec9d-7796-acc3-98c1864e2c29" executionId="eb8c605f-9252-47bc-852e-14da5890cf78" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a70a9878-d431-730f-1824-9edc46ffc9c1" executionId="d746fb76-3eb6-4922-b7d7-cadd1e6b1df6" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="3" executed="3" passed="3" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.5+1b188a7b0a (64-bit .NET 10.0.1)
+[xUnit.net 00:00:00.57]   Discovering: FileCat.Core.Tests
+[xUnit.net 00:00:03.01]   Discovered:  FileCat.Core.Tests
+[xUnit.net 00:00:03.17]   Starting:    FileCat.Core.Tests
+[xUnit.net 00:00:03.27]   Finished:    FileCat.Core.Tests (ID = '806a132555376c46d9a8bdbda0e914a9aa6361966d4beb765de370d95823ef00')
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

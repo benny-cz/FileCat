@@ -1,0 +1,14 @@
+{
+  "schema": "filecat-fuzz-seed-parity/1",
+  "target": "cab-test",
+  "candidate": "9139963aafb1d02eb913b4e3a4c66b12f89d7228",
+  "image": "cab-fuzz-913",
+  "transportSha256": "1e480a9cc51b1f107b275745a2f5cc5a404797b0317a57db3ba5730db38b8101",
+  "seedArchiveSha256": "8cdb53dac0a9932bb78dd057fea97b54adb72fc4b8520db267681f55bedbd308",
+  "recordedCount": 22,
+  "generatedCount": 22,
+  "missingFromImage": [],
+  "extraInImage": [],
+  "changed": [],
+  "match": true
+}

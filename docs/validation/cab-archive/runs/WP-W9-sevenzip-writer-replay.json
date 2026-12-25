@@ -1,0 +1,1 @@
+{"target":"sevenzip-writer","files":22,"bytes":2436,"corpus_sha256":"E7A18BE8E759C8B93CFF6F8352AA1C5AB030D7AD4513028EB480FE5909F494F9","accepted":16,"refused":6,"failures":[],"live_bytes_after":2299152,"committed_bytes_after":91906048,"reach":{},"generation_bytes_after":[0,560,575504,33182544,24528],"os":"win-x64","elapsed_wall_seconds":1.368526,"process_cpu_seconds":1.5}

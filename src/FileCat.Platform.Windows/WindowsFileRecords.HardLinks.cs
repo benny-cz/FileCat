@@ -4,7 +4,9 @@ using System.Text;
 using System.Text.Json;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Inspect;
+using FileCat.Core.Localization;
 using FileCat.Core.Records;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows;
@@ -14,7 +16,7 @@ public sealed unsafe partial class WindowsFileRecords
     internal const int HardLinkNameLimit = 1024, HardLinkByteLimit = 1024 * 1024;
     private const int HardLinkHeader = 8, HardLinkEntryHeader = 20, HardLinkAttempts = 3;
     private const int BufferOverflow = unchecked((int)0x80000005), BufferTooSmall = unchecked((int)0xc0000023);
-    private const string HardLinkSource = "FileHardLinkInformation on the held file";
+    private static LocalizedText HardLinkSource => WindowsMsg.CallOnHeldFileText("FileHardLinkInformation");
     private static readonly UnicodeEncoding HardLinkEncoding = new(false, false, true);
 
     internal readonly record struct HardLinkName(ulong ParentFileId, string Leaf);
@@ -36,31 +38,30 @@ public sealed unsafe partial class WindowsFileRecords
                     unchecked((int)0xc0000003) or unchecked((int)0xc00000bb) => FactState.Unsupported,
                     _ => FactState.Failed,
                 };
-                return HardLinkResult(state, [], $"The hard-link query failed with NTSTATUS 0x{unchecked((uint)status):X8}.");
+                return HardLinkResult(state, [], WindowsMsg.HardLinkQueryFailedText($"0x{unchecked((uint)status):X8}"));
             }
             if (returned < HardLinkHeader || returned > buffer.Length)
-                return HardLinkResult(FactState.Failed, [], "Windows returned an invalid hard-link response length.");
+                return HardLinkResult(FactState.Failed, [], WindowsMsg.HardLinkLengthInvalidText);
             uint required = BinaryPrimitives.ReadUInt32LittleEndian(buffer);
             if (required < HardLinkHeader || status == 0 && required > returned)
-                return HardLinkResult(FactState.Failed, [], "The declared hard-link byte count is invalid.");
+                return HardLinkResult(FactState.Failed, [], WindowsMsg.HardLinkByteCountInvalidText);
             if (status != 0 && required > buffer.Length && required <= HardLinkByteLimit && attempt + 1 < HardLinkAttempts)
             {
                 buffer = new byte[(int)required];
                 continue;
             }
-            string? limit = status == 0 ? null : required > HardLinkByteLimit
-                ? "The hard-link inventory exceeds the 1 MiB inspection limit."
-                : "Windows did not complete the hard-link inventory within the bounded retries.";
+            var limit = status == 0 ? null : required > HardLinkByteLimit
+                ? WindowsMsg.HardLinksExceedBytesText(HardLinkByteLimit) : WindowsMsg.HardLinksIncompleteText;
             return ParseHardLinkNames(buffer.AsSpan(0, returned), limit, ct);
         }
     }
 
-    private static ObservedFact<IReadOnlyList<HardLinkName>> ParseHardLinkNames(ReadOnlySpan<byte> bytes, string? limit, CancellationToken ct)
+    private static ObservedFact<IReadOnlyList<HardLinkName>> ParseHardLinkNames(ReadOnlySpan<byte> bytes, LocalizedText? limit, CancellationToken ct)
     {
         uint declared = BinaryPrimitives.ReadUInt32LittleEndian(bytes[4..]);
         var names = new List<HardLinkName>();
         if (declared > (bytes.Length - HardLinkHeader) / (HardLinkEntryHeader + 2))
-            return HardLinkResult(FactState.Failed, [], "The hard-link count exceeds the returned bytes.");
+            return HardLinkResult(FactState.Failed, [], WindowsMsg.HardLinkCountTooLargeText);
 
         int at = HardLinkHeader;
         for (int i = 0; i < declared && i < HardLinkNameLimit; i++)
@@ -82,14 +83,14 @@ public sealed unsafe partial class WindowsFileRecords
             names.Add(new(parent, leaf));
             at += (int)next;
         }
-        if (declared > HardLinkNameLimit) limit = $"The inventory exceeds the {HardLinkNameLimit:N0}-name limit.";
+        if (declared > HardLinkNameLimit) limit = WindowsMsg.HardLinksExceedNamesText(HardLinkNameLimit);
         return HardLinkResult(limit is null ? FactState.Known : FactState.Partial, names.AsReadOnly(), limit);
 
         ObservedFact<IReadOnlyList<HardLinkName>> Malformed() => HardLinkResult(names.Count == 0 ? FactState.Failed : FactState.Partial,
-            names.AsReadOnly(), "Windows returned a malformed hard-link name or continuation offset.");
+            names.AsReadOnly(), WindowsMsg.HardLinkNameMalformedText);
     }
 
-    private static ObservedFact<IReadOnlyList<HardLinkName>> HardLinkResult(FactState state, IReadOnlyList<HardLinkName> names, string? reason) =>
+    private static ObservedFact<IReadOnlyList<HardLinkName>> HardLinkResult(FactState state, IReadOnlyList<HardLinkName> names, LocalizedText? reason) =>
         new(state, names, FactScope.Namespace, HardLinkSource, reason);
 
     private static InspectionSection HardLinkSection(SafeFileHandle item, CancellationToken ct)
@@ -104,28 +105,28 @@ public sealed unsafe partial class WindowsFileRecords
         var names = result.Value!;
         const int displayLimit = 40;
         var parentNames = new Dictionary<ulong, string?>();
-        var rows = new List<string[]>();
+        var rows = new List<LocalizedText[]>();
         int remainingPathUnits = HardLinkByteLimit / 2;
         foreach (var link in names.Take(displayLimit))
         {
             ct.ThrowIfCancellationRequested();
             if (!parentNames.TryGetValue(link.ParentFileId, out string? parent))
                 parentNames[link.ParentFileId] = parent = ResolveHardLinkParent(item, link.ParentFileId, ct);
-            string location = "Unavailable";
+            var location = WindowsMsg.ValueUnavailableText;
             if (parent is not null && parent.Length + 1 + link.Leaf.Length <= remainingPathUnits)
             {
                 string relative = parent.TrimEnd('\\') + "\\" + link.Leaf;
                 remainingPathUnits -= relative.Length;
-                location = JsonSerializer.Serialize(relative);
+                location = ReportValues.Outside(JsonSerializer.Serialize(relative));
             }
-            rows.Add([JsonSerializer.Serialize(link.Leaf), link.ParentFileId == 0 ? "Unavailable" : $"{link.ParentFileId:X16}", location]);
+            rows.Add([ReportValues.Outside(JsonSerializer.Serialize(link.Leaf)), link.ParentFileId == 0 ? WindowsMsg.ValueUnavailableText : ReportValues.Code($"{link.ParentFileId:X16}"), location]);
         }
         bool complete = result.State == FactState.Known;
-        return new("Hard-link names", [("Returned names", complete || names.Count > 0 ? names.Count.ToString("N0") : "Unavailable"),
-            ("Inventory", complete ? "Complete" : result.State.ToString()), ("Source", result.Source)])
+        return new(WindowsMsg.SectionHardLinkNamesText, [(WindowsMsg.FieldReturnedNamesText, complete || names.Count > 0 ? ReportValues.Count(names.Count) : WindowsMsg.ValueUnavailableText),
+            (WindowsMsg.FieldInventoryText, InventoryState(result.State)), (WindowsMsg.FieldSourceText, result.Source)])
         {
-            Table = rows.Count == 0 ? null : new InspectionTable(["Name", "Parent file ID", "Observed volume-relative path"], rows)
-            { More = names.Count > displayLimit ? $"Showing the first {displayLimit} returned names." : null },
+            Table = rows.Count == 0 ? null : new InspectionTable([WindowsMsg.ColumnNameText, WindowsMsg.ColumnParentFileIdText, WindowsMsg.ColumnVolumeRelativePathText], [.. rows])
+            { More = names.Count > displayLimit ? WindowsMsg.ShowingFirstNamesText(displayLimit) : null },
             Lines = result.Reason is { } reason ? [reason] : [],
         };
     }

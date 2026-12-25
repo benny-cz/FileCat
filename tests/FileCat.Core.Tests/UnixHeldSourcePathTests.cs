@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Recovery;
 using FileCat.Recovery.Unix;
@@ -200,7 +201,7 @@ public sealed class UnixHeldSourcePathTests
         }
     }
 
-    private static void WriteImage(string path, byte[] content)
+    internal static void WriteImage(string path, byte[] content)
     {
         var bytes = new byte[64 * 512];
         bytes[0] = 0xEB; bytes[1] = 0x3C; bytes[2] = 0x90;
@@ -229,11 +230,11 @@ public sealed class UnixHeldSourcePathTests
         File.WriteAllBytes(path, bytes);
     }
 
-    private sealed class Sink : IEnumerationSink
+    internal sealed class Sink : IEnumerationSink
     {
         public List<EntryData> Entries { get; } = [];
         public void AddBatch(ReadOnlySpan<EntryData> entries) => Entries.AddRange(entries.ToArray());
         public List<string> Issues { get; } = [];
-        public void ReportIssue(string message) => Issues.Add(message);
+        public void ReportIssue(LocalizedText message) => Issues.Add(message);
     }
 }

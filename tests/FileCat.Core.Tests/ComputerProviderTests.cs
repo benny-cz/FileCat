@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -31,8 +32,23 @@ public sealed class ComputerProviderTests : IDisposable
 
         public void AddBatch(ReadOnlySpan<EntryData> entries) => Entries.AddRange(entries.ToArray());
 
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
+
+    [Theory]
+    [InlineData("/", true)]
+    [InlineData("/home", true)]
+    [InlineData("/media/ann/disk", true)]
+    [InlineData("/run/media/ann/disk", true)] // Fedora and Arch
+    [InlineData("/var/home", true)] // image-based systems
+    [InlineData("/var/mnt/data", true)]
+    [InlineData("/Volumes/disk", true)]
+    [InlineData("/run/user/1000", false)]
+    [InlineData("/run/credentials/getty@tty1.service", false)]
+    [InlineData("/var/lib/docker/overlay2/1/merged", false)]
+    [InlineData("/sys", false)]
+    public void Unix_volumes_are_listed_where_systems_mount_them(string mount, bool listed) =>
+        Assert.Equal(listed, ComputerProvider.IsRealMount(mount));
 
     /// <summary>
     /// This PC's Size column shows each drive's free space, and sorting by size follows it, though a drive's row keeps its
@@ -44,10 +60,10 @@ public sealed class ComputerProviderTests : IDisposable
         const long GB = 1L << 30;
         string large = Folder("large"), disc = Folder("disc"), small = Folder("small"), full = Folder("full");
         var provider = new Drives(
-            (large, () => new DriveTag(large, "LARGE", "Fixed", "NTFS", 10 * GB, 2000 * GB, true)),
-            (disc, () => new DriveTag(disc, null, "CDRom", null, -1, -1, false)),
-            (small, () => new DriveTag(small, "SMALL", "Fixed", "NTFS", 80 * GB, 100 * GB, true)),
-            (full, () => new DriveTag(full, "FULL", "Fixed", "NTFS", 0, 500 * GB, true)));
+            (large, () => new DriveTag(large, "LARGE", DriveKind.Fixed, "NTFS", 10 * GB, 2000 * GB, true)),
+            (disc, () => new DriveTag(disc, null, DriveKind.CDRom, null, -1, -1, false)),
+            (small, () => new DriveTag(small, "SMALL", DriveKind.Fixed, "NTFS", 80 * GB, 100 * GB, true)),
+            (full, () => new DriveTag(full, "FULL", DriveKind.Fixed, "NTFS", 0, 500 * GB, true)));
         var sink = new Sink();
         await provider.EnumerateAsync(new Location(Schemes.Computer, string.Empty), sink, TestContext.Current.CancellationToken);
         Assert.Equal([2000 * GB, -1, 100 * GB, 500 * GB], sink.Entries.Select(e => e.Size));
@@ -65,11 +81,11 @@ public sealed class ComputerProviderTests : IDisposable
         using var release = new ManualResetEventSlim();
         string data = Folder("data"), network = Folder("network"), gone = Folder("gone");
         var provider = new Drives(
-            (data, () => new DriveTag(data, "DATA", "Fixed", "NTFS", 1, 2, true)),
+            (data, () => new DriveTag(data, "DATA", DriveKind.Fixed, "NTFS", 1, 2, true)),
             (network, () =>
             {
                 release.Wait(TimeSpan.FromSeconds(30));
-                return new DriveTag(network, null, "Network", null, -1, -1, true);
+                return new DriveTag(network, null, DriveKind.Network, null, -1, -1, true);
             }),
             (gone, () => throw new IOException("The device is not ready.")));
         var clock = Stopwatch.StartNew();
@@ -90,9 +106,9 @@ public sealed class ComputerProviderTests : IDisposable
         string disk = Folder("disk"), scratch = Folder("scratch"), file = Path.Combine(_root, "versions.txt");
         File.WriteAllText(file, "bound over a file");
         var provider = new Drives(
-            (disk, () => new DriveTag(disk, disk, "Fixed", "ext4", 1, 2, true)),
-            (scratch, () => new DriveTag(scratch, scratch, "Ram", "tmpfs", 1, 2, true)),
-            (file, () => new DriveTag(file, file, "Fixed", "ext4", 1, 2, true)));
+            (disk, () => new DriveTag(disk, disk, DriveKind.Fixed, "ext4", 1, 2, true)),
+            (scratch, () => new DriveTag(scratch, scratch, DriveKind.Ram, "tmpfs", 1, 2, true)),
+            (file, () => new DriveTag(file, file, DriveKind.Fixed, "ext4", 1, 2, true)));
         var tags = await provider.QueryDrivesAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         Assert.Equal([disk], tags.Select(t => t.RootPath));
     }

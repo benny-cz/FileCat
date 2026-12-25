@@ -1,0 +1,72 @@
+{
+  "schema": "filecat-cab-route/1",
+  "id": "AWQ-win-x64-NTFS/cab",
+  "rid": "win-x64",
+  "fileSystem": "NTFS",
+  "candidateCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+  "receipts": [
+    {
+      "caseId": "xunit-full",
+      "testedCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+      "file": "xunit-full.json",
+      "sha256": "276920ad62e01266857d0cf6a5253a98ce3c17d53ae3bad6703ae95f946893bc",
+      "result": "passed"
+    },
+    {
+      "caseId": "xunit-scale",
+      "testedCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+      "file": "xunit-scale.json",
+      "sha256": "fc08427165d30d97c497ac5d67ece72a49738b43408a0214acc64819e502ac2f",
+      "result": "passed"
+    },
+    {
+      "caseId": "xunit-budgets",
+      "testedCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+      "file": "xunit-budgets.json",
+      "sha256": "43c0367ae213e49a4d43308161284b4d028bfd9a8b7e943b3fbe29e8ad7af26e",
+      "result": "passed"
+    },
+    {
+      "caseId": "native-jobs",
+      "testedCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+      "file": "native-jobs.json",
+      "sha256": "9646e357e81b21a36ac9178f341fa336b12d1a9d41d6d8cafe45914d56dd830c",
+      "result": "passed"
+    },
+    {
+      "caseId": "interop-write",
+      "testedCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+      "file": "windows-write.json",
+      "sha256": "9c501451236191845dcb1346d182271d7b0f829bdb6aa752bc66d97fca544d81",
+      "result": "passed"
+    },
+    {
+      "caseId": "interop-cross",
+      "testedCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+      "file": "cabw-interop.json",
+      "sha256": "c41a5670f96c529aeb1c1e57956d8aaa7cfdf0ac594fba2eeae7b8528676c7e9",
+      "result": "passed"
+    },
+    {
+      "caseId": "production-composition",
+      "testedCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+      "file": "production-composition.json",
+      "sha256": "61d5f5679a728a0e56e30ad534e52c4a92af30c774ea8ad4eb12d8c708d13ec0",
+      "result": "passed"
+    },
+    {
+      "caseId": "package-portable",
+      "testedCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+      "file": "package-portable.json",
+      "sha256": "35f44ee014f8485b68f1c1ac3f15d15588537137c22cde33cf5b21261ad92332",
+      "result": "passed"
+    },
+    {
+      "caseId": "package-installed",
+      "testedCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+      "file": "package-installed.json",
+      "sha256": "997e89ac811ff28c880e2101eda9a5a82e362243407fb782dc564627490436ca",
+      "result": "passed"
+    }
+  ]
+}

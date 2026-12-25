@@ -1,0 +1,641 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "CommandKeywords",
+  "messages": {
+    "Enter": {
+      "text": "open as archive;look inside;cabinet;installer;msi;exe",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Enter folder or archive”, separated by semicolons.",
+      "deferred": true,
+      "ref": "CAB-C-06"
+    },
+    "CreateFileList": {
+      "text": "make file list;directory listing;export filenames;inventory;recursive list",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Create file list…”, separated by semicolons.",
+      "deferred": true
+    },
+    "FileRecord": {
+      "text": "file-system record;reparse;junction;symlink;mount;streams;xattr;resource fork;hard links;sparse;allocation;WOF;inode;APFS;MFT;USN;change journal;timestomping;inode;forensics;file ID;hard links;clusters;fragments;SDDL",
+      "role": "keywords",
+      "note": "Words that people type to find the command “File-system details…”, separated by semicolons.",
+      "deferred": true
+    },
+    "ChangeJournal": {
+      "text": "USN;UsnJrnl;$J;journal;recent changes;what changed;forensics;timeline",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Change journal of this drive”, separated by semicolons.",
+      "deferred": true
+    },
+    "OpenAdministratorWindow": {
+      "text": "admin;elevate;UAC;run as",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Open FileCat as administrator…”, separated by semicolons.",
+      "deferred": true
+    },
+    "DiskSpace": {
+      "text": "disk space;analyze disk space;storage usage;largest files;folder usage;disk map",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Disk usage…”, separated by semicolons.",
+      "deferred": true
+    },
+    "FindDeleted": {
+      "text": "recover;recovery;undelete;unerase;restore deleted;lost files;deleted files;find deleted files;disk image;scan drive",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Recover deleted files…”, separated by semicolons.",
+      "deferred": true
+    },
+    "FindFiles": {
+      "text": "search;locate;look for;grep;find in files",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Find files…”, separated by semicolons.",
+      "deferred": true
+    },
+    "Settings": {
+      "text": "options;preferences;configuration;configure;setup;columns",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Settings…”, separated by semicolons.",
+      "deferred": true
+    },
+    "Language": {
+      "text": "locale;translation;interface language",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Language…”, separated by semicolons.",
+      "deferred": true
+    },
+    "BulkRename": {
+      "text": "multi rename;mass rename;batch rename;renamer",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Bulk rename…”, separated by semicolons.",
+      "deferred": true
+    },
+    "MarkNone": {
+      "text": "unmark all;clear marks;deselect all;select none",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Unselect all”, separated by semicolons.",
+      "deferred": true
+    },
+    "MarkAll": {
+      "text": "mark all",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Select all”, separated by semicolons.",
+      "deferred": true
+    },
+    "MarkInvert": {
+      "text": "invert marks",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Invert selection (files)”, separated by semicolons.",
+      "deferred": true
+    },
+    "MarkSelectMask": {
+      "text": "mark by mask;mark group",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Select by mask…”, separated by semicolons.",
+      "deferred": true
+    },
+    "MarkUnselectMask": {
+      "text": "unmark by mask",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Unselect by mask…”, separated by semicolons.",
+      "deferred": true
+    },
+    "CompareDirectories": {
+      "text": "diff;differences;synchronize;sync;compare folders",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Compare directories…”, separated by semicolons.",
+      "deferred": true
+    },
+    "CompareFiles": {
+      "text": "diff;differences;compare two files;same name;text compare;binary compare",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Compare files…”, separated by semicolons.",
+      "deferred": true
+    },
+    "Checksum": {
+      "text": "hash;sha256;sha1;md5;crc",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Calculate checksums…”, separated by semicolons.",
+      "deferred": true
+    },
+    "VerifyChecksums": {
+      "text": "verify;hash;sfv;md5sum;sha256sums;manifest;signature;gpg;pgp;minisign;asc;sig",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Verify checksums and signatures”, separated by semicolons.",
+      "deferred": true
+    },
+    "Pack": {
+      "text": "zip;cab;compress;create archive",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Pack into archive…”, separated by semicolons.",
+      "deferred": true,
+      "ref": "CAB-C-04"
+    },
+    "Unpack": {
+      "text": "extract;unzip;decompress;unpack archive;cab",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Unpack…”, separated by semicolons.",
+      "deferred": true,
+      "ref": "CAB-C-05"
+    },
+    "TestArchive": {
+      "text": "verify archive;integrity;check archive;test cab;test zip",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Test archive integrity”, separated by semicolons.",
+      "deferred": true,
+      "ref": "CAB-C-02"
+    },
+    "Attributes": {
+      "text": "read-only;hidden;timestamps;dates;touch;modified time",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Change attributes and times…”, separated by semicolons.",
+      "deferred": true
+    },
+    "StorageAttributes": {
+      "text": "NTFS;compression;remove compression;uncompress",
+      "role": "keywords",
+      "note": "Words that people type to find the command “NTFS compression…”, separated by semicolons.",
+      "deferred": true
+    },
+    "EfsProtection": {
+      "text": "EFS;encrypt;decrypt;encryption;decryption;NTFS encryption",
+      "role": "keywords",
+      "note": "Words that people type to find the command “EFS protection…”, separated by semicolons.",
+      "deferred": true
+    },
+    "EfsFileBackup": {
+      "text": "EFS;key backup;certificate;private key;EFS encryption key",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Back up EFS key…”, separated by semicolons.",
+      "deferred": true
+    },
+    "CreateLink": {
+      "text": "symlink;symbolic link;junction;hard link;shortcut",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Create link…”, separated by semicolons.",
+      "deferred": true
+    },
+    "ApplyCommand": {
+      "text": "run for each;batch;execute for each",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Run a command for each item…”, separated by semicolons.",
+      "deferred": true
+    },
+    "HexEdit": {
+      "text": "binary;bytes;patch",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Edit file bytes in hex…”, separated by semicolons.",
+      "deferred": true
+    },
+    "ViewAlternate": {
+      "text": "hex view",
+      "role": "keywords",
+      "note": "Words that people type to find the command “View as hex / alternate viewer”, separated by semicolons.",
+      "deferred": true
+    },
+    "View": {
+      "text": "preview;lister;read",
+      "role": "keywords",
+      "note": "Words that people type to find the command “View”, separated by semicolons.",
+      "deferred": true
+    },
+    "Edit": {
+      "text": "editor;notepad",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Edit”, separated by semicolons.",
+      "deferred": true
+    },
+    "Delete": {
+      "text": "remove;erase;trash;recycle bin",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Delete…”, separated by semicolons.",
+      "deferred": true
+    },
+    "DeletePermanent": {
+      "text": "remove permanently;erase permanently;wipe",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Delete permanently…”, separated by semicolons.",
+      "deferred": true
+    },
+    "MakeDirectory": {
+      "text": "new folder;mkdir;create folder;new directory",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Create folder…”, separated by semicolons.",
+      "deferred": true
+    },
+    "EditNew": {
+      "text": "new file;create file;touch",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Edit new file…”, separated by semicolons.",
+      "deferred": true
+    },
+    "Move": {
+      "text": "relocate;rename",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Move / rename…”, separated by semicolons.",
+      "deferred": true
+    },
+    "Rename": {
+      "text": "rename file",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Rename in place”, separated by semicolons.",
+      "deferred": true
+    },
+    "Properties": {
+      "text": "info;details;file properties",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Properties”, separated by semicolons.",
+      "deferred": true
+    },
+    "PermissionsOwnership": {
+      "text": "permissions;security;ACL;owner;ownership;access;inheritance",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Permissions and ownership…”, separated by semicolons.",
+      "deferred": true
+    },
+    "HiddenData": {
+      "text": "alternate data streams;ADS;xattr;extended attributes;resource fork;Zone.Identifier;Mark of the Web;quarantine;capabilities",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Streams and attributes”, separated by semicolons.",
+      "deferred": true
+    },
+    "Reveal": {
+      "text": "explorer;show in folder;finder;file manager",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Reveal in Explorer”, separated by semicolons.",
+      "deferred": true
+    },
+    "OpenWithSystem": {
+      "text": "open with;default program;associated program",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Open with system application”, separated by semicolons.",
+      "deferred": true
+    },
+    "OpenWith": {
+      "text": "choose application;choose program;other application",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Open with…”, separated by semicolons.",
+      "deferred": true
+    },
+    "OpenTerminal": {
+      "text": "shell;console;cmd;powershell;command prompt;bash",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Open terminal here”, separated by semicolons.",
+      "deferred": true
+    },
+    "QuickFilter": {
+      "text": "filter;narrow",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Quick filter…”, separated by semicolons.",
+      "deferred": true
+    },
+    "FocusPanelFilter": {
+      "text": "filter field;edit filter;address filter",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Edit active panel filter”, separated by semicolons.",
+      "deferred": true
+    },
+    "FlatView": {
+      "text": "branch view;all files;recursive listing;flatten",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Flat view (all files below this folder)”, separated by semicolons.",
+      "deferred": true
+    },
+    "ToggleHidden": {
+      "text": "hidden files;show hidden;dotfiles;system files",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Show hidden files and folders”, separated by semicolons.",
+      "deferred": true
+    },
+    "ToggleDriveButtons": {
+      "text": "drive buttons;drive bar;places;bookmarks bar",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Show the place buttons”, separated by semicolons.",
+      "deferred": true
+    },
+    "ThemePick": {
+      "text": "appearance;colors;colours;dark mode;light mode;skin;look",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Theme…”, separated by semicolons.",
+      "deferred": true
+    },
+    "ThemeCycle": {
+      "text": "switch theme;change theme",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Next theme”, separated by semicolons.",
+      "deferred": true
+    },
+    "ThemePrevious": {
+      "text": "switch theme;change theme;theme back",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Previous theme”, separated by semicolons.",
+      "deferred": true
+    },
+    "SwapPanels": {
+      "text": "exchange panels;switch sides",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Swap source and target locations”, separated by semicolons.",
+      "deferred": true
+    },
+    "MaximizePanel": {
+      "text": "zoom;full screen;maximize",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Maximize or restore panel”, separated by semicolons.",
+      "deferred": true
+    },
+    "AddPanel": {
+      "text": "new panel;split;third panel;vertical split;dock",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Add panel to the right”, separated by semicolons.",
+      "deferred": true
+    },
+    "AddPanelBelow": {
+      "text": "new panel;split;horizontal split;stack;dock",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Add panel below”, separated by semicolons.",
+      "deferred": true
+    },
+    "PanelMove": {
+      "text": "dock;arrange;layout;rearrange;move panel",
+      "role": "keywords",
+      "note": "Words that people type to find the four commands that move a panel, separated by semicolons.",
+      "deferred": true
+    },
+    "PanelSwapPlaces": {
+      "text": "exchange panels;switch places;dock;layout;arrange",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Swap places with the target panel”, separated by semicolons.",
+      "deferred": true
+    },
+    "RotatePanels": {
+      "text": "vertical;horizontal;stacked;side by side;orientation;rotate;layout",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Turn panels side by side or stacked”, separated by semicolons.",
+      "deferred": true
+    },
+    "EqualizePanels": {
+      "text": "same size;even;balance;reset sizes;layout",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Equalize panel sizes”, separated by semicolons.",
+      "deferred": true
+    },
+    "ResizePanel": {
+      "text": "splitter;panel width;panel height;proportion;keyboard resize;layout",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Resize panel boundary…”, separated by semicolons.",
+      "deferred": true
+    },
+    "ClosePanel": {
+      "text": "remove panel",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Close panel”, separated by semicolons.",
+      "deferred": true
+    },
+    "QuickView": {
+      "text": "preview pane;thumbnail",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Quick view in target panel”, separated by semicolons.",
+      "deferred": true
+    },
+    "Operations": {
+      "text": "jobs;progress;transfers;queue;tasks;background",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Operations”, separated by semicolons.",
+      "deferred": true
+    },
+    "Palette": {
+      "text": "command palette;commands;actions;run command",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Search commands…”, separated by semicolons.",
+      "deferred": true
+    },
+    "Help": {
+      "text": "shortcuts;keyboard;hotkeys;keys;key bindings",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Keyboard reference”, separated by semicolons.",
+      "deferred": true
+    },
+    "ChangeShortcut": {
+      "text": "edit shortcut;remap key;customize shortcut;assign shortcut;change hotkey",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Change shortcut…”, separated by semicolons.",
+      "deferred": true
+    },
+    "About": {
+      "text": "version",
+      "role": "keywords",
+      "note": "Words that people type to find the command “About FileCat”, separated by semicolons.",
+      "deferred": true
+    },
+    "CheckUpdates": {
+      "text": "update;new version",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Check for updates…”, separated by semicolons.",
+      "deferred": true
+    },
+    "DiagnosticsExport": {
+      "text": "logs;bug report;crash report",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Export diagnostics…”, separated by semicolons.",
+      "deferred": true
+    },
+    "ConnectNetworkDrive": {
+      "text": "map drive;network share;smb;map network drive",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Connect network drive…”, separated by semicolons.",
+      "deferred": true
+    },
+    "DisconnectNetworkDrive": {
+      "text": "unmap drive;disconnect share",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Disconnect network drive…”, separated by semicolons.",
+      "deferred": true
+    },
+    "SftpConnect": {
+      "text": "ssh;ftp;ftps;server;remote;connect",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Connect to a server (SFTP, FTPS, FTP)…”, separated by semicolons.",
+      "deferred": true
+    },
+    "SftpDisconnect": {
+      "text": "disconnect server;close connection",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Disconnect from the server”, separated by semicolons.",
+      "deferred": true
+    },
+    "CopyPaths": {
+      "text": "full path;file path;copy path",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Copy full paths”, separated by semicolons.",
+      "deferred": true
+    },
+    "CopyNames": {
+      "text": "file names;copy name",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Copy names”, separated by semicolons.",
+      "deferred": true
+    },
+    "Bookmarks": {
+      "text": "favorites;favourites;hotlist;hot paths",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Bookmarks…”, separated by semicolons.",
+      "deferred": true
+    },
+    "FolderHistory": {
+      "text": "recent folders",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Folder history…”, separated by semicolons.",
+      "deferred": true
+    },
+    "FileHistory": {
+      "text": "recent files",
+      "role": "keywords",
+      "note": "Words that people type to find the command “File history…”, separated by semicolons.",
+      "deferred": true
+    },
+    "WorkingSets": {
+      "text": "collections;basket",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Working sets”, separated by semicolons.",
+      "deferred": true
+    },
+    "Undo": {
+      "text": "revert;take back",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Undo last operation…”, separated by semicolons.",
+      "deferred": true
+    },
+    "AnalyzeFolder": {
+      "text": "metadata;versions;picture sizes;dimensions;link targets;origin;owner;ownership",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Analyze folder…”, separated by semicolons.",
+      "deferred": true
+    },
+    "PictureView": {
+      "text": "photo;photos;images;thumbnails;gallery",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Show or hide pictures”, separated by semicolons.",
+      "deferred": true
+    },
+    "MarkToggle": {
+      "text": "folder size;folder sizes;calculate size",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Mark and move down, sizing folders”, separated by semicolons.",
+      "deferred": true
+    },
+    "MoveTabLeft": {
+      "text": "reorder tabs;tab order;drag tab",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Move tab left”, separated by semicolons.",
+      "deferred": true
+    },
+    "MoveTabRight": {
+      "text": "reorder tabs;tab order;drag tab",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Move tab right”, separated by semicolons.",
+      "deferred": true
+    },
+    "CountFolderSizes": {
+      "text": "folder size;folder sizes;calculate size;occupied space;disk usage;how big",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Count folder sizes”, separated by semicolons.",
+      "deferred": true
+    },
+    "SortSize": {
+      "text": "largest files;biggest files",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Sort by size”, separated by semicolons.",
+      "deferred": true
+    },
+    "UserMenu": {
+      "text": "custom commands;tools",
+      "role": "keywords",
+      "note": "Words that people type to find the command “User commands…”, separated by semicolons.",
+      "deferred": true
+    },
+    "SaveWorkspace": {
+      "text": "session;save layout",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Save workspace as…”, separated by semicolons.",
+      "deferred": true
+    },
+    "LoadWorkspace": {
+      "text": "session;restore layout",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Open workspace…”, separated by semicolons.",
+      "deferred": true
+    },
+    "RestorePreviousWorkspace": {
+      "text": "previous workspace;restore previous layout",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Restore previous workspace”, separated by semicolons.",
+      "deferred": true
+    },
+    "EditSessions": {
+      "text": "remote edits;pending uploads;edited files",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Edit sessions…”, separated by semicolons.",
+      "deferred": true
+    },
+    "CommandLineFocus": {
+      "text": "prompt;command line",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Focus command line”, separated by semicolons.",
+      "deferred": true
+    },
+    "LocationMenuSource": {
+      "text": "drives;change drive;locations;left",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Change source location…”, separated by semicolons.",
+      "deferred": true
+    },
+    "LocationMenuTarget": {
+      "text": "drives;change drive;locations;right;other panel",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Change target location…”, separated by semicolons.",
+      "deferred": true
+    },
+    "FindFolder": {
+      "text": "jump to folder;go to folder;cd",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Find folder…”, separated by semicolons.",
+      "deferred": true
+    },
+    "GoTo": {
+      "text": "path;address;location;cd",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Go to path…”, separated by semicolons.",
+      "deferred": true
+    },
+    "AncestorMenu": {
+      "text": "breadcrumb;parent folders;path segments;copy ancestor;open ancestor",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Browse path ancestors…”, separated by semicolons.",
+      "deferred": true
+    },
+    "Refresh": {
+      "text": "reload;rescan;reread",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Reread”, separated by semicolons.",
+      "deferred": true
+    },
+    "RegistryExport": {
+      "text": "reg file;export registry;regedit",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Export Registry selection to .reg…”, separated by semicolons.",
+      "deferred": true
+    },
+    "RegistryImport": {
+      "text": "reg file;import registry;regedit",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Import .reg into selected Registry scope…”, separated by semicolons.",
+      "deferred": true
+    },
+    "HexRecovery": {
+      "text": "recover hex save;interrupted save",
+      "role": "keywords",
+      "note": "Words that people type to find the command “Recover interrupted hex save…”, separated by semicolons.",
+      "deferred": true
+    }
+  }
+}

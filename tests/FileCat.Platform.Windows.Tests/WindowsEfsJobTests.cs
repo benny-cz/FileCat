@@ -751,7 +751,7 @@ public sealed partial class WindowsEfsJobTests
     private static void AssertCompleted(Job job, int changed, int already)
     {
         Assert.True(job.State == JobState.Completed, $"{job.State}: " + string.Join(", ",
-            job.StorageResult!.Reasons.Select(r => r.Problem.Message).Concat(job.Issues.Select(i => i.Message))));
+            job.StorageResult!.Reasons.Select(r => r.Problem.Message).Concat(job.Issues.Select(i => i.Message.ToString()))));
         Assert.Equal(changed, job.StorageResult!.Counts.Changed);
         Assert.Equal(already, job.StorageResult.Counts.AlreadySatisfied);
     }

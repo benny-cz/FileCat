@@ -1,0 +1,45 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "LocationContext",
+  "messages": {
+    "Changed": {
+      "text": "This location changed. Open its menu again.",
+      "role": "error"
+    },
+    "NotAvailable": {
+      "text": "This location is not available. Reread it ({refresh}) to retry before changing it.",
+      "args": { "refresh": { "type": "command", "id": "nav.refresh" } },
+      "role": "error",
+      "note": "{refresh}: a key, such as Ctrl+R. To reread is to read the folder again."
+    },
+    "ChangedBeforeAction": {
+      "text": "This location changed before the menu action ran. Open its menu again.",
+      "role": "notification"
+    },
+    "PasteIntoWritable": {
+      "text": "Paste items into a writable file-system folder.",
+      "role": "notification"
+    },
+    "TerminalNeedsFolder": {
+      "text": "Open terminal here requires a file-system folder.",
+      "role": "notification",
+      "note": "“Open terminal here” is the name of the command.",
+      "quotes": ["Core.CommandTitles.OpenTerminal"]
+    },
+    "ClipboardUnavailable": {
+      "text": "The clipboard is unavailable.",
+      "role": "notification"
+    },
+    "ActionUnavailable": {
+      "text": "This location action is unavailable.",
+      "role": "notification"
+    },
+    "ActionFailed": {
+      "text": "This location action could not finish: {detail}",
+      "args": { "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences that say what went wrong."
+    }
+  }
+}

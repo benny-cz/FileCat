@@ -1,0 +1,16 @@
+<Project>
+  <!-- MSBuild imports only the nearest file of this name. -->
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.targets', '$(MSBuildThisFileDirectory)../'))" />
+
+  <!-- Every project here, the tools and harnesses too: none depends on the language of the machine. The two programs that
+       tests start in an environment of their own opt out. -->
+  <ItemGroup Condition="'$(FileCatPinUiLanguage)' != 'false'">
+    <Compile Include="$(MSBuildThisFileDirectory)PinUiLanguage.cs" Link="PinUiLanguage.cs" />
+  </ItemGroup>
+
+  <!-- Every test project, and none of the tools and harnesses beside them: they are programs that start as FileCat does. -->
+  <ItemGroup Condition="'$(IsTestProject)' == 'true'">
+    <Compile Include="$(MSBuildThisFileDirectory)TestHost.cs" Link="TestHost.cs" />
+    <Compile Include="$(MSBuildThisFileDirectory)TestHostTests.cs" Link="TestHostTests.cs" />
+  </ItemGroup>
+</Project>

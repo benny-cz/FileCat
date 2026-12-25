@@ -5,6 +5,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using FileCat.App.Services;
 
 [assembly: AvaloniaTestApplication(typeof(FileCat.Rendering.Tests.RenderingTestAppBuilder))]
 // One application and dispatcher for all tests, one test at a time (as in the App tests).
@@ -16,10 +17,13 @@ namespace FileCat.Rendering.Tests;
 public static class RenderingTestAppBuilder
 {
     public static AppBuilder BuildAvaloniaApp() =>
-        AppBuilder.Configure<RenderingTestApplication>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
+        LocalizedApplication.Configure(AppBuilder.Configure<RenderingTestApplication>().UseSkia().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false }));
 }
 
-public sealed class RenderingTestApplication : Application;
+public sealed class RenderingTestApplication : Avalonia.Application
+{
+    public override void Initialize() => LocalizedApplication.Install(this);
+}
 
 /// <summary>Draws a control as a display at some scaling would, and reads back its pixels.</summary>
 internal static class Frames

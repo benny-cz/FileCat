@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using System.Runtime.InteropServices.ComTypes;
 using System.Text;
 using FileCat.Core.Diagnostics;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Services;
 
@@ -42,7 +43,7 @@ internal static partial class WindowsClipboardFileDrop
     private static partial nint SetClipboardData(uint format, nint memory);
 
     [LibraryImport("user32.dll", EntryPoint = "RegisterClipboardFormatW", StringMarshalling = StringMarshalling.Utf16)]
-    private static partial uint RegisterClipboardFormat(string format);
+    private static partial uint RegisterClipboardFormat([Technical] string format);
 
     [LibraryImport("kernel32.dll")]
     private static partial nuint GlobalSize(nint memory);
@@ -326,7 +327,7 @@ internal static partial class WindowsClipboardFileDrop
     }
 
     [System.Runtime.Versioning.SupportedOSPlatform("windows")]
-    private static uint? ReadShellEffect(string formatName)
+    private static uint? ReadShellEffect([Technical] string formatName)
     {
         uint format = RegisterClipboardFormat(formatName);
         if (format == 0) return null;

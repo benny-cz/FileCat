@@ -2,6 +2,8 @@ using System.Collections.Immutable;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Jobs;
 
@@ -235,7 +237,7 @@ internal sealed class StorageTransformJournalCollector
     {
         if (p is null || !Enum.IsDefined(p.Kind) || string.IsNullOrEmpty(p.Code) || p.Code.Length > 128 || p.Message is null || p.Message.Length > 2000) throw Invalid();
     }
-    private static InvalidDataException Invalid() => new("The storage history does not form a valid, bounded sequence.");
+    private static InvalidDataException Invalid() => FileCat.Core.Localization.Fault.New<InvalidDataException>(JobsMsg.StorageHistoryDoesNotFormValidText);
 
     internal static void ValidateTree(JsonElement root)
     {

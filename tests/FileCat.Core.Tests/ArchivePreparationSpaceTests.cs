@@ -2,6 +2,7 @@ using FileCat.Core.Archives;
 using FileCat.Core.Archives.Unix;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.Core.Tests;
 
@@ -106,5 +107,5 @@ public sealed class ArchivePreparationSpaceTests
         { ct.ThrowIfCancellationRequested(); Calls++; return review(parent, estimate); }
     }
     private static JobJournal Journal(TempDir root) => JobJournal.Create(root.Dir("journals"), new Job(new JobRequest { Kind = JobKind.ArchiveUpdate,
-        Archive = new(Path.Combine(root.Path, "output.tar"), null, [], Profile: new(ArchiveWriteFormat.Tar)) }, "owned space admission", "owned", [], []));
+        Archive = new(Path.Combine(root.Path, "output.tar"), null, [], Profile: new(ArchiveWriteFormat.Tar)) }, LocalizedText.Rendered("owned space admission"), "owned", [], []));
 }

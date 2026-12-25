@@ -1,21 +1,30 @@
 using System.Globalization;
 using System.Text;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.Core.Commands;
 using FileCat.Core.Diagnostics;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
+using FileCat.Core.Platform;
 using FileCat.Core.Resources;
 using FileCat.Core.Selection;
 using FileCat.Core.State;
+using FileCat.Platform.Windows;
 
 namespace FileCat.App.ViewModels;
 
-public readonly record struct CommandAvailability(bool Enabled, string? Reason = null)
+/// <summary>Whether a command can run now, and why it cannot.</summary>
+public readonly record struct CommandAvailability(bool Enabled, LocalizedText? Reason = null)
 {
     public static readonly CommandAvailability Yes = new(true);
-    public static CommandAvailability No(string reason) => new(false, reason);
+    public static CommandAvailability No(LocalizedText reason) => new(false, reason);
 }
+
+/// <summary>What an open window of FileCat shows a file in.</summary>
+internal enum FileWindowKind { Viewer, HexEditor, Comparison }
 
 /// <summary>
 /// Command dispatch: every surface (keys, menus, key bar, palette) executes command ids through here.
@@ -23,28 +32,51 @@ public readonly record struct CommandAvailability(bool Enabled, string? Reason =
 /// </summary>
 public sealed partial class MainViewModel
 {
-    internal bool AdvertisesEfsCommand(string id) => id switch
+    private StorageProblem? EfsProblem(string id) => id switch
     {
-        CommandIds.EfsProtection => Services.Jobs.EfsSelectionUnavailable is null,
-        CommandIds.EfsFileBackup => Services.Jobs.EfsFileBackupUnavailable is null,
-        _ => true,
+        CommandIds.EfsProtection => Services.Jobs.EfsSelectionUnavailable,
+        CommandIds.EfsFileBackup => Services.Jobs.EfsFileBackupUnavailable,
+        _ => null,
+    };
+
+    /// <summary>
+    /// Whether the menus and the command search list a command: all but the EFS ones, which stay out where this build or
+    /// system has no EFS. Where Windows has it and FileCat does not change it there, they are listed, dimmed, with the
+    /// reason (O22): another Windows edition or version, an administrator window, an emulated copy on Windows on Arm.
+    /// </summary>
+    internal bool AdvertisesEfsCommand(string id) => EfsProblem(id) is null || EfsSaysWhyNot(id);
+
+    internal bool EfsSaysWhyNot(string id) => EfsProblem(id) is { } problem && problem.Code != StorageProblem.NoEfsCode;
+
+    /// <summary>Why a command is off in FileCat's Flatpak, with what to do instead; null for one that works, and in every other package.</summary>
+    internal static LocalizedText? NotInFlatpak(string id) => !FlatpakSandbox.IsActive ? null : id switch
+    {
+        CommandIds.OpenTerminal => FlatpakSandbox.NoHostPrograms(HostProgramUse.Terminals),
+        CommandIds.CommandLineFocus or CommandIds.CommandHistory or CommandIds.InsertName or CommandIds.InsertPath =>
+            FlatpakSandbox.NoHostPrograms(HostProgramUse.CommandLine),
+        CommandIds.ApplyCommand => FlatpakSandbox.NoHostPrograms(HostProgramUse.MarkedItemCommands),
+        CommandIds.UserMenu => FlatpakSandbox.NoHostPrograms(HostProgramUse.OwnTools),
+        CommandIds.Edit or CommandIds.EditNew => Fmt.Sentences(
+            FlatpakSandbox.NoHostPrograms(HostProgramUse.Editors), CommandsMsg.FlatpakOpenWithDesktopText),
+        CommandIds.PermissionsOwnership => CommandsMsg.FlatpakNoPermissionsText,
+        _ => null,
     };
 
     public CommandAvailability GetAvailability(string id)
     {
         if (!MainMenuModel.IsPlatformApplicable(id))
             return CommandAvailability.No(id == CommandIds.CopyUncPaths
-                ? "UNC paths are available on Windows network shares and mapped drives."
-                : "This command is available on Windows.");
+                ? CommandsMsg.UncPathsOnWindowsText : CommandsMsg.WindowsOnlyText);
+        if (NotInFlatpak(id) is { } sandboxed) return CommandAvailability.No(sandboxed);
         if (id == CommandIds.OpenAdministratorWindow)
-            return Services.Shell.IsElevated ? CommandAvailability.No("This FileCat window is already running as administrator.") : CommandAvailability.Yes;
+            return Services.Shell.IsElevated ? CommandAvailability.No(CommandsMsg.AlreadyAdministratorText) : CommandAvailability.Yes;
         if (id == CommandIds.DiskSpace && Environment.IsPrivilegedProcess)
-            return CommandAvailability.No("Start an ordinary, unelevated FileCat to analyze storage.");
+            return CommandAvailability.No(CommandsMsg.AnalyzeUnelevatedText);
         var context = Services.Commands.Get(id)?.Context;
         if (context is CommandContext.Find or CommandContext.FindCriteria or CommandContext.FindResults)
-            return CommandAvailability.No("Open Find to use this action; its shortcut can be changed in the keyboard reference.");
+            return CommandAvailability.No(CommandsMsg.OpenFindFirstText);
         if (context is CommandContext.DiskSpace or CommandContext.DiskSpaceReview)
-            return CommandAvailability.No("Open Disk space to use this action. Its shortcut can be changed in the keyboard reference.");
+            return CommandAvailability.No(CommandsMsg.OpenDiskUsageFirstText);
         var tab = ActiveTab;
         var loc = tab?.Location;
         if (tab is { Location.Scheme: Schemes.AnalysisFolder })
@@ -66,100 +98,108 @@ public sealed partial class MainViewModel
                 case CommandIds.MakeDirectory:
                     return CommandAvailability.Yes;
                 case CommandIds.Rename or CommandIds.Delete or CommandIds.DeletePermanent:
-                    return hasItem ? CommandAvailability.Yes : CommandAvailability.No("No working set is focused. F7 creates one.");
+                    return hasItem ? CommandAvailability.Yes : CommandAvailability.No(CommandsMsg.NoWorkingSetFocusedText());
             }
         }
         switch (id)
         {
+            case CommandIds.Unpack:
+            {
+                var selection = tab?.Listing.GetSelection();
+                try
+                {
+                    return selection?.Any(IsUnpackArchive) == true
+                        ? CommandAvailability.Yes : CommandAvailability.No(CommandsMsg.FocusArchivesText);
+                }
+                finally { (selection as SelectionSnapshot)?.Release(); }
+            }
             case CommandIds.OpenWith:
                 return OpenWithAvailability(OpenWithTarget(tab));
             case CommandIds.PermissionsOwnership:
                 if (Scope?.StorageAvailability?.Invoke() is { Enabled: false })
-                    return CommandAvailability.No("Wait for the results to finish before inspecting permissions.");
-                return tab is not null && hasItem ? CommandAvailability.Yes : CommandAvailability.No("Focus or mark objects to inspect their permissions.");
+                    return CommandAvailability.No(CommandsMsg.WaitForResultsPermissionsText);
+                return tab is not null && hasItem ? CommandAvailability.Yes : CommandAvailability.No(CommandsMsg.FocusForPermissionsText);
             case CommandIds.StorageAttributes:
                 if (Scope?.StorageAvailability?.Invoke() is { Enabled: false } storageGate) return storageGate;
-                if (Services.Jobs.CompressionUnavailable is { } storageUnavailable) return CommandAvailability.No(storageUnavailable.Message);
-                if (tab is null || loc is null || !hasItem) return CommandAvailability.No("Focus or mark files or folders to change NTFS compression.");
+                if (Services.Jobs.CompressionUnavailable is { } storageUnavailable) return CommandAvailability.No(storageUnavailable.Text);
+                if (tab is null || loc is null || !hasItem) return CommandAvailability.No(CommandsMsg.FocusForCompressionText);
                 return loc.IsFileSystem || loc.Scheme == Schemes.ResultSet
-                    ? CommandAvailability.Yes : CommandAvailability.No("NTFS compression acts on local filesystem originals, including local search results and working sets.");
+                    ? CommandAvailability.Yes : CommandAvailability.No(CommandsMsg.CompressionLocalOnlyText);
             case CommandIds.EfsProtection:
             case CommandIds.EfsFileBackup:
                 if (Scope?.StorageAvailability?.Invoke() is { Enabled: false })
-                    return CommandAvailability.No("Wait for these results to finish updating before reviewing EFS protection.");
-                var efsProblem = id == CommandIds.EfsProtection ? Services.Jobs.EfsSelectionUnavailable : Services.Jobs.EfsFileBackupUnavailable;
-                if (efsProblem is not null) return CommandAvailability.No(efsProblem.Message);
-                if (WindowsTokenAuthority.IsHighIntegrity) return CommandAvailability.No("Open FileCat as your usual Windows user to review EFS protection and keys.");
-                if (id == CommandIds.EfsFileBackup && _reviewingEfsFileBackup) return CommandAvailability.No("An EFS key backup review is already open.");
-                if (tab is null || loc is null || !hasItem) return CommandAvailability.No("Focus or mark items to review their EFS protection.");
+                    return CommandAvailability.No(CommandsMsg.WaitForResultsEfsText);
+                if (EfsProblem(id) is { } efsProblem) return CommandAvailability.No(efsProblem.Text);
+                if (WindowsTokenAuthority.IsHighIntegrity) return CommandAvailability.No(CommandsMsg.EfsUsualUserText);
+                if (id == CommandIds.EfsFileBackup && _reviewingEfsFileBackup) return CommandAvailability.No(CommandsMsg.EfsBackupOpenText);
+                if (tab is null || loc is null || !hasItem) return CommandAvailability.No(CommandsMsg.FocusForEfsText);
                 return loc.IsFileSystem || loc.Scheme == Schemes.ResultSet
-                    ? CommandAvailability.Yes : CommandAvailability.No("EFS review requires ordinary local filesystem originals.");
+                    ? CommandAvailability.Yes : CommandAvailability.No(CommandsMsg.EfsLocalOnlyText);
             case CommandIds.FileRecord:
             case CommandIds.HiddenData:
                 if (id == CommandIds.FileRecord && !Services.Platform.FileRecords.IsSupported)
-                    return CommandAvailability.No("File-system details are unsupported on this system.");
+                    return CommandAvailability.No(CommandsMsg.FileRecordUnsupportedText);
                 if (id == CommandIds.HiddenData && (!Services.Providers.TryGet(Schemes.HiddenData, out var supplementaryProvider) ||
                     supplementaryProvider is not Core.HiddenData.HiddenDataProvider { Data.IsSupported: true }))
-                    return CommandAvailability.No("Supplementary file data is unsupported on this system.");
+                    return CommandAvailability.No(CommandsMsg.HiddenDataUnsupportedText);
                 return tab is not null && tab.Listing.TryGetFocused(out var detailsItem) && detailsItem.Kind != EntryKind.Parent &&
                     tab.Listing.GetItemRef(tab.Listing.FocusedStoreIndex).FileSystemPath is not null
-                    ? CommandAvailability.Yes : CommandAvailability.No("Focus a file or folder on a filesystem; archive, remote and virtual display paths are not local objects.");
+                    ? CommandAvailability.Yes : CommandAvailability.No(CommandsMsg.FocusFileSystemItemText);
             case CommandIds.RemoveFromSet:
                 return (caps & LocationCapabilities.ReferenceContainer) != 0 && hasItem
                     ? CommandAvailability.Yes
-                    : CommandAvailability.No("Remove from set works in search results and working sets; it never deletes anything.");
+                    : CommandAvailability.No(CommandsMsg.RemoveFromSetScopeText);
             case CommandIds.AddToWorkingSet:
                 if (loc?.Scheme == Schemes.AnalysisFolder) return CommandAvailability.No(AnalysisPanelFolderProvider.WorkingSetRefusal);
-                return hasItem || Core.Search.ResultSetProvider.IsWorkingSetList(loc) ? CommandAvailability.Yes : CommandAvailability.No("Nothing is focused or marked.");
+                return hasItem || Core.Search.ResultSetProvider.IsWorkingSetList(loc) ? CommandAvailability.Yes : CommandAvailability.No(CommandsMsg.NothingFocusedOrMarkedText);
             case CommandIds.RegistryExport:
                 return registryItem || loc?.Scheme == Schemes.Registry && loc.Path.Length > 0
-                    ? CommandAvailability.Yes : CommandAvailability.No("Choose a Registry key or value to export.");
+                    ? CommandAvailability.Yes : CommandAvailability.No(CommandsMsg.ChooseRegistryItemToExportText);
             case CommandIds.RegistryImport:
                 return loc?.Scheme == Schemes.Registry && loc.Path.Length > 0 &&
                     (caps & LocationCapabilities.CreateDirectory) != 0
-                    ? CommandAvailability.Yes : CommandAvailability.No("Open a concrete HKCU, HKLM, or HKU Registry key to import into its scope.");
+                    ? CommandAvailability.Yes : CommandAvailability.No(CommandsMsg.OpenConcreteKeyToImportText);
             case CommandIds.RegistrySaveData:
-                return registryItem && focusedRegistry.Kind == EntryKind.RegistryValue ? CommandAvailability.Yes : CommandAvailability.No("Focus a Registry value to save its raw data.");
+                return registryItem && focusedRegistry.Kind == EntryKind.RegistryValue ? CommandAvailability.Yes : CommandAvailability.No(CommandsMsg.FocusRegistryValueToSaveText);
             case CommandIds.RegistryLoadData:
-                if (loc?.Scheme != Schemes.Registry || loc.Path.Length == 0) return CommandAvailability.No("Open a Registry key to load value data into it.");
+                if (loc?.Scheme != Schemes.Registry || loc.Path.Length == 0) return CommandAvailability.No(CommandsMsg.OpenRegistryKeyToLoadText);
                 return Platform.Windows.RegistryAliases.IsAliasPath(loc.Path) ? CommandAvailability.No(Platform.Windows.RegistryAliases.ReadOnlyReason) : CommandAvailability.Yes;
             case CommandIds.RegistryView:
-                return loc?.Scheme == Schemes.Registry ? CommandAvailability.Yes : CommandAvailability.No("Open a Registry location first.");
+                return loc?.Scheme == Schemes.Registry ? CommandAvailability.Yes : CommandAvailability.No(CommandsMsg.OpenRegistryFirstText);
             case CommandIds.RegistryWritable:
                 return loc?.Scheme == Schemes.Registry && Platform.Windows.RegistryAliases.IsAliasPath(loc.Path)
                     ? CommandAvailability.Yes
-                    : CommandAvailability.No("Only HKCR and HKCC are merged or alias views; other Registry keys are edited where they are shown.");
+                    : CommandAvailability.No(CommandsMsg.OnlyAliasViewsText);
             case CommandIds.Edit or CommandIds.Delete or CommandIds.DeletePermanent or CommandIds.Rename
                 when registryItem && Platform.Windows.RegistryAliases.IsAliasPath(focusedRegistry.Parent.Path):
                 return CommandAvailability.No(Platform.Windows.RegistryAliases.ReadOnlyReason);
             case CommandIds.HexEdit:
             {
                 if (tab is null || !tab.Listing.TryGetFocused(out var hexRow) || hexRow.IsContainer || hexRow.Kind == EntryKind.Parent)
-                    return CommandAvailability.No("Focus a file to edit its bytes.");
+                    return CommandAvailability.No(CommandsMsg.FocusFileForHexText);
                 var hexPath = tab.Listing.GetItemRef(tab.Listing.FocusedStoreIndex).FileSystemPath;
-                if (hexPath is null) return CommandAvailability.No("Only files on a drive can be edited byte by byte; extract or copy this item first.");
+                if (hexPath is null) return CommandAvailability.No(CommandsMsg.HexNeedsDriveText);
                 return PathUtil.IsUncPath(hexPath)
-                    ? CommandAvailability.No("Hex editing works on local drives, where other computers cannot write the file; copy it to a local drive first.")
+                    ? CommandAvailability.No(CommandsMsg.HexLocalDrivesText)
                     : CommandAvailability.Yes;
             }
             case CommandIds.HexRecovery:
                 return CommandAvailability.Yes;
             case CommandIds.Edit when registryItem && focusedRegistry.Kind != EntryKind.RegistryValue:
-                return CommandAvailability.No("Registry keys have no editable value data. Select a value, or use a named Registry command.");
+                return CommandAvailability.No(CommandsMsg.RegistryKeysNotEditableText);
             case CommandIds.Move when registryItem:
-                return CommandAvailability.No("Moving a Registry item is not a single atomic operation. Use Copy, then review and delete the source explicitly.");
+                return CommandAvailability.No(CommandsMsg.RegistryNoMoveText);
             case CommandIds.Duplicate when registryItem:
-                return CommandAvailability.No("Choose a Registry key in the target panel, then use Copy.");
+                return CommandAvailability.No(CommandsMsg.RegistryNoDuplicateText);
             case CommandIds.MakeDirectory:
                 if ((caps & LocationCapabilities.ReferenceContainer) != 0)
                     return CommandAvailability.No(Core.Search.ResultSetProvider.IsWorkingSet(loc)
-                        ? "A working set holds references to items elsewhere; create folders in a real location. F7 in the list of working sets (Backspace) creates another set."
-                        : "Result sets hold references to items elsewhere; create folders in a real location.");
+                        ? CommandsMsg.WorkingSetNoFoldersText() : CommandsMsg.ResultSetNoFoldersText);
                 return (caps & LocationCapabilities.CreateDirectory) != 0 ? CommandAvailability.Yes : CommandAvailability.No(Explain(LocationCapabilities.CreateDirectory));
             case CommandIds.CreateFileList:
                 return loc is not null && loc.Scheme is Schemes.FileSystem or Schemes.Zip or Schemes.Archive or Schemes.Ftp or Schemes.Sftp or Schemes.Mtp &&
                        (caps & LocationCapabilities.Enumerate) != 0
-                    ? CommandAvailability.Yes : CommandAvailability.No("Open a folder, archive, or connected file panel to create a list.");
+                    ? CommandAvailability.Yes : CommandAvailability.No(CommandsMsg.OpenPlaceForListText);
             case CommandIds.EditNew:
                 return (caps & LocationCapabilities.CreateFile) != 0 ? CommandAvailability.Yes : CommandAvailability.No(Explain(LocationCapabilities.CreateFile));
             case CommandIds.OpenInNewTab:
@@ -167,49 +207,48 @@ public sealed partial class MainViewModel
                 return tab?.Location is { } openLoc && tab.Listing.TryGetFocused(out var openItem) &&
                        Services.Providers.For(openLoc).GetChildLocation(openLoc, openItem) is not null
                     ? CommandAvailability.Yes
-                    : CommandAvailability.No("The focused item is not a folder.");
+                    : CommandAvailability.No(CommandsMsg.NotAFolderText);
             case CommandIds.Delete or CommandIds.DeletePermanent when loc?.Scheme == Schemes.HiddenData &&
                 tab?.Listing.SupplementaryInventory is not { CanDelete: true, Identity: not null }:
-                return CommandAvailability.No(tab?.Listing.SupplementaryInventory?.Notice ??
-                    "Deleting supplementary data requires a current bound inventory. Refresh the inventory and try again.");
+                return CommandAvailability.No(tab?.Listing.SupplementaryInventory?.Notice ?? CommandsMsg.HiddenDataNotCurrentText);
             // Values this list cannot read are not offered to the viewer or to F5, which would fail without a word (I651).
             case CommandIds.View or CommandIds.ViewAlternate or CommandIds.Copy when loc?.Scheme == Schemes.HiddenData &&
                 tab?.Listing.SupplementaryInventory is { CanAct: false, Items.Length: > 0 } unreadable:
                 return CommandAvailability.No(unreadable.ActionRefusalText);
             // What the location itself cannot do is dimmed with its reason (the key bar, the palette), not offered and refused.
             case CommandIds.Delete or CommandIds.DeletePermanent when loc is not null && loc.Scheme != Schemes.ResultSet && (caps & LocationCapabilities.Delete) == 0:
-                return CommandAvailability.No(Services.Providers.For(loc).ExplainUnavailable(loc, LocationCapabilities.Delete));
+                return CommandAvailability.No(Explain(LocationCapabilities.Delete));
             case CommandIds.Move when loc is not null && (caps & LocationCapabilities.MoveSource) == 0:
-                return CommandAvailability.No(Services.Providers.For(loc).ExplainUnavailable(loc, LocationCapabilities.MoveSource) + " Use F5 to copy instead.");
+                return CommandAvailability.No(Fmt.Sentences(Explain(LocationCapabilities.MoveSource), CommandsMsg.CopyInsteadText()));
             // Cutting is moving later: where nothing can be moved from, it is not offered either.
             case CommandIds.CutToClipboard when loc is not null && (caps & LocationCapabilities.MoveSource) == 0:
-                return CommandAvailability.No(Services.Providers.For(loc).ExplainUnavailable(loc, LocationCapabilities.MoveSource) + " Copy items to the clipboard (Ctrl+C) instead.");
+                return CommandAvailability.No(Fmt.Sentences(Explain(LocationCapabilities.MoveSource), CommandsMsg.CopyToClipboardInsteadText()));
             case CommandIds.Edit when loc?.Scheme == Schemes.Recovery:
-                return CommandAvailability.No(Services.Providers.For(loc).ExplainUnavailable(loc, LocationCapabilities.ExternalEdit) + " View it with F3.");
+                return CommandAvailability.No(Fmt.Sentences(Explain(LocationCapabilities.ExternalEdit), CommandsMsg.ViewInsteadText()));
             case CommandIds.Edit when loc?.Scheme == Schemes.Archive && (caps & LocationCapabilities.ExternalEdit) == 0:
-                return CommandAvailability.No(Services.Providers.For(loc).ExplainUnavailable(loc, LocationCapabilities.ExternalEdit));
+                return CommandAvailability.No(Explain(LocationCapabilities.ExternalEdit));
             case CommandIds.Rename when loc is not null && (caps & LocationCapabilities.Rename) == 0:
-                return CommandAvailability.No(Services.Providers.For(loc).ExplainUnavailable(loc, LocationCapabilities.Rename));
+                return CommandAvailability.No(Explain(LocationCapabilities.Rename));
             case CommandIds.Copy or CommandIds.Move or CommandIds.Delete or CommandIds.DeletePermanent or CommandIds.View or CommandIds.Edit
                 or CommandIds.Rename or CommandIds.Duplicate or CommandIds.CopyNames or CommandIds.CopyPaths:
                 return hasItem ? CommandAvailability.Yes : CommandAvailability.No(NothingChosenReason(tab));
             case CommandIds.Back:
-                return tab?.CanGoBack == true ? CommandAvailability.Yes : CommandAvailability.No("No earlier location in this tab.");
+                return tab?.CanGoBack == true ? CommandAvailability.Yes : CommandAvailability.No(CommandsMsg.NoEarlierLocationText);
             case CommandIds.Forward:
-                return tab?.CanGoForward == true ? CommandAvailability.Yes : CommandAvailability.No("No later location in this tab.");
+                return tab?.CanGoForward == true ? CommandAvailability.Yes : CommandAvailability.No(CommandsMsg.NoLaterLocationText);
             case CommandIds.ReopenTab:
-                return Workspace.RecentlyClosed.Count > 0 ? CommandAvailability.Yes : CommandAvailability.No("No recently closed tabs.");
+                return Workspace.RecentlyClosed.Count > 0 ? CommandAvailability.Yes : CommandAvailability.No(CommandsMsg.NoClosedTabsText);
             case CommandIds.RestorePreviousWorkspace:
-                return CanRestorePreviousWorkspace ? CommandAvailability.Yes : CommandAvailability.No("No previous workspace to restore.");
+                return CanRestorePreviousWorkspace ? CommandAvailability.Yes : CommandAvailability.No(CommandsMsg.NoPreviousWorkspaceText);
             case CommandIds.ClosePanel:
-                return Workspace.Panels.Count > 1 ? CommandAvailability.Yes : CommandAvailability.No("The last panel cannot be closed.");
+                return Workspace.Panels.Count > 1 ? CommandAvailability.Yes : CommandAvailability.No(CommandsMsg.LastPanelStaysText);
             case CommandIds.CloseTab:
                 return Workspace.ActivePanel is { ActiveTab: { } closing } activePanel && activePanel.CanCloseTab(closing)
                     ? CommandAvailability.Yes : CommandAvailability.No(PanelViewModel.KeepsOneTab);
         }
         return CommandAvailability.Yes;
 
-        string Explain(LocationCapabilities c) => loc is null ? "No location." : Services.Providers.For(loc).ExplainUnavailable(loc, c);
+        LocalizedText Explain(LocationCapabilities c) => loc is null ? CommandsMsg.NoLocationText : Services.Providers.For(loc).ExplainUnavailable(loc, c);
     }
 
     /// <summary>Executes a command; failures become visible notifications, never silent no-ops.</summary>
@@ -222,9 +261,13 @@ public sealed partial class MainViewModel
         catch (Exception ex)
         {
             AppLog.Error($"Command {id} failed", ex);
-            Notify($"{Services.Commands.Get(id)?.Title ?? id} failed: {ex.Message}", true);
+            Notify(CommandFailed(id, ex), true);
         }
     }
+
+    private LocalizedText CommandFailed(string id, Exception ex) => CommandsMsg.FailedText(TitleOf(id), ErrorText.ForPeople(ex));
+
+    private LocalizedText TitleOf(string commandId) => Services.Commands.Get(commandId)?.ShownTitle ?? LocalizedText.Of(MessageArg.Code(commandId));
 
     public async Task ExecuteAsync(string id)
     {
@@ -236,7 +279,7 @@ public sealed partial class MainViewModel
         var availability = GetAvailability(id);
         if (!availability.Enabled)
         {
-            Notify(availability.Reason ?? "Not available here.");
+            Notify(availability.Reason ?? CommandsMsg.NotAvailableHereText);
             return;
         }
         var tab = ActiveTab;
@@ -266,13 +309,14 @@ public sealed partial class MainViewModel
             if (tab is null) return;
             if (profile >= Services.Columns.Count)
             {
-                Notify($"There is no column profile {profile}. Settings → Columns defines up to {Controls.ColumnProfileSet.MaxProfiles} profiles.");
+                Notify(CommandsMsg.NoColumnProfileText(profile, Controls.ColumnProfileSet.MaxProfiles));
                 return;
             }
             tab.ColumnProfile = profile;
+            var profileKey = LocalizedText.Of(MessageArg.Command(CommandIds.ColumnProfilePrefix + profile));
             Notify(tab.UsesColumnProfiles
-                ? $"Columns: {Services.Columns.NameOf(profile)} (Alt+{profile})"
-                : $"This view keeps its own columns; {Services.Columns.NameOf(profile)} (Alt+{profile}) applies when this tab shows a folder, an archive or a connection.");
+                ? CommandsMsg.ColumnsShownText(Services.Columns.NameOf(profile), profileKey)
+                : CommandsMsg.OwnColumnsText(Services.Columns.NameOf(profile), profileKey));
             return;
         }
 
@@ -292,7 +336,7 @@ public sealed partial class MainViewModel
                 tab?.GoUp();
                 break;
             case CommandIds.Enter:
-                if (tab is not null && !tab.TryEnterFocused(out var entered) && !await TryOpenAsArchiveAsync(tab, entered)) Notify("The focused item cannot be entered: it is neither a folder nor a supported archive.");
+                if (tab is not null && !tab.TryEnterFocused(out var entered) && !await TryOpenAsArchiveAsync(tab, entered)) Notify(CommandsMsg.CannotBeEnteredText);
                 break;
             case CommandIds.Root:
                 tab?.GoRoot();
@@ -306,7 +350,8 @@ public sealed partial class MainViewModel
             case CommandIds.Refresh:
                 Services.PrincipalNames.Invalidate();
                 Services.Metadata.Invalidate(); // Reread means every column, permissions and versions too
-                if (tab?.Location is { Scheme: Schemes.Recovery } scanned) Services.Recovery.Forget(scanned); // and a fresh scan
+                // And a fresh scan. Off the UI thread: the provider's lock waits while a scan in another tab runs.
+                if (tab?.Location is { Scheme: Schemes.Recovery } scanned) await Task.Run(() => Services.Recovery.Forget(scanned));
                 tab?.Refresh();
                 break;
             case CommandIds.GoTo:
@@ -314,7 +359,7 @@ public sealed partial class MainViewModel
                 break;
             case CommandIds.AncestorMenu:
                 if (_view is not IBreadcrumbActions breadcrumbs || !breadcrumbs.OpenAncestorMenu())
-                    Notify("This location has no path ancestors to browse. Ctrl+L edits its full location.");
+                    Notify(CommandsMsg.NoAncestorsText());
                 break;
             case CommandIds.Home:
                 tab?.Navigate(WorkspaceViewModel.DefaultLocation());
@@ -323,7 +368,7 @@ public sealed partial class MainViewModel
                 Services.Settings.ShowHidden = ShowHiddenItems = !Services.Settings.ShowHidden;
                 foreach (var p in Workspace.Panels)
                     foreach (var t in p.Tabs) t.Listing.ShowHidden = Services.Settings.ShowHidden;
-                Notify(Services.Settings.ShowHidden ? "Hidden and system items are shown (dimmed)." : "Hidden and system items are hidden.");
+                Notify(Services.Settings.ShowHidden ? CommandsMsg.HiddenShownText : CommandsMsg.HiddenHiddenText);
                 break;
             case CommandIds.LocationMenuSource:
                 await ShowLocationMenuAsync(panel);
@@ -370,6 +415,9 @@ public sealed partial class MainViewModel
             case CommandIds.NewTab:
                 if (panel is not null && tab?.Location is { } l) panel.OpenTab(l);
                 break;
+            case CommandIds.RenameTab:
+                if (tab is not null) await RenameTabAsync(tab);
+                break;
             case CommandIds.DuplicateTab:
                 if (panel is not null && tab?.Location is { } dl)
                 {
@@ -380,7 +428,7 @@ public sealed partial class MainViewModel
                 }
                 break;
             case CommandIds.CopyTabToTarget:
-                if (RequireTarget() is { } tp && tab?.Location is { } cl) tp.OpenTab(cl);
+                if (RequireTarget() is { } tp && tab?.Location is { } cl) tp.OpenTab(cl).CustomName = tab.CustomName;
                 break;
             case CommandIds.CloseTab:
                 if (tab is not null) panel?.CloseTab(tab);
@@ -408,7 +456,7 @@ public sealed partial class MainViewModel
                 {
                     tab.IsLocked = !tab.IsLocked;
                     tab.LockedRoot = tab.IsLocked ? tab.Location : null;
-                    Notify(tab.IsLocked ? "Tab locked: navigating from it opens a new tab." : "Tab unlocked.");
+                    Notify(tab.IsLocked ? CommandsMsg.TabLockedText : CommandsMsg.TabUnlockedText);
                 }
                 break;
             case CommandIds.OpenInNewTab:
@@ -425,7 +473,7 @@ public sealed partial class MainViewModel
                 View.FocusActivePanel();
                 break;
             case CommandIds.ClosePanel:
-                if (panel is not null && await Dialogs.ConfirmAsync("Close panel", $"Close panel {panel.Number} and its {Formatters.Plural(panel.Tabs.Count, "tab", "tabs")}? Closed tabs can be reopened with Ctrl+Shift+T.", "Close panel"))
+                if (panel is not null && await Dialogs.ConfirmAsync(CommandsMsg.ClosePanelTitle, CommandsMsg.ClosePanelQuestion(panel.Number, panel.Tabs.Count), CommandsMsg.ClosePanel))
                     Workspace.RemovePanel(panel);
                 break;
             case CommandIds.MaximizePanel:
@@ -469,7 +517,7 @@ public sealed partial class MainViewModel
                 if (listing is null) break;
                 listing.MarkAll(true);
                 if (listing.State == ListingState.Loading)
-                    Notify($"Selected the {listing.MarkedCount:N0} items listed so far; this folder is still being read. Ctrl+Shift+A selects everything once the listing is complete.");
+                    Notify(CommandsMsg.SelectedSoFarText(listing.MarkedCount));
                 break;
             case CommandIds.MarkAllComplete:
                 if (tab is not null) SelectAllWhenComplete(tab);
@@ -493,8 +541,8 @@ public sealed partial class MainViewModel
             case CommandIds.MarkRestore:
                 if (listing is not null)
                 {
-                    if (!listing.HasLastOperation) Notify("No earlier operation selection in this tab.");
-                    else if (!listing.RestoreSelection()) Notify("The earlier operation selection is no longer available after the folder changed.");
+                    if (!listing.HasLastOperation) Notify(CommandsMsg.NoEarlierSelectionText);
+                    else if (!listing.RestoreSelection()) Notify(CommandsMsg.SelectionGoneText);
                 }
                 break;
             case CommandIds.UnmarkHidden:
@@ -510,9 +558,9 @@ public sealed partial class MainViewModel
                 {
                     tab.PictureView = !tab.PictureView;
                     // A place without thumbnails (a file's streams and attributes) says why its tiles stay plain (I649).
-                    string? plain = tab.PictureView && tab.Listing.Location is { } place ? tab.Listing.Provider?.ExplainNoThumbnails(place) : null;
-                    Notify(!tab.PictureView ? "Pictures: file list in this tab."
-                        : plain is null ? "Pictures: thumbnail grid in this tab." : "Pictures: thumbnail grid in this tab. " + plain);
+                    LocalizedText? plain = tab.PictureView && tab.Listing.Location is { } place ? tab.Listing.Provider?.ExplainNoThumbnails(place) : null;
+                    Notify(!tab.PictureView ? CommandsMsg.PicturesOffText
+                        : Fmt.Sentences(CommandsMsg.PicturesOnText, plain));
                 }
                 break;
             case CommandIds.SortName:
@@ -585,7 +633,7 @@ public sealed partial class MainViewModel
                 ThemeManager.Apply(Services.Settings.Theme);
                 Services.Icons.ClearCache();
                 Services.SaveSettings();
-                Notify($"Theme: {ThemeManager.DisplayName(Services.Settings.Theme)}. View → Theme… shows them all with a preview.");
+                Notify(CommandsMsg.ThemeShownText(ThemeManager.DisplayName(Services.Settings.Theme)));
                 break;
             case CommandIds.CommandLineFocus:
                 ShowCommandLine = true;
@@ -619,7 +667,7 @@ public sealed partial class MainViewModel
             case CommandIds.OpenTerminal:
                 if (tab?.Location is { IsFileSystem: true } tl) Services.Shell.OpenTerminal(tl.Path, Services.Settings.Terminal.Shell);
                 else if (tab?.Location is { Scheme: Schemes.Sftp } remote) OpenSshTerminal(remote);
-                else Notify("A terminal opens in a folder on disk, or as an SSH session on an SFTP server.");
+                else Notify(CommandsMsg.TerminalNeedsFolderText);
                 break;
             case CommandIds.CheckUpdates:
                 await CheckForUpdatesAsync();
@@ -638,7 +686,7 @@ public sealed partial class MainViewModel
                 break;
             default:
                 if (!await ExecuteToolCommandAsync(id) && !await ExecuteOperationCommandAsync(id) && !await ExecuteWorkspaceCommandAsync(id))
-                    Notify($"\"{Services.Commands.Get(id)?.Title ?? id}\" is not available in this build yet.");
+                    Notify(CommandsMsg.NotInThisBuildText(TitleOf(id)));
                 break;
         }
     }
@@ -648,7 +696,7 @@ public sealed partial class MainViewModel
     private PanelViewModel? RequireTarget()
     {
         var target = Workspace.ActiveTarget;
-        if (target is null) Notify("This panel has no target panel. Press Shift+F12 to choose one.", true);
+        if (target is null) Notify(CommandsMsg.NoTargetPanelText(), true);
         return target;
     }
 
@@ -685,9 +733,6 @@ public sealed partial class MainViewModel
         return listing.GetItemRef(storeIndex).FileSystemPath;
     }
 
-    /// <summary>What Properties says when it is asked for several items: it shows one item's properties (I601, I635).</summary>
-    private const string PropertiesShowOneItem = "Select one item to show its properties.";
-
     /// <summary>
     /// What the Properties command acts on, as Windows' context menu chooses it (I635): the marked items when there are any,
     /// wherever the cursor is (".." is never marked), and otherwise the item under the cursor. Count is how many items that
@@ -715,9 +760,9 @@ public sealed partial class MainViewModel
     /// <param name="single">The one chosen item's path; null when it has none, or when several were chosen.</param>
     internal void ShowPropertiesForSelection(int count, string? single)
     {
-        if (count > 1) Notify(PropertiesShowOneItem);
+        if (count > 1) Notify(CommandsMsg.SelectOneForPropertiesText); // One item's properties are shown at a time (I601, I635).
         else if (count == 1 && single is not null) ShowPropertiesForPath(single);
-        else Notify("Select a file, folder, or drive to show its properties.");
+        else Notify(CommandsMsg.SelectForPropertiesText);
     }
 
     internal void ShowPropertiesForPath(string path)
@@ -726,7 +771,7 @@ public sealed partial class MainViewModel
         // Only Windows supplies a native property sheet. On Mac/Linux, use the exact
         // selected or context-menu path for FileCat's mode/owner/metadata report.
         if (!OperatingSystem.IsWindows() && ShowFileRecordForPath(path)) return;
-        Notify("System properties could not be opened for this item.", true);
+        Notify(CommandsMsg.PropertiesNotOpenedText, true);
     }
 
     private string DisplayPathOf(ItemRef item) =>
@@ -737,7 +782,7 @@ public sealed partial class MainViewModel
     /// <summary>Help → Check for updates: an explicit request, so it runs even with the automatic check off.</summary>
     private async Task CheckForUpdatesAsync()
     {
-        Notify("Checking for a newer FileCat release…");
+        Notify(CommandsMsg.CheckingForUpdateText);
         var r = await UpdateCheck.CheckAsync();
         ClearNotification();
         if (r.Newer && r.Url is { } url)
@@ -745,8 +790,12 @@ public sealed partial class MainViewModel
             await ShowAvailableUpdateAsync(r, url);
             return;
         }
-        await Dialogs.AlertAsync("Check for updates", r.Error ?? $"FileCat {r.Current} is the latest release.");
+        await Dialogs.AlertAsync(CommandsMsg.UpdatesTitle, r.Error ?? CommandsMsg.LatestRelease(r.Current));
     }
+
+    /// <summary>The Flatpak's app ID (eng/flatpak).</summary>
+    [Technical]
+    internal const string FlatpakAppId = "eu.filecat.FileCat";
 
     private bool _updatePromptShowing;
     private string? _sessionUpdateVersionPresented;
@@ -758,19 +807,20 @@ public sealed partial class MainViewModel
         _sessionUpdateVersionPresented = result.Latest;
         try
         {
-            var answer = await Dialogs.ShowCustomAsync("Update available",
+            var answer = await Dialogs.ShowCustomAsync(CommandsMsg.UpdateTitle,
                 new Avalonia.Controls.TextBlock
                 {
-                    Text = $"FileCat {result.Latest} is available; this is {result.Current}.\n\nFileCat never downloads or installs updates itself.",
+                    Text = DialogText.Paragraphs(CommandsMsg.UpdateAvailableText(result.Latest ?? "", result.Current), Fmt.Sentences(CommandsMsg.UpdateByYourselfText,
+                        FlatpakSandbox.IsActive ? CommandsMsg.UpdateFlatpakText("flatpak update " + FlatpakAppId) : null)),
                     TextWrapping = Avalonia.Media.TextWrapping.Wrap,
                     MaxWidth = 560,
                 },
-                [new DialogButton("Not now", "later", IsDefault: true, IsCancel: true),
-                 new DialogButton("Skip this version", "skip")
+                [new DialogButton(CommandsMsg.UpdateLater, "later", IsDefault: true, IsCancel: true),
+                 new DialogButton(CommandsMsg.UpdateSkip, "skip")
                  {
-                     HelpText = $"Do not show FileCat {result.Latest} in automatic startup checks. A newer version or a manual check can still be shown.",
+                     HelpText = CommandsMsg.UpdateSkipHelp(result.Latest ?? ""),
                  },
-                 new DialogButton("Open release page", "open")]);
+                 new DialogButton(CommandsMsg.UpdateOpenPage, "open")]);
             if (answer is "skip" && result.Latest is { } latest)
             {
                 Services.Settings.SkippedUpdateVersion = latest;
@@ -820,12 +870,9 @@ public sealed partial class MainViewModel
         if (tab.Listing.State == ListingState.Failed)
         {
             // A share that denied access: Enter opens the Windows sign-in prompt, then retries (NET-004).
-            var loc = tab.Location;
-            bool unc = loc is not null && (loc.Scheme == Schemes.Network || loc.IsFileSystem && PathUtil.IsUncPath(loc.Path));
-            if (unc && tab.Listing.Error is { } err && (err.Contains("credentials", StringComparison.OrdinalIgnoreCase) || err.Contains("denied", StringComparison.OrdinalIgnoreCase)))
+            if (OperatingSystem.IsWindows() && DeniedShare(tab.Location, tab.Listing.LoadError) is { } share)
             {
-                var target = loc!.Scheme == Schemes.Network ? loc.Path : ShareRoot(loc.Path);
-                _ = SignInThenRefreshAsync(tab, target);
+                _ = SignInThenRefreshAsync(tab, share);
                 return;
             }
             tab.Refresh();
@@ -872,7 +919,7 @@ public sealed partial class MainViewModel
         }
         catch (Exception ex)
         {
-            Notify($"Could not open \"{e.Name}\": {ex.Message}", true);
+            Notify(CommandsMsg.CouldNotOpenText(e.Name, ErrorText.ForPeople(ex)), true);
         }
     }
 
@@ -881,12 +928,15 @@ public sealed partial class MainViewModel
     /// "requires credentials … Press Enter to sign in"); otherwise null. Linux and macOS ask for credentials in FileCat's
     /// own dialog while listing, so there the parent row keeps its escape (I572).
     /// </summary>
-    internal static string? WindowsSignInTarget(TabViewModel tab)
+    internal static string? WindowsSignInTarget(TabViewModel tab) =>
+        OperatingSystem.IsWindows() && tab.Listing.LoadError is NetworkAuthenticationRequiredException refused ? DeniedShare(tab.Location, refused) : null;
+
+    /// <summary>The share or server of a location that denied access; null for any other failure and for a folder of this computer.</summary>
+    internal static string? DeniedShare(Location? location, Exception? failure)
     {
-        if (!OperatingSystem.IsWindows() || tab.Location is not { } loc || tab.Listing.Error is not { } err) return null;
-        bool unc = loc.Scheme == Schemes.Network || loc.IsFileSystem && PathUtil.IsUncPath(loc.Path);
-        if (!unc || !err.Contains("credentials", StringComparison.OrdinalIgnoreCase)) return null;
-        return loc.Scheme == Schemes.Network ? loc.Path : ShareRoot(loc.Path);
+        if (location is null || failure is null || ErrorText.Classify(failure) != ErrorClass.Access) return null;
+        if (location.Scheme == Schemes.Network) return location.Path;
+        return location.IsFileSystem && PathUtil.IsUncPath(location.Path) ? ShareRoot(location.Path) : null;
     }
 
     private static string ShareRoot(string unc)
@@ -946,7 +996,7 @@ public sealed partial class MainViewModel
         if (listing.GetItemRef(storeIndex).FileSystemPath is not { } path) return;
         if (!Services.Settings.SizeFolderOnSlowLocations && (e.Has(EntryFlags.Offline) || IsSlowLocation(path)))
         {
-            Notify("Marked without sizing: folder sizing is off for network, removable, and cloud locations (Settings → Behavior). Count in the status line counts them anyway.");
+            Notify(CommandsMsg.MarkedWithoutSizingText);
             return;
         }
         SizeFolder(tab, listing, e, storeIndex);
@@ -962,7 +1012,7 @@ public sealed partial class MainViewModel
         var listing = tab.Listing;
         if (tab.Location is not { IsFileSystem: true })
         {
-            Notify("Folder sizes are counted on drives and shares.");
+            Notify(CommandsMsg.FolderSizesOnDrivesText);
             return;
         }
         var folders = listing.MarkedCount > 0 ? listing.MarkedUnsizedFolders() : [];
@@ -970,7 +1020,7 @@ public sealed partial class MainViewModel
             folders.Add(listing.FocusedStoreIndex);
         if (folders.Count == 0)
         {
-            Notify(listing.MarkedCount > 0 ? "The marked folders' sizes are counted already." : "Mark folders, or put the cursor on one, to count their sizes.");
+            Notify(listing.MarkedCount > 0 ? CommandsMsg.FolderSizesCountedText : CommandsMsg.MarkFoldersToCountText);
             return;
         }
         foreach (int si in folders) SizeFolder(tab, listing, listing.Store[si], si);
@@ -1060,12 +1110,12 @@ public sealed partial class MainViewModel
                     if (t.IsCompletedSuccessfully && t.Result.Replaced)
                     {
                         listing.SetComputedSize(name, -1, false);
-                        Notify($"\"{name}\" was replaced while its size was counted; count it again.");
+                        Notify(CommandsMsg.FolderReplacedText(name));
                     }
                     else if (t.IsCompletedSuccessfully)
                     {
                         listing.SetComputedSize(name, t.Result.Size.Bytes, true, t.Result.Modified, lowerBound: t.Result.Size.Inaccessible > 0);
-                        if (t.Result.Size.Inaccessible > 0) Notify($"\"{name}\": {t.Result.Size.Inaccessible} folder(s) could not be read; the size is a lower bound.");
+                        if (t.Result.Size.Inaccessible > 0) Notify(CommandsMsg.FoldersUnreadableText(name, t.Result.Size.Inaccessible));
                     }
                     else if (t.IsCanceled && listing.FindStoreIndex(name) is var si && si >= 0 && !listing.IsMarked(si))
                     {
@@ -1110,7 +1160,7 @@ public sealed partial class MainViewModel
             return;
         }
         var location = listing.Location;
-        Notify("Selecting everything once this folder is completely listed…");
+        Notify(CommandsMsg.SelectingWhenListedText);
         void Handler(object? sender, ListingChange change)
         {
             if (!Equals(listing.Location, location))
@@ -1121,8 +1171,7 @@ public sealed partial class MainViewModel
             if (listing.State == ListingState.Loading) return;
             listing.Changed -= Handler;
             listing.MarkAll(true);
-            var incomplete = listing.Issues.Count > 0 ? " The listing reported problems; see the banner." : string.Empty;
-            Notify($"Selected all {listing.MarkedCount:N0} items.{incomplete}");
+            Notify(Fmt.Sentences(CommandsMsg.SelectedAllText(listing.MarkedCount), listing.Issues.Count > 0 ? CommandsMsg.ListingHadProblemsText : null));
         }
         listing.Changed += Handler;
     }
@@ -1131,18 +1180,18 @@ public sealed partial class MainViewModel
     private async Task ShowViewerWindowsAsync()
     {
         var windows = FileCat.App.Views.ViewerWindow.OpenWindows
-            .Select(w => (Window: (Avalonia.Controls.Window)w, w.DisplayName, Kind: "Viewer"))
+            .Select(w => (Window: (Avalonia.Controls.Window)w, w.DisplayName, Kind: FileWindowKind.Viewer))
             .Concat(FileCat.App.Views.HexEditorWindow.OpenWindows
-                .Select(w => (Window: (Avalonia.Controls.Window)w, w.DisplayName, Kind: "Hex editor")))
+                .Select(w => (Window: (Avalonia.Controls.Window)w, w.DisplayName, Kind: FileWindowKind.HexEditor)))
             .Concat(FileCat.App.Views.CompareWindow.OpenWindows
-                .Select(w => (Window: (Avalonia.Controls.Window)w, DisplayName: w.Title ?? "Compare", Kind: "Comparison"))).ToList();
+                .Select(w => (Window: (Avalonia.Controls.Window)w, DisplayName: w.Title ?? CommandsMsg.CompareWindow, Kind: FileWindowKind.Comparison))).ToList();
         if (windows.Count == 0)
         {
-            Notify("No viewer, hex editor, or comparison windows are open. F3 opens the focused file in a viewer.");
+            Notify(CommandsMsg.NoFileWindowsText());
             return;
         }
-        var items = windows.Select(w => new ChoiceItem(Path.GetFileName(w.DisplayName.TrimEnd('\\', '/')) + " · " + w.Kind, w.DisplayName)).ToList();
-        var r = await Dialogs.ChooseAsync(new ChoiceOptions("Viewer and editor windows", items) { Hint = "Type to filter · Enter switches to the window · Esc closes" });
+        var items = windows.Select(w => new ChoiceItem(Fmt.Parts(LocalizedText.Foreign(Path.GetFileName(w.DisplayName.TrimEnd('\\', '/'))), CommandsMsg.WindowKindText(w.Kind)), w.DisplayName)).ToList();
+        var r = await Dialogs.ChooseAsync(new ChoiceOptions(CommandsMsg.FileWindowsTitle, items) { Hint = CommandsMsg.FileWindowsHint() });
         if (r.Index < 0 || r.Index >= windows.Count) return;
         var chosen = windows[r.Index].Window;
         if (chosen.WindowState == Avalonia.Controls.WindowState.Minimized) chosen.WindowState = Avalonia.Controls.WindowState.Normal;
@@ -1152,33 +1201,32 @@ public sealed partial class MainViewModel
     private async Task ClearHistoryAsync()
     {
         int pinned = Services.History.Folders.Count(h => h.Pinned) + Services.History.Files.Count(h => h.Pinned);
-        var buttons = new List<DialogButton> { new("Cancel", "cancel", IsCancel: true) };
-        if (pinned > 0) buttons.Add(new DialogButton("Clear, including pinned", "all", IsDanger: true));
-        buttons.Add(new DialogButton("Clear history", "clear", IsDefault: true));
-        var text = "Forget recent folders and files, command lines, copy destinations, masks, search terms, and recently used commands? Bookmarks stay."
-            + (pinned > 0 ? $"\n\n{Formatters.Plural(pinned, "pinned entry stays", "pinned entries stay")} unless you clear them too." : string.Empty);
-        var r = await Dialogs.ShowCustomAsync("Clear history", new Avalonia.Controls.TextBlock { Text = text, TextWrapping = Avalonia.Media.TextWrapping.Wrap, MaxWidth = 560 }, buttons);
+        var buttons = new List<DialogButton> { new(DialogContractsMsg.Cancel, "cancel", IsCancel: true) };
+        if (pinned > 0) buttons.Add(new DialogButton(CommandsMsg.ClearIncludingPinned, "all", IsDanger: true));
+        buttons.Add(new DialogButton(CommandsMsg.ClearHistory, "clear", IsDefault: true));
+        string text = DialogText.Paragraphs(CommandsMsg.ClearHistoryQuestionText, pinned > 0 ? CommandsMsg.PinnedStayText(pinned) : null);
+        var r = await Dialogs.ShowCustomAsync(CommandsMsg.ClearHistoryTitle, new Avalonia.Controls.TextBlock { Text = text, TextWrapping = Avalonia.Media.TextWrapping.Wrap, MaxWidth = 560 }, buttons);
         if (r is not ("clear" or "all")) return;
         Services.ClearHistory(includePinned: r as string == "all");
-        Notify("History cleared. Bookmarks were kept.");
+        Notify(CommandsMsg.HistoryClearedText);
     }
 
     private async Task MarkByMaskAsync(bool select)
     {
         var listing = ActiveTab?.Listing;
         if (listing is null) return;
-        var r = await Dialogs.PromptAsync(new PromptOptions(select ? "Select" : "Unselect", "Mask (e.g. *.cs;*.axaml|*Test*, /regex/, trailing \\ for folders, @saved filter):")
+        var r = await Dialogs.PromptAsync(new PromptOptions(select ? CommandsMsg.SelectTitle : CommandsMsg.UnselectTitle, CommandsMsg.MaskPrompt("*.cs;*.axaml|*Test*", @"\"))
         {
             Text = Services.History.Masks.FirstOrDefault() ?? "*.*",
             History = Services.MaskSuggestions(),
             Validate = t => Mask.TryParse(t, out _, out var err) ? null : err,
-            CheckboxText = "Include folders",
+            CheckboxText = CommandsMsg.IncludeFolders,
             CheckboxValue = true,
         });
         if (r is null) return;
         AppServices.RememberText(Services.History.Masks, r.Text);
         int n = listing.MarkByMask(Mask.Parse(r.Text), select, r.Checked);
-        Notify($"{(select ? "Selected" : "Unselected")} {Formatters.Plural(n, "item", "items")} matching \"{r.Text}\".");
+        Notify(select ? CommandsMsg.SelectedByMaskText(n, r.Text) : CommandsMsg.UnselectedByMaskText(n, r.Text));
     }
 
     private async Task QuickFilterAsync()
@@ -1186,7 +1234,7 @@ public sealed partial class MainViewModel
         var tab = ActiveTab;
         if (tab is null) return;
         // A mask names a folder with either separator; the example uses the platform's.
-        var r = await Dialogs.PromptAsync(new PromptOptions("Quick filter", $"Show only the files that match (folders show unless the mask names them, as in src{Path.DirectorySeparatorChar}); empty shows all. Marks on hidden items are kept:")
+        var r = await Dialogs.PromptAsync(new PromptOptions(CommandsMsg.QuickFilterTitle, CommandsMsg.QuickFilterPrompt("src" + Path.DirectorySeparatorChar))
         {
             Text = tab.Listing.Filter?.Text ?? string.Empty,
             History = Services.MaskSuggestions(),
@@ -1202,8 +1250,8 @@ public sealed partial class MainViewModel
         try
         {
             if (sel is null || sel.Count == 0 || View.Clipboard is not { } cb) return;
-            await Avalonia.Input.Platform.ClipboardExtensions.SetTextAsync(cb, format(sel));
-            Notify($"Copied {Formatters.Plural(sel.Count, "entry", "entries")} to the clipboard.");
+            await TextClipboard.SetExactAsync(cb, format(sel));
+            Notify(CommandsMsg.CopiedEntriesText(sel.Count));
         }
         finally { ItemSources.Release(sel); }
     }
@@ -1219,7 +1267,8 @@ public sealed partial class MainViewModel
             return Math.Clamp(selectionStart ?? CommandLineText.Length, 0, CommandLineText.Length);
         var item = tab.Listing.GetItemRef(tab.Listing.FocusedStoreIndex);
         var text = full ? DisplayPathOf(item) : f.Name;
-        var quoted = Core.Tools.ShellQuoting.Quote(text, Services.Settings.Terminal.Shell);
+        // Quoted for the terminal setting's shell; a bare name that starts with '-' is written with its folder (H-19).
+        var quoted = Core.Tools.ShellQuoting.QuoteForCommandLine(text, Services.Settings.Terminal.Shell, relativeName: !full);
         var current = CommandLineText;
         int start = Math.Clamp(selectionStart ?? current.Length, 0, current.Length);
         int end = Math.Clamp(selectionEnd ?? start, 0, current.Length);
@@ -1239,7 +1288,7 @@ public sealed partial class MainViewModel
         Services.History.Bookmarks.RemoveAll(b => b.Slot == slot);
         Services.History.Bookmarks.Add(new BookmarkEntry { Slot = slot, Location = loc, Name = Services.Providers.Display(loc) });
         Services.SaveHistory();
-        Notify($"Bookmark {slot} set to {Services.Providers.Display(loc)}. Ctrl+{slot} returns here.");
+        Notify(CommandsMsg.BookmarkSetText(slot, PathValue.Shown(Services.Providers.Display(loc)), LocalizedText.Of(MessageArg.Command(CommandIds.BookmarkGoPrefix + slot))));
     }
 
     private void GoToBookmark(int slot, bool target)
@@ -1247,7 +1296,7 @@ public sealed partial class MainViewModel
         var b = Services.History.Bookmarks.FirstOrDefault(x => x.Slot == slot);
         if (b?.Location is null)
         {
-            Notify($"Bookmark {slot} is not set. Ctrl+Shift+{slot} sets it to the current location.");
+            Notify(CommandsMsg.BookmarkNotSetText(slot, LocalizedText.Of(MessageArg.Command(CommandIds.BookmarkSetPrefix + slot))));
             return;
         }
         var panel = target ? RequireTarget() : Workspace.ActivePanel;
@@ -1259,30 +1308,12 @@ public sealed partial class MainViewModel
         await Task.CompletedTask;
         if (item is { Parent.Scheme: Schemes.HiddenData } && (item.Flags & EntryFlags.Unavailable) != 0)
         {
-            Notify($"\"{Formatters.SafeName(item.Name)}\" cannot be viewed or extracted here. " +
-                (tab.Listing.SupplementaryInventory?.ActionRefusalText ?? "Refresh the list and try again."));
+            Notify(Fmt.Sentences(CommandsMsg.HiddenDataNotViewableText(item.Name), tab.Listing.SupplementaryInventory?.ActionRefusalText ?? CommandsMsg.RefreshListText));
             return;
         }
-        Notify(item is null ? "Nothing to open." : $"\"{item.Name}\" can be viewed with F3; opening it with an application needs extraction first (F5).");
+        Notify(item is null ? CommandsMsg.NothingToOpenText : CommandsMsg.OpenNeedsExtractionText(item.Name));
     }
 
     /// <summary>File-operation commands are wired by the operations layer (see MainViewModel.Operations.cs).</summary>
     private partial Task<bool> ExecuteOperationCommandAsync(string id);
-
-    /// <param name="total">The full count when <paramref name="names"/> holds only the first names.</param>
-    internal static string ExactList(IEnumerable<string> names, int max = 8, int total = -1)
-    {
-        var sb = new StringBuilder();
-        int shown = 0, count = 0;
-        foreach (var n in names)
-        {
-            count++;
-            if (shown == max) continue;
-            sb.Append("  • ").AppendLine(Formatters.SafeName(n));
-            shown++;
-        }
-        if (total >= 0) count = total;
-        if (count > shown) sb.Append("  … and ").Append((count - shown).ToString("N0")).AppendLine(" more");
-        return sb.ToString();
-    }
 }

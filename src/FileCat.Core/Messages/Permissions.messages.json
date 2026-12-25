@@ -1,0 +1,1865 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "Permissions",
+  "messages": {
+    "SectionUnavailableOnRoute": {
+      "text": "This section is unavailable on the active permissions route.",
+      "role": "error",
+      "note": "A section of an item's permissions, such as the owner, the mode or the access list. The route is the way in which FileCat reads them."
+    },
+    "ClearFileProtectionFirst": {
+      "text": "Review clearing the active file protection before changing other permissions or metadata.",
+      "role": "error",
+      "note": "Advice: the item is protected against changes (a file flag); the person clears that protection first.",
+      "safety": true
+    },
+    "StepFailed": {
+      "text": {
+        "openOriginalEntry": "Open the original entry failed (errno {number}).",
+        "openTreeEntry": "Open the captured tree entry failed (errno {number}).",
+        "openProcfsEntry": "Open an entry on the verified procfs mount failed (errno {number}).",
+        "bindDirectoryEntry": "Bind a captured directory entry failed (errno {number}).",
+        "readFileIdentity": "Read held file identity failed (errno {number}).",
+        "readFileSystemIdentity": "Read held filesystem identity failed (errno {number}).",
+        "readInodeFlags": "Read inode flags failed (errno {number}).",
+        "readProjectedMountIdentity": "Read the unique projected mount identity failed (errno {number}).",
+        "readHeldMountIdentity": "Read the unique held mount identity failed (errno {number}).",
+        "duplicateDescriptor": "Duplicate the held descriptor for the broker failed (errno {number}).",
+        "openDarwinDescriptor": "Open the reviewed Darwin metadata descriptor failed (errno {number}).",
+        "openCapturedDirectory": "Open the captured directory for search failed (errno {number}).",
+        "openOriginalParent": "Open the original parent for search failed (errno {number}).",
+        "readAclCapabilities": "Read ACL volume capabilities failed (errno {number}).",
+        "readDarwinEntry": "Read the exact Darwin entry failed (errno {number}).",
+        "readDarwinVolume": "Read the held Darwin volume failed (errno {number})."
+      },
+      "args": {
+        "step": {
+          "type": "enum",
+          "of": "FileCat.Core.Permissions.PermissionStep",
+          "members": [
+            "openOriginalEntry",
+            "openTreeEntry",
+            "openProcfsEntry",
+            "bindDirectoryEntry",
+            "readFileIdentity",
+            "readFileSystemIdentity",
+            "readInodeFlags",
+            "readProjectedMountIdentity",
+            "readHeldMountIdentity",
+            "duplicateDescriptor",
+            "openDarwinDescriptor",
+            "openCapturedDirectory",
+            "openOriginalParent",
+            "readAclCapabilities",
+            "readDarwinEntry",
+            "readDarwinVolume"
+          ]
+        },
+        "number": { "type": "number", "style": "plain" }
+      },
+      "select": "step",
+      "role": "error",
+      "note": "The words before “failed” name one step that FileCat took while it read or changed permissions on Linux or macOS. {number}: the system's error number."
+    },
+    "NativeCallName": {
+      "text": {
+        "retainedDescriptor": "{call} (retained descriptor)",
+        "heldDescriptor": "{call} (held descriptor)",
+        "checkedParentAndName": "{call} (checked parent and name)"
+      },
+      "args": {
+        "target": {
+          "type": "enum",
+          "of": "FileCat.Core.Permissions.NativeCallTarget",
+          "members": ["retainedDescriptor", "heldDescriptor", "checkedParentAndName"]
+        },
+        "call": { "type": "code", "example": "fchmod" }
+      },
+      "select": "target",
+      "role": "label",
+      "note": "{call}: the name of a system function, such as fchmod. The parentheses say what the function reaches the file by: a descriptor (an open reference to it) that FileCat keeps, or the folder and the name.",
+      "deferred": true
+    },
+    "NativeCallNameWithWork": {
+      "text": {
+        "retainedDescriptor": "{call} {work} (retained descriptor)",
+        "heldDescriptor": "{call} {work} (held descriptor)",
+        "checkedParentAndName": "{call} {work} (checked parent and name)"
+      },
+      "args": {
+        "target": {
+          "type": "enum",
+          "of": "FileCat.Core.Permissions.NativeCallTarget",
+          "members": ["retainedDescriptor", "heldDescriptor", "checkedParentAndName"]
+        },
+        "call": { "type": "code", "example": "fchflags" },
+        "work": "msg"
+      },
+      "select": "target",
+      "role": "label",
+      "note": "As NativeCallName; {work} says in a few words what the function does or changes, such as “clear Finder Locked” or “group”.",
+      "deferred": true
+    },
+    "NativeCallOn": {
+      "text": {
+        "retainedDescriptor": "{call} on the retained descriptor",
+        "heldDescriptor": "{call} on the held descriptor",
+        "checkedParentAndName": "{call} on the checked parent and name"
+      },
+      "args": {
+        "target": {
+          "type": "enum",
+          "of": "FileCat.Core.Permissions.NativeCallTarget",
+          "members": ["retainedDescriptor", "heldDescriptor", "checkedParentAndName"]
+        },
+        "call": { "type": "code", "example": "fchmod" }
+      },
+      "select": "target",
+      "role": "label",
+      "note": "{call}: the name of a system function. Shown after the label “Call” in the review of a change of permissions.",
+      "deferred": true
+    },
+    "WorkGroup": {
+      "text": "group",
+      "role": "label",
+      "note": "What a native call changes: the group that a file belongs to. It stands between the function's name and a remark in parentheses.",
+      "deferred": true
+    },
+    "WorkTimes": {
+      "text": "times",
+      "role": "label",
+      "note": "What a native call changes: a file's time stamps. It stands between the function's name and a remark in parentheses.",
+      "deferred": true
+    },
+    "WorkFinderHidden": {
+      "text": "Finder Hidden",
+      "role": "label",
+      "note": "What a native call changes: the mark on macOS that hides a file in the Finder. It stands between the function's name and a remark in parentheses.",
+      "deferred": true
+    },
+    "WorkClearFinderLocked": {
+      "text": "clear Finder Locked",
+      "role": "label",
+      "note": "What a native call does: it removes the Finder's lock (“Locked”) from a file.",
+      "quotes": ["App.PermissionEditor.FinderLocked"],
+      "safety": true,
+      "deferred": true
+    },
+    "WorkSetFinderLocked": {
+      "text": "set Finder Locked",
+      "role": "label",
+      "note": "What a native call does: it sets the Finder's lock (“Locked”) on a file.",
+      "quotes": ["App.PermissionEditor.FinderLocked"],
+      "safety": true,
+      "deferred": true
+    },
+    "WorkClearAppendOnly": {
+      "text": "clear append-only protection",
+      "role": "label",
+      "note": "What a native call does. “Append-only”: data can only be added to the file.",
+      "safety": true,
+      "deferred": true
+    },
+    "WorkSetAppendOnly": {
+      "text": "set append-only protection",
+      "role": "label",
+      "note": "What a native call does. “Append-only”: data can only be added to the file.",
+      "safety": true,
+      "deferred": true
+    },
+    "WorkClearBothProtections": {
+      "text": "clear Finder Locked and append-only protection",
+      "role": "label",
+      "note": "What a native call does. “Append-only”: data can only be added to the file.",
+      "quotes": ["App.PermissionEditor.FinderLocked"],
+      "safety": true,
+      "deferred": true
+    },
+    "WorkSetBothProtections": {
+      "text": "set Finder Locked and append-only protection",
+      "role": "label",
+      "note": "What a native call does. “Append-only”: data can only be added to the file.",
+      "quotes": ["App.PermissionEditor.FinderLocked"],
+      "safety": true,
+      "deferred": true
+    },
+    "WorkRemoveExtendedAcl": {
+      "text": "remove extended ACL",
+      "role": "label",
+      "note": "What a native call does: it removes the whole access control list (ACL).",
+      "safety": true,
+      "deferred": true
+    },
+    "WorkEditOrderedAcl": {
+      "text": "edit ordered ACL",
+      "role": "label",
+      "note": "What a native call does: it writes a changed access control list (ACL), whose entries have an order.",
+      "safety": true,
+      "deferred": true
+    },
+    "WorkExtendedSecurity": {
+      "text": "extended security",
+      "role": "label",
+      "note": "What a native call changes: the extended security data of a file on macOS (its access control list).",
+      "deferred": true
+    },
+    "WorkDefaultAcl": {
+      "text": "default ACL",
+      "role": "label",
+      "note": "What a native call changes: the access control list (ACL) that new items in a folder get.",
+      "deferred": true
+    },
+    "SmbViaGvfs": {
+      "text": "SMB via GVfs",
+      "role": "label",
+      "note": "The protocol of a server folder on Linux: SMB, through GVfs (the GNOME desktop's file access).",
+      "deferred": true
+    },
+    "OriginalInodeStaysBound": {
+      "text": "The original inode and mount remain bound through review.",
+      "role": "label",
+      "note": "A note in the review of a change of permissions on Linux: FileCat keeps the reviewed file and its mounted file system open.",
+      "deferred": true
+    },
+    "HeldDescriptorReviewNotice": {
+      "text": "FileCat keeps the selected object open. If its name changes during the call, the result identifies the original object.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "SameRootReadBack": {
+      "text": "same root read back",
+      "role": "label",
+      "note": "How FileCat checked a change that also reached a folder's contents: it read the selected folder (the “root”) again.",
+      "deferred": true
+    },
+    "NoSection": {
+      "text": "no part",
+      "role": "label",
+      "note": "Stands where the changed parts of the permissions are listed (“owner, group, mode”): none was.",
+      "deferred": true
+    },
+    "OtherSections": {
+      "text": "other parts ({bits})",
+      "args": { "bits": { "type": "number", "style": "hex" } },
+      "role": "label",
+      "note": "The last item of a list such as “owner, group, mode”: parts that this version of FileCat does not know, with their number.",
+      "deferred": true
+    },
+    "DarwinAclInspectionRequiresMacOS": {
+      "text": "Darwin ACL inspection requires macOS.",
+      "role": "error"
+    },
+    "SelectLocalFileFolder": {
+      "text": "Select a local file or folder.",
+      "role": "error"
+    },
+    "SelectRegularLocalFileFolderSymbolic": {
+      "text": "Select a regular local file or folder; a symbolic link is not an ACL target.",
+      "role": "error"
+    },
+    "BoundDarwinModeChangesRequireMacOS": {
+      "text": "Bound Darwin mode changes require macOS.",
+      "role": "error"
+    },
+    "SelectRegularLocalFileFolderSymbolicLink": {
+      "text": "Select a regular local file or folder; a symbolic link is not a mode target.",
+      "role": "error"
+    },
+    "ThisModeHasAlreadyPrepared": {
+      "text": "This mode has already been prepared.",
+      "role": "error"
+    },
+    "RequestedModeAlreadyMatchesObservedMode": {
+      "text": "The requested mode already matches the observed mode.",
+      "role": "error"
+    },
+    "ExpectedModeNotAvailableAfterPreparation": {
+      "text": "The expected mode was not available after preparation.",
+      "role": "error"
+    },
+    "ReviewProposedModeBeforeApplyingIt": {
+      "text": "Review the proposed mode before applying it.",
+      "role": "error"
+    },
+    "DarwinFileSecurityHeaderInvalid": {
+      "text": "The Darwin file security header is invalid.",
+      "role": "error"
+    },
+    "DarwinAclExceedsEntryLimit": {
+      "text": "The Darwin ACL exceeds the entry limit.",
+      "role": "error"
+    },
+    "DarwinAclEntryCountPayloadSize": {
+      "text": "The Darwin ACL entry count and payload size do not match.",
+      "role": "error"
+    },
+    "DarwinAclExceedsNativeWriteLimit": {
+      "text": "The Darwin ACL exceeds the native write limit.",
+      "role": "error"
+    },
+    "OnlyKnownAllowDenyEntryCan": {
+      "text": "Only a known allow or deny entry can be edited individually.",
+      "role": "error"
+    },
+    "ReviewedAclOccurrenceInsertionPosition": {
+      "text": "The reviewed ACL occurrence or insertion position is unavailable.",
+      "role": "error"
+    },
+    "InheritedAclExceedsNativeEntryLimit": {
+      "text": "The inherited ACL exceeds the native entry limit.",
+      "role": "error"
+    },
+    "ChooseValidDarwinUuidAllowDeny": {
+      "text": "Choose a valid Darwin UUID, allow or deny, and at least one right.",
+      "role": "error"
+    },
+    "ReviewedEditMustPreserveInheritedMarkers": {
+      "text": "The reviewed edit must preserve inherited markers and unrecognized ACL bits.",
+      "role": "error"
+    },
+    "InheritanceModifiersRequireDirectoryFile": {
+      "text": "Inheritance modifiers require a directory and a file or directory inheritance target.",
+      "role": "error"
+    },
+    "OriginalAccessSubjectChanged": {
+      "text": "The original access subject changed.",
+      "role": "error"
+    },
+    "CurrentProcessAccessCheckUnavailableThis": {
+      "text": "The current-process access check is unavailable for this entry.",
+      "role": "error"
+    },
+    "OriginalDarwinAccessBindingUnavailable": {
+      "text": "The original Darwin access binding is unavailable.",
+      "role": "error"
+    },
+    "DarwinEffectiveAccessCallUnavailable": {
+      "text": "The Darwin effective-access call is unavailable.",
+      "role": "error"
+    },
+    "AddFileSearchTogether": {
+      "text": "Add file and search together",
+      "role": "label",
+      "safety": true,
+      "deferred": true
+    },
+    "DeleteThisEntryFromItsParent": {
+      "text": "Delete this entry from its parent",
+      "role": "label",
+      "deferred": true,
+      "note": "A right in the list of what the person may do with an item, with the answer yes or no beside it.",
+      "safety": true
+    },
+    "MacOSAccessCredentialChangedDuringCheck": {
+      "text": "The macOS access credential changed during the check.",
+      "role": "error"
+    },
+    "OriginalParentChangedDuringAccessCheck": {
+      "text": "The original parent changed during the access check.",
+      "role": "error"
+    },
+    "OriginalEntryParentMountChangedDuring": {
+      "text": "The original entry, parent or mount changed during the access check.",
+      "role": "error"
+    },
+    "OriginalEntryChangedDuringAccessCheck": {
+      "text": "The original entry changed during the access check.",
+      "role": "error"
+    },
+    "ReviewOriginalDarwinAclGroupMode": {
+      "text": "Review the original Darwin ACL, group, mode and file protection.",
+      "role": "error"
+    },
+    "ThisCheckedParentReviewMustOpen": {
+      "text": "This checked-parent review must open directory access in its last write. Review the directory grants separately.",
+      "role": "error"
+    },
+    "AclEditRequiresQualifiedDarwinBinding": {
+      "text": "An ACL edit requires a qualified Darwin binding.",
+      "role": "error"
+    },
+    "AclEditNeedsOneReviewedOccurrence": {
+      "text": "The ACL edit needs one reviewed occurrence.",
+      "role": "error"
+    },
+    "DarwinsNativeAclCloneDiffersFrom": {
+      "text": "Darwin's native ACL clone differs from the reviewed ACL.",
+      "role": "error"
+    },
+    "NativeDarwinAclCouldNotPrepared": {
+      "text": "The native Darwin ACL could not be prepared (errno {error}).",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error"
+    },
+    "ReviewedDarwinAclPayloadExceedsNative": {
+      "text": "The reviewed Darwin ACL payload exceeds the native bounds.",
+      "role": "error"
+    },
+    "OnlyDirectoryExecutableRegularFileCan": {
+      "text": "Only a directory or an executable regular file can be opened for reviewed metadata.",
+      "role": "error"
+    },
+    "HfsRegularFileDescriptorRequiresProof": {
+      "text": "An HFS+ regular-file descriptor requires proof that other accounts cannot obtain both read-data and write-data access.",
+      "role": "error"
+    },
+    "OriginalNameRetainedDescriptorChangedBefore": {
+      "text": "The original name or retained descriptor changed before the call.",
+      "role": "error"
+    },
+    "DarwinDescriptorMustRecheckedBeforeDispatch": {
+      "text": "The Darwin descriptor must be rechecked before dispatch.",
+      "role": "error"
+    },
+    "DarwinRequiresOriginalReviewedComponent": {
+      "text": "Darwin requires the original reviewed component.",
+      "role": "error"
+    },
+    "ComponentOutsideDarwinDescriptorRoute": {
+      "text": "The component is outside the Darwin descriptor route.",
+      "role": "error"
+    },
+    "RetainedObjectVerifiedItsOriginalName": {
+      "text": "The retained object was verified. Its original name or folder changed.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "RetainedObjectsMountActingUserChanged": {
+      "text": "The retained object's mount or acting user changed.",
+      "role": "error"
+    },
+    "RetainedDescriptorNoLongerCorroboratesReviewed": {
+      "text": "The retained descriptor no longer corroborates the reviewed identity or owner.",
+      "role": "error"
+    },
+    "RetainedDescriptorChangedWhileItsSecurity": {
+      "text": "The retained descriptor changed while its security was read.",
+      "role": "error"
+    },
+    "OriginalDarwinDescriptorCouldNotVerified": {
+      "text": "The original Darwin descriptor could not be verified after the call.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ThisGroupEditRequiresOrdinaryMacOS": {
+      "text": "This group edit requires an ordinary macOS user with matching real and effective IDs.",
+      "role": "error"
+    },
+    "SupplementaryGroupsCouldNotVerified": {
+      "text": "The supplementary groups could not be verified.",
+      "role": "error"
+    },
+    "SupplementaryGroupsChangedDuringReview": {
+      "text": "The supplementary groups changed during review.",
+      "role": "error"
+    },
+    "ThisGroupChangeRequiresQualifiedDarwin": {
+      "text": "This group change requires a qualified Darwin file or directory binding.",
+      "role": "error"
+    },
+    "OriginalObjectNoLongerOwnedBy": {
+      "text": "The original object is no longer owned by the ordinary macOS user.",
+      "role": "error"
+    },
+    "ChooseGroupFileCatsOrdinaryMacOSCredential": {
+      "text": "Choose a group in FileCat's ordinary macOS credential.",
+      "role": "error"
+    },
+    "OriginalDarwinGroupCouldNotVerified": {
+      "text": "The original Darwin group could not be verified.",
+      "role": "error"
+    },
+    "ReviewedDarwinMutationRequiresGroupId": {
+      "text": "The reviewed Darwin mutation requires a group ID.",
+      "role": "error"
+    },
+    "ParentRelativeReviewNotice": {
+      "text": "Another process running as you or root can replace the entry during a call. A replacement restored before verification may go unreported.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "DarwinModeChangeUnavailable": {
+      "text": "The Darwin mode change is unavailable.",
+      "role": "error",
+      "deferred": true
+    },
+    "DarwinModeChangeNotInspected": {
+      "text": "The Darwin mode change was not inspected.",
+      "role": "error",
+      "deferred": true
+    },
+    "OpenedDescriptorDoesNotIdentifyInspected": {
+      "text": "The opened descriptor does not identify the inspected entry.",
+      "role": "error"
+    },
+    "DescriptorSecurityDoesNotMatchOriginal": {
+      "text": "The descriptor security does not match the original observation.",
+      "role": "error"
+    },
+    "ThisRouteRequiresOriginalEntryWritable": {
+      "text": "This route requires an original entry on a writable local APFS or HFS+ volume.",
+      "role": "error"
+    },
+    "ThisRouteRequiresVolumeThatHonors": {
+      "text": "This route requires a volume that honors ownership and is mounted by this user or root.",
+      "role": "error"
+    },
+    "ThisRouteRequiresCurrentUserTo": {
+      "text": "This route requires the current user to own the original object.",
+      "role": "error"
+    },
+    "SystemFileProtectionReadOnlyOrdinary": {
+      "text": "System file protection is read only in ordinary FileCat.",
+      "role": "error"
+    },
+    "ThisItemCloudPlaceholderThatNot": {
+      "text": "This item is a cloud placeholder that is not downloaded. Download it before changing its permissions.",
+      "role": "error"
+    },
+    "ThisRouteRequiresOriginalModeOwner": {
+      "text": "This route requires the original mode, owner, group, flags and extended security.",
+      "role": "error"
+    },
+    "ReviewOriginalObjectsGroupModeTimes": {
+      "text": "Review the original object's group, mode, times, file flags or extended ACL.",
+      "role": "error"
+    },
+    "OrdinaryMacOSGroupCredentialChangedReview": {
+      "text": "The ordinary macOS group credential changed. Review the group assignment again.",
+      "role": "error"
+    },
+    "AcceptReviewedSetIdEffectsBefore": {
+      "text": "Accept the reviewed set-ID effects before applying these changes.",
+      "role": "error",
+      "safety": true
+    },
+    "RequestedPermissionsAlreadyMatch": {
+      "text": "The requested permissions already match.",
+      "role": "error"
+    },
+    "ThisRouteChangesOnlyModeSelected": {
+      "text": "This route changes only mode, selected timestamps and file flags.",
+      "role": "error"
+    },
+    "ApplyPermissionChangeSeparatelyBecauseIt": {
+      "text": "Apply the permission change separately because it changes who can write the directory.",
+      "role": "error"
+    },
+    "ThisDarwinPermissionBindingHasReleased": {
+      "text": "This Darwin permission binding has been released.",
+      "role": "error"
+    },
+    "ReviewedDarwinWriteLacksItsOriginal": {
+      "text": "The reviewed Darwin write lacks its original binding.",
+      "role": "error"
+    },
+    "OriginalDarwinPermissionsChangedSinceInspection": {
+      "text": "The original Darwin permissions changed since inspection.",
+      "role": "error"
+    },
+    "EnterSupportedBsdMode": {
+      "text": "Enter a supported BSD mode.",
+      "role": "error"
+    },
+    "MacOSRequiresMembershipFilesGroupTo": {
+      "text": "macOS requires membership in the file's group to retain or set set-group-ID.",
+      "role": "error",
+      "note": "“macOS” keeps its small first letter in every language."
+    },
+    "ReviewAcceptClearingExistingSetId": {
+      "text": "Review and accept clearing the existing set-ID bits before applying.",
+      "role": "error",
+      "safety": true
+    },
+    "RequestedDateCannotStoredThisHfs": {
+      "text": "The requested date cannot be stored on this HFS+ volume.",
+      "role": "error"
+    },
+    "RequestedDateCannotStoredThisApfs": {
+      "text": "The requested date cannot be stored on this APFS volume.",
+      "role": "error"
+    },
+    "OriginalFileTimesCouldNotVerified": {
+      "text": "The original file times could not be verified.",
+      "role": "error"
+    },
+    "ThisModificationTimeWouldChangeCreation": {
+      "text": "This modification time would change the creation time. Review a creation time at or before the new modification time.",
+      "role": "error"
+    },
+    "ReviewedChangeDependsUnavailableDarwinMetadata": {
+      "text": "The reviewed change depends on unavailable Darwin metadata.",
+      "role": "error"
+    },
+    "OrdinaryMacOSGroupCredentialChanged": {
+      "text": "The ordinary macOS group credential changed.",
+      "role": "error"
+    },
+    "OriginalEntryParentChangedBeforeNext": {
+      "text": "The original entry or parent changed before the next call.",
+      "role": "error"
+    },
+    "DarwinRequiresCurrentCheckedBindingBefore": {
+      "text": "Darwin requires a current checked binding before dispatch.",
+      "role": "error"
+    },
+    "ComponentOutsideDarwinParentRoute": {
+      "text": "The component is outside the Darwin parent route.",
+      "role": "error"
+    },
+    "ReviewedEntryMatchedAfterCallOriginal": {
+      "text": "The reviewed entry matched after the call. The original parent directory changed during the operation.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ChangeMayHaveReachedAnotherObject": {
+      "text": "The change may have reached another object. The original Darwin binding could not be verified.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "OrdinaryDarwinUserChanged": {
+      "text": "The ordinary Darwin user changed.",
+      "role": "error"
+    },
+    "OriginalDarwinMountChanged": {
+      "text": "The original Darwin mount changed.",
+      "role": "error"
+    },
+    "OriginalEntryNoLongerMatchesIts": {
+      "text": "The original entry no longer matches its reviewed identity or authority.",
+      "role": "error"
+    },
+    "OriginalDarwinNamespaceChangedWhileReading": {
+      "text": "The original Darwin namespace changed while reading security.",
+      "role": "error"
+    },
+    "ThisRouteRequiresWritableLocalVolume": {
+      "text": "This route requires a writable local volume that honors ownership and is mounted by this user or root.",
+      "role": "error"
+    },
+    "AnotherAccountCouldChangeThisParent": {
+      "text": "Another account could change this parent directory.",
+      "role": "error"
+    },
+    "HeldDarwinParentChanged": {
+      "text": "The held Darwin parent changed.",
+      "role": "error"
+    },
+    "AnotherAccountCouldChangeThisDirectory": {
+      "text": "Another account could change this directory.",
+      "role": "error"
+    },
+    "DirectorysExtendedPermissionsCouldNotVerified": {
+      "text": "The directory's extended permissions could not be verified.",
+      "role": "error"
+    },
+    "ParentAclCouldAllowAnotherAccount": {
+      "text": "The parent ACL could allow another account to change its entries.",
+      "role": "error"
+    },
+    "SelectedDirectoryAclCouldAllowAnother": {
+      "text": "The selected directory ACL could allow another account to change its namespace.",
+      "role": "error"
+    },
+    "OriginalParentDirectoryWatchInvalidated": {
+      "text": "The original parent directory watch was invalidated.",
+      "role": "error"
+    },
+    "DarwinDirectoryWatchFailedErrnoError": {
+      "text": "The Darwin directory watch failed (errno {error}).",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error"
+    },
+    "FileSystemCouldNotWriteIts": {
+      "text": "The file system could not write its pending changes to the device (error {error}). The change may not persist; inspect the object again once its device is available.",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ReviewChangeToDarwinFileProtection": {
+      "text": "Review a change to Darwin file protection or mode.",
+      "role": "error"
+    },
+    "OnlyReviewedWritableDarwinFileFlags": {
+      "text": "Only reviewed, writable Darwin file flags can be changed.",
+      "role": "error"
+    },
+    "ReviewAtLeastOneSupportedSet": {
+      "text": "Review at least one supported set or clear permission bit.",
+      "role": "error"
+    },
+    "DarwinTreeWriterUnavailableThisSystem": {
+      "text": "The Darwin tree writer is unavailable on this system.",
+      "role": "error"
+    },
+    "ReviewSmallerSelectionFilesDirectories": {
+      "text": "Review a smaller selection of files and directories.",
+      "role": "error"
+    },
+    "ReviewedTreesRequireExactLocalPaths": {
+      "text": "Reviewed trees require exact local paths with no resolved links.",
+      "role": "error"
+    },
+    "ThereNoEligibleObjectsThisTree": {
+      "text": "There are no eligible objects in this tree review.",
+      "role": "error"
+    },
+    "ThereNoEligibleCapturedDescendantsTo": {
+      "text": "There are no eligible captured descendants to review.",
+      "role": "error"
+    },
+    "OriginalTreeRootUnavailable": {
+      "text": "The original tree root is unavailable.",
+      "role": "error"
+    },
+    "SelectOrdinaryFileFolderToReview": {
+      "text": "Select an ordinary file or folder to review a Darwin mode tree.",
+      "role": "error"
+    },
+    "SelectBoundOrdinaryFolderWithReadable": {
+      "text": "Select a bound ordinary folder with a readable source ACL.",
+      "role": "error"
+    },
+    "ReviewDarwinModeTreeOneMounted": {
+      "text": "Review a Darwin mode tree on one mounted filesystem at a time.",
+      "role": "error"
+    },
+    "TreeChangedWhileCapturingItsEntries": {
+      "text": "The tree changed while capturing its entries. Capture a new review.",
+      "role": "error"
+    },
+    "DirectoryAppearedMoreThanOnceInside": {
+      "text": "A directory appeared more than once inside the reviewed tree.",
+      "role": "error"
+    },
+    "CapturedNameAppearedMoreThanOnce": {
+      "text": "A captured name appeared more than once.",
+      "role": "error"
+    },
+    "CapturedDirectoryChangedBeforeListing": {
+      "text": "The captured directory changed before listing.",
+      "role": "error"
+    },
+    "TreeExceedsDirectoryEntryReviewLimit": {
+      "text": "The tree exceeds the directory entry review limit. Review smaller batches.",
+      "role": "error"
+    },
+    "DirectoryMemberChangedDuringCapture": {
+      "text": "A directory member changed during capture.",
+      "role": "error"
+    },
+    "CapturedDirectoryChangedWhileListing": {
+      "text": "The captured directory changed while listing.",
+      "role": "error"
+    },
+    "CapturedDirectoryChangedDuringReview": {
+      "text": "The captured directory changed during review.",
+      "role": "error"
+    },
+    "CapturedChildDoesNotHaveQualified": {
+      "text": "The captured child does not have a qualified ACL binding.",
+      "role": "error"
+    },
+    "CapturedAncestorsIdentityPermissionsChanged": {
+      "text": "A captured ancestor's identity or permissions changed.",
+      "role": "error"
+    },
+    "CapturedEntryNoLongerExistsAt": {
+      "text": "The captured entry no longer exists at its original name.",
+      "role": "error"
+    },
+    "CapturedMemberItsMountedFilesystemChanged": {
+      "text": "The captured member or its mounted filesystem changed.",
+      "role": "error"
+    },
+    "CapturedAncestryCouldNotVerifiedAfter": {
+      "text": "The captured ancestry could not be verified after the call.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ReviewedObjectVerifiedItsCapturedDirectory": {
+      "text": "The reviewed object was verified. Its captured directory or ancestor changed. Later entries were outside the review.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ThisReaderRequiresLocalMacOSArm64": {
+      "text": "This reader requires a local macOS arm64 subject.",
+      "role": "error"
+    },
+    "ThisReaderRequiresExactFilesystemPath": {
+      "text": "This reader requires an exact filesystem path.",
+      "role": "error"
+    },
+    "ParentIdentityUnavailable": {
+      "text": "The parent identity is unavailable.",
+      "role": "error"
+    },
+    "OriginalCrossedMountBoundaryWithoutDirectory": {
+      "text": "The original crossed a mount boundary without a directory binding.",
+      "role": "error"
+    },
+    "OriginalMountRootCouldNotCorroborated": {
+      "text": "The original mount root could not be corroborated.",
+      "role": "error"
+    },
+    "OriginalObjectListingMetadataChanged": {
+      "text": "The original object or listing metadata changed.",
+      "role": "error"
+    },
+    "OriginalEntryNamespaceChangedDuringInspection": {
+      "text": "The original entry or namespace changed during inspection.",
+      "role": "error"
+    },
+    "RequiredDarwinMetadataCallsUnavailable": {
+      "text": "Required Darwin metadata calls are unavailable.",
+      "role": "error"
+    },
+    "OriginalDidNotReturnAllRequired": {
+      "text": "The original did not return all required identity and security metadata.",
+      "role": "error"
+    },
+    "DarwinPermissionInspectionHereRequiresRegular": {
+      "text": "Darwin permission inspection here requires a regular file or directory.",
+      "role": "error"
+    },
+    "OriginalLinkCountUnavailable": {
+      "text": "The original link count is unavailable.",
+      "role": "error"
+    },
+    "AclObservationLacksRequiredIdentityEvidence": {
+      "text": "The ACL observation lacks the required identity evidence.",
+      "role": "error"
+    },
+    "SecurityObservationDidNotIdentifyOriginal": {
+      "text": "The security observation did not identify the original Darwin entry.",
+      "role": "error"
+    },
+    "ExtendedSecuritySupportCouldNotVerified": {
+      "text": "Extended security support could not be verified for this volume.",
+      "role": "status",
+      "deferred": true
+    },
+    "DarwinAclReferenceOutsideReturnedMetadata": {
+      "text": "The Darwin ACL reference is outside the returned metadata.",
+      "role": "error"
+    },
+    "ThisReaderRequiresLocalApfsHfs": {
+      "text": "This reader requires a local APFS or HFS+ filesystem.",
+      "role": "error"
+    },
+    "ThisAccountDoesNotHaveAvailable": {
+      "text": "This account does not have an available Darwin UUID lookup.",
+      "role": "status",
+      "deferred": true
+    },
+    "DarwinAccountServiceCouldNotIdentify": {
+      "text": "The Darwin account service could not identify this UUID.",
+      "role": "status",
+      "deferred": true
+    },
+    "NoPermissionsReaderAvailableThisObject": {
+      "text": "No permissions reader is available for this object.",
+      "role": "error"
+    },
+    "MountedFilesystemReadOnly": {
+      "text": "The mounted filesystem is read-only.",
+      "role": "error",
+      "deferred": true
+    },
+    "EditingUnavailableThisPermissionsRoute": {
+      "text": "Editing is unavailable on this permissions route.",
+      "role": "error",
+      "deferred": true
+    },
+    "NamedAclGrantsQualifiedLocalWritable": {
+      "text": "Named ACL grants are qualified on local writable ext4 only.",
+      "role": "error"
+    },
+    "OriginalPosixAccessRulesCouldNot": {
+      "text": "The original POSIX access rules could not be established.",
+      "role": "error"
+    },
+    "BoundPosixAclChangesRequireLinux": {
+      "text": "Bound POSIX ACL changes require Linux.",
+      "role": "error"
+    },
+    "ThisAclRuleAlreadyPrepared": {
+      "text": "This ACL rule was already prepared.",
+      "role": "error"
+    },
+    "DefaultAclRulesRequireBoundDirectory": {
+      "text": "Default ACL rules require a bound directory.",
+      "role": "error"
+    },
+    "OriginalDirectoryDefaultAclCouldNot": {
+      "text": "The original directory default ACL could not be established.",
+      "role": "error"
+    },
+    "NamedAclEntryCouldNotPrepared": {
+      "text": "The named ACL entry could not be prepared.",
+      "role": "error"
+    },
+    "EnterNumericUidGidFrom0": {
+      "text": "Enter a numeric UID or GID from 0 to 4294967294.",
+      "role": "error"
+    },
+    "ThatNamedAccessRuleNotPresent": {
+      "text": "That named access rule is not present on the bound object.",
+      "role": "error"
+    },
+    "OnlyOneNamedAccessRuleCan": {
+      "text": "Only one named access rule can be removed.",
+      "role": "error"
+    },
+    "ThisAclChangeAlreadyPrepared": {
+      "text": "This ACL change was already prepared.",
+      "role": "error"
+    },
+    "SelectDirectoryWithReadableDefaultAcl": {
+      "text": "Select a directory with a readable default ACL to remove.",
+      "role": "error"
+    },
+    "ReviewProposedAclEntryBeforeApplying": {
+      "text": "Review the proposed ACL entry before applying it.",
+      "role": "error"
+    },
+    "BoundModeChangesRequireLinux": {
+      "text": "Bound mode changes require Linux.",
+      "role": "error"
+    },
+    "CurrentAccessRulesCouldNotEstablished": {
+      "text": "Current access rules could not be established.",
+      "role": "error"
+    },
+    "PosixAclExceedsEntryLimit": {
+      "text": "The POSIX ACL exceeds the entry limit.",
+      "role": "error"
+    },
+    "PosixAclPrincipalInvalidThisAuthority": {
+      "text": "The POSIX ACL principal is invalid for this authority.",
+      "role": "error"
+    },
+    "ThisPosixAclRowDoesNot": {
+      "text": "This POSIX ACL row does not take a principal.",
+      "role": "error"
+    },
+    "PosixAclContainsUnsupportedRow": {
+      "text": "The POSIX ACL contains an unsupported row.",
+      "role": "error"
+    },
+    "PosixAclAttributeHasInvalidLength": {
+      "text": "The POSIX ACL attribute has an invalid length.",
+      "role": "error"
+    },
+    "PosixAclHasInvalidQualifierRights": {
+      "text": "The POSIX ACL has an invalid qualifier, rights mask, or entry order.",
+      "role": "error"
+    },
+    "PosixAclMissingRequiredEntry": {
+      "text": "The POSIX ACL is missing a required entry.",
+      "role": "error"
+    },
+    "CurrentProcessAccessCheckUnavailableThisObject": {
+      "text": "The current-process access check is unavailable for this object.",
+      "role": "error"
+    },
+    "FileCatCouldNotBindObjectAccess": {
+      "text": "FileCat could not bind the object for the access check.",
+      "role": "error"
+    },
+    "OriginalObjectItsAccessPathChanged": {
+      "text": "The original object or its access path changed before the check.",
+      "role": "error"
+    },
+    "MountedFilesystemItsAclPolicyChanged": {
+      "text": "The mounted filesystem or its ACL policy changed before the check.",
+      "role": "error"
+    },
+    "WriteSearchTogether": {
+      "text": "Write and search together",
+      "role": "label",
+      "safety": true,
+      "deferred": true
+    },
+    "ObjectCredentialsMountChangedDuringAccess": {
+      "text": "The object, credentials or mount changed during the access check.",
+      "role": "error"
+    },
+    "OriginalParentChangedBeforeAccessCheck": {
+      "text": "The original parent changed before the access check.",
+      "role": "error"
+    },
+    "FileCatCouldNotObserveThreadsAccess": {
+      "text": "FileCat could not observe the thread's access credentials in procfs.",
+      "role": "error"
+    },
+    "PermissionsBrokerRequiresUnelevatedLinuxX64": {
+      "text": "The permissions broker requires an unelevated Linux x64 FileCat and a bound ext4 item.",
+      "role": "error"
+    },
+    "OriginalItemNoLongerBoundReview": {
+      "text": "The original item is no longer bound. Review it again.",
+      "role": "error"
+    },
+    "OriginalObjectsNativeRevisionCouldNot": {
+      "text": "The original object's native revision could not be corroborated.",
+      "role": "error"
+    },
+    "OriginalBrokerSubjectChanged": {
+      "text": "The original broker subject changed.",
+      "role": "error"
+    },
+    "AuthorizationRouteRequiresOriginalBoundWritable": {
+      "text": "The authorization route requires the original bound writable ext4 item.",
+      "role": "error"
+    },
+    "CurrentInodeProtectionCouldNotEstablished": {
+      "text": "The current inode protection could not be established.",
+      "role": "error"
+    },
+    "ReviewOneImmutableAppendOnlyChange": {
+      "text": "Review one immutable or append-only change with the complete inode flags.",
+      "role": "error"
+    },
+    "ThisOperationHasNoAuthorizedLinux": {
+      "text": "This operation has no authorized Linux editor.",
+      "role": "error"
+    },
+    "EnterLocalNumericalAccountIdFrom": {
+      "text": "Enter a local numerical account ID from 0 to 4294967294.",
+      "role": "error"
+    },
+    "OwnershipChangesRequireReadableFileCapability": {
+      "text": "Ownership changes require readable file capability evidence.",
+      "role": "error"
+    },
+    "ThisGroupEditRequiresOrdinaryUser": {
+      "text": "This group edit requires an ordinary user with matching effective and filesystem IDs.",
+      "role": "error"
+    },
+    "GroupChangesRequireRetainedFileDirectory": {
+      "text": "Group changes require a retained file or directory on a qualified writable Linux filesystem.",
+      "role": "error"
+    },
+    "OriginalObjectNotOwnedByThis": {
+      "text": "The original object is not owned by this FileCat user.",
+      "role": "error"
+    },
+    "ReviewOneGroupAssignmentOptionalMode": {
+      "text": "Review one group assignment and an optional mode change for this object.",
+      "role": "error"
+    },
+    "ChooseGroupFileCatsOrdinaryCredential": {
+      "text": "Choose a group in FileCat's ordinary credential.",
+      "role": "error"
+    },
+    "OriginalGroupCouldNotVerified": {
+      "text": "The original group could not be verified.",
+      "role": "error"
+    },
+    "ThisGroupChangeRequiresOriginalInspected": {
+      "text": "This group change requires the original inspected object.",
+      "role": "error"
+    },
+    "AcceptReviewedSetIdEffectsBeforeApplying": {
+      "text": "Accept the reviewed set-ID effects before applying the group change.",
+      "role": "error",
+      "safety": true
+    },
+    "RequestedGroupModeAlreadyMatch": {
+      "text": "The requested group and mode already match.",
+      "role": "error"
+    },
+    "FileCapabilitySizeUnrecognized": {
+      "text": "The file capability size is unrecognized.",
+      "role": "status",
+      "deferred": true
+    },
+    "KernelDidNotReturnFileCapabilities": {
+      "text": "The kernel did not return file capabilities.",
+      "role": "status",
+      "deferred": true
+    },
+    "ThisFormatPresentsMountDerivedIDs": {
+      "text": "This format presents mount-derived IDs and mode. FileCat cannot edit persistent per-item ownership or ACLs here.",
+      "role": "error"
+    },
+    "UserspaceMountPresentsTheseFieldsMounted": {
+      "text": "The userspace mount presents these fields for the mounted connection.",
+      "role": "status",
+      "deferred": true
+    },
+    "FileCatHasNoVerifiedServerAcl": {
+      "text": "FileCat has no verified server ACL writer through this userspace mount.",
+      "role": "error"
+    },
+    "UserspaceFilesystemDeterminesWhichPermission": {
+      "text": "The userspace filesystem determines which permission fields it exposes.",
+      "role": "status",
+      "deferred": true
+    },
+    "MountedFilesystemsPermissionModelCouldNot": {
+      "text": "The mounted filesystem's permission model could not be verified.",
+      "role": "error"
+    },
+    "KernelReportsPosixACLsThisZfs": {
+      "text": "The kernel reports POSIX ACLs on this ZFS mount.",
+      "role": "status",
+      "deferred": true
+    },
+    "KernelReportsACLsDisabledThisZfs": {
+      "text": "The kernel reports ACLs disabled on this ZFS mount.",
+      "role": "status",
+      "deferred": true
+    },
+    "KernelDidNotEstablishEffectiveAcl": {
+      "text": "The kernel did not establish the effective ACL type on this ZFS mount.",
+      "role": "status",
+      "deferred": true
+    },
+    "DatasetModeInheritancePoliciesUnverified": {
+      "text": "Dataset mode and inheritance policies are unverified.",
+      "role": "status",
+      "deferred": true
+    },
+    "FileCatHasNoVerifiedPermissionEditor": {
+      "text": "FileCat has no verified permission editor for this ZFS mount.",
+      "role": "error"
+    },
+    "ClientUsesAuthsysNumericalUserGroup": {
+      "text": "The client uses AUTH_SYS numerical user and group IDs.",
+      "role": "status",
+      "deferred": true
+    },
+    "ClientUsesKerberosAuthentication": {
+      "text": "The client uses Kerberos authentication.",
+      "role": "status",
+      "deferred": true
+    },
+    "ClientUsesKerberosAuthenticationIntegrity": {
+      "text": "The client uses Kerberos authentication and integrity protection.",
+      "role": "status",
+      "deferred": true
+    },
+    "ClientUsesKerberosAuthenticationPrivacy": {
+      "text": "The client uses Kerberos authentication and privacy protection.",
+      "role": "status",
+      "deferred": true
+    },
+    "MountReportsUnauthenticatedRpcRequests": {
+      "text": "The mount reports unauthenticated RPC requests.",
+      "role": "status",
+      "deferred": true
+    },
+    "RpcSecurityFlavorUnverified": {
+      "text": "The RPC security flavor is unverified.",
+      "role": "status",
+      "deferred": true
+    },
+    "StatxDidNotEstablishUniqueMount": {
+      "text": "statx did not establish the unique mount identity.",
+      "role": "error",
+      "note": "“statx” is the name of a call of the Linux kernel; it stays as it is."
+    },
+    "ProjectedObjectsIdentityChangedWhileReading": {
+      "text": "The projected object's identity changed while reading the mount.",
+      "role": "error"
+    },
+    "ThisMountDoesNotExposeVerified": {
+      "text": "This mount does not expose a verified value for this section.",
+      "role": "error"
+    },
+    "StatxDidNotReturnPermissionBits": {
+      "text": "statx did not return permission bits.",
+      "role": "status",
+      "note": "“statx” is the name of a call of the Linux kernel; it stays as it is.",
+      "deferred": true
+    },
+    "ChangingModeRequiresBoundFileDirectory": {
+      "text": "Changing mode requires a bound file or directory on a qualified writable Linux filesystem.",
+      "role": "error"
+    },
+    "FileCatCouldNotReadOriginalObjects": {
+      "text": "FileCat could not read the original object's owner.",
+      "role": "error"
+    },
+    "SelectSupportedAccessModeChange": {
+      "text": "Select a supported access or mode change.",
+      "role": "error"
+    },
+    "ThisChangeRequiresRetainedFileDirectory": {
+      "text": "This change requires a retained file or directory on a qualified writable Linux filesystem.",
+      "role": "error"
+    },
+    "ReviewOneDefaultAclChangeSelected": {
+      "text": "Review one default ACL change on the selected directory.",
+      "role": "error"
+    },
+    "ReviewSingleAccessModeChangeOptional": {
+      "text": "Review a single access or mode change and an optional modification time.",
+      "role": "error"
+    },
+    "ThisComponentUnavailableReviewedLinuxObject": {
+      "text": "This component is unavailable for the reviewed Linux object.",
+      "role": "error"
+    },
+    "ThisLinuxPermissionBindingHasAlready": {
+      "text": "This Linux permission binding has already been released.",
+      "role": "error"
+    },
+    "LinuxDefaultAclWriterHasNot": {
+      "text": "The Linux default ACL writer has not been qualified for release.",
+      "role": "error"
+    },
+    "CurrentStateChangedSinceInspection": {
+      "text": "The current state changed since inspection.",
+      "role": "error"
+    },
+    "ReviewedChangeDependsSecurityTimeInformation": {
+      "text": "The reviewed change depends on security or time information that could not be read.",
+      "role": "error"
+    },
+    "ThisFilesystemHasPosixACLsDisabled": {
+      "text": "This filesystem has POSIX ACLs disabled.",
+      "role": "error"
+    },
+    "SelectedDirectorysCurrentDefaultAclCould": {
+      "text": "The selected directory's current default ACL could not be established.",
+      "role": "error"
+    },
+    "DefaultAclEditRequiresSuppliedRule": {
+      "text": "A default ACL edit requires a supplied rule list.",
+      "role": "error"
+    },
+    "ThisChangeDependsAccessAclFileCat": {
+      "text": "This change depends on the access ACL, and FileCat could not read it.",
+      "role": "error"
+    },
+    "ThisChangeDependsPosixAclWith": {
+      "text": "This change depends on a POSIX ACL with unsupported rules.",
+      "role": "error"
+    },
+    "KernelWouldClearRequestedSetGroup": {
+      "text": "The kernel would clear the requested set-group-ID bit for this user.",
+      "role": "error",
+      "safety": true
+    },
+    "FileGroupCouldNotVerified": {
+      "text": "The file group could not be verified.",
+      "role": "error"
+    },
+    "CurrentSupplementaryGroupsCouldNotVerified": {
+      "text": "The current supplementary groups could not be verified.",
+      "role": "error"
+    },
+    "CurrentSupplementaryGroupsChangedDuringReview": {
+      "text": "The current supplementary groups changed during review.",
+      "role": "error"
+    },
+    "CurrentFileSetIdCapabilityCould": {
+      "text": "The current file set-ID capability could not be verified.",
+      "role": "error"
+    },
+    "DirectoryChangedWhileCapturingItsEntries": {
+      "text": "The directory changed while capturing its entries.",
+      "role": "error"
+    },
+    "DirectoryChangedWhileCapturingItsEntriesReview": {
+      "text": "The directory changed while capturing its entries. Review the scope again.",
+      "role": "error"
+    },
+    "EntryCrossesMountBtrfsSubvolumeBoundary": {
+      "text": "The entry crosses a mount or Btrfs subvolume boundary.",
+      "role": "error"
+    },
+    "DirectoryEntryChangedDuringReview": {
+      "text": "The directory entry changed during review.",
+      "role": "error"
+    },
+    "OriginalItemChangedBeforeItCould": {
+      "text": "The original item changed before it could be handed to the permissions broker.",
+      "role": "error"
+    },
+    "KernelDidNotReturnUniqueMount": {
+      "text": "The kernel did not return a unique mount identity for the broker.",
+      "role": "error"
+    },
+    "HeldItemChangedWhileReadingIts": {
+      "text": "The held item changed while reading its broker identity.",
+      "role": "error"
+    },
+    "LinuxGroupWriterAwaitsReleaseQualification": {
+      "text": "The Linux group writer awaits release qualification.",
+      "role": "error"
+    },
+    "LinuxInodeProtectionSetterAwaitsRelease": {
+      "text": "The Linux inode protection setter awaits release qualification.",
+      "role": "error"
+    },
+    "ChangingInodeProtectionRequiresCaplinuximmutable": {
+      "text": "Changing inode protection requires CAP_LINUX_IMMUTABLE.",
+      "role": "error"
+    },
+    "FileCatsGroupCredentialsChangedSinceReview": {
+      "text": "FileCat's group credentials changed since review.",
+      "role": "error"
+    },
+    "FileCatsInodeProtectionCredentialsChangedSince": {
+      "text": "FileCat's inode protection credentials changed since review.",
+      "role": "error"
+    },
+    "OriginalNamespaceChangedAfterInspection": {
+      "text": "The original namespace changed after inspection.",
+      "role": "error"
+    },
+    "StatxDidNotReturnOriginalObjects": {
+      "text": "statx did not return the original object's owner.",
+      "role": "error",
+      "note": "“statx” is the name of a call of the Linux kernel; it stays as it is."
+    },
+    "OriginalPermissionsMustRecheckedBeforeCall": {
+      "text": "The original permissions must be rechecked before a call.",
+      "role": "error"
+    },
+    "ReviewedInodeFlagsSecurityStateChanged": {
+      "text": "The reviewed inode flags or security state changed.",
+      "role": "status",
+      "deferred": true
+    },
+    "ThisChangeNotPreparedHeldLinux": {
+      "text": "This change was not prepared for the held Linux descriptor.",
+      "role": "error"
+    },
+    "OnlyReviewedImmutableAppendOnlyBits": {
+      "text": "Only reviewed immutable and append-only bits can be written.",
+      "role": "error"
+    },
+    "OriginalObjectVerifiedItsHeldDescriptor": {
+      "text": "The original object was verified on its held descriptor. Its name or folder changed during the call.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "FilesystemCouldNotWriteItsPending": {
+      "text": "The filesystem could not write its pending changes to the device (error {error}). The change may not persist; inspect the object again once its device is available.",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "HeldObjectCouldNotCorroborateIts": {
+      "text": "The held object could not corroborate its reviewed identity or security revision.",
+      "role": "error"
+    },
+    "MountedFilesystemItsAclPolicyChangedAfter": {
+      "text": "The mounted filesystem or its ACL policy changed after review.",
+      "role": "error"
+    },
+    "HeldObjectChangedWhileReadingRequested": {
+      "text": "The held object changed while reading the requested section.",
+      "role": "error"
+    },
+    "ClearProtectionFirst": {
+      "text": "Review explicitly clearing immutable and append-only protection before changing this object's permissions.",
+      "role": "error",
+      "safety": true
+    },
+    "ReadableDescriptorDidNotMatchHeld": {
+      "text": "The readable descriptor did not match the held inode.",
+      "role": "error"
+    },
+    "InodeProtectionChangedWhileItBeing": {
+      "text": "The inode protection changed while it was being inspected.",
+      "role": "error"
+    },
+    "ProtectionEditingUnavailableThisPermissionsRoute": {
+      "text": "Protection editing is unavailable on this permissions route.",
+      "role": "error",
+      "deferred": true
+    },
+    "ChangingImmutableAppendOnlyRequires": {
+      "text": "Changing immutable or append-only requires CAP_LINUX_IMMUTABLE.",
+      "role": "error",
+      "deferred": true
+    },
+    "FullInodeFlagsRequireReadableDescriptor": {
+      "text": "Full inode flags require a readable descriptor and filesystem ioctl support.",
+      "role": "error",
+      "deferred": true
+    },
+    "ProtectionChangesRequireQualifiedExt4Binding": {
+      "text": "Protection changes require a qualified ext4 binding, a readable descriptor and CAP_LINUX_IMMUTABLE.",
+      "role": "error"
+    },
+    "ReviewOneTouchedBitInodeProtection": {
+      "text": "Review one touched-bit inode protection change.",
+      "role": "error"
+    },
+    "OnlyChangedImmutableAppendOnlyBits": {
+      "text": "Only changed immutable and append-only bits can be reviewed.",
+      "role": "error"
+    },
+    "SelectOneAccessModeChangeOptional": {
+      "text": "Select one access or mode change and an optional modification time, or a directory default ACL change.",
+      "role": "error"
+    },
+    "FileCatsOrdinaryGroupCredentialCouldNot": {
+      "text": "FileCat's ordinary group credential could not be verified.",
+      "role": "error"
+    },
+    "ThisProtectionChangeRequiresOriginalInspected": {
+      "text": "This protection change requires the original inspected object.",
+      "role": "error"
+    },
+    "ThereNoEligibleCapturedDescendantsToReset": {
+      "text": "There are no eligible captured descendants to reset.",
+      "role": "error"
+    },
+    "SelectOrdinaryFolderWithReadablePosix": {
+      "text": "Select an ordinary folder with a readable POSIX default ACL to use as the reset template.",
+      "role": "error"
+    },
+    "ResetSourceBindingReleased": {
+      "text": "The reset source binding was released.",
+      "role": "error"
+    },
+    "AclPreviewsExceedTreeReviewLimit": {
+      "text": "The ACL previews exceed the tree review limit. Review smaller batches.",
+      "role": "error"
+    },
+    "DirectoryEntryAppearedMoreThanOnce": {
+      "text": "A directory entry appeared more than once during review.",
+      "role": "error"
+    },
+    "ThisReaderRequiresSupportedLinuxX64": {
+      "text": "This reader requires a supported Linux x64 filesystem.",
+      "role": "error"
+    },
+    "OriginalPathCannotBoundWithoutNormalizing": {
+      "text": "The original path cannot be bound without normalizing its name.",
+      "role": "error"
+    },
+    "OriginalPathExceedsBindingLimitsContains": {
+      "text": "The original path exceeds the binding limits or contains ambiguous components.",
+      "role": "error"
+    },
+    "CapturedDirectoryEntryChangedDuringReview": {
+      "text": "The captured directory entry changed during review.",
+      "role": "error"
+    },
+    "OriginalServerShareMountInstanceChanged": {
+      "text": "The original server share or mount instance changed.",
+      "role": "error"
+    },
+    "OriginalTypeMountObjectIdentityChanged": {
+      "text": "The original type, mount or object identity changed.",
+      "role": "error"
+    },
+    "FileDiffersFromOriginalListingObservation": {
+      "text": "The file differs from the original listing observation. Refresh the listing and select it again.",
+      "role": "error"
+    },
+    "OriginalNamespaceSecurityMetadataChangedDuring": {
+      "text": "The original namespace or security metadata changed during inspection.",
+      "role": "error"
+    },
+    "ThisBtrfsFilesystemHasPosixACLs": {
+      "text": "This Btrfs filesystem has POSIX ACLs disabled (noacl). Mode bits govern discretionary access.",
+      "role": "status",
+      "deferred": true
+    },
+    "StatxDidNotReturnRepresentablePrincipal": {
+      "text": "statx did not return a representable principal.",
+      "role": "status",
+      "note": "“statx” is the name of a call of the Linux kernel; it stays as it is.",
+      "deferred": true
+    },
+    "CapturedTreeAncestryChanged": {
+      "text": "The captured tree ancestry changed.",
+      "role": "error"
+    },
+    "ThisPathCrossesFilesystemOutsideQualified": {
+      "text": "This path crosses a filesystem outside the qualified Linux permissions route.",
+      "role": "error"
+    },
+    "PathComponentLinkSpecialFile": {
+      "text": "A path component is a link or a special file.",
+      "role": "error"
+    },
+    "HeldObjectCrossesFilesystemBtrfsSubvolume": {
+      "text": "The held object crosses a filesystem or Btrfs subvolume boundary.",
+      "role": "error"
+    },
+    "ThisPathCrossesMountThatHas": {
+      "text": "This path crosses a mount that has no qualified binding for permission changes.",
+      "role": "error"
+    },
+    "MountedFilesystemDidNotMatchHeld": {
+      "text": "The mounted filesystem did not match the held path and device.",
+      "role": "error"
+    },
+    "MountedFilesystemOutsideQualifiedLinux": {
+      "text": "The mounted filesystem is outside the qualified Linux permissions route.",
+      "role": "error"
+    },
+    "ThisMountHasNoVerifiedLinux": {
+      "text": "This mount has no verified Linux filesystem magic.",
+      "role": "error"
+    },
+    "HeldFilesystemDidNotCorroborateIts": {
+      "text": "The held filesystem did not corroborate its mount entry.",
+      "role": "error"
+    },
+    "VerifiedProcfsMountRequiredThisReader": {
+      "text": "A verified procfs mount is required for this reader.",
+      "role": "error"
+    },
+    "ProcfsDoesNotRepresentThisProcesss": {
+      "text": "Procfs does not represent this process's PID namespace.",
+      "role": "error"
+    },
+    "MountTableExceedsInspectionByteLimit": {
+      "text": "The mount table exceeds the inspection byte limit.",
+      "role": "error"
+    },
+    "ProcfsReturnedInvalidMountTableEntry": {
+      "text": "Procfs returned an invalid mount table entry.",
+      "role": "error"
+    },
+    "ProcfsReturnedInvalidMountDeviceNumber": {
+      "text": "Procfs returned an invalid mount device number.",
+      "role": "error"
+    },
+    "ProcfsReturnedDuplicateMountIdentifier": {
+      "text": "Procfs returned a duplicate mount identifier.",
+      "role": "error"
+    },
+    "CouldNotIsolateMetadataWorkersDescriptor": {
+      "text": "Could not isolate the metadata worker's descriptor directory.",
+      "role": "error"
+    },
+    "ProcfsEntryDidNotResolveTo": {
+      "text": "The procfs entry did not resolve to the held object.",
+      "role": "error"
+    },
+    "KernelDidNotReturnAclAttribute": {
+      "text": "The kernel did not return the ACL attribute.",
+      "role": "status",
+      "deferred": true
+    },
+    "ThisAclFormatOpaque": {
+      "text": "This ACL format is opaque.",
+      "role": "status",
+      "deferred": true
+    },
+    "StatxDidNotEstablishTypeInode": {
+      "text": "statx did not establish the type, inode and mount identity.",
+      "role": "error",
+      "note": "“statx” is the name of a call of the Linux kernel; it stays as it is."
+    },
+    "AutomountTriggerCannotInspectedThisRoute": {
+      "text": "An automount trigger cannot be inspected in this route.",
+      "role": "error"
+    },
+    "NameMustResolvedByAuthorityThat": {
+      "text": "A name must be resolved by the authority that returned the principal.",
+      "role": "error",
+      "deferred": true
+    },
+    "PrincipalExceedsLookupLimit": {
+      "text": "The principal exceeds the lookup limit.",
+      "role": "error",
+      "deferred": true
+    },
+    "AccountServiceDidNotReturnName": {
+      "text": "The account service did not return a name in time.",
+      "role": "status",
+      "deferred": true
+    },
+    "DarwinUuidResolverUnavailable": {
+      "text": "The Darwin UUID resolver is unavailable.",
+      "role": "status",
+      "deferred": true
+    },
+    "BoundDescriptorIncomplete": {
+      "text": "The bound descriptor is incomplete.",
+      "role": "error"
+    },
+    "BoundAclOffsetInvalid": {
+      "text": "The bound ACL offset is invalid.",
+      "role": "error"
+    },
+    "BoundAclSizeInvalid": {
+      "text": "The bound ACL size is invalid.",
+      "role": "error"
+    },
+    "ThisAclDoesNotHaveRevision": {
+      "text": "This ACL does not have revision evidence.",
+      "role": "error"
+    },
+    "AclExceedsRevisionBudget": {
+      "text": "The ACL exceeds the revision budget.",
+      "role": "error"
+    },
+    "TreeExceedsReviewEntryLimitReview": {
+      "text": "The tree exceeds the review entry limit. Review the scope in smaller batches.",
+      "role": "error"
+    },
+    "TreeContainsEntryWithoutBoundedAncestry": {
+      "text": "The tree contains an entry without bounded ancestry, identity or reviewed section evidence.",
+      "role": "error"
+    },
+    "FileAliasCannotParentAnotherEntry": {
+      "text": "A file alias cannot be the parent of another entry.",
+      "role": "error"
+    },
+    "TreeCrossesMountAuthorityInvalidParent": {
+      "text": "The tree crosses a mount, authority or invalid parent boundary.",
+      "role": "error"
+    },
+    "TreeExceedsReviewByteLimitReview": {
+      "text": "The tree exceeds the review byte limit. Review the scope in smaller batches.",
+      "role": "error"
+    },
+    "CapturedHardLinkNamesRequireDifferent": {
+      "text": "The captured hard-link names require different inherited ACLs.",
+      "role": "error"
+    },
+    "NormalizeOverlappingConflictingRootsBefore": {
+      "text": "Normalize overlapping or conflicting roots before reviewing the tree.",
+      "role": "error"
+    },
+    "TreeHasNoReviewedObjects": {
+      "text": "The tree has no reviewed objects.",
+      "role": "error"
+    },
+    "CreateDefaultAclBeforeAddingNamed": {
+      "text": "Create a default ACL before adding named entries.",
+      "role": "error",
+      "deferred": true
+    },
+    "EnterNumericIdFrom0To": {
+      "text": "Enter a numeric ID from 0 to 4294967294.",
+      "role": "error",
+      "deferred": true
+    },
+    "ThisAccountAlreadyHasEntry": {
+      "text": "This account already has an entry.",
+      "role": "error",
+      "deferred": true
+    },
+    "AclHasReachedEntryLimit": {
+      "text": "The ACL has reached the entry limit.",
+      "role": "error",
+      "deferred": true
+    },
+    "ThisPermissionsExecutorDoesNotSupport": {
+      "text": "This permissions executor does not support the requested scope.",
+      "role": "error"
+    },
+    "FiniteSetDistinctObjectsIndependentRetained": {
+      "text": "A finite set of distinct objects and independent retained bindings is required.",
+      "role": "error"
+    },
+    "ServerPathReviewNeedsOneOperation": {
+      "text": "A server-path review needs one operation scope for its selected server paths.",
+      "role": "error"
+    },
+    "ThisTreeScopeRequiresReviewedChange": {
+      "text": "This tree scope requires a reviewed change for each captured descendant.",
+      "role": "error"
+    },
+    "TreeOperationMustUseItsCaptured": {
+      "text": "A tree operation must use its captured objects and changes in children-first order.",
+      "role": "error"
+    },
+    "OperationLacksUsableReviewedBindingFinal": {
+      "text": "The operation lacks usable reviewed binding or final verification evidence.",
+      "role": "error"
+    },
+    "OperationLacksExactReviewedSftpSource": {
+      "text": "The operation lacks an exact reviewed SFTP source and complete server-path evidence.",
+      "role": "error"
+    },
+    "ThisExecutorRequiresCapturedLocalSource": {
+      "text": "This executor requires a captured local source and matching locator.",
+      "role": "error"
+    },
+    "DirectoryDefaultScopeRequiresDefaultAcl": {
+      "text": "The directory default scope requires a default ACL change on each selected directory.",
+      "role": "error"
+    },
+    "WindowsResetRequiresItsCapturedTree": {
+      "text": "A Windows reset requires its captured tree and retained ACL source.",
+      "role": "error"
+    },
+    "EveryComponentPreservationDependencyMustHave": {
+      "text": "Every component and preservation dependency must have before, expected and final evidence.",
+      "role": "error"
+    },
+    "SplitPermissionsReviewIntoSmallerBatches": {
+      "text": "Split the permissions review into smaller batches.",
+      "role": "error"
+    },
+    "WindowsAccessTreeNeedsOneCaptured": {
+      "text": "A Windows access tree needs one captured directory root and independently bound NTFS targets.",
+      "role": "error"
+    },
+    "InheritedAclReviewRequiresRetainedSource": {
+      "text": "An inherited ACL review requires the retained source and distinct descendant bindings.",
+      "role": "error"
+    },
+    "NativePropagationRequiresOneReviewedWindows": {
+      "text": "Native propagation requires one reviewed Windows folder DACL change with root verification.",
+      "role": "error"
+    },
+    "RepairingInheritanceWhenRootAlreadyMatches": {
+      "text": "Repairing inheritance when the root already matches requires a qualified repair operation.",
+      "role": "error"
+    },
+    "AclExceedsReviewedRowBudget": {
+      "text": "The ACL exceeds the reviewed row budget.",
+      "role": "error"
+    },
+    "InheritedWindowsAclExceedsReviewedByte": {
+      "text": "The inherited Windows ACL exceeds the reviewed byte budget.",
+      "role": "error"
+    },
+    "OpenOrdinaryFileCatWindowToApply": {
+      "text": "Open an ordinary FileCat window to apply reviewed permissions.",
+      "role": "error",
+      "deferred": true
+    },
+    "ThisPermissionsReviewHasAlreadyReleased": {
+      "text": "This permissions review has already been released or submitted.",
+      "role": "error"
+    },
+    "CouldNotConfirmReleaseAllPermission": {
+      "text": "Could not confirm release of all permission bindings.",
+      "role": "error"
+    },
+    "ReviewSmallerTreesWithAtMost": {
+      "text": {
+        "one": "Review smaller trees with at most {count} captured names per batch.",
+        "other": "Review smaller trees with at most {count} captured names per batch."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "error"
+    },
+    "ReviewAtMostCountCapturedNames": {
+      "text": { "one": "Review at most {count} captured names in this batch.", "other": "Review at most {count} captured names in this batch." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "error"
+    },
+    "ListNames": {
+      "text": "List names",
+      "role": "label",
+      "note": "A right on a folder in the list of what the person may do there, with the answer yes or no beside it.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReadContent": {
+      "text": "Read content",
+      "role": "label",
+      "note": "A right on a file in the list of what the person may do with it, with the answer yes or no beside it.",
+      "safety": true,
+      "deferred": true
+    },
+    "AddFilePermission": {
+      "text": "Add file permission",
+      "role": "label",
+      "note": "A right on a folder in the list of what the person may do there, with the answer yes or no beside it: to add files.",
+      "safety": true,
+      "deferred": true
+    },
+    "WriteContent": {
+      "text": "Write content",
+      "role": "label",
+      "note": "A right on a file in the list of what the person may do with it, with the answer yes or no beside it.",
+      "safety": true,
+      "deferred": true
+    },
+    "SearchKnownNames": {
+      "text": "Search known names",
+      "role": "label",
+      "note": "A right on a folder in the list of what the person may do there, with the answer yes or no beside it: to open items whose names are known.",
+      "safety": true,
+      "deferred": true
+    },
+    "ExecutePermission": {
+      "text": "Execute permission",
+      "role": "label",
+      "note": "A right on a file in the list of what the person may do with it, with the answer yes or no beside it: to run it.",
+      "safety": true,
+      "deferred": true
+    },
+    "NoQualifiedMacOSWriterCanBind": {
+      "text": "No qualified macOS writer can bind this entry.",
+      "role": "error",
+      "deferred": true
+    },
+    "ModeWritesMacOSAwaitReleaseQualification": {
+      "text": "Mode writes on macOS await release qualification.",
+      "role": "error",
+      "deferred": true
+    },
+    "WritePermissionThisDirectory": {
+      "text": "Write permission on this directory",
+      "role": "label",
+      "deferred": true,
+      "note": "A right in the list of what the person may do with an item, with the answer yes or no beside it.",
+      "safety": true
+    },
+    "CifsClientSkipsItsUnixPermission": {
+      "text": "The CIFS client skips its Unix permission check. The server still checks access.",
+      "role": "status",
+      "deferred": true
+    },
+    "CifsClientServerCanEachEnforce": {
+      "text": "The CIFS client and server can each enforce access.",
+      "role": "status",
+      "deferred": true
+    },
+    "FileCatHasNoVerifiedServerAclWriter": {
+      "text": "FileCat has no verified server ACL writer for this Linux SMB mount.",
+      "role": "error"
+    },
+    "ServersExportPolicyIdentityMappingGovern": {
+      "text": "The server's export policy and identity mapping govern access.",
+      "role": "status",
+      "deferred": true
+    },
+    "FullNFSv4AclInspectionEditingRequire": {
+      "text": "Full NFSv4 ACL inspection and editing require a verified server adapter.",
+      "role": "error"
+    },
+    "FileCatHasNoVerifiedAclWriter": {
+      "text": "FileCat has no verified ACL writer for this NFS mount.",
+      "role": "error"
+    },
+    "MountedClientCouldNotRetrievePermission": {
+      "text": "The mounted client could not retrieve permission metadata. {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "{detail}: the reason, as a sentence of its own."
+    },
+    "JournalTitle": {
+      "text": "Permissions and ownership",
+      "role": "title",
+      "note": "The title of an interrupted operation that changed the permissions or the owner of files.",
+      "deferred": true
+    }
+  }
+}

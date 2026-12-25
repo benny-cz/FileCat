@@ -67,8 +67,12 @@ GitHub does not start another workflow for a release event created using a repos
 `GITHUB_TOKEN`. If the release pipeline uses that token, run this workflow manually for
 the exact published tag. The release pipeline is unchanged.
 
+The manifest's texts are those of `eng/localization/messages/FileCat.System/Winget.messages.json`;
+`filecat-l10n system --kind winget` writes them, so the workflow builds the localization tool first.
+
 For metadata-only work, `New-FileCatManifest.ps1` can generate files on any platform from
-an explicit version and known SHA-256; these files are not installation-verified.
+an explicit version and known SHA-256, once the tool is there
+(`dotnet build eng/localization/tool -c Release`); these files are not installation-verified.
 `Test-FileCatManifest.ps1` refuses to install outside a GitHub Actions Windows runner.
 
 References: [first contribution](https://github.com/microsoft/winget-pkgs/blob/master/doc/FirstContribution.md),

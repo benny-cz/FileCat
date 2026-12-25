@@ -1,0 +1,434 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Workspaces",
+  "messages": {
+    "EnterName": {
+      "text": "Enter a name.",
+      "role": "error",
+      "note": "Shown under the box for a workspace’s name while the box is empty."
+    },
+    "TrimName": {
+      "text": "Remove leading/trailing spaces and trailing dots.",
+      "role": "error",
+      "note": "The name of a workspace must not begin or end with a space or end with a dot."
+    },
+    "NameTooLong": {
+      "text": "Use at most {max} characters.",
+      "args": { "max": "count" },
+      "role": "error"
+    },
+    "SpecialCharacters": {
+      "text": "The name cannot contain file-path separators or special filename characters.",
+      "role": "error"
+    },
+    "InvisibleCharacters": {
+      "text": "Remove invisible or direction-control characters from the name.",
+      "role": "error"
+    },
+    "ReservedName": {
+      "text": "Choose a name other than a reserved device name.",
+      "role": "error",
+      "note": "Device names of Windows, such as CON and PRN, cannot be the name of a file."
+    },
+    "ProposedName": {
+      "text": "Project",
+      "role": "proposedName",
+      "note": "The name that FileCat proposes for a saved workspace: a set of panels, tabs and targets."
+    },
+    "ProposedNameNumbered": {
+      "text": "Project {number}",
+      "args": { "number": { "type": "number", "style": "plain", "example": "2" } },
+      "role": "proposedName",
+      "note": "The name that FileCat proposes for a saved workspace when “Project” is in use."
+    },
+    "NoUnusedName": {
+      "text": "No unused workspace name is available.",
+      "role": "error"
+    },
+    "LinkNotFile": {
+      "text": "The saved workspace is a link, not a regular file.",
+      "role": "error"
+    },
+    "TooLarge": {
+      "text": "The saved workspace exceeds the supported size limit.",
+      "role": "error"
+    },
+    "ChangedWhileRead": {
+      "text": "The saved workspace changed while being read.",
+      "role": "error"
+    },
+    "CannotSuggestName": {
+      "text": "Could not suggest a workspace name: {detail}",
+      "args": { "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences that say what went wrong."
+    },
+    "SaveTitle": {
+      "text": "Save workspace as",
+      "role": "title",
+      "note": "Title of the window in which the arrangement of panels and tabs is saved under a name."
+    },
+    "SavePrompt": {
+      "text": "Name for the current panels, tabs, and targets:",
+      "role": "label",
+      "note": "Above a text box."
+    },
+    "SaveAs": {
+      "text": "Save as",
+      "role": "button",
+      "note": "Button that saves the panels, tabs and targets under the typed name. The other button is Cancel."
+    },
+    "SaveHint": {
+      "text": "Workspaces never store running operations or credentials",
+      "role": "hint"
+    },
+    "CannotPreview": {
+      "text": "Saved arrangement cannot be previewed.",
+      "role": "dialogBody",
+      "note": "Arrangement: the panels and tabs of a workspace.",
+      "deferred": true
+    },
+    "SavedArrangement": {
+      "text": "Saved: {items}.",
+      "args": { "items": { "type": "msg", "example": "2 panels, 5 tabs" } },
+      "role": "dialogBody",
+      "note": "What the saved workspace holds.",
+      "deferred": true
+    },
+    "CurrentArrangement": {
+      "text": "Current: {items}.",
+      "args": { "items": { "type": "msg", "example": "2 panels, 5 tabs" } },
+      "role": "dialogBody",
+      "note": "What the window shows now.",
+      "deferred": true
+    },
+    "Panels": {
+      "text": { "one": "{count} panel", "other": "{count} panels" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Item of a list.",
+      "deferred": true
+    },
+    "Tabs": {
+      "text": { "one": "{count} tab", "other": "{count} tabs" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Item of a list.",
+      "deferred": true
+    },
+    "ReplaceTitle": {
+      "text": "Replace saved workspace",
+      "role": "title",
+      "note": "Title of a question.",
+      "safety": true
+    },
+    "ReplaceQuestion": {
+      "text": "Replace “{name}”?",
+      "args": { "name": { "type": "name", "max": 400, "example": "Project" } },
+      "role": "question",
+      "note": "{name}: a saved workspace.",
+      "safety": true,
+      "deferred": true
+    },
+    "PreviousKept": {
+      "text": "The previous version is kept as a backup.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "Replace": {
+      "text": "Replace saved workspace",
+      "role": "button",
+      "note": "Button that overwrites the saved workspace. The other button is Cancel.",
+      "safety": true
+    },
+    "ChangedWhileReviewing": {
+      "text": "The saved workspace changed while you were reviewing it. Review it again before replacing.",
+      "role": "notification",
+      "safety": true
+    },
+    "Saved": {
+      "text": "Workspace “{name}” saved.",
+      "args": { "name": { "type": "name", "example": "Project" } },
+      "role": "notification",
+      "note": "A workspace is a saved arrangement of panels and tabs."
+    },
+    "CannotSave": {
+      "text": "Could not save the workspace: {detail}",
+      "args": { "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences that say what went wrong."
+    },
+    "NoneSaved": {
+      "text": "No saved workspaces yet. Use Tools → Save workspace as… first.",
+      "role": "notification",
+      "note": "“Tools → Save workspace as…” is a menu entry.",
+      "quotes": ["App.MainMenu.Tools", "Core.CommandTitles.SaveWorkspace"]
+    },
+    "OpenTitle": {
+      "text": "Open workspace",
+      "role": "title",
+      "note": "Title of a list of saved workspaces, and of a question."
+    },
+    "OpenHint": {
+      "text": "{enter} replaces the current panels and tabs · {ctrlDel} deletes a saved workspace",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "ctrlDel": { "type": "key", "chord": "Ctrl+Delete" } },
+      "role": "hint",
+      "safety": true
+    },
+    "DeletionNotReviewed": {
+      "text": "Workspace “{name}” could not be reviewed for deletion. It was kept.",
+      "args": { "name": { "type": "name", "example": "Project" } },
+      "role": "notification",
+      "safety": true
+    },
+    "DeletionChanged": {
+      "text": "Workspace “{name}” changed while the chooser was open. It was kept.",
+      "args": { "name": { "type": "name", "example": "Project" } },
+      "role": "notification",
+      "note": "The chooser: the list of saved workspaces.",
+      "safety": true
+    },
+    "DeletionFailed": {
+      "text": "Workspace “{name}” could not be deleted: {detail}",
+      "args": { "name": { "type": "name", "example": "Project" }, "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "notification",
+      "safety": true,
+      "note": "{detail}: one or more whole sentences that say what went wrong."
+    },
+    "CannotRead": {
+      "text": "Workspace “{name}” could not be read.",
+      "args": { "name": { "type": "name", "example": "Project" } },
+      "role": "notification"
+    },
+    "TooManyTabs": {
+      "text": "Workspace switching supports at most {max} tabs per arrangement. Close some tabs before switching.",
+      "args": { "max": "count" },
+      "role": "notification",
+      "note": "Arrangement: the panels and tabs of a workspace."
+    },
+    "ViewsNotRestored": {
+      "text": {
+        "one": "{count} temporary view cannot be restored after this switch.",
+        "other": "{count} temporary views cannot be restored after this switch."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "Temporary view: a tab with results that FileCat does not save.",
+      "safety": true,
+      "deferred": true
+    },
+    "OpenQuestion": {
+      "text": "Open “{name}” and keep the supported panels and tabs for restoration?",
+      "args": { "name": { "type": "name", "max": 400, "example": "Project" } },
+      "role": "question",
+      "safety": true,
+      "deferred": true
+    },
+    "Open": {
+      "text": "Open workspace",
+      "role": "button",
+      "note": "Button that replaces the panels and tabs of the window by those of a saved workspace. The other button is Cancel.",
+      "safety": true
+    },
+    "CannotOpen": {
+      "text": "Could not open the workspace: {detail}",
+      "args": { "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences that say what went wrong."
+    },
+    "Opened": {
+      "text": "Workspace “{name}” opened. Restore the previous panels, tabs, layout and targets with Restore previous workspace.",
+      "args": { "name": { "type": "name", "example": "Project" } },
+      "role": "notification",
+      "note": "“Restore previous workspace” is the name of the command.",
+      "quotes": ["Core.CommandTitles.RestorePreviousWorkspace"],
+      "safety": true
+    },
+    "RestoreTooManyTabs": {
+      "text": "Restore supports at most {max} tabs in the current arrangement. Close some tabs and try again.",
+      "args": { "max": "count" },
+      "role": "notification",
+      "note": "Arrangement: the panels and tabs of the window."
+    },
+    "RestoreTitle": {
+      "text": "Restore previous workspace",
+      "role": "title",
+      "note": "Title of a question.",
+      "safety": true
+    },
+    "ViewsNotRestoredBack": {
+      "text": {
+        "one": "{count} temporary view cannot be restored after switching back.",
+        "other": "{count} temporary views cannot be restored after switching back."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "Temporary view: a tab with results that FileCat does not save.",
+      "safety": true,
+      "deferred": true
+    },
+    "RestoreQuestion": {
+      "text": "Restore the previous workspace and keep the supported current arrangement for later?",
+      "role": "question",
+      "note": "Arrangement: the panels and tabs of the window.",
+      "safety": true,
+      "deferred": true
+    },
+    "Restore": {
+      "text": "Restore previous workspace",
+      "role": "button",
+      "note": "Button that shows the panels and tabs again that a workspace replaced. The other button is Cancel.",
+      "safety": true
+    },
+    "CannotRestore": {
+      "text": "Could not restore the previous workspace: {detail}",
+      "args": { "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences that say what went wrong.",
+      "safety": true
+    },
+    "Restored": {
+      "text": "Previous workspace restored. The workspace you left can be restored again.",
+      "role": "notification",
+      "safety": true
+    },
+    "TransferTooManyTabs": {
+      "text": "Workspace switching supports up to {max} tabs. Close some tabs and try again.",
+      "args": { "max": "count" },
+      "role": "notification"
+    },
+    "WorkspaceApplied": {
+      "text": "Workspace applied to this administrator session.",
+      "role": "notification",
+      "note": "The panels and tabs of the ordinary window were copied to this one, which runs as administrator.",
+      "safety": true
+    },
+    "AppearanceAndWorkspaceApplied": {
+      "text": "Appearance and workspace applied to this administrator session.",
+      "role": "notification",
+      "note": "The colors, the fonts, the panels and the tabs of the ordinary window were copied to this one, which runs as administrator.",
+      "safety": true
+    },
+    "WorkspaceRemembered": {
+      "text": "Workspace applied and remembered for future administrator launches.",
+      "role": "notification",
+      "safety": true
+    },
+    "AppearanceAndWorkspaceRemembered": {
+      "text": "Appearance and workspace applied and remembered for future administrator launches.",
+      "role": "notification",
+      "safety": true
+    },
+    "TransferNotSaved": {
+      "text": "Could not save the transfer for future launches.",
+      "role": "notification",
+      "note": "The reason follows as a sentence of its own.",
+      "safety": true
+    },
+    "ColumnsWithheld": {
+      "text": "Columns that read file contents stay in your own session: {columns}.",
+      "args": { "columns": { "type": "msg", "example": "Dimensions, Duration" } },
+      "role": "notification",
+      "note": "{columns}: titles of columns of the file list that a window with administrator rights does not show.",
+      "safety": true
+    },
+    "FoldersSkipped": {
+      "text": { "one": "Skipped {count} unavailable or linked folder.", "other": "Skipped {count} unavailable or linked folders." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "notification"
+    },
+    "CannotApplyTransfer": {
+      "text": "Could not apply the copied transfer.",
+      "role": "notification",
+      "note": "The reason follows as a sentence of its own."
+    },
+    "SettingsNotOpened": {
+      "text": "Settings could not open: {detail}",
+      "args": { "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences that say what went wrong."
+    },
+    "CurrentSort": {
+      "text": "Current sort · {description}",
+      "args": { "description": { "type": "msg", "example": "Pixel size of pictures and videos" } },
+      "role": "label",
+      "note": "In a list of columns: the one that the file list is sorted by now."
+    },
+    "AnalyzeWorkingSet": {
+      "text": "Analyze working set",
+      "role": "title",
+      "note": "Title of a list of columns to read from the files."
+    },
+    "AnalyzeResults": {
+      "text": "Analyze results",
+      "role": "title",
+      "note": "Title of a list of columns to read from the files."
+    },
+    "AnalyzeFolder": {
+      "text": "Analyze folder",
+      "role": "title",
+      "note": "Title of a list of columns to read from the files."
+    },
+    "AnalyzeOriginalsHint": {
+      "text": "Choose a field · reads the listed originals · {enter} starts · {esc} cancels",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Originals: the files that the list of results refers to."
+    },
+    "AnalyzeFolderHint": {
+      "text": "Choose a field or rerun the current sort · reads the whole folder · {enter} starts · {esc} cancels",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint"
+    },
+    "DiagnosticsTitle": {
+      "text": "Export diagnostics",
+      "role": "title",
+      "note": "Title of the window that shows what a file with diagnostic data will hold, before it is written."
+    },
+    "DiagnosticsWhere": {
+      "text": "The bundle is written to your Desktop. Nothing is sent anywhere.",
+      "role": "dialogBody",
+      "note": "The bundle: a file with facts about FileCat for a report of a fault. Desktop: the folder.",
+      "deferred": true
+    },
+    "DiagnosticsWritten": {
+      "text": "Diagnostics written to {path}",
+      "args": { "path": { "type": "path", "example": "C:\\Users\\Eva\\Desktop\\FileCat-diagnostics.zip" } },
+      "role": "notification",
+      "note": "{path}: the file that was written. It holds data that help to find a fault of FileCat."
+    },
+    "DiagnosticsFailed": {
+      "text": "Could not write diagnostics: {detail}",
+      "args": { "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences that say what went wrong."
+    },
+    "NoUserCommands": {
+      "text": "No user commands are configured yet. Add them in Settings → Tools.",
+      "role": "notification"
+    },
+    "UserCommandsTitle": {
+      "text": "User commands",
+      "role": "title",
+      "note": "Title of a list of the commands that a person configured."
+    },
+    "UserCommandsHint": {
+      "text": "{enter} runs the command with the focused or marked items",
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "hint"
+    },
+    "PromptValue": {
+      "text": "Value for {placeholder}:",
+      "args": { "placeholder": { "type": "code", "example": "{prompt}" } },
+      "role": "label",
+      "note": "Above a text box: what a configured command gets in place of the shown placeholder."
+    }
+  }
+}

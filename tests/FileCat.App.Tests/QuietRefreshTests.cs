@@ -4,6 +4,7 @@ using FileCat.App.ViewModels;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Inspect;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Metadata;
 using FileCat.Core.Records;
 using FileCat.Core.Resources;
@@ -29,7 +30,7 @@ public sealed class QuietRefreshTests
             return new(path, DateTimeOffset.UtcNow, Guid.NewGuid())
             {
                 Kind = FileObjectKind.File,
-                Allocated = ObservedFact<long>.Known(4096, FactScope.Entry, "fixture"),
+                Allocated = ObservedFact<long>.Known(4096, FactScope.Entry, LocalizedText.Rendered("fixture")),
             };
         }
     }
@@ -91,7 +92,7 @@ public sealed class QuietRefreshTests
         var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
         using var hold = new ManualResetEventSlim(true);
         int reads = 0;
-        services.Metadata.Register(new MetadataField("test-revalidate", "Revalidate", MetadataCost.Cheap, _ => true, (_, _) =>
+        services.Metadata.Register(new MetadataField("test-revalidate", LocalizedText.Rendered("Revalidate"), MetadataCost.Cheap, _ => true, (_, _) =>
         {
             int read = Interlocked.Increment(ref reads);
             if (read > 1) hold.Wait(TimeSpan.FromSeconds(10));
@@ -109,8 +110,10 @@ public sealed class QuietRefreshTests
             }
             await Until(() => tab.VisibleStoreIndices.Contains(tab.Listing.FindStoreIndex("a.txt")));
             Cell(demand: true);
-            await Until(() => Cell(demand: false) is { State: MetadataState.Available, Text: "v1" });
-            hold.Reset(); // the next read waits
+            hold.Reset(); // every read after the first waits, also one the list starts by drawing the row again
+            // The first value, which may already be past its short interval on a slow machine ("v1 (last known)"): an exact
+            // "v1" lasts 150 ms, which a loaded macOS runner's polling missed.
+            await Until(() => Cell(demand: false) is { State: MetadataState.Available } first && first.Text.StartsWith("v1", StringComparison.Ordinal));
             await Task.Delay(300, TestContext.Current.CancellationToken); // past the interval
             var drawn = Cell(demand: true); // the list draws it: the read again starts, and is held
             Assert.Equal("v1", drawn.Text);

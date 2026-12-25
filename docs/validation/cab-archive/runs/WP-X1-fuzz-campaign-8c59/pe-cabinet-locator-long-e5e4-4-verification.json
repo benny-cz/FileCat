@@ -1,0 +1,20 @@
+{
+  "image": "cab-fuzz-candidate-e5e4",
+  "run": "pe-cabinet-locator-long-e5e4-4",
+  "target": "pe-cabinet-locator",
+  "family": "cab-embedded",
+  "cpu_seconds": 12932.252708,
+  "executions": 26428775,
+  "accepted": 26428775,
+  "refused": 0,
+  "oracle_skipped": 0,
+  "methods": 84,
+  "seeds": 7,
+  "slow_units": 0,
+  "reach": {
+    "host-overlay": 58260104,
+    "host-resource": 3644918,
+    "host-budget": 26847
+  },
+  "transport_sha256": "26b73a8ae2417d03fa88515982defe0568aa545bb50d99103eed77edab5f5d93"
+}

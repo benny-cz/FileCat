@@ -1,13 +1,48 @@
 using System.Formats.Tar;
 using System.IO.Compression;
+using FileCat.Archives.Writing;
 using FileCat.Core.Archives;
 using FileCat.Core.Archives.Unix;
+using FileCat.Tests;
 using Child = FileCat.Core.Tests.ArchiveAssessmentClientTests.Child;
 
 namespace FileCat.Core.Tests;
 
 public sealed partial class UnixArchiveStorageTests
 {
+    [Fact]
+    public async Task CAB_snapshot_preparation_verifies_the_held_source_and_every_raw_folder()
+    {
+        Native(); using var temp = new TempDir(); string root = Canonical(temp.Path);
+        string targetPath = Path.Combine(root, "target.cab"), snapshotPath = Path.Combine(root, "snapshot");
+        byte[] currentBytes = CabFixtures.B0().Build(), retainedBytes = CabFixtures.B1().Build();
+        Payload(targetPath, currentBytes); Payload(snapshotPath, retainedBytes);
+        using var directory = UnixArchiveDirectory.Open(root);
+        using var target = directory.OpenSource("target.cab");
+        using var snapshot = directory.OpenSource("snapshot");
+        var current = Observe(target); var retained = Observe(snapshot);
+        var profile = ArchiveWriteProfile.ForCab(ArchiveCabMethod.Preserve, level: 3);
+        var ct = TestContext.Current.CancellationToken;
+        using var journal = ReservationJournal(root, profile);
+        using var prepared = await ArchiveJournaledSnapshotPreparation.PrepareAsync(journal, targetPath, profile,
+            new(target, current), new(snapshot, retained),
+            (nonce, kind, maximum) => directory.ReserveArtifact(nonce, (UnixArchiveArtifactKind)kind, maximum),
+            directory.CreateArtifact,
+            new((nonce, _) => Child.Start(nonce)),
+            new((nonce, _) => Child.Start(nonce, "archive-verify")), ct);
+        byte[] staged = File.ReadAllBytes(prepared.Facts.StagePath);
+        Assert.Equal(retainedBytes, staged);
+        Assert.Equal(retained.Version.Length, prepared.Verified.Stage.Version.Length);
+        Assert.Equal(retained.Version.Sha256, prepared.Verified.Stage.Version.Sha256);
+        Assert.NotEqual(retained.Version.Identity, prepared.Verified.Stage.Version.Identity);
+        Assert.Equal(currentBytes, File.ReadAllBytes(targetPath));
+        var expected = StrictCabCatalog.Read(new MemoryStream(retainedBytes, writable: false), retained.Version.Sha256, ct);
+        var actual = StrictCabCatalog.Read(new MemoryStream(staged, writable: false), retained.Version.Sha256, ct);
+        Assert.Equal(expected.Witnesses, actual.Witnesses);
+        Assert.Equal(StrictCabCatalog.Manifest(profile, expected, ct).Digest,
+            prepared.Verified.Verification.ManifestDigest);
+    }
+
     [Theory]
     [InlineData(ArchiveWriteFormat.Tar, false, false)] [InlineData(ArchiveWriteFormat.TarGzip, false, false)]
     [InlineData(ArchiveWriteFormat.TarBzip2, false, false)] [InlineData(ArchiveWriteFormat.TarZstd, false, false)]

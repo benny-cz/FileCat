@@ -1,77 +1,136 @@
 using System.Text;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Inspect;
 
 /// <summary>Rows under column headings (a section table, an import list), aligned in the text.</summary>
-public sealed record InspectionTable(IReadOnlyList<string> Columns, IReadOnlyList<string[]> Rows)
+public sealed record InspectionTable(IReadOnlyList<LocalizedText> Columns, IReadOnlyList<LocalizedText[]> Rows)
 {
     /// <summary>What the rows leave out ("12,000 more functions are not listed"), said under them.</summary>
-    public string? More { get; init; }
+    public LocalizedText? More { get; init; }
 }
 
 /// <summary>
 /// Part of a report: named values, then optionally a table, preformatted lines (a manifest's text), and sections within
-/// it (an import table's libraries).
+/// it (an import table's libraries). A section without a title holds what the whole report is about.
 /// </summary>
-public sealed record InspectionSection(string Title, IReadOnlyList<(string Name, string Value)> Fields)
+public sealed record InspectionSection(LocalizedText Title, IReadOnlyList<InspectionField> Fields)
 {
+    /// <summary>The names by which code finds a section or a field; nobody sees them.</summary>
+    [Tokens]
+    public static class Keys
+    {
+        public const string BuildId = "BuildId";
+        public const string Dimensions = "Dimensions";
+        public const string Encoding = "Encoding";
+        public const string Exif = "Exif";
+        public const string LanguageOfTheStrings = "LanguageOfTheStrings";
+        public const string MinimumSdk = "MinimumSdk";
+        public const string Orientation = "Orientation";
+        public const string Resolution = "Resolution";
+        public const string SafeExceptionHandlers = "SafeExceptionHandlers";
+        public const string ShadowStackCet = "ShadowStackCet";
+        public const string Signed = "Signed";
+        public const string TargetSdk = "TargetSdk";
+        public const string Video = "Video";
+    }
+
+    /// <summary>One of <see cref="Keys"/>, or null for a section that no code looks for.</summary>
+    public string? Key { get; init; }
     public InspectionTable? Table { get; init; }
-    public IReadOnlyList<string> Lines { get; init; } = [];
+    public IReadOnlyList<LocalizedText> Lines { get; init; } = [];
     public IReadOnlyList<InspectionSection> Children { get; init; } = [];
 }
 
+/// <summary>What a line of a report's text is: a narrow view wraps prose but keeps a table row whole.</summary>
+public enum InspectionLineKind { Format, Warning, Blank, Title, Field, TableHeader, TableRule, TableRow, TableMore, Text }
+
+/// <summary>One line of a report's text and what it is. A field's value starts at <see cref="ValueColumn"/>, else -1.</summary>
+public readonly record struct InspectionLine([DisplayText] string Text, InspectionLineKind Kind, int ValueColumn = -1)
+{
+    /// <summary>The key of the field on this line (<see cref="InspectionField.Key"/>), else null.</summary>
+    public string? Key { get; init; }
+}
+
 /// <summary>What a static inspector found (plan §16.1): sections of named values plus warnings about malformed structure.</summary>
-public sealed record InspectionReport(string Format, IReadOnlyList<InspectionSection> Sections, IReadOnlyList<string> Warnings)
+public sealed record InspectionReport(LocalizedText Format, IReadOnlyList<InspectionSection> Sections, IReadOnlyList<LocalizedText> Warnings)
 {
     /// <summary>The report as text, the way Salamander's PE Viewer dumps a file: sections, aligned values, and tables.</summary>
     public string ToText()
     {
         var sb = new StringBuilder();
-        sb.AppendLine(Format);
-        foreach (var w in Warnings) sb.AppendLine("⚠ " + w);
-        foreach (var section in Sections) Append(sb, section, "");
+        foreach (var line in ToLines()) sb.AppendLine(line.Text);
         return sb.ToString();
     }
 
-    private static void Append(StringBuilder sb, InspectionSection section, string indent)
+    /// <summary>The report as a person copies or saves it.</summary>
+    [DisplayText]
+    public string ToReportText() => WithLanguageLine(ToText());
+
+    /// <summary>A report says after its title in which language it is, unless that is English.</summary>
+    /// <param name="text">What begins with this report: its first line is the title.</param>
+    [DisplayText]
+    public string WithLanguageLine([DisplayText] string text) => Fmt.LanguageLine() is { } language
+        ? text.Insert(Format.ToString().Length + Environment.NewLine.Length, language + Environment.NewLine) : text;
+
+    /// <summary>The lines of <see cref="ToText"/>, each with what it is, for a view that must not wrap a table row.</summary>
+    /// <param name="shown">How the view shows each text of the report; a terminal escapes what comes from the file.</param>
+    public IReadOnlyList<InspectionLine> ToLines(Func<LocalizedText, string>? shown = null)
     {
-        sb.AppendLine();
-        sb.Append(indent).AppendLine(section.Title);
-        string inner = indent + "  ";
-        int width = section.Fields.Count == 0 ? 0 : Math.Min(40, section.Fields.Max(f => f.Name.Length));
-        foreach (var (name, value) in section.Fields)
-            sb.Append(inner).Append(name.PadRight(width)).Append("  ").AppendLine(value);
-        if (section.Table is { } table) AppendTable(sb, table, inner, section.Fields.Count > 0);
-        if (section.Lines.Count > 0)
-        {
-            if (section.Fields.Count > 0 || section.Table is not null) sb.AppendLine();
-            foreach (var line in section.Lines) sb.Append(inner).AppendLine(line);
-        }
-        foreach (var child in section.Children) Append(sb, child, inner);
+        shown ??= text => text.ToString();
+        var lines = new List<InspectionLine> { new(shown(Format), InspectionLineKind.Format) };
+        foreach (var w in Warnings) lines.Add(new("⚠ " + shown(w), InspectionLineKind.Warning));
+        foreach (var section in Sections) Append(lines, section, "", shown);
+        return lines;
     }
 
-    private static void AppendTable(StringBuilder sb, InspectionTable table, string indent, bool gap)
+    private static void Append(List<InspectionLine> lines, InspectionSection section, string indent, Func<LocalizedText, string> shown)
     {
-        if (gap) sb.AppendLine();
-        int columns = table.Columns.Count;
+        lines.Add(new("", InspectionLineKind.Blank));
+        if (!section.Title.IsEmpty) lines.Add(new(indent + shown(section.Title), InspectionLineKind.Title));
+        string inner = indent + "  ";
+        AppendFields(lines, [.. section.Fields.Select(f => (shown(f.Name), shown(f.Value), f.Key))], inner);
+        string[] Cells(IReadOnlyList<LocalizedText> cells) => [.. cells.Select(shown)];
+        if (section.Table is { } table)
+            AppendTable(lines, Cells(table.Columns), [.. table.Rows.Select(Cells)], table.More is { } more ? shown(more) : null, inner, section.Fields.Count > 0);
+        if (section.Lines.Count > 0)
+        {
+            if (section.Fields.Count > 0 || section.Table is not null) lines.Add(new("", InspectionLineKind.Blank));
+            foreach (var line in section.Lines) lines.Add(new(inner + shown(line), InspectionLineKind.Text));
+        }
+        foreach (var child in section.Children) Append(lines, child, inner, shown);
+    }
+
+    /// <summary>The names in a column as wide as the longest one, 40 characters at most, and the values after it.</summary>
+    private static void AppendFields(List<InspectionLine> lines, (string Name, string Value, string? Key)[] fields, string indent)
+    {
+        int width = fields.Length == 0 ? 0 : Math.Min(40, fields.Max(f => f.Name.Length));
+        foreach (var (name, value, key) in fields)
+            lines.Add(new(indent + name.PadRight(width) + "  " + value, InspectionLineKind.Field, indent.Length + Math.Max(width, name.Length) + 2) { Key = key });
+    }
+
+    private static void AppendTable(List<InspectionLine> lines, string[] headings, string[][] rows, [DisplayText] string? more, string indent, bool gap)
+    {
+        if (gap) lines.Add(new("", InspectionLineKind.Blank));
+        int columns = headings.Length;
         var widths = new int[columns];
         var right = new bool[columns];
         for (int c = 0; c < columns; c++)
         {
-            widths[c] = table.Columns[c].Length;
+            widths[c] = headings[c].Length;
             // Numbers line up on their last digit.
-            right[c] = table.Rows.Count > 0;
-            foreach (var row in table.Rows)
+            right[c] = rows.Length > 0;
+            foreach (var row in rows)
             {
                 string cell = c < row.Length ? row[c] : "";
                 widths[c] = Math.Min(64, Math.Max(widths[c], cell.Length));
                 if (cell.Length > 0 && !IsNumber(cell)) right[c] = false;
             }
         }
-        void Row(IReadOnlyList<string> cells)
+        void Row(IReadOnlyList<string> cells, InspectionLineKind kind)
         {
-            sb.Append(indent);
+            var sb = new StringBuilder(indent);
             for (int c = 0; c < columns; c++)
             {
                 string cell = c < cells.Count ? cells[c] : "";
@@ -81,13 +140,12 @@ public sealed record InspectionReport(string Format, IReadOnlyList<InspectionSec
                 if (!last) sb.Append("  ");
             }
             // Padding the last column leaves no spaces at the end of the line.
-            while (sb.Length > 0 && sb[^1] == ' ') sb.Length--;
-            sb.AppendLine();
+            lines.Add(new(sb.ToString().TrimEnd(' '), kind));
         }
-        Row(table.Columns);
-        Row(widths.Select(w => new string('─', w)).ToArray());
-        foreach (var row in table.Rows) Row(row);
-        if (table.More is { } more) sb.Append(indent).AppendLine(more);
+        Row(headings, InspectionLineKind.TableHeader);
+        Row(widths.Select(w => new string('─', w)).ToArray(), InspectionLineKind.TableRule);
+        foreach (var row in rows) Row(row, InspectionLineKind.TableRow);
+        if (more is not null) lines.Add(new(indent + more, InspectionLineKind.TableMore));
     }
 
     /// <summary>A count or size as the current culture writes it ("4,096", "4 096"), or a plain decimal number (not a version).</summary>
@@ -107,9 +165,13 @@ public sealed record InspectionReport(string Format, IReadOnlyList<InspectionSec
 /// </summary>
 public static class Inspectors
 {
-    public static InspectionReport? Inspect(IContentSource source, CancellationToken ct) =>
+    public static ISignatureTrustVerifier? TrustVerifier { get; set; }
+
+    public static InspectionReport? Inspect(IContentSource source, CancellationToken ct) => Inspect(source, ct, null);
+
+    internal static InspectionReport? Inspect(IContentSource source, CancellationToken ct, FileContentSource? originalCabinetSource) =>
         PeInspector.Inspect(source, ct) ?? ElfInspector.Inspect(source, ct) ?? MachOInspector.Inspect(source, ct) ?? ApkInspector.Inspect(source, ct) ??
-        MediaInspector.Inspect(source, ct) ?? ImageInspector.Inspect(source, ct) ?? HtmlInspector.Inspect(source, ct);
+        CabInspector.Inspect(source, ct, originalCabinetSource) ?? MediaInspector.Inspect(source, ct) ?? ImageInspector.Inspect(source, ct) ?? HtmlInspector.Inspect(source, ct);
 }
 
 /// <summary>Bounded little- and big-endian reads over content; short reads return what exists.</summary>

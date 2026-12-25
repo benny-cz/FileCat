@@ -1,0 +1,8 @@
+{
+  "schema": "filecat-cab-direct-suite-envelope/1",
+  "sourceCommit": "074977cb97318c2879c212808c5a885a37be3ecd",
+  "sourcePacketSha256": "468d3c94ae1bb8711b6f2c01f5d404acd09a6530245a31fc0c96e93cb174a0d2",
+  "originalTrxSha256": "be9cabdbaed485aec08eab363bab373f6b498c426d350b14dc15583592d01867",
+  "originalTestLogSha256": "651b918e871f79cf91b1f1ac911bccb7058c3f1e803c54a2fbea10ea806ca57a",
+  "assemblySha256": "951e0486710804c560c7ff15d474b9b92a304ad55085587b368b2ede79d27cf2"
+}

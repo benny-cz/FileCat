@@ -1,6 +1,6 @@
 param([Parameter(Mandatory)][string]$AppPath, [Parameter(Mandatory)][string]$NvdaPath,
     [Parameter(Mandatory)][string]$ReportPath)
-# GA1: a focused native readout check on an idle disposable VMware guest, with a private reader profile.
+# GA1: a focused native readout check on an idle disposable VMware or Hyper-V guest, with a private reader profile.
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient
 Add-Type -AssemblyName UIAutomationTypes
@@ -77,11 +77,13 @@ $root=[IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'FileCatValidation'))
 $prefix=$root.TrimEnd('\')+'\'
 $appPath=[IO.Path]::GetFullPath($AppPath); $nvdaPath=[IO.Path]::GetFullPath($NvdaPath); $report=[IO.Path]::GetFullPath($ReportPath)
 $machine=Get-CimInstance Win32_ComputerSystem
-if($machine.Manufacturer -notmatch 'VMware' -or [Diagnostics.Process]::GetCurrentProcess().SessionId -eq 0 -or
+# A Hyper-V VM only by both values: a Surface PC also reports Microsoft Corporation, but not the Virtual Machine model.
+$hyperV=$machine.Manufacturer -eq 'Microsoft Corporation' -and $machine.Model -eq 'Virtual Machine'
+if(($machine.Manufacturer -notmatch 'VMware' -and !$hyperV) -or [Diagnostics.Process]::GetCurrentProcess().SessionId -eq 0 -or
     !$appPath.StartsWith($prefix,[StringComparison]::OrdinalIgnoreCase) -or !$nvdaPath.StartsWith($prefix,[StringComparison]::OrdinalIgnoreCase) -or
     !$report.StartsWith($prefix,[StringComparison]::OrdinalIgnoreCase) -or (Test-Path -LiteralPath $report) -or
     (Get-Process -Name FileCat,nvda -ErrorAction SilentlyContinue) -or (Get-AuthenticodeSignature -LiteralPath $nvdaPath).Status -ne 'Valid') {
-    throw 'Use an idle interactive VMware guest, Git-built app, signed existing NVDA and fresh private validation paths.'
+    throw 'Use an idle interactive VMware or Hyper-V guest, Git-built app, signed existing NVDA and fresh private validation paths.'
 }
 $fixture=Join-Path (Split-Path $report) ('fixture-'+[Guid]::NewGuid().ToString('N'))
 $data=Join-Path $fixture 'data'; $left=Join-Path $fixture 'left';$right=Join-Path $fixture 'right';$config=Join-Path $fixture 'nvda-config'

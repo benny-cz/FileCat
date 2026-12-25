@@ -9,6 +9,7 @@ using Avalonia.Threading;
 using FileCat.App.Services;
 using FileCat.App.Views;
 using FileCat.Core.Content;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 
@@ -77,7 +78,7 @@ public sealed class HexOverlayRetirementTests(ITestOutputHelper output)
             var hashes = leased.Select(Hash).ToArray();
             if (route == "close") window.CloseNow();
             if (route == "replace")
-                typeof(HexEditorWindow).GetMethod("SwitchTo", Fields)!.Invoke(window, [second, "Owned replacement control"]);
+                typeof(HexEditorWindow).GetMethod("SwitchTo", Fields)!.Invoke(window, [second, LocalizedText.Rendered("Owned replacement control")]);
             Dispatcher.UIThread.RunJobs();
             Collect();
             Observe(route, size, history, overlay, weak, null);

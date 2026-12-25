@@ -1,0 +1,389 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "JobTitles",
+  "messages": {
+    "CopyItem": {
+      "text": "Copy “{name}” to {folder}",
+      "args": { "name": { "type": "name", "example": "report.txt" }, "folder": "path" },
+      "role": "title",
+      "deferred": true,
+      "note": "The name of an operation in the operations list, such as “Copy “report.txt” to D:\\Backup”. An imperative or a noun, as the other names of operations.",
+      "safety": true
+    },
+    "CopyItems": {
+      "text": { "one": "Copy {count} item to {folder}", "other": "Copy {count} items to {folder}" },
+      "args": { "count": "count", "folder": "path" },
+      "plural": "count",
+      "role": "title",
+      "deferred": true,
+      "note": "The name of an operation in the operations list: what it copies and where to.",
+      "safety": true
+    },
+    "ExtractItem": {
+      "text": "Extract “{name}” to {folder}",
+      "args": { "name": { "type": "name", "example": "report.txt" }, "folder": "path" },
+      "role": "title",
+      "note": "Taking a file or folder out of an archive.",
+      "safety": true,
+      "deferred": true
+    },
+    "ExtractItems": {
+      "text": { "one": "Extract {count} item to {folder}", "other": "Extract {count} items to {folder}" },
+      "args": { "count": "count", "folder": "path" },
+      "plural": "count",
+      "role": "title",
+      "note": "Taking files and folders out of an archive.",
+      "safety": true,
+      "deferred": true
+    },
+    "MoveItem": {
+      "text": "Move “{name}” to {folder}",
+      "args": { "name": { "type": "name", "example": "report.txt" }, "folder": "path" },
+      "role": "title",
+      "deferred": true,
+      "note": "The name of an operation in the operations list: what it moves and where to.",
+      "safety": true
+    },
+    "MoveItems": {
+      "text": { "one": "Move {count} item to {folder}", "other": "Move {count} items to {folder}" },
+      "args": { "count": "count", "folder": "path" },
+      "plural": "count",
+      "role": "title",
+      "deferred": true,
+      "note": "The name of an operation in the operations list: what it moves and where to.",
+      "safety": true
+    },
+    "RecycleItem": {
+      "text": { "recycleBin": "Move “{name}” to the Recycle Bin", "macTrash": "Move “{name}” to the Trash", "trash": "Move “{name}” to the Trash" },
+      "args": {
+        "bin": { "type": "enum", "of": "FileCat.Core.Jobs.BinKind", "members": ["recycleBin", "macTrash", "trash"] },
+        "name": { "type": "name", "example": "report.txt" }
+      },
+      "select": "bin",
+      "role": "title",
+      "safety": true,
+      "deferred": true
+    },
+    "RecycleItems": {
+      "text": {
+        "recycleBin": { "one": "Move {count} item to the Recycle Bin", "other": "Move {count} items to the Recycle Bin" },
+        "macTrash": { "one": "Move {count} item to the Trash", "other": "Move {count} items to the Trash" },
+        "trash": { "one": "Move {count} item to the Trash", "other": "Move {count} items to the Trash" }
+      },
+      "args": { "bin": { "type": "enum", "of": "FileCat.Core.Jobs.BinKind", "members": ["recycleBin", "macTrash", "trash"] }, "count": "count" },
+      "plural": "count",
+      "select": "bin",
+      "role": "title",
+      "safety": true,
+      "deferred": true
+    },
+    "DeleteItem": {
+      "text": "Delete “{name}” permanently",
+      "args": { "name": { "type": "name", "example": "report.txt" } },
+      "role": "title",
+      "deferred": true,
+      "note": "The name of an operation in the operations list. It deletes for good, not into the bin.",
+      "safety": true
+    },
+    "DeleteItems": {
+      "text": { "one": "Delete {count} item permanently", "other": "Delete {count} items permanently" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "title",
+      "deferred": true,
+      "note": "The name of an operation in the operations list. It deletes for good, not into the bin.",
+      "safety": true
+    },
+    "CreateFolder": {
+      "text": "Create folder “{name}”",
+      "args": { "name": { "type": "name", "example": "Invoices" } },
+      "role": "title",
+      "deferred": true,
+      "note": "The name of an operation in the operations list: it makes a folder with this name."
+    },
+    "CreateFile": {
+      "text": "Create file “{name}”",
+      "args": { "name": { "type": "name", "example": "notes.txt" } },
+      "role": "title",
+      "deferred": true,
+      "note": "The name of an operation in the operations list: it makes an empty file with this name."
+    },
+    "ReviewPermissionsOfItem": {
+      "text": "Review permission changes on “{name}”",
+      "args": { "name": { "type": "name", "example": "report.txt" } },
+      "role": "title",
+      "safety": true,
+      "deferred": true
+    },
+    "ReviewPermissionsOfItems": {
+      "text": { "one": "Review permission changes on {count} item", "other": "Review permission changes on {count} items" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "title",
+      "safety": true,
+      "deferred": true
+    },
+    "ChangeAttributesOfItem": {
+      "text": {
+        "attributesAndTimes": "Change attributes and times of “{name}”",
+        "attributes": "Change attributes of “{name}”",
+        "fileTimes": "Change file times of “{name}”",
+        "modifiedTime": "Change modified time of “{name}”",
+        "creationTime": "Change creation time of “{name}”"
+      },
+      "args": {
+        "kind": {
+          "type": "enum",
+          "of": "FileCat.Core.Jobs.AttributeChangeKind",
+          "members": ["attributesAndTimes", "attributes", "fileTimes", "modifiedTime", "creationTime"]
+        },
+        "name": { "type": "name", "example": "report.txt" }
+      },
+      "select": "kind",
+      "role": "title",
+      "deferred": true
+    },
+    "ChangeAttributesOfItems": {
+      "text": {
+        "attributesAndTimes": { "one": "Change attributes and times of {count} item", "other": "Change attributes and times of {count} items" },
+        "attributes": { "one": "Change attributes of {count} item", "other": "Change attributes of {count} items" },
+        "fileTimes": { "one": "Change file times of {count} item", "other": "Change file times of {count} items" },
+        "modifiedTime": { "one": "Change modified time of {count} item", "other": "Change modified time of {count} items" },
+        "creationTime": { "one": "Change creation time of {count} item", "other": "Change creation time of {count} items" }
+      },
+      "args": {
+        "kind": {
+          "type": "enum",
+          "of": "FileCat.Core.Jobs.AttributeChangeKind",
+          "members": ["attributesAndTimes", "attributes", "fileTimes", "modifiedTime", "creationTime"]
+        },
+        "count": "count"
+      },
+      "plural": "count",
+      "select": "kind",
+      "role": "title",
+      "deferred": true
+    },
+    "RunCommandForItem": {
+      "text": "Run a command for “{name}”",
+      "args": { "name": { "type": "name", "example": "report.txt" } },
+      "role": "title",
+      "deferred": true
+    },
+    "RunCommandForItems": {
+      "text": { "one": "Run a command for {count} item", "other": "Run a command for {count} items" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "title",
+      "deferred": true
+    },
+    "VerifyChecksumsInFile": {
+      "text": "Verify the checksums in “{name}”",
+      "args": { "name": { "type": "name", "example": "SHA256SUMS" } },
+      "role": "title",
+      "deferred": true
+    },
+    "VerifyChecksumsInManifests": {
+      "text": { "one": "Verify the checksums in {count} manifest", "other": "Verify the checksums in {count} manifests" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "title",
+      "note": "A manifest is a file that lists files with their checksums, such as “SHA256SUMS”.",
+      "deferred": true
+    },
+    "VerifyItem": {
+      "text": "Verify “{name}”",
+      "args": { "name": { "type": "name", "example": "report.txt" } },
+      "role": "title",
+      "note": "Checking a file against the checksums and signatures beside it.",
+      "deferred": true
+    },
+    "VerifyItems": {
+      "text": { "one": "Verify {count} item", "other": "Verify {count} items" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "title",
+      "note": "Checking files against the checksums and signatures beside them.",
+      "deferred": true
+    },
+    "CreateLinkToItem": {
+      "text": "Create a link to “{name}” in {folder}",
+      "args": { "name": { "type": "name", "example": "report.txt" }, "folder": "path" },
+      "role": "title",
+      "deferred": true
+    },
+    "CreateLinksToItems": {
+      "text": { "one": "Create a link to {count} item in {folder}", "other": "Create links to {count} items in {folder}" },
+      "args": { "count": "count", "folder": "path" },
+      "plural": "count",
+      "role": "title",
+      "deferred": true
+    },
+    "CreateLinkOfKindToItem": {
+      "text": {
+        "symbolic": "Create a symbolic link to “{name}” in {folder}",
+        "junction": "Create a junction to “{name}” in {folder}",
+        "hard": "Create a hard link to “{name}” in {folder}"
+      },
+      "args": {
+        "kind": { "type": "enum", "of": "FileCat.Core.FileSystem.LinkKind", "members": ["symbolic", "junction", "hard"] },
+        "name": { "type": "name", "example": "report.txt" },
+        "folder": "path"
+      },
+      "select": "kind",
+      "role": "title",
+      "deferred": true
+    },
+    "CreateLinksOfKindToItems": {
+      "text": {
+        "symbolic": { "one": "Create a symbolic link to {count} item in {folder}", "other": "Create symbolic links to {count} items in {folder}" },
+        "junction": { "one": "Create a junction to {count} item in {folder}", "other": "Create junctions to {count} items in {folder}" },
+        "hard": { "one": "Create a hard link to {count} item in {folder}", "other": "Create hard links to {count} items in {folder}" }
+      },
+      "args": {
+        "kind": { "type": "enum", "of": "FileCat.Core.FileSystem.LinkKind", "members": ["symbolic", "junction", "hard"] },
+        "count": "count",
+        "folder": "path"
+      },
+      "plural": "count",
+      "select": "kind",
+      "role": "title",
+      "deferred": true
+    },
+    "RenameItem": {
+      "text": "Rename “{name}”",
+      "args": { "name": { "type": "name", "example": "report.txt" } },
+      "role": "title",
+      "deferred": true,
+      "note": "The name of an operation in the operations list: it renames one item, whose old name is {name}."
+    },
+    "RenameItems": {
+      "text": { "one": "Rename {count} item", "other": "Rename {count} items" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "title",
+      "deferred": true,
+      "note": "The name of an operation in the operations list: it renames several items at once."
+    },
+    "RenameItemTo": {
+      "text": "Rename “{name}” to “{newName}”",
+      "args": { "name": { "type": "name", "example": "report.txt" }, "newName": { "type": "name", "example": "report-2026.txt" } },
+      "role": "title",
+      "deferred": true,
+      "note": "The name of an operation in the operations list: {name} is the old name, {newName} the new one.",
+      "safety": true
+    },
+    "UpdateArchive": {
+      "text": "Update “{name}”",
+      "args": { "name": { "type": "name", "example": "photos.zip" } },
+      "role": "title",
+      "note": "Changing what an archive holds.",
+      "deferred": true
+    },
+    "TestItem": {
+      "text": "Test “{name}”",
+      "args": { "name": { "type": "name", "example": "photos.zip" } },
+      "role": "title",
+      "note": "Reading everything in an archive to see that it is not damaged.",
+      "deferred": true
+    },
+    "TestItems": {
+      "text": { "one": "Test {count} item", "other": "Test {count} items" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "title",
+      "note": "Reading everything in the archives to see that they are not damaged.",
+      "deferred": true
+    },
+    "CopyReviewedEntries": {
+      "text": "Copy reviewed entries ({count}) to {folder}",
+      "args": { "count": "count", "folder": "path" },
+      "role": "title",
+      "note": "Copying what was chosen in the disk usage analysis. {count}: how many entries.",
+      "safety": true,
+      "deferred": true
+    },
+    "RunAsAdministrator": {
+      "text": "Run as administrator",
+      "role": "title",
+      "deferred": true,
+      "note": "The name of an operation in the operations list: steps that Windows runs with an administrator’s rights.",
+      "safety": true
+    },
+    "ChangeRegistryData": {
+      "text": "Change Registry data",
+      "role": "title",
+      "deferred": true,
+      "note": "The name of an operation in the operations list. “Registry” is the Registry of Windows."
+    },
+    "UndoOperation": {
+      "text": "Undo: {title}",
+      "args": { "title": { "type": "msg", "example": "Copy 3 items to C:\\Work" } },
+      "role": "title",
+      "note": "{title}: the title of the operation that is taken back.",
+      "safety": true,
+      "deferred": true
+    },
+    "TransformStorageOfItem": {
+      "text": {
+        "compress": "Compress “{name}”",
+        "removeCompression": "Remove compression from “{name}”",
+        "encryptEfs": "Encrypt with EFS “{name}”",
+        "decryptEfs": "Decrypt EFS from “{name}”"
+      },
+      "args": {
+        "action": {
+          "type": "enum",
+          "of": "FileCat.Core.FileSystem.StorageAction",
+          "members": ["compress", "removeCompression", "encryptEfs", "decryptEfs"]
+        },
+        "name": { "type": "name", "example": "report.txt" }
+      },
+      "select": "action",
+      "role": "title",
+      "note": "EFS is the Encrypting File System of Windows.",
+      "safety": true,
+      "deferred": true
+    },
+    "TransformStorageOfItems": {
+      "text": {
+        "compress": { "one": "Compress {count} item", "other": "Compress {count} items" },
+        "removeCompression": { "one": "Remove compression from {count} item", "other": "Remove compression from {count} items" },
+        "encryptEfs": { "one": "Encrypt with EFS {count} item", "other": "Encrypt with EFS {count} items" },
+        "decryptEfs": { "one": "Decrypt EFS from {count} item", "other": "Decrypt EFS from {count} items" }
+      },
+      "args": {
+        "action": {
+          "type": "enum",
+          "of": "FileCat.Core.FileSystem.StorageAction",
+          "members": ["compress", "removeCompression", "encryptEfs", "decryptEfs"]
+        },
+        "count": "count"
+      },
+      "plural": "count",
+      "select": "action",
+      "role": "title",
+      "note": "EFS is the Encrypting File System of Windows.",
+      "safety": true,
+      "deferred": true
+    },
+    "StorageScopeName": {
+      "text": { "selectedItems": "selected items only", "existingDescendants": "selected folders and existing contents" },
+      "args": { "scope": { "type": "enum", "of": "FileCat.Core.FileSystem.StorageScope", "members": ["selectedItems", "existingDescendants"] } },
+      "select": "scope",
+      "role": "label",
+      "note": "What a change of compression or encryption covers. It follows the title after “·”: Compress “report.txt” · selected items only.",
+      "safety": true,
+      "deferred": true
+    },
+    "ArchivePlanRequired": {
+      "text": "An archive plan is required.",
+      "role": "error"
+    },
+    "RegistryChangeRequired": {
+      "text": "Registry change is required.",
+      "role": "error"
+    }
+  }
+}

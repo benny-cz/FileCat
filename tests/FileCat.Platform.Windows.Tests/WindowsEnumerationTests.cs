@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 using Microsoft.Win32.SafeHandles;
@@ -21,7 +22,7 @@ public sealed class WindowsEnumerationTests
             foreach (var entry in entries) Assert.True(Entries.TryAdd(entry.Name, entry));
             batchPublished?.Invoke(entries.Length);
         }
-        public void ReportIssue(string message) => Assert.Fail(message);
+        public void ReportIssue(LocalizedText message) => Assert.Fail(message);
     }
 
     [Fact]
@@ -248,8 +249,8 @@ public sealed class WindowsEnumerationTests
         var failure = await Assert.ThrowsAsync<NetworkAuthenticationRequiredException>(() => new WindowsFileSystemProvider()
             .EnumerateWithFindApi(Location.FileSystem(path), nothing, TestContext.Current.CancellationToken, api));
         Assert.Equal(@"\\server\share", failure.Server);
-        Assert.StartsWith(@"\\server\share requires credentials (", failure.Message);
-        Assert.EndsWith("). Press Enter to sign in.", failure.Message);
+        Assert.StartsWith(@"\\server\share requires credentials. Press Enter to sign in. ", failure.Message);
+        Assert.EndsWith($"” (Windows error {error}).", failure.Message);
         Assert.Empty(nothing.Entries);
         Assert.Equal(0, api.AdvanceCalls);
     }
@@ -468,6 +469,6 @@ public sealed class WindowsEnumerationTests
     {
         public int Count;
         public void AddBatch(ReadOnlySpan<EntryData> entries) => Count += entries.Length;
-        public void ReportIssue(string message) => Assert.Fail(message);
+        public void ReportIssue(LocalizedText message) => Assert.Fail(message);
     }
 }

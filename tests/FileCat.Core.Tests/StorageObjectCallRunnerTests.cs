@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -18,7 +19,7 @@ public sealed class StorageObjectCallRunnerTests
             StorageTransform = new(StorageAction.Compress, StorageScope.SelectedItems, Guid.NewGuid())
             { Roots = roots.Select((root, i) => new StorageReviewedRoot(i, i, root.Observation)).ToImmutableArray() },
         };
-        var job = new Job(request, "Storage held-call test", "test", [], []); job.SetState(JobState.Queued); job.SealAdmission();
+        var job = new Job(request, LocalizedText.Rendered("Storage held-call test"), "test", [], []); job.SetState(JobState.Queued); job.SealAdmission();
         Assert.Equal(JobStartDisposition.Started, job.TryStart());
         return (job, JobJournal.CaptureStorageHeader(request, job.Id, job.CreatedUtc));
     }

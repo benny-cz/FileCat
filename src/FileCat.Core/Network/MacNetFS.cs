@@ -1,5 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Network;
 
@@ -10,7 +12,9 @@ namespace FileCat.Core.Network;
 /// </summary>
 public static class MacNetFS
 {
+    [Technical]
     private const string NetFS = "/System/Library/Frameworks/NetFS.framework/NetFS";
+    [Technical]
     private const string CoreFoundation = "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation";
     private const uint Utf8 = 0x08000100;
     private const int AlreadyMounted = 17, UserCanceled = -128;
@@ -27,7 +31,7 @@ public static class MacNetFS
     [DllImport(CoreFoundation)] private static extern byte CFStringGetCString(nint text, byte[] buffer, nint size, uint encoding);
     [DllImport(CoreFoundation)] private static extern void CFRelease(nint value);
 
-    private static nint String(string text) => CFStringCreateWithCString(0, Encoding.UTF8.GetBytes(text + "\0"), Utf8);
+    private static nint String([Technical] string text) => CFStringCreateWithCString(0, Encoding.UTF8.GetBytes(text + "\0"), Utf8);
 
     /// <summary>
     /// Mounts smb://server/share (the system asks for sign-in if needed) and gives its mount point. Blocks while the
@@ -54,12 +58,12 @@ public static class MacNetFS
                         return Encoding.UTF8.GetString(buffer, 0, Array.IndexOf(buffer, (byte)0));
                 }
                 if (status == AlreadyMounted && SmbTools.FindMount(server, share) is { } mounted) return mounted;
-                if (status == UserCanceled) throw new OperationCanceledException("Signing in was canceled.");
+                if (status == UserCanceled) throw Fault.New<OperationCanceledException>(NetworkMsg.SigningCanceledText);
                 throw status switch
                 {
-                    13 or 80 or -5045 => new SmbSignInRequiredException($"{server} did not accept the user name and password."),
-                    2 or 64 or 65 or -5023 => new DirectoryNotFoundException($"{server} is not reachable, or it has no share “{share}”."),
-                    _ => new IOException($"macOS could not mount “{share}” on {server} (error {status})."),
+                    13 or 80 or -5045 => Fault.New<SmbSignInRequiredException>(NetworkMsg.ServerDidNotAcceptUserNameText(server)),
+                    2 or 64 or 65 or -5023 => Fault.New<DirectoryNotFoundException>(NetworkMsg.ServerNotReachableItHasNoText(server, share)),
+                    _ => Fault.New<IOException>(NetworkMsg.MacOSCouldNotMountShareServerText(share, server, status)),
                 };
             }
             finally { if (points != 0) CFRelease(points); }

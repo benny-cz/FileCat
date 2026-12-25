@@ -1,0 +1,34 @@
+{
+  "replay": "replay-347b-win-x64-rar5.tar.gz",
+  "image": "cab-fuzz-candidate-e5e4",
+  "targets": 3,
+  "skipped": [],
+  "files": 1687,
+  "failures": 0,
+  "rows": [
+    {
+      "target": "rar5-password",
+      "files": 404,
+      "accepted": 36,
+      "refused": 368,
+      "rid": "win-x64",
+      "cpu_seconds": 21.0
+    },
+    {
+      "target": "rar5-strict",
+      "files": 304,
+      "accepted": 15,
+      "refused": 289,
+      "rid": "win-x64",
+      "cpu_seconds": 0.1
+    },
+    {
+      "target": "rar5-writer",
+      "files": 979,
+      "accepted": 803,
+      "refused": 176,
+      "rid": "win-x64",
+      "cpu_seconds": 339.6
+    }
+  ]
+}

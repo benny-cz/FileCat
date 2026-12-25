@@ -1,3 +1,7 @@
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Resources;
 
 /// <summary>
@@ -36,7 +40,15 @@ public interface IEnumerationSink
     void AddBatch(ReadOnlySpan<EntryData> entries);
 
     /// <summary>A non-fatal problem (an entry or subtree that could not be read).</summary>
-    void ReportIssue(string message);
+    void ReportIssue(LocalizedText message);
+
+    /// <summary>
+    /// Names the listing left out on purpose (on Unix, names that are not valid UTF-8, which FileCat cannot address exactly):
+    /// the rest of the folder is complete. By default an issue, as a panel shows it.
+    /// </summary>
+    void ReportNamesLeftOut(int count, LocalizedText message) => ReportIssue(message);
+    /// <summary>Context for a completed listing, independent of damage or omissions.</summary>
+    void ReportNote(LocalizedText message) { }
 
     /// <summary>What a long listing is doing, for the panel to show while it waits ("Searching free space: 40%").</summary>
     void ReportProgress(string text)
@@ -77,7 +89,10 @@ public abstract class ResourceProvider
 {
     public abstract string Scheme { get; }
 
-    /// <summary>Human-readable location for address bars and dialogs.</summary>
+    /// <summary>
+    /// Human-readable location for address bars and dialogs. It is a name: it holds no marks of direction, and the text that
+    /// takes it sets them.
+    /// </summary>
     public abstract string GetDisplayPath(Location location);
 
     /// <summary>Short name for tab headers.</summary>
@@ -104,14 +119,24 @@ public abstract class ResourceProvider
     public abstract LocationCapabilities GetCapabilities(Location location);
 
     /// <summary>Why a capability is unavailable, in plain terms (PI-03).</summary>
-    public virtual string ExplainUnavailable(Location location, LocationCapabilities capability) =>
-        $"This location does not support {Describe(capability)}.";
+    public virtual LocalizedText ExplainUnavailable(Location location, LocationCapabilities capability) => capability switch
+    {
+        LocationCapabilities.Recycle => ResourcesMsg.LocationDoesNotSupportRecycleBinText(RecycleText.Kind),
+        LocationCapabilities.CreateDirectory or LocationCapabilities.CreateFile or LocationCapabilities.Delete or LocationCapabilities.Rename
+            or LocationCapabilities.TransferTarget or LocationCapabilities.ReadContent or LocationCapabilities.ExternalEdit
+            or LocationCapabilities.MoveSource => ResourcesMsg.LocationDoesNotSupportCreatingFoldersText(capability),
+        _ => ResourcesMsg.LocationDoesNotSupportCapabilityText(capability.ToString()),
+    };
 
     /// <summary>Streams entries in batches. Throws for fatal failures (not found, access denied).</summary>
     public abstract Task EnumerateAsync(Location location, IEnumerationSink sink, CancellationToken ct);
 
     /// <summary>The location to navigate to when an entry is opened, or null when it is not navigable.</summary>
     public abstract Location? GetChildLocation(Location parent, in EntryData entry);
+
+    /// <summary>Open a selected folder with its occurrence identity, when the provider has duplicate names.</summary>
+    public virtual Location? GetChildLocation(ItemRef item) =>
+        GetChildLocation(item.Parent, new EntryData(item.Name, item.Kind));
 
     /// <summary>
     /// A location reached only after work that may take moments or ask the user, such as a network share mounted first
@@ -134,13 +159,22 @@ public abstract class ResourceProvider
     public virtual bool ItemsShareListingParent => true;
 
     /// <summary>
+    /// What kind of file system holds this provider's folders, and their exact-name lookup, for name equivalence in
+    /// Compare and Sync (C-02); null where names pair by their exact spelling (archives, result sets).
+    /// </summary>
+    public virtual Compare.IFolderNameFacts? NameFacts => null;
+
+    /// <summary>
     /// Why the picture grid shows this location's items as plain tiles and reads none of them for a thumbnail, or null when
     /// it may read the ones named like pictures (the default). A file's streams and attributes are read only when asked.
     /// </summary>
-    public virtual string? ExplainNoThumbnails(Location location) => null;
+    public virtual LocalizedText? ExplainNoThumbnails(Location location) => null;
 
     /// <summary>Opens item content for random-access reading, or null when unsupported.</summary>
     public virtual IContentSource? OpenContent(ItemRef item) => null;
+
+    /// <summary>Allows a directly selected file marked as a link to be copied to disk as content through OpenContent.</summary>
+    public virtual bool CanCopySelectedFileLink(ItemRef item) => false;
 
     /// <summary>Retains existing runtime read credentials for a queued operation. Must perform no I/O or prompts.</summary>
     public virtual IDisposable? RetainRead(Location location) => null;
@@ -150,7 +184,7 @@ public abstract class ResourceProvider
     /// Recovery from a drive refuses destinations on the same physical disk, where the copy could overwrite what it
     /// recovers (plan §17.2).
     /// </summary>
-    public virtual string? CheckTransferDestination(Location source, string destinationDirectory) => null;
+    public virtual LocalizedText? CheckTransferDestination(Location source, string destinationDirectory) => null;
 
     /// <summary>Parses user-typed text into a location of this provider.</summary>
     public virtual bool TryParse(string text, Location? current, out Location? location)
@@ -161,20 +195,6 @@ public abstract class ResourceProvider
 
     /// <summary>True when both locations denote the same container for this provider's equality rules.</summary>
     public virtual bool IsSameLocation(Location a, Location b) => a.Equals(b);
-
-    protected static string Describe(LocationCapabilities c) => c switch
-    {
-        LocationCapabilities.CreateDirectory => "creating folders",
-        LocationCapabilities.CreateFile => "creating files",
-        LocationCapabilities.Delete => "deleting",
-        LocationCapabilities.Recycle => FileCat.Core.Jobs.RecycleText.Destination,
-        LocationCapabilities.Rename => "renaming",
-        LocationCapabilities.TransferTarget => "receiving copied or moved items",
-        LocationCapabilities.ReadContent => "reading content",
-        LocationCapabilities.ExternalEdit => "editing in an external editor",
-        LocationCapabilities.MoveSource => "moving items out",
-        _ => c.ToString(),
-    };
 }
 
 /// <summary>Runtime-only navigation ownership. Never part of a saved location, history or workspace.</summary>
@@ -201,13 +221,17 @@ public sealed class ProviderRegistry
     public bool IsRegistered(string scheme) => _providers.ContainsKey(scheme);
 
     public ResourceProvider Get(string scheme) =>
-        _providers.TryGetValue(scheme, out var p) ? p : throw new InvalidOperationException($"No provider for scheme '{scheme}'.");
+        _providers.TryGetValue(scheme, out var p) ? p : throw Fault.New<InvalidOperationException>(ResourcesMsg.NoProviderSchemeSchemeText(scheme));
 
     public ResourceProvider For(Location location) => Get(location.Scheme);
 
     public bool TryGet(string scheme, out ResourceProvider? provider) => _providers.TryGetValue(scheme, out provider);
 
     public string Display(Location location) => For(location).GetDisplayPath(location);
+
+    /// <summary>The location as its provider shows it, as the value of a message; its stored path where the provider is not known.</summary>
+    internal PathValue Shown(Location location) =>
+        PathValue.Shown(TryGet(location.Scheme, out var provider) && provider is not null ? provider.GetDisplayPath(location) : location.Path);
 
     public bool TryParse(string text, Location? current, out Location? location)
     {

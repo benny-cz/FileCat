@@ -139,12 +139,12 @@ public sealed class LiveDriveScenarioTests
         using (var source = new PipeDeviceSource(client, usb.Drive))
         {
             var clock = Stopwatch.StartNew();
-            var volume = Assert.Single(RecoveryScanner.Scan(source, ct), v => v.FileSystem != "Unknown");
+            var volume = Assert.Single(RecoveryScanner.Scan(source, ct), v => v.FileSystem is not null);
             log?.WriteLine($"{fileSystem}: scanned in {clock.Elapsed.TotalSeconds:F1} s ({volume.FileSystem}, {volume.ClusterSize} bytes per cluster).");
             if (volume.OpenListings > 0)
             {
                 clock.Restart();
-                volume = Assert.Single(RecoveryScanner.Scan(source, ct, new RecoveryScanOptions { SearchFreeSpace = true }), v => v.FileSystem != "Unknown");
+                volume = Assert.Single(RecoveryScanner.Scan(source, ct, new RecoveryScanOptions { SearchFreeSpace = true }), v => v.FileSystem is not null);
                 log?.WriteLine($"  {volume.OpenListings} listing(s) left open: free space searched in {clock.Elapsed.TotalSeconds:F0} s.");
             }
             var window = new WindowSource(source, volume.Offset, volume.Length, "volume");

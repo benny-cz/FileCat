@@ -3,9 +3,12 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Threading;
 using FileCat.App.Controls;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.Core.Analysis;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
@@ -21,24 +24,26 @@ public sealed partial class DiskSpaceWindow
             _reviewingDeferredSelection = true; var closer = new DialogCloser(); _deferredReviewCloser = closer;
             bool approved = false, closed = false, loading = false, pageAvailable = false; int offset = 0;
             Task load = Task.CompletedTask;
-            var label = new TextBlock { Text = "Loading captured matches… No marks have changed.", TextWrapping = TextWrapping.Wrap };
+            var label = new TextBlock { Text = DiskUsageWindowMsg.LoadingCapturedMatchesNoMarksHave, TextWrapping = TextWrapping.Wrap };
             var error = new TextBlock { TextWrapping = TextWrapping.Wrap };
             var list = new ListBox { MinHeight = 100, MaxHeight = 300, ItemTemplate = DialogLayout.WrappingListText };
             ScrollViewer.SetHorizontalScrollBarVisibility(list, Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled);
-            var previous = new Button { Content = "Previous deferred matches" }; var next = new Button { Content = "Next deferred matches" };
-            var apply = new Button { Content = "Open reviewed matches in a new tab" };
-            AutomationProperties.SetName(list, "Deferred captured matches");
+            var previous = new Button { Content = DiskUsageWindowMsg.PreviousDeferredMatches }; var next = new Button { Content = DiskUsageWindowMsg.NextDeferredMatches };
+            var apply = new Button { Content = DiskUsageWindowMsg.OpenReviewedMatchesNewTab };
+            AutomationProperties.SetName(list, DiskUsageWindowMsg.DeferredCapturedMatches);
             AutomationProperties.SetAutomationId(label, "Deferred recorded page status"); AutomationProperties.SetLiveSetting(label, AutomationLiveSetting.Polite);
             AutomationProperties.SetAutomationId(error, "Deferred recorded page error"); AutomationProperties.SetLiveSetting(error, AutomationLiveSetting.Assertive);
-            ToolTip.SetTip(apply, new RichTip("Open reviewed matches", detail: "Open the full recorded result with exactly these reviewed matching paths marked. Keep the earlier preview's marks and review basket unchanged. No files are changed."));
-            ToolTip.SetTip(previous, new RichTip("Previous captured matches", detail: "Inspect the previous page of this fixed, completed selection."));
-            ToolTip.SetTip(next, new RichTip("Next captured matches", detail: "Inspect the next page of this fixed, completed selection."));
+            ToolTip.SetTip(apply, new RichTip(DiskUsageWindowMsg.OpenReviewedMatches, detail: DiskUsageWindowMsg.OpenFullRecordedResultWithExactly));
+            ToolTip.SetTip(previous, new RichTip(DiskUsageWindowMsg.PreviousCapturedMatches, detail: DiskUsageWindowMsg.InspectPreviousPageThisFixedCompleted));
+            ToolTip.SetTip(next, new RichTip(DiskUsageWindowMsg.NextCapturedMatches, detail: DiskUsageWindowMsg.InspectNextPageThisFixedCompleted));
             var body = new StackPanel { Spacing = 8, Children =
             {
-                new TextBlock { Text = $"{review.Selection.NodeIds.Length:N0} matching file paths · final captured revision {review.Selection.Revision:N0}\nScope: " +
-                    AnalysisNames.Display(review.ScopeLabel, 240) + "\nQuery: " + (review.Selection.FilterSummary.Length == 0 ? "All captured matches" : AnalysisNames.Display(review.Selection.FilterSummary, 512)) +
-                    (review.Dataset.Descriptor.Coverage == NamespaceCoverage.CompleteUnderPolicy ? "\nComplete under the recorded scan policy." : "\nPartial results: unread or excluded locations remain unknown. This set covers recorded matches only.") +
-                    "\nAfter review, open these marks in a new recorded-result tab. This preview's marks and basket stay unchanged. No files are changed.", TextWrapping = TextWrapping.Wrap },
+                new TextBlock { Text = Fmt.Lines(
+                    Fmt.Parts(DiskUsageWindowMsg.MatchingFilePathsCountText(review.Selection.NodeIds.Length), DiskUsageWindowMsg.FinalCapturedRevisionText((long)review.Selection.Revision)),
+                    DiskUsageWindowMsg.ReviewScopeText(review.ScopeLabel),
+                    DiskUsageWindowMsg.ReviewQueryText(review.Selection.FilterSummary is { IsEmpty: false } query ? query : DiskUsageWindowMsg.AllCapturedMatchesText),
+                    review.Dataset.Descriptor.Coverage == NamespaceCoverage.CompleteUnderPolicy ? DiskUsageWindowMsg.CompleteUnderRecordedPolicyText : DiskUsageWindowMsg.SetCoversRecordedMatchesText,
+                    DiskUsageWindowMsg.OpenMarksInNewTabText), TextWrapping = TextWrapping.Wrap },
                 label, list, new WrapPanel { ItemSpacing = 8, LineSpacing = 8, Children = { previous, next } }, error, apply
             } };
             void Eligibility()
@@ -48,8 +53,8 @@ public sealed partial class DiskSpaceWindow
                 next.IsEnabled = !loading && offset + list.ItemCount < review.Selection.NodeIds.Length;
                 apply.IsEnabled = !loading && pageAvailable && review.Selection.NodeIds.Length != 0 && Model.CanApplyIndexedDeferredSelection(review) && _window.CanAddSession;
                 AutomationProperties.SetHelpText(apply, !_window.CanAddSession ? _window._admissionPool.Refusal :
-                    !Model.CanApplyIndexedDeferredSelection(review) ? "This review was canceled, replaced, or its runtime result is unavailable. No marks were changed." :
-                    "Open exactly this captured set as marks in a new tab. No files are changed.");
+                    !Model.CanApplyIndexedDeferredSelection(review) ? DiskUsageWindowMsg.ThisReviewCanceledReplacedItsRuntime :
+                    DiskUsageWindowMsg.OpenExactlyThisCapturedSetAs);
             }
             Action capacityChanged = () => Dispatcher.UIThread.Post(Eligibility);
             previous.Click += async (_, _) => { if (!loading && offset > 0) { load = LoadAsync(Math.Max(0, offset - 128)); await load; } };
@@ -71,8 +76,8 @@ public sealed partial class DiskSpaceWindow
                     Model.Changed += Eligibility; _window._admissionPool.Changed += capacityChanged;
                     try
                     {
-                        await _window._dialogs.ShowCustomAsync("Review selection after scan", body,
-                            [new DialogButton("Keep preview unchanged / Close review", false, IsDefault: true, IsCancel: true)], closer: closer);
+                        await _window._dialogs.ShowCustomAsync(DiskUsageWindowMsg.ReviewSelectionAfterScan, body,
+                            [new DialogButton(DiskUsageWindowMsg.KeepPreviewUnchangedCloseReview, false, IsDefault: true, IsCancel: true)], closer: closer);
                     }
                     finally { Model.Changed -= Eligibility; _window._admissionPool.Changed -= capacityChanged; }
                 }
@@ -97,13 +102,13 @@ public sealed partial class DiskSpaceWindow
                     for (int i = start; i < Math.Min(ids.Length, start + 128); i++) rows.Add(await CaptionAsync(ids[i]));
                     cancel.Token.ThrowIfCancellationRequested(); if (closed || _disposed) return;
                     offset = start; list.ItemsSource = rows; pageAvailable = true;
-                    label.Text = ids.Length == 0 ? "No matching file paths in this captured result." : $"Captured matches {offset + 1:N0}–{offset + rows.Count:N0} of {ids.Length:N0}.";
+                    label.Text = ids.Length == 0 ? DiskUsageWindowMsg.NoMatchingFilePathsThisCaptured : DiskUsageWindowMsg.CapturedMatchesRange(offset + 1, offset + rows.Count, ids.Length);
                 }
                 catch (OperationCanceledException) when (cancel.IsCancellationRequested) { }
                 catch (Exception failure) when (IndexedExpectedError(failure))
                 {
                     if (AnalysisCloseUnconfirmedException.IsPresent(failure)) _window.RecordIndexedCloseFailure(failure);
-                    if (!closed && !_disposed) error.Text = "Captured page unavailable: " + AnalysisNames.Display(failure.Message, 400) + " No marks were changed.";
+                    if (!closed && !_disposed) error.Text = Fmt.Sentences(DiskUsageWindowMsg.CapturedPageUnavailableText(ErrorText.ForPeople(failure)), DiskUsageWindowMsg.NoMarksChangedText);
                 }
                 finally { loading = false; Eligibility(); }
             }
@@ -113,14 +118,15 @@ public sealed partial class DiskSpaceWindow
                 var parts = new Stack<string>(); int depth = 0, characters = 0;
                 while (current.ParentId != 0)
                 {
-                    if (++depth > AnalysisLimits.Depth) throw new InvalidDataException("Invalid captured review ancestry.");
+                    if (++depth > AnalysisLimits.Depth) throw Fault.New<InvalidDataException>(DiskUsageWindowMsg.InvalidCapturedReviewAncestryText);
                     string name = AnalysisNames.DisplayName(current, 256);
                     if (characters + name.Length > 500) { parts.Push("…"); break; }
                     parts.Push(name); characters += name.Length + 1;
                     current = await review.Dataset.ReadPathAsync(current.ParentId, cancel.Token);
                 }
                 var root = review.Dataset.Descriptor.Roots.First(r => r.Id == path.RootId);
-                return AnalysisNames.DisplayName(path, 256) + " · " + AnalysisNames.Display(root.Label, 120) + " · " + AnalysisNames.Display(string.Join('/', parts), 512);
+                return Fmt.Parts(LocalizedText.Of(MessageArg.Name(AnalysisNames.DisplayName(path, 256))), LocalizedText.Of(MessageArg.Name(AnalysisNames.Display(root.Label, 120))),
+                    LocalizedText.Of(MessageArg.Path(PathValue.Shown(AnalysisNames.Display(string.Join('/', parts), 512)), 512)));
             }
         }
 
@@ -132,12 +138,12 @@ public sealed partial class DiskSpaceWindow
                 if (_disposed || !Model.CanApplyIndexedDeferredSelection(review)) return;
                 await _window.AddPreparedIndexedSessionAsync(token => review.Dataset.RetainAsync(token), review.View.Metric, null, review.View,
                     cancellation, services, historyNotice: Model.HistoryNotice,
-                    runtimeHandoff: () => Model.DetachRecordedResultOwner(review.Request), reviewedMarks: review.Selection);
+                    runtimeHandoff: () => Model.DetachRecordedResultOwner(review.Request), reviewedMarks: review.Selection, tabRole: AnalysisTabRole.Selection);
             }
             catch (Exception failure) when (IndexedExpectedError(failure))
             {
                 if (AnalysisCloseUnconfirmedException.IsPresent(failure)) _window.RecordIndexedCloseFailure(failure);
-                if (!_disposed) Model.SetStatus("Reviewed matches were kept; a new tab could not open: " + AnalysisNames.Display(failure.Message, 400));
+                if (!_disposed) Model.SetStatus(DiskUsageWindowMsg.ReviewedMatchesKept(ErrorText.ForPeople(failure)));
                 return;
             }
             // Publication already owns the runtime. Notifications cannot roll back that ownership.

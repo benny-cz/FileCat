@@ -1,0 +1,50 @@
+{
+  "replay": "E:\\FileCat\\.tmp\\release-1.1.0\\agent-cab-fuzz-runs\\w\\replay-b446-win-x64-cab-read.tar.gz",
+  "image": "cab-fuzz-candidate-b446",
+  "targets": 5,
+  "skipped": [],
+  "files": 5654,
+  "failures": 0,
+  "rows": [
+    {
+      "target": "authenticode-signature",
+      "files": 1067,
+      "accepted": 312,
+      "refused": 755,
+      "rid": "win-x64",
+      "cpu_seconds": 0.4
+    },
+    {
+      "target": "cab-inspector",
+      "files": 1174,
+      "accepted": 1166,
+      "refused": 8,
+      "rid": "win-x64",
+      "cpu_seconds": 0.4
+    },
+    {
+      "target": "cab-lzx-tokens",
+      "files": 1005,
+      "accepted": 1004,
+      "refused": 1,
+      "rid": "win-x64",
+      "cpu_seconds": 0.7
+    },
+    {
+      "target": "cab-reader",
+      "files": 1417,
+      "accepted": 1376,
+      "refused": 41,
+      "rid": "win-x64",
+      "cpu_seconds": 7.1
+    },
+    {
+      "target": "cab-test",
+      "files": 991,
+      "accepted": 946,
+      "refused": 45,
+      "rid": "win-x64",
+      "cpu_seconds": 5.1
+    }
+  ]
+}

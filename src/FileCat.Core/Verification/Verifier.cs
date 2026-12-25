@@ -1,5 +1,7 @@
 using System.Security.Cryptography;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Operations;
 
 namespace FileCat.Core.Verification;
@@ -26,7 +28,7 @@ public enum VerificationState
 /// What checking a file against its checksums and signatures found (D-57): a state, a short text for its row, and the
 /// details for its tooltip (each claim, its source, and what an MD5, SHA-1, or CRC-32 match does and does not show).
 /// </summary>
-public sealed record VerificationResult(VerificationState State, string Text, IReadOnlyList<string> Details)
+public sealed record VerificationResult(VerificationState State, LocalizedText Text, IReadOnlyList<LocalizedText> Details)
 {
     /// <summary>When the file was read for this result (kept results are shown without reading it again).</summary>
     public DateTime? CheckedUtc { get; init; }
@@ -41,7 +43,7 @@ public sealed record VerificationResult(VerificationState State, string Text, IR
     public IReadOnlyList<SignatureCheck> Signatures { get; init; } = [];
 
     /// <summary>What a match does not show (MD5 is forgeable; an unsigned checksum proves no origin), also among <see cref="Details"/>.</summary>
-    public IReadOnlyList<string> Notes { get; init; } = [];
+    public IReadOnlyList<LocalizedText> Notes { get; init; } = [];
 
     public bool IsGood => State is VerificationState.Matches or VerificationState.SignatureGood;
     public bool IsBad => State is VerificationState.Differs or VerificationState.SignatureBad;
@@ -100,17 +102,17 @@ public static class Verifier
         // A bounded manifest can still repeat one file's claim thousands of times. Evaluate every claim,
         // but do not retain an unbounded tooltip/status in the result cache. Prefer adverse details when
         // the display limit is reached so a late mismatch remains identifiable by source and line.
-        const int maxDetails = 64, maxTextParts = 16, maxMessageChars = 512;
-        var details = new List<string>();
+        const int maxDetails = 64, maxTextParts = 16;
+        var details = new List<LocalizedText>();
         var importantDetails = new List<bool>();
-        var texts = new List<string>();
+        var texts = new List<LocalizedText>();
         var importantTexts = new List<bool>();
         // The same claims, kept whole for the results of a check asked for (the comparisons, the signatures).
         var comparisons = new List<ChecksumComparison>();
         var importantComparisons = new List<bool>();
         var signatureChecks = new List<SignatureCheck>();
         var importantSignatures = new List<bool>();
-        var notes = new List<string>();
+        var notes = new List<LocalizedText>();
         long hiddenDetails = 0, hiddenTexts = 0, hiddenClaims = 0;
         VerificationState? state = null;
         bool hasManifestSignature = false, signedByTrustedKey = false;
@@ -136,11 +138,10 @@ public static class Verifier
             }
             hidden++;
         }
-        static void Show(List<string> messages, List<bool> priorities, ref long hidden, string message, bool important, int maximum) =>
-            Keep(messages, priorities, ref hidden, message.Length > maxMessageChars ? message[..maxMessageChars] + "…" : message, important, maximum);
-        void Detail(string message, bool important = false) => Show(details, importantDetails, ref hiddenDetails, message, important, maxDetails);
-        void Text(string message, bool important = false) => Show(texts, importantTexts, ref hiddenTexts, message, important, maxTextParts);
-        void Note(string message)
+        // Each message shortens the names and the foreign text that it holds, so none is long.
+        void Detail(LocalizedText message, bool important = false) => Keep(details, importantDetails, ref hiddenDetails, message, important, maxDetails);
+        void Text(LocalizedText message, bool important = false) => Keep(texts, importantTexts, ref hiddenTexts, message, important, maxTextParts);
+        void Note(LocalizedText message)
         {
             Detail(message, important: true);
             if (!notes.Contains(message)) notes.Add(message);
@@ -152,7 +153,7 @@ public static class Verifier
             try { actual = hash(checksums.Select(c => c.Kind).ToHashSet()); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                return new VerificationResult(VerificationState.Unreadable, "cannot be read", [$"It could not be read: {ex.Message}"]);
+                return new VerificationResult(VerificationState.Unreadable, VerificationMsg.CannotBeReadText, [VerificationMsg.ItCouldNotReadErrorText(ErrorText.ForPeople(ex))]);
             }
             var matched = new List<string>();
             var differed = new List<string>();
@@ -160,61 +161,62 @@ public static class Verifier
             foreach (var claim in checksums.OrderBy(c => Strength(c.Kind)))
             {
                 string name = Checksums.Name(claim.Kind);
-                string where = $"{Path.GetFileName(claim.Source)}, line {claim.Line}";
+                string source = Path.GetFileName(claim.Source);
                 var comparison = new ChecksumComparison(claim, actual[claim.Kind]);
                 Keep(comparisons, importantComparisons, ref hiddenClaims, comparison, !comparison.Matches, maxDetails);
                 if (comparison.Matches)
                 {
                     if (!matched.Contains(name)) matched.Add(name);
-                    Detail($"{name} matches {where}.");
+                    Detail(VerificationMsg.AlgorithmMatchesNameLineLineText(name, source, claim.Line));
                 }
                 else
                 {
                     if (!differed.Contains(name)) differed.Add(name);
-                    Detail($"{name} differs: {where} says {claim.Expected}, the file's is {actual[claim.Kind]}.", important: true);
+                    Detail(VerificationMsg.AlgorithmDiffersNameLineLineSaysText(name, source, claim.Line, claim.Expected, actual[claim.Kind]), important: true);
                 }
             }
             differing = differed.Count;
             if (differed.Count > 0)
             {
                 Include(VerificationState.Differs);
-                Text($"✗ {string.Join(", ", differed)} differs", important: true);
-                Note("It is not the file the checksum describes: it was damaged, cut short, or changed, or the checksum itself is wrong.");
+                Text(VerificationMsg.AlgorithmsDifferText(Count.OneOrMany(differed.Count), Algorithms(differed, ListKind.Plain)), important: true);
+                Note(VerificationMsg.ItNotFileChecksumDescribesItText);
             }
             else
             {
                 Include(VerificationState.Matches);
                 var kinds = checksums.Select(c => c.Kind).Distinct().ToList();
-                Text($"✓ {string.Join(", ", matched)}" + (kinds.All(Checksums.IsCompatibilityOnly) ? " (integrity only)" : ""));
+                var algorithms = Algorithms(matched, ListKind.Plain);
+                Text(kinds.All(Checksums.IsCompatibilityOnly) ? VerificationMsg.AlgorithmsMatchIntegrityOnlyText(algorithms) : VerificationMsg.AlgorithmsMatchText(algorithms));
             }
             if (checksums.Any(c => Checksums.IsCompatibilityOnly(c.Kind)))
-                Note("MD5, SHA-1, and CRC-32 show that the file is intact, not that it is authentic: they can be forged.");
+                Note(VerificationMsg.Md5Sha1Crc32ShowText);
             // A signature over a manifest vouches for the files it lists, as far as the hash that ties each file to it can:
             // MD5, SHA-1, and CRC-32 can be forged, so through them a file is intact, never proven authentic.
             foreach (string manifest in checksums.Select(c => c.Source).Distinct())
                 foreach (var signature in manifestSignatures(Path.GetFileName(manifest)))
                 {
                     var r = checkSignature(signature, ct);
+                    string signatureName = Path.GetFileName(signature.Signature), manifestName = Path.GetFileName(manifest);
                     hasManifestSignature = true;
-                    Keep(signatureChecks, importantSignatures, ref hiddenClaims, new SignatureCheck(signature, r, Path.GetFileName(manifest)), r.State != VerificationState.SignatureGood, maxDetails);
-                    Detail($"{Path.GetFileName(signature.Signature)} (over {Path.GetFileName(manifest)}): {r.Text}.", important: r.State != VerificationState.SignatureGood);
+                    Keep(signatureChecks, importantSignatures, ref hiddenClaims, new SignatureCheck(signature, r, manifestName), r.State != VerificationState.SignatureGood, maxDetails);
+                    Detail(VerificationMsg.SignatureOverManifestResultText(signatureName, manifestName, r.Text), important: r.State != VerificationState.SignatureGood);
                     var tied = checksums.Where(c => c.Source == manifest).Select(c => c.Kind).Distinct().ToList();
                     if (r.State == VerificationState.SignatureGood && tied.All(Checksums.IsCompatibilityOnly))
                     {
-                        string weak = string.Join(" and ", tied.Select(Checksums.Name));
+                        var weak = Algorithms(tied.Select(Checksums.Name), ListKind.And);
                         Include(VerificationState.Matches);
                         // Said of a file that matches: one that differs is neither intact nor authentic.
                         if (differed.Count == 0)
                         {
-                            Text($"manifest signed by {r.Signer}, but {weak} can be forged", important: true);
-                            Note($"{Path.GetFileName(signature.Signature)} is a good signature by {r.Signer} over {Path.GetFileName(manifest)}, but that list names this file "
-                                 + $"by {weak} only, which can be forged: the file is intact, not proven authentic.");
+                            Text(VerificationMsg.ManifestSignedBySignerButAlgorithmsText(r.Signer ?? "", weak), important: true);
+                            Note(VerificationMsg.SignatureGoodSignatureBySignerOverText(signatureName, r.Signer ?? "", manifestName, weak));
                         }
                         continue;
                     }
                     Include(r.State);
-                    if (r.State == VerificationState.SignatureGood && differed.Count == 0) Text($"manifest signed by {r.Signer}");
-                    else if (r.State != VerificationState.SignatureGood) Text("manifest " + Short(r), important: true);
+                    if (r.State == VerificationState.SignatureGood && differed.Count == 0) Text(VerificationMsg.ManifestSignedBySignerText(r.Signer ?? ""));
+                    else if (r.State != VerificationState.SignatureGood) Text(VerificationMsg.ManifestResultText(Short(r)), important: true);
                 }
         }
         foreach (var signature in signatures)
@@ -222,24 +224,28 @@ public static class Verifier
             var r = checkSignature(signature, ct);
             signedByTrustedKey |= r.State == VerificationState.SignatureGood;
             Keep(signatureChecks, importantSignatures, ref hiddenClaims, new SignatureCheck(signature, r), r.State != VerificationState.SignatureGood, maxDetails);
-            Detail($"{Path.GetFileName(signature.Signature)}: {r.Text}.", important: r.State != VerificationState.SignatureGood);
+            Detail(VerificationMsg.SignatureResultText(Path.GetFileName(signature.Signature), r.Text), important: r.State != VerificationState.SignatureGood);
             Include(r.State);
-            Text(r.State == VerificationState.SignatureGood ? $"✓ signed by {r.Signer}" : Short(r), important: r.State != VerificationState.SignatureGood);
+            Text(r.State == VerificationState.SignatureGood ? VerificationMsg.SignedBySignerText(r.Signer ?? "") : Short(r), important: r.State != VerificationState.SignatureGood);
         }
         // An unsigned checksum that matches proves no origin; a file a trusted key signed itself needs no such warning.
         if (checksums.Count > 0 && !hasManifestSignature && differing == 0 && !signedByTrustedKey)
-            Note("A checksum beside its file shows that the file is intact; it proves nothing against tampering unless it is signed, or came from a place you trust.");
-        if (state is null) return new VerificationResult(VerificationState.NotChecked, "", []);
-        if (hiddenDetails > 0) details.Add($"{hiddenDetails:N0} more claims or signatures were checked; details not shown.");
-        if (hiddenTexts > 0) texts.Add($"{hiddenTexts:N0} more results");
-        if (hiddenClaims > 0) notes.Add($"{hiddenClaims:N0} more claims or signatures were checked and are not listed; those listed include every one that failed, up to {maxDetails - 1}.");
-        return new VerificationResult(state.Value, string.Join(" · ", texts), details)
+            Note(VerificationMsg.ChecksumBesideItsFileShowsThatText);
+        if (state is null) return new VerificationResult(VerificationState.NotChecked, LocalizedText.Empty, []);
+        if (hiddenDetails > 0) details.Add(VerificationMsg.CountMoreClaimsSignaturesDetailsNotText(hiddenDetails));
+        if (hiddenTexts > 0) texts.Add(VerificationMsg.CountMoreResultsText(hiddenTexts));
+        if (hiddenClaims > 0) notes.Add(VerificationMsg.CountMoreClaimsSignaturesNotListedText(hiddenClaims, maxDetails - 1));
+        return new VerificationResult(state.Value, Fmt.Parts([.. texts]), details)
         {
             Checksums = comparisons,
             Signatures = signatureChecks,
             Notes = notes,
         };
     }
+
+    /// <summary>The names of checksums as one list ("SHA-256, MD5", "MD5 and SHA-1").</summary>
+    internal static LocalizedText Algorithms(IEnumerable<string> names, ListKind kind) =>
+        Fmt.List([.. names.Select(name => LocalizedText.Of(MessageArg.Code(name)))], kind);
 
     private static int Strength(ChecksumKind kind) => kind switch
     {
@@ -251,17 +257,25 @@ public static class Verifier
         _ => 5,
     };
 
-    /// <summary>A signature's result in a few words for a row ("✗ bad signature", "? signed by an unknown key").</summary>
-    internal static string Short(SignatureResult r) => r.Short ?? r.State switch
+    /// <summary>A signature's result in a few words for a row, after its state's mark ("✗ bad signature", "? signed by an unknown key").</summary>
+    internal static LocalizedText Short(SignatureResult r) => r.State switch
     {
-        VerificationState.SignatureBad => "✗ bad signature",
-        VerificationState.SignatureUnknownKey => "? signed by an unknown key",
-        _ => "signature not checked",
+        VerificationState.SignatureBad => VerificationMsg.MarkBadText(Words(r)),
+        VerificationState.SignatureUnknownKey => VerificationMsg.MarkUnsureText(Words(r)),
+        _ => Words(r),
+    };
+
+    /// <summary>A signature's result in a few words without a mark ("bad signature", "signed by an unknown key").</summary>
+    internal static LocalizedText Words(SignatureResult r) => r.Short ?? r.State switch
+    {
+        VerificationState.SignatureBad => VerificationMsg.BadSignatureText,
+        VerificationState.SignatureUnknownKey => VerificationMsg.SignedByUnknownKeyText,
+        _ => VerificationMsg.SignatureNotCheckedText,
     };
 }
 
 /// <summary>
 /// What checking one signature found; <see cref="Signer"/> names who signed when the key is trusted, and
-/// <see cref="Short"/>, when given, is the row's words for it (otherwise they follow from the state).
+/// <see cref="Short"/>, when given, is the row's words for it without their mark (otherwise they follow from the state).
 /// </summary>
-public sealed record SignatureResult(VerificationState State, string Text, string? Signer = null, string? Short = null);
+public sealed record SignatureResult(VerificationState State, LocalizedText Text, string? Signer = null, LocalizedText? Short = null);

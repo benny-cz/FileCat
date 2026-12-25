@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
 using System.Globalization;
 using System.Text.Json;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -9,8 +11,8 @@ public static partial class AnalysisInventoryFormat
     public static AnalysisInventory Read(Stream source, CancellationToken cancellation = default)
     {
         ArgumentNullException.ThrowIfNull(source);
-        if (!source.CanRead) throw new ArgumentException("A readable inventory stream is required.", nameof(source));
-        if (source.CanSeek && (source.Length < source.Position || source.Length - source.Position > AnalysisLimits.InventoryBytes)) throw Invalid("Inventory exceeds 8 GiB.");
+        if (!source.CanRead) throw Fault.Attach(new ArgumentException(AnalysisMsg.ReadableInventoryStreamRequired, nameof(source)), AnalysisMsg.ReadableInventoryStreamRequiredText);
+        if (source.CanSeek && (source.Length < source.Position || source.Length - source.Position > AnalysisLimits.InventoryBytes)) throw Invalid(AnalysisMsg.InventoryExceedsSizeText(AnalysisLimits.InventoryBytes));
         long reservation = 0;
         try
         {
@@ -31,7 +33,7 @@ public static partial class AnalysisInventoryFormat
                         var obj = record.Object!; if (!objectIds.Add(obj.Id)) throw Invalid(); objects.Add(obj); break;
                     case RecordKind.Path:
                         var node = record.Path!;
-                        if (node.ParentId != 0 && !nodeIds.Contains(node.ParentId) || !nodeIds.Add(node.Id) || node.ObjectId is { } o && !objectIds.Contains(o)) throw Invalid("Invalid path-node reference or order.");
+                        if (node.ParentId != 0 && !nodeIds.Contains(node.ParentId) || !nodeIds.Add(node.Id) || node.ObjectId is { } o && !objectIds.Contains(o)) throw Invalid(AnalysisMsg.InvalidPathNodeReferenceOrderText);
                         nodes.Add(node); break;
                     case RecordKind.Fact:
                         var fact = record.Fact!; if (!factIds.Add(fact.Id)) throw Invalid(); facts.Add(fact); break;
@@ -40,7 +42,7 @@ public static partial class AnalysisInventoryFormat
                 }
             }
             decoder.Complete();
-            if (manifest is null || coverage is null) throw Invalid("Incomplete inventory.");
+            if (manifest is null || coverage is null) throw Invalid(AnalysisMsg.IncompleteInventoryText);
             var aliases = nodes.Where(n => n.ObjectId is not null).ToLookup(n => n.ObjectId!, StringComparer.Ordinal);
             var codes = issues.Where(i => i.NodeId.HasValue).ToLookup(i => i.NodeId!.Value);
             var snapshot = new AnalysisSnapshot(manifest.Identity, manifest.Roots,
@@ -55,7 +57,7 @@ public static partial class AnalysisInventoryFormat
             var result = new AnalysisInventory(manifest.Id, snapshot, reservation); reservation = 0; return result;
         }
         catch (Exception ex) when (ex is JsonException or FormatException or InvalidOperationException or KeyNotFoundException or OverflowException or ArgumentException)
-        { throw new InvalidDataException("Invalid analysis inventory encoding or schema.", ex); }
+        { throw Fault.New<InvalidDataException>(AnalysisMsg.InvalidAnalysisInventoryEncodingSchemaText, ex); }
         finally { Release(reservation); }
     }
 
@@ -65,7 +67,7 @@ public static partial class AnalysisInventoryFormat
     {
         Fields(r, "kind", "schema", "inventory", "producer", "session", "epoch", "revision", "hostProfile", "started", "observed", "timeZone",
             "roots", "policy", "policyFingerprint", "historicalPhase", "coverage", "freshness", "historicalTaint");
-        if (String(r.GetProperty("schema"), 8) != "1" || String(r.GetProperty("producer"), 256).Length == 0) throw Invalid("Unsupported inventory schema.");
+        if (String(r.GetProperty("schema"), 8) != "1" || String(r.GetProperty("producer"), 256).Length == 0) throw Invalid(AnalysisMsg.UnsupportedInventorySchemaText);
         var identity = new SessionIdentity(Uuid(r.GetProperty("session")), checked((long)Id(r.GetProperty("epoch"))), checked((long)Id(r.GetProperty("revision"))),
             String(r.GetProperty("hostProfile"), 4096), Date(r.GetProperty("started")), Date(r.GetProperty("observed"))) { TimeZoneId = String(r.GetProperty("timeZone"), 256) };
         var roots = ImmutableArray.CreateBuilder<RootBinding>(); var array = r.GetProperty("roots"); Array(array, 1, AnalysisLimits.Roots);
@@ -81,9 +83,9 @@ public static partial class AnalysisInventoryFormat
             });
         }
         var policy = ReadPolicy(r.GetProperty("policy"));
-        if (String(r.GetProperty("policyFingerprint"), 64) != policy.Fingerprint) throw Invalid("Inventory policy fingerprint does not match.");
+        if (String(r.GetProperty("policyFingerprint"), 64) != policy.Fingerprint) throw Invalid(AnalysisMsg.InventoryPolicyFingerprintDoesNotMatchText);
         var taint = (AnalysisTaint)checked((int)Id(r.GetProperty("historicalTaint")));
-        if (taint == 0 || (taint & ~AnalysisPrivacy.All) != 0) throw Invalid("Invalid historical privacy classification.");
+        if (taint == 0 || (taint & ~AnalysisPrivacy.All) != 0) throw Invalid(AnalysisMsg.InvalidHistoricalPrivacyClassificationText);
         return new(Uuid(r.GetProperty("inventory")), identity, roots.ToImmutable(), policy, EnumValue<AnalysisPhase>(r.GetProperty("historicalPhase")),
             EnumValue<NamespaceCoverage>(r.GetProperty("coverage")), EnumValue<AnalysisFreshness>(r.GetProperty("freshness")), taint);
     }
@@ -140,6 +142,7 @@ public static partial class AnalysisInventoryFormat
     }
     private static (AnalysisCoverageRecord, ImmutableDictionary<MeasurementState, ulong>) ReadCoverage(JsonElement r)
     {
+        // l10n: technical (field names of saved inventories)
         string[] fields = ["kind", "requested", "completed", "failed", "denominatorFinal", "boundaries", "boundaryTotals", "excludedIssues", "failedIssues", "pendingIssues", "measurements", "issueTotals", "identityVerified", "identityUnverified", "staleNodes", "staleRoots"];
         AnalysisCoverageQualification? qualification = null;
         if (r.TryGetProperty("qualification", out var q))
@@ -160,19 +163,19 @@ public static partial class AnalysisInventoryFormat
 
     private static void ValidateJson(ReadOnlySpan<byte> line)
     {
-        if (line.Length == 0 || line.Length > AnalysisLimits.RecordBytes) throw Invalid("Invalid inventory line length.");
+        if (line.Length == 0 || line.Length > AnalysisLimits.RecordBytes) throw Invalid(AnalysisMsg.InvalidInventoryLineLengthText);
         _ = StrictUtf8.GetCharCount(line);
         var reader = new Utf8JsonReader(line, new JsonReaderOptions { MaxDepth = AnalysisLimits.JsonDepth });
         var properties = new Stack<HashSet<string>>(); int count = 0, tokens = 0;
         while (reader.Read())
         {
-            if (++tokens > 16_384) throw Invalid("Inventory record token limit reached.");
+            if (++tokens > 16_384) throw Invalid(AnalysisMsg.InventoryRecordTokenLimitReachedText);
             if (reader.TokenType == JsonTokenType.StartObject) properties.Push(new(StringComparer.Ordinal));
             else if (reader.TokenType == JsonTokenType.EndObject) properties.Pop();
             else if (reader.TokenType == JsonTokenType.PropertyName)
             {
                 string name = reader.GetString()!;
-                if (++count > AnalysisLimits.RecordProperties || !properties.Peek().Add(name)) throw Invalid("Duplicate or excessive inventory properties.");
+                if (++count > AnalysisLimits.RecordProperties || !properties.Peek().Add(name)) throw Invalid(AnalysisMsg.DuplicateExcessiveInventoryPropertiesText);
             }
             else if (reader.TokenType == JsonTokenType.String) _ = StrictUtf8.GetByteCount(reader.GetString()!);
         }
@@ -180,7 +183,7 @@ public static partial class AnalysisInventoryFormat
     }
     private static void Fields(JsonElement r, params string[] names)
     {
-        if (r.ValueKind != JsonValueKind.Object || r.EnumerateObject().Count() != names.Length || r.EnumerateObject().Any(p => !names.Contains(p.Name, StringComparer.Ordinal))) throw Invalid("Unknown or missing inventory property.");
+        if (r.ValueKind != JsonValueKind.Object || r.EnumerateObject().Count() != names.Length || r.EnumerateObject().Any(p => !names.Contains(p.Name, StringComparer.Ordinal))) throw Invalid(AnalysisMsg.UnknownMissingInventoryPropertyText);
     }
     private static void Array(JsonElement r, int min, int max)
     { if (r.ValueKind != JsonValueKind.Array || r.GetArrayLength() < min || r.GetArrayLength() > max) throw Invalid(); }
@@ -219,7 +222,7 @@ public static partial class AnalysisInventoryFormat
     private static byte[] Base64(JsonElement r, int max)
     {
         string s = String(r, checked((max + 2) / 3 * 4)); byte[] bytes = Convert.FromBase64String(s);
-        if (bytes.Length > max || Convert.ToBase64String(bytes) != s) throw Invalid("Noncanonical base64 name."); return bytes;
+        if (bytes.Length > max || Convert.ToBase64String(bytes) != s) throw Invalid(AnalysisMsg.NoncanonicalBase64NameText); return bytes;
     }
     private static string TaggedText(JsonElement r)
     {

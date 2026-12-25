@@ -1,0 +1,18 @@
+using System;
+using Avalonia.Controls;
+using FileCat.App.Messages;
+
+namespace FileCat.App.Rules;
+
+static class C12
+{
+    static void Show(TextBlock block, double ratio, DateTime changed, long bytes, TimeSpan elapsed)
+    {
+        block.Text = C12Msg.TestPercentDone(ratio);
+        block.Text = C12Msg.FileChangedDateAtTime(changed, changed);
+        block.Text = C12Msg.FileThisDriveCanHaveAt(4L << 30);
+        block.Text = C12Msg.FileHasSizeNow(bytes);
+        block.Text = C12Msg.RatioRatio(ratio);
+        block.Text = C12Msg.TestTookElapsed(elapsed);
+    }
+}

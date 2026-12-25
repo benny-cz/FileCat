@@ -1,0 +1,12 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "PermissionWindowsBroker",
+  "messages": {
+    "WindowsAsks": {
+      "text": "Windows asks for administrator approval to read this item's security metadata.",
+      "role": "dialogBody",
+      "safety": true
+    }
+  }
+}

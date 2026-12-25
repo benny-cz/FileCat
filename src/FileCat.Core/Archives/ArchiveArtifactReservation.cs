@@ -1,4 +1,6 @@
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -15,6 +17,7 @@ internal sealed class ArchiveArtifactReservation
     /// <summary>Set only by a creator-private stage folder: the identity of the reviewed archive folder that contains it.</summary>
     internal string? PublicParentIdentity { get; }
     internal string Path { get; }
+    [Technical]
     internal string LeafName { get; }
     internal long MaximumLength { get; }
 
@@ -24,17 +27,18 @@ internal sealed class ArchiveArtifactReservation
         ArgumentNullException.ThrowIfNull(issuer);
         if (nonce == Guid.Empty || !Enum.IsDefined(kind) || maximumLength < 0 ||
             maximumLength > (kind == ArchiveArtifactKind.Stage ? ArchiveWritePolicy.MaxPhysicalBytes : ArchiveWritePolicy.MaxMetadataBytes))
-            throw new ArgumentException("Invalid archive artifact reservation.");
-        if (!System.IO.Path.IsPathFullyQualified(directory)) throw new ArgumentException("An absolute artifact directory is required.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.InvalidArchiveArtifactReservationText);
+        if (!System.IO.Path.IsPathFullyQualified(directory)) throw Fault.New<ArgumentException>(ArchivesMsg.AbsoluteArtifactDirectoryRequiredText);
         ArchiveTransactionFacts.ValidateText(parentIdentity, 4096);
         if (publicParentIdentity is not null)
         {
             ArchiveTransactionFacts.ValidateText(publicParentIdentity, 4096);
             if (publicParentIdentity == parentIdentity ||
                 !(System.IO.Path.GetFileName(directory)?.StartsWith(ArchiveExchangeUpdateFacts.PrivateDirectoryPrefix, StringComparison.Ordinal) ?? false))
-                throw new ArgumentException("A private stage reservation requires its own folder below the reviewed archive folder.");
+                throw Fault.New<ArgumentException>(ArchivesMsg.PrivateStageReservationRequiresItsOwnText);
         }
         PublicParentIdentity = publicParentIdentity;
+        // l10n: technical (the kind's part of the file name)
         string suffix = kind switch { ArchiveArtifactKind.Stage => "stage", ArchiveArtifactKind.Manifest => "manifest", _ => "origin" };
         this.issuer = issuer; Nonce = nonce; Kind = kind; ParentIdentity = parentIdentity; MaximumLength = maximumLength;
         LeafName = $".filecat-archive-{nonce:N}-{Guid.NewGuid():N}.{suffix}";
@@ -43,8 +47,8 @@ internal sealed class ArchiveArtifactReservation
 
     internal void Claim(object expectedIssuer)
     {
-        if (!ReferenceEquals(issuer, expectedIssuer)) throw new ArgumentException("The reservation belongs to another retained directory.");
-        if (Interlocked.Exchange(ref claimed, 1) != 0) throw new InvalidOperationException("An archive artifact reservation can be attempted only once.");
+        if (!ReferenceEquals(issuer, expectedIssuer)) throw Fault.New<ArgumentException>(ArchivesMsg.ReservationBelongsToAnotherRetainedDirectoryText);
+        if (Interlocked.Exchange(ref claimed, 1) != 0) throw Fault.New<InvalidOperationException>(ArchivesMsg.ArchiveArtifactReservationCanAttemptedOnlyText);
     }
 
     internal ArchiveSpaceReview ReviewSpace(ArchiveSpaceEstimate estimate, CancellationToken ct)
@@ -53,7 +57,7 @@ internal sealed class ArchiveArtifactReservation
         var reviewed = issuer is IArchiveDestinationSpace directory ? directory.ReviewSpace(ParentIdentity, estimate, ct)
             : new ArchiveSpaceReview(ParentIdentity, estimate, null);
         if (reviewed.ParentIdentity != ParentIdentity || reviewed.Estimate != estimate)
-            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "The space review differs from its reserved destination or byte estimate.");
+            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.SpaceReviewDiffersFromItsReservedText);
         reviewed.RequireAvailable(); ct.ThrowIfCancellationRequested(); return reviewed;
     }
 }
@@ -75,7 +79,7 @@ internal static class ArchiveJournaledStage
             reserved.StageMaximumLength != reservation.MaximumLength ||
             !string.Equals(System.IO.Path.GetDirectoryName(reserved.ArchivePath),
                 System.IO.Path.GetDirectoryName(reservation.PublicParentIdentity is null ? reservation.Path : System.IO.Path.GetDirectoryName(reservation.Path)), comparison))
-            throw new ArgumentException("The durable stage reservation differs from its native creation authority.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.DurableStageReservationDiffersFromItsText);
         journal.ArchiveTransaction(reserved);
         T? stage = null;
         try
@@ -84,7 +88,7 @@ internal static class ArchiveJournaledStage
             stage = create(reservation);
             string identity = stage.ReviewCreation(reservation, ct);
             if (identity != stage.ObjectIdentity)
-                throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "The created stage differs from its durable reservation; retain it for review.");
+                throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.CreatedStageDiffersFromItsDurableText);
             journal.ArchiveTransaction(reserved.BindCreatedStage(identity));
             return stage;
         }

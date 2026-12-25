@@ -1,0 +1,36 @@
+{
+  "schema": "filecat-cab-test-run/1",
+  "lane": "WP-W10-scale",
+  "rid": "win-x64",
+  "testedCommit": "074977cb97318c2879c212808c5a885a37be3ecd",
+  "testedTree": "d1016c5dc723e94a1bb1bacf2a71409e3014998a",
+  "sourcePacketSha256": "468d3c94ae1bb8711b6f2c01f5d404acd09a6530245a31fc0c96e93cb174a0d2",
+  "inventorySha256": "e07a1aea3264ec89c8b060c0d391403d9fa6bdf6b186bdd02c72c3e94bf3d2a8",
+  "suites": [
+    {
+      "project": "FileCat.Core.Tests",
+      "selection": "wp-w10-scale-core",
+      "assemblySha256": "55c6438d7a6a5b009487668c349f10ab6091d08704bf8aceb2ad382fedc7f993",
+      "trxSha256": "3cd00101f5d80148dff3e4db3a55d7be23c2e569456592a8d64e5e0276a3cd26",
+      "exitCode": 0,
+      "total": 13,
+      "passed": 13,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-W10-SCALE-LZX",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-SCALE-MSZIP",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-SCALE-STORED",
+          "outcome": "Passed"
+        }
+      ]
+    }
+  ]
+}

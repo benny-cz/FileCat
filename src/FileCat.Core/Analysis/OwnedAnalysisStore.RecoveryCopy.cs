@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Analysis;
 
 public sealed partial class OwnedAnalysisStore
@@ -22,14 +25,14 @@ public sealed partial class OwnedAnalysisStore
                 {
                     token.ThrowIfCancellationRequested(); source.Verify();
                     int read = source.Stream.Read(buffer.AsSpan(0, (int)Math.Min(buffer.Length, expected.Bytes - copied)));
-                    if (read == 0) throw new InvalidDataException("The previous inventory ended during recovery copying.");
+                    if (read == 0) throw Fault.New<InvalidDataException>(Analysis2Msg.PreviousInventoryEndedDuringRecoveryCopyingText);
                     output.Stream.Write(buffer.AsSpan(0, read)); output.FlushBatch(); return read;
                 }, cancellation).ConfigureAwait(false);
                 copied += count;
             }
             await AnalysisIo.Run(_io, _device, token => { token.ThrowIfCancellationRequested(); output.Prepare(); return true; }, cancellation).ConfigureAwait(false);
             var verified = await AnalysisInventoryFormat.InspectContainerAsync(output.PreparedStream, output.Verify, _io, _device, cancellation).ConfigureAwait(false);
-            if (verified != expected) throw new InvalidDataException("The complete copied inventory did not match its reviewed bytes.");
+            if (verified != expected) throw Fault.New<InvalidDataException>(Analysis2Msg.CompleteCopiedInventoryDidNotMatchText);
             string identity = await AnalysisIo.Run(_io, _device, token =>
             {
                 output.PublishPrepared(expected.Id, token); named = true; return output.PublishedIdentity;
@@ -38,11 +41,11 @@ public sealed partial class OwnedAnalysisStore
             await AnalysisIo.Run(_io, _device, _ =>
             {
                 using var directory = data.Store!.BorrowDirectory(); published = directory.OpenReplacementFile(name);
-                if (published.Identity != identity) throw new IOException("The published recovery name was substituted. Its current occupant was preserved.");
+                if (published.Identity != identity) throw Fault.New<IOException>(Analysis2Msg.PublishedRecoveryNameSubstitutedItsCurrentText);
                 return true;
             }, cancellation).ConfigureAwait(false);
             var confirmed = await AnalysisInventoryFormat.InspectContainerAsync(published!.Stream, published.Verify, _io, _device, cancellation).ConfigureAwait(false);
-            if (confirmed != expected) throw new InvalidDataException("The published recovery bytes changed.");
+            if (confirmed != expected) throw Fault.New<InvalidDataException>(Analysis2Msg.PublishedRecoveryBytesChangedText);
             var result = published; published = null; return result;
         }
         catch (Exception error) when (named && error is not AnalysisPublicationUncertainException)

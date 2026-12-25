@@ -82,7 +82,7 @@ function WaitForChooser($window, [bool]$visible) {
                 $expected = if ($DialogKind -in @('Copy', 'Move')) {
                     @($names | Where-Object { $_ -like "$DialogKind `"a.txt`"*" }).Count -gt 0 -and $names -contains 'Destination'
                 } elseif ($DialogKind -eq 'Delete') {
-                    $names -contains 'Delete' -and @($names | Where-Object { $_ -like '*"a.txt"*' }).Count -gt 0
+                    $names -contains 'Delete' -and @($names | Where-Object { $_ -like '*?a.txt?*' }).Count -gt 0
                 } else { $names -contains $dialogTitle }
                 if (!$expected) { throw "A different dialog opened; expected $dialogTitle." }
             }

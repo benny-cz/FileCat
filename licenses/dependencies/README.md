@@ -39,9 +39,9 @@ component inventory are in `licenses/sharpcompress`; the package is a test-only 
 FileCat also builds SSH.NET from `src/ThirdParty/SshNet`. The upstream license and
 notice remain indexed as source texts. The shipped project names its MIT and ISC
 license texts in `licenses/sshnet` and in the artifact SBOM.
-The exact .NET 10.0.14 runtime pack license and notices are also retained for
+The exact .NET 10.0.16 runtime pack license and notices are also retained for
 the five existing publish RIDs. `AppHostPacks` pins the matching apphost packs
-(`Microsoft.NETCore.App.Host.<rid>` 10.0.14) for the same RIDs: their archive hashes and
+(`Microsoft.NETCore.App.Host.<rid>` 10.0.16) for the same RIDs: their archive hashes and
 signatures, and the path, size and SHA-256 of the launcher template that every package's
 `FileCat.exe` and `FileCat.ShellHost.exe` (Windows) or `FileCat` (Linux, macOS) is made from.
 Their `LICENSE.TXT` and `THIRD-PARTY-NOTICES.TXT` equal the runtime pack's retained texts

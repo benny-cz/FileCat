@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
+using FileCat.Core.Localization;
 
 namespace FileCat.Core.Platform;
 
@@ -12,7 +13,9 @@ namespace FileCat.Core.Platform;
 [SupportedOSPlatform("macos")]
 public static unsafe class MacIcons
 {
+    [Technical]
     private const string ObjC = "/usr/lib/libobjc.A.dylib";
+    [Technical]
     private const string CoreGraphics = "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics";
     private static readonly Lazy<nint> Workspace = new(() =>
     {
@@ -83,10 +86,10 @@ public static unsafe class MacIcons
     }
 
     [DllImport(ObjC)]
-    private static extern nint objc_getClass([MarshalAs(UnmanagedType.LPUTF8Str)] string name);
+    private static extern nint objc_getClass([Technical, MarshalAs(UnmanagedType.LPUTF8Str)] string name);
 
     [DllImport(ObjC)]
-    private static extern nint sel_registerName([MarshalAs(UnmanagedType.LPUTF8Str)] string name);
+    private static extern nint sel_registerName([Technical, MarshalAs(UnmanagedType.LPUTF8Str)] string name);
 
     [DllImport(ObjC, EntryPoint = "objc_msgSend")]
     private static extern nint objc_msgSend(nint receiver, nint selector);

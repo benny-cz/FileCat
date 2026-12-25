@@ -1,0 +1,19 @@
+{
+  "schema": "filecat-cab-full-app-run/1",
+  "rid": "win-x64",
+  "testedProductAndTestCommit": "621a698a9833aeb7d58f49030545513b0407b572",
+  "testedTree": "3751b577dbebe731f4651a68ff6159bdb84e3452",
+  "testAssemblySha256": "d7b5e91a75121a0c99a04ea1eb08bc25be3fd77caa41678d3891f0e021bc6efd",
+  "dotnetSdk": "10.0.101",
+  "project": "FileCat.App.Tests",
+  "selection": "full",
+  "temporaryDirectory": "{windows-home}/AppData/Local/Temp",
+  "total": 4282,
+  "passed": 3952,
+  "skipped": 330,
+  "failed": 0,
+  "trxSha256": "98beaf0582fb7507b9eb77627e495a87a410b9b61b2a325da29eb7bca698bdd9",
+  "logSha256": "abb49a2753139e93deffa4da9a49e920f79b2e5201d57b3fc042ddb7b19dabca",
+  "retainedTrx": "{repo}/.tmp/cab-621-win-full/app-full-defaulttemp-621-win.trx",
+  "retainedLog": "{repo}/.tmp/cab-621-win-full/app-full-defaulttemp-621-win.log"
+}

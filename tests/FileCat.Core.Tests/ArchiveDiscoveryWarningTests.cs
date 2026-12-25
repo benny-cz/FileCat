@@ -3,6 +3,7 @@ using System.IO.Compression;
 using FileCat.Archives;
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Search;
 
@@ -73,10 +74,15 @@ public sealed class ArchiveDiscoveryWarningTests : IDisposable
         public string? BeforeToken { get; private set; }
         public string? AfterToken { get; private set; }
 
-        public void ReportIssue(string message)
+        public void ReportIssue(LocalizedText message)
         {
             Assert.Contains("damaged after", message, StringComparison.Ordinal);
             Warnings++;
+            // As in the ZIP case below: without a change journal (Windows Sandbox's freshly formatted test volume) the token
+            // is the change time, which moves with the clock's tick (15.6 ms there; Linux's coarse clock too), so a rewrite
+            // in the tick the archive was written in, its write time restored, leaves the token as it was (WP-R4 in Windows
+            // Sandbox, the fourth final candidate). The rewrite is made two ticks later, as one by another program would be.
+            Thread.Sleep(40);
             BeforeToken = SourceChangeToken.FromPath(path);
             Assert.NotNull(BeforeToken);
             DateTime stamp = File.GetLastWriteTimeUtc(path);
@@ -121,7 +127,7 @@ public sealed class ArchiveDiscoveryWarningTests : IDisposable
 
     private sealed class ListingSink(List<EntryData> entries, List<string> warnings) : IEnumerationSink
     {
-        public void ReportIssue(string message) => warnings.Add(message);
+        public void ReportIssue(LocalizedText message) => warnings.Add(message);
         public void AddBatch(ReadOnlySpan<EntryData> batch)
         {
             foreach (var item in batch) entries.Add(item);
@@ -145,7 +151,7 @@ public sealed class ArchiveDiscoveryWarningTests : IDisposable
     {
         public int Warnings { get; private set; }
         public int Published { get; private set; }
-        public void ReportIssue(string message)
+        public void ReportIssue(LocalizedText message)
         {
             Assert.Contains("duplicate names", message, StringComparison.Ordinal);
             Warnings++;
@@ -188,6 +194,11 @@ public sealed class ArchiveDiscoveryWarningTests : IDisposable
         string? replacement = replacePath ? DuplicateZip("replacement.zip", "omega.txt") : null;
         var changing = new ZipChangingWarningSink(() =>
         {
+            // On a volume without a change journal (Windows Sandbox's freshly formatted test volume) a change shows only in
+            // the change time, which moves with the clock's tick of 15.6 ms, and these tests supply no Windows file identity:
+            // a change in the tick the file was written in, its write time restored, leaves both as they were and nothing
+            // can tell it. The change is made two ticks later, as one by another program would be.
+            Thread.Sleep(40);
             if (replacement is not null)
             {
                 Assert.Equal(new FileInfo(file).Length, new FileInfo(replacement).Length);

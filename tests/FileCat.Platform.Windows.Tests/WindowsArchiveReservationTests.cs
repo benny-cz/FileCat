@@ -1,5 +1,6 @@
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Archives;
 
 namespace FileCat.Platform.Windows.Tests;
@@ -94,5 +95,5 @@ public sealed partial class WindowsArchiveStorageTests
     }
 
     private static JobJournal ReservationJournal(string root) => JobJournal.Create(Path.Combine(root, "journals"), new Job(new JobRequest { Kind = JobKind.ArchiveUpdate,
-        Archive = new(Path.Combine(root, "result.tar"), null, [], Profile: new(ArchiveWriteFormat.Tar)) }, "owned native reservation", "owned", [], []));
+        Archive = new(Path.Combine(root, "result.tar"), null, [], Profile: new(ArchiveWriteFormat.Tar)) }, LocalizedText.Rendered("owned native reservation"), "owned", [], []));
 }

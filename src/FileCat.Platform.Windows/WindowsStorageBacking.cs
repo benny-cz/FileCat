@@ -1,6 +1,9 @@
 using System.Buffers.Binary;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows;
@@ -11,9 +14,9 @@ internal static unsafe partial class WindowsStorageBacking
     private const uint GetExternalBacking = 0x90310, GetReparsePoint = 0x900A8;
     private const int InvalidFunction = 1, ObjectNotExternallyBacked = 342, NotAReparsePoint = 4390;
 
-    internal sealed record Observation(bool? External, uint? Provider, string? Reason)
+    internal sealed record Observation(bool? External, uint? Provider, LocalizedText? Reason)
     {
-        internal string? Description { get; init; }
+        internal LocalizedText? Description { get; init; }
     }
 
     internal static Observation Query(SafeFileHandle file, CancellationToken ct = default) => Query(file, localNtfs: false, ct);
@@ -32,8 +35,8 @@ internal static unsafe partial class WindowsStorageBacking
             error = Read(file, GetExternalBacking, data, out returned, ct);
             if (error == InvalidFunction) return new(false, null, null);
         }
-        if (error != 0) return error == ObjectNotExternallyBacked ? new(false, null, null) : new(null, null, new Win32Exception(error).Message);
-        if (returned is < 8 or > 128) return new(null, null, "External-backing metadata returned an invalid length.");
+        if (error != 0) return error == ObjectNotExternallyBacked ? new(false, null, null) : new(null, null, ErrorText.ForPeople(new Win32Exception(error)));
+        if (returned is < 8 or > 128) return new(null, null, Windows2Msg.ExternalBackingMetadataReturnedInvalidLengthText);
         var payload = new ReadOnlySpan<byte>(data, (int)returned);
         return new(true, BinaryPrimitives.ReadUInt32LittleEndian(payload[4..]), null)
         {

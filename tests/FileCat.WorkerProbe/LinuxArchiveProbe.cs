@@ -17,6 +17,77 @@ internal static unsafe partial class LinuxArchiveProbe
         worker.DisposeAsync().AsTask().GetAwaiter().GetResult(); return 0;
     }
 
+    private static string BoundedOutput(LinuxArchiveProcess worker, int seconds)
+    {
+        using var reader = new StreamReader(worker.Output);
+        return reader.ReadToEndAsync().WaitAsync(TimeSpan.FromSeconds(seconds)).GetAwaiter().GetResult();
+    }
+
+    internal static int MemoryParent()
+    {
+        if (!OperatingSystem.IsLinux()) return 64;
+        var worker = LinuxArchiveProcess.Start(Environment.ProcessPath!, Guid.NewGuid(), TimeSpan.FromSeconds(30), ["archive-linux-memory"]);
+        string output;
+        try { output = BoundedOutput(worker, 90); }
+        finally { worker.DisposeAsync().AsTask().GetAwaiter().GetResult(); }
+        long killCount = 0;
+        foreach (string line in worker.FinalMemoryEvents.Split('\n'))
+            if (line.StartsWith("oom_kill ", StringComparison.Ordinal))
+                long.TryParse(line[9..], out killCount);
+        bool passed = output.Contains("HEALTHY-64-MIB-TOUCHED", StringComparison.Ordinal) &&
+                      !output.Contains("DID NOT STOP", StringComparison.Ordinal) && worker.ExitCode == 137 &&
+                      killCount >= 1 && long.TryParse(worker.FinalMemoryPeak.Trim(), out long peak) &&
+                      peak is >= (64L << 20) and <= (768L << 20) && !Directory.Exists(worker.ControlPath);
+        Console.WriteLine(JsonSerializer.Serialize(new { passed, worker.ExitCode, worker.FinalMemoryPeak,
+            worker.FinalMemoryEvents, output, controllerRemoved = !Directory.Exists(worker.ControlPath) }));
+        return passed ? 0 : 9;
+    }
+
+    internal static int CpuParent()
+    {
+        if (!OperatingSystem.IsLinux()) return 64;
+        var worker = LinuxArchiveProcess.Start(Environment.ProcessPath!, Guid.NewGuid(), TimeSpan.FromSeconds(1), ["archive-cpu"]);
+        string output;
+        try { output = BoundedOutput(worker, 30); }
+        finally { worker.DisposeAsync().AsTask().GetAwaiter().GetResult(); }
+        bool passed = output.Contains("CPU-PROBE-STARTED", StringComparison.Ordinal) &&
+                      !output.Contains("DID NOT STOP", StringComparison.Ordinal) && worker.ExitCode == 137 &&
+                      worker.TotalProcessorTime >= TimeSpan.FromMilliseconds(500) &&
+                      worker.TotalProcessorTime <= TimeSpan.FromSeconds(5) && !Directory.Exists(worker.ControlPath);
+        Console.WriteLine(JsonSerializer.Serialize(new { passed, worker.ExitCode, cpuMs = worker.TotalProcessorTime.TotalMilliseconds,
+            output, controllerRemoved = !Directory.Exists(worker.ControlPath) }));
+        return passed ? 0 : 9;
+    }
+
+    internal static int AuthorityParent()
+    {
+        if (!OperatingSystem.IsLinux()) return 64;
+        string root = Path.Combine(Path.GetTempPath(), "filecat-archive-authority-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            string source = Path.Combine(root, "private"), target = Path.Combine(root, "forbidden");
+            File.WriteAllText(source, "owned private bytes");
+            var worker = LinuxArchiveProcess.Start(Environment.ProcessPath!, Guid.NewGuid(), TimeSpan.FromSeconds(30),
+                ["archive-linux-authority", source, target], qualificationDiagnostics: true);
+            string output;
+            try { output = BoundedOutput(worker, 30); }
+            finally { worker.DisposeAsync().AsTask().GetAwaiter().GetResult(); }
+            using var facts = JsonDocument.Parse(output);
+            string[] required = ["assetRead", "readDenied", "writeDenied", "metadataDenied", "tcpDenied", "udpDenied",
+                "unixDenied", "childDenied", "parserThread", "controllerWriteDenied", "ownSignal", "parentSignalDenied",
+                "extendedAttributeReadsDenied", "clearParentDeathDenied", "limitsDenied"];
+            bool passed = worker.ExitCode == 0 && required.All(name => facts.RootElement.GetProperty(name).GetBoolean()) &&
+                          File.ReadAllText(source) == "owned private bytes" && !File.Exists(target) &&
+                          !Directory.Exists(worker.ControlPath);
+            Console.WriteLine(JsonSerializer.Serialize(new { passed, worker.ExitCode, facts = facts.RootElement,
+                sourceUnchanged = File.ReadAllText(source) == "owned private bytes", targetAbsent = !File.Exists(target),
+                controllerRemoved = !Directory.Exists(worker.ControlPath) }));
+            return passed ? 0 : 9;
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
     internal static int MainExitGuard()
     {
         if (!OperatingSystem.IsLinux()) return 64;

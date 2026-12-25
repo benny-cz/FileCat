@@ -1,5 +1,28 @@
 # Coverage-guided archive-writing fuzz setup
 
+## CAB campaign inventory (draft)
+
+The CAB plan's [§7.4](../../design/FILECAT_CAB_ARCHIVE_IMPLEMENTATION_PLAN.md) adds these families to the existing archive-writing campaign. A CAB campaign's seal also records the reach counters of the CAB plan's §7.4; a seal with a counter below 1,000 does not meet its floor. The current long runs and later platform replays are tracked in the [CAB implementation ledger](../cab-archive/IMPLEMENTATION_STATUS.md); this inventory alone confers no gate credit.
+
+| Family | Targets | CPU floor |
+|---|---|---|
+| CAB read | `cab-header`, `cab-reader`, `cab-set`, `cab-mszip-decoder`, `cab-lzx-decoder`, `cab-lzx-tokens`, `cab-test`, `cab-inspector`, `authenticode-signature` | 24 hours total and 2 hours per target |
+| Quantum | None: removed with Quantum decoding by the owner's decision of 1 December 2026 (OQ-1) | None |
+| Embedded cabinets | `pe-cabinet-locator`, `cfb-msi`, `cab-host-reader` | 24 hours total and 2 hours per target |
+| Signature check | `cab-trust-answer` | 2 hours in the target |
+| CAB write | `cab-strict-catalog`, `cab-lzx-roundtrip`, `cab-mszip-roundtrip`, `cab-writer`, `cab-plan-assessment` | 24 hours total and 2 hours per target |
+| Shared stateful, protocol and recovery | Existing shared targets, extended for CAB record kind 9 and `TransformInput` schema 4 | 24 hours total for G-WRITE (a); the affected ten-format families repeat to their §13.6 floors for G-REQUAL |
+
+**4 December, the `zip-archives` oracle and the ZIP framing rule (FZ05, FZ06).** The ZIP family's oracle
+(`ZipTargets.cs`) required every stage the real writer completes to pass fresh verification. Member content can form a
+second possible end record (an end signature whose comment length, read across the writer's descriptor or central
+directory, reaches the end of the file); the ZIP profile's framing rule refuses such a ZIP, so fresh verification refuses
+the stage and nothing is published, which FZ05's "every successful result accepted by strict verifier" allows. From
+`10174163b` the oracle counts that refusal as a refused input, but only when its own count over the stage's raw bytes
+finds two or more possible end records; any other verifier refusal of a completed stage is still a failure. Found by
+`zip-archives-long-e5e4-1` and `-2`; see the [candidate 2c65 record](../cab-archive/CAB_CANDIDATE_2C65_20261204.md) and
+the [ZIP worker profile](ZIP_WORKER_PROFILE_DESIGN.md) (Verification).
+
 **12 November, fuzz gates complete: campaign on `62f0a457`, ZIP family and re-qualification at `489177af` (row 7, §13.6).**
 
 - **Campaign result.** All 47 runs finished by 05:02 and every transport passes host verification

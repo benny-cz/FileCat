@@ -1,0 +1,149 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="feb97eb5-b009-4185-9a0c-7a136d430e6a" name="@linux-test 2026-11-29 09:39:02" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-11-29T09:39:02.0787138+01:00" queuing="2026-11-29T09:39:02.0787138+01:00" start="2026-11-29T09:38:57.1132543+01:00" finish="2026-11-29T09:39:02.1994144+01:00" />
+  <TestSettings name="default" id="880cbcf8-e599-43b8-acb9-e075723fce2b">
+    <Deployment runDeploymentRoot="_linux-test_2026-11-29_09_39_02" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="3fa4ae92-c6ec-4f15-b1cc-2aa7bda74d65" testId="fd678bbe-b9a7-e0f9-40b4-f04b306c7668" testName="FileCat.Core.Tests.CabArchiveWriterTests.The_reserve_flag_with_three_zero_sizes_is_kept" computerName="linux-test" duration="00:00:00.0023750" startTime="2026-11-29T09:39:02.0534291+01:00" endTime="2026-11-29T09:39:02.0558609+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="3fa4ae92-c6ec-4f15-b1cc-2aa7bda74d65" />
+    <UnitTestResult executionId="9afa4035-cbc8-4b82-bec2-13093c9a7fbf" testId="061b55b1-f0b4-4964-3264-3574f31fac77" testName="FileCat.Core.Tests.CabFdiAcceptanceTests.Windows_extracts_the_MSZIP_worst_case_block" computerName="linux-test" duration="00:00:00.0010000" startTime="2026-11-29T09:39:01.9649729+01:00" endTime="2026-11-29T09:39:01.9994175+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="NotExecuted" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="9afa4035-cbc8-4b82-bec2-13093c9a7fbf">
+      <Output>
+        <ErrorInfo>
+          <Message>The pinned Windows CAB extractor control requires FILECAT_CAB_FDI=1.</Message>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="bc63c211-c03c-45ea-9dae-ca4942e8cba6" testId="e831ce36-4f18-4fed-81b6-050fd6abf45d" testName="FileCat.Core.Tests.CabArchiveWriterTests.The_stage_is_written_once_in_order_plus_one_header_and_folder_rewrite" computerName="linux-test" duration="00:00:00.0044947" startTime="2026-11-29T09:39:02.0972646+01:00" endTime="2026-11-29T09:39:02.1018072+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="bc63c211-c03c-45ea-9dae-ca4942e8cba6" />
+    <UnitTestResult executionId="ff42eb64-9b8e-4323-b502-2decc7f92430" testId="1f1d5fb0-505c-8c92-b717-e563ec1a8956" testName="FileCat.Core.Tests.CabArchiveWriterTests.Every_encoded_block_carries_its_computed_checksum_even_when_zero" computerName="linux-test" duration="00:00:00.0034943" startTime="2026-11-29T09:39:02.0622147+01:00" endTime="2026-11-29T09:39:02.0657792+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ff42eb64-9b8e-4323-b502-2decc7f92430" />
+    <UnitTestResult executionId="5a88534b-c950-458a-bc0e-691490ec9b00" testId="bd8aa5bf-fdb6-f254-edd2-72bc09e1e099" testName="FileCat.Core.Tests.CabMszipCodecEncoderTests.Level_three_is_no_larger_than_level_one_on_text" computerName="linux-test" duration="00:00:00.0101684" startTime="2026-11-29T09:39:02.0258207+01:00" endTime="2026-11-29T09:39:02.0360157+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5a88534b-c950-458a-bc0e-691490ec9b00" />
+    <UnitTestResult executionId="af3eead5-c361-417f-8b0c-7258364b40ab" testId="1ead52dd-8c01-c21f-6f38-4bc2c07d4dcf" testName="FileCat.Core.Tests.CabMszipCodecEncoderTests.Levels_and_boundary_frame_sizes_round_trip(level: 2)" computerName="linux-test" duration="00:00:00.0479127" startTime="2026-11-29T09:39:01.9649426+01:00" endTime="2026-11-29T09:39:02.0201026+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="af3eead5-c361-417f-8b0c-7258364b40ab" />
+    <UnitTestResult executionId="5f0b6095-7772-4ad0-b037-43bc601aa86a" testId="7649246f-d942-aa23-4512-70e6fe71eac2" testName="FileCat.Core.Tests.CabMszipCodecEncoderTests.Each_frame_is_deflated_on_its_own_and_starts_with_CK" computerName="linux-test" duration="00:00:00.0017034" startTime="2026-11-29T09:39:02.0237639+01:00" endTime="2026-11-29T09:39:02.0255165+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="5f0b6095-7772-4ad0-b037-43bc601aa86a" />
+    <UnitTestResult executionId="e8334239-004e-436b-82a1-1b75cdda5893" testId="836cbef4-835c-3cc3-0489-642ed0482dbc" testName="FileCat.Core.Tests.CabArchiveWriterTests.Created_stored_and_MSZIP_cabinets_have_standard_layout_and_pass_strict_catalog(mszip: False)" computerName="linux-test" duration="00:00:00.0235141" startTime="2026-11-29T09:39:02.0662160+01:00" endTime="2026-11-29T09:39:02.0898243+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e8334239-004e-436b-82a1-1b75cdda5893" />
+    <UnitTestResult executionId="b1316746-1ce1-4caf-843c-e1ed01c7ca73" testId="86f7b8eb-00a1-86b2-f1da-389fc746681a" testName="FileCat.Core.Tests.CabArchiveWriterTests.Created_stored_and_MSZIP_cabinets_have_standard_layout_and_pass_strict_catalog(mszip: True)" computerName="linux-test" duration="00:00:00.0027031" startTime="2026-11-29T09:39:02.0901176+01:00" endTime="2026-11-29T09:39:02.0928805+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b1316746-1ce1-4caf-843c-e1ed01c7ca73" />
+    <UnitTestResult executionId="ca33909e-ad87-4367-92aa-1643bdbd5f4d" testId="e7a33267-b48a-6600-599f-cb181e3b3eaf" testName="FileCat.Core.Tests.CabArchiveWriterTests.Empty_cabinet_and_one_folder_of_empty_files_have_exact_offsets" computerName="linux-test" duration="00:00:00.0024917" startTime="2026-11-29T09:39:02.0943868+01:00" endTime="2026-11-29T09:39:02.0969278+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ca33909e-ad87-4367-92aa-1643bdbd5f4d" />
+    <UnitTestResult executionId="28311817-be64-4f65-9106-9b368f2458e9" testId="7868dee6-0bc1-d1af-1607-d1b6ad0ab595" testName="FileCat.Core.Tests.CabMszipCodecEncoderTests.Levels_and_boundary_frame_sizes_round_trip(level: 3)" computerName="linux-test" duration="00:00:00.0011333" startTime="2026-11-29T09:39:02.0222097+01:00" endTime="2026-11-29T09:39:02.0233731+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="28311817-be64-4f65-9106-9b368f2458e9" />
+    <UnitTestResult executionId="83e76ea0-1d77-4321-9f4e-fd448cf6c60a" testId="3a2cc5cf-7c06-d905-b6fc-02412a4b9720" testName="FileCat.Core.Tests.CabArchiveWriterTests.Complete_refuses_a_cabinet_above_the_format_maximum" computerName="linux-test" duration="00:00:00.0024608" startTime="2026-11-29T09:39:02.0560984+01:00" endTime="2026-11-29T09:39:02.0585801+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="83e76ea0-1d77-4321-9f4e-fd448cf6c60a" />
+    <UnitTestResult executionId="8284f5a3-7dec-4c3c-9763-7638608044a7" testId="4e947bb5-6e12-6e7e-24d2-768033cedb29" testName="FileCat.Core.Tests.CabMszipCodecEncoderTests.Five_incompressible_frames_stay_within_32775_bytes_and_use_the_stored_fallback" computerName="linux-test" duration="00:00:00.0038157" startTime="2026-11-29T09:39:02.0366788+01:00" endTime="2026-11-29T09:39:02.0405227+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8284f5a3-7dec-4c3c-9763-7638608044a7" />
+    <UnitTestResult executionId="aef676b5-9be6-4a8f-8793-c2131c04ad9c" testId="88a4796b-6310-b94d-cad3-453eb1c2c20c" testName="FileCat.Core.Tests.CabConstantsTests.Constants_have_the_planned_values" computerName="linux-test" duration="00:00:00.0317533" startTime="2026-11-29T09:39:01.9648569+01:00" endTime="2026-11-29T09:39:02.0061859+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="aef676b5-9be6-4a8f-8793-c2131c04ad9c" />
+    <UnitTestResult executionId="c08c179e-4b98-4e17-9bb0-1b32314087ef" testId="0a67538b-c7d5-c445-1ca4-f7d430128906" testName="FileCat.Core.Tests.CabArchiveWriterTests.An_empty_folder_takes_the_offset_of_the_next_folder" computerName="linux-test" duration="00:00:00.0028018" startTime="2026-11-29T09:39:02.0589763+01:00" endTime="2026-11-29T09:39:02.0618294+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c08c179e-4b98-4e17-9bb0-1b32314087ef" />
+    <UnitTestResult executionId="770b9166-14af-497c-9821-4e55c8dde9ee" testId="a1d3428f-6fab-ffa0-9df1-5a335f48dec7" testName="FileCat.Core.Tests.CabArchiveWriterTests.Raw_records_keep_reserves_and_an_encoded_block_requires_zero_data_reserve" computerName="linux-test" duration="00:00:00.0808336" startTime="2026-11-29T09:39:01.9648966+01:00" endTime="2026-11-29T09:39:02.0529909+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="770b9166-14af-497c-9821-4e55c8dde9ee" />
+    <UnitTestResult executionId="dadcaca9-b12d-44a0-9ed8-6d0a9e1da0e9" testId="96d3b0f5-e842-0884-e39b-9a28fd261e6d" testName="FileCat.Core.Tests.CabArchiveWriterTests.EndFolder_requires_the_planned_count_and_plain_size" computerName="linux-test" duration="00:00:00.0007724" startTime="2026-11-29T09:39:02.0932507+01:00" endTime="2026-11-29T09:39:02.0940729+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="dadcaca9-b12d-44a0-9ed8-6d0a9e1da0e9" />
+    <UnitTestResult executionId="4a90be1f-fb7d-4f6e-aab1-041ce6e7a349" testId="69ca5644-41dc-4a83-12b6-9ee8d7ca9f86" testName="FileCat.Core.Tests.CabMszipCodecEncoderTests.Levels_and_boundary_frame_sizes_round_trip(level: 1)" computerName="linux-test" duration="00:00:00.0013274" startTime="2026-11-29T09:39:02.0206069+01:00" endTime="2026-11-29T09:39:02.0219652+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4a90be1f-fb7d-4f6e-aab1-041ce6e7a349" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="FileCat.Core.Tests.CabArchiveWriterTests.Empty_cabinet_and_one_folder_of_empty_files_have_exact_offsets" storage="{linux-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="e7a33267-b48a-6600-599f-cb181e3b3eaf">
+      <Execution id="ca33909e-ad87-4367-92aa-1643bdbd5f4d" />
+      <TestMethod codeBase="{linux-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabArchiveWriterTests" name="Empty_cabinet_and_one_folder_of_empty_files_have_exact_offsets" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabMszipCodecEncoderTests.Levels_and_boundary_frame_sizes_round_trip(level: 1)" storage="{linux-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="69ca5644-41dc-4a83-12b6-9ee8d7ca9f86">
+      <Execution id="4a90be1f-fb7d-4f6e-aab1-041ce6e7a349" />
+      <TestMethod codeBase="{linux-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabMszipCodecEncoderTests" name="Levels_and_boundary_frame_sizes_round_trip" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabMszipCodecEncoderTests.Levels_and_boundary_frame_sizes_round_trip(level: 2)" storage="{linux-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="1ead52dd-8c01-c21f-6f38-4bc2c07d4dcf">
+      <Execution id="af3eead5-c361-417f-8b0c-7258364b40ab" />
+      <TestMethod codeBase="{linux-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabMszipCodecEncoderTests" name="Levels_and_boundary_frame_sizes_round_trip" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabArchiveWriterTests.The_stage_is_written_once_in_order_plus_one_header_and_folder_rewrite" storage="{linux-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="e831ce36-4f18-4fed-81b6-050fd6abf45d">
+      <Execution id="bc63c211-c03c-45ea-9dae-ca4942e8cba6" />
+      <TestMethod codeBase="{linux-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabArchiveWriterTests" name="The_stage_is_written_once_in_order_plus_one_header_and_folder_rewrite" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabArchiveWriterTests.EndFolder_requires_the_planned_count_and_plain_size" storage="{linux-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="96d3b0f5-e842-0884-e39b-9a28fd261e6d">
+      <Execution id="dadcaca9-b12d-44a0-9ed8-6d0a9e1da0e9" />
+      <TestMethod codeBase="{linux-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabArchiveWriterTests" name="EndFolder_requires_the_planned_count_and_plain_size" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabConstantsTests.Constants_have_the_planned_values" storage="{linux-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="88a4796b-6310-b94d-cad3-453eb1c2c20c">
+      <Execution id="aef676b5-9be6-4a8f-8793-c2131c04ad9c" />
+      <TestMethod codeBase="{linux-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabConstantsTests" name="Constants_have_the_planned_values" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabArchiveWriterTests.An_empty_folder_takes_the_offset_of_the_next_folder" storage="{linux-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="0a67538b-c7d5-c445-1ca4-f7d430128906">
+      <Execution id="c08c179e-4b98-4e17-9bb0-1b32314087ef" />
+      <TestMethod codeBase="{linux-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabArchiveWriterTests" name="An_empty_folder_takes_the_offset_of_the_next_folder" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabArchiveWriterTests.Created_stored_and_MSZIP_cabinets_have_standard_layout_and_pass_strict_catalog(mszip: True)" storage="{linux-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="86f7b8eb-00a1-86b2-f1da-389fc746681a">
+      <Execution id="b1316746-1ce1-4caf-843c-e1ed01c7ca73" />
+      <TestMethod codeBase="{linux-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabArchiveWriterTests" name="Created_stored_and_MSZIP_cabinets_have_standard_layout_and_pass_strict_catalog" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabMszipCodecEncoderTests.Level_three_is_no_larger_than_level_one_on_text" storage="{linux-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="bd8aa5bf-fdb6-f254-edd2-72bc09e1e099">
+      <Execution id="5a88534b-c950-458a-bc0e-691490ec9b00" />
+      <TestMethod codeBase="{linux-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabMszipCodecEncoderTests" name="Level_three_is_no_larger_than_level_one_on_text" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabMszipCodecEncoderTests.Five_incompressible_frames_stay_within_32775_bytes_and_use_the_stored_fallback" storage="{linux-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="4e947bb5-6e12-6e7e-24d2-768033cedb29">
+      <Execution id="8284f5a3-7dec-4c3c-9763-7638608044a7" />
+      <TestMethod codeBase="{linux-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabMszipCodecEncoderTests" name="Five_incompressible_frames_stay_within_32775_bytes_and_use_the_stored_fallback" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabMszipCodecEncoderTests.Each_frame_is_deflated_on_its_own_and_starts_with_CK" storage="{linux-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="7649246f-d942-aa23-4512-70e6fe71eac2">
+      <Execution id="5f0b6095-7772-4ad0-b037-43bc601aa86a" />
+      <TestMethod codeBase="{linux-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabMszipCodecEncoderTests" name="Each_frame_is_deflated_on_its_own_and_starts_with_CK" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabArchiveWriterTests.Complete_refuses_a_cabinet_above_the_format_maximum" storage="{linux-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="3a2cc5cf-7c06-d905-b6fc-02412a4b9720">
+      <Execution id="83e76ea0-1d77-4321-9f4e-fd448cf6c60a" />
+      <TestMethod codeBase="{linux-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabArchiveWriterTests" name="Complete_refuses_a_cabinet_above_the_format_maximum" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabArchiveWriterTests.The_reserve_flag_with_three_zero_sizes_is_kept" storage="{linux-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="fd678bbe-b9a7-e0f9-40b4-f04b306c7668">
+      <Execution id="3fa4ae92-c6ec-4f15-b1cc-2aa7bda74d65" />
+      <TestMethod codeBase="{linux-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabArchiveWriterTests" name="The_reserve_flag_with_three_zero_sizes_is_kept" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabArchiveWriterTests.Raw_records_keep_reserves_and_an_encoded_block_requires_zero_data_reserve" storage="{linux-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="a1d3428f-6fab-ffa0-9df1-5a335f48dec7">
+      <Execution id="770b9166-14af-497c-9821-4e55c8dde9ee" />
+      <TestMethod codeBase="{linux-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabArchiveWriterTests" name="Raw_records_keep_reserves_and_an_encoded_block_requires_zero_data_reserve" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabMszipCodecEncoderTests.Levels_and_boundary_frame_sizes_round_trip(level: 3)" storage="{linux-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="7868dee6-0bc1-d1af-1607-d1b6ad0ab595">
+      <Execution id="28311817-be64-4f65-9106-9b368f2458e9" />
+      <TestMethod codeBase="{linux-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabMszipCodecEncoderTests" name="Levels_and_boundary_frame_sizes_round_trip" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabFdiAcceptanceTests.Windows_extracts_the_MSZIP_worst_case_block" storage="{linux-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="061b55b1-f0b4-4964-3264-3574f31fac77">
+      <Execution id="9afa4035-cbc8-4b82-bec2-13093c9a7fbf" />
+      <TestMethod codeBase="{linux-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabFdiAcceptanceTests" name="Windows_extracts_the_MSZIP_worst_case_block" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabArchiveWriterTests.Every_encoded_block_carries_its_computed_checksum_even_when_zero" storage="{linux-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="1f1d5fb0-505c-8c92-b717-e563ec1a8956">
+      <Execution id="ff42eb64-9b8e-4323-b502-2decc7f92430" />
+      <TestMethod codeBase="{linux-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabArchiveWriterTests" name="Every_encoded_block_carries_its_computed_checksum_even_when_zero" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabArchiveWriterTests.Created_stored_and_MSZIP_cabinets_have_standard_layout_and_pass_strict_catalog(mszip: False)" storage="{linux-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="836cbef4-835c-3cc3-0489-642ed0482dbc">
+      <Execution id="e8334239-004e-436b-82a1-1b75cdda5893" />
+      <TestMethod codeBase="{linux-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabArchiveWriterTests" name="Created_stored_and_MSZIP_cabinets_have_standard_layout_and_pass_strict_catalog" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="fd678bbe-b9a7-e0f9-40b4-f04b306c7668" executionId="3fa4ae92-c6ec-4f15-b1cc-2aa7bda74d65" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="061b55b1-f0b4-4964-3264-3574f31fac77" executionId="9afa4035-cbc8-4b82-bec2-13093c9a7fbf" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e831ce36-4f18-4fed-81b6-050fd6abf45d" executionId="bc63c211-c03c-45ea-9dae-ca4942e8cba6" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1f1d5fb0-505c-8c92-b717-e563ec1a8956" executionId="ff42eb64-9b8e-4323-b502-2decc7f92430" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="bd8aa5bf-fdb6-f254-edd2-72bc09e1e099" executionId="5a88534b-c950-458a-bc0e-691490ec9b00" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="1ead52dd-8c01-c21f-6f38-4bc2c07d4dcf" executionId="af3eead5-c361-417f-8b0c-7258364b40ab" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7649246f-d942-aa23-4512-70e6fe71eac2" executionId="5f0b6095-7772-4ad0-b037-43bc601aa86a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="836cbef4-835c-3cc3-0489-642ed0482dbc" executionId="e8334239-004e-436b-82a1-1b75cdda5893" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="86f7b8eb-00a1-86b2-f1da-389fc746681a" executionId="b1316746-1ce1-4caf-843c-e1ed01c7ca73" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e7a33267-b48a-6600-599f-cb181e3b3eaf" executionId="ca33909e-ad87-4367-92aa-1643bdbd5f4d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7868dee6-0bc1-d1af-1607-d1b6ad0ab595" executionId="28311817-be64-4f65-9106-9b368f2458e9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="3a2cc5cf-7c06-d905-b6fc-02412a4b9720" executionId="83e76ea0-1d77-4321-9f4e-fd448cf6c60a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4e947bb5-6e12-6e7e-24d2-768033cedb29" executionId="8284f5a3-7dec-4c3c-9763-7638608044a7" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="88a4796b-6310-b94d-cad3-453eb1c2c20c" executionId="aef676b5-9be6-4a8f-8793-c2131c04ad9c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0a67538b-c7d5-c445-1ca4-f7d430128906" executionId="c08c179e-4b98-4e17-9bb0-1b32314087ef" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="a1d3428f-6fab-ffa0-9df1-5a335f48dec7" executionId="770b9166-14af-497c-9821-4e55c8dde9ee" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="96d3b0f5-e842-0884-e39b-9a28fd261e6d" executionId="dadcaca9-b12d-44a0-9ed8-6d0a9e1da0e9" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="69ca5644-41dc-4a83-12b6-9ee8d7ca9f86" executionId="4a90be1f-fb7d-4f6e-aab1-041ce6e7a349" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="18" executed="17" passed="17" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.5+1b188a7b0a (64-bit .NET 10.0.14)
+[xUnit.net 00:00:00.37]   Discovering: FileCat.Core.Tests
+[xUnit.net 00:00:04.18]   Discovered:  FileCat.Core.Tests
+[xUnit.net 00:00:04.40]   Starting:    FileCat.Core.Tests
+[xUnit.net 00:00:04.52]       The pinned Windows CAB extractor control requires FILECAT_CAB_FDI=1.
+Test 'FileCat.Core.Tests.CabFdiAcceptanceTests.Windows_extracts_the_MSZIP_worst_case_block' was skipped in the test run.
+[xUnit.net 00:00:04.62]   Finished:    FileCat.Core.Tests (ID = '7adb223577b174f071a25a5cbc6d703d22edf4eedd0dc1e08244e84275f74de8')
+</StdOut>
+    </Output>
+    <RunInfos>
+      <RunInfo computerName="linux-test" outcome="Warning" timestamp="2026-11-29T09:39:02.0043860+01:00">
+        <Text>[xUnit.net 00:00:04.52]     FileCat.Core.Tests.CabFdiAcceptanceTests.Windows_extracts_the_MSZIP_worst_case_block [SKIP]</Text>
+      </RunInfo>
+    </RunInfos>
+  </ResultSummary>
+</TestRun>

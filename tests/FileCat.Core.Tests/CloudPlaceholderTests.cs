@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Text;
+using FileCat.Core.Localization;
 using FileCat.Core.Records;
 
 namespace FileCat.Core.Tests;
@@ -27,7 +28,7 @@ public sealed class CloudPlaceholderTests
     [Fact]
     public void A_placeholders_standard_information_reads_with_its_identity()
     {
-        var problems = new List<string>();
+        var problems = new List<LocalizedText>();
         var info = CloudPlaceholderInfo.Parse(Placeholder("item-42"u8.ToArray()), problems);
         Assert.Empty(problems);
         Assert.NotNull(info);
@@ -42,7 +43,7 @@ public sealed class CloudPlaceholderTests
     [Fact]
     public void A_placeholders_identity_longer_than_what_came_or_than_allowed_is_said_not_read_past()
     {
-        var problems = new List<string>();
+        var problems = new List<LocalizedText>();
         var shorter = CloudPlaceholderInfo.Parse(Placeholder("abc"u8.ToArray(), declared: 300), problems);
         Assert.Equal("abc"u8.ToArray(), shorter!.Identity);
         Assert.Contains("only 3 came with it", Assert.Single(problems), StringComparison.Ordinal);
@@ -75,7 +76,7 @@ public sealed class CloudPlaceholderTests
     [Fact]
     public void A_sync_roots_provider_and_policies_read_in_words()
     {
-        var problems = new List<string>();
+        var problems = new List<LocalizedText>();
         var root = CloudSyncRootInfo.Parse(SyncRoot("FileCat test", "1.2.3", 1, identity: 4, extra: 4), problems);
         Assert.Empty(problems);
         Assert.NotNull(root);
@@ -90,7 +91,7 @@ public sealed class CloudPlaceholderTests
     [Fact]
     public void A_sync_roots_damaged_information_is_said_not_read_past()
     {
-        var problems = new List<string>();
+        var problems = new List<LocalizedText>();
         Assert.Null(CloudSyncRootInfo.Parse(new byte[1000], problems));
         Assert.Contains($"fewer than the {1056:N0}", Assert.Single(problems), StringComparison.Ordinal);
 

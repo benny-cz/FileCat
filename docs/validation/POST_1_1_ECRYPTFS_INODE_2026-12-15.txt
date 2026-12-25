@@ -1,0 +1,26 @@
+guest=fc-ecryptfs-inode arch=x86_64 kernel=6.8.0-155-generic
+before_upper=66 ecryptfs /mnt/filecat-ecryptfs-rebind-qa
+before_lower=31 ext4   /
+before_upper_inode=47:84714
+before_lower_inode=2049:84714
+before_upper_statfs=f15f:a528a7e1af6cc214
+before_lower_statfs=ef53:a528a7e1af6cc214
+recreated_source_path=31 ext4   /
+recreated_source_path_inode=2049:85436
+upper_inode_after_recreate=47:84714
+recreated_source_path_statfs=ef53:a528a7e1af6cc214
+upper_statfs_after_recreate=f15f:a528a7e1af6cc214
+after_upper=66 ecryptfs /mnt/filecat-ecryptfs-rebind-qa
+after_upper_inode=47:84714
+after_upper_statfs=f15f:a528a7e1af6cc214
+after_source_path=99 tmpfs  /var/lib/filecat-ecryptfs-rebind-qa/lower
+after_pinned_lower=31 ext4   /
+after_pinned_inode=2049:84714
+after_source_path_inode=48:1
+after_pinned_statfs=ef53:a528a7e1af6cc214
+after_source_path_statfs=1021994:acf093125e054b75
+pinned_lower_encrypted_file_count=2
+rebound_source_path_file_count=0
+plaintext_lower_match=false
+readback_after_rebind=ok
+finished_utc=2026-12-15T10:28:00Z

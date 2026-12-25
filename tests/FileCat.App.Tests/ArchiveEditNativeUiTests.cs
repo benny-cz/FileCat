@@ -130,7 +130,7 @@ public sealed class ArchiveEditNativeUiTests
         while (!ready())
         {
             Dispatcher.UIThread.RunJobs();
-            if (clock.Elapsed > TimeSpan.FromSeconds(90)) throw new TimeoutException("Native edit UI did not settle.");
+            if (clock.Elapsed > ArchiveCreationWorkflowTests.WorkerJobWait) throw new TimeoutException("Native edit UI did not settle.");
             await Task.Delay(10, TestContext.Current.CancellationToken);
         }
     }

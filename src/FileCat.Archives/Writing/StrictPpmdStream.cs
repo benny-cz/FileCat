@@ -22,7 +22,7 @@ internal sealed class StrictPpmdReadStream : Stream
         uint memory = BinaryPrimitives.ReadUInt32LittleEndian(properties[1..]);
         if (memory < 1 << 11) throw Invalid();
         if (memory > MaximumModelBytes || packedLength > ArchiveWritePolicy.MaxPhysicalBytes || length > ArchiveWritePolicy.MaxPayloadBytes)
-            throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, "The PPMd model or extent exceeds the strict verification budget.");
+            throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, WritingMsg.PPMdModelExtentExceedsStrictVerificationText);
         this.ct = ct; this.length = length; input = new(source, packedLength, ct);
         try { decoder = PpmdStream.CreateStrict(new(properties), input, length, ct); }
         catch (Exception ex) { input.Dispose(); if (ex is InvalidDataException or ArgumentException or EndOfStreamException) throw Invalid(ex); throw; }
@@ -47,5 +47,5 @@ internal sealed class StrictPpmdReadStream : Stream
     public override long Length => length; public override long Position { get => decoder.Position; set => throw new NotSupportedException(); }
     public override void Flush() { } public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
     public override void SetLength(long value) => throw new NotSupportedException(); public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-    private static ArchiveWriteException Invalid(Exception? ex = null) => new(ArchiveWriteReason.InvalidArchive, "The PPMd coder is incomplete, damaged, has a wrong declared size or contains trailing input.", ex!);
+    private static ArchiveWriteException Invalid(Exception? ex = null) => new ArchiveWriteException(ArchiveWriteReason.InvalidArchive, WritingMsg.PPMdCoderIncompleteDamagedHasWrongText, ex!);
 }

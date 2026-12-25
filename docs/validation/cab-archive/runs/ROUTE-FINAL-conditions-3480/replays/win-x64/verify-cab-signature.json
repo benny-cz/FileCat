@@ -1,0 +1,18 @@
+{
+  "replay": "replay-3480-win-x64-cab-signature.tar.gz",
+  "image": "cab-fuzz-candidate-e5e4",
+  "targets": 1,
+  "skipped": [],
+  "files": 115,
+  "failures": 0,
+  "rows": [
+    {
+      "target": "cab-trust-answer",
+      "files": 115,
+      "accepted": 31,
+      "refused": 84,
+      "rid": "win-x64",
+      "cpu_seconds": 0.0
+    }
+  ]
+}

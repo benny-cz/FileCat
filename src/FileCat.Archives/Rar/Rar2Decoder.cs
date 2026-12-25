@@ -83,7 +83,7 @@ internal sealed class Rar2Decoder : RarDecoder
     public override bool Decode(RarWindow window)
     {
         // rardecode decodes nothing for an unknown size; decoding to the end of the data would turn padding into bytes.
-        if (_remaining < 0) throw RarData.Unsupported("RAR 2.0 data of unknown size");
+        if (_remaining < 0) throw RarData.Unsupported(RarMsg.Rar20DataUnknownSizeText);
         // Every pass consumes at least one bit (a block header or a symbol), so damaged data ends in an exception.
         while (_remaining > 0)
         {
@@ -134,7 +134,7 @@ internal sealed class Rar2Decoder : RarDecoder
         bool audio = _input.ReadBit();
         bool keepOld = _input.ReadBit();
         int channels = audio ? (int)_input.Read(2) + 1 : 1;
-        if (channels is < 1 or > MaxChannels) throw RarData.Corrupt("audio channel count");
+        if (channels is < 1 or > MaxChannels) throw RarData.Corrupt(RarMsg.AudioChannelCountText);
         var lengths = _newLengths.AsSpan(0, audio ? AudioSize * channels : LzTableSize);
         if (keepOld) _lengths.AsSpan(0, lengths.Length).CopyTo(lengths);
         else lengths.Clear(); // a fresh table rather than changes to the previous one
@@ -188,7 +188,7 @@ internal sealed class Rar2Decoder : RarDecoder
             }
             else if (symbol == 16)
             {
-                if (i == 0) throw RarData.Corrupt("code-length repeat with nothing to repeat");
+                if (i == 0) throw RarData.Corrupt(WritingMsg.CodeLengthRepeatWithNothingToRepeatText);
                 int end = Math.Min(i + (int)_input.Read(2) + 3, lengths.Length);
                 byte previous = lengths[i - 1];
                 lengths[i..end].Fill(previous);
@@ -210,7 +210,7 @@ internal sealed class Rar2Decoder : RarDecoder
         int sum = 0;
         foreach (byte length in lengths)
             if (length != 0) sum += 1 << (RarHuffman.MaxBits - length);
-        if (sum > 1 << RarHuffman.MaxBits) throw RarData.Corrupt("over-subscribed Huffman table");
+        if (sum > 1 << RarHuffman.MaxBits) throw RarData.Corrupt(WritingMsg.OverSubscribedHuffmanTableText);
     }
 
     private void DecodeLz(RarWindow window)
@@ -234,17 +234,17 @@ internal sealed class Rar2Decoder : RarDecoder
         // Symbol 256 before any match repeats nothing, as in rardecode.
         if (_lastLength == 0) return;
         // A match past the member's size would put another member's bytes (or none) into this one.
-        if (_lastLength > _remaining) throw RarData.Corrupt("match past the end of the member");
+        if (_lastLength > _remaining) throw RarData.Corrupt(RarMsg.MatchPastEndMemberText);
         window.Copy(_lastLength, _offsets[0]);
         _remaining -= _lastLength;
     }
 
     private void LongMatch(int slot)
     {
-        if ((uint)slot >= (uint)LengthBase.Length) throw RarData.Corrupt("match length slot");
+        if ((uint)slot >= (uint)LengthBase.Length) throw RarData.Corrupt(RarMsg.MatchLengthSlotText);
         int length = LengthBase[slot] + 3 + (int)_input.Read(LengthExtraBits[slot]);
         int offsetSlot = _offset.Decode(_input);
-        if ((uint)offsetSlot >= (uint)OffsetBase.Length) throw RarData.Corrupt("match distance slot");
+        if ((uint)offsetSlot >= (uint)OffsetBase.Length) throw RarData.Corrupt(RarMsg.MatchDistanceSlotText);
         int offset = OffsetBase[offsetSlot] + 1 + (int)_input.Read(OffsetExtraBits[offsetSlot]);
         if (offset >= 0x2000)
         {
@@ -257,11 +257,11 @@ internal sealed class Rar2Decoder : RarDecoder
 
     private void OldOffsetMatch(int index)
     {
-        if ((uint)index >= (uint)_offsets.Length) throw RarData.Corrupt("old distance index");
+        if ((uint)index >= (uint)_offsets.Length) throw RarData.Corrupt(RarMsg.OldDistanceIndexText);
         int offset = _offsets[index];
         PushOffset(offset);
         int slot = _length.Decode(_input);
-        if ((uint)slot >= (uint)LengthBase.Length) throw RarData.Corrupt("match length slot");
+        if ((uint)slot >= (uint)LengthBase.Length) throw RarData.Corrupt(RarMsg.MatchLengthSlotText);
         int length = LengthBase[slot] + 2 + (int)_input.Read(LengthExtraBits[slot]);
         if (offset >= 0x101)
         {
@@ -277,7 +277,7 @@ internal sealed class Rar2Decoder : RarDecoder
 
     private void ShortMatch(int slot)
     {
-        if ((uint)slot >= (uint)ShortOffsetBase.Length) throw RarData.Corrupt("short distance slot");
+        if ((uint)slot >= (uint)ShortOffsetBase.Length) throw RarData.Corrupt(RarMsg.ShortDistanceSlotText);
         int offset = ShortOffsetBase[slot] + 1 + (int)_input.Read(ShortOffsetExtraBits[slot]);
         PushOffset(offset);
         _lastLength = 2;

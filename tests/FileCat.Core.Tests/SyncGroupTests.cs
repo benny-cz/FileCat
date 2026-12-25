@@ -1,5 +1,6 @@
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -43,8 +44,8 @@ public sealed class SyncGroupTests : IDisposable
         string extra = _dir.File("target/extra.txt", "keep");
         var manager = Manager();
         manager.MaxConcurrent = 0;
-        var first = manager.SubmitSyncGroup([Copy(a, target), Remove(extra)], source, target, "copy 1, remove 1");
-        var second = manager.SubmitSyncGroup([Copy(b, target)], source, target, "copy 1");
+        var first = manager.SubmitSyncGroup([Copy(a, target), Remove(extra)], source, target, LocalizedText.Foreign("copy 1, remove 1"));
+        var second = manager.SubmitSyncGroup([Copy(b, target)], source, target, LocalizedText.Foreign("copy 1"));
         var unrelated = manager.Submit(Copy(c, other));
         Assert.NotEqual(first.Id, second.Id);
         Assert.NotEqual(first.ReviewRevision, second.ReviewRevision);
@@ -60,7 +61,28 @@ public sealed class SyncGroupTests : IDisposable
         Assert.Equal("b", File.ReadAllText(Path.Combine(target, "b.txt")));
         Assert.Equal("c", File.ReadAllText(Path.Combine(other, "c.txt")));
         Assert.Contains("Synchronization stopped", first.Outcome);
-        Assert.Contains("1/1 steps finished", second.Outcome);
+        Assert.Contains("1/1 step finished", second.Outcome);
+    }
+
+    [Fact]
+    public async Task The_outcome_counts_items_apart_from_steps()
+    {
+        // RC rehearsal 2026-12-18 (Ubuntu 24.04): one copy step of two items, one skipped, read
+        // "1/1 steps finished; 1 done, 1 skipped, 0 failed.", as if two steps had run.
+        string source = _dir.Dir("source"), target = _dir.Dir("target");
+        string a = _dir.File("source/a.txt", "a"), b = _dir.File("source/b.txt", "b");
+        _dir.File("target/b.txt", "kept");
+        var manager = Manager();
+        var request = new JobRequest
+        {
+            Kind = JobKind.Copy, Sources = [ItemRef.ForFileSystemPath(a, EntryKind.File), ItemRef.ForFileSystemPath(b, EntryKind.File)],
+            Destination = Location.FileSystem(target), Mode = QueueMode.Queue,
+            Options = new TransferOptions { Conflicts = ConflictPolicy.Skip },
+        };
+        var group = manager.SubmitSyncGroup([request], source, target, LocalizedText.Foreign("copy 2"));
+        await Until(() => group.IsFinished);
+        Assert.Equal("Synchronization finished. 1/1 step finished; items: 1 done, 1 skipped, 0 failed.", group.Outcome);
+        Assert.Equal("kept", File.ReadAllText(Path.Combine(target, "b.txt")));
     }
 
     [Fact]
@@ -70,7 +92,7 @@ public sealed class SyncGroupTests : IDisposable
         string missing = Path.Combine(source, "missing.txt");
         string extra = _dir.File("target/extra.txt", "keep");
         var manager = Manager();
-        var group = manager.SubmitSyncGroup([Copy(missing, target), Remove(extra)], source, target, "copy 1, remove 1");
+        var group = manager.SubmitSyncGroup([Copy(missing, target), Remove(extra)], source, target, LocalizedText.Foreign("copy 1, remove 1"));
         await Until(() => group.Steps[0].State.IsFinished() && group.PendingRemovalReview);
         Assert.True(File.Exists(extra));
         Assert.Equal(JobState.Queued, group.Steps[1].State);
@@ -94,7 +116,7 @@ public sealed class SyncGroupTests : IDisposable
         _dir.File("target/a.txt", "existing");
         string extra = _dir.File("target/extra.txt", "keep");
         var manager = Manager();
-        var group = manager.SubmitSyncGroup([Copy(incoming, target), Remove(extra)], source, target, "copy 1, remove 1");
+        var group = manager.SubmitSyncGroup([Copy(incoming, target), Remove(extra)], source, target, LocalizedText.Foreign("copy 1, remove 1"));
         await Until(() => group.Steps[0].State == JobState.AwaitingDecision);
         Assert.Equal(JobState.Queued, group.Steps[1].State);
         var unrelated = manager.Submit(Copy(independent, other));
@@ -114,7 +136,7 @@ public sealed class SyncGroupTests : IDisposable
         _dir.File("target/a.txt", "existing");
         string extra = _dir.File("target/extra.txt", "keep");
         var manager = Manager();
-        var group = manager.SubmitSyncGroup([Copy(incoming, target), Remove(extra)], source, target, "copy 1, remove 1");
+        var group = manager.SubmitSyncGroup([Copy(incoming, target), Remove(extra)], source, target, LocalizedText.Foreign("copy 1, remove 1"));
         await Until(() => group.Steps[0].State == JobState.AwaitingDecision);
         group.Steps[0].Cancel();
         await Until(() => group.PendingRemovalReview);
@@ -135,7 +157,7 @@ public sealed class SyncGroupTests : IDisposable
         string extra = _dir.File("target/extra.txt", "remove");
         var manager = Manager();
         var group = manager.SubmitSyncGroup([Copy(original, target, ConflictPolicy.Skip), Remove(extra)],
-            source, target, "copy 1, remove 1");
+            source, target, LocalizedText.Foreign("copy 1, remove 1"));
         await Until(() => group.IsFinished);
         Assert.False(group.PendingRemovalReview);
         Assert.Equal(JobState.CompletedWithIssues, group.Steps[0].State);
@@ -151,7 +173,7 @@ public sealed class SyncGroupTests : IDisposable
         string source = _dir.Dir("source"), target = _dir.Dir("target");
         string extra = _dir.File("target/extra.txt", "remove");
         var manager = Manager();
-        var group = manager.SubmitSyncGroup([Remove(extra)], source, target, "remove 1");
+        var group = manager.SubmitSyncGroup([Remove(extra)], source, target, LocalizedText.Foreign("remove 1"));
         Assert.Equal([extra.Replace(Path.AltDirectorySeparatorChar, Path.DirectorySeparatorChar)], group.PendingRemovalPaths);
         await Until(() => group.IsFinished);
         Assert.False(File.Exists(extra));
@@ -165,7 +187,7 @@ public sealed class SyncGroupTests : IDisposable
         string extra = _dir.File("target/extra.txt", "keep");
         var manager = Manager();
         var group = manager.SubmitSyncGroup([Copy(Path.Combine(source, "missing.txt"), target), Remove(extra)],
-            source, target, "copy 1, remove 1");
+            source, target, LocalizedText.Foreign("copy 1, remove 1"));
         await Until(() => group.PendingRemovalReview);
         Assert.True(group.SkipRemovals());
         await Until(() => group.IsFinished);

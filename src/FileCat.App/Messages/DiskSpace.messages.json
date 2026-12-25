@@ -1,0 +1,52 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "DiskSpace",
+  "messages": {
+    "Analyze": {
+      "text": "Analyze disk usage…",
+      "role": "menuItem",
+      "note": "Entry of the menu of a drive or a folder: shows what takes the space there. No access key.",
+      "deferred": true
+    },
+    "AnalyzeSelected": {
+      "text": "Analyze selected folders…",
+      "role": "menuItem",
+      "note": "Entry of a menu: shows what takes the space in the folders that are marked. No access key.",
+      "deferred": true
+    },
+    "SelectionChanged": {
+      "text": "The selection changed while FileCat checked the Disk Usage results.",
+      "role": "notification",
+      "note": "“Disk Usage” is the name of the window that shows what takes the space on a disk."
+    },
+    "ClosureNotConfirmed": {
+      "text": "FileCat could not confirm closure after checking the Disk Usage results.",
+      "role": "notification",
+      "note": "“Disk Usage” is the name of the window that shows what takes the space on a disk. A program that read the results did not end."
+    },
+    "OpenAnalysesTitle": {
+      "text": "Disk usage analyses are open",
+      "role": "title",
+      "note": "Title of the question at the exit of FileCat.",
+      "safety": true
+    },
+    "ExitDiscards": {
+      "text": "Exiting stops active scans and discards unsaved analysis results.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "ReviewAndSave": {
+      "text": "Review and save",
+      "role": "button",
+      "note": "Button: shows the analyses that are not saved; FileCat stays open. The other buttons: Keep FileCat open, Stop and exit.",
+      "safety": true
+    },
+    "StopAndExit": {
+      "text": "Stop and exit",
+      "role": "button",
+      "note": "Button: closes FileCat; running analyses stop and results that were not saved are lost.",
+      "safety": true
+    }
+  }
+}

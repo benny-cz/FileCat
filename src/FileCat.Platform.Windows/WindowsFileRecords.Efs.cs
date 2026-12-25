@@ -2,6 +2,8 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
 using FileCat.Core.Inspect;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows;
 
@@ -54,7 +56,7 @@ public sealed unsafe partial class WindowsFileRecords
     /// <see cref="MaxEfsEntries"/> entries, a hash of at most 64 bytes, a SID Windows calls valid, and text of at most
     /// 1,024 characters with control characters shown as '?'. What does not fit is said in <paramref name="problems"/>.
     /// </summary>
-    internal static List<EfsEntry> ReadEfsList(nint list, List<string> problems)
+    internal static List<EfsEntry> ReadEfsList(nint list, List<LocalizedText> problems)
     {
         var entries = new List<EfsEntry>();
         if (list == 0) return entries;
@@ -63,12 +65,12 @@ public sealed unsafe partial class WindowsFileRecords
         if (count == 0) return entries;
         if (header->Entries == 0)
         {
-            problems.Add($"The list says it has {count:N0} entries, but holds none.");
+            problems.Add(WindowsMsg.EfsListHoldsNoneText(count));
             return entries;
         }
         if (count > MaxEfsEntries)
         {
-            problems.Add($"The list says it has {count:N0} entries; only the first {MaxEfsEntries:N0} were read.");
+            problems.Add(WindowsMsg.EfsListCutText(count, MaxEfsEntries));
             count = MaxEfsEntries;
         }
         var array = (EfsHashEntry**)header->Entries;
@@ -104,11 +106,11 @@ public sealed unsafe partial class WindowsFileRecords
             if (truncated) cutText++;
             entries.Add(new EfsEntry(sid, thumbprint, display));
         }
-        if (empty > 0) problems.Add($"{empty:N0} of its entries are empty.");
-        if (shortEntry > 0) problems.Add($"{shortEntry:N0} of its entries are shorter than an EFS certificate record header.");
-        if (badSid > 0) problems.Add($"{badSid:N0} of its entries name a SID that is not valid.");
-        if (badHash > 0) problems.Add($"{badHash:N0} of its entries have no certificate hash, or one longer than {MaxEfsHash} bytes.");
-        if (cutText > 0) problems.Add($"{cutText:N0} of its certificate descriptions reached the {MaxEfsText:N0}-character display limit and may be cut.");
+        if (empty > 0) problems.Add(WindowsMsg.EfsEntriesEmptyText(empty));
+        if (shortEntry > 0) problems.Add(WindowsMsg.EfsEntriesShortText(shortEntry));
+        if (badSid > 0) problems.Add(WindowsMsg.EfsEntriesBadSidText(badSid));
+        if (badHash > 0) problems.Add(WindowsMsg.EfsEntriesBadHashText(badHash, MaxEfsHash));
+        if (cutText > 0) problems.Add(WindowsMsg.EfsDescriptionsCutText(cutText, MaxEfsText));
         return entries;
     }
 
@@ -146,47 +148,45 @@ public sealed unsafe partial class WindowsFileRecords
         {
             ct.ThrowIfCancellationRequested();
             if ((_attributes & 0x4000) == 0) return null;
-            const string Title = "Encryption (EFS)";
-            var fields = new List<(string, string)>
+            var fields = new List<InspectionField>
             {
-                ("Encrypted", _isFolder
-                    ? "yes (EFS): files made in it are encrypted"
-                    : "yes (EFS): its content is encrypted with a key of its own, which its $EFS data keeps encrypted for each user and recovery agent below"),
+                (WindowsMsg.FieldEncryptedText, _isFolder ? WindowsMsg.EncryptedFolderText : WindowsMsg.EncryptedFileText),
             };
             // A server would be asked over the network (its EFS service), which reading a record never does.
-            if (_remote) return new InspectionSection(Title, fields) { Lines = Wrap("Who can decrypt it is not asked: on a network file that would ask the server's EFS service.") };
-            var lines = new List<string>();
-            var rows = new List<string[]>();
+            if (_remote) return new InspectionSection(WindowsMsg.SectionEncryptionText, fields) { Lines = Wrap(WindowsMsg.EfsNotAskedOnNetworkText) };
+            var lines = new List<LocalizedText>();
+            var rows = new List<LocalizedText[]>();
             ForEachEfsQuery(ct, users =>
             {
-                var problems = new List<string>();
+                var problems = new List<LocalizedText>();
                 var (entries, failed) = QueryEfs(users, problems);
                 return (Entries: entries, Failed: failed, Problems: problems);
             }, (users, result) =>
             {
-                string role = users ? "user" : "recovery agent";
+                var role = users ? WindowsMsg.EfsUserText : WindowsMsg.EfsRecoveryAgentText;
                 var (entries, failed, problems) = result;
                 // A folder's $EFS names whom it was encrypted for; files made in it get keys of their own.
-                fields.Add((users ? _isFolder ? "Encrypted for" : "Can decrypt it" : "Recovery agents", failed is not null
-                    ? "not read: " + failed
-                    : problems.Count > 0 && entries.Count == 0 ? "not completely read"
-                    : entries.Count == 0 ? "none"
-                    : $"{entries.Count:N0} {(users ? entries.Count == 1 ? "user" : "users" : entries.Count == 1 ? "agent" : "agents")}" +
-                      (problems.Count > 0 ? " shown (partial)" : "")));
+                fields.Add((users ? _isFolder ? WindowsMsg.FieldEncryptedForText : WindowsMsg.FieldCanDecryptText : WindowsMsg.FieldRecoveryAgentsText,
+                    failed is not null ? WindowsMsg.EfsNotReadText(failed)
+                    : problems.Count > 0 && entries.Count == 0 ? WindowsMsg.EfsNotCompletelyReadText
+                    : entries.Count == 0 ? WindowsMsg.ValueNoneText
+                    : problems.Count > 0 ? users ? WindowsMsg.EfsUserCountPartialText(entries.Count) : WindowsMsg.EfsAgentCountPartialText(entries.Count)
+                    : users ? WindowsMsg.EfsUserCountText(entries.Count) : WindowsMsg.EfsAgentCountText(entries.Count)));
                 foreach (var e in entries)
-                    rows.Add([role, e.Thumbprint.Length > 0 ? e.Thumbprint : "—", e.Display ?? "—", Who(e.Sid)]);
-                foreach (var problem in problems) lines.AddRange(Wrap((users ? "Its users: " : "Its recovery agents: ") + problem, "• "));
+                    rows.Add([role, e.Thumbprint.Length > 0 ? ReportValues.Code(e.Thumbprint) : NotThere, e.Display is { } display ? ReportValues.Outside(display) : NotThere,
+                        e.Sid is { } sid ? Account(sid) : NotThere]);
+                foreach (var problem in problems) lines.AddRange(Wrap(users ? WindowsMsg.EfsProblemOfUsersText(problem) : WindowsMsg.EfsProblemOfAgentsText(problem), "• "));
             });
-            lines.InsertRange(0, Wrap("Each certificate (named by its thumbprint) unlocks its own copy of the item's key: a user's lets that user open it, a recovery agent's lets whoever holds that agent's key recover it. Read through the EFS API; nothing is decrypted."));
-            return new InspectionSection(Title, fields)
+            lines.InsertRange(0, Wrap(WindowsMsg.EfsNoteText));
+            return new InspectionSection(WindowsMsg.SectionEncryptionText, fields)
             {
-                Table = rows.Count > 0 ? new InspectionTable(["Role", "Certificate thumbprint", "Certificate is for", "Account"], rows) : null,
+                Table = rows.Count > 0 ? new InspectionTable([WindowsMsg.ColumnRoleText, WindowsMsg.ColumnThumbprintText, WindowsMsg.ColumnCertificateForText, WindowsMsg.ColumnAccountText], [.. rows]) : null,
                 Lines = lines,
             };
         }
 
         /// <summary>The item's users (or recovery agents) as the EFS API reports them, or why it did not.</summary>
-        private (List<EfsEntry> Entries, string? Failed) QueryEfs(bool users, List<string> problems)
+        private (List<EfsEntry> Entries, LocalizedText? Failed) QueryEfs(bool users, List<LocalizedText> problems)
         {
             nint list = 0;
             ct.ThrowIfCancellationRequested();
@@ -195,9 +195,9 @@ public sealed unsafe partial class WindowsFileRecords
                 string name = WindowsFileOperations.Long(path);
                 uint error;
                 try { error = users ? QueryUsersOnEncryptedFile(name, out list) : QueryRecoveryAgentsOnEncryptedFile(name, out list); }
-                catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException) { return ([], "the EFS API is not available on this Windows"); }
+                catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException) { return ([], WindowsMsg.EfsApiMissingText); }
                 ct.ThrowIfCancellationRequested();
-                var result = error != 0 ? (new List<EfsEntry>(), new Win32Exception((int)error).Message) : (ReadEfsList(list, problems), (string?)null);
+                var result = error != 0 ? (new List<EfsEntry>(), SystemText((int)error)) : (ReadEfsList(list, problems), (LocalizedText?)null);
                 ct.ThrowIfCancellationRequested();
                 return result;
             }
@@ -206,9 +206,6 @@ public sealed unsafe partial class WindowsFileRecords
                 if (list != 0) FreeEncryptionCertificateHashList(list);
             }
         }
-
-        private static string Who(string? sid) =>
-            sid is null ? "—" : AccountName(sid) is { } name ? $"{name} ({sid})" : sid + " (no account by this ID here)";
     }
 
     [LibraryImport("advapi32.dll", StringMarshalling = StringMarshalling.Utf16)]

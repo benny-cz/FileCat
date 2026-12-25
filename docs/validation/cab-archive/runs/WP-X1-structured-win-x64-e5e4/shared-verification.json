@@ -1,0 +1,165 @@
+{
+  "passes": [
+    "shared-evidence.tar.gz",
+    "shared-pass2-evidence.tar.gz"
+  ],
+  "targets": 10,
+  "skipped": [
+    "publication-races"
+  ],
+  "cpu_hours": 4.671,
+  "calls": 799600494,
+  "failures": 0,
+  "machines": [
+    [
+      "Microsoft Windows NT 10.0.26320.0",
+      "processors=24"
+    ],
+    [
+      "Microsoft Windows NT 10.0.26320.0",
+      "processors=24"
+    ]
+  ],
+  "rows": [
+    {
+      "pass": "shared-evidence.tar.gz",
+      "target": "capture-record",
+      "calls": 78275243,
+      "cpu_seconds": 1582.8,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "shared-evidence.tar.gz",
+      "target": "journal-record",
+      "calls": 138588343,
+      "cpu_seconds": 1600.6,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "shared-evidence.tar.gz",
+      "target": "journal-state",
+      "calls": 110913965,
+      "cpu_seconds": 1596.7,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "shared-evidence.tar.gz",
+      "target": "manifest-member",
+      "calls": 145869632,
+      "cpu_seconds": 1590.7,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "shared-evidence.tar.gz",
+      "target": "repeated-cancel",
+      "calls": 28286,
+      "cpu_seconds": 492.5,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "shared-evidence.tar.gz",
+      "target": "save-copy-intent",
+      "calls": 56860090,
+      "cpu_seconds": 1590.6,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "shared-evidence.tar.gz",
+      "target": "save-copy-receipt",
+      "calls": 77268087,
+      "cpu_seconds": 1592.2,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "shared-evidence.tar.gz",
+      "target": "session-record",
+      "calls": 69191847,
+      "cpu_seconds": 1591.5,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "shared-evidence.tar.gz",
+      "target": "stream-faults",
+      "calls": 307450,
+      "cpu_seconds": 1359.1,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "shared-evidence.tar.gz",
+      "target": "worker-frames",
+      "calls": 3926458,
+      "cpu_seconds": 1313.6,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "shared-pass2-evidence.tar.gz",
+      "target": "capture-record",
+      "calls": 13693567,
+      "cpu_seconds": 264.6,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "shared-pass2-evidence.tar.gz",
+      "target": "journal-record",
+      "calls": 25804780,
+      "cpu_seconds": 265.2,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "shared-pass2-evidence.tar.gz",
+      "target": "journal-state",
+      "calls": 18366866,
+      "cpu_seconds": 246.7,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "shared-pass2-evidence.tar.gz",
+      "target": "manifest-member",
+      "calls": 23464048,
+      "cpu_seconds": 247.5,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "shared-pass2-evidence.tar.gz",
+      "target": "repeated-cancel",
+      "calls": 7407,
+      "cpu_seconds": 99.1,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "shared-pass2-evidence.tar.gz",
+      "target": "save-copy-intent",
+      "calls": 10008343,
+      "cpu_seconds": 273.9,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "shared-pass2-evidence.tar.gz",
+      "target": "save-copy-receipt",
+      "calls": 13587684,
+      "cpu_seconds": 274.1,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "shared-pass2-evidence.tar.gz",
+      "target": "session-record",
+      "calls": 12504386,
+      "cpu_seconds": 278.7,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "shared-pass2-evidence.tar.gz",
+      "target": "stream-faults",
+      "calls": 80038,
+      "cpu_seconds": 283.2,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "shared-pass2-evidence.tar.gz",
+      "target": "worker-frames",
+      "calls": 853974,
+      "cpu_seconds": 273.3,
+      "oracle_skipped": 0
+    }
+  ]
+}

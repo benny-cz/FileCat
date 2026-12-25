@@ -75,7 +75,7 @@ public sealed class OpenSshNonAtomicRecoveryTests
             }
             if (phase == "cleanup") Assert.False(File.Exists(source));
             else Assert.Equal(sourceHash, SHA256.HashData(File.ReadAllBytes(source)));
-            Assert.Contains(job.Issues, issue => issue.Message.Contains(backup, StringComparison.Ordinal));
+            Assert.Contains(job.Issues, issue => issue.Message.ToString().Contains(backup, StringComparison.Ordinal));
         }
         finally
         {
@@ -108,6 +108,8 @@ public sealed class OpenSshNonAtomicRecoveryTests
         public IReadOnlyList<IRemoteEntry> List(string path, CancellationToken ct)
             => inner.List(path, ct).Select(entry => (IRemoteEntry)new Entry(entry, fault)).ToArray();
         public RemoteStat? Stat(string path) => inner.Stat(path);
+        public bool LooksUpLinksThemselves => inner.LooksUpLinksThemselves;
+        public RemoteStat? LookupExact(string path, CancellationToken ct) => inner.LookupExact(path, ct);
         public Stream OpenRead(string path) => inner.OpenRead(path);
         public Stream OpenRead(string path, long length) => inner.OpenRead(path, length);
         public Stream CreateNew(string path) => inner.CreateNew(path);

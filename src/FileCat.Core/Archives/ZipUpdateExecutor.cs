@@ -2,6 +2,8 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -20,18 +22,18 @@ public static class ArchivePaths
     }
 
     /// <summary>Why a member path is unacceptable for a new or renamed member, or null.</summary>
-    public static string? Problem(string member)
+    public static LocalizedText? Problem(string member)
     {
-        if (member.Length == 0) return "The name is empty.";
-        if (member.Length > 32_000) return "The path is too long.";
-        if (TooDeep(member)) return "The path has too many folders.";
+        if (member.Length == 0) return Archives2Msg.NameEmptyText;
+        if (member.Length > 32_000) return Archives2Msg.PathTooLongText;
+        if (TooDeep(member)) return Archives2Msg.PathHasTooManyFoldersText;
         if (member.StartsWith('/') || member.EndsWith('/') || member.Contains('\\') || member.Length > 1 && member[1] == ':')
-            return "Use a relative path with '/' between folders.";
+            return Archives2Msg.UseRelativePathText;
         foreach (var part in member.Split('/'))
         {
-            if (part.Length == 0 || part is "." or "..") return "Empty, \".\", and \"..\" path parts are not allowed.";
+            if (part.Length == 0 || part is "." or "..") return Archives2Msg.DotPathPartsNotAllowedText;
             if (part.Any(c => c < ' ' || c is '<' or '>' or ':' or '"' or '|' or '?' or '*'))
-                return $"\"{part}\" contains characters that are not valid in file names.";
+                return Archives2Msg.PartHasInvalidCharactersText(part);
         }
         return null;
     }
@@ -56,31 +58,31 @@ internal sealed class ZipUpdateExecutor(Job job, IFileSystemOperations fs, JobJo
 
     public override void Execute()
     {
-        var plan = Job.Request.Archive ?? throw new InvalidOperationException("Missing archive plan.");
+        var plan = Job.Request.Archive ?? throw Fault.New<InvalidOperationException>(Archives2Msg.MissingArchivePlanText);
         if (plan.AddConflictPolicy is not null)
-            throw new NotSupportedException("Typed archive conflict review is unavailable for this ZIP backend.");
+            throw Fault.New<NotSupportedException>(Archives2Msg.TypedArchiveConflictReviewUnavailableThisText);
         plan.EditInput?.RequireRequest(plan);
         string archive = Path.GetFullPath(plan.ArchivePath);
-        string folder = Path.GetDirectoryName(archive) ?? throw new IOException("The archive needs a folder.");
+        string folder = Path.GetDirectoryName(archive) ?? throw Fault.New<IOException>(Archives2Msg.ArchiveNeedsFolderText);
         bool updating = plan.Baseline is not null;
         if (updating)
         {
             if (OperatingSystem.IsWindows())
                 ArchiveOuterEfs.RequireClear(File.GetAttributes(archive), ArchiveOuterEfs.UpdateUnavailable);
             if (!plan.Baseline!.MatchesForMutation(archive, Job.Checkpoint))
-                throw new IOException("The archive changed after it was opened, so this change was not applied. Open it again and repeat the change.");
+                throw Fault.New<IOException>(ArchivesMsg.ArchiveChangedAfterItOpenedSoText);
             if ((File.GetAttributes(archive) & FileAttributes.ReadOnly) != 0)
-                throw new UnauthorizedAccessException("The archive is read-only; clear its read-only attribute first.");
+                throw Fault.New<UnauthorizedAccessException>(Archives2Msg.ArchiveReadOnlyClearItsReadText);
         }
         else if (File.Exists(archive) || Directory.Exists(archive))
-            throw new IOException("An item with this name already exists; choose another name, or add to the existing archive.");
+            throw Fault.New<IOException>(Archives2Msg.ItemWithThisNameAlreadyExistsText);
         foreach (var change in plan.Changes)
         {
             var member = ArchivePaths.Normalize(change.MemberPath);
             if (ArchivePaths.Problem(member) is { } problem && change.Kind is not (ArchiveChangeKind.Delete or ArchiveChangeKind.Replace))
-                throw new ArgumentException($"\"{change.MemberPath}\": {problem}");
+                throw Fault.New<ArgumentException>(Archives2Msg.MemberNameProblemText(Member(change.MemberPath), problem));
             if (change.Kind == ArchiveChangeKind.Rename && ArchivePaths.Problem(change.NewMemberPath ?? "") is { } renameProblem)
-                throw new ArgumentException($"\"{change.NewMemberPath}\": {renameProblem}");
+                throw Fault.New<ArgumentException>(Archives2Msg.MemberNameProblemText(Member(change.NewMemberPath ?? ""), renameProblem));
         }
 
         var move = plan.MoveSources ? new ArchiveMoveSources(Job, Fs, Journal, plan, archive) : null;
@@ -96,9 +98,11 @@ internal sealed class ZipUpdateExecutor(Job job, IFileSystemOperations fs, JobJo
                 // The pathname can be replaced while this descriptor remains open on Unix. Retain
                 // the bytes we actually opened so the replacement backup can be checked later.
                 publication.CaptureOpenedSource(sourceStream);
-                source = new ZipArchive(sourceStream, ZipArchiveMode.Read, leaveOpen: true);
+                // Named as the listing names them: a member chosen there is found here, and a member kept is rewritten under
+                // the name the listing showed.
+                source = ArchiveLegacyNames.OpenZip(sourceStream, leaveOpen: true);
                 if (source.Entries.FirstOrDefault(e => e.IsEncrypted) is { } encrypted)
-                    throw new NotSupportedException($"The archive has encrypted members (for example \"{encrypted.FullName}\"), which FileCat cannot re-create, so it cannot be changed here.");
+                    throw Fault.New<NotSupportedException>(Archives2Msg.EncryptedMembersCannotBeRecreatedText(Member(encrypted.FullName)));
             }
             var existing = source?.Entries.ToList() ?? [];
             if(plan.EditInput is not null)
@@ -106,7 +110,7 @@ internal sealed class ZipUpdateExecutor(Job job, IFileSystemOperations fs, JobJo
                 string member=ArchivePaths.Normalize(plan.Changes[0].MemberPath);
                 var matches=existing.Where(entry=>ArchivePaths.Normalize(entry.FullName)==member).Take(2).ToArray();
                 if(matches.Length!=1||matches[0].FullName.EndsWith('/'))
-                    throw new IOException("This ZIP edit no longer identifies one regular member. Save a copy of the edit and review the archive.");
+                    throw Fault.New<IOException>(Archives2Msg.ThisZipEditNoLongerIdentifiesText);
             }
             var plannedNames = PlanNames(plan, existing, additions, out var replaceWith, out var skipped);
             var replacementAdditions = replaceWith.Values.ToHashSet();
@@ -117,7 +121,7 @@ internal sealed class ZipUpdateExecutor(Job job, IFileSystemOperations fs, JobJo
                 var folders = plannedNames.OfType<string>().Where(n => n.EndsWith('/')).ToHashSet(StringComparer.Ordinal);
                 foreach (string name in plannedNames.OfType<string>().Concat(additions.Select(a => a.FolderEntry ? a.Member + "/" : a.Member)))
                     if (Ancestors(name.TrimEnd('/')).Skip(name.EndsWith('/') ? 0 : 1).Any(files.Contains))
-                        throw new IOException("An archive file blocks a folder needed for this move. Rename or remove that member first.");
+                        throw Fault.New<IOException>(Archives2Msg.ArchiveFileBlocksFolderNeededThisText);
                 foreach (var addition in additions.Where(a => skipped.Contains(a.Member)))
                     if (addition.Move is not null)
                     {
@@ -135,7 +139,7 @@ internal sealed class ZipUpdateExecutor(Job job, IFileSystemOperations fs, JobJo
             foreach (var member in skipped.Where(addedFiles.Contains))
             {
                 if (move is null) Job.ItemSkipped();
-                Issue(IssueSeverity.Warning, member, "Not added: a member with this name exists, and replacing was not chosen.", StepOutcome.Skipped);
+                Issue(IssueSeverity.Warning, member, Archives2Msg.NotAddedMemberWithThisNameText, StepOutcome.Skipped);
             }
 
             var written = new List<(string Name, Addition? From)>();
@@ -236,7 +240,7 @@ internal sealed class ZipUpdateExecutor(Job job, IFileSystemOperations fs, JobJo
         foreach (var entry in existing)
         {
             string name = ArchivePaths.Normalize(entry.FullName);
-            if (ArchivePaths.TooDeep(name)) throw new IOException("An existing ZIP member has too many path components to update safely.");
+            if (ArchivePaths.TooDeep(name)) throw Fault.New<IOException>(Archives2Msg.ExistingZipMemberHasTooManyText);
             string trimmed = name.TrimEnd('/');
             int occurrence = occurrences.TryGetValue(name, out var seen) ? seen + 1 : 0;
             occurrences[name] = occurrence;
@@ -254,7 +258,7 @@ internal sealed class ZipUpdateExecutor(Job job, IFileSystemOperations fs, JobJo
         foreach (var n in names.OfType<string>()) counts[n] = counts.GetValueOrDefault(n) + 1;
         for (int i = 0; i < names.Count; i++)
             if (names[i] is { } n && counts[n] > 1 && n != ArchivePaths.Normalize(existing[i].FullName))
-                throw new IOException($"Renaming would create two members named \"{n}\"; nothing was changed.");
+                throw Fault.New<IOException>(Archives2Msg.RenamingWouldCreateDuplicateText(Member(n)));
         var firstByName = new Dictionary<string, int>(StringComparer.Ordinal);
         var allByName = new Dictionary<string, List<int>>(StringComparer.Ordinal);
         for (int i = 0; i < names.Count; i++)
@@ -310,17 +314,17 @@ internal sealed class ZipUpdateExecutor(Job job, IFileSystemOperations fs, JobJo
                     {
                         var observed=owned.Observe(Job.Token);
                         result.Add(new Addition(member,owned.SourcePath,false,
-                            (observed.MemberModified??throw new IOException("The retained edit has no modification time.")).ToDateTimeOffset().LocalDateTime,
+                            (observed.MemberModified??throw Fault.New<IOException>(Archives2Msg.RetainedEditHasNoModificationTimeText)).ToDateTimeOffset().LocalDateTime,
                             FileAttributes.Normal,observed.Version.Length,Retained:new(owned,observed)));
                         break;
                     }
-                    var info = new FileInfo(change.SourcePath ?? throw new ArgumentException("A source file is required."));
+                    var info = new FileInfo(change.SourcePath ?? throw Fault.New<ArgumentException>(Archives2Msg.SourceFileRequiredText));
                     PathUtil.RefuseAmbiguousUnixName(info.FullName);
-                    if (!info.Exists) throw new FileNotFoundException("The file to add no longer exists.", info.FullName);
+                    if (!info.Exists) throw Fault.Attach(new FileNotFoundException(Archives2Msg.FileToAddNoLongerExists, info.FullName), Archives2Msg.FileToAddNoLongerExistsText);
                     if (OperatingSystem.IsWindows()) ArchiveOuterEfs.RequireClear(info.Attributes, ArchiveOuterEfs.PackUnavailable);
                     // A cloud placeholder (a OneDrive file) is a reparse point, but no link.
                     if (ReparseLinks.IsLink(info.FullName))
-                        throw new IOException("The source is a link; links are not added to ZIP archives.");
+                        throw Fault.New<IOException>(Archives2Msg.SourceLinkLinksNotAddedToText);
                     result.Add(new Addition(member, info.FullName, false, info.LastWriteTime, info.Attributes, info.Length,
                         Move: move?.Capture(info.FullName, directory: false)));
                     break;
@@ -329,7 +333,7 @@ internal sealed class ZipUpdateExecutor(Job job, IFileSystemOperations fs, JobJo
                     result.Add(new Addition(member, null, true, DateTime.Now, FileAttributes.Directory, 0));
                     break;
                 case ArchiveChangeKind.AddFolder:
-                    AddTree(new DirectoryInfo(change.SourcePath ?? throw new ArgumentException("A source folder is required.")), member, result, move);
+                    AddTree(new DirectoryInfo(change.SourcePath ?? throw Fault.New<ArgumentException>(Archives2Msg.SourceFolderRequiredText)), member, result, move);
                     break;
             }
         }
@@ -356,12 +360,12 @@ internal sealed class ZipUpdateExecutor(Job job, IFileSystemOperations fs, JobJo
                 string child = prefix + "/" + entry.Name;
                 if ((entry.Attributes & FileAttributes.ReparsePoint) != 0 && ReparseLinks.IsLink(entry.FullName))
                 {
-                    Issue(IssueSeverity.Warning, entry.FullName, "Not added: links are not stored in ZIP archives and are not followed.", StepOutcome.Skipped);
+                    Issue(IssueSeverity.Warning, entry.FullName, Archives2Msg.NotAddedLinksNotStoredZipText, StepOutcome.Skipped);
                     continue;
                 }
                 if (ArchivePaths.Problem(child) is { } problem)
                 {
-                    Issue(IssueSeverity.Warning, entry.FullName, "Not added: " + problem, StepOutcome.Skipped);
+                    Issue(IssueSeverity.Warning, entry.FullName, Archives2Msg.NotAddedText(problem), StepOutcome.Skipped);
                     continue;
                 }
                 if (entry is DirectoryInfo sub) pending.Push((sub, child));
@@ -399,7 +403,7 @@ internal sealed class ZipUpdateExecutor(Job job, IFileSystemOperations fs, JobJo
         using var to = copy.Open();
         uint crc = CopyBounded(from, to, Math.Max(0, entry.Length), Math.Max(1, entry.CompressedLength), entry.FullName, checkProtection);
         if (crc != entry.Crc32)
-            throw new InvalidDataException($"The member \"{entry.FullName}\" is damaged (its checksum does not match), so the archive was not changed. Test the archive for details.");
+            throw Fault.New<InvalidDataException>(Archives2Msg.MemberDamagedNothingChangedText(Member(entry.FullName)));
     }
 
     private bool WriteFile(ZipArchive target, string name, Addition addition, CompressionLevel level, ZipArchiveEntry? replaced, ArchiveMoveSources? move)
@@ -431,21 +435,21 @@ internal sealed class ZipUpdateExecutor(Job job, IFileSystemOperations fs, JobJo
             CheckSourceProtection();
             if (n == 0) break;
             length += n;
-            if (addition.Move is not null && length > addition.Move.Info.Size) throw new IOException("The source grew while it was being moved into the archive.");
-            if(addition.Retained is not null&&length>addition.Length)throw new IOException("The retained edit exceeds its reviewed size.");
+            if (addition.Move is not null && length > addition.Move.Info.Size) throw Fault.New<IOException>(Archives2Msg.SourceGrewWhileItBeingMovedText);
+            if(addition.Retained is not null&&length>addition.Length)throw Fault.New<IOException>(Archives2Msg.RetainedEditExceedsItsReviewedSizeText);
             hash?.AppendData(buffer, 0, n);
             to.Write(buffer, 0, n);
             Job.AddBytes(n);
         }
         if (addition.Move is not null)
         {
-            if (length != addition.Move.Info.Size) throw new IOException("The source changed length while it was being moved into the archive.");
+            if (length != addition.Move.Info.Size) throw Fault.New<IOException>(Archives2Msg.SourceChangedLengthWhileItBeingText);
             move!.Recorded(addition.Move, hash!.GetHashAndReset());
         }
         if(addition.Retained is { } captured)
         {
             if(length!=captured.Reviewed.Version.Length||Convert.ToHexString(hash!.GetHashAndReset())!=captured.Reviewed.Version.Sha256)
-                throw new IOException("The retained edit changed while its ZIP member was written.");
+                throw Fault.New<IOException>(Archives2Msg.RetainedEditChangedWhileItsZipText);
             captured.File.Review(captured.Reviewed,Job.Token);
         }
 
@@ -487,9 +491,9 @@ internal sealed class ZipUpdateExecutor(Job job, IFileSystemOperations fs, JobJo
             checkProtection();
             if (n == 0) break;
             total += n;
-            if (total > cap) throw new InvalidDataException($"The member \"{name}\" expands beyond its declared size; the archive was not changed.");
+            if (total > cap) throw Fault.New<InvalidDataException>(Archives2Msg.MemberExpandsBeyondDeclaredSizeText(Member(name)));
             if (total > 64L * 1024 * 1024 && total / compressed > ZipProvider.MaxExpansionRatio)
-                throw new InvalidDataException($"The member \"{name}\" exceeds the expansion-ratio limit (possible decompression bomb); the archive was not changed.");
+                throw Fault.New<InvalidDataException>(Archives2Msg.MemberExceedsExpansionRatioText(Member(name)));
             crc = Crc32.Append(crc, buffer.AsSpan(0, n));
             to.Write(buffer, 0, n);
             Job.AddBytes(n);
@@ -500,15 +504,15 @@ internal sealed class ZipUpdateExecutor(Job job, IFileSystemOperations fs, JobJo
     /// <summary>The rebuilt file opens, has exactly the planned members in order, and every written member reads back intact.</summary>
     private void Verify(LegacyZipPublicationTransaction publication, List<(string Name, Addition? From)> written)
     {
-        Job.SetCurrent("Checking the rebuilt archive…");
+        Job.SetCurrentStep(JobsMsg.CheckingRebuiltArchiveText);
         using var stream = publication.OpenStageRead();
-        using var check = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: true);
+        using var check = ArchiveLegacyNames.OpenZip(stream, leaveOpen: true);
         var entries = check.Entries;
-        if (entries.Count != written.Count) throw new IOException("The rebuilt archive does not have the planned members; the original was kept.");
+        if (entries.Count != written.Count) throw Fault.New<IOException>(Archives2Msg.RebuiltArchiveDoesNotHavePlannedText);
         var buffer = new byte[BufferSize];
         for (int i = 0; i < entries.Count; i++)
         {
-            if (entries[i].FullName != written[i].Name) throw new IOException("The rebuilt archive's members are out of order; the original was kept.");
+            if (entries[i].FullName != written[i].Name) throw Fault.New<IOException>(Archives2Msg.RebuiltArchivesMembersOutOrderOriginalText);
             if (written[i].From is not { FolderEntry: false } addition) continue;
             Job.Checkpoint();
             uint crc = 0;
@@ -517,16 +521,18 @@ internal sealed class ZipUpdateExecutor(Job job, IFileSystemOperations fs, JobJo
             int n;
             while ((n = data.Read(buffer, 0, buffer.Length)) > 0)
             { Job.Checkpoint(); crc = Crc32.Append(crc, buffer.AsSpan(0, n)); hash?.AppendData(buffer, 0, n); }
-            if (crc != entries[i].Crc32) throw new IOException($"\"{entries[i].FullName}\" did not read back correctly; the original was kept.");
+            if (crc != entries[i].Crc32) throw Fault.New<IOException>(Archives2Msg.MemberDidNotReadBackText(Member(entries[i].FullName)));
             if (addition.Move is not null && (entries[i].Length != addition.Move.Info.Size ||
                 !hash!.GetHashAndReset().AsSpan().SequenceEqual(addition.Move.Hash)))
-                throw new IOException("The archived content differs from the move source; the originals were kept.");
+                throw Fault.New<IOException>(Archives2Msg.ArchivedContentDiffersFromMoveSourceText);
             if(addition.Retained is { } captured&&(entries[i].Length!=captured.Reviewed.Version.Length||
                 Convert.ToHexString(hash!.GetHashAndReset())!=captured.Reviewed.Version.Sha256))
-                throw new IOException("The rebuilt ZIP member does not match the complete retained edit.");
+                throw Fault.New<IOException>(Archives2Msg.RebuiltZipMemberDoesNotMatchText);
         }
         publication.CaptureVerifiedStage(stream);
     }
+
+    private static PathValue Member(string path) => new(path, PathSyntax.Slash);
 }
 
 /// <summary>The archive "test" command: decompress every member and compare it with its stored checksum.</summary>
@@ -545,23 +551,23 @@ internal sealed class ZipTestExecutor(Job job, IFileSystemOperations fs, JobJour
         finally
         {
             // What the operation says when it ends: every member intact, or how many are not.
-            var parts = new List<string> { allDamaged == 0 && unreadable == 0 ? $"all {allOk:N0} members intact" : $"{allOk:N0} members intact" };
-            if (allDamaged > 0) parts.Add($"{allDamaged:N0} damaged");
-            if (allEncrypted > 0) parts.Add($"{allEncrypted:N0} encrypted (not tested)");
-            if (unreadable > 0) parts.Add($"{unreadable:N0} {(unreadable == 1 ? "archive" : "archives")} not readable");
-            Job.SetSummary(string.Join(", ", parts));
+            var parts = new List<LocalizedText> { allDamaged == 0 && unreadable == 0 ? Archives2Msg.AllMembersIntactText(allOk) : Archives2Msg.MembersIntactText(allOk) };
+            if (allDamaged > 0) parts.Add(Archives2Msg.MembersDamagedText(allDamaged));
+            if (allEncrypted > 0) parts.Add(Archives2Msg.MembersEncryptedText(allEncrypted));
+            if (unreadable > 0) parts.Add(Archives2Msg.ArchivesNotReadableText(unreadable));
+            Job.SetSummary(Fmt.List(parts, ListKind.Plain));
         }
     }
 
     private void TestOne(int index, byte[] buffer, ref int allOk, ref int allDamaged, ref int allEncrypted, ref int unreadable)
     {
-        var path = Job.Request.Sources[index].FileSystemPath ?? throw new NotSupportedException("Only archives in folders can be tested.");
+        var path = Job.Request.Sources[index].FileSystemPath ?? throw Fault.New<NotSupportedException>(Archives2Msg.OnlyArchivesFoldersCanTestedText);
         Job.SetCurrent(path);
         int ok = 0, damaged = 0, encrypted = 0;
         try
         {
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete, 64 * 1024, FileOptions.SequentialScan);
-            using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
+            using var archive = ArchiveLegacyNames.OpenZip(stream, leaveOpen: false);
             Job.AddTotals(archive.Entries.Count, archive.Entries.Sum(e => Math.Max(0, e.Length)));
             foreach (var entry in archive.Entries)
             {
@@ -582,11 +588,11 @@ internal sealed class ZipTestExecutor(Job job, IFileSystemOperations fs, JobJour
                     while ((n = data.Read(buffer, 0, buffer.Length)) > 0)
                     {
                         total += n;
-                        if (total > cap) throw new InvalidDataException("it expands beyond its declared size");
+                        if (total > cap) throw Fault.New<InvalidDataException>(Archives2Msg.DamagedExpandsBeyondDeclaredSizeText);
                         crc = Crc32.Append(crc, buffer.AsSpan(0, n));
                         Job.AddBytes(n);
                     }
-                    if (crc != entry.Crc32 || total != entry.Length) throw new InvalidDataException("its checksum or size does not match");
+                    if (crc != entry.Crc32 || total != entry.Length) throw Fault.New<InvalidDataException>(Archives2Msg.DamagedChecksumOrSizeText);
                     ok++;
                     Job.ItemDone();
                 }
@@ -594,14 +600,15 @@ internal sealed class ZipTestExecutor(Job job, IFileSystemOperations fs, JobJour
                 {
                     damaged++;
                     Job.ItemFailed();
-                    Issue(IssueSeverity.Error, $"{Path.GetFileName(path)}: {entry.FullName}", $"Damaged: {ErrorText.WithoutFinalPeriod(ex.Message)}.", StepOutcome.Failed);
+                    Issue(IssueSeverity.Error, $"{Path.GetFileName(path)}: {entry.FullName}",
+                        LocalizedText.Of(ex) ?? Archives2Msg.DamagedText(ErrorText.ForPeople(ex)), StepOutcome.Failed);
                 }
             }
         }
         catch (InvalidDataException ex)
         {
             Job.ItemFailed();
-            Issue(IssueSeverity.Error, path, "Not a readable ZIP archive: " + ex.Message, StepOutcome.Failed);
+            Issue(IssueSeverity.Error, path, Archives2Msg.NotReadableZipArchiveText(ErrorText.ForPeople(ex)), StepOutcome.Failed);
             Job.RootFailed(index);
             unreadable++;
             return;
@@ -609,8 +616,11 @@ internal sealed class ZipTestExecutor(Job job, IFileSystemOperations fs, JobJour
         allOk += ok;
         allDamaged += damaged;
         allEncrypted += encrypted;
+        var others = new List<LocalizedText>(2);
+        if (damaged > 0) others.Add(Archives2Msg.MembersDamagedText(damaged));
+        if (encrypted > 0) others.Add(Archives2Msg.MembersEncryptedText(encrypted));
         Issue(damaged > 0 ? IssueSeverity.Error : encrypted > 0 ? IssueSeverity.Warning : IssueSeverity.Info, path,
-            $"{ok:N0} members intact" + (damaged > 0 ? $", {damaged:N0} damaged" : "") + (encrypted > 0 ? $", {encrypted:N0} encrypted (not tested)" : "") + ".",
+            others.Count == 0 ? Archives2Msg.OneArchiveIntactText(ok) : Archives2Msg.OneArchiveIntactButText(ok, Fmt.List(others, ListKind.Plain)),
             damaged > 0 ? StepOutcome.Failed : StepOutcome.Committed);
         if (damaged > 0) Job.RootFailed(index);
         else Job.RootCompleted(index);

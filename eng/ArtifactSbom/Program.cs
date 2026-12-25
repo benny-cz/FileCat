@@ -22,7 +22,8 @@ try
     string sourceCommit = args[5];
     string output = Path.GetFullPath(args[7]);
     var supportedRids = new HashSet<string>(["win-x64", "win-arm64", "linux-x64", "linux-arm64", "osx-arm64"], StringComparer.Ordinal);
-    var supportedKinds = new HashSet<string>(["setup-payload", "portable", "fdd", "tar", "deb", "appimage", "macos-app"], StringComparer.Ordinal);
+    var supportedKinds = new HashSet<string>(["setup-payload", "portable", "fdd", "tar", "deb", "rpm", "appimage", "flatpak", "macos-app",
+        "terminal-tar", "terminal-deb", "terminal-rpm", "terminal-zip", "terminal-setup-payload"], StringComparer.Ordinal);
     if (!Directory.Exists(payload) || (new DirectoryInfo(payload).Attributes & FileAttributes.ReparsePoint) != 0)
         throw new InvalidDataException("Payload must be an existing non-linked directory.");
     if (!File.Exists(noticeIndexPath) || (File.GetAttributes(noticeIndexPath) & FileAttributes.ReparsePoint) != 0)
@@ -280,6 +281,14 @@ try
         int slash = file.Path.LastIndexOf('/');
         string folder = slash < 0 ? "" : file.Path[..slash], name = file.Path[(slash + 1)..];
         string appDll = (rid.StartsWith("win-", StringComparison.Ordinal) && name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ? name[..^4] : name) + ".dll";
+        // A renamed launcher (the terminal's filecat-tui, bound to FileCat.dll) names its app where the template has its
+        // placeholder; the relation below still compares every byte with the template bound to that app.
+        if (!payloadFiles.ContainsKey(JoinLogical(folder, appDll)))
+            foreach (AppHostInfo host in appHostPacks.Where(host => host.RID == rid).OrderBy(host => host.Version, StringComparer.Ordinal))
+            {
+                if (!templates.TryGetValue(host, out byte[]? template)) templates[host] = template = AppHostTemplate(host, noticeHashes);
+                if (AppHost.BoundName(template, shipped) is { } bound) { appDll = bound; break; }
+            }
         if (!payloadFiles.TryGetValue(JoinLogical(folder, appDll), out FileRecord? dll) || dll.IsLink)
             throw new InvalidDataException($"{file.Path} carries the .NET apphost's binding check, but its app {appDll} is not beside it.");
         byte[] dllBytes = File.ReadAllBytes(Path.Combine(payload, dll.Path.Replace('/', Path.DirectorySeparatorChar)));
@@ -345,7 +354,7 @@ try
     FileRecord? appImageRuntime = kind == "appimage" ? files.FirstOrDefault(file => file.Path == ".appimage/runtime") : null;
     // The installer adds Inno Setup's license text to the installed tree; with it come Inno Setup's loader (the setup
     // executable) and the uninstaller it installs, which are Inno Setup's work and under its license, not FileCat's.
-    FileRecord? innoLicense = kind == "setup-payload"
+    FileRecord? innoLicense = kind is "setup-payload" or "terminal-setup-payload"
         ? files.FirstOrDefault(file => file.Path.StartsWith("licenses/InnoSetup-", StringComparison.Ordinal) && file.Path.EndsWith(".txt", StringComparison.Ordinal))
         : null;
     List<FileRecord> ownFiles = files.Where(file => !ReferenceEquals(file, appImageRuntime) && !ReferenceEquals(file, innoLicense)).ToList();
@@ -500,9 +509,15 @@ try
         string spdxId = SpdxId("Project", name + "/" + projectVersion);
         dependencyIds.Add(spdxId);
         // FileCat's archive projects retain BSD rardecode parts and selected public-domain SDK source. The separate
-        // RAR 1.5 decoder has XADMaster terms; SharpCompress's parts retain their component licenses.
+        // RAR 1.5 decoder has XADMaster terms; SharpCompress's parts retain their component licenses. FileCat.Core holds
+        // plural rules compiled from Unicode CLDR data.
         (string license, string copyright, string? comment) = name.ToLowerInvariant() switch
         {
+            "filecat.core" => ("MIT AND Unicode-3.0",
+                "Copyright (c) 2026 Marek Střihavka <marek.strihavka@gmail.com> and FileCat contributors; "
+                + "plural rules of the Unicode CLDR project Copyright © 2001–2026 Unicode, Inc.",
+                "FileCat code; its language registry resource holds plural rules compiled from cldr-core 49.0.0, supplemental/plurals.json. "
+                + "License text and source: licenses/cldr."),
             "filecat.archives" or "filecat.archives.writing" => ("MIT AND BSD-2-Clause",
                 "Copyright (c) 2026 Marek Střihavka <marek.strihavka@gmail.com> and FileCat contributors; "
                 + "rardecode ports Copyright (c) 2015 Nicholas Waples; selected LZMA SDK source Igor Pavlov: Public domain",
@@ -541,8 +556,9 @@ try
     });
     if (appImageRuntime is not null)
     {
-        // Its version comes from the reviewed runtime snapshot beside the dependency index, when there is one.
-        string runtimeIndex = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(noticeIndexPath)) ?? "", "appimage-runtime", "index.json");
+        // Its version comes from the reviewed runtime snapshot of its architecture beside the dependency index, when there is one.
+        string runtimeIndex = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(noticeIndexPath)) ?? "",
+            rid == "linux-arm64" ? "appimage-runtime-aarch64" : "appimage-runtime", "index.json");
         string runtimeVersion = "NOASSERTION";
         if (File.Exists(runtimeIndex))
         {

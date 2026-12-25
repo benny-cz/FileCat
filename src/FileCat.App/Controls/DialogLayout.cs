@@ -12,6 +12,8 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Controls;
 
@@ -33,14 +35,15 @@ internal sealed class DialogCard : Border
     private Size _requestedSize;
     private bool _resizable;
 
-    internal DialogCard(string title, Control body, Control? buttons, double maxWidth, Control? pinnedReview = null)
+    internal DialogCard([DisplayText] string title, Control body, Control? buttons, double maxWidth, Control? pinnedReview = null)
     {
         _body = body;
+        // l10n: technical (a style class of the dialog)
         Classes.Add("card");
         // Screen readers announce the dialog when focus first enters it, before its field: a named group is
         // presented as context by NVDA and VoiceOver, and as a named panel by Orca. Avalonia keeps plain
         // containers out of UI Automation's control view, where NVDA looks for that context.
-        AutomationProperties.SetName(this, title + " dialog");
+        AutomationProperties.SetName(this, ControlsMsg.DialogName(LocalizedText.Rendered(title)));
         AutomationProperties.SetControlTypeOverride(this, Avalonia.Automation.Peers.AutomationControlType.Group);
         AutomationProperties.SetAccessibilityView(this, AccessibilityView.Content);
         MaxWidth = maxWidth;
@@ -70,9 +73,9 @@ internal sealed class DialogCard : Border
             HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
         };
         CloseButton = close;
-        AutomationProperties.SetName(close, "Close dialog");
-        AutomationProperties.SetHelpText(close, "Cancel this dialog without applying changes. Esc also closes it.");
-        ToolTip.SetTip(close, "Close dialog (Esc)");
+        AutomationProperties.SetName(close, ControlsMsg.CloseDialog);
+        AutomationProperties.SetHelpText(close, ControlsMsg.CloseDialogHelp());
+        ToolTip.SetTip(close, ControlsMsg.CloseDialogTip());
         close.Click += (_, _) => CloseRequested?.Invoke();
         Grid.SetColumn(close, 2);
         titleLine.Children.Add(close);
@@ -85,7 +88,7 @@ internal sealed class DialogCard : Border
             HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
         };
-        AutomationProperties.SetName(scroll, title + " content");
+        AutomationProperties.SetName(scroll, ControlsMsg.DialogContent(LocalizedText.Rendered(title)));
         // Horizontal Auto normally measures with infinity, preventing wrapped forms from responding to
         // the viewport. Keep a finite measure constraint, but retain an honest horizontal extent for a
         // legacy/custom child that genuinely cannot shrink. Scrollbars themselves consume viewport space.
@@ -152,10 +155,9 @@ internal sealed class DialogCard : Border
         var thumb = new ResizeGrip { Name = "DialogResizeGrip", Width = 32, Height = 24,
             HorizontalAlignment = HorizontalAlignment.Right, Focusable = true, Background = Brushes.Transparent,
             Template = new FuncControlTemplate<Thumb>((_, _) => new Border { Background = Brushes.Transparent }) };
-        AutomationProperties.SetName(thumb, "Resize dialog");
-        AutomationProperties.SetHelpText(thumb,
-            "Drag to resize, or use arrow keys. Hold Shift for larger steps. Double-click or press Home to restore the default size.");
-        ToolTip.SetTip(thumb, "Drag or use arrow keys to resize · Shift for larger steps · Double-click or Home to restore the default size");
+        AutomationProperties.SetName(thumb, ControlsMsg.ResizeDialog);
+        AutomationProperties.SetHelpText(thumb, ControlsMsg.ResizeDialogHelp());
+        ToolTip.SetTip(thumb, ControlsMsg.ResizeDialogTip());
         gripRow.Children.Add(new TextBlock { Text = "◢", FontSize = 18, HorizontalAlignment = HorizontalAlignment.Right,
             VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 7, 0), IsHitTestVisible = false });
         gripRow.Children.Add(thumb);
@@ -350,8 +352,12 @@ internal sealed class DialogCard : Border
 /// <summary>Labels sit beside fields when there is room, and above them in a narrow dialog.</summary>
 internal sealed class DialogForm : Grid
 {
-    private readonly (TextBlock? Label, Control Field)[] _rows;
+    private static readonly AttachedProperty<Control?> LabelIconProperty = AvaloniaProperty.RegisterAttached<DialogForm, Control, Control?>("LabelIcon");
+    private readonly (Control? Label, Control Field)[] _rows;
     private bool? _wide;
+
+    /// <summary>Puts an icon before the label that <paramref name="field"/> gets in a form.</summary>
+    internal static void SetLabelIcon(Control field, Control icon) => field.SetValue(LabelIconProperty, icon);
 
     internal DialogForm(params (string Label, Control Control)[] rows)
     {
@@ -363,15 +369,23 @@ internal sealed class DialogForm : Grid
                 TextWrapping = TextWrapping.Wrap,
                 VerticalAlignment = VerticalAlignment.Top,
             };
+            Control? head = label;
             if (label is not null)
             {
-                Children.Add(label);
+                if (row.Control.GetValue(LabelIconProperty) is { } icon)
+                {
+                    icon.Margin = new Thickness(0, 0, 6, 0);
+                    icon.VerticalAlignment = VerticalAlignment.Top;
+                    DockPanel.SetDock(icon, Dock.Left);
+                    head = new DockPanel { VerticalAlignment = VerticalAlignment.Top, Children = { icon, label } };
+                }
+                Children.Add(head!);
                 if (string.IsNullOrEmpty(AutomationProperties.GetName(row.Control)))
                     AutomationProperties.SetName(row.Control, row.Label);
                 AutomationProperties.SetLabeledBy(row.Control, label);
             }
             Children.Add(row.Control);
-            return (label, row.Control);
+            return (head, row.Control);
         }).ToArray();
         SetLayout(wide: false);
     }

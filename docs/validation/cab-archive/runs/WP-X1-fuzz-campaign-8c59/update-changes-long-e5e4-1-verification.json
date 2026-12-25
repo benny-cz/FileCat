@@ -1,0 +1,16 @@
+{
+  "image": "cab-fuzz-candidate-e5e4",
+  "run": "update-changes-long-e5e4-1",
+  "target": "update-changes",
+  "family": "tar",
+  "cpu_seconds": 12070.32437,
+  "executions": 3352553,
+  "accepted": 2087334,
+  "refused": 1265219,
+  "oracle_skipped": 0,
+  "methods": 499,
+  "seeds": 3,
+  "slow_units": 0,
+  "reach": {},
+  "transport_sha256": "303e6b26c7c4085f0894d7310588d44a6c275ce2504ec48e1f8c3381e84e7e99"
+}

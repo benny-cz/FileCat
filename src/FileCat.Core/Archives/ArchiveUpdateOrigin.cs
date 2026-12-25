@@ -1,3 +1,5 @@
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Archives;
 
 /// <summary>Full ordered evidence binding before deriving representable update provenance.</summary>
@@ -64,12 +66,12 @@ internal static class ArchiveUpdateOrigin
         if (!windows)
         {
             if (conflictingUnixMarks) throw new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable,
-                "The existing archive and selected files have different Unix origin marks that cannot be combined.");
+                ArchivesMsg.ExistingArchiveSelectedFilesHaveDifferentText);
             return unixMark ?? ArchiveOriginSnapshot.Absent(original.Origin.Format);
         }
         return maximum is not { } value ? ArchiveOriginSnapshot.Absent(ArchiveOriginFormat.WindowsZoneIdentifier) :
             old!.IsAbsent ? ArchiveWindowsOriginZone.ZoneOnly(value) : old.RaiseTo(value);
     }
-    private static ArchiveWriteException Invalid() => new(ArchiveWriteReason.NeedsReview,
-        "The complete update origin evidence does not match the retained original and captured inputs.");
+    private static ArchiveWriteException Invalid() => new ArchiveWriteException(ArchiveWriteReason.NeedsReview,
+        ArchivesMsg.CompleteUpdateOriginEvidenceDoesNotText);
 }

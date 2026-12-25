@@ -1,0 +1,1704 @@
+cmd-app.about	About FileCat content
+cmd-app.about	About FileCat dialog
+cmd-app.about	Close
+cmd-app.about	Close dialog
+cmd-app.about	Copy details
+cmd-app.about	Open local data folder
+cmd-app.about	Open settings folder
+cmd-app.about	Write to Marek Střihavka
+cmd-app.changeShortcut	About FileCat, Unbound
+cmd-app.changeShortcut	Check for updates…, Unbound
+cmd-app.changeShortcut	Choose command to remap content
+cmd-app.changeShortcut	Choose command to remap dialog
+cmd-app.changeShortcut	Clear history…, Unbound
+cmd-app.changeShortcut	Close
+cmd-app.changeShortcut	Close dialog
+cmd-app.changeShortcut	Command category
+cmd-app.changeShortcut	Commands and current shortcuts
+cmd-app.changeShortcut	Exit, Alt+F4
+cmd-app.changeShortcut	Export diagnostics…, Unbound
+cmd-app.changeShortcut	Keyboard reference, F1
+cmd-app.changeShortcut	Menu bar, F10
+cmd-app.changeShortcut	Next theme, Unbound
+cmd-app.changeShortcut	Next: set shortcut…
+cmd-app.changeShortcut	Search keyboard reference
+cmd-app.clearHistory	Cancel
+cmd-app.clearHistory	Clear history
+cmd-app.clearHistory	Clear history content
+cmd-app.clearHistory	Clear history dialog
+cmd-app.clearHistory	Close dialog
+cmd-app.diagnostics	Cancel
+cmd-app.diagnostics	Close dialog
+cmd-app.diagnostics	Export
+cmd-app.diagnostics	Export diagnostics content
+cmd-app.diagnostics	Export diagnostics dialog
+cmd-app.help	About FileCat, Unbound
+cmd-app.help	Change shortcut…
+cmd-app.help	Change shortcut…, Unbound
+cmd-app.help	Check for updates…, Unbound
+cmd-app.help	Clear history…, Unbound
+cmd-app.help	Close
+cmd-app.help	Close dialog
+cmd-app.help	Command category
+cmd-app.help	Commands and current shortcuts
+cmd-app.help	Exit, Alt+F4
+cmd-app.help	Export diagnostics…, Unbound
+cmd-app.help	Keyboard reference content
+cmd-app.help	Keyboard reference dialog
+cmd-app.help	Keyboard reference, F1
+cmd-app.help	Menu bar, F10
+cmd-app.help	Run command
+cmd-app.help	Search keyboard reference
+cmd-app.loadWorkspace	Copy notification
+cmd-app.loadWorkspace	Dismiss notification
+cmd-app.loadWorkspace	Recent notifications
+cmd-app.menu	Archives
+cmd-app.menu	Bulk rename…
+cmd-app.menu	Context menu
+cmd-app.menu	Create link…
+cmd-app.menu	Delete permanently…
+cmd-app.menu	Duplicate here…
+cmd-app.menu	Edit file bytes in hex…
+cmd-app.menu	Edit new file…
+cmd-app.menu	Edit sessions…
+cmd-app.menu	Exit
+cmd-app.menu	Inspect
+cmd-app.menu	Open
+cmd-app.menu	Open with system application
+cmd-app.menu	Open with…
+cmd-app.menu	Properties
+cmd-app.menu	Registry
+cmd-app.menu	Reveal in Explorer
+cmd-app.menu	Run a command for each item…
+cmd-app.menu	Undo last operation…
+cmd-app.menu	View as hex / alternate viewer
+cmd-app.operations	Boundary between history and details
+cmd-app.operations	Operation recovery
+cmd-app.operations	Operations history
+cmd-app.operations	Resize operations details
+cmd-app.operations	Synchronization plans
+cmd-app.palette	Open all commands and keyboard shortcuts
+cmd-app.recentNotifications	Close
+cmd-app.recentNotifications	Close dialog
+cmd-app.recentNotifications	Recent notifications content
+cmd-app.recentNotifications	Recent notifications dialog
+cmd-app.recentNotifications	Recent notifications, newest first; Control+A selects all and Control+C copies
+cmd-app.recentNotifications	Resize dialog
+cmd-app.restorePreviousWorkspace	Copy notification
+cmd-app.restorePreviousWorkspace	Dismiss notification
+cmd-app.restorePreviousWorkspace	Recent notifications
+cmd-app.saveWorkspace	Cancel
+cmd-app.saveWorkspace	Close dialog
+cmd-app.saveWorkspace	Name for the current panels, tabs, and targets:
+cmd-app.saveWorkspace	Save as
+cmd-app.saveWorkspace	Save workspace as content
+cmd-app.saveWorkspace	Save workspace as dialog
+cmd-app.settings	Add rule
+cmd-app.settings	Analysis history
+cmd-app.settings	Animate theme effects
+cmd-app.settings	Appearance
+cmd-app.settings	Behavior
+cmd-app.settings	Cancel
+cmd-app.settings	Classic full toolbar (all commands)
+cmd-app.settings	Close dialog
+cmd-app.settings	Color blue component
+cmd-app.settings	Color green component
+cmd-app.settings	Color opacity
+cmd-app.settings	Color red component
+cmd-app.settings	Columns
+cmd-app.settings	Copy appearance and workspace between sessions…
+cmd-app.settings	Create named copy
+cmd-app.settings	Date format
+cmd-app.settings	Decrease
+cmd-app.settings	Delete copy
+cmd-app.settings	Desktop theme
+cmd-app.settings	Highlight rule example attribute
+cmd-app.settings	Highlight rule example filename
+cmd-app.settings	Highlight rule example kind
+cmd-app.settings	Highlight rule example name comparison
+cmd-app.settings	Import settings
+cmd-app.settings	Increase
+cmd-app.settings	Interface density
+cmd-app.settings	Interface font family
+cmd-app.settings	Keep the location menu order in the Places row
+cmd-app.settings	Keyboard
+cmd-app.settings	List font size
+cmd-app.settings	OK
+cmd-app.settings	Panel list font family
+cmd-app.settings	Privacy
+cmd-app.settings	Rename copy
+cmd-app.settings	Reset color
+cmd-app.settings	Reset rules
+cmd-app.settings	Reset theme
+cmd-app.settings	Search settings
+cmd-app.settings	Selected color hex value
+cmd-app.settings	Selected color preview
+cmd-app.settings	Settings content
+cmd-app.settings	Settings dialog
+cmd-app.settings	Show place buttons above the panels (drives, folders, bookmarks, servers)
+cmd-app.settings	Show the command line
+cmd-app.settings	Show the function-key bar
+cmd-app.settings	Show the toolbar
+cmd-app.settings	Text and hex content font family
+cmd-app.settings	Text, hex and comparison size
+cmd-app.settings	Theme color role
+cmd-app.settings	Theme copy name
+cmd-app.themeCycle	Copy notification
+cmd-app.themeCycle	Dismiss notification
+cmd-app.themeCycle	Recent notifications
+cmd-app.themePick	Animate theme effects
+cmd-app.themePick	Cancel
+cmd-app.themePick	Classic
+cmd-app.themePick	Classic Dark
+cmd-app.themePick	Close dialog
+cmd-app.themePick	Cyberpunk
+cmd-app.themePick	DOS Commander
+cmd-app.themePick	High Contrast
+cmd-app.themePick	Keep
+cmd-app.themePick	Psychedelic
+cmd-app.themePick	Steampunk
+cmd-app.themePick	System (light or dark)
+cmd-app.themePick	Terminal
+cmd-app.themePick	Theme content
+cmd-app.themePick	Theme dialog
+cmd-app.themePick	Themes
+cmd-app.themePrevious	Copy notification
+cmd-app.themePrevious	Dismiss notification
+cmd-app.themePrevious	Recent notifications
+cmd-app.userMenu	Copy notification
+cmd-app.userMenu	Dismiss notification
+cmd-app.userMenu	Recent notifications
+cmd-app.viewerWindows	Copy notification
+cmd-app.viewerWindows	Dismiss notification
+cmd-app.viewerWindows	Recent notifications
+cmd-cmdline.history	Copy notification
+cmd-cmdline.history	Dismiss notification
+cmd-cmdline.history	Recent notifications
+cmd-compare.dirs	Cancel
+cmd-compare.dirs	Close dialog
+cmd-compare.dirs	Compare
+cmd-compare.dirs	Compare directories content
+cmd-compare.dirs	Compare directories dialog
+cmd-compare.dirs	Content (reads both files; slower)
+cmd-compare.dirs	Include subfolders: a preview of every difference below, marking nothing
+cmd-compare.dirs	Modification time
+cmd-compare.dirs	Size
+cmd-compare.files-window	Align shifted bytes
+cmd-compare.files-window	Binary
+cmd-compare.files-window	Bytes of both files
+cmd-compare.files-window	Compare again
+cmd-compare.files-window	Decrease comparison content size
+cmd-compare.files-window	Difference
+cmd-compare.files-window	First difference
+cmd-compare.files-window	Increase comparison content size
+cmd-compare.files-window	Last difference
+cmd-compare.files-window	Next difference
+cmd-compare.files-window	Previous difference
+cmd-compare.files-window	Select byte range in left or right file
+cmd-diskSpace.back	Copy notification
+cmd-diskSpace.back	Dismiss notification
+cmd-diskSpace.back	Recent notifications
+cmd-diskSpace.close	Copy notification
+cmd-diskSpace.close	Dismiss notification
+cmd-diskSpace.close	Recent notifications
+cmd-diskSpace.copy	Copy notification
+cmd-diskSpace.copy	Dismiss notification
+cmd-diskSpace.copy	Recent notifications
+cmd-diskSpace.enter	Copy notification
+cmd-diskSpace.enter	Dismiss notification
+cmd-diskSpace.enter	Recent notifications
+cmd-diskSpace.filter	Copy notification
+cmd-diskSpace.filter	Dismiss notification
+cmd-diskSpace.filter	Recent notifications
+cmd-diskSpace.forward	Copy notification
+cmd-diskSpace.forward	Dismiss notification
+cmd-diskSpace.forward	Recent notifications
+cmd-diskSpace.mark	Copy notification
+cmd-diskSpace.mark	Dismiss notification
+cmd-diskSpace.mark	Recent notifications
+cmd-diskSpace.move	Copy notification
+cmd-diskSpace.move	Dismiss notification
+cmd-diskSpace.move	Recent notifications
+cmd-diskSpace.parent	Copy notification
+cmd-diskSpace.parent	Dismiss notification
+cmd-diskSpace.parent	Recent notifications
+cmd-diskSpace.preview	Copy notification
+cmd-diskSpace.preview	Dismiss notification
+cmd-diskSpace.preview	Recent notifications
+cmd-diskSpace.review	Copy notification
+cmd-diskSpace.review	Dismiss notification
+cmd-diskSpace.review	Recent notifications
+cmd-diskSpace.reviewCancel	Copy notification
+cmd-diskSpace.reviewCancel	Dismiss notification
+cmd-diskSpace.reviewCancel	Recent notifications
+cmd-file.addToWorkingSet	Add to a working set: 1 file
+cmd-file.addToWorkingSet	Add to a working set: 1 file content
+cmd-file.addToWorkingSet	Add to a working set: 1 file dialog
+cmd-file.addToWorkingSet	Close dialog
+cmd-file.addToWorkingSet	Filter Add to a working set: 1 file
+cmd-file.addToWorkingSet	New working set…, Name a new set for these items
+cmd-file.applyCommand	Cancel
+cmd-file.applyCommand	Close dialog
+cmd-file.applyCommand	Command
+cmd-file.applyCommand	Commands to run
+cmd-file.applyCommand	Run
+cmd-file.applyCommand	Run a command for “alpha.txt” content
+cmd-file.applyCommand	Run a command for “alpha.txt” dialog
+cmd-file.applyCommand	Run through the shell (cmd.exe: pipes, redirection, built-in commands; names are quoted for it)
+cmd-file.attributes	Apply
+cmd-file.attributes	Archive
+cmd-file.attributes	Attributes and times content
+cmd-file.attributes	Attributes and times dialog
+cmd-file.attributes	Cancel
+cmd-file.attributes	Close dialog
+cmd-file.attributes	Created
+cmd-file.attributes	Hidden
+cmd-file.attributes	Modified
+cmd-file.attributes	Read-only
+cmd-file.attributes	System
+cmd-file.bulkRename	Bulk rename content
+cmd-file.bulkRename	Bulk rename dialog
+cmd-file.bulkRename	Cancel
+cmd-file.bulkRename	Close dialog
+cmd-file.bulkRename	Counter, search and case options
+cmd-file.bulkRename	Edit names in editor…
+cmd-file.bulkRename	Extension mask
+cmd-file.bulkRename	Full old and new paths of selected rename
+cmd-file.bulkRename	Name mask
+cmd-file.bulkRename	Next problem
+cmd-file.bulkRename	Next rename mapping
+cmd-file.bulkRename	Preview filter
+cmd-file.bulkRename	Preview of new names
+cmd-file.bulkRename	Previous rename mapping
+cmd-file.bulkRename	Rename
+cmd-file.bulkRename	Resize dialog
+cmd-file.bulkRename	Review as administrator…
+cmd-file.bulkRename	Search rename preview
+cmd-file.bulkRename	Show blocking rename problems
+cmd-file.checksum	Checksum algorithm
+cmd-file.checksum	Checksums
+cmd-file.checksum	Checksums of 1 file content
+cmd-file.checksum	Checksums of 1 file dialog
+cmd-file.checksum	Close
+cmd-file.checksum	Close dialog
+cmd-file.checksum	Compare with
+cmd-file.checksum	Copy
+cmd-file.checksum	Save as manifest…
+cmd-file.contextMenu	Copy full paths
+cmd-file.contextMenu	Copy items to clipboard
+cmd-file.contextMenu	Cut items to clipboard
+cmd-file.contextMenu	File-system details…
+cmd-file.contextMenu	Inspect focused row…
+cmd-file.contextMenu	More FileCat actions
+cmd-file.contextMenu	Open
+cmd-file.contextMenu	Open focused folder in target panel
+cmd-file.contextMenu	Open with system application
+cmd-file.contextMenu	Open with…
+cmd-file.contextMenu	Paste items or go to pasted path
+cmd-file.contextMenu	Permissions and ownership…
+cmd-file.contextMenu	Properties
+cmd-file.contextMenu	Reveal in Explorer
+cmd-file.contextMenu	Streams and attributes
+cmd-file.copy	Cancel
+cmd-file.copy	Close dialog
+cmd-file.copy	Copy
+cmd-file.copy	Copy content
+cmd-file.copy	Copy dialog
+cmd-file.copy	Destination
+cmd-file.copy	Destination interpretation
+cmd-file.copy	Options
+cmd-file.copy	Path syntax
+cmd-file.copy	Queue
+cmd-file.createLink	Cancel
+cmd-file.createLink	Close dialog
+cmd-file.createLink	Create
+cmd-file.createLink	Create link to “alpha.txt” content
+cmd-file.createLink	Create link to “alpha.txt” dialog
+cmd-file.createLink	Hard link (files on the same drive)
+cmd-file.createLink	Junction (folders on local drives)
+cmd-file.createLink	Link path
+cmd-file.createLink	Links to create
+cmd-file.createLink	Review as administrator…
+cmd-file.createLink	Store the target relative to the link's folder
+cmd-file.createLink	Symbolic link
+cmd-file.createList	Cancel
+cmd-file.createList	Close dialog
+cmd-file.createList	Create file list content
+cmd-file.createList	Create file list dialog
+cmd-file.createList	Create list
+cmd-file.createList	Example formatted line
+cmd-file.createList	Files
+cmd-file.createList	Folders
+cmd-file.createList	Include subfolders (do not follow links)
+cmd-file.createList	Line format with file-list fields
+cmd-file.createList	Remove saved rule
+cmd-file.createList	Resize dialog
+cmd-file.createList	Save rule as…
+cmd-file.createList	{Ext}
+cmd-file.createList	{Filename}
+cmd-file.createList	{Modified}
+cmd-file.createList	{Name}
+cmd-file.createList	{Path}
+cmd-file.createList	{RelativePath}
+cmd-file.createList	{Size}
+cmd-file.createList	{Type}
+cmd-file.delete	Cancel
+cmd-file.delete	Close dialog
+cmd-file.delete	Delete
+cmd-file.delete	Delete content
+cmd-file.delete	Delete dialog
+cmd-file.deletePermanent	Cancel
+cmd-file.deletePermanent	Close dialog
+cmd-file.deletePermanent	Delete permanently
+cmd-file.deletePermanent	Delete permanently content
+cmd-file.deletePermanent	Delete permanently dialog
+cmd-file.duplicate	Cancel
+cmd-file.duplicate	Close dialog
+cmd-file.duplicate	Copy “alpha.txt” in this folder as:
+cmd-file.duplicate	Duplicate
+cmd-file.duplicate	Duplicate here content
+cmd-file.duplicate	Duplicate here dialog
+cmd-file.editNew	Cancel
+cmd-file.editNew	Close dialog
+cmd-file.editNew	Create and edit
+cmd-file.editNew	Edit new file content
+cmd-file.editNew	Edit new file dialog
+cmd-file.editNew	File name (an existing file is opened instead):
+cmd-file.editsessions	Copy notification
+cmd-file.editsessions	Dismiss notification
+cmd-file.editsessions	Recent notifications
+cmd-file.efsFileBackup	Back up EFS key… content
+cmd-file.efsFileBackup	Back up EFS key… dialog
+cmd-file.efsFileBackup	Back up the selected EFS certificate and private key
+cmd-file.efsFileBackup	Close dialog
+cmd-file.efsFileBackup	Done
+cmd-file.efsFileBackup	Resize dialog
+cmd-file.efsFileBackup	Selected items (1)
+cmd-file.efsFileBackup	Selected items, original locations and EFS certificate associations
+cmd-file.efsProtection	All 1 selected item, including hidden marks
+cmd-file.efsProtection	Cancel
+cmd-file.efsProtection	Choose action
+cmd-file.efsProtection	Close dialog
+cmd-file.efsProtection	Decrypt
+cmd-file.efsProtection	Encrypt with EFS
+cmd-file.efsProtection	Queue
+cmd-file.efsProtection	Resize dialog
+cmd-file.efsProtection	Retry inspection of the original selected items
+cmd-file.efsProtection	Selected items (1)
+cmd-file.efsProtection	Windows file encryption (EFS)… content
+cmd-file.efsProtection	Windows file encryption (EFS)… dialog
+cmd-file.fileRecord-window	Aa
+cmd-file.fileRecord-window	Copy all
+cmd-file.fileRecord-window	Copy displayed text
+cmd-file.fileRecord-window	Copy visible source text
+cmd-file.fileRecord-window	File-system details
+cmd-file.fileRecord-window	Find in the report
+cmd-file.fileRecord-window	NTFS compression for this item…
+cmd-file.fileRecord-window	Next report line
+cmd-file.fileRecord-window	Open streams and attributes
+cmd-file.fileRecord-window	Permissions and ownership…
+cmd-file.fileRecord-window	Previous report line
+cmd-file.fileRecord-window	Read file-system record
+cmd-file.fileRecord-window	Read full record
+cmd-file.fileRecord-window	Refresh
+cmd-file.fileRecord-window	Save as…
+cmd-file.fileRecord-window	Wrap
+cmd-file.hiddenData	Read extended attributes
+cmd-file.hiddenData	Report selected value
+cmd-file.mkdir	Cancel
+cmd-file.mkdir	Close dialog
+cmd-file.mkdir	Create
+cmd-file.mkdir	Create folder content
+cmd-file.mkdir	Create folder dialog
+cmd-file.mkdir	Folder name (use \ for nested folders):
+cmd-file.move	Cancel
+cmd-file.move	Close dialog
+cmd-file.move	Destination
+cmd-file.move	Destination interpretation
+cmd-file.move	Move
+cmd-file.move	Move content
+cmd-file.move	Move dialog
+cmd-file.move	Options
+cmd-file.move	Path syntax
+cmd-file.move	Queue
+cmd-file.pack	Archive format
+cmd-file.pack	Archive path
+cmd-file.pack	Cancel
+cmd-file.pack	Close dialog
+cmd-file.pack	Compression level
+cmd-file.pack	Compression method
+cmd-file.pack	Pack
+cmd-file.pack	Pack content
+cmd-file.pack	Pack dialog
+cmd-file.pack	What is included
+cmd-file.permissionsOwnership	Access now
+cmd-file.permissionsOwnership	Change owner…
+cmd-file.permissionsOwnership	Close
+cmd-file.permissionsOwnership	Close dialog
+cmd-file.permissionsOwnership	Convert to automatic inheritance…
+cmd-file.permissionsOwnership	Copy exact account ID
+cmd-file.permissionsOwnership	Copy exact owner ID
+cmd-file.permissionsOwnership	Copy exact path
+cmd-file.permissionsOwnership	Copy exact primary group ID
+cmd-file.permissionsOwnership	Edit access ACL…
+cmd-file.permissionsOwnership	Look up account
+cmd-file.permissionsOwnership	Open folder as administrator…
+cmd-file.permissionsOwnership	Permissions and ownership content
+cmd-file.permissionsOwnership	Permissions and ownership dialog
+cmd-file.permissionsOwnership	Resize dialog
+cmd-file.permissionsOwnership	Show how Windows tools read this DACL
+cmd-file.removeFromSet	Copy notification
+cmd-file.removeFromSet	Dismiss notification
+cmd-file.removeFromSet	Recent notifications
+cmd-file.rename	Rename selected item
+cmd-file.storageAttributes	All 1 selected item, including hidden marks
+cmd-file.storageAttributes	Cancel
+cmd-file.storageAttributes	Choose action
+cmd-file.storageAttributes	Close dialog
+cmd-file.storageAttributes	Compress
+cmd-file.storageAttributes	NTFS compression… content
+cmd-file.storageAttributes	NTFS compression… dialog
+cmd-file.storageAttributes	Queue
+cmd-file.storageAttributes	Remove compression
+cmd-file.storageAttributes	Resize dialog
+cmd-file.storageAttributes	Retry inspection of the original selected items
+cmd-file.storageAttributes	Selected items (1)
+cmd-file.testarchive	Copy notification
+cmd-file.testarchive	Dismiss notification
+cmd-file.testarchive	Recent notifications
+cmd-file.undo	Copy notification
+cmd-file.undo	Dismiss notification
+cmd-file.undo	Recent notifications
+cmd-file.unpack	Copy notification
+cmd-file.unpack	Dismiss notification
+cmd-file.unpack	Recent notifications
+cmd-file.verifyChecksums	Copy notification
+cmd-file.verifyChecksums	Dismiss notification
+cmd-file.verifyChecksums	Recent notifications
+cmd-file.view-window	Decrease text and hex size
+cmd-file.view-window	Follow end
+cmd-file.view-window	Go to…
+cmd-file.view-window	Hex
+cmd-file.view-window	Increase text and hex size
+cmd-file.view-window	Info
+cmd-file.view-window	More viewer actions
+cmd-file.view-window	Refresh viewer content
+cmd-file.view-window	Show or hide viewer Find bar
+cmd-file.view-window	Text
+cmd-file.view-window	Text encoding
+cmd-file.view-window	Wrap
+cmd-file.viewAlternate-window	Decrease text and hex size
+cmd-file.viewAlternate-window	Follow end
+cmd-file.viewAlternate-window	Go to…
+cmd-file.viewAlternate-window	Hex
+cmd-file.viewAlternate-window	Increase text and hex size
+cmd-file.viewAlternate-window	Info
+cmd-file.viewAlternate-window	More viewer actions
+cmd-file.viewAlternate-window	Refresh viewer content
+cmd-file.viewAlternate-window	Show or hide viewer Find bar
+cmd-file.viewAlternate-window	Text
+cmd-file.viewAlternate-window	Text encoding
+cmd-file.viewAlternate-window	Wrap
+cmd-find.addNew	Copy notification
+cmd-find.addNew	Dismiss notification
+cmd-find.addNew	Recent notifications
+cmd-find.advanced	Copy notification
+cmd-find.advanced	Dismiss notification
+cmd-find.advanced	Recent notifications
+cmd-find.hideSelected	Copy notification
+cmd-find.hideSelected	Dismiss notification
+cmd-find.hideSelected	Recent notifications
+cmd-find.keepAgain	Copy notification
+cmd-find.keepAgain	Dismiss notification
+cmd-find.keepAgain	Recent notifications
+cmd-find.open	Copy notification
+cmd-find.open	Dismiss notification
+cmd-find.open	Recent notifications
+cmd-find.removeAgain	Copy notification
+cmd-find.removeAgain	Dismiss notification
+cmd-find.removeAgain	Recent notifications
+cmd-find.search	Copy notification
+cmd-find.search	Dismiss notification
+cmd-find.search	Recent notifications
+cmd-find.showInPanel	Copy notification
+cmd-find.showInPanel	Dismiss notification
+cmd-find.showInPanel	Recent notifications
+cmd-find.skipCurrent	Copy notification
+cmd-find.skipCurrent	Dismiss notification
+cmd-find.skipCurrent	Recent notifications
+cmd-find.stopOrClose	Copy notification
+cmd-find.stopOrClose	Dismiss notification
+cmd-find.stopOrClose	Recent notifications
+cmd-hex.edit	Copy notification
+cmd-hex.edit	Dismiss notification
+cmd-hex.edit	Recent notifications
+cmd-hex.recovery	Copy notification
+cmd-hex.recovery	Dismiss notification
+cmd-hex.recovery	Recent notifications
+cmd-mark.all	Count the marked folders' sizes
+cmd-mark.allComplete	Count the marked folders' sizes
+cmd-mark.countFolderSizes	Copy notification
+cmd-mark.countFolderSizes	Dismiss notification
+cmd-mark.countFolderSizes	Recent notifications
+cmd-mark.invertAll	Count the marked folders' sizes
+cmd-mark.restore	Copy notification
+cmd-mark.restore	Dismiss notification
+cmd-mark.restore	Recent notifications
+cmd-mark.review	Close
+cmd-mark.review	Close dialog
+cmd-mark.review	Full details of the reviewed item
+cmd-mark.review	Marked items on this page
+cmd-mark.review	Next page of marked items
+cmd-mark.review	Previous page of marked items
+cmd-mark.review	Review marked items content
+cmd-mark.review	Review marked items dialog
+cmd-mark.select	Cancel
+cmd-mark.select	Close dialog
+cmd-mark.select	Include folders
+cmd-mark.select	Mask (for example *.cs;*.axaml|*Test*, /regex/, trailing \ for folders, @saved filter):
+cmd-mark.select	OK
+cmd-mark.select	Select content
+cmd-mark.select	Select dialog
+cmd-mark.unselect	Cancel
+cmd-mark.unselect	Close dialog
+cmd-mark.unselect	Include folders
+cmd-mark.unselect	Mask (for example *.cs;*.axaml|*Test*, /regex/, trailing \ for folders, @saved filter):
+cmd-mark.unselect	OK
+cmd-mark.unselect	Unselect content
+cmd-mark.unselect	Unselect dialog
+cmd-nav.bookmarkGo0	Copy notification
+cmd-nav.bookmarkGo0	Dismiss notification
+cmd-nav.bookmarkGo0	Recent notifications
+cmd-nav.bookmarkGo1	Copy notification
+cmd-nav.bookmarkGo1	Dismiss notification
+cmd-nav.bookmarkGo1	Recent notifications
+cmd-nav.bookmarkGo2	Copy notification
+cmd-nav.bookmarkGo2	Dismiss notification
+cmd-nav.bookmarkGo2	Recent notifications
+cmd-nav.bookmarkGo3	Copy notification
+cmd-nav.bookmarkGo3	Dismiss notification
+cmd-nav.bookmarkGo3	Recent notifications
+cmd-nav.bookmarkGo4	Copy notification
+cmd-nav.bookmarkGo4	Dismiss notification
+cmd-nav.bookmarkGo4	Recent notifications
+cmd-nav.bookmarkGo5	Copy notification
+cmd-nav.bookmarkGo5	Dismiss notification
+cmd-nav.bookmarkGo5	Recent notifications
+cmd-nav.bookmarkGo6	Copy notification
+cmd-nav.bookmarkGo6	Dismiss notification
+cmd-nav.bookmarkGo6	Recent notifications
+cmd-nav.bookmarkGo7	Copy notification
+cmd-nav.bookmarkGo7	Dismiss notification
+cmd-nav.bookmarkGo7	Recent notifications
+cmd-nav.bookmarkGo8	Copy notification
+cmd-nav.bookmarkGo8	Dismiss notification
+cmd-nav.bookmarkGo8	Recent notifications
+cmd-nav.bookmarkGo9	Copy notification
+cmd-nav.bookmarkGo9	Dismiss notification
+cmd-nav.bookmarkGo9	Recent notifications
+cmd-nav.bookmarkSet0	Copy notification
+cmd-nav.bookmarkSet0	Dismiss notification
+cmd-nav.bookmarkSet0	Recent notifications
+cmd-nav.bookmarkSet1	Copy notification
+cmd-nav.bookmarkSet1	Dismiss notification
+cmd-nav.bookmarkSet1	Recent notifications
+cmd-nav.bookmarkSet2	Copy notification
+cmd-nav.bookmarkSet2	Dismiss notification
+cmd-nav.bookmarkSet2	Recent notifications
+cmd-nav.bookmarkSet3	Copy notification
+cmd-nav.bookmarkSet3	Dismiss notification
+cmd-nav.bookmarkSet3	Recent notifications
+cmd-nav.bookmarkSet4	Copy notification
+cmd-nav.bookmarkSet4	Dismiss notification
+cmd-nav.bookmarkSet4	Recent notifications
+cmd-nav.bookmarkSet5	Copy notification
+cmd-nav.bookmarkSet5	Dismiss notification
+cmd-nav.bookmarkSet5	Recent notifications
+cmd-nav.bookmarkSet6	Copy notification
+cmd-nav.bookmarkSet6	Dismiss notification
+cmd-nav.bookmarkSet6	Recent notifications
+cmd-nav.bookmarkSet7	Copy notification
+cmd-nav.bookmarkSet7	Dismiss notification
+cmd-nav.bookmarkSet7	Recent notifications
+cmd-nav.bookmarkSet8	Copy notification
+cmd-nav.bookmarkSet8	Dismiss notification
+cmd-nav.bookmarkSet8	Recent notifications
+cmd-nav.bookmarkSet9	Copy notification
+cmd-nav.bookmarkSet9	Dismiss notification
+cmd-nav.bookmarkSet9	Recent notifications
+cmd-nav.bookmarks	+ Add current location, Adds an unnumbered bookmark
+cmd-nav.bookmarks	Bookmarks
+cmd-nav.bookmarks	Bookmarks content
+cmd-nav.bookmarks	Bookmarks dialog
+cmd-nav.bookmarks	Close dialog
+cmd-nav.bookmarks	Filter Bookmarks
+cmd-nav.enter	Copy notification
+cmd-nav.enter	Dismiss notification
+cmd-nav.enter	Recent notifications
+cmd-nav.fileHistory	Copy notification
+cmd-nav.fileHistory	Dismiss notification
+cmd-nav.fileHistory	Recent notifications
+cmd-nav.findFolder	Close dialog
+cmd-nav.findFolder	Filter Find folder (history, bookmarks, or a folder scan)
+cmd-nav.findFolder	Find folder (history, bookmarks, or a folder scan)
+cmd-nav.findFolder	Find folder (history, bookmarks, or a folder scan) content
+cmd-nav.findFolder	Find folder (history, bookmarks, or a folder scan) dialog
+cmd-nav.folderHistory	Close dialog
+cmd-nav.folderHistory	Filter Folder history
+cmd-nav.folderHistory	Folder history
+cmd-nav.folderHistory	Folder history content
+cmd-nav.folderHistory	Folder history dialog
+cmd-nav.forward	Copy notification
+cmd-nav.forward	Dismiss notification
+cmd-nav.forward	Recent notifications
+cmd-nav.locationLeft	Close dialog
+cmd-nav.locationLeft	Filter Location for panel 1 (source)
+cmd-nav.locationLeft	Location for panel 1 (source)
+cmd-nav.locationLeft	Location for panel 1 (source) content
+cmd-nav.locationLeft	Location for panel 1 (source) dialog
+cmd-nav.locationLeft	Network, Computers and file servers on this network, and their shares
+cmd-nav.locationLeft	Phones and cameras, Portable devices over MTP (unlock a phone; on an iPhone trust this computer, on an Android phone choose File transfer)
+cmd-nav.locationLeft	Registry (default view), Local Registry · keys and typed values
+cmd-nav.locationLeft	This PC, All drives
+cmd-nav.locationLeft	Working sets, Collect items from many folders (references, never copies)
+cmd-nav.locationRight	Close dialog
+cmd-nav.locationRight	Filter Location for panel 2 (target)
+cmd-nav.locationRight	Location for panel 2 (target)
+cmd-nav.locationRight	Location for panel 2 (target) content
+cmd-nav.locationRight	Location for panel 2 (target) dialog
+cmd-nav.locationRight	Network, Computers and file servers on this network, and their shares
+cmd-nav.locationRight	Phones and cameras, Portable devices over MTP (unlock a phone; on an iPhone trust this computer, on an Android phone choose File transfer)
+cmd-nav.locationRight	Registry (default view), Local Registry · keys and typed values
+cmd-nav.locationRight	This PC, All drives
+cmd-nav.locationRight	Working sets, Collect items from many folders (references, never copies)
+cmd-nav.targetBookmark0	Copy notification
+cmd-nav.targetBookmark0	Dismiss notification
+cmd-nav.targetBookmark0	Recent notifications
+cmd-nav.targetBookmark1	Copy notification
+cmd-nav.targetBookmark1	Dismiss notification
+cmd-nav.targetBookmark1	Recent notifications
+cmd-nav.targetBookmark2	Copy notification
+cmd-nav.targetBookmark2	Dismiss notification
+cmd-nav.targetBookmark2	Recent notifications
+cmd-nav.targetBookmark3	Copy notification
+cmd-nav.targetBookmark3	Dismiss notification
+cmd-nav.targetBookmark3	Recent notifications
+cmd-nav.targetBookmark4	Copy notification
+cmd-nav.targetBookmark4	Dismiss notification
+cmd-nav.targetBookmark4	Recent notifications
+cmd-nav.targetBookmark5	Copy notification
+cmd-nav.targetBookmark5	Dismiss notification
+cmd-nav.targetBookmark5	Recent notifications
+cmd-nav.targetBookmark6	Copy notification
+cmd-nav.targetBookmark6	Dismiss notification
+cmd-nav.targetBookmark6	Recent notifications
+cmd-nav.targetBookmark7	Copy notification
+cmd-nav.targetBookmark7	Dismiss notification
+cmd-nav.targetBookmark7	Recent notifications
+cmd-nav.targetBookmark8	Copy notification
+cmd-nav.targetBookmark8	Dismiss notification
+cmd-nav.targetBookmark8	Recent notifications
+cmd-nav.targetBookmark9	Copy notification
+cmd-nav.targetBookmark9	Dismiss notification
+cmd-nav.targetBookmark9	Recent notifications
+cmd-nav.toggleHidden	Copy notification
+cmd-nav.toggleHidden	Dismiss notification
+cmd-nav.toggleHidden	Recent notifications
+cmd-navigate.workingSets	Current location: Working sets
+cmd-navigate.workingSets	Sort files: Working set, ascending
+cmd-navigate.workingSets	Working sets, Unlocked tab, Working sets
+cmd-navigate.workingSets	✕
+cmd-net.sftpConnect	Cancel
+cmd-net.sftpConnect	Close dialog
+cmd-net.sftpConnect	Connect
+cmd-net.sftpConnect	Connection name
+cmd-net.sftpConnect	New connection content
+cmd-net.sftpConnect	New connection dialog
+cmd-net.sftpConnect	Port
+cmd-net.sftpConnect	Protocol
+cmd-net.sftpConnect	Save
+cmd-net.sftpConnect	Save the password or passphrase in Windows Credential Manager
+cmd-net.sftpConnect	Server
+cmd-net.sftpConnect	Sign in with
+cmd-net.sftpConnect	Start folder
+cmd-net.sftpConnect	User name
+cmd-net.sftpDisconnect	Copy notification
+cmd-net.sftpDisconnect	Dismiss notification
+cmd-net.sftpDisconnect	Recent notifications
+cmd-panel.add	F5 and F6 copy and move to panel 1. Click to choose another target (Shift+F12), or click “Set as target” on another panel.
+cmd-panel.add	Make this panel the target of panel 2: F5 and F6 there copy and move here. (Working in this panel, F5 and F6 go to panel 1.)
+cmd-panel.add	Panel 2 copies and moves here (F5, F6). “Set as target” on another panel changes that.
+cmd-panel.add	Vertical panel boundary, first side's share of panels 2 and 3
+cmd-panel.addBelow	F5 and F6 copy and move to panel 1. Click to choose another target (Shift+F12), or click “Set as target” on another panel.
+cmd-panel.addBelow	Horizontal panel boundary, first side's share of panels 1 and 2
+cmd-panel.addBelow	Make this panel the target of panel 2: F5 and F6 there copy and move here. (Working in this panel, F5 and F6 go to panel 1.)
+cmd-panel.addBelow	Panel 2 copies and moves here (F5, F6). “Set as target” on another panel changes that.
+cmd-panel.addBelow	Vertical panel boundary, first side's share of panels 1, 2 and 3
+cmd-panel.chooseTarget	Close dialog
+cmd-panel.chooseTarget	Filter Target for panel 1
+cmd-panel.chooseTarget	Target for panel 1
+cmd-panel.chooseTarget	Target for panel 1 content
+cmd-panel.chooseTarget	Target for panel 1 dialog
+cmd-panel.close	Cancel
+cmd-panel.close	Close dialog
+cmd-panel.close	Close panel
+cmd-panel.close	Close panel content
+cmd-panel.close	Close panel dialog
+cmd-panel.focusPicker	Close dialog
+cmd-panel.focusPicker	Filter Focus panel
+cmd-panel.focusPicker	Focus panel
+cmd-panel.focusPicker	Focus panel content
+cmd-panel.focusPicker	Focus panel dialog
+cmd-panel.maximize	Desktop
+cmd-panel.maximize	Documents
+cmd-panel.maximize	Downloads
+cmd-panel.maximize	Phones and cameras
+cmd-panel.maximize	Recycle Bin
+cmd-panel.maximize	Registry (default view)
+cmd-panel.moveDown	Copy notification
+cmd-panel.moveDown	Desktop
+cmd-panel.moveDown	Dismiss notification
+cmd-panel.moveDown	Documents
+cmd-panel.moveDown	Downloads
+cmd-panel.moveDown	Horizontal panel boundary, first side's share of panels 1 and 2
+cmd-panel.moveDown	Panel 2 copies and moves here (F5, F6). With two panels the other panel is always the target.
+cmd-panel.moveDown	Phones and cameras
+cmd-panel.moveDown	Recent notifications
+cmd-panel.moveDown	Recycle Bin
+cmd-panel.moveDown	Registry (default view)
+cmd-panel.moveLeft	Copy notification
+cmd-panel.moveLeft	Dismiss notification
+cmd-panel.moveLeft	Recent notifications
+cmd-panel.moveRight	Copy notification
+cmd-panel.moveRight	Dismiss notification
+cmd-panel.moveRight	Panel 2 copies and moves here (F5, F6). With two panels the other panel is always the target.
+cmd-panel.moveRight	Recent notifications
+cmd-panel.moveUp	Copy notification
+cmd-panel.moveUp	Desktop
+cmd-panel.moveUp	Dismiss notification
+cmd-panel.moveUp	Documents
+cmd-panel.moveUp	Downloads
+cmd-panel.moveUp	Horizontal panel boundary, first side's share of panels 1 and 2
+cmd-panel.moveUp	Phones and cameras
+cmd-panel.moveUp	Recent notifications
+cmd-panel.moveUp	Recycle Bin
+cmd-panel.moveUp	Registry (default view)
+cmd-panel.quickView	Quick view
+cmd-panel.rotate	Desktop
+cmd-panel.rotate	Documents
+cmd-panel.rotate	Downloads
+cmd-panel.rotate	Horizontal panel boundary, first side's share of panels 1 and 2
+cmd-panel.rotate	Phones and cameras
+cmd-panel.rotate	Recycle Bin
+cmd-panel.rotate	Registry (default view)
+cmd-panel.swapPlaces	Copy notification
+cmd-panel.swapPlaces	Dismiss notification
+cmd-panel.swapPlaces	Panel 2 copies and moves here (F5, F6). With two panels the other panel is always the target.
+cmd-panel.swapPlaces	Recent notifications
+cmd-panel.switch	Panel 2 copies and moves here (F5, F6). With two panels the other panel is always the target.
+cmd-panel.switchBack	Panel 2 copies and moves here (F5, F6). With two panels the other panel is always the target.
+cmd-registry.export	Copy notification
+cmd-registry.export	Dismiss notification
+cmd-registry.export	Recent notifications
+cmd-registry.import	Copy notification
+cmd-registry.import	Dismiss notification
+cmd-registry.import	Recent notifications
+cmd-registry.loaddata	Copy notification
+cmd-registry.loaddata	Dismiss notification
+cmd-registry.loaddata	Recent notifications
+cmd-registry.savedata	Copy notification
+cmd-registry.savedata	Dismiss notification
+cmd-registry.savedata	Recent notifications
+cmd-registry.view	Copy notification
+cmd-registry.view	Dismiss notification
+cmd-registry.view	Recent notifications
+cmd-registry.writable	Copy notification
+cmd-registry.writable	Dismiss notification
+cmd-registry.writable	Recent notifications
+cmd-search.find-window	Advanced…
+cmd-search.find-window	All drives
+cmd-search.find-window	Containing
+cmd-search.find-window	Earlier folders
+cmd-search.find-window	Earlier names
+cmd-search.find-window	Earlier texts
+cmd-search.find-window	Files
+cmd-search.find-window	Find
+cmd-search.find-window	Find criteria fields
+cmd-search.find-window	Hex
+cmd-search.find-window	Hidden items
+cmd-search.find-window	Inside archives
+cmd-search.find-window	Local drives
+cmd-search.find-window	Look in
+cmd-search.find-window	Match case
+cmd-search.find-window	Names
+cmd-search.find-window	Options
+cmd-search.find-window	Regular expression
+cmd-search.find-window	Reset
+cmd-search.find-window	Search log
+cmd-search.find-window	Skip current folder
+cmd-search.find-window	Stop
+cmd-search.find-window	Subfolders
+cmd-search.find-window	Unicode
+cmd-search.find-window	Whole words
+cmd-sort.ext	Sort files: Ext, ascending
+cmd-sort.name	Sort files: Name, descending
+cmd-sort.none	Sort files: Unsorted
+cmd-sort.size	Sort files: Size, descending
+cmd-sort.time	Sort files: Modified, descending
+cmd-tab.close	Copy notification
+cmd-tab.close	Dismiss notification
+cmd-tab.close	Recent notifications
+cmd-tab.list	Close dialog
+cmd-tab.list	Filter Tabs
+cmd-tab.list	Tabs
+cmd-tab.list	Tabs content
+cmd-tab.list	Tabs dialog
+cmd-tab.lock	Copy notification
+cmd-tab.lock	Dismiss notification
+cmd-tab.lock	Recent notifications
+cmd-tab.openFolderInNewTab	Copy notification
+cmd-tab.openFolderInNewTab	Dismiss notification
+cmd-tab.openFolderInNewTab	Recent notifications
+cmd-tab.rename	Cancel
+cmd-tab.rename	Close dialog
+cmd-tab.rename	Rename tab content
+cmd-tab.rename	Rename tab dialog
+cmd-tab.rename	Save
+cmd-tab.rename	Tab name
+cmd-tab.reopen	Copy notification
+cmd-tab.reopen	Dismiss notification
+cmd-tab.reopen	Recent notifications
+cmd-tools.changeJournal	Cancel
+cmd-tools.changeJournal	Close dialog
+cmd-tools.changeJournal	Open FileCat as administrator content
+cmd-tools.changeJournal	Open FileCat as administrator dialog
+cmd-tools.changeJournal	Open as administrator
+cmd-tools.diskSpace-window	Add to review basket
+cmd-tools.diskSpace-window	Aggregated / unknown
+cmd-tools.diskSpace-window	Analysis actions
+cmd-tools.diskSpace-window	Analysis grouping
+cmd-tools.diskSpace-window	Analysis location breadcrumbs
+cmd-tools.diskSpace-window	Analysis metric
+cmd-tools.diskSpace-window	Analysis page
+cmd-tools.diskSpace-window	Analysis session tabs
+cmd-tools.diskSpace-window	Analysis tabs
+cmd-tools.diskSpace-window	Analysis view controls
+cmd-tools.diskSpace-window	Applications
+cmd-tools.diskSpace-window	Archives
+cmd-tools.diskSpace-window	Audio
+cmd-tools.diskSpace-window	Boundary between chart and table
+cmd-tools.diskSpace-window	Chart color dimension
+cmd-tools.diskSpace-window	Chart view
+cmd-tools.diskSpace-window	Close sample
+cmd-tools.diskSpace-window	Code
+cmd-tools.diskSpace-window	Colors: File-type family
+cmd-tools.diskSpace-window	Compare…
+cmd-tools.diskSpace-window	Copy details
+cmd-tools.diskSpace-window	Copy path
+cmd-tools.diskSpace-window	Coverage details
+cmd-tools.diskSpace-window	Directory allocation
+cmd-tools.diskSpace-window	Documents
+cmd-tools.diskSpace-window	Filter observations
+cmd-tools.diskSpace-window	Folders / mixed contents
+cmd-tools.diskSpace-window	Hide
+cmd-tools.diskSpace-window	Images
+cmd-tools.diskSpace-window	Mark current members
+cmd-tools.diskSpace-window	Mark delta.json
+cmd-tools.diskSpace-window	Mark golf.csv
+cmd-tools.diskSpace-window	Mark hotel.bin
+cmd-tools.diskSpace-window	Mark…
+cmd-tools.diskSpace-window	New analysis
+cmd-tools.diskSpace-window	Order by % of parent, now descending
+cmd-tools.diskSpace-window	Order by File size
+cmd-tools.diskSpace-window	Order by Files
+cmd-tools.diskSpace-window	Order by Name
+cmd-tools.diskSpace-window	Order by On disk, now descending
+cmd-tools.diskSpace-window	Order by State
+cmd-tools.diskSpace-window	Other / no extension
+cmd-tools.diskSpace-window	Preview file
+cmd-tools.diskSpace-window	Ranked analysis entries
+cmd-tools.diskSpace-window	Refresh branch
+cmd-tools.diskSpace-window	Refresh captured folder
+cmd-tools.diskSpace-window	Rescan all
+cmd-tools.diskSpace-window	Rescan all locations
+cmd-tools.diskSpace-window	Reveal in panel
+cmd-tools.diskSpace-window	Save…
+cmd-tools.diskSpace-window	Scan progress
+cmd-tools.diskSpace-window	Search options
+cmd-tools.diskSpace-window	Shared files
+cmd-tools.diskSpace-window	Sunburst
+cmd-tools.diskSpace-window	Table
+cmd-tools.diskSpace-window	Text
+cmd-tools.diskSpace-window	Treemap
+cmd-tools.diskSpace-window	Type a location
+cmd-tools.diskSpace-window	Unknown / special entry
+cmd-tools.diskSpace-window	Up
+cmd-tools.diskSpace-window	Video
+cmd-tools.diskSpace-window	sample
+cmd-tools.findDeleted	Close dialog
+cmd-tools.findDeleted	Filter Recover deleted files
+cmd-tools.findDeleted	Recover deleted files
+cmd-tools.findDeleted	Recover deleted files content
+cmd-tools.findDeleted	Recover deleted files dialog
+cmd-tools.openAdministratorWindow	Cancel
+cmd-tools.openAdministratorWindow	Close dialog
+cmd-tools.openAdministratorWindow	Open FileCat as administrator content
+cmd-tools.openAdministratorWindow	Open FileCat as administrator dialog
+cmd-tools.openAdministratorWindow	Open as administrator
+cmd-view.analyze	Allocated, Reported allocation of the file or directory object; not recursive contents, exclusive ownership or deletion savings
+cmd-view.analyze	Analyze folder
+cmd-view.analyze	Analyze folder content
+cmd-view.analyze	Analyze folder dialog
+cmd-view.analyze	Close dialog
+cmd-view.analyze	Dimensions, Picture sizes in pixels
+cmd-view.analyze	Extra data, Alternate data streams and extended attributes beside each item's contents; 2+ means at least two
+cmd-view.analyze	Filter Analyze folder
+cmd-view.analyze	Hard links, Observed names for a regular file; does not measure shared extents
+cmd-view.analyze	Link target, Where links and junctions point; on Windows also the program an app alias starts and a WSL link's path
+cmd-view.analyze	Origin, Where files came from (downloaded from the internet, say)
+cmd-view.analyze	Owner, The account each item belongs to (a user, group, or service; not who created or last changed it)
+cmd-view.analyze	Reparse type, Links, junctions and filter-managed items (cloud files, WOF compression, deduplication) by their Windows reparse type; none for ordinary items
+cmd-view.analyze	Verified, Whether files match the checksums and signatures beside them (large ones wait for File → Verify)
+cmd-view.analyze	Version, Program and library versions (.exe, .dll, and similar)
+cmd-view.columns0	Copy notification
+cmd-view.columns0	Dismiss notification
+cmd-view.columns0	Recent notifications
+cmd-view.columns1	Copy notification
+cmd-view.columns1	Dismiss notification
+cmd-view.columns1	Recent notifications
+cmd-view.columns2	Copy notification
+cmd-view.columns2	Dismiss notification
+cmd-view.columns2	Recent notifications
+cmd-view.columns3	Copy notification
+cmd-view.columns3	Dismiss notification
+cmd-view.columns3	Recent notifications
+cmd-view.columns4	Copy notification
+cmd-view.columns4	Dismiss notification
+cmd-view.columns4	Recent notifications
+cmd-view.columns5	Copy notification
+cmd-view.columns5	Dismiss notification
+cmd-view.columns5	Recent notifications
+cmd-view.columns6	Copy notification
+cmd-view.columns6	Dismiss notification
+cmd-view.columns6	Recent notifications
+cmd-view.columns7	Copy notification
+cmd-view.columns7	Dismiss notification
+cmd-view.columns7	Recent notifications
+cmd-view.columns8	Copy notification
+cmd-view.columns8	Dismiss notification
+cmd-view.columns8	Recent notifications
+cmd-view.columns9	Copy notification
+cmd-view.columns9	Dismiss notification
+cmd-view.columns9	Recent notifications
+cmd-view.filter	Cancel
+cmd-view.filter	Close dialog
+cmd-view.filter	OK
+cmd-view.filter	Quick filter content
+cmd-view.filter	Quick filter dialog
+cmd-view.filter	Show only the files that match (folders show unless the mask names them, as in src\); empty shows all. Marks on hidden items are kept:
+cmd-view.flat	Current location: Results: Flat: sample
+cmd-view.flat	Flat: sample, Unlocked tab, Results: Flat: sample
+cmd-view.flat	✕
+cmd-view.pictures	Copy notification
+cmd-view.pictures	Dismiss notification
+cmd-view.pictures	Pictures, thumbnail grid
+cmd-view.pictures	Recent notifications
+combo-theme	Add rule
+combo-theme	Analysis history
+combo-theme	Animate theme effects
+combo-theme	Appearance
+combo-theme	Behavior
+combo-theme	Cancel
+combo-theme	Classic
+combo-theme	Classic Dark
+combo-theme	Classic full toolbar (all commands)
+combo-theme	Close dialog
+combo-theme	Color blue component
+combo-theme	Color green component
+combo-theme	Color opacity
+combo-theme	Color red component
+combo-theme	Columns
+combo-theme	Copy appearance and workspace between sessions…
+combo-theme	Create named copy
+combo-theme	Cyberpunk
+combo-theme	DOS Commander
+combo-theme	Date format
+combo-theme	Decrease
+combo-theme	Delete copy
+combo-theme	Desktop theme
+combo-theme	High Contrast
+combo-theme	Highlight rule example attribute
+combo-theme	Highlight rule example filename
+combo-theme	Highlight rule example kind
+combo-theme	Highlight rule example name comparison
+combo-theme	Import settings
+combo-theme	Increase
+combo-theme	Interface density
+combo-theme	Interface font family
+combo-theme	Keep the location menu order in the Places row
+combo-theme	Keyboard
+combo-theme	List font size
+combo-theme	OK
+combo-theme	Panel list font family
+combo-theme	Privacy
+combo-theme	Psychedelic
+combo-theme	Rename copy
+combo-theme	Reset color
+combo-theme	Reset rules
+combo-theme	Reset theme
+combo-theme	Search settings
+combo-theme	Selected color hex value
+combo-theme	Selected color preview
+combo-theme	Settings content
+combo-theme	Settings dialog
+combo-theme	Show place buttons above the panels (drives, folders, bookmarks, servers)
+combo-theme	Show the command line
+combo-theme	Show the function-key bar
+combo-theme	Show the toolbar
+combo-theme	Steampunk
+combo-theme	System (light or dark)
+combo-theme	Terminal
+combo-theme	Text and hex content font family
+combo-theme	Text, hex and comparison size
+combo-theme	Theme color role
+combo-theme	Theme copy name
+context-background	Copy location path
+context-background	Open terminal here
+context-background	Panel 2 copies and moves here (F5, F6). With two panels the other panel is always the target.
+context-background	Paste items or go to pasted path
+context-background	Permissions and ownership…
+context-header	Set up columns…
+context-item	Copy full paths
+context-item	Copy items to clipboard
+context-item	Cut items to clipboard
+context-item	File-system details…
+context-item	Inspect focused row…
+context-item	More FileCat actions
+context-item	Open
+context-item	Open focused folder in target panel
+context-item	Open with system application
+context-item	Open with…
+context-item	Paste items or go to pasted path
+context-item	Permissions and ownership…
+context-item	Properties
+context-item	Reveal in Explorer
+context-item	Streams and attributes
+context-path	Copy full path
+context-path	Copy the name “sample”
+context-path	Edit the path
+context-tab	Close other tabs
+context-tab	Close tab
+context-tab	Copy tab to panel 2
+context-tab	Duplicate tab
+context-tab	Lock tab (navigation opens new tabs)
+context-tab	Lock tab at root (returns here when revisited)
+context-tab	Move tab left
+context-tab	Move tab right
+context-tab	Move tab to panel 2
+context-tab	Rename tab…
+main	+
+main	Back
+main	Back history
+main	Command line
+main	Commands
+main	Connect to a server…
+main	Copy…
+main	Create folder…
+main	Delete…
+main	Edit
+main	File
+main	File list
+main	Filter
+main	Find files…
+main	Focus panel…
+main	Forward
+main	Forward history
+main	Go to parent
+main	Help
+main	Home
+main	Keyboard reference
+main	Location
+main	Mark
+main	Maximize or restore panel
+main	Menu bar
+main	More places
+main	More toolbar commands
+main	Move / rename…
+main	Navigate
+main	Network
+main	Operations
+main	Panel 1 copies and moves here (F5, F6). With two panels the other panel is always the target.
+main	Panels
+main	Rename in place
+main	Reread
+main	Search commands
+main	Sort files: Name, ascending
+main	This PC
+main	Tools
+main	User commands…
+main	Vertical panel boundary, first side's share of panels 1 and 2
+main	View
+main	Working sets
+main	▾
+menu-Commands	Command history…
+menu-Commands	Compare directories…
+menu-Commands	Compare files…
+menu-Commands	Connect network drive…
+menu-Commands	Connect to a server (SFTP, FTPS, FTP)…
+menu-Commands	Copy items to clipboard
+menu-Commands	Create file list…
+menu-Commands	Cut items to clipboard
+menu-Commands	Disconnect from the server
+menu-Commands	Disconnect network drive…
+menu-Commands	Edit active panel filter
+menu-Commands	Flat view (all files below this folder)
+menu-Commands	Focus command line
+menu-Commands	Insert focused name into command line
+menu-Commands	Insert focused path into command line
+menu-Commands	Open terminal here
+menu-Commands	Paste items or go to pasted path
+menu-Commands	Quick filter…
+menu-File	Archives
+menu-File	Bulk rename…
+menu-File	Context menu
+menu-File	Create link…
+menu-File	Delete permanently…
+menu-File	Duplicate here…
+menu-File	Edit file bytes in hex…
+menu-File	Edit new file…
+menu-File	Edit sessions…
+menu-File	Exit
+menu-File	Inspect
+menu-File	Open
+menu-File	Open with system application
+menu-File	Open with…
+menu-File	Properties
+menu-File	Registry
+menu-File	Reveal in Explorer
+menu-File	Run a command for each item…
+menu-File	Undo last operation…
+menu-File	View as hex / alternate viewer
+menu-File-Archives	Archives
+menu-File-Archives	Bulk rename…
+menu-File-Archives	Context menu
+menu-File-Archives	Create link…
+menu-File-Archives	Delete permanently…
+menu-File-Archives	Duplicate here…
+menu-File-Archives	Edit file bytes in hex…
+menu-File-Archives	Edit new file…
+menu-File-Archives	Edit sessions…
+menu-File-Archives	Exit
+menu-File-Archives	Inspect
+menu-File-Archives	Open
+menu-File-Archives	Open with system application
+menu-File-Archives	Open with…
+menu-File-Archives	Pack into archive…
+menu-File-Archives	Properties
+menu-File-Archives	Registry
+menu-File-Archives	Reveal in Explorer
+menu-File-Archives	Run a command for each item…
+menu-File-Archives	Test archive integrity
+menu-File-Archives	Undo last operation…
+menu-File-Archives	Unpack…
+menu-File-Archives	View as hex / alternate viewer
+menu-File-Inspect	Archives
+menu-File-Inspect	Back up EFS key…
+menu-File-Inspect	Bulk rename…
+menu-File-Inspect	Calculate checksums…
+menu-File-Inspect	Change attributes and times…
+menu-File-Inspect	Context menu
+menu-File-Inspect	Create link…
+menu-File-Inspect	Delete permanently…
+menu-File-Inspect	Duplicate here…
+menu-File-Inspect	EFS protection…
+menu-File-Inspect	Edit file bytes in hex…
+menu-File-Inspect	Edit new file…
+menu-File-Inspect	Edit sessions…
+menu-File-Inspect	Exit
+menu-File-Inspect	File-system details…
+menu-File-Inspect	Inspect
+menu-File-Inspect	NTFS compression…
+menu-File-Inspect	Open
+menu-File-Inspect	Open with system application
+menu-File-Inspect	Open with…
+menu-File-Inspect	Permissions and ownership…
+menu-File-Inspect	Properties
+menu-File-Inspect	Registry
+menu-File-Inspect	Reveal in Explorer
+menu-File-Inspect	Run a command for each item…
+menu-File-Inspect	Streams and attributes
+menu-File-Inspect	Undo last operation…
+menu-File-Inspect	Verify checksums and signatures
+menu-File-Inspect	View as hex / alternate viewer
+menu-File-Registry	Archives
+menu-File-Registry	Bulk rename…
+menu-File-Registry	Context menu
+menu-File-Registry	Create link…
+menu-File-Registry	Delete permanently…
+menu-File-Registry	Duplicate here…
+menu-File-Registry	Edit file bytes in hex…
+menu-File-Registry	Edit new file…
+menu-File-Registry	Edit sessions…
+menu-File-Registry	Exit
+menu-File-Registry	Export Registry selection to .reg…
+menu-File-Registry	Import .reg into selected Registry scope…
+menu-File-Registry	Inspect
+menu-File-Registry	Load Registry value data from a file…
+menu-File-Registry	Open
+menu-File-Registry	Open with system application
+menu-File-Registry	Open with…
+menu-File-Registry	Open writable Registry location…
+menu-File-Registry	Properties
+menu-File-Registry	Registry
+menu-File-Registry	Reveal in Explorer
+menu-File-Registry	Run a command for each item…
+menu-File-Registry	Save Registry value data to a file…
+menu-File-Registry	Switch Registry view (default, 64-bit, 32-bit)…
+menu-File-Registry	Undo last operation…
+menu-File-Registry	View as hex / alternate viewer
+menu-File-Working-sets	Add to working set…
+menu-File-Working-sets	Archives
+menu-File-Working-sets	Bulk rename…
+menu-File-Working-sets	Context menu
+menu-File-Working-sets	Create link…
+menu-File-Working-sets	Delete permanently…
+menu-File-Working-sets	Duplicate here…
+menu-File-Working-sets	Edit file bytes in hex…
+menu-File-Working-sets	Edit new file…
+menu-File-Working-sets	Edit sessions…
+menu-File-Working-sets	Exit
+menu-File-Working-sets	Inspect
+menu-File-Working-sets	Open
+menu-File-Working-sets	Open with system application
+menu-File-Working-sets	Open with…
+menu-File-Working-sets	Properties
+menu-File-Working-sets	Registry
+menu-File-Working-sets	Remove from set (keeps the items)
+menu-File-Working-sets	Reveal in Explorer
+menu-File-Working-sets	Run a command for each item…
+menu-File-Working-sets	Undo last operation…
+menu-File-Working-sets	View as hex / alternate viewer
+menu-Help	About FileCat
+menu-Help	Change shortcut…
+menu-Help	Check for updates…
+menu-Mark	Copy UNC paths
+menu-Mark	Copy full paths
+menu-Mark	Copy names
+menu-Mark	Count folder sizes
+menu-Mark	Invert selection (files and folders)
+menu-Mark	Invert selection (files)
+menu-Mark	Mark and move down
+menu-Mark	Mark and move down, sizing folders
+menu-Mark	Restore previous selection
+menu-Mark	Review marked items…
+menu-Mark	Select all
+menu-Mark	Select all once the listing is complete
+menu-Mark	Select by mask…
+menu-Mark	Select same extension
+menu-Mark	Select same name
+menu-Mark	Unmark items hidden by the filter
+menu-Mark	Unselect all
+menu-Mark	Unselect by mask…
+menu-Mark	Unselect same extension
+menu-Mark	Unselect same name
+menu-Navigate	Bookmarks…
+menu-Navigate	Browse path ancestors…
+menu-Navigate	Change source location…
+menu-Navigate	Change target location…
+menu-Navigate	Enter folder or archive
+menu-Navigate	File history…
+menu-Navigate	Find folder…
+menu-Navigate	Folder history…
+menu-Navigate	Go to home folder
+menu-Navigate	Go to path…
+menu-Navigate	Go to root
+menu-Navigate	Hide hidden and system items
+menu-Panels	Add panel below
+menu-Panels	Add panel to the right
+menu-Panels	Arrange
+menu-Panels	Choose target panel…
+menu-Panels	Close panel
+menu-Panels	Close tab
+menu-Panels	Copy tab to target panel
+menu-Panels	Duplicate tab
+menu-Panels	Lock tab
+menu-Panels	Move tab left
+menu-Panels	Move tab right
+menu-Panels	New tab
+menu-Panels	Next tab
+menu-Panels	Open focused folder in new tab
+menu-Panels	Open focused folder in new target tab
+menu-Panels	Open focused folder in target panel
+menu-Panels	Previous tab
+menu-Panels	Quick view in target panel
+menu-Panels	Rename tab…
+menu-Panels	Reopen closed tab
+menu-Panels	Set target panel to this location
+menu-Panels	Swap source and target locations
+menu-Panels	Switch to previous panel
+menu-Panels	Switch to target panel
+menu-Panels	Tab list…
+menu-Panels-Arrange	Add panel below
+menu-Panels-Arrange	Add panel to the right
+menu-Panels-Arrange	Arrange
+menu-Panels-Arrange	Choose target panel…
+menu-Panels-Arrange	Close panel
+menu-Panels-Arrange	Close tab
+menu-Panels-Arrange	Copy tab to target panel
+menu-Panels-Arrange	Duplicate tab
+menu-Panels-Arrange	Equalize panel sizes
+menu-Panels-Arrange	Lock tab
+menu-Panels-Arrange	Move panel down
+menu-Panels-Arrange	Move panel left
+menu-Panels-Arrange	Move panel right
+menu-Panels-Arrange	Move panel up
+menu-Panels-Arrange	Move tab left
+menu-Panels-Arrange	Move tab right
+menu-Panels-Arrange	New tab
+menu-Panels-Arrange	Next tab
+menu-Panels-Arrange	Open focused folder in new tab
+menu-Panels-Arrange	Open focused folder in new target tab
+menu-Panels-Arrange	Open focused folder in target panel
+menu-Panels-Arrange	Previous tab
+menu-Panels-Arrange	Quick view in target panel
+menu-Panels-Arrange	Rename tab…
+menu-Panels-Arrange	Reopen closed tab
+menu-Panels-Arrange	Resize panel boundary…
+menu-Panels-Arrange	Set target panel to this location
+menu-Panels-Arrange	Swap places with the target panel
+menu-Panels-Arrange	Swap source and target locations
+menu-Panels-Arrange	Switch to previous panel
+menu-Panels-Arrange	Switch to target panel
+menu-Panels-Arrange	Tab list…
+menu-Panels-Arrange	Turn panels side by side or stacked
+menu-Tools	Change journal of this drive
+menu-Tools	Clear history…
+menu-Tools	Disk usage…
+menu-Tools	Export diagnostics…
+menu-Tools	Open FileCat as administrator…
+menu-Tools	Open workspace…
+menu-Tools	Recent notifications…
+menu-Tools	Recover deleted files…
+menu-Tools	Recover interrupted hex save…
+menu-Tools	Restore previous workspace
+menu-Tools	Save workspace as…
+menu-Tools	Search commands…
+menu-Tools	Settings…
+menu-Tools	Viewer and editor windows…
+menu-View	Analyze folder…
+menu-View	Columns: Brief
+menu-View	Columns: Details
+menu-View	Columns: Full
+menu-View	Columns: Links
+menu-View	Columns: Media
+menu-View	Hide the place buttons
+menu-View	Hide the toolbar
+menu-View	Next theme
+menu-View	Previous theme
+menu-View	Show pictures
+menu-View	Sort by extension
+menu-View	Sort by name
+menu-View	Sort by size
+menu-View	Sort by time
+menu-View	Theme…
+menu-View	Unsorted
+scene-copy-paused	Cancel
+scene-copy-paused	Details (Ctrl+J)
+scene-copy-paused	Progress of the operation
+scene-copy-paused	Resume
+scene-copy-paused-details	Boundary between history and details
+scene-copy-paused-details	Cancel
+scene-copy-paused-details	Copy report
+scene-copy-paused-details	Details (Ctrl+J)
+scene-copy-paused-details	Fit height
+scene-copy-paused-details	Issue details…
+scene-copy-paused-details	Limit transfer speed…
+scene-copy-paused-details	Open report
+scene-copy-paused-details	Operation recovery
+scene-copy-paused-details	Operations history
+scene-copy-paused-details	Progress of the operation
+scene-copy-paused-details	Resize operations details
+scene-copy-paused-details	Resume
+scene-copy-paused-details	Save report…
+scene-copy-paused-details	Selected operation details
+scene-copy-paused-details	Selected operation issues
+scene-copy-paused-details	Synchronization plans
+scene-decision-waiting	Cancel
+scene-decision-waiting	Copy notification
+scene-decision-waiting	Details (Ctrl+J)
+scene-decision-waiting	Dismiss notification
+scene-decision-waiting	Progress of the operation
+scene-decision-waiting	Recent notifications
+scene-decision-waiting	Review decision…
+scene-interrupted	Boundary between history and details
+scene-interrupted	Choose an interrupted operation
+scene-interrupted	Clean up partial files
+scene-interrupted	Continue copy…
+scene-interrupted	Copy notification
+scene-interrupted	Details (Ctrl+J)
+scene-interrupted	Dismiss notification
+scene-interrupted	Interrupted operations needing review
+scene-interrupted	Needs review (1)
+scene-interrupted	Open archive
+scene-interrupted	Operation recovery
+scene-interrupted	Operations history
+scene-interrupted	Pause
+scene-interrupted	Progress of the current file
+scene-interrupted	Progress of the operation
+scene-interrupted	Recent notifications
+scene-interrupted	Resize operations details
+scene-interrupted	Results
+scene-interrupted	Retry as administrator…
+scene-interrupted	Review decision…
+scene-interrupted	Synchronization plans
+scene-interrupted	Undo
+scene-interrupted	Undo report
+scene-workspace-offer	Copy notification
+scene-workspace-offer	Dismiss notification
+scene-workspace-offer	Recent notifications
+scene-workspace-offer	Restore previous workspace
+search	Open all commands and keyboard shortcuts
+settings-1	Add rule
+settings-1	Analysis history
+settings-1	Animate theme effects
+settings-1	Appearance
+settings-1	Behavior
+settings-1	Cancel
+settings-1	Classic full toolbar (all commands)
+settings-1	Close dialog
+settings-1	Color blue component
+settings-1	Color green component
+settings-1	Color opacity
+settings-1	Color red component
+settings-1	Columns
+settings-1	Copy appearance and workspace between sessions…
+settings-1	Create named copy
+settings-1	Date format
+settings-1	Decrease
+settings-1	Delete copy
+settings-1	Desktop theme
+settings-1	Highlight rule example attribute
+settings-1	Highlight rule example filename
+settings-1	Highlight rule example kind
+settings-1	Highlight rule example name comparison
+settings-1	Import settings
+settings-1	Increase
+settings-1	Interface density
+settings-1	Interface font family
+settings-1	Keep the location menu order in the Places row
+settings-1	Keyboard
+settings-1	List font size
+settings-1	OK
+settings-1	Panel list font family
+settings-1	Privacy
+settings-1	Rename copy
+settings-1	Reset color
+settings-1	Reset rules
+settings-1	Reset theme
+settings-1	Search settings
+settings-1	Selected color hex value
+settings-1	Selected color preview
+settings-1	Settings content
+settings-1	Settings dialog
+settings-1	Show place buttons above the panels (drives, folders, bookmarks, servers)
+settings-1	Show the command line
+settings-1	Show the function-key bar
+settings-1	Show the toolbar
+settings-1	Text and hex content font family
+settings-1	Text, hex and comparison size
+settings-1	Theme color role
+settings-1	Theme copy name
+settings-2	Add filter
+settings-2	Analysis history
+settings-2	Appearance
+settings-2	Ask before moving items to the Recycle Bin
+settings-2	Behavior
+settings-2	Cancel
+settings-2	Close dialog
+settings-2	Columns
+settings-2	Copy appearance and workspace between sessions…
+settings-2	Decrease
+settings-2	Default copy verification
+settings-2	Duplicate filter
+settings-2	Edit filter definitions as text
+settings-2	Folders before files
+settings-2	Hide items that do not match quick search
+settings-2	Import settings
+settings-2	Increase
+settings-2	Keep the computer awake while operations run
+settings-2	Keyboard
+settings-2	Move filter down
+settings-2	Move filter up
+settings-2	Natural sort (file2 before file10)
+settings-2	OK
+settings-2	One FileCat window per profile (a new launch opens its paths in the running window)
+settings-2	Privacy
+settings-2	Quick search matches anywhere in the name (instead of the beginning)
+settings-2	Remove filter
+settings-2	Saved filter list
+settings-2	Search settings
+settings-2	Selected filter mask
+settings-2	Selected filter name
+settings-2	Settings content
+settings-2	Settings dialog
+settings-2	Show hidden files and folders
+settings-2	Space computes the size of a marked folder
+settings-2	Verify automatically up to
+settings-2	…also on network, removable, and cloud locations
+settings-3	Add argument token
+settings-3	Add association
+settings-3	Add association token
+settings-3	Add command
+settings-3	Add command token
+settings-3	Add menu
+settings-3	Add token
+settings-3	Allow shell interpretation for batch programs
+settings-3	Allow shell interpretation for this association
+settings-3	Allow shell interpretation for this command
+settings-3	Analysis history
+settings-3	Appearance
+settings-3	Argument token to add
+settings-3	Association action
+settings-3	Association argument token
+settings-3	Association arguments
+settings-3	Association mask
+settings-3	Association name
+settings-3	Association preview action
+settings-3	Association preview file
+settings-3	Association preview filename
+settings-3	Association priority list
+settings-3	Association program
+settings-3	Association shortcut
+settings-3	Association working directory
+settings-3	Behavior
+settings-3	Browse for association program…
+settings-3	Browse for command program…
+settings-3	Browse for editor…
+settings-3	Cancel
+settings-3	Close dialog
+settings-3	Columns
+settings-3	Command argument token
+settings-3	Command line shell
+settings-3	Command preview file
+settings-3	Copy appearance and workspace between sessions…
+settings-3	Duplicate association
+settings-3	Duplicate command or menu
+settings-3	Edit associations as text
+settings-3	Edit user commands as text
+settings-3	Editor (F4) program
+settings-3	Editor arguments
+settings-3	Import settings
+settings-3	Keyboard
+settings-3	Move association down
+settings-3	Move association up
+settings-3	Move command or menu down
+settings-3	Move command or menu up
+settings-3	OK
+settings-3	Preview association invocation
+settings-3	Preview command invocation
+settings-3	Preview file (sample only)
+settings-3	Preview first match
+settings-3	Preview invocation
+settings-3	Privacy
+settings-3	Remove association
+settings-3	Remove command or menu
+settings-3	Search settings
+settings-3	Selected command arguments
+settings-3	Selected command or menu name
+settings-3	Selected command program
+settings-3	Selected command shortcut
+settings-3	Selected command working directory
+settings-3	Settings content
+settings-3	Settings dialog
+settings-3	User command and menu list
+settings-4	Add column
+settings-4	Alt+0  Details
+settings-4	Alt+1  Brief
+settings-4	Alt+2  Full
+settings-4	Alt+3  Media
+settings-4	Alt+4  Links
+settings-4	Analysis history
+settings-4	Appearance
+settings-4	Behavior
+settings-4	Cancel
+settings-4	Close dialog
+settings-4	Column profiles
+settings-4	Column to add
+settings-4	Column width in pixels, 0 fills the remaining space
+settings-4	Columns
+settings-4	Columns of the selected profile
+settings-4	Copy appearance and workspace between sessions…
+settings-4	Decrease
+settings-4	Down column
+settings-4	Down profile
+settings-4	Duplicate profile
+settings-4	Import settings
+settings-4	Increase
+settings-4	Keyboard
+settings-4	New profile
+settings-4	OK
+settings-4	Privacy
+settings-4	Profile name
+settings-4	Remove column
+settings-4	Remove profile
+settings-4	Restore defaults
+settings-4	Search settings
+settings-4	Settings content
+settings-4	Settings dialog
+settings-4	Up column
+settings-4	Up profile
+settings-5	Analysis history
+settings-5	Appearance
+settings-5	Behavior
+settings-5	Cancel
+settings-5	Close dialog
+settings-5	Columns
+settings-5	Copy appearance and workspace between sessions…
+settings-5	Custom bindings
+settings-5	Find and change a shortcut…
+settings-5	Import settings
+settings-5	Keyboard
+settings-5	OK
+settings-5	Privacy
+settings-5	Search settings
+settings-5	Settings content
+settings-5	Settings dialog
+settings-6	Analysis history
+settings-6	Appearance
+settings-6	Automatically check for updates
+settings-6	Behavior
+settings-6	Cancel
+settings-6	Close dialog
+settings-6	Columns
+settings-6	Copy appearance and workspace between sessions…
+settings-6	Diagnostic mode: include file paths in the local log (off by default)
+settings-6	Import settings
+settings-6	Keyboard
+settings-6	OK
+settings-6	Privacy
+settings-6	Search settings
+settings-6	Settings content
+settings-6	Settings dialog
+settings-6	Shell pictures: thumbnails in quick view and programs' own icons, from Windows' handlers run in a separate restricted process
+settings-6	…also on network and removable drives (their handlers may contact other computers)
+settings-7	Analysis history
+settings-7	Appearance
+settings-7	Behavior
+settings-7	Browse and manage history
+settings-7	Cancel
+settings-7	Close dialog
+settings-7	Columns
+settings-7	Copy appearance and workspace between sessions…
+settings-7	Decrease
+settings-7	Import settings
+settings-7	Increase
+settings-7	Keep rolling disk-space analysis history
+settings-7	Keyboard
+settings-7	Maximum age in days
+settings-7	Maximum successful analyses
+settings-7	Maximum total bytes
+settings-7	OK
+settings-7	Privacy
+settings-7	Search settings
+settings-7	Settings content
+settings-7	Settings dialog

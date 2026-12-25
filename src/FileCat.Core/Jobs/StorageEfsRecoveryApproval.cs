@@ -1,4 +1,6 @@
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Jobs;
 
@@ -22,7 +24,7 @@ internal sealed class StorageEfsRecoveryApproval
     internal static StorageEfsRecoveryApproval DeclareArrangement(StorageEfsConsent consent, StorageEfsSetupResult setup,
         string certificateSha1, bool acknowledged)
     {
-        if (!acknowledged) throw new ArgumentException("Acknowledge the recovery arrangement for the reviewed EFS certificate explicitly.", nameof(acknowledged));
+        if (!acknowledged) throw Fault.Attach(new ArgumentException(JobsMsg.AcknowledgeRecoveryArrangementReviewedEfs, nameof(acknowledged)), JobsMsg.AcknowledgeRecoveryArrangementReviewedEfsText);
         var association = RequireSetup(consent, setup, certificateSha1);
         return new(consent, association, certificateSha1, StorageEfsRecoveryChoice.DeclaredArrangement);
     }
@@ -33,7 +35,7 @@ internal sealed class StorageEfsRecoveryApproval
         ArgumentNullException.ThrowIfNull(completion);
         var association = RequireSetup(consent, setup, completion.CertificateSha1);
         if (completion.InvokerSid != association.InvokerSid || completion.ObservedIdentity != association.Identity)
-            throw new ArgumentException("The reported export belongs to a different EFS observation or invoking user.", nameof(completion));
+            throw Fault.Attach(new ArgumentException(JobsMsg.ReportedExportBelongsToDifferentEfs, nameof(completion)), JobsMsg.ReportedExportBelongsToDifferentEfsText);
         return new(consent, association, completion.CertificateSha1, StorageEfsRecoveryChoice.WindowsReportedExport);
     }
 
@@ -45,7 +47,7 @@ internal sealed class StorageEfsRecoveryApproval
             !association.HasMatchedCurrentUserKey ||
             !association.Users.Any(user => user.Sid == association.InvokerSid && user.CertificateSha1 == certificateSha1) ||
             !association.CurrentUserKeys.Any(key => Matches(key, association.InvokerSid, certificateSha1)))
-            throw new ArgumentException("The recovery choice requires a freshly matched certificate actually associated with this EFS setup.");
+            throw Fault.New<ArgumentException>(JobsMsg.RecoveryChoiceRequiresFreshlyMatchedCertificateText);
         return association;
     }
 

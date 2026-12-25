@@ -4,8 +4,11 @@ using System.Security.Cryptography;
 using FileCat.Core.Archives;
 using FileCat.Core.Edit;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Archives;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 using FileCat.Platform.Windows.Shell;
 using Microsoft.Win32.SafeHandles;
 using static FileCat.Platform.Windows.Elevation.NtFile;
@@ -14,11 +17,9 @@ namespace FileCat.Platform.Windows;
 
 public partial class WindowsFileOperations : IEditCopyPublisher
 {
-    private const string EditCopyMarkLost = "Its download mark was not kept: the destination cannot store it, so the system may not warn when the copy is opened.";
+    IDisposable? IEditCopyPublisher.HoldClearEditInput(SafeFileHandle source, LocalizedText refusal) => HoldClearFileInput(source, refusal);
 
-    IDisposable? IEditCopyPublisher.HoldClearEditInput(SafeFileHandle source, string refusal) => HoldClearFileInput(source, refusal);
-
-    internal static WindowsFileTransaction? HoldClearFileInput(SafeFileHandle source, string refusal)
+    internal static WindowsFileTransaction? HoldClearFileInput(SafeFileHandle source, LocalizedText refusal)
     {
         ArchiveOuterEfs.RequireClear(source, refusal);
         try { return WindowsFileTransaction.PinSource(source, refusal); }
@@ -27,14 +28,14 @@ public partial class WindowsFileOperations : IEditCopyPublisher
             ArchiveOuterEfs.RequireClear(source, refusal);
             const int SharingViolation = 32, TransactionalConflict = 6800;
             if (error.NativeErrorCode is SharingViolation or TransactionalConflict)
-                throw new IOException("The input is busy, so FileCat could not hold its EFS state. Close any program writing the file, then retry.", error);
-            throw new IOException("FileCat could not hold the input's EFS state. " + error.Message, error);
+                throw Fault.New<IOException>(WindowsMsg.InputBusySoFileCatCouldNotText, error);
+            throw Fault.New<IOException>(Fmt.Sentences(WindowsMsg.EditInputStateNotHeldText, ErrorText.ForPeople(error)), error);
         }
     }
 
     ISealedEditSnapshot? IEditCopyPublisher.SealSnapshot(EditDirectoryLease directory, string leaf, FileStream writer, CancellationToken ct)
     {
-        const string refusal = ArchiveOuterEfs.EditTemporaryOutputUnavailable;
+        var refusal = ArchiveOuterEfs.EditTemporaryOutputUnavailable;
         ArchiveOuterEfs.RequireClear(writer.SafeFileHandle, refusal);
         if (!WindowsFileTransaction.CanEncrypt(writer.SafeFileHandle)) return null;
 
@@ -61,11 +62,11 @@ public partial class WindowsFileOperations : IEditCopyPublisher
         {
             try { payload?.Dispose(); } finally { transaction?.Dispose(); }
             ArchiveOuterEfs.RequireClear(anchor.SafeFileHandle, refusal);
-            if (error is Win32Exception) throw new IOException("FileCat could not hold the snapshot's EFS state. " + error.Message, error);
+            if (error is Win32Exception) throw Fault.New<IOException>(Fmt.Sentences(WindowsMsg.EditSnapshotStateNotHeldText, ErrorText.ForPeople(error)), error);
             throw;
         }
 
-        static IOException ChangedSnapshot() => new("The private snapshot changed while FileCat sealed it. Its files are kept.");
+        static IOException ChangedSnapshot() => Fault.New<IOException>(WindowsMsg.PrivateSnapshotChangedWhileFileCatSealedText);
     }
 
     private sealed class SealedWindowsEditSnapshot(EditDirectoryLease directory, string leaf, FileStream payload,
@@ -81,11 +82,11 @@ public partial class WindowsFileOperations : IEditCopyPublisher
             {
                 WindowsFileTransaction.RemoveOnClose(payload.SafeFileHandle);
                 payload.Dispose();
-                transaction.Commit("Windows could not confirm removal of the private edit snapshot.");
+                transaction.Commit(WindowsMsg.WindowsCouldNotConfirmRemovalPrivateText);
             }
             catch (Win32Exception error)
             {
-                throw new IOException("The private edit snapshot could not be removed: " + directory.Path, error);
+                throw Fault.New<IOException>(WindowsMsg.PrivateEditSnapshotCouldNotRemovedText(PathValue.Local(directory.Path)), error);
             }
         }
 
@@ -95,15 +96,16 @@ public partial class WindowsFileOperations : IEditCopyPublisher
         }
     }
 
-    string? IEditCopyPublisher.PublishEditCopy(SafeFileHandle capture, string sha256, long length, string destination, Action checkpoint) =>
-        PublishEditCopyCore(capture, sha256, length, destination, checkpoint, beforeCommit: null);
+    LocalizedText? IEditCopyPublisher.PublishEditCopy(SafeFileHandle capture, string sha256, long length, string destination,
+        Action checkpoint, bool replaceExisting) =>
+        PublishEditCopyCore(capture, sha256, length, destination, checkpoint, beforeCommit: null, replaceExisting);
 
-    internal string? PublishEditCopyCore(SafeFileHandle capture, string sha256, long length, string destination,
-        Action checkpoint, Action? beforeCommit)
+    internal LocalizedText? PublishEditCopyCore(SafeFileHandle capture, string sha256, long length, string destination,
+        Action checkpoint, Action? beforeCommit, bool replaceExisting = true)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(length);
         string target = Path.GetFullPath(destination);
-        string folder = Path.GetDirectoryName(target) ?? throw new IOException("Choose a destination with a containing folder.");
+        string folder = Path.GetDirectoryName(target) ?? throw Fault.New<IOException>(WindowsMsg.ChooseDestinationWithContainingFolderText);
         string name = Path.GetFileName(target);
         EditSaveCopyNames.Validate(name);
         bool commitStarted = false;
@@ -118,18 +120,22 @@ public partial class WindowsFileOperations : IEditCopyPublisher
             using var local = LocalIconFileLease.TryOpenPlainDirectory(folder);
             var advertised = local is null ? GetVolumeInfo(folder) : null;
             using var network = local is null && advertised?.IsRemote == true ? OpenEditCopyNetworkFolder(folder) : null;
-            var directory = local?.LastHandle ?? network ?? throw new IOException("The saved copy's destination folder cannot be held safely.");
+            var directory = local?.LastHandle ?? network ?? throw Fault.New<IOException>(WindowsMsg.SavedCopysDestinationFolderCannotHeldText);
             RequireOrdinaryEditCopyFolder(directory);
 
             var localVolume = local is null ? null : WindowsArchiveNative.Volume(directory, requirePrivateNtfs: false);
-            using var tx = localVolume is not null && SupportsLocalNtfsTransactions(localVolume)
+            using var tx = replaceExisting && localVolume is not null && SupportsLocalNtfsTransactions(localVolume)
                 ? new WindowsFileTransaction("FileCat save edit copy") : null;
             uint outputFlags = localVolume?.Flags ?? WindowsFileTransaction.VolumeFlags(directory);
             bool canEncrypt = (outputFlags & 0x00020000 /* FILE_SUPPORTS_ENCRYPTION */) != 0;
-            using var original = OpenReviewedEditDestination(directory, name, tx, canReplaceWithoutTransaction: localVolume is not null && !canEncrypt);
+            if (!replaceExisting && EditCopyDestinationOccupied(directory, name))
+                throw EditSaveRefusal.NewNameNeeded();
+            using var original = replaceExisting
+                ? OpenReviewedEditDestination(directory, name, tx, canReplaceWithoutTransaction: localVolume is not null && !canEncrypt)
+                : null;
 
-            if (tx is null && canEncrypt)
-                throw new IOException("FileCat cannot hold the saved copy's EFS state on this volume. Choose another destination folder.");
+            if (replaceExisting && tx is null && canEncrypt)
+                throw Fault.New<IOException>(WindowsMsg.FileCatCannotHoldSavedCopysEfsText);
 
             const uint namedStreams = 0x00040000;
             bool inputHasStreams = (WindowsFileTransaction.VolumeFlags(capture) & namedStreams) != 0;
@@ -139,32 +145,33 @@ public partial class WindowsFileOperations : IEditCopyPublisher
             bool marked = mark.State == ArchiveOriginState.Present;
             bool markKept = !marked || outputHasStreams;
             long modified = GetBasic(capture).LastWriteTime;
+            // l10n: technical (the name of a temporary file)
             string stage = $".filecat-edit-copy-{Guid.NewGuid():N}.tmp";
             string? transactedPath = tx is null ? null : Path.Combine(WindowsFileTransaction.HeldPath(directory), stage);
             FileIdentity savedIdentity;
             const uint writeAccess = GenericRead | GenericWrite | Delete | Synchronize;
             using (var output = tx is null
                 ? OpenOrThrow(directory, stage, writeAccess, ShareRead, Create, NonDirectoryFile | OpenReparsePoint,
-                    "Create the temporary saved edit", (uint)FileAttributes.Normal)
-                : tx.CreateFile(transactedPath!, writeAccess, ShareRead, "Create the private saved edit"))
+                    WindowsMsg.CreateTemporarySavedEditText, (uint)FileAttributes.Normal)
+                : tx.CreateFile(transactedPath!, writeAccess, ShareRead, WindowsMsg.CreatePrivateSavedEditText))
             {
                 bool renamed = false;
                 try
                 {
                     CheckEditCopyOutput(output);
                     if (transactedPath is not null && !string.Equals(WindowsFileTransaction.HeldPath(output), transactedPath, StringComparison.Ordinal))
-                        throw new IOException("The temporary saved edit was opened outside its held destination.");
+                        throw Fault.New<IOException>(WindowsMsg.TemporarySavedEditOpenedOutsideItsText);
                     RequireOrdinaryEditCopyFolder(directory);
                     savedIdentity = EditCopyIdentity(output, tx);
                     CopyCapturedEdit(capture, output, sha256, length, checkpoint);
                     if (marked && outputHasStreams) WriteEditCopyMark(output, tx, transactedPath, mark);
                     if (inputHasStreams && ReadHeldFileOrigin(capture, CheckEditCapture).Digest != mark.Digest)
-                        throw new IOException("The retained edit's download mark changed during Save Copy.");
+                        throw Fault.New<IOException>(WindowsMsg.RetainedEditsDownloadMarkChangedDuringText);
                     SetBasic(output, new BasicInfo { LastWriteTime = modified });
                     CheckEditCopyOutput(output);
                     WindowsArchiveNative.Flush(output);
                     if (!DigestMatches(output, sha256, length, CancellationToken.None, () => { checkpoint(); CheckEditCopyOutput(output); }))
-                        throw new IOException("The temporary saved edit does not match the captured bytes.");
+                        throw Fault.New<IOException>(WindowsMsg.TemporarySavedEditDoesNotMatchText);
                     checkpoint();
                     RequireOrdinaryEditCopyFolder(directory);
                     CheckEditCopyOutput(output);
@@ -179,7 +186,15 @@ public partial class WindowsFileOperations : IEditCopyPublisher
                         }
                         original!.Dispose();
                     }
-                    NtFile.Rename(output, tx is null ? null : directory, name, replace: tx is null && replace);
+                    // Without a transaction, a leaf name renames within the held destination folder, so a UNC
+                    // folder works and no path is resolved again; without replace the rename is atomic no-replace.
+                    try { NtFile.Rename(output, tx is null ? null : directory, name, replace: tx is null && replace); }
+                    catch (Exception error) when (!replaceExisting && error is IOException or Win32Exception)
+                    {
+                        if (EditCopyDestinationOccupied(directory, name))
+                            throw EditSaveRefusal.NewNameNeeded(error);
+                        throw;
+                    }
                     renamed = true;
                     commitStarted = tx is null;
                     // FAT can change the ID when the directory entry changes. Query the renamed open item.
@@ -191,7 +206,7 @@ public partial class WindowsFileOperations : IEditCopyPublisher
                     {
                         try { CheckEditCopyOutput(output); DeleteOpen(output); }
                         catch (Exception error) when (error is IOException or UnauthorizedAccessException or Win32Exception)
-                        { Core.Diagnostics.AppLog.Warn($"FileCat kept the temporary saved edit at {Core.Diagnostics.AppLog.P(Path.Combine(folder, stage))}: {error.Message}"); }
+                        { Core.Diagnostics.AppLog.Warn($"FileCat kept the temporary saved edit at {Core.Diagnostics.AppLog.P(Path.Combine(folder, stage))}: {Fault.English(error)}"); }
                     }
                 }
             }
@@ -200,22 +215,33 @@ public partial class WindowsFileOperations : IEditCopyPublisher
             {
                 checkpoint();
                 commitStarted = true;
-                tx.Commit("Windows could not confirm publication of the saved edit.");
+                tx.Commit(WindowsMsg.WindowsCouldNotConfirmPublicationSavedText);
             }
             else WriteThrough(folder);
             using var saved = OpenOrThrow(directory, name, GenericRead | Synchronize, ShareRead, Open,
-                NonDirectoryFile | OpenReparsePoint, "Verify the saved edit");
+                NonDirectoryFile | OpenReparsePoint, WindowsMsg.VerifySavedEditText);
             CheckEditCopyOutput(saved);
             if (EditCopyIdentity(saved, tx) != savedIdentity || RandomAccess.GetLength(saved) != length)
-                throw new IOException("The saved edit's identity or length changed during publication.");
+                throw Fault.New<IOException>(WindowsMsg.SavedEditsIdentityLengthChangedDuringText);
             if (outputHasStreams && ReadHeldFileOrigin(saved, CheckEditCopyOutput).Digest != mark.Digest)
-                throw new IOException("The saved edit's download mark changed during publication.");
-            return markKept ? null : EditCopyMarkLost;
+                throw Fault.New<IOException>(WindowsMsg.SavedEditsDownloadMarkChangedDuringText);
+            return markKept ? null : EditSessionStore.DownloadMarkNotKept;
         }
         catch (Exception error) when (commitStarted && error is IOException or UnauthorizedAccessException or Win32Exception)
-        { throw new IOException("FileCat could not confirm the final saved copy. Check the destination before retrying. " + error.Message, error); }
+        { throw Fault.New<IOException>(Fmt.Sentences(WindowsMsg.FinalSavedCopyNotConfirmedText, ErrorText.ForPeople(error)), error); }
         catch (Win32Exception error)
-        { throw new IOException(error.Message, error); }
+        { throw Fault.New<IOException>(ErrorText.ForPeople(error), error); }
+    }
+
+    private static bool EditCopyDestinationOccupied(SafeFileHandle directory, string name)
+    {
+        int status = TryOpen(directory, name, ReadAttributes | Synchronize, ShareAll, Open, OpenReparsePoint, out var existing);
+        using (existing)
+        {
+            if (status == NameNotFound) return false;
+            if (status < 0) throw Error(status, WindowsMsg.ReviewSavedCopysDestinationText);
+            return true;
+        }
     }
 
     private static SafeFileHandle OpenEditCopyNetworkFolder(string path)
@@ -233,7 +259,7 @@ public partial class WindowsFileOperations : IEditCopyPublisher
         var attributes = GetBasic(directory).FileAttributes;
         ArchiveOuterEfs.RequireClear((FileAttributes)attributes, ArchiveOuterEfs.EditTemporaryOutputUnavailable);
         if (!IsDirectory(attributes) || IsReparsePoint(attributes))
-            throw new IOException("The saved copy's destination folder changed or is a reparse point.");
+            throw Fault.New<IOException>(WindowsMsg.SavedCopysDestinationFolderChangedReparseText);
     }
 
     private static SafeFileHandle? OpenReviewedEditDestination(SafeFileHandle directory, string name,
@@ -243,21 +269,21 @@ public partial class WindowsFileOperations : IEditCopyPublisher
         using (reviewed)
         {
             if (status == NameNotFound) return null;
-            if (status < 0) throw Error(status, "Review the saved copy's destination");
+            if (status < 0) throw Error(status, WindowsMsg.ReviewSavedCopysDestinationText);
             ArchiveOuterEfs.RequireClear(reviewed, EfsReplacementUnavailable);
             WindowsArchiveNative.Regular(reviewed, long.MaxValue, artifact: false, mayRename: true);
             if (tx is null && !canReplaceWithoutTransaction)
-                throw new IOException("FileCat cannot safely replace an existing saved-copy destination on this volume. Choose a different destination.");
+                throw Fault.New<IOException>(WindowsMsg.FileCatCannotSafelyReplaceExistingSavedText);
 
             var actual = tx is null
                 ? OpenOrThrow(directory, name, ReadAttributes | Synchronize, ShareAll, Open, NonDirectoryFile | OpenReparsePoint,
-                    "Hold the existing saved-copy destination")
+                    WindowsMsg.HoldExistingSavedCopyDestinationText)
                 : tx.OpenHeldChild(directory, name, GenericRead | GenericWrite | Delete | Synchronize);
             try
             {
                 ArchiveOuterEfs.RequireClear(actual, EfsReplacementUnavailable);
                 if (EditCopyIdentity(actual, tx) != EditCopyIdentity(reviewed, tx))
-                    throw new IOException("The saved copy's destination changed during review.");
+                    throw Fault.New<IOException>(WindowsMsg.SavedCopysDestinationChangedDuringReviewText);
                 return actual;
             }
             catch { actual.Dispose(); throw; }
@@ -268,10 +294,10 @@ public partial class WindowsFileOperations : IEditCopyPublisher
         WindowsFileTransaction? tx)
     {
         using var named = OpenOrThrow(directory, name, ReadAttributes | Synchronize, ShareAll, Open,
-            NonDirectoryFile | OpenReparsePoint, "Check the reviewed saved-copy destination");
+            NonDirectoryFile | OpenReparsePoint, WindowsMsg.CheckReviewedSavedCopyDestinationText);
         ArchiveOuterEfs.RequireClear(named, EfsReplacementUnavailable);
         if (EditCopyIdentity(named, tx) != EditCopyIdentity(reviewed, tx))
-            throw new IOException("The saved copy's destination changed during preparation.");
+            throw Fault.New<IOException>(WindowsMsg.SavedCopysDestinationChangedDuringPreparationText);
     }
 
     private static FileIdentity EditCopyIdentity(SafeFileHandle file, WindowsFileTransaction? tx)
@@ -283,7 +309,7 @@ public partial class WindowsFileOperations : IEditCopyPublisher
             if (!GetEditCopyFileInformation(file, out var information))
                 throw new Win32Exception(Marshal.GetLastPInvokeError());
             if ((information.IndexHigh | information.IndexLow) == 0)
-                throw new IOException("The destination does not provide a usable saved-copy file identity.");
+                throw Fault.New<IOException>(WindowsMsg.DestinationDoesNotProvideUsableSavedText);
             return new(information.VolumeSerial, $"{information.IndexHigh:X8}{information.IndexLow:X8}");
         }
     }
@@ -311,7 +337,7 @@ public partial class WindowsFileOperations : IEditCopyPublisher
             checkpoint(); CheckEditCapture(source);
             int count = RandomAccess.Read(source, buffer.AsSpan(0, (int)Math.Min(length - offset, buffer.Length)), offset);
             CheckEditCapture(source);
-            if (count == 0) throw new IOException("The retained edit ended before its captured length.");
+            if (count == 0) throw Fault.New<IOException>(WindowsMsg.RetainedEditEndedBeforeItsCapturedText);
             CheckEditCopyOutput(output);
             RandomAccess.Write(output, buffer.AsSpan(0, count), offset);
             hash.AppendData(buffer.AsSpan(0, count));
@@ -319,7 +345,7 @@ public partial class WindowsFileOperations : IEditCopyPublisher
         }
         CheckEditCapture(source);
         if (RandomAccess.GetLength(source) != length || Convert.ToHexString(hash.GetHashAndReset()) != expectedSha256)
-            throw new IOException("The retained edit no longer matches the captured bytes.");
+            throw Fault.New<IOException>(WindowsMsg.RetainedEditNoLongerMatchesCapturedText);
     }
 
     private static void WriteEditCopyMark(SafeFileHandle output, WindowsFileTransaction? tx, string? path, ArchiveOriginSnapshot mark)
@@ -327,14 +353,14 @@ public partial class WindowsFileOperations : IEditCopyPublisher
         CheckEditCopyOutput(output);
         const uint access = GenericRead | GenericWrite | Synchronize, share = ShareRead | ShareDelete;
         using var zone = tx is null
-            ? OpenOrThrow(output, ZoneStream, access, share, Create, NonDirectoryFile | OpenReparsePoint, "Save the edit's download mark")
-            : tx.CreateFile(path! + ZoneStream, access, share, "Save the edit's download mark");
+            ? OpenOrThrow(output, ZoneStream, access, share, Create, NonDirectoryFile | OpenReparsePoint, WindowsMsg.SaveEditsDownloadMarkText)
+            : tx.CreateFile(path! + ZoneStream, access, share, WindowsMsg.SaveEditsDownloadMarkText);
         if (ProtectedHexFile.Identity(zone) != ProtectedHexFile.Identity(output))
-            throw new IOException("The saved edit's download mark belongs to a different file.");
+            throw Fault.New<IOException>(WindowsMsg.SavedEditsDownloadMarkBelongsToText);
         CheckEditCopyOutput(zone);
         RandomAccess.Write(zone, mark.Bytes, 0);
         WindowsArchiveNative.Flush(zone);
         if (ReadHeldFileOrigin(output, zone, CheckEditCopyOutput).Digest != mark.Digest)
-            throw new IOException("The saved edit's download mark could not be verified.");
+            throw Fault.New<IOException>(WindowsMsg.SavedEditsDownloadMarkCouldNotText);
     }
 }

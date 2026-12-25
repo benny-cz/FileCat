@@ -4,6 +4,8 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -12,6 +14,7 @@ internal sealed record AnalysisSavedRecipe(Guid Id, string Name, Guid Session, l
     string ScopeFingerprint, string Query, bool CaseSensitive, AnalysisMetric PresentationMetric)
 {
     internal const int MaximumBytes = 128 * 1024;
+    // l10n: technical (field names of a saved filter)
     private static readonly ImmutableHashSet<string> Fields = ImmutableHashSet.Create(StringComparer.Ordinal,
         "schema", "kind", "id", "name", "session", "epoch", "roots", "scopeFingerprint", "query", "caseSensitive", "metric");
 
@@ -28,7 +31,7 @@ internal sealed record AnalysisSavedRecipe(Guid Id, string Name, Guid Session, l
     {
         Validate();
         if (!BelongsTo(identity, roots))
-            throw new InvalidOperationException("This recipe belongs to a different captured location set. Open its captured analysis or save a new recipe for this one.");
+            throw Fault.New<InvalidOperationException>(AnalysisMsg.ThisRecipeBelongsToDifferentCapturedText);
         TimeZoneInfo? zone;
         try { zone = TimeZoneInfo.FindSystemTimeZoneById(identity.TimeZoneId); }
         catch (Exception error) when (error is TimeZoneNotFoundException or InvalidTimeZoneException) { zone = null; }
@@ -168,11 +171,12 @@ internal sealed record AnalysisSavedRecipe(Guid Id, string Name, Guid Session, l
         return Guid.TryParseExact(text, "D", out var id) && id != Guid.Empty && text == id.ToString("D") ? id : throw Invalid();
     }
 
+    [return: Technical]
     private static string MetricText(AnalysisMetric metric) => metric switch
     {
         AnalysisMetric.FileSize => "file-size", AnalysisMetric.UniqueFileSize => "unique-file-size", AnalysisMetric.OnDisk => "on-disk",
         AnalysisMetric.Files => "files", _ => throw Invalid()
     };
 
-    private static InvalidDataException Invalid() => new("The saved recipe has an unsupported or invalid format.");
+    private static InvalidDataException Invalid() => Fault.New<InvalidDataException>(AnalysisMsg.SavedRecipeHasUnsupportedInvalidFormatText);
 }

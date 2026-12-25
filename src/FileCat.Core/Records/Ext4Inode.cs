@@ -1,7 +1,14 @@
 using System.Buffers.Binary;
 using System.Numerics;
+using FileCat.Core.Inspect;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Records;
+
+/// <summary>What is read from the volume on the way to an inode.</summary>
+internal enum Ext4Structure { Superblock, GroupDescriptor, Inode }
 
 /// <summary>
 /// One inode as an ext2, ext3, or ext4 volume keeps it in its inode table (D-56), read from the raw volume through
@@ -78,7 +85,7 @@ public sealed class Ext4Inode
     /// <summary>The checksum the inode's bytes give (its low 16 bits when only those are stored), or null with <see cref="NoChecksum"/>.</summary>
     public uint? ComputedChecksum { get; private init; }
     public bool ChecksumHasHigh { get; private init; }
-    public string? NoChecksum { get; private init; }
+    public LocalizedText? NoChecksum { get; private init; }
     public bool? ChecksumMatches => ComputedChecksum is { } computed ? computed == StoredChecksum : null;
 
     /// <summary>Whether the checksums start from the superblock's own seed (metadata_csum_seed) rather than the crc32c of its UUID.</summary>
@@ -87,58 +94,58 @@ public sealed class Ext4Inode
     public bool? DescriptorChecksumMatches { get; private init; }
 
     /// <summary>What is odd but did not stop the read: an i_extra_isize the kernel refuses, an inode table not set up.</summary>
-    public IReadOnlyList<string> Notes { get; private init; } = [];
+    public IReadOnlyList<LocalizedText> Notes { get; private init; } = [];
 
     /// <summary>Inode <paramref name="number"/> of the volume that <paramref name="read"/> reads, or null with <paramref name="problem"/> saying why.</summary>
-    public static Ext4Inode? Read(Func<long, int, byte[]> read, ulong number, out string? problem)
+    public static Ext4Inode? Read(Func<long, int, byte[]> read, ulong number, out LocalizedText? problem)
     {
-        string? failure = null;
-        byte[]? Get(long offset, int count, string what)
+        LocalizedText? failure = null;
+        byte[]? Get(long offset, int count, Ext4Structure what, ulong which)
         {
             byte[] data;
             try { data = read(offset, count); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                failure = $"The volume could not be read at byte {offset:N0} ({what}): {ex.Message}";
+                failure = RecordsMsg.Ext4ReadFailedText(what, offset, ErrorText.ForPeople(ex), ReportValues.Within(which));
                 return null;
             }
             if (data.Length >= count) return data.Length == count ? data : data[..count];
-            failure = $"The volume ends before {what} (byte {offset:N0}).";
+            failure = RecordsMsg.Ext4VolumeEndsText(what, offset, ReportValues.Within(which));
             return null;
         }
 
         // The superblock.
         problem = null;
-        var sb = Get(1024, 1024, "its superblock");
+        var sb = Get(1024, 1024, Ext4Structure.Superblock, 0);
         if (sb is null) return Fail(failure, out problem);
-        if (U16(sb, 0x38) != 0xEF53) return Fail("It is not an ext2, ext3, or ext4 volume: its superblock has no 0xEF53 signature.", out problem);
+        if (U16(sb, 0x38) != 0xEF53) return Fail(RecordsMsg.NotExtVolumeText, out problem);
         uint revision = U32(sb, 0x4C), incompat = U32(sb, 0x60), roCompat = U32(sb, 0x64), log = U32(sb, 0x18);
-        if (log > 6) return Fail($"Its superblock's block size (2^(10 + {log:N0}) bytes) is not one of ext4's, 1 to 64 KiB.", out problem);
+        if (log > 6) return Fail(RecordsMsg.ExtBlockSizeWrongText(log), out problem);
         int blockSize = 1024 << (int)log;
         int inodeSize = revision == 0 ? OldInodeSize : U16(sb, 0x58);
         if (inodeSize < OldInodeSize || inodeSize > blockSize || !BitOperations.IsPow2(inodeSize))
-            return Fail($"Its superblock's inode size ({inodeSize:N0} bytes) is not a power of two from 128 to the block size ({blockSize:N0} bytes).", out problem);
+            return Fail(RecordsMsg.ExtInodeSizeWrongText(inodeSize, blockSize), out problem);
         bool wide = (incompat & 0x80) != 0; // 64bit: 64-bit block numbers, descriptors of s_desc_size bytes
         int descriptorSize = wide ? U16(sb, 0xFE) : 32;
         if (wide && (descriptorSize < 64 || descriptorSize > 1024 || !BitOperations.IsPow2(descriptorSize)))
-            return Fail($"Its superblock's group descriptor size ({descriptorSize:N0} bytes) is not a power of two from 64 to 1,024, as a 64-bit volume needs.", out problem);
+            return Fail(RecordsMsg.ExtDescriptorSizeWrongText(descriptorSize), out problem);
         uint blocksPerGroup = U32(sb, 0x20), inodesPerGroup = U32(sb, 0x28), inodesCount = U32(sb, 0x00), firstData = U32(sb, 0x14);
         bool bigalloc = (roCompat & 0x200) != 0; // its groups count clusters, so they may hold more blocks than one bitmap block maps
         if (blocksPerGroup == 0 || (!bigalloc && blocksPerGroup > 8u * (uint)blockSize))
-            return Fail($"Its superblock's blocks per group ({blocksPerGroup:N0}) is not from 1 to {8 * blockSize:N0}.", out problem);
+            return Fail(RecordsMsg.ExtBlocksPerGroupWrongText(blocksPerGroup, 8 * blockSize), out problem);
         if (inodesPerGroup < blockSize / inodeSize || inodesPerGroup > 8u * (uint)blockSize)
-            return Fail($"Its superblock's inodes per group ({inodesPerGroup:N0}) is not from {blockSize / inodeSize:N0} to {8 * blockSize:N0}.", out problem);
+            return Fail(RecordsMsg.ExtInodesPerGroupWrongText(inodesPerGroup, blockSize / inodeSize, 8 * blockSize), out problem);
         ulong blocks = U32(sb, 0x04) | (wide ? (ulong)U32(sb, 0x150) << 32 : 0);
         if (blocks <= firstData || blocks > (ulong)(long.MaxValue / blockSize))
-            return Fail($"Its superblock's block count ({blocks:N0}) is not a volume's: it must be past the first data block ({firstData:N0}) and fit a device.", out problem);
+            return Fail(RecordsMsg.ExtBlockCountWrongText(ReportValues.Within(blocks), firstData), out problem);
         ulong groups = (blocks - firstData + blocksPerGroup - 1) / blocksPerGroup;
 
         // The inode's block group and its descriptor.
-        if (number == 0) return Fail("There is no inode 0: ext4 numbers inodes from 1.", out problem);
-        if (number > inodesCount) return Fail($"Inode {number:N0} is not on this volume, which has {inodesCount:N0} inodes.", out problem);
+        if (number == 0) return Fail(RecordsMsg.NoInodeZeroText, out problem);
+        if (number > inodesCount) return Fail(RecordsMsg.InodeNotOnVolumeText(ReportValues.Within(number), inodesCount), out problem);
         ulong group = (number - 1) / inodesPerGroup;
         uint index = (uint)((number - 1) % inodesPerGroup);
-        if (group >= groups) return Fail($"Inode {number:N0} would be in block group {group:N0}, but the volume has {groups:N0}.", out problem);
+        if (group >= groups) return Fail(RecordsMsg.InodeInMissingGroupText(ReportValues.Within(number), ReportValues.Within(group), ReportValues.Within(groups)), out problem);
         ulong superBlock = blockSize == 1024 ? 1UL : 0; // the block that holds byte 1,024
         ulong perBlock = (ulong)(blockSize / descriptorSize), tableBlock = group / perBlock, at;
         if ((incompat & 0x10) == 0 || tableBlock < U32(sb, 0x104)) // without meta_bg, or before s_first_meta_bg
@@ -149,35 +156,35 @@ public sealed class Ext4Inode
             ulong first = tableBlock * perBlock;
             at = first * blocksPerGroup + firstData + (HasSuperblock(sb, first) ? 1UL : 0) + (blockSize == 1024 && tableBlock == 0 && firstData == 0 ? 1UL : 0);
         }
-        if (at >= blocks) return Fail($"Block group {group:N0}'s descriptor would be at block {at:N0}, past the end of the volume ({blocks:N0} blocks).", out problem);
-        var descriptor = Get((long)at * blockSize + (long)(group % perBlock) * descriptorSize, descriptorSize, $"block group {group:N0}'s descriptor");
+        if (at >= blocks) return Fail(RecordsMsg.DescriptorPastVolumeText(ReportValues.Within(group), ReportValues.Within(at), ReportValues.Within(blocks)), out problem);
+        var descriptor = Get((long)at * blockSize + (long)(group % perBlock) * descriptorSize, descriptorSize, Ext4Structure.GroupDescriptor, group);
         if (descriptor is null) return Fail(failure, out problem);
         ulong table = U32(descriptor, 0x08) | (wide ? (ulong)U32(descriptor, 0x28) << 32 : 0);
         ulong tableBlocks = ((ulong)inodesPerGroup * (ulong)inodeSize + (ulong)blockSize - 1) / (ulong)blockSize;
         if (table <= superBlock || table >= blocks || tableBlocks > blocks - table)
-            return Fail($"Block group {group:N0}'s inode table (block {table:N0}, {tableBlocks:N0} blocks long) is not inside the volume's blocks {superBlock + 1:N0} to {blocks - 1:N0}.", out problem);
-        var notes = new List<string>();
+            return Fail(RecordsMsg.InodeTableOutsideVolumeText(ReportValues.Within(group), ReportValues.Within(table), ReportValues.Within(tableBlocks), ReportValues.Within(superBlock + 1), ReportValues.Within(blocks - 1)), out problem);
+        var notes = new List<LocalizedText>();
         if ((U16(descriptor, 0x12) & 1) != 0)
-            notes.Add($"Block group {group:N0} is marked as not having its inode table set up (INODE_UNINIT), so none of its inodes should be in use.");
+            notes.Add(RecordsMsg.InodeTableNotSetUpText(ReportValues.Within(group)));
 
         // The inode.
         long offset = (long)table * blockSize + (long)index * inodeSize;
-        var raw = Get(offset, inodeSize, $"inode {number:N0}");
+        var raw = Get(offset, inodeSize, Ext4Structure.Inode, number);
         if (raw is null) return Fail(failure, out problem);
         // i_extra_isize says which fields past byte 128 the inode has; the kernel refuses one past the end or not 4-aligned.
         int extra = 0;
         ushort extraStored = inodeSize > OldInodeSize ? U16(raw, 0x80) : (ushort)0;
         if (OldInodeSize + extraStored > inodeSize || (extraStored & 3) != 0)
-            notes.Add($"Its i_extra_isize ({extraStored:N0}) is {(OldInodeSize + extraStored > inodeSize ? $"past the end of its {inodeSize:N0} bytes" : "not a multiple of 4")}: the kernel refuses such an inode, and its fields after byte 128 were not read.");
+            notes.Add(OldInodeSize + extraStored > inodeSize ? RecordsMsg.ExtraSizePastEndText(extraStored, inodeSize) : RecordsMsg.ExtraSizeNotMultipleOfFourText(extraStored));
         else extra = extraStored;
 
         // Checksums: the seed is the superblock's own or the crc32c of its UUID; the GNU Hurd keeps other data in the
         // inode's checksum field, so the kernel checks no Hurd inode.
         bool hurd = U32(sb, 0x48) == 1, seedStored = (incompat & 0x2000) != 0;
         byte algorithm = sb[0x175];
-        string? noChecksum = (roCompat & 0x400) == 0 ? "none: this volume does not checksum its inodes (it was made without metadata_csum)"
-            : algorithm != 1 ? $"not checked: the superblock names checksum algorithm {algorithm}, and ext4 knows only crc32c (1)"
-            : hurd ? "none: the GNU Hurd made this volume, and its inodes keep other data where the checksum would be"
+        var noChecksum = (roCompat & 0x400) == 0 ? RecordsMsg.VolumeHasNoInodeChecksumsText
+            : algorithm != 1 ? RecordsMsg.ChecksumAlgorithmUnknownText(algorithm)
+            : hurd ? RecordsMsg.HurdKeepsNoChecksumText
             : null;
         uint? seed = (roCompat & 0x400) != 0 && algorithm == 1 ? seedStored ? U32(sb, 0x270) : Crc32C(~0u, sb.AsSpan(0x68, 16)) : null;
         bool high = Fits(0x82, 2, extra);
@@ -230,7 +237,7 @@ public sealed class Ext4Inode
         };
     }
 
-    private static Ext4Inode? Fail(string? reason, out string? problem)
+    private static Ext4Inode? Fail(LocalizedText? reason, out LocalizedText? problem)
     {
         problem = reason;
         return null;

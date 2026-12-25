@@ -1,5 +1,6 @@
 using FileCat.Core.FileSystem;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Search;
 using FileCat.Core.Selection;
@@ -38,6 +39,75 @@ public sealed class ListingModelTests : IDisposable
     private Task<string[]> VisibleNames(ListingModel m) =>
         _ui.InvokeAsync(() => Enumerable.Range(0, m.VisibleCount).Select(i => m.GetVisible(i).Name).ToArray());
 
+    [Fact]
+    public async Task Dense_transfer_projection_keeps_visible_order_and_rejects_later_mark_edits()
+    {
+        for (int i = 0; i < 200; i++) _dir.File($"f{i:000}.txt");
+        var budget = new IndexMemoryBudget(512);
+        var model = await _ui.InvokeAsync(() => new ListingModel(_providers, _io, _ui,
+            _dir.Path, listingMemoryBudgetBytes: 1024, indexBudget: budget));
+        await _ui.InvokeAsync(() => model.Load(Location.FileSystem(_dir.Path)));
+        await _ui.WaitUntilAsync(() => model.State == ListingState.Complete);
+        Assert.True(await _ui.InvokeAsync(() => model.HasExternalIndex));
+        await _ui.InvokeAsync(() =>
+        {
+            model.MarkAll(true);
+            model.Filter = Mask.Parse("f1*.txt");
+        });
+        await _ui.WaitUntilAsync(() => model.VisibleCount == 101);
+        var expected = await _ui.InvokeAsync(() =>
+        {
+            var selection = model.CaptureTransferRoots()!.Value;
+            try { return (Names: selection.Roots.Select(item => item.Name).ToArray(), selection.VisibleRoots); }
+            finally { selection.Roots.Release(); }
+        });
+        var pending = await _ui.InvokeAsync(() => model.CaptureTransferRootsAsync());
+        using var frozen = Assert.IsType<ListingModel.TransferRootCapture>(await pending);
+        Assert.True(await _ui.InvokeAsync(() => frozen.IsCurrent));
+        var roots = frozen.TakeRoots();
+        try
+        {
+            Assert.Equal(expected.Names, roots.Select(item => item.Name));
+            Assert.Equal(expected.VisibleRoots, frozen.VisibleRoots);
+        }
+        finally { roots.Release(); }
+        var stale = await _ui.InvokeAsync(() => model.CaptureTransferRootsAsync());
+        await _ui.InvokeAsync(model.UnmarkEverything);
+        using var prior = Assert.IsType<ListingModel.TransferRootCapture>(await stale);
+        Assert.False(await _ui.InvokeAsync(() => prior.IsCurrent));
+        await _ui.InvokeAsync(model.Dispose);
+    }
+
+    [Fact]
+    public async Task External_quick_name_projection_composes_with_mask_and_never_implicitly_targets_hidden_marks()
+    {
+        for (int i = 0; i < 200; i++) _dir.File($"f{i:000}.txt");
+        var model = await _ui.InvokeAsync(() => new ListingModel(_providers, _io, _ui,
+            _dir.Path, listingMemoryBudgetBytes: 1024, indexBudget: new IndexMemoryBudget(512)));
+        await _ui.InvokeAsync(() => model.Load(Location.FileSystem(_dir.Path)));
+        await _ui.WaitUntilAsync(() => model.State == ListingState.Complete && model.HasExternalIndex);
+        await _ui.InvokeAsync(() => { model.MarkAll(true); model.Filter = Mask.Parse("f1*.txt"); });
+        await _ui.WaitUntilAsync(() => model.AppliedViewSpecVersion == model.ViewSpecVersion && model.VisibleCount == 101);
+        await _ui.InvokeAsync(() => model.QuickNameFilter = name => name.StartsWith("f19", StringComparison.Ordinal));
+        await _ui.WaitUntilAsync(() => model.AppliedViewSpecVersion == model.ViewSpecVersion && model.VisibleCount == 10);
+        Assert.Equal(Enumerable.Range(190, 10).Select(i => $"f{i:000}.txt"), await VisibleNames(model));
+        await _ui.InvokeAsync(() =>
+        {
+            Assert.Equal(10, model.GetSelection().Count);
+            Assert.Equal(200, model.GetSelection(includeQuickSearchHiddenMarks: true).Count);
+            model.QuickNameFilter = name => name.StartsWith("nothing", StringComparison.Ordinal);
+        });
+        await _ui.WaitUntilAsync(() => model.AppliedViewSpecVersion == model.ViewSpecVersion && model.VisibleCount == 0);
+        Assert.Empty(await VisibleNames(model));
+        await _ui.InvokeAsync(() =>
+        {
+            Assert.Empty(model.GetSelection());
+            model.QuickNameFilter = null;
+        });
+        await _ui.WaitUntilAsync(() => model.AppliedViewSpecVersion == model.ViewSpecVersion && model.VisibleCount == 101);
+        await _ui.InvokeAsync(model.Dispose);
+    }
+
     /// <summary>
     /// A refusal's own reason is what a failed listing says (release plan V09's L6: polkit refusing UDisks2 showed only
     /// "Access is denied."); only .NET's bare default is put in plain words.
@@ -46,7 +116,8 @@ public sealed class ListingModelTests : IDisposable
     public void A_refused_listing_says_why_it_was_refused()
     {
         const string reason = "Reading /dev/loop21 was not authorized: Not authorized to perform operation";
-        Assert.Equal(reason, ListingModel.DescribeError(new UnauthorizedAccessException(reason)));
+        Assert.Equal(reason, ListingModel.DescribeError(Fault.New<UnauthorizedAccessException>(LocalizedText.Rendered(reason))));
+        Assert.Equal($"Access was denied. System message: “{reason}” (UnauthorizedAccessException).", ListingModel.DescribeError(new UnauthorizedAccessException(reason)));
         Assert.Equal("Access is denied.", ListingModel.DescribeError(new UnauthorizedAccessException()));
         Assert.Equal("The location does not exist.", ListingModel.DescribeError(new FileNotFoundException("x")));
     }
@@ -71,6 +142,30 @@ public sealed class ListingModelTests : IDisposable
         Assert.Single(selected);
         Assert.Equal(EntryKind.RegistryValue, selected[0].Kind);
         Assert.Equal(EntryKind.RegistryValue, await _ui.InvokeAsync(() => model.TryGetFocused(out var e) ? e.Kind : EntryKind.Parent));
+        await _ui.InvokeAsync(model.Dispose);
+    }
+
+    [Fact]
+    public async Task A_review_sees_refreshing_until_a_queued_follow_up_has_started_and_finished()
+    {
+        _providers.Register(new SameNameProvider());
+        var model = await _ui.InvokeAsync(() => new ListingModel(_providers, _io, _ui));
+        await _ui.InvokeAsync(() => model.Load(new Location("regtest", "root")));
+        await _ui.WaitUntilAsync(() => model.State == ListingState.Complete);
+        var observedBeforeFollowUp = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        int firstGeneration = await _ui.InvokeAsync(() => model.Generation);
+        await _ui.InvokeAsync(() =>
+        {
+            model.Changed += (_, change) =>
+            {
+                if ((change & ListingChange.RefreshComplete) != 0 && model.Generation == firstGeneration + 1)
+                    _ui.Post(() => observedBeforeFollowUp.TrySetResult(model.IsRefreshing));
+            };
+            model.Refresh();
+            model.Refresh();
+        });
+        Assert.True(await observedBeforeFollowUp.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken));
+        await _ui.WaitUntilAsync(() => !model.IsRefreshing && model.Generation == firstGeneration + 2);
         await _ui.InvokeAsync(model.Dispose);
     }
 
@@ -237,8 +332,10 @@ public sealed class ListingModelTests : IDisposable
         Assert.InRange(budget.ReservedBytes, 1, budget.LimitBytes);
         await _ui.InvokeAsync(first.Dispose);
         await _ui.InvokeAsync(second.Dispose);
-        await _ui.WaitUntilAsync(() => budget.ReservedBytes == 0);
-        await _ui.WaitUntilAsync(() => !Directory.EnumerateFiles(_dir.Path, "listing-index-*").Any());
+        await Task.WhenAll(first.Retirement, second.Retirement)
+            .WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        Assert.Equal(0, budget.ReservedBytes);
+        Assert.Empty(Directory.EnumerateFiles(_dir.Path, "listing-index-*"));
     }
     [Fact]
     public async Task External_index_preserves_sort_filter_focus_and_marks_under_a_shared_budget()
@@ -532,7 +629,7 @@ public sealed class ListingModelTests : IDisposable
         await _ui.InvokeAsync(() => model.Load(Location.FileSystem(_dir.Path)));
         await _ui.WaitUntilAsync(() => model.State != ListingState.Loading);
         Assert.Equal((ListingState.Complete, true, false), await _ui.InvokeAsync(() => (model.State, model.IsPartial, model.IsWhole)));
-        Assert.Contains(await _ui.InvokeAsync(() => model.Issues.ToList()), i => i.StartsWith("Listing incomplete", StringComparison.Ordinal));
+        Assert.Contains(await _ui.InvokeAsync(() => model.Issues.ToList()), i => i.ToString().StartsWith("Listing incomplete", StringComparison.Ordinal));
 
         _providers.Register(new LocalFileSystemProvider());
         await _ui.InvokeAsync(() => model.Load(Location.FileSystem(_dir.Path)));
@@ -619,7 +716,7 @@ public sealed class ListingModelTests : IDisposable
         try
         {
             await _ui.InvokeAsync(model.Refresh);
-            await _ui.WaitUntilAsync(() => sawRefreshRows && !model.IsRefreshing);
+            await _ui.WaitUntilAsync(() => sawRefreshRows && model.IsRefreshing && !model.IsWhole);
             int activeGeneration = await _ui.InvokeAsync(() => model.Generation);
             await _ui.InvokeAsync(model.Refresh);
             Assert.Equal(activeGeneration, await _ui.InvokeAsync(() => model.Generation));

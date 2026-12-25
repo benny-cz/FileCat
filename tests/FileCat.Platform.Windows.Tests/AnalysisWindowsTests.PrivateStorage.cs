@@ -1,5 +1,6 @@
 using System.Security.AccessControl;
 using System.Security.Principal;
+using System.Runtime.InteropServices;
 using FileCat.Core.Analysis;
 using FileCat.Core.Threading;
 using FileCat.Platform.Windows.Analysis;
@@ -78,7 +79,7 @@ public sealed partial class AnalysisWindowsTests
         var entry = Assert.Single(result.Entries); Assert.Equal(view, entry.View);
         using var loaded = fresh.Load(entry, TestContext.Current.CancellationToken); Assert.Equal(id, loaded.InventoryId);
         string metadata = Directory.GetFiles(Path.Combine(fixture.Path, "saved"), "catalog-*.json").Single(), alias = Path.Combine(fixture.Path, "metadata-alias");
-        Assert.True(HardLink(alias, metadata, 0));
+        Assert.True(HardLink(alias, metadata, 0), $"CreateHardLink failed with Windows error {Marshal.GetLastPInvokeError()} for paths of {alias.Length} and {metadata.Length} characters.");
         Assert.Throws<IOException>(() => fresh.Read(TestContext.Current.CancellationToken)); File.Delete(alias);
     }
 
@@ -140,7 +141,7 @@ public sealed partial class AnalysisWindowsTests
 
     private sealed class PrivateFixture : IDisposable
     {
-        public string Path { get; } = System.IO.Path.Combine(Environment.CurrentDirectory, ".tmp", "analysis-private-" + Guid.NewGuid().ToString("N"));
+        public string Path { get; } = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "analysis-private-" + Guid.NewGuid().ToString("N"));
         public PrivateFixture() => Directory.CreateDirectory(Path);
         public void Dispose() => Directory.Delete(Path, recursive: true);
     }

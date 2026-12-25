@@ -51,7 +51,7 @@ public sealed class ToolbarHierarchyTests
             Assert.True(more.Bounds.Width > 20);
             Assert.Single(buttons.Select(b => Math.Round(b.TranslatePoint(default, toolbar)!.Value.Y)).Distinct());
             var groups = Assert.IsType<ContextMenu>(more.ContextMenu).Items.OfType<MenuItem>().ToArray();
-            Assert.Equal(MainMenuModel.SecondaryToolbar.Select(s => s.Header), groups.Select(g => g.Header));
+            Assert.Equal(MainMenuModel.SecondaryToolbar.Select(s => (object?)s.Header.ToString()), groups.Select(g => g.Header));
             var secondary = groups.SelectMany(g => g.Items.OfType<MenuItem>()).ToArray();
             Assert.Contains(secondary, item => Equals(item.Tag, CommandIds.CompareFiles));
             Assert.Contains(secondary, item => Equals(item.Tag, CommandIds.Settings));

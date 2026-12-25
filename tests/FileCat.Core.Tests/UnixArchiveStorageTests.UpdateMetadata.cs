@@ -71,6 +71,90 @@ public sealed partial class UnixArchiveStorageTests
     }
 
     [Fact]
+    public void Fedora_SELinux_context_is_corrected_on_the_private_stage_before_exchange()
+    {
+        if (!OperatingSystem.IsLinux() || !File.Exists("/sys/fs/selinux/enforce") ||
+            Environment.GetEnvironmentVariable("FILECAT_QUALIFY_FEDORA_SELINUX") != "1")
+            Assert.Skip("Requires an ordinary Fedora SELinux user and an ext4 TMPDIR fixture.");
+        Native(); using var temp = new TempDir(); string root = Canonical(temp.Path); var ct = TestContext.Current.CancellationToken;
+        File.SetUnixFileMode(root, (UnixFileMode)0x1c0);
+        string targetPath = Path.Combine(root, "original.tar"); File.WriteAllText(targetPath, "old archive");
+        Run("/usr/bin/chcon", "-t", "user_home_t", targetPath);
+        using var target = UnixArchiveDirectory.Open(root);
+        using var original = target.OpenSource("original.tar", 4096);
+        var old = ((IArchiveRetainedFile)original).Observe(ct);
+        var originalLabel = Label(original.CaptureOuterMetadata(ct));
+        Assert.NotEmpty(originalLabel);
+        using var privateParent = target.CreatePrivateStageDirectory(Guid.NewGuid(), ct);
+        using var stage = Stage(privateParent);
+        ((IArchiveRetainedStage)stage).BeginRebuild(4096, ct).Write("new archive"u8);
+        var sealedStage = ((IArchiveRetainedStage)stage).SealForVerification(ct);
+        Assert.False(originalLabel.SequenceEqual(Label(stage.CaptureOuterMetadata(ct))));
+
+        var applied = stage.ApplyUpdateMetadata(sealedStage, original, old, old.Origin, ct);
+        Assert.True(originalLabel.SequenceEqual(Label(stage.CaptureOuterMetadata(ct))));
+        stage.ExchangeRetainedAcrossParents(original, applied, old, ct);
+        using var published = target.OpenSource("original.tar", 4096);
+        Assert.True(originalLabel.SequenceEqual(Label(published.CaptureOuterMetadata(ct))));
+        Assert.Equal("new archive", File.ReadAllText(targetPath));
+
+        static byte[] Label(ArchiveUnixOuterMetadata metadata) => metadata.ExtendedAttributes?.Attributes
+            .Single(attribute => attribute.Name == "security.selinux").Value.ToArray() ?? [];
+    }
+
+    [Fact]
+    public void Fedora_SELinux_denied_context_correction_keeps_the_original_and_private_stage()
+    {
+        string? fixture = Environment.GetEnvironmentVariable("FILECAT_QUALIFY_FEDORA_SELINUX_DENIED_ROOT");
+        if (!OperatingSystem.IsLinux() || !File.Exists("/sys/fs/selinux/enforce") || string.IsNullOrWhiteSpace(fixture))
+            Assert.Skip("Requires a confined Fedora SELinux user and an administrator-prepared original.tar with a readable, non-relabelable context.");
+        Native(); string root = Canonical(fixture); var ct = TestContext.Current.CancellationToken;
+        string originalPath = Path.Combine(root, "original.tar");
+        Assert.Equal("old archive", File.ReadAllText(originalPath));
+        using var target = UnixArchiveDirectory.Open(root);
+        using var original = target.OpenSource("original.tar", 4096);
+        var old = ((IArchiveRetainedFile)original).Observe(ct);
+        var originalLabel = Label(original.CaptureOuterMetadata(ct));
+        Assert.Contains(":var_t:", System.Text.Encoding.UTF8.GetString(originalLabel));
+        using var privateParent = target.CreatePrivateStageDirectory(Guid.NewGuid(), ct);
+        using var stage = Stage(privateParent); string stageName = stage.KnownName;
+        ((IArchiveRetainedStage)stage).BeginRebuild(4096, ct).Write("new archive"u8);
+        var sealedStage = ((IArchiveRetainedStage)stage).SealForVerification(ct);
+        var stageLabel = Label(stage.CaptureOuterMetadata(ct));
+        Assert.False(originalLabel.SequenceEqual(stageLabel));
+
+        var refused = Assert.Throws<ArchiveWriteException>(() => stage.ApplyUpdateMetadata(sealedStage, original, old, old.Origin, ct));
+        Assert.Equal(ArchiveWriteReason.NeedsReview, refused.Reason);
+        Assert.Contains("SELinux context", refused.Message);
+        Assert.Equal("old archive", File.ReadAllText(originalPath));
+        Assert.True(originalLabel.SequenceEqual(Label(original.CaptureOuterMetadata(ct))));
+        Assert.Equal("new archive", File.ReadAllText(Path.Combine(privateParent.DisplayPath, stageName)));
+        Assert.True(stageLabel.SequenceEqual(Label(stage.CaptureOuterMetadata(ct))));
+        Assert.Equal(ArchiveWriteReason.InvalidRequest,
+            Assert.Throws<ArchiveWriteException>(() => stage.ExchangeRetainedAcrossParents(original, sealedStage, old, ct)).Reason);
+        Assert.True(original.CanRead); Assert.True(stage.CanRead);
+
+        static byte[] Label(ArchiveUnixOuterMetadata metadata) => metadata.ExtendedAttributes?.Attributes
+            .Single(attribute => attribute.Name == "security.selinux").Value.ToArray() ?? [];
+    }
+
+    [Fact]
+    public void Fedora_SELinux_unreadable_label_and_stat_refuse_before_a_stage_exists()
+    {
+        string? fixture = Environment.GetEnvironmentVariable("FILECAT_QUALIFY_FEDORA_SELINUX_UNREADABLE_ROOT");
+        if (!OperatingSystem.IsLinux() || !File.Exists("/sys/fs/selinux/enforce") || string.IsNullOrWhiteSpace(fixture))
+            Assert.Skip("Requires a confined Fedora user and an administrator-prepared archive that permits byte reads but denies file metadata.");
+        Native(); string root = Canonical(fixture);
+        string[] names = Directory.EnumerateFileSystemEntries(root).Select(Path.GetFileName).ToArray()!;
+        Assert.Equal(["original.tar"], names);
+
+        using var target = UnixArchiveDirectory.Open(root);
+        var refused = Assert.Throws<ArchiveWriteException>(() => target.OpenSource("original.tar", 4096));
+        Assert.Equal(ArchiveWriteReason.PublicationUnavailable, refused.Reason);
+        Assert.Equal(names, Directory.EnumerateFileSystemEntries(root).Select(Path.GetFileName).ToArray());
+    }
+
+    [Fact]
     public void Exchange_refused_by_the_file_system_leaves_both_names_unchanged_and_usable()
     {
         Native(); using var temp = new TempDir(); string root = Canonical(temp.Path); var ct = TestContext.Current.CancellationToken;

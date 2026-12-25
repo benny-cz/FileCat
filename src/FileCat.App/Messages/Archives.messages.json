@@ -1,0 +1,456 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Archives",
+  "messages": {
+    "LinksNotPacked": {
+      "text": "Linked selections are not packed. Select the link's target explicitly.",
+      "role": "notification",
+      "note": "To pack: to write files into an archive. Link: a symbolic link or a junction."
+    },
+    "CannotPack": {
+      "text": "Cannot pack this selection: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences that say why."
+    },
+    "NoZipName": {
+      "text": "No available ZIP name was found in this folder.",
+      "role": "notification"
+    },
+    "ZipWritingUnavailable": {
+      "text": "Writing ZIP archives is unavailable here.",
+      "role": "error"
+    },
+    "PackItemsJob": {
+      "text": { "one": "Pack {count} item into “{archive}”", "other": "Pack {count} items into “{archive}”" },
+      "args": { "count": "count", "archive": "name" },
+      "plural": "count",
+      "role": "title",
+      "note": "Title of an operation in the list of operations.",
+      "deferred": true
+    },
+    "ChooseOneMemberName": {
+      "text": "Choose one valid member name for a single item in the archive.",
+      "role": "notification",
+      "note": "Member: a file or a folder in an archive."
+    },
+    "OnlyFromDisk": {
+      "text": "Only files and folders from disk can be added to an archive. Extract items from other archives first.",
+      "role": "notification"
+    },
+    "FilterNotAvailable": {
+      "text": "\"Only files matching\" is not available when adding to an archive; nothing was added. Mark the files to add instead.",
+      "role": "notification",
+      "note": "“Only files matching” is a check box of the dialog of Copy and Move."
+    },
+    "AddAtMost": {
+      "text": "Add at most {max} items at a time.",
+      "args": { "max": "number" },
+      "role": "notification"
+    },
+    "SameNameOnce": {
+      "text": "Two selected items have the same name; an archive folder holds each name once.",
+      "role": "notification"
+    },
+    "NamesExistTitle": {
+      "text": "Names already in the archive",
+      "role": "title",
+      "note": "Title of the question what to do with files whose names the archive has already."
+    },
+    "NamesExistQuestion": {
+      "text": {
+        "one": "{count} item has a name that already exists in {archive}. Replace the member with the new file, or keep the member and skip that file?",
+        "other": "{count} items have names that already exist in {archive}. Replace the members with the new files, or keep the members and skip those files?"
+      },
+      "args": { "count": "count", "archive": { "type": "name", "max": 400 } },
+      "plural": "count",
+      "role": "question",
+      "note": "Member: a file in an archive.",
+      "safety": true
+    },
+    "SkipExisting": {
+      "text": "Skip existing",
+      "role": "button",
+      "note": "Button of the question about names that the archive has already: the files in the archive stay, and the new files with their names are left out. The other choice is “Replace”.",
+      "safety": true
+    },
+    "Replace": {
+      "text": "Replace",
+      "role": "button",
+      "note": "Button of the question about names that the archive has already: the new files replace the files in the archive. The other choice is “Skip existing”.",
+      "safety": true
+    },
+    "UpdateTitle": {
+      "text": "Update archive",
+      "role": "title",
+      "note": "Title of the question before files are added to a large archive.",
+      "safety": true
+    },
+    "MoveItemsQuestion": {
+      "text": { "one": "Move {count} item to {archive}?", "other": "Move {count} items to {archive}?" },
+      "args": { "count": "count", "archive": { "type": "name", "max": 400 } },
+      "plural": "count",
+      "role": "question",
+      "note": "{archive}: the file name of an archive that exists already.",
+      "safety": true,
+      "deferred": true
+    },
+    "AddItemsQuestion": {
+      "text": { "one": "Add {count} item to {archive}?", "other": "Add {count} items to {archive}?" },
+      "args": { "count": "count", "archive": { "type": "name", "max": 400 } },
+      "plural": "count",
+      "role": "question",
+      "note": "{archive}: the file name of an archive that exists already.",
+      "safety": true,
+      "deferred": true
+    },
+    "DeleteAtMost": {
+      "text": "Delete at most {max} members at a time.",
+      "args": { "max": "number" },
+      "role": "notification",
+      "note": "Members: the files and folders in an archive."
+    },
+    "MemberCount": {
+      "text": { "one": "{count} member", "other": "{count} members" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "An item of the list in “Delete from photos.zip: 3 members and 1 folder with everything in it?”. Member: a file in an archive.",
+      "safety": true,
+      "deferred": true
+    },
+    "FolderWithContentsCount": {
+      "text": { "one": "{count} folder with everything in it", "other": "{count} folders with everything in them" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "An item of the list in “Delete from photos.zip: 3 members and 1 folder with everything in it?”.",
+      "safety": true,
+      "deferred": true
+    },
+    "DeleteTitle": {
+      "text": "Delete from archive",
+      "role": "title",
+      "note": "Title of the question whether to delete files and folders from an archive.",
+      "safety": true
+    },
+    "DeleteQuestion": {
+      "text": "Delete from {archive}: {items}?",
+      "args": { "archive": { "type": "name", "max": 400 }, "items": "msg" },
+      "role": "question",
+      "note": "{items}: a list such as “3 members and 1 folder with everything in it”.",
+      "safety": true,
+      "deferred": true
+    },
+    "DeleteCannotBeUndone": {
+      "text": {
+        "recycleBin": "This cannot be undone; archive members do not go to the Recycle Bin.",
+        "macTrash": "This cannot be undone; archive members do not go to the Trash.",
+        "trash": "This cannot be undone; archive members do not go to the Trash."
+      },
+      "args": { "bin": { "type": "enum", "of": "FileCat.Core.Jobs.BinKind", "members": ["recycleBin", "macTrash", "trash"] } },
+      "select": "bin",
+      "role": "dialogBody",
+      "note": "Follows the question whether to delete from an archive. Members: the files and folders in an archive.",
+      "safety": true,
+      "deferred": true
+    },
+    "DuplicatesOneCopyEach": {
+      "text": "Duplicate names are deleted one copy at a time, exactly as selected.",
+      "role": "dialogBody",
+      "note": "Follows the question whether to delete from an archive that holds several files with one name.",
+      "safety": true,
+      "deferred": true
+    },
+    "DeleteItemsJob": {
+      "text": { "one": "Delete {count} item from “{archive}”", "other": "Delete {count} items from “{archive}”" },
+      "args": { "count": "count", "archive": "name" },
+      "plural": "count",
+      "role": "title",
+      "note": "Title of an operation in the list of operations.",
+      "deferred": true,
+      "safety": true
+    },
+    "FolderNameInArchive": {
+      "text": "Folder name in {archive} (use / for nested folders):",
+      "args": { "archive": { "type": "name", "max": 400 } },
+      "role": "label"
+    },
+    "CreateFolderJob": {
+      "text": "Create folder “{name}” in “{archive}”",
+      "args": { "name": "name", "archive": "name" },
+      "role": "title",
+      "note": "Title of an operation in the list of operations.",
+      "deferred": true
+    },
+    "RenameNotOffered": {
+      "text": "This name appears more than once in the archive; rename is not offered for duplicated names. Delete the copy you do not want ({delete}).",
+      "args": { "delete": { "type": "command", "id": "file.delete" } },
+      "role": "notification",
+      "deferred": true,
+      "safety": true
+    },
+    "NameUnchanged": {
+      "text": "The name is unchanged.",
+      "role": "error",
+      "note": "Under the name box while the new name is the old name."
+    },
+    "RenameInArchiveJob": {
+      "text": "Rename “{old}” to “{name}” in “{archive}”",
+      "args": { "old": "name", "name": "name", "archive": "name" },
+      "role": "title",
+      "note": "Title of an operation in the list of operations.",
+      "deferred": true
+    },
+    "PackAtMost": {
+      "text": "Pack at most {max} items at a time.",
+      "args": { "max": "number" },
+      "role": "notification",
+      "note": "To pack: to write files into an archive."
+    },
+    "PackFromDisk": {
+      "text": "Pack works on files and folders on disk.",
+      "role": "notification",
+      "note": "Pack: the command that writes files into an archive."
+    },
+    "PackSameName": {
+      "text": "Two selected items have the same name; pack them from their own folders.",
+      "role": "notification",
+      "note": "To pack: to write files into an archive."
+    },
+    "ArchiveName": {
+      "text": "archive{extension}",
+      "args": { "extension": { "type": "code", "example": ".zip" } },
+      "role": "proposedName",
+      "note": "File name that FileCat proposes for a new archive when the selection gives no better one. {extension}: the end of the name, which says what kind of archive it is."
+    },
+    "PackTitle": {
+      "text": "Pack",
+      "role": "title",
+      "note": "Title of the dialog of the command Pack, which writes files into an archive."
+    },
+    "AddToArchiveTitle": {
+      "text": "Add to archive",
+      "role": "title",
+      "note": "Title of the dialog of the command Pack when the archive exists already."
+    },
+    "CreateArchiveTitle": {
+      "text": "Create archive",
+      "role": "title",
+      "note": "Title of the dialog of the command Pack when the archive is new."
+    },
+    "Pack": {
+      "text": "Pack",
+      "role": "button",
+      "note": "Button of the dialog of the command Pack: the archive is written. The other button is “Cancel”."
+    },
+    "DestinationChanged": {
+      "text": "The archive path or writer changed. Review the current destination again.",
+      "role": "error",
+      "note": "Writer: the part of FileCat that writes this kind of archive.",
+      "deferred": true
+    },
+    "CannotReadPath": {
+      "text": "Cannot read this archive path: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "{detail}: one or more whole sentences that say why.",
+      "deferred": true
+    },
+    "FolderHasThisName": {
+      "text": "A folder with that name exists; choose an archive filename.",
+      "role": "error"
+    },
+    "FileIsReadOnly": {
+      "text": "The archive file is read-only; clear its read-only attribute or choose another filename.",
+      "role": "error"
+    },
+    "InsidePackedFolder": {
+      "text": "The archive cannot be created inside a folder that is being packed.",
+      "role": "error"
+    },
+    "NameExists": {
+      "text": "That filename already exists. Choose a new filename; the existing file will be kept.",
+      "role": "error",
+      "safety": true
+    },
+    "ReviewPassword": {
+      "text": "Review the existing archive's password.",
+      "role": "error",
+      "note": "Under the dialog of the command Pack, when the password of the archive is not complete."
+    },
+    "ReplaceExistingQuestion": {
+      "text": "{archive} already exists. Replace its compressed contents with {name}? The new file is compressed and verified before it replaces the old one; the old contents are not kept.",
+      "args": { "archive": { "type": "name", "max": 400 }, "name": { "type": "name", "max": 400 } },
+      "role": "dialogBody",
+      "note": "{archive}: a compressed file that holds one file, such as “notes.gz”.",
+      "safety": true
+    },
+    "AddToCabinetQuestion": {
+      "text": "Add to “{archive}”: {name}? The files are compressed the way this cabinet already is; the method and level chosen in the dialog are not used. The complete cabinet is rebuilt and verified before saving. Existing names are reviewed in the job.",
+      "args": { "archive": "name", "name": "msg" },
+      "role": "dialogBody",
+      "note": "{name}: what is added, such as “1 file (11 bytes)”. Cabinet: a CAB archive. Job: the operation that starts after the question.",
+      "safety": true,
+      "deferred": true,
+      "ref": "CAB-P-07"
+    },
+    "AddToArchiveQuestion": {
+      "text": "Add to {archive}: {summary}? The complete archive is rebuilt and verified before saving. Existing names are reviewed in the job.",
+      "args": { "archive": { "type": "name", "max": 400 }, "summary": "msg" },
+      "role": "dialogBody",
+      "note": "{summary}: what is added, such as “1 file (11 bytes)”. Job: the operation that starts after the question.",
+      "safety": true,
+      "deferred": true
+    },
+    "AddToThisTitle": {
+      "text": "Add to this archive",
+      "role": "title",
+      "note": "Title of the question whether files are added to an archive that exists already.",
+      "safety": true
+    },
+    "AddSummaryJob": {
+      "text": "Add to “{archive}”: {summary}",
+      "args": { "archive": "name", "summary": "msg" },
+      "role": "title",
+      "note": "Title of an operation in the list of operations. {summary}: what is added, such as “1 file (11 bytes)”.",
+      "deferred": true
+    },
+    "EnterPasswordAndRetry": {
+      "text": "If it is password protected, enter its existing password and try again.",
+      "role": "error",
+      "note": "Follows “Cannot update this archive: …”."
+    },
+    "AddToZipQuestion": {
+      "text": "{archive} already exists. Add to it: {summary}? New files use Deflate at the normal compression level. Choose Cancel to pick another filename.",
+      "args": { "archive": { "type": "name", "max": 400 }, "summary": "msg" },
+      "role": "dialogBody",
+      "note": "{summary}: what is added, such as “1 file (11 bytes)”. Deflate: a compression method.",
+      "safety": true,
+      "quotes": ["App.DialogContracts.Cancel"]
+    },
+    "CompressJob": {
+      "text": "Compress “{name}” to “{archive}”",
+      "args": { "name": "name", "archive": "name" },
+      "role": "title",
+      "note": "Title of an operation in the list of operations.",
+      "deferred": true
+    },
+    "CreateArchiveJob": {
+      "text": "Create {format} archive “{archive}”",
+      "args": { "format": "msg", "archive": "name" },
+      "role": "title",
+      "note": "Title of an operation in the list of operations. {format}: a kind of archive, such as ZIP or TAR.",
+      "deferred": true
+    },
+    "FormatUnavailable": {
+      "text": "Writing this format is unavailable here. Choose another format or location.",
+      "role": "error",
+      "note": "Format: the kind of archive, such as ZIP or CAB."
+    },
+    "CannotCreate": {
+      "text": "Cannot create this archive: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences that say why."
+    },
+    "TestArchiveJob": {
+      "text": "Test “{archive}”",
+      "args": { "archive": "name" },
+      "role": "title",
+      "note": "Title of an operation in the list of operations: FileCat reads the whole archive and checks it.",
+      "deferred": true
+    },
+    "TestArchivesJob": {
+      "text": { "one": "Test {count} archives", "other": "Test {count} archives" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "title",
+      "note": "Title of an operation in the list of operations: FileCat reads the archives and checks them. The number is always 2 or more.",
+      "deferred": true
+    },
+    "Testing": {
+      "text": "Testing… the result shows here when it is done (details: {operations}).",
+      "args": { "operations": { "type": "command", "id": "app.operations" } },
+      "role": "notification",
+      "note": "FileCat reads whole archives and checks them.",
+      "deferred": true
+    },
+    "ArchiveNoLongerThere": {
+      "text": "The archive is no longer at {path}.",
+      "args": { "path": "path" },
+      "role": "notification"
+    },
+    "FolderUnavailable": {
+      "text": "The archive destination folder is unavailable.",
+      "role": "error"
+    },
+    "FolderNotIdentified": {
+      "text": "The archive destination folder cannot be identified for review.",
+      "role": "error",
+      "note": "FileCat remembers which folder the person reviewed; the system gave it no identity for this folder."
+    },
+    "ChooseWritableName": {
+      "text": "The archive file is read-only. Choose a writable filename.",
+      "role": "error"
+    },
+    "ArchiveNotIdentified": {
+      "text": "The existing archive cannot be identified for review.",
+      "role": "error",
+      "note": "FileCat remembers which archive the person reviewed; the system gave it no identity for this file."
+    },
+    "WritingFormatUnavailable": {
+      "text": "Writing this archive format is unavailable here.",
+      "role": "error"
+    },
+    "CannotUseSelection": {
+      "text": "{format} cannot use this selection and destination.",
+      "args": { "format": "msg" },
+      "role": "error",
+      "note": "{format}: a kind of archive, such as ZIP or TAR. One or two sentences that say why follow.",
+      "deferred": true
+    },
+    "SourceThroughLink": {
+      "text": "Source {path} is reached through a link. Open its direct path and review Pack again.",
+      "args": { "path": "path" },
+      "role": "error",
+      "note": "Source: a file or a folder that goes into the archive. Pack: the command that writes an archive.",
+      "deferred": true,
+      "safety": true
+    },
+    "DestinationThroughLink": {
+      "text": "Destination {path} is reached through a link. Open its direct path and review Pack again.",
+      "args": { "path": "path" },
+      "role": "error",
+      "note": "Destination: the folder of the new archive. Pack: the command that writes an archive.",
+      "deferred": true,
+      "safety": true
+    },
+    "SourceRefused": {
+      "text": "Source {path}. {reason}",
+      "args": { "path": "path", "reason": "msg" },
+      "role": "error",
+      "note": "Source: a file or a folder that cannot go into the archive. {reason}: a whole sentence that says why.",
+      "deferred": true,
+      "safety": true
+    },
+    "DestinationRefused": {
+      "text": "Destination {path}. {reason}",
+      "args": { "path": "path", "reason": "msg" },
+      "role": "error",
+      "note": "Destination: a folder that cannot hold the new archive. {reason}: a whole sentence that says why.",
+      "deferred": true,
+      "safety": true
+    },
+    "SizeNotChecked": {
+      "text": "The size of the selection could not be checked.",
+      "role": "status"
+    },
+    "NotArchiveLocation": {
+      "text": "Not an archive location.",
+      "role": "error",
+      "note": "Never shown by a correct program: a location that is not in an archive was asked for its archive."
+    }
+  }
+}

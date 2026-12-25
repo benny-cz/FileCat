@@ -1,4 +1,5 @@
 using System.Buffers.Binary;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -6,6 +7,7 @@ public enum ArchiveControlRecord : byte
 {
     AssessmentRequest = 1, Catalog = 2, Member = 3, Receipt = 4,
     TransformRequest = 5, TransformInput = 6, TransformEdit = 7, TransformAddition = 8,
+    FolderWitnesses = 9,
 }
 
 /// <summary>
@@ -88,5 +90,5 @@ public sealed class ArchiveWorkerRecords
         if (length > ArchiveWritePolicy.MaxMetadataBytes - _bytes) throw Fault();
         _bytes += length;
     }
-    private static ArchiveWriteException Fault() => new(ArchiveWriteReason.ProtocolViolation, "The archive worker's bounded record is invalid.");
+    private static ArchiveWriteException Fault() => new ArchiveWriteException(ArchiveWriteReason.ProtocolViolation, ArchivesMsg.ArchiveWorkersBoundedRecordInvalidText);
 }

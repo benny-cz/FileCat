@@ -92,7 +92,15 @@ public sealed class PictureWorkerProcessLifetimeTests
             }
             catch (FileNotFoundException) { return false; }
             catch (DirectoryNotFoundException) { return false; }
+            // Reaped between the open and the read, the entry answers ESRCH ("No such process"; CI, Linux ARM64).
+            catch (IOException) when (Gone(process)) { return false; }
         }
         return true;
+    }
+
+    private static bool Gone(Process process)
+    {
+        process.Refresh();
+        return process.HasExited || !Directory.Exists($"/proc/{process.Id}");
     }
 }

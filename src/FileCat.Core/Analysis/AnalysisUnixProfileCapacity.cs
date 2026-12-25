@@ -3,6 +3,8 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -23,7 +25,7 @@ internal sealed unsafe partial class AnalysisUnixProfileCapacity : IDisposable
     internal int Units => _units;
     internal AnalysisUnixProfileCapacity(string domain)
     {
-        if ((!_mac && !OperatingSystem.IsLinux()) || IntPtr.Size != 8) throw new PlatformNotSupportedException("No qualified profile capacity ABI is available.");
+        if ((!_mac && !OperatingSystem.IsLinux()) || IntPtr.Size != 8) throw Fault.New<PlatformNotSupportedException>(AnalysisMsg.NoQualifiedProfileCapacityAbiAvailableText);
         _owner = GetEuid(); _native = AnalysisNativeHandles.Acquire();
         byte[] digest = SHA256.HashData(Encoding.ASCII.GetBytes(domain + ".uid=" + _owner.ToString(System.Globalization.CultureInfo.InvariantCulture)));
         int key = BinaryPrimitives.ReadInt32LittleEndian(digest) & int.MaxValue; if (key == 0) key = 1;
@@ -33,13 +35,13 @@ internal sealed unsafe partial class AnalysisUnixProfileCapacity : IDisposable
             _id = SemGet(key, Count, 0x200 | 0x400 | 0x180); // create-exclusive, owner read/write only
             created = _id >= 0;
             if (_id < 0 && Marshal.GetLastPInvokeError() == 17) _id = SemGet(key, Count, 0x180);
-            if (_id < 0) throw Error("The private profile capacity set could not be opened.");
+            if (_id < 0) throw Error(Marshal.GetLastPInvokeError(), AnalysisMsg.PrivateProfileCapacitySetCouldNotText);
             Verify(); verified = true;
             // A key collision or an abandoned, unpublished initializer is unavailable, not
             // permission to initialize/delete another program's blank semaphore record.
             var initial = State();
             if (!created && (initial.Marker != Marker || initial.Available > Capacity || initial.Users == 0 && initial.Available != Capacity))
-                throw new IOException("The profile capacity namespace is uninitialized, inconsistent or belongs to another protocol.");
+                throw Fault.New<IOException>(AnalysisMsg.ProfileCapacityNamespaceUninitializedText);
             Lock(); locked = true;
             int marker = Value(Initialized);
             if (marker == 0)
@@ -48,7 +50,7 @@ internal sealed unsafe partial class AnalysisUnixProfileCapacity : IDisposable
                 Operate([new(Available, Capacity, Nowait), new(Initialized, Marker, Nowait)]);
             }
             else if (marker != Marker) throw Invalid();
-            if (Value(Users) >= 1024) throw new IOException("The profile capacity registration limit was reached.");
+            if (Value(Users) >= 1024) throw Fault.New<IOException>(AnalysisMsg.ProfileCapacityRegistrationLimitReachedText);
             Operate([new(Users, 1, Nowait | Undo)]); _registered = true;
             Unlock(); locked = false;
         }
@@ -63,7 +65,7 @@ internal sealed unsafe partial class AnalysisUnixProfileCapacity : IDisposable
                 {
                     if (_registered) { Operate([new(Users, -1, Nowait | Undo)]); _registered = false; }
                     if ((created || Value(Initialized) == Marker) && Value(Users) == 0)
-                    { if (Control(0, 0, 0) < 0) throw Error("Private profile capacity cleanup failed."); locked = false; }
+                    { if (Control(0, 0, 0) < 0) throw Error(Marshal.GetLastPInvokeError(), AnalysisMsg.PrivateProfileCapacityCleanupFailedText); locked = false; }
                     if (locked) Unlock();
                 }
             }
@@ -97,21 +99,21 @@ internal sealed unsafe partial class AnalysisUnixProfileCapacity : IDisposable
     {
         Span<byte> metadata = stackalloc byte[512]; metadata.Clear();
         fixed (byte* address = metadata)
-            if (Control(0, 2, (nint)address) < 0) throw Error("Profile capacity ownership could not be verified.");
+            if (Control(0, 2, (nint)address) < 0) throw Error(Marshal.GetLastPInvokeError(), AnalysisMsg.ProfileCapacityOwnershipCouldNotVerifiedText);
         int offset = _mac ? 0 : 4;
         uint uid = BinaryPrimitives.ReadUInt32LittleEndian(metadata[offset..]);
         uint creator = BinaryPrimitives.ReadUInt32LittleEndian(metadata[(offset + 8)..]);
         uint mode = _mac ? BinaryPrimitives.ReadUInt16LittleEndian(metadata[16..]) : BinaryPrimitives.ReadUInt32LittleEndian(metadata[20..]);
-        if (uid != _owner || creator != _owner || (mode & 0x1ff) != 0x180) throw new IOException("Profile capacity is not private to the ordinary owner.");
+        if (uid != _owner || creator != _owner || (mode & 0x1ff) != 0x180) throw Fault.New<IOException>(AnalysisMsg.ProfileCapacityNotPrivateToOrdinaryText);
         // Reject a planted/colliding semaphore set with a different record shape.
         if (Control(Count, _mac ? 5 : 12, 0) != -1 || Marshal.GetLastPInvokeError() != 22) throw Invalid();
     }
     private int Value(int number)
-    { int value = Control(number, _mac ? 5 : 12, 0); return value >= 0 ? value : throw Error("Profile capacity state is unavailable."); }
+    { int value = Control(number, _mac ? 5 : 12, 0); return value >= 0 ? value : throw Error(Marshal.GetLastPInvokeError(), AnalysisMsg.ProfileCapacityStateUnavailableText); }
     private (int Available, int Marker, int Users) State()
     {
         ushort* values = stackalloc ushort[Count];
-        if (Control(0, _mac ? 6 : 13, (nint)values) < 0) throw Error("Profile capacity state could not be captured atomically.");
+        if (Control(0, _mac ? 6 : 13, (nint)values) < 0) throw Error(Marshal.GetLastPInvokeError(), AnalysisMsg.ProfileCapacityStateCouldNotCapturedText);
         return (values[Available], values[Initialized], values[Users]);
     }
     private void Lock()
@@ -121,7 +123,7 @@ internal sealed unsafe partial class AnalysisUnixProfileCapacity : IDisposable
             if (TryOperate([new(0, 0, Nowait), new(0, 1, Nowait | Undo)])) return;
             Thread.Yield();
         }
-        throw new IOException("Another process is updating profile capacity. Wait before starting new scratch work.");
+        throw Fault.New<IOException>(AnalysisMsg.AnotherProcessUpdatingProfileCapacityWaitText);
     }
     private void Unlock()
     {
@@ -129,7 +131,7 @@ internal sealed unsafe partial class AnalysisUnixProfileCapacity : IDisposable
         catch (Exception error) { throw AnalysisCloseUnconfirmedException.From(error); }
     }
     private void Operate(ReadOnlySpan<Operation> operations)
-    { if (!TryOperate(operations)) throw new IOException("The private profile capacity update could not complete immediately."); }
+    { if (!TryOperate(operations)) throw Fault.New<IOException>(AnalysisMsg.PrivateProfileCapacityUpdateCouldNotText); }
     private bool TryOperate(ReadOnlySpan<Operation> operations)
     {
         for (int retry = 0; retry < 8; retry++)
@@ -138,9 +140,9 @@ internal sealed unsafe partial class AnalysisUnixProfileCapacity : IDisposable
                 if (SemOp(_id, address, (nuint)operations.Length) == 0) return true;
             int error = Marshal.GetLastPInvokeError();
             if (error == (_mac ? 35 : 11)) return false;
-            if (error != 4) throw Error("The private profile capacity update failed.");
+            if (error != 4) throw Error(error, AnalysisMsg.PrivateProfileCapacityUpdateFailedText);
         }
-        throw new IOException("Profile capacity updates were repeatedly interrupted.");
+        throw Fault.New<IOException>(AnalysisMsg.ProfileCapacityUpdatesRepeatedlyInterruptedText);
     }
     private void RetainFailure(Exception error) { _failure ??= error; AnalysisResourceQuarantine.Shared.Hold(this); }
     public void Dispose()
@@ -155,7 +157,7 @@ internal sealed unsafe partial class AnalysisUnixProfileCapacity : IDisposable
             else Operate([new(Available, checked((short)_units), Nowait | Undo), new(Users, -1, Nowait | Undo)]);
             if (Value(Users) == 0)
             {
-                if (Value(Available) != Capacity || Control(0, 0, 0) < 0) throw Error("The idle private profile capacity set could not be retired.");
+                if (Value(Available) != Capacity || Control(0, 0, 0) < 0) throw Error(Marshal.GetLastPInvokeError(), AnalysisMsg.IdlePrivateProfileCapacitySetCouldText);
             }
             else Unlock();
             // Commit local accounting only after the entire retirement is confirmed.
@@ -171,8 +173,9 @@ internal sealed unsafe partial class AnalysisUnixProfileCapacity : IDisposable
     private int Control(int number, int command, nint argument) => _mac && RuntimeInformation.ProcessArchitecture == Architecture.Arm64
         ? ControlMacArm64(_id, number, command, 0, 0, 0, 0, 0, argument)
         : _mac ? ControlMac(_id, number, command, argument) : ControlUnix(_id, number, command, argument);
-    private static IOException Error(string message) => new(message, new Win32Exception(Marshal.GetLastPInvokeError()));
-    private static IOException Invalid() => new("The private profile capacity state is inconsistent.");
+    /// <param name="code">Read by the caller, before it names the text: the first text of a process changes the last error.</param>
+    private static IOException Error(int code, LocalizedText message) => Fault.New<IOException>(message, new Win32Exception(code));
+    private static IOException Invalid() => Fault.New<IOException>(AnalysisMsg.PrivateProfileCapacityStateInconsistentText);
     [StructLayout(LayoutKind.Sequential, Pack = 2)]
     private readonly struct Operation(ushort number, short delta, short flags)
     { internal readonly ushort Number = number; internal readonly short Delta = delta, Flags = flags; }

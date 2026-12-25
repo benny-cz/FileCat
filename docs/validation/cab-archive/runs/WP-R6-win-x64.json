@@ -1,0 +1,153 @@
+{
+  "schema": "filecat-cab-test-run/1",
+  "lane": "WP-R6",
+  "rid": "win-x64",
+  "testedCommit": "7e8a163c6c66cf6fd4ad52b606c50af12c6b1b97",
+  "testedTree": "6e31d96e13ccf7975fb8eabb8daafecbde85c097",
+  "sourcePacketSha256": null,
+  "inventorySha256": "2d0446dae8f3e17c79d8ba3eed0c68802e723801d6eb0122eb5fc71d74a8939d",
+  "suites": [
+    {
+      "project": "FileCat.App.Tests",
+      "selection": "wp-r6-app",
+      "assemblySha256": "a6051e113355df2a7c8c1fc297011ea84c4e3d5e49b5e94ff1a11466a6902be1",
+      "trxSha256": "a973204bd56ff8ac856868c2f0f723846556bd01a473cde7d1d3d5e6bfbe2250",
+      "exitCode": 0,
+      "total": 4,
+      "passed": 4,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-CABINFOVIEWUI-F3-ON-A-CABINET-FILE-OPENS-THE-INFO-VIEW-BY-ITSELF-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINFOVIEWUI-F3-ON-A-CABINET-FILE-OPENS-THE-INFO-VIEW-BY-ITSELF-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINFOVIEWUI-F3-ON-A-CABINET-FILE-OPENS-THE-INFO-VIEW-BY-ITSELF-3",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINFOVIEWUI-THE-INFO-VIEW-OF-A-NESTED-CABINET-HAS-THE-SIGNATURE-SECTION",
+          "outcome": "Passed"
+        }
+      ]
+    },
+    {
+      "project": "FileCat.Core.Tests",
+      "selection": "wp-r6-core",
+      "assemblySha256": "fe1bf0826a0cdb95223fd3711b78525a8b3ca74a12e1c31ad6457d3e834283ef",
+      "trxSha256": "3b826bf5820cdd5f8d1dfbef8f2c306d290dd629c44bd9ef9feaace402e7e518",
+      "exitCode": 0,
+      "total": 79,
+      "passed": 76,
+      "skipped": 3,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-AUTHENTICODESIGNATURE-A-CAB-SIGNATURE-NEEDS-ONE-BOUNDED-SIGNEDDATA-ENVELOPE-TO-SUPPLY-A-DIGEST",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-AUTHENTICODESIGNATURE-READ-FILLS-THE-FACTS-THE-PE-INSPECTOR-SHOWS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-AUTHENTICODESIGNATURE-THE-TOTAL-SIGNATURE-LIMIT-APPLIES-TO-CAB-AND-PRESERVES-THE-PE-LIMIT-BEHAVIOR",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABAUTHENTICODEDIGEST-CASES-FILECAT-DOES-NOT-COMPARE-SAY-WHY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABAUTHENTICODEDIGEST-THE-DIGEST-COVERS-THE-FOUR-RANGES-OF-FORMAT-A-9-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABAUTHENTICODEDIGEST-THE-DIGEST-COVERS-THE-FOUR-RANGES-OF-FORMAT-A-9-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABAUTHENTICODEDIGEST-THE-DIGEST-COVERS-THE-FOUR-RANGES-OF-FORMAT-A-9-3",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABAUTHENTICODEDIGEST-THE-DIGEST-COVERS-THE-FOUR-RANGES-OF-FORMAT-A-9-4",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABAUTHENTICODEDIGEST-WINDOWS-OWN-SIGNED-CABINETS-MATCH-THEIR-SIGNED-DIGEST",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-CABINSPECTOR-A-BROKEN-REFERENCE-HAS-A-STATUS-AND-NO-SIGNATURE-AREA-FIELDS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINSPECTOR-A-CHANGED-SIGNED-CABINET-SHOWS-THAT-ITS-CONTENT-CHANGED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINSPECTOR-A-HEADER-THAT-CANNOT-BE-READ-GIVES-A-WARNING-AND-NO-SECTIONS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINSPECTOR-A-SIGNATURE-THAT-CANNOT-BE-READ-ADDS-THE-PE-INSPECTOR-S-WARNING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINSPECTOR-A-SIGNED-CABINET-SHOWS-WHAT-THE-FILE-SAYS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINSPECTOR-AN-UNFINISHED-WINDOWS-CHECK-REPORTS-ITS-OUTCOME-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINSPECTOR-AN-UNFINISHED-WINDOWS-CHECK-REPORTS-ITS-OUTCOME-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINSPECTOR-AN-UNFINISHED-WINDOWS-CHECK-REPORTS-ITS-OUTCOME-3",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINSPECTOR-AN-UNFINISHED-WINDOWS-CHECK-REPORTS-ITS-OUTCOME-4",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINSPECTOR-DATA-BLOCKS-ARE-NEVER-DECODED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINSPECTOR-NAMES-ATTRIBUTES-TRAILING-DATA-AND-LIST-DAMAGE-HAVE-THEIR-FIELDS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINSPECTOR-SET-FIELDS-FLAGS-RESERVED-FIELDS-AND-RESERVES-HAVE-THEIR-FIELDS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINSPECTOR-SIXTY-FOUR-CAB-FOLDERS-ARE-LISTED-AND-THE-REST-COUNTED-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINSPECTOR-SIXTY-FOUR-CAB-FOLDERS-ARE-LISTED-AND-THE-REST-COUNTED-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINSPECTOR-THE-REPORT-HAS-THE-FORMAT-LINE-AND-THE-THREE-SECTIONS-IN-ORDER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINSPECTOR-TWO-SIGNATURES-ADD-THE-SIGNATURES-FIELD-AND-THE-NESTED-PREFIX",
+          "outcome": "Passed"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "schema": "filecat-cab-test-run/1",
+  "lane": "WP-0A",
+  "rid": "win-x64",
+  "testedCommit": "df06249d0c04111ffc41150162b4499f6a8f7675",
+  "testedTree": "f1125ecb35afc7582890c3cdddbcdcdd7b33ee47",
+  "sourcePacketSha256": null,
+  "inventorySha256": "902795b4a9576de5ddb819d537453c842cdae450b9e034f862f37f81d0845eaa",
+  "suites": [
+    {
+      "project": "FileCat.App.Tests",
+      "selection": "wp-0a-app",
+      "assemblySha256": "ecc5806e2d5ebf1fc2a5d3a518fdfca4225ea9517bb1667588773de858c1398d",
+      "trxSha256": "3a1cad558af3da444185568d73c363f97e9131c1c689e04e44122fef8148ec99",
+      "exitCode": 0,
+      "total": 1,
+      "passed": 1,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-APP-KIND-ARMS",
+          "outcome": "Passed"
+        }
+      ]
+    },
+    {
+      "project": "FileCat.Core.Tests",
+      "selection": "wp-0a-core",
+      "assemblySha256": "6f3e7f210828dbf51a2f3fd15a42ae3f5dd68c3155c8f09702035b35ec5e5e20",
+      "trxSha256": "2e82d019f532d0c6f7f4c5988eda82e0224499ad9e412e55293c0e672f4493ee",
+      "exitCode": 0,
+      "total": 8,
+      "passed": 8,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-CORE-FORMAT-ARMS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CORE-FORMAT-LEGACY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CORE-FORMAT-WIRE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CORE-KIND-ARMS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CORE-KIND-ORDER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CORE-KIND-SESSION",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CORE-KIND-TOKEN",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CORE-TEXT-ORACLE",
+          "outcome": "Passed"
+        }
+      ]
+    }
+  ]
+}

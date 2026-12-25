@@ -2,7 +2,9 @@ using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Automation.Provider;
 using Avalonia.Controls;
+using FileCat.App.Messages;
 using FileCat.App.Views;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Controls;
 
@@ -46,6 +48,7 @@ internal sealed class PanelSplitterAutomationPeer(PanelSplitter owner) : Control
 
     protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Slider;
 
+    [return: Technical]
     protected override string GetClassNameCore() => "PanelSplitter";
 
     public bool IsReadOnly => true;
@@ -55,7 +58,7 @@ internal sealed class PanelSplitterAutomationPeer(PanelSplitter owner) : Control
     public double SmallChange => 1;
     public double LargeChange => 4;
 
-    public void SetValue(double value) => throw new InvalidOperationException("Move the panel boundary with the arrow keys.");
+    public void SetValue(double value) => throw Fault.New<InvalidOperationException>(ControlsMsg.MovePanelBoundaryText);
 
     internal void RaiseShareChanged(int previous, int value) =>
         RaisePropertyChangedEvent(RangeValuePatternIdentifiers.ValueProperty, (double)previous, (double)value);

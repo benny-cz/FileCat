@@ -2,6 +2,7 @@ using Avalonia.Headless.XUnit;
 using FileCat.Archives;
 using FileCat.App.ViewModels;
 using FileCat.App.Views;
+using FileCat.Core.Archives;
 using FileCat.Core.Commands;
 using FileCat.Core.Listing;
 using FileCat.Core.Resources;

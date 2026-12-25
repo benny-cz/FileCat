@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -35,7 +37,7 @@ public sealed partial class AnalysisDatasetHierarchy
         {
         if (!Enum.IsDefined(sort)) throw new ArgumentOutOfRangeException(nameof(sort));
         var frame = state.SelectionFrame(path, token) ?? throw new ArgumentOutOfRangeException(nameof(path));
-        if (!frame.Visible) throw new InvalidOperationException("This captured entry is outside the displayed query.");
+        if (!frame.Visible) throw Fault.New<InvalidOperationException>(AnalysisMsg.ThisCapturedEntryOutsideDisplayedQueryText);
         var node = state.Graph.ReadPath(path, token); var index = state.Indexes[SortIndex(sort)];
         var range = index.PrefixRange(Key(node.ParentId), token); var found = index.FindRange(state.TableKey(frame, node, sort), token);
         if (found.Count != 1 || found.First < range.First || found.First - range.First >= range.Count) throw Invalid();
@@ -50,7 +52,7 @@ public sealed partial class AnalysisDatasetHierarchy
         AnalysisHierarchySort sort = AnalysisHierarchySort.Metric, bool descending = true, CancellationToken cancellation = default)
     {
         if (!Enum.IsDefined(sort)) throw new ArgumentOutOfRangeException(nameof(sort));
-        if (first > last || last - first >= AnalysisLimits.ReviewPaths) throw new InvalidOperationException("Refine the captured table range to at most 100,000 real paths.");
+        if (first > last || last - first >= AnalysisLimits.ReviewPaths) throw Fault.New<InvalidOperationException>(AnalysisMsg.RefineTableRangeText(AnalysisLimits.ReviewPaths));
         using var admission = AnalysisExplorerAdmission.Acquire();
         return await _owned.UseAsync(async state =>
         {
@@ -74,7 +76,7 @@ public sealed partial class AnalysisDatasetHierarchy
                 }, cancellation).ConfigureAwait(false);
             cancellation.ThrowIfCancellationRequested(); var identity = Descriptor.Identity;
             return new AnalysisCapturedTableRange(new(identity.SessionId, identity.Epoch, identity.Revision, ids.ToImmutable())
-                { ScopeSummary = parent == 0 ? "Captured top-level table rows" : "Captured folder table rows" }, first, last, 0);
+                { ScopeSummary = parent == 0 ? AnalysisMsg.CapturedTopLevelTableRowsText : AnalysisMsg.CapturedFolderTableRowsText }, first, last, 0);
         }).ConfigureAwait(false);
     }
 
@@ -101,7 +103,7 @@ public sealed partial class AnalysisDatasetHierarchy
             {
                 _scopePath = state.Graph.ReadPathRecord(scope, token);
                 if (_scopePath.Node.Kind != AnalysisKind.Directory || state.SelectionFrame(scope, token)?.Visible != true)
-                    throw new InvalidOperationException("Only a captured visible directory can define this mark scope.");
+                    throw Fault.New<InvalidOperationException>(AnalysisMsg.OnlyCapturedVisibleDirectoryCanDefineText);
             }
         }
         internal long Step(CancellationToken token)

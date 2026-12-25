@@ -55,7 +55,7 @@ public sealed partial class ArchiveAppContainerTests
                 }
                 string issues = string.Join(" | ", job.Issues.Select(issue => issue.Message + " [" + issue.Details + "]"));
                 Assert.True(job.State == JobState.Failed, job.State + ": " + issues);
-                Assert.True(job.Issues.Any(issue => issue.Message.StartsWith("Saving this archive needs up to", StringComparison.Ordinal)), issues);
+                Assert.True(job.Issues.Any(issue => issue.Message.ToString().StartsWith("Saving this archive needs up to", StringComparison.Ordinal)), issues);
             }
             Assert.Equal(original, File.ReadAllBytes(target));
             Assert.Equal(new[] { "kept.7z" }, Directory.GetFileSystemEntries(folder).Select(Path.GetFileName));

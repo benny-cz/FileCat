@@ -1,0 +1,22 @@
+2026-12-03T07:22:38Z started under PowerShell 7
+2026-12-03T07:22:39Z structured cab-read started (secondsEach=2160 lanes=10 seedBase=42881201)
+2026-12-03T07:22:40Z structured cab-trust started (secondsEach=19440 lanes=1 seedBase=42881001)
+2026-12-03T07:22:40Z structured zip started (secondsEach=19440 lanes=1 seedBase=42881101)
+2026-12-03T07:59:44Z structured cab-read PASS 4.797 CPU-hours
+2026-12-03T07:59:44Z structured cab-embedded started (secondsEach=6480 lanes=3 seedBase=42881301)
+2026-12-03T09:48:49Z structured cab-embedded PASS 4.922 CPU-hours
+2026-12-03T09:48:49Z structured cab-write started (secondsEach=3890 lanes=5 seedBase=42881401)
+2026-12-03T10:54:54Z structured cab-write PASS 5.399 CPU-hours
+2026-12-03T10:54:54Z structured shared started (secondsEach=1945 lanes=10 seedBase=42881501)
+2026-12-03T11:28:19Z structured shared FAIL (verifier)
+2026-12-03T11:28:19Z structured tar started (secondsEach=3890 lanes=5 seedBase=42881601)
+2026-12-03T12:34:28Z structured tar PASS 6.306 CPU-hours
+2026-12-03T12:34:28Z structured compressed started (secondsEach=4860 lanes=4 seedBase=42881701)
+2026-12-03T12:47:47Z structured cab-trust PASS 4.797 CPU-hours
+2026-12-03T12:47:47Z structured zip PASS 6.134 CPU-hours
+2026-12-03T13:56:40Z structured compressed PASS 5.396 CPU-hours
+2026-12-03T13:56:40Z structured sevenzip started (secondsEach=6480 lanes=3 seedBase=42881801)
+2026-12-03T15:45:51Z structured sevenzip PASS 5.206 CPU-hours
+2026-12-03T15:45:51Z structured rar5 started (secondsEach=6480 lanes=3 seedBase=42881901)
+2026-12-03T17:34:54Z structured rar5 PASS 4.92 CPU-hours
+2026-12-03T17:34:54Z done

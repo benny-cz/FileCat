@@ -1,4 +1,5 @@
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.Core.Tests;
 
@@ -7,7 +8,7 @@ public sealed class StorageNativeAllowanceTests
     [Fact]
     public void Typed_blocker_remains_until_the_last_charged_native_handle_actually_retires()
     {
-        var job = new Job(new JobRequest { Kind = JobKind.StorageTransform }, "Storage owner", "fixture", [], []);
+        var job = new Job(new JobRequest { Kind = JobKind.StorageTransform }, LocalizedText.Rendered("Storage owner"), "fixture", [], []);
         using var native = StorageReviewResources.EnterNative(TestContext.Current.CancellationToken, job);
         using var handle = StorageNativeAllowance.RequireCurrent().ClaimScratch();
         Assert.Same(job, StorageReviewResources.NativeBlocker);

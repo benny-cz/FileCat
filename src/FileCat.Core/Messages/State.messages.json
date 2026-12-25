@@ -1,0 +1,1381 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "State",
+  "messages": {
+    "InstalledLinuxOwnerPathLinuxOnly": {
+      "text": "The installed Linux owner path is Linux-only.",
+      "role": "error"
+    },
+    "FlatpakAccountOwnerLinuxOnly": {
+      "text": "The Flatpak account owner is Linux-only.",
+      "role": "error"
+    },
+    "MachineWideExclusiveLeaseRequiredSingle": {
+      "text": "A machine-wide exclusive lease is required for single-host operation.",
+      "role": "error"
+    },
+    "ThisAccountOwnerAdmissionLinuxOnly": {
+      "text": "This account owner admission is Linux-only.",
+      "role": "error"
+    },
+    "InstalledWindowsOwnerWindowsOnly": {
+      "text": "The installed Windows owner is Windows-only.",
+      "role": "error"
+    },
+    "ThisAccountsSecurityIdentifierUnavailable": {
+      "text": "This account's security identifier is unavailable.",
+      "role": "error"
+    },
+    "FixtureScopeShortAsciiLetterDigit": {
+      "text": "A fixture scope is a short ASCII letter-and-digit name.",
+      "role": "error"
+    },
+    "ThisAccountOwnerAdmissionWindowsOnly": {
+      "text": "This account owner admission is Windows-only.",
+      "role": "error"
+    },
+    "NotFileCatAccountOwnerName": {
+      "text": "Not a FileCat account owner name.",
+      "role": "error"
+    },
+    "ThisAccountOwnerAdmissionMacOSOnly": {
+      "text": "This account owner admission is macOS-only.",
+      "role": "error"
+    },
+    "AccountMutationOwnerNoLongerHeld": {
+      "text": "The account mutation owner is no longer held.",
+      "role": "error"
+    },
+    "AccountMutationOwnerNeedsOneOrdinary": {
+      "text": "The account mutation owner needs one ordinary Linux process identity.",
+      "role": "error"
+    },
+    "AccountMutationRootMustAbsolutePath": {
+      "text": "The account mutation root must be an absolute path.",
+      "role": "error"
+    },
+    "AccountMutationRootHasNoParent": {
+      "text": "The account mutation root has no parent.",
+      "role": "error"
+    },
+    "AccountMutationRootHasAmbiguousName": {
+      "text": "The account mutation root has an ambiguous name.",
+      "role": "error"
+    },
+    "AccountMutationParentNotPrivateOwned": {
+      "text": "The account mutation parent is not private and owned by this user.",
+      "role": "error"
+    },
+    "AccountMutationParentHasUnstableLocal": {
+      "text": "The account mutation parent has an unstable local binding.",
+      "role": "error"
+    },
+    "AccountMutationParentNotQualifiedLocal": {
+      "text": "The account mutation parent is not on qualified local Linux storage.",
+      "role": "error"
+    },
+    "AccountMutationRootCouldNotCreated": {
+      "text": "The account mutation root could not be created.",
+      "role": "error"
+    },
+    "AccountMutationRootNotOrdinaryDirectory": {
+      "text": "The account mutation root is not an ordinary directory.",
+      "role": "error"
+    },
+    "AccountMutationRootNotPrivateOwned": {
+      "text": "The account mutation root is not private and owned by this user.",
+      "role": "error"
+    },
+    "AccountMutationRootChangedDuringAdmission": {
+      "text": "The account mutation root changed during admission.",
+      "role": "error"
+    },
+    "InstalledAccountMutationRootChangedAfter": {
+      "text": "The installed account mutation root changed after machine admission.",
+      "role": "error"
+    },
+    "AccountMutationOwnerLostItsLocal": {
+      "text": "The account mutation owner lost its local binding.",
+      "role": "error"
+    },
+    "AccountMutationLeaseNoLongerValid": {
+      "text": "The account mutation lease is no longer valid.",
+      "role": "error"
+    },
+    "SettingsHistory": {
+      "text": "settings and history",
+      "role": "label",
+      "note": "What FileCat keeps in one of its own folders, in a list of folders: \"settings and history (C:\\…)\". FileCat asks that a disk with such a folder is not read for deleted files.",
+      "deferred": true
+    },
+    "LogsJournalsCachesTemporaryFiles": {
+      "text": "logs, journals, caches and temporary files",
+      "role": "label",
+      "note": "What FileCat keeps in one of its own folders, in a list of folders: \"logs, journals, caches and temporary files (C:\\…)\". A journal records the steps of a file operation.",
+      "deferred": true
+    },
+    "ScratchLargeListings": {
+      "text": "the scratch of large listings",
+      "role": "label",
+      "note": "What FileCat keeps in one of its own folders, in a list of folders. \"Scratch\" is a file for short use, here for the list of a very large folder.",
+      "deferred": true
+    },
+    "PrivateDiskSpaceAnalysisScratch": {
+      "text": "private disk-space analysis scratch",
+      "role": "label",
+      "note": "What FileCat keeps in one of its own folders, in a list of folders: files for short use while the space on a disk is analyzed, readable by the user alone.",
+      "deferred": true
+    },
+    "PrivateSavedDiskSpaceAnalysesCatalog": {
+      "text": "private saved disk-space analyses and catalog",
+      "role": "label",
+      "note": "What FileCat keeps in one of its own folders, in a list of folders: analyses that the user saved and their list, readable by the user alone.",
+      "deferred": true
+    },
+    "PrivateRollingDiskSpaceAnalysisHistory": {
+      "text": "private rolling disk-space analysis history",
+      "role": "label",
+      "note": "What FileCat keeps in one of its own folders, in a list of folders: the latest analyses, where a new one replaces the oldest; readable by the user alone.",
+      "deferred": true
+    },
+    "OriginalsKeptWhileHexEditsSaved": {
+      "text": "originals kept while hex edits are saved",
+      "role": "label",
+      "note": "What FileCat keeps in one of its own folders, in a list of folders: the bytes a file had before the hex editor writes into it.",
+      "deferred": true
+    },
+    "PortableDataFolderRootNotWritable": {
+      "text": "The portable data folder “{root}” is not writable, so FileCat keeps its settings in your user profile instead.",
+      "args": { "root": "path" },
+      "role": "status",
+      "deferred": true
+    },
+    "GuardedLinuxStateRequiresOrdinaryAccount": {
+      "text": "Guarded Linux state requires an ordinary account.",
+      "role": "error"
+    },
+    "NoGuardedLinuxStateLayoutAvailable": {
+      "text": "No guarded Linux state layout is available.",
+      "role": "error"
+    },
+    "ChooseAbsoluteAnalysisScratchFolderWithout": {
+      "text": "Choose an absolute analysis scratch folder without relative path components.",
+      "role": "status",
+      "deferred": true
+    },
+    "AnalysisScratchFolderMustInsideThis": {
+      "text": "The analysis scratch folder must be inside this launch's data folder.",
+      "role": "status",
+      "deferred": true
+    },
+    "SelectedAnalysisScratchFolderPathInvalid": {
+      "text": "The selected analysis scratch folder path is invalid.",
+      "role": "status",
+      "deferred": true
+    },
+    "PrivateRootSessionAllocation": {
+      "text": "private root-session allocation",
+      "role": "label",
+      "note": "What FileCat keeps in one of its own folders, in a list of folders: the folder where a session of the user \"root\" makes its private one.",
+      "deferred": true
+    },
+    "PortableDataWriteProbe": {
+      "text": "portable data write probe",
+      "role": "label",
+      "note": "What FileCat does in one of its own folders, in a list of folders: the portable FileCat tries there whether it can write.",
+      "deferred": true
+    },
+    "AccountMutationCoordination": {
+      "text": "account mutation coordination",
+      "role": "label",
+      "note": "What FileCat keeps in one of its own folders, in a list of folders: the locks by which the FileCat sessions of one account take turns at changing files.",
+      "deferred": true
+    },
+    "RuntimeTemporaryFilesNativeHelperScratch": {
+      "text": "runtime temporary files and native helper scratch",
+      "role": "label",
+      "note": "What FileCat keeps in one of its own folders, in a list of folders: temporary files of .NET and of FileCat's native helper programs.",
+      "deferred": true
+    },
+    "AppearanceSettingsMissing": {
+      "text": "Appearance settings are missing.",
+      "role": "error",
+      "deferred": true
+    },
+    "AppearanceSettingsWrittenByNewerFileCat": {
+      "text": "Appearance settings were written by a newer FileCat.",
+      "role": "status",
+      "deferred": true
+    },
+    "AppearanceSchemaInvalid": {
+      "text": "Appearance schema is invalid.",
+      "role": "error",
+      "deferred": true
+    },
+    "AppearanceCollectionsMissing": {
+      "text": "Appearance collections are missing.",
+      "role": "error",
+      "deferred": true
+    },
+    "AppearanceContainsTooManyThemesRules": {
+      "text": "Appearance contains too many themes or rules.",
+      "role": "error",
+      "deferred": true
+    },
+    "ChooseOneInstalledFontFamilyName": {
+      "text": "Choose one installed font family name, without a path or URI.",
+      "role": "error",
+      "deferred": true
+    },
+    "AppearancePresetHasUnknownId": {
+      "text": "An appearance preset has an unknown ID.",
+      "role": "error",
+      "deferred": true
+    },
+    "NamedThemeHasInvalidDuplicateId": {
+      "text": "A named theme has an invalid or duplicate ID, name or base.",
+      "role": "error",
+      "deferred": true
+    },
+    "PanelHighlightRuleIDsMustUnique": {
+      "text": "Panel highlight rule IDs must be unique.",
+      "role": "error",
+      "deferred": true
+    },
+    "AppearanceSettingsExceedSafeSizeLimit": {
+      "text": "Appearance settings exceed the safe size limit.",
+      "role": "error",
+      "deferred": true
+    },
+    "ThemeHasTooManyMissingColor": {
+      "text": "A theme has too many or missing color overrides.",
+      "role": "status",
+      "deferred": true
+    },
+    "ThemeHasUnknownTokenMalformedColor": {
+      "text": "A theme has an unknown token or malformed color.",
+      "role": "status",
+      "deferred": true
+    },
+    "RuleIdentityInvalid": {
+      "text": "Rule identity is invalid.",
+      "role": "error",
+      "deferred": true
+    },
+    "GiveRuleShortNameWithoutPath": {
+      "text": "Give the rule a short name without a path separator.",
+      "role": "error",
+      "deferred": true
+    },
+    "ChooseFileFolderKind": {
+      "text": "Choose a file or folder kind.",
+      "role": "error",
+      "deferred": true
+    },
+    "ChooseKnownListingAttribute": {
+      "text": "Choose a known listing attribute.",
+      "role": "error",
+      "deferred": true
+    },
+    "UseFilenameGlobAtMost128": {
+      "text": "Use a filename glob of at most 128 characters with * and ? only.",
+      "role": "error",
+      "deferred": true
+    },
+    "UseShortExtensionBeginningWithDot": {
+      "text": "Use a short extension beginning with a dot, or leave it empty.",
+      "role": "error",
+      "deferred": true
+    },
+    "UseRrggbbAarrggbbNameColor": {
+      "text": "Use #RRGGBB or #AARRGGBB for the name color.",
+      "role": "error",
+      "deferred": true
+    },
+    "UseHexIconColorLeaveIt": {
+      "text": "Use a hex icon color or leave it empty.",
+      "role": "error",
+      "deferred": true
+    },
+    "UseHexRowBackgroundLeaveIt": {
+      "text": "Use a hex row background or leave it empty.",
+      "role": "error",
+      "deferred": true
+    },
+    "On": {
+      "text": "On",
+      "role": "label",
+      "note": "A setting's old or new value in a list of changes: it is switched on. The opposite is \"Off\".",
+      "deferred": true
+    },
+    "Off": {
+      "text": "Off",
+      "role": "label",
+      "note": "A setting's old or new value in a list of changes: it is switched off. The opposite is \"On\".",
+      "deferred": true
+    },
+    "Default": {
+      "text": "Default",
+      "role": "label",
+      "note": "A setting's old or new value in a list of changes: the value that FileCat has when nothing was chosen.",
+      "deferred": true
+    },
+    "SavedInterfaceFontCannotCopiedChoose": {
+      "text": "The saved interface font cannot be copied. Choose a safe installed family in Settings first.",
+      "role": "error"
+    },
+    "SavedThemeNotShippedThemeCopy": {
+      "text": "The saved theme is not a shipped theme or a copy in this profile.",
+      "role": "error"
+    },
+    "DisplaySettingsTooLargeAppearanceTransfer": {
+      "text": "The display settings are too large for the appearance transfer.",
+      "role": "error"
+    },
+    "AppearanceProfileTooLargeToCopy": {
+      "text": "The appearance profile is too large to copy. Reduce custom themes or rules and try again.",
+      "role": "error"
+    },
+    "NamedThemeOrderChanged": {
+      "text": "Named theme order changed.",
+      "role": "status",
+      "note": "A line in a list of changes: the themes that the user made stand in another order.",
+      "deferred": true
+    },
+    "ThemeDefault": {
+      "text": "theme default",
+      "role": "label",
+      "note": "A font setting's old or new value in a list of changes: the font that the theme names.",
+      "deferred": true
+    },
+    "AnotherFileCatSessionStillChangingFiles": {
+      "text": "Another FileCat session is still changing files for this account.",
+      "role": "error"
+    },
+    "FlatpakAccountClaimHasEnded": {
+      "text": "The Flatpak account claim has ended.",
+      "role": "error"
+    },
+    "FlatpakMachinePermitHasEnded": {
+      "text": "The Flatpak machine permit has ended.",
+      "role": "error"
+    },
+    "FlatpakGuardLockFailedErrnoError": {
+      "text": "The Flatpak guard lock failed (errno {error}).",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error"
+    },
+    "SavedStateNotOrdinaryFile": {
+      "text": "The saved state is not an ordinary file.",
+      "role": "error"
+    },
+    "SavedStateExceedsSafeSizeLimit": {
+      "text": "The saved state exceeds the safe size limit.",
+      "role": "error"
+    },
+    "SavedStateChangedDuringItsRead": {
+      "text": "The saved state changed during its read.",
+      "role": "error"
+    },
+    "StateBackupPathNotRegularFile": {
+      "text": "The state or backup path is not a regular file.",
+      "role": "error"
+    },
+    "SavedStateChangedBeforeItCould": {
+      "text": "The saved state changed before it could be replaced.",
+      "role": "error"
+    },
+    "LiveDeviceScanUnavailableInsideThis": {
+      "text": "A live-device scan is unavailable inside this Flatpak. Use an installed native FileCat for disk recovery.",
+      "role": "error"
+    },
+    "AnotherFileCatWindowTerminalSessionRunning": {
+      "text": "Another FileCat window or terminal session is running, or this FileCat has file changes in progress. FileCat reads a disk for deleted files only while no other FileCat can write to it: close the others, let file changes finish, then try again.",
+      "role": "error"
+    },
+    "FileCatThatDoesNotTakePart": {
+      "text": "A FileCat that does not take part in the machine guard (an older version, for example) is running. Close it, then try again.",
+      "role": "error"
+    },
+    "FileCatCannotTellWhetherFileCatThat": {
+      "text": "FileCat cannot tell whether a FileCat that does not take part in the machine guard is running: the list of processes could not be read.",
+      "role": "error"
+    },
+    "AnotherFileCatProcessRunningLegacyProcess": {
+      "text": "Another FileCat process is running or the legacy process census is incomplete.",
+      "role": "error"
+    },
+    "AnotherFileCatSessionStillChangingFilesThis": {
+      "text": "Another FileCat session is still changing files for this account. Start again when its operation has finished.",
+      "role": "error"
+    },
+    "HostStartupOwnerReleasedBeforeStartup": {
+      "text": "The host startup owner was released before startup completed.",
+      "role": "error"
+    },
+    "LiveDeviceScanHoldsMachineLaunch": {
+      "text": "A live device scan holds the machine launch guard. Start again after the scan ends.",
+      "role": "error"
+    },
+    "ElevatedFilecatTuiSessionFilecatTui": {
+      "text": "An elevated filecat-tui session (filecat-tui-admin) or the filecat-tui Snap is open, and it runs alone on this computer. Start again after it closes.",
+      "role": "error"
+    },
+    "ThisSessionRunsAloneThisComputer": {
+      "text": "This session runs alone on this computer, and other FileCat windows or filecat-tui sessions are open. Close them in every account, then start again.",
+      "role": "error"
+    },
+    "LinuxProcessCensusLinuxOnly": {
+      "text": "The Linux process census is Linux-only.",
+      "role": "error"
+    },
+    "ProcessOwnerUnavailable": {
+      "text": "The process owner is unavailable.",
+      "role": "error"
+    },
+    "LinuxProcessListings": {
+      "text": "Linux process listings.",
+      "role": "error",
+      "note": "A mistake inside FileCat: it asked for the list of processes that Linux has while it runs on another system. Normally nobody sees this."
+    },
+    "MacOSLaunchGuardMacOSOnly": {
+      "text": "The macOS launch guard is macOS-only.",
+      "role": "error"
+    },
+    "LaunchMarkerNumberPositive": {
+      "text": "A launch marker number is positive.",
+      "role": "error"
+    },
+    "FileCatScanOwnsMachineLaunchAdmission": {
+      "text": "A FileCat scan owns machine launch admission; startup was refused.",
+      "role": "error"
+    },
+    "ThisProcesssFileCatLaunchMarkerAlready": {
+      "text": "This process's FileCat launch marker is already held; startup was refused.",
+      "role": "error"
+    },
+    "ThisProcesssFileCatLaunchMarkerCould": {
+      "text": "This process's FileCat launch marker could not be taken; startup was refused.",
+      "role": "error"
+    },
+    "LaunchGuardDoesNotPermitOrdinary": {
+      "text": "The launch guard does not permit ordinary startup writes.",
+      "role": "error"
+    },
+    "LaunchGuardsOrdinaryWorkLeaseNo": {
+      "text": "The launch guard's ordinary work lease is no longer valid.",
+      "role": "error"
+    },
+    "MachineGuardLockCouldNotQueried": {
+      "text": "The machine guard lock could not be queried (errno {error}).",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error"
+    },
+    "MachineGuardMarkerLockFailedErrno": {
+      "text": "The machine guard marker lock failed (errno {error}).",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error"
+    },
+    "LaunchGuardNoLongerHoldsIts": {
+      "text": "The launch guard no longer holds its marker.",
+      "role": "error"
+    },
+    "MachineGuardDirectoryNotTrustedDirectory": {
+      "text": "The machine guard directory is not a trusted directory (owner, or writable by others).",
+      "role": "error"
+    },
+    "MachineGuardEndpointChangedHasUnsafe": {
+      "text": "The machine guard endpoint changed or has unsafe ownership or permissions.",
+      "role": "error"
+    },
+    "MachineGuardKernelLockFailedErrno": {
+      "text": "The machine guard kernel lock failed (errno {error}).",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error"
+    },
+    "MachineGuardLockOperationRefused": {
+      "text": "The machine guard lock operation was refused.",
+      "role": "error"
+    },
+    "MacOSProcessCensusMacOSOnly": {
+      "text": "The macOS process census is macOS-only.",
+      "role": "error"
+    },
+    "MachineGuardEndpointUnavailable": {
+      "text": "The machine guard endpoint is unavailable.",
+      "role": "error"
+    },
+    "MachineGuardDoesNotPermitOrdinary": {
+      "text": "The machine guard does not permit ordinary startup writes.",
+      "role": "error"
+    },
+    "MachineGuardDoesNotPermitOrdinaryFile": {
+      "text": "The machine guard does not permit ordinary file changes.",
+      "role": "error"
+    },
+    "MachineGuardsOrdinaryWorkLeaseNo": {
+      "text": "The machine guard's ordinary work lease is no longer valid.",
+      "role": "error"
+    },
+    "MachineLaunchGuardLostItsShared": {
+      "text": "The machine launch guard lost its shared lease.",
+      "role": "error"
+    },
+    "MachineLaunchGuardCouldNotRestore": {
+      "text": "The machine launch guard could not restore its shared lease.",
+      "role": "error"
+    },
+    "MachineLaunchGuardCouldNotReturn": {
+      "text": "The machine launch guard could not return to its shared lease.",
+      "role": "error"
+    },
+    "LinuxMachineLaunchGuardNotGuard": {
+      "text": "The Linux machine launch guard is not a guard for this OS.",
+      "role": "error"
+    },
+    "MachineLaunchGuardDirectoryCouldNot": {
+      "text": "The machine launch guard directory could not be opened.",
+      "role": "error"
+    },
+    "OtherFileCatSessionsHoldMachineGuard": {
+      "text": "Other FileCat sessions hold the machine guard, which this session must hold alone; startup was refused.",
+      "role": "error"
+    },
+    "FileCatSessionHoldsMachineGuardAlone": {
+      "text": "A FileCat session holds the machine guard alone; startup was refused.",
+      "role": "error"
+    },
+    "MachineGuardDirectoryNotStableTrusted": {
+      "text": "The machine guard directory is not a stable, trusted directory.",
+      "role": "error"
+    },
+    "InstalledMachineGuardMustLocalRun": {
+      "text": "The installed machine guard must be on local /run tmpfs.",
+      "role": "error"
+    },
+    "PreProvisionedMachineGuardEndpointMissing": {
+      "text": "The pre-provisioned machine guard endpoint is missing or inaccessible.",
+      "role": "error"
+    },
+    "LayoutNeedsPanel": {
+      "text": "A layout needs a panel.",
+      "role": "error"
+    },
+    "LastPanelStays": {
+      "text": "The last panel stays.",
+      "role": "error"
+    },
+    "NoPanelIdLayout": {
+      "text": "No panel {id} in the layout.",
+      "args": { "id": "code" },
+      "role": "error",
+      "note": "A mistake inside FileCat: the window's arrangement holds no such panel. {id}: a technical identifier. Normally nobody sees this."
+    },
+    "OnlyRootLinuxMacOSKeepsSession": {
+      "text": "Only root on Linux and macOS keeps a session folder.",
+      "role": "error"
+    },
+    "FtpsExplicitTls": {
+      "text": "FTPS (explicit TLS)",
+      "role": "label",
+      "deferred": true,
+      "note": "A kind of connection to a server. Explicit: the connection starts unencrypted and then switches to TLS."
+    },
+    "FtpsImplicitTls": {
+      "text": "FTPS (implicit TLS)",
+      "role": "label",
+      "deferred": true,
+      "note": "A kind of connection to a server. Implicit: the connection is encrypted with TLS from its start."
+    },
+    "FtpUnencrypted": {
+      "text": "FTP (unencrypted)",
+      "role": "label",
+      "deferred": true,
+      "note": "A kind of connection to a server that encrypts nothing.",
+      "safety": true
+    },
+    "LoadSharedStateBeforeSavingIt": {
+      "text": "Load shared state before saving it.",
+      "role": "error"
+    },
+    "SharedStateCannotSerializedAsObject": {
+      "text": "The shared state cannot be serialized as an object.",
+      "role": "error"
+    },
+    "SavedStateHasIncompatibleJsonField": {
+      "text": "The saved state has an incompatible JSON field.",
+      "role": "error"
+    },
+    "WorkspaceAutosaveNeedsVerifiedLocalState": {
+      "text": "Workspace autosave needs a verified local state volume.",
+      "role": "error"
+    },
+    "WorkspaceAutosaveNeedsVerifiedLocalStateVolume": {
+      "text": "Workspace autosave needs a verified local state volume: the ecryptfs mount and its private local lower store could not be bound.",
+      "role": "error"
+    },
+    "MacOSKeychainCouldNotUsedCore": {
+      "text": "The macOS keychain could not be used: Core Foundation could not allocate memory.",
+      "role": "error"
+    },
+    "DesktopKeyringDidNotSaveSecret": {
+      "text": "The desktop keyring did not save the secret.",
+      "role": "error"
+    },
+    "UnknownError": {
+      "text": "unknown error",
+      "role": "label",
+      "note": "Stands after \"The desktop keyring could not save the secret: \" when the keyring gave no message.",
+      "deferred": true
+    },
+    "WindowsLaunchGuardWindowsOnly": {
+      "text": "The Windows launch guard is Windows-only.",
+      "role": "error"
+    },
+    "ThisProcesssFileCatLaunchMarkerAlreadyExists": {
+      "text": "This process's FileCat launch marker already exists; startup was refused.",
+      "role": "error"
+    },
+    "FileCatLaunchGuardObjectCouldNot": {
+      "text": "The FileCat launch guard object could not be created (Windows error {error}).",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error"
+    },
+    "FileCatLaunchMarkerCouldNotChecked": {
+      "text": "A FileCat launch marker could not be checked (Windows error {error}).",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error"
+    },
+    "LoadSettingsBeforeSavingThem": {
+      "text": "Load settings before saving them.",
+      "role": "error"
+    },
+    "NormalSettingsReadOnly": {
+      "text": "The normal settings are read-only.",
+      "role": "error"
+    },
+    "ThisProfileHasNoAppearanceReplacement": {
+      "text": "This profile has no appearance replacement backup.",
+      "role": "error"
+    },
+    "SavedSettingsChangedReopenFileCatTo": {
+      "text": "Saved settings changed. Reopen FileCat to review the current profile.",
+      "role": "error"
+    },
+    "ThisReviewDifferentProfileWindow": {
+      "text": "This review is for a different profile window.",
+      "role": "error"
+    },
+    "ThereNoAppearanceChangesToSave": {
+      "text": "There are no appearance changes to save.",
+      "role": "error"
+    },
+    "SavedSettingsFileMissing": {
+      "text": "The saved settings file is missing.",
+      "role": "error"
+    },
+    "ThisSettingsFileCannotSafelyBacked": {
+      "text": "This settings file cannot be safely backed up and replaced.",
+      "role": "error"
+    },
+    "OpenFileCatNormallyToAccessSaved": {
+      "text": "Open FileCat normally to access saved appearance settings.",
+      "role": "error"
+    },
+    "AnotherWindowSavingThisProfileTry": {
+      "text": "Another window is saving this profile. Try again.",
+      "role": "error"
+    },
+    "SavedSettingsExceedSafeSizeLimit": {
+      "text": {
+        "settings": "The saved settings exceed the safe size limit.",
+        "history": "The saved history exceeds the safe size limit.",
+        "windowLayout": "The saved window layout exceeds the safe size limit.",
+        "workingSets": "The saved working sets exceed the safe size limit."
+      },
+      "args": {
+        "state": { "type": "enum", "of": "FileCat.Core.State.StateFileKind", "members": ["settings", "history", "windowLayout", "workingSets"] }
+      },
+      "select": "state",
+      "role": "error"
+    },
+    "SavedSettingsChangedWhileBeingRead": {
+      "text": "The saved settings changed while being read.",
+      "role": "error"
+    },
+    "SavedSettingsNotJsonObject": {
+      "text": {
+        "settings": "The saved settings are not a JSON object.",
+        "history": "The saved history is not a JSON object.",
+        "windowLayout": "The saved window layout is not a JSON object.",
+        "workingSets": "The saved working sets are not a JSON object."
+      },
+      "args": {
+        "state": { "type": "enum", "of": "FileCat.Core.State.StateFileKind", "members": ["settings", "history", "windowLayout", "workingSets"] }
+      },
+      "select": "state",
+      "role": "error"
+    },
+    "SavedSettingsEmpty": {
+      "text": {
+        "settings": "The saved settings are empty.",
+        "history": "The saved history is empty.",
+        "windowLayout": "The saved window layout is empty.",
+        "workingSets": "The saved working sets are empty."
+      },
+      "args": {
+        "state": { "type": "enum", "of": "FileCat.Core.State.StateFileKind", "members": ["settings", "history", "windowLayout", "workingSets"] }
+      },
+      "select": "state",
+      "role": "error"
+    },
+    "SavedSettingsWrittenByNewerFileCat": {
+      "text": {
+        "settings": "The saved settings were written by a newer FileCat.",
+        "history": "The saved history was written by a newer FileCat.",
+        "windowLayout": "The saved window layout was written by a newer FileCat.",
+        "workingSets": "The saved working sets were written by a newer FileCat."
+      },
+      "args": {
+        "state": { "type": "enum", "of": "FileCat.Core.State.StateFileKind", "members": ["settings", "history", "windowLayout", "workingSets"] }
+      },
+      "select": "state",
+      "role": "error"
+    },
+    "SavedSettingsCouldNotRead": {
+      "text": "The saved settings could not be read.",
+      "role": "error"
+    },
+    "SettingsExceedSafeSizeLimit": {
+      "text": "The settings exceed the safe size limit.",
+      "role": "error"
+    },
+    "SavedSettingsChangedReopenFileCatBefore": {
+      "text": "Saved settings changed. Reopen FileCat before saving this profile.",
+      "role": "error"
+    },
+    "SharedStatePathNeedsParent": {
+      "text": "A shared state path needs a parent.",
+      "role": "error"
+    },
+    "AnotherFileCatSessionSavingThisState": {
+      "text": "Another FileCat session is saving this state. Try again.",
+      "role": "error"
+    },
+    "SessionTimeId": {
+      "text": "Session {time} {id}",
+      "args": { "time": { "type": "code", "example": "20261223-104500" }, "id": { "type": "code", "example": "9f3c2a71" } },
+      "role": "proposedName",
+      "note": "The name of a saved window layout that FileCat gives a second window. {time} is a date and time written as digits. The name is also a file name."
+    },
+    "NoPrivateDesktopWorkspaceAutosaveSlot": {
+      "text": "No private desktop workspace autosave slot could be claimed.",
+      "role": "error"
+    },
+    "WorkspaceSlotBecameLink": {
+      "text": "The workspace slot became a link.",
+      "role": "error"
+    },
+    "WorkspaceAutosaveLockChangedLostIts": {
+      "text": "The workspace autosave lock changed or lost its private local binding.",
+      "role": "error"
+    },
+    "WorkspaceStateDirectoryNotAbsolute": {
+      "text": "The workspace state directory is not absolute.",
+      "role": "error"
+    },
+    "WorkspaceAutosaveNeedsLocalOrdinaryState": {
+      "text": "Workspace autosave needs a local, ordinary state directory.",
+      "role": "error"
+    },
+    "WorkspaceAutosaveNeedsPrivateOwnedState": {
+      "text": "Workspace autosave needs a private, owned state directory.",
+      "role": "error"
+    },
+    "WorkspaceSlotCouldNotOpenedWindows": {
+      "text": "The workspace slot could not be opened (Windows error {error}).",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error"
+    },
+    "WorkspaceSlotCouldNotOpenedSafely": {
+      "text": "The workspace slot could not be opened safely.",
+      "role": "error"
+    },
+    "WorkspaceSlotLockFailedErrnoError": {
+      "text": "The workspace slot lock failed (errno {error}).",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error"
+    },
+    "AppearanceReplacementDidNotCompleteOriginal": {
+      "text": "Appearance replacement did not complete. The original settings are in {retainedBackup}. {detail}",
+      "args": { "retainedBackup": "path", "detail": "msg" },
+      "role": "error",
+      "note": "{retainedBackup} is the copy of the settings file from before the replacement. {detail} is a whole sentence: what went wrong.",
+      "safety": true
+    },
+    "SavedAppearanceCannotCopiedProblem": {
+      "text": "The saved appearance cannot be copied: {problem}",
+      "args": { "problem": "msg" },
+      "role": "error",
+      "note": "{problem}: why, in a sentence."
+    },
+    "FileCatDoesNotSaveUserProfile": {
+      "text": {
+        "administrator": "FileCat does not save user-profile state while running as administrator. Reopen it without elevation to save changes.",
+        "root": "FileCat does not save user-profile state while running as root. Start it as your usual user to save changes."
+      },
+      "args": { "account": { "type": "enum", "of": "FileCat.Core.State.ElevatedAccount", "members": ["administrator", "root"] } },
+      "select": "account",
+      "role": "error",
+      "safety": true
+    },
+    "DetailLaunchGuardNotSetUp": {
+      "text": "{detail} The launch guard is not set up on this computer. Install FileCat's .deb package, which sets it up, or run sudo ./install-launch-guard.sh once from the FileCat tar.gz you unpacked; for the AppImage, see {downloadPage}.",
+      "args": { "detail": "msg", "downloadPage": { "type": "code", "example": "https://example.org/download" } },
+      "role": "error",
+      "note": "{detail}: what went wrong, in a whole sentence. Launch guard: files that the system administrator sets up once, so that an elevated and an ordinary FileCat notice each other. Commands and file names stay as they are.",
+      "safety": true
+    },
+    "DetailLaunchGuardNotSetUpThis": {
+      "text": "{detail} The launch guard is not set up on this computer. Run FileCat's install-launch-guard.sh with sudo once: it is in FileCat.app/Contents/Resources, and beside filecat-tui; see {downloadPage}.",
+      "args": { "detail": "msg", "downloadPage": { "type": "code", "example": "https://example.org/download" } },
+      "role": "error",
+      "note": "{detail}: what went wrong, in a whole sentence. Launch guard: files that the system administrator sets up once, so that an elevated and an ordinary FileCat notice each other. Commands and file names stay as they are.",
+      "safety": true
+    },
+    "MachineLaunchGuardNotInstalledAt": {
+      "text": "The machine launch guard is not installed at {root}: run FileCat's install-launch-guard.sh with sudo first.",
+      "args": { "root": "path" },
+      "role": "error",
+      "safety": true
+    },
+    "PreProvisionedMachineGuardEndpointName": {
+      "text": "The pre-provisioned machine guard endpoint {name} is missing or inaccessible.",
+      "args": { "name": "name" },
+      "role": "error"
+    },
+    "FileCatCouldNotMakePrivateFolder": {
+      "text": "FileCat could not make a private folder for this session in {parent}.",
+      "args": { "parent": "path" },
+      "role": "error",
+      "note": "{parent} is the folder in which the private folder would have been made."
+    },
+    "SavedSettingsReadOnly": {
+      "text": {
+        "settings": "The saved settings are read-only.",
+        "history": "The saved history is read-only.",
+        "windowLayout": "The saved window layout is read-only.",
+        "workingSets": "The saved working sets are read-only."
+      },
+      "args": {
+        "state": { "type": "enum", "of": "FileCat.Core.State.StateFileKind", "members": ["settings", "history", "windowLayout", "workingSets"] }
+      },
+      "select": "state",
+      "role": "error"
+    },
+    "SavedSettingsRemovedByAnotherSession": {
+      "text": {
+        "settings": "The saved settings were removed by another session. Reopen this profile to review them.",
+        "history": "The saved history was removed by another session. Reopen this profile to review it.",
+        "windowLayout": "The saved window layout was removed by another session. Reopen this profile to review it.",
+        "workingSets": "The saved working sets were removed by another session. Reopen this profile to review them."
+      },
+      "args": {
+        "state": { "type": "enum", "of": "FileCat.Core.State.StateFileKind", "members": ["settings", "history", "windowLayout", "workingSets"] }
+      },
+      "select": "state",
+      "role": "error"
+    },
+    "SavedSettingsCannotMergedSafely": {
+      "text": {
+        "settings": "The saved settings cannot be merged safely.",
+        "history": "The saved history cannot be merged safely.",
+        "windowLayout": "The saved window layout cannot be merged safely.",
+        "workingSets": "The saved working sets cannot be merged safely."
+      },
+      "args": {
+        "state": { "type": "enum", "of": "FileCat.Core.State.StateFileKind", "members": ["settings", "history", "windowLayout", "workingSets"] }
+      },
+      "select": "state",
+      "role": "error"
+    },
+    "SavedSettingsChangedInAnotherSession": {
+      "text": {
+        "settings": "Saved settings changed in another session at {field}. Reopen this profile to review the current value.",
+        "history": "Saved history changed in another session at {field}. Reopen this profile to review the current value.",
+        "windowLayout": "Saved window layout changed in another session at {field}. Reopen this profile to review the current value.",
+        "workingSets": "Saved working sets changed in another session at {field}. Reopen this profile to review the current value."
+      },
+      "args": {
+        "state": { "type": "enum", "of": "FileCat.Core.State.StateFileKind", "members": ["settings", "history", "windowLayout", "workingSets"] },
+        "field": { "type": "code", "example": "View.ShowHidden" }
+      },
+      "select": "state",
+      "role": "error",
+      "note": "{field} is the place in the settings file: the names of its fields, joined with periods."
+    },
+    "SavedSettingsHaveIncompatibleRecordIds": {
+      "text": {
+        "settings": "Saved settings have incompatible record IDs.",
+        "history": "Saved history has incompatible record IDs.",
+        "windowLayout": "Saved window layout has incompatible record IDs.",
+        "workingSets": "Saved working sets have incompatible record IDs."
+      },
+      "args": {
+        "state": { "type": "enum", "of": "FileCat.Core.State.StateFileKind", "members": ["settings", "history", "windowLayout", "workingSets"] }
+      },
+      "select": "state",
+      "role": "error"
+    },
+    "SavedSettingsContainInvalidNames": {
+      "text": {
+        "settings": "Saved settings contain duplicate or invalid names. Reopen this profile to reconcile them.",
+        "history": "Saved history contains duplicate or invalid names. Reopen this profile to reconcile them.",
+        "windowLayout": "Saved window layout contains duplicate or invalid names. Reopen this profile to reconcile them.",
+        "workingSets": "Saved working sets contain duplicate or invalid names. Reopen this profile to reconcile them."
+      },
+      "args": {
+        "state": { "type": "enum", "of": "FileCat.Core.State.StateFileKind", "members": ["settings", "history", "windowLayout", "workingSets"] }
+      },
+      "select": "state",
+      "role": "error"
+    },
+    "SavedSettingsHaveIncompatibleField": {
+      "text": {
+        "settings": "Saved settings have an incompatible {field} field.",
+        "history": "Saved history has an incompatible {field} field.",
+        "windowLayout": "Saved window layout has an incompatible {field} field.",
+        "workingSets": "Saved working sets have an incompatible {field} field."
+      },
+      "args": {
+        "state": { "type": "enum", "of": "FileCat.Core.State.StateFileKind", "members": ["settings", "history", "windowLayout", "workingSets"] },
+        "field": { "type": "code", "example": "Sets" }
+      },
+      "select": "state",
+      "role": "error",
+      "note": "{field} is the name of a field in the settings file."
+    },
+    "SavedSettingsContainInvalidRecordIds": {
+      "text": {
+        "settings": "Saved settings contain duplicate or invalid record IDs.",
+        "history": "Saved history contains duplicate or invalid record IDs.",
+        "windowLayout": "Saved window layout contains duplicate or invalid record IDs.",
+        "workingSets": "Saved working sets contain duplicate or invalid record IDs."
+      },
+      "args": {
+        "state": { "type": "enum", "of": "FileCat.Core.State.StateFileKind", "members": ["settings", "history", "windowLayout", "workingSets"] }
+      },
+      "select": "state",
+      "role": "error"
+    },
+    "SavedSettingsSetChanged": {
+      "text": {
+        "settings": "Saved settings set {id} changed in another session. Reopen this profile to review the current value.",
+        "history": "Saved history set {id} changed in another session. Reopen this profile to review the current value.",
+        "windowLayout": "Saved window layout set {id} changed in another session. Reopen this profile to review the current value.",
+        "workingSets": "Saved working sets set {id} changed in another session. Reopen this profile to review the current value."
+      },
+      "args": {
+        "state": { "type": "enum", "of": "FileCat.Core.State.StateFileKind", "members": ["settings", "history", "windowLayout", "workingSets"] },
+        "id": { "type": "code", "example": "9f3c2a71" }
+      },
+      "select": "state",
+      "role": "error",
+      "note": "{id} is the number of one set in the file. \"Set\" is the thing that changed, not a verb."
+    },
+    "StateExceedsLimit": {
+      "text": "State exceeds the read and write limit of {limit}.",
+      "args": { "limit": { "type": "size", "style": "binaryWhole" } },
+      "role": "error",
+      "note": "\"State\" is what FileCat keeps between two starts: settings, history, open tabs."
+    },
+    "Theme": {
+      "text": "Theme",
+      "role": "label",
+      "note": "A setting's name in a list of changes, before the old and the new value: the set of colors.",
+      "deferred": true
+    },
+    "ThemeAnimations": {
+      "text": "Theme animations",
+      "role": "label",
+      "note": "A setting's name in a list of changes, before the old and the new value: whether a change of theme fades.",
+      "deferred": true
+    },
+    "RowDensity": {
+      "text": "Row density",
+      "role": "label",
+      "note": "A setting's name in a list of changes, before the old and the new value: how high the rows of a list are.",
+      "deferred": true
+    },
+    "ListFontSize": {
+      "text": "List font size",
+      "role": "label",
+      "note": "A setting's name in a list of changes, before the old and the new value: the font of the file lists.",
+      "deferred": true
+    },
+    "ContentFontSize": {
+      "text": "Content font size",
+      "role": "label",
+      "note": "A setting's name in a list of changes, before the old and the new value: the font of viewers and editors.",
+      "deferred": true
+    },
+    "DateFormat": {
+      "text": "Date format",
+      "role": "label",
+      "note": "A setting's name in a list of changes, before the old and the new value.",
+      "deferred": true
+    },
+    "Toolbar": {
+      "text": "Toolbar",
+      "role": "label",
+      "note": "A setting's name in a list of changes, before the old and the new value: whether the toolbar is shown.",
+      "deferred": true
+    },
+    "ClassicToolbar": {
+      "text": "Classic toolbar",
+      "role": "label",
+      "note": "A setting's name in a list of changes, before the old and the new value: whether the toolbar has its older form.",
+      "deferred": true
+    },
+    "FunctionKeyBar": {
+      "text": "Function-key bar",
+      "role": "label",
+      "note": "A setting's name in a list of changes, before the old and the new value: the row at the bottom with the keys F1 to F12.",
+      "deferred": true
+    },
+    "PlacesRow": {
+      "text": "Places row",
+      "role": "label",
+      "note": "A setting's name in a list of changes, before the old and the new value: the row with drives and often used folders. \"Places\" is that row's name.",
+      "deferred": true
+    },
+    "CompactPlacesRow": {
+      "text": "Compact Places row",
+      "role": "label",
+      "note": "A setting's name in a list of changes, before the old and the new value: whether the row named \"Places\" is narrower.",
+      "deferred": true
+    },
+    "CommandLineVisibility": {
+      "text": "Command-line visibility",
+      "role": "label",
+      "note": "A setting's name in a list of changes, before the old and the new value: whether the command line is shown.",
+      "deferred": true
+    },
+    "InterfaceFont": {
+      "text": "Interface font",
+      "role": "label",
+      "note": "A setting's name in a list of changes, before the old and the new value: the font of menus, buttons and dialogs.",
+      "deferred": true
+    },
+    "PanelListFont": {
+      "text": "Panel list font",
+      "role": "label",
+      "note": "A setting's name in a list of changes, before the old and the new value: the font of the file lists.",
+      "deferred": true
+    },
+    "ContentFont": {
+      "text": "Content font",
+      "role": "label",
+      "note": "A setting's name in a list of changes, before the old and the new value: the font of viewers and editors.",
+      "deferred": true
+    },
+    "FollowsSystem": {
+      "text": "System",
+      "role": "label",
+      "note": "A setting's old or new value in a list of changes: the theme that follows the system's choice of light or dark.",
+      "deferred": true
+    },
+    "FollowsCulture": {
+      "text": "Culture",
+      "role": "label",
+      "note": "A setting's old or new value in a list of changes: dates are written as in the system's regional settings.",
+      "deferred": true
+    },
+    "RowsCompact": {
+      "text": "Compact",
+      "role": "label",
+      "note": "A setting's old or new value in a list of changes: the rows of a list are low. The opposite is \"Comfortable\".",
+      "deferred": true
+    },
+    "RowsComfortable": {
+      "text": "Comfortable",
+      "role": "label",
+      "note": "A setting's old or new value in a list of changes: the rows of a list are high. The opposite is \"Compact\".",
+      "deferred": true
+    },
+    "ThemeColorRole": {
+      "text": "Theme {theme} · {color}",
+      "args": { "theme": "name", "color": { "type": "code", "example": "Accent" } },
+      "role": "label",
+      "note": "What changed, in a list of changes, before the old and the new color. {color} is the name of a color in the theme.",
+      "deferred": true
+    },
+    "BaseColor": {
+      "text": "base",
+      "role": "label",
+      "note": "A color's old or new value in a list of changes: the color of the theme on which this one is based.",
+      "deferred": true
+    },
+    "NamedTheme": {
+      "text": "Named theme {id}",
+      "args": { "id": { "type": "code", "example": "9f3c2a71" } },
+      "role": "label",
+      "note": "What changed, in a list of changes, before the old and the new state of a theme that the user made.",
+      "deferred": true
+    },
+    "NameFromBaseTheme": {
+      "text": "{name} from {baseTheme}",
+      "args": { "name": "name", "baseTheme": "name" },
+      "role": "label",
+      "note": "A theme that the user made, in a list of changes: its name, and the theme from which it was made.",
+      "deferred": true
+    },
+    "PanelRuleNumber": {
+      "text": "Panel rule {number}",
+      "args": { "number": "ordinal" },
+      "role": "label",
+      "note": "What changed, in a list of changes, before the old and the new state of a rule that colors rows in the file lists. {number} is its place in the list.",
+      "deferred": true
+    },
+    "NoRule": {
+      "text": "none",
+      "role": "label",
+      "note": "A rule's old or new state in a list of changes: there was no rule at this place, or there is none any more.",
+      "deferred": true
+    },
+    "NoTheme": {
+      "text": "none",
+      "role": "label",
+      "note": "The old or new state of a theme that the user made, in a list of changes: there was no such theme, or there is none any more.",
+      "deferred": true
+    },
+    "DefaultColor": {
+      "text": "default",
+      "role": "label",
+      "note": "A color in the description of a rule that colors rows: the rule sets no color of its own.",
+      "deferred": true
+    },
+    "RuleEnabled": {
+      "text": "{name} [{id}], enabled, {kind}, glob={glob}, extension={extension}, attribute={attribute}, name={nameColor}, icon={iconColor}, background={backgroundColor}",
+      "args": {
+        "name": "name",
+        "id": { "type": "code", "example": "9f3c2a71" },
+        "kind": { "type": "code", "example": "File" },
+        "glob": { "type": "code", "example": "*.txt" },
+        "extension": { "type": "code", "example": ".txt" },
+        "attribute": { "type": "code", "example": "Hidden" },
+        "nameColor": { "type": "code", "example": "#FF8800" },
+        "iconColor": "msg",
+        "backgroundColor": "msg"
+      },
+      "role": "label",
+      "note": "A rule that colors rows in the file lists, in a list of changes. The words before each \"=\" say what the rule matches (glob, extension, attribute) and which colors it gives the name, the icon and the background. The rule is switched on.",
+      "deferred": true
+    },
+    "RuleDisabled": {
+      "text": "{name} [{id}], disabled, {kind}, glob={glob}, extension={extension}, attribute={attribute}, name={nameColor}, icon={iconColor}, background={backgroundColor}",
+      "args": {
+        "name": "name",
+        "id": { "type": "code", "example": "9f3c2a71" },
+        "kind": { "type": "code", "example": "File" },
+        "glob": { "type": "code", "example": "*.txt" },
+        "extension": { "type": "code", "example": ".txt" },
+        "attribute": { "type": "code", "example": "Hidden" },
+        "nameColor": { "type": "code", "example": "#FF8800" },
+        "iconColor": "msg",
+        "backgroundColor": "msg"
+      },
+      "role": "label",
+      "note": "A rule that colors rows in the file lists, in a list of changes. The words before each \"=\" say what the rule matches (glob, extension, attribute) and which colors it gives the name, the icon and the background. The rule is switched off.",
+      "deferred": true
+    },
+    "StoreDidNotAnswer": {
+      "text": {
+        "passwordStore": "The password store did not answer within {limit}.",
+        "keychain": "The keychain did not answer within {limit}.",
+        "desktopKeyring": "The desktop keyring did not answer within {limit}."
+      },
+      "args": {
+        "store": { "type": "enum", "of": "FileCat.Core.State.SecretStoreKind", "members": ["passwordStore", "keychain", "desktopKeyring"] },
+        "limit": "duration"
+      },
+      "select": "store",
+      "role": "error",
+      "note": "The three are the places where an operating system keeps passwords: Windows, macOS (its \"keychain\") and Linux desktops (the \"keyring\")."
+    },
+    "MacOSKeychainCouldNot": {
+      "text": {
+        "read": "The macOS keychain could not read the saved secret: {detail}",
+        "save": "The macOS keychain could not save the secret: {detail}",
+        "remove": "The macOS keychain could not remove the saved secret: {detail}"
+      },
+      "args": { "action": { "type": "enum", "of": "FileCat.Core.State.SecretAction", "members": ["read", "save", "remove"] }, "detail": "msg" },
+      "select": "action",
+      "role": "error",
+      "note": "A \"secret\" is a password or a key's passphrase. {detail} is macOS's own message with its number, or the number alone."
+    },
+    "KeychainMessageError": {
+      "text": "{message} (error {error})",
+      "args": { "message": "text", "error": { "type": "number", "style": "plain" } },
+      "role": "label",
+      "note": "{message} is macOS's own message, {error} its number.",
+      "deferred": true
+    },
+    "KeychainError": {
+      "text": "error {error}",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "label",
+      "note": "Stands after \"The macOS keychain could not save the secret: \" when macOS has no message for the number.",
+      "deferred": true
+    },
+    "DesktopKeyringHasNoKeyring": {
+      "text": {
+        "read": "The desktop keyring could not read the saved secret: there is no keyring to keep it in (creating one was cancelled or failed).",
+        "save": "The desktop keyring could not save the secret: there is no keyring to keep it in (creating one was cancelled or failed).",
+        "remove": "The desktop keyring could not remove the saved secret: there is no keyring to keep it in (creating one was cancelled or failed)."
+      },
+      "args": { "action": { "type": "enum", "of": "FileCat.Core.State.SecretAction", "members": ["read", "save", "remove"] } },
+      "select": "action",
+      "role": "error",
+      "note": "A \"secret\" is a password or a key's passphrase. The desktop keyring is the password store of a Linux desktop (GNOME Keyring, KWallet)."
+    },
+    "DesktopKeyringStayedLocked": {
+      "text": {
+        "read": "The desktop keyring could not read the saved secret: the keyring stayed locked.",
+        "save": "The desktop keyring could not save the secret: the keyring stayed locked.",
+        "remove": "The desktop keyring could not remove the saved secret: the keyring stayed locked."
+      },
+      "args": { "action": { "type": "enum", "of": "FileCat.Core.State.SecretAction", "members": ["read", "save", "remove"] } },
+      "select": "action",
+      "role": "error"
+    },
+    "DesktopKeyringWasCancelled": {
+      "text": {
+        "read": "The desktop keyring could not read the saved secret: it was cancelled.",
+        "save": "The desktop keyring could not save the secret: it was cancelled.",
+        "remove": "The desktop keyring could not remove the saved secret: it was cancelled."
+      },
+      "args": { "action": { "type": "enum", "of": "FileCat.Core.State.SecretAction", "members": ["read", "save", "remove"] } },
+      "select": "action",
+      "role": "error",
+      "note": "\"It\" is the question for the keyring's password, which the user closed."
+    },
+    "DesktopKeyringCouldNot": {
+      "text": {
+        "read": "The desktop keyring could not read the saved secret: {detail}",
+        "save": "The desktop keyring could not save the secret: {detail}",
+        "remove": "The desktop keyring could not remove the saved secret: {detail}"
+      },
+      "args": { "action": { "type": "enum", "of": "FileCat.Core.State.SecretAction", "members": ["read", "save", "remove"] }, "detail": "msg" },
+      "select": "action",
+      "role": "error",
+      "note": "{detail} is the keyring's own message, or \"unknown error\"."
+    },
+    "HostServiceSentSameLock": {
+      "text": "FileCat's host service sent the same lock for both roles.",
+      "role": "error"
+    },
+    "FlatpakLaunchGuardNeedsLinux": {
+      "text": "The Flatpak's launch guard needs Linux x64 or ARM64.",
+      "role": "error"
+    },
+    "HostServiceDidNotAnswer": {
+      "text": "FileCat's host service for the Flatpak did not answer.",
+      "role": "error"
+    },
+    "HostServiceDidNotAccept": {
+      "text": "FileCat's host service for the Flatpak did not accept a connection in time.",
+      "role": "error"
+    },
+    "HostServiceRequestCutShort": {
+      "text": "A request to FileCat's host service was cut short.",
+      "role": "error"
+    },
+    "HostServiceEndedStart": {
+      "text": "FileCat's host service ended the start without an answer.",
+      "role": "error"
+    },
+    "HostServiceRefusedWithoutReason": {
+      "text": "FileCat's host service refused the start without a reason.",
+      "role": "error"
+    },
+    "HostServiceRefusedStart": {
+      "text": "FileCat's host service refused the start (reason {reason}; it speaks protocol {oldest} to {newest}, this FileCat {own}).",
+      "args": {
+        "reason": { "type": "number", "style": "plain", "example": "4" },
+        "oldest": { "type": "number", "style": "plain", "example": "1" },
+        "newest": { "type": "number", "style": "plain", "example": "2" },
+        "own": { "type": "number", "style": "plain", "example": "3" }
+      },
+      "role": "error",
+      "note": "{reason}: the number that the service gives for its refusal. {own}: the version of the protocol that this FileCat speaks."
+    },
+    "HostServiceSentNoLock": {
+      "text": "FileCat's host service sent no lock (errno {error}).",
+      "args": { "error": { "type": "number", "style": "plain" } },
+      "role": "error"
+    },
+    "HostServiceSentIncompleteLock": {
+      "text": "FileCat's host service sent an incomplete or incompatible lock.",
+      "role": "error"
+    },
+    "HostServiceSentUnsafeLock": {
+      "text": "FileCat's host service sent an unsafe lock descriptor.",
+      "role": "error"
+    },
+    "FlatpakLaunchLocksChanged": {
+      "text": "The Flatpak's launch locks changed after admission.",
+      "role": "error"
+    },
+    "DesktopKeyringLocked": {
+      "text": "The desktop keyring is locked, so FileCat cannot read passwords saved in it.",
+      "role": "error"
+    },
+    "FlatpakCannotTellWhetherKeyringAsks": {
+      "text": "FileCat's Flatpak cannot tell whether reading a saved password would ask to unlock the desktop keyring.",
+      "role": "error"
+    },
+    "DesktopKeyringLockedOrNotSetUp": {
+      "text": {
+        "read": "The desktop keyring stayed locked or is not set up, so FileCat could not read the saved secret.",
+        "save": "The desktop keyring stayed locked or is not set up, so FileCat could not save the secret.",
+        "remove": "The desktop keyring stayed locked or is not set up, so FileCat could not remove the saved secret."
+      },
+      "args": { "action": { "type": "enum", "of": "FileCat.Core.State.SecretAction", "members": ["read", "save", "remove"] } },
+      "select": "action",
+      "role": "error",
+      "note": "A \"secret\" is a password or a key's passphrase."
+    },
+    "ColumnProfileDetails": {
+      "text": "Details",
+      "role": "choice",
+      "note": "Name of a built-in column profile of the file list: name, extension, size, time of change, and permissions or attributes. The other built-in profiles are Brief, Full, Media and Links.",
+      "deferred": true
+    },
+    "ColumnProfileBrief": {
+      "text": "Brief",
+      "role": "choice",
+      "note": "Name of a built-in column profile of the file list: only the name and the size. The other built-in profiles are Details, Full, Media and Links.",
+      "deferred": true
+    },
+    "ColumnProfileFull": {
+      "text": "Full",
+      "role": "choice",
+      "note": "Name of a built-in column profile of the file list: every usual column, with the owner and the time of creation. The other built-in profiles are Details, Brief, Media and Links.",
+      "deferred": true
+    },
+    "ColumnProfileMedia": {
+      "text": "Media",
+      "role": "choice",
+      "note": "Name of a built-in column profile of the file list for pictures and other media files: it shows their dimensions and where they came from. The other built-in profiles are Details, Brief, Full and Links.",
+      "deferred": true
+    },
+    "ColumnProfileLinks": {
+      "text": "Links",
+      "role": "choice",
+      "note": "Name of a built-in column profile of the file list for symbolic links and junctions: it shows where each one leads. The other built-in profiles are Details, Brief, Full and Media.",
+      "deferred": true
+    }
+  }
+}

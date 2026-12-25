@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Analysis;
 
 namespace FileCat.App.Services;
@@ -15,7 +17,7 @@ internal sealed partial class AnalysisIndexedAcquisition
         IDisposable work;
         lock (_gate)
         {
-            if (!CanReviewContentReads) throw new NotSupportedException("Content review requires a current, finished live NTFS analysis.");
+            if (!CanReviewContentReads) throw Fault.New<NotSupportedException>(DiskUsageServicesMsg.ContentReviewRequiresCurrentFinishedLiveText);
             session = _session!;
             work = _imports.Enter();
         }
@@ -26,7 +28,7 @@ internal sealed partial class AnalysisIndexedAcquisition
                 if (session.DatasetDescriptor is not null)
                 {
                     await using var dataset = await session.AcquireDatasetAsync(cancellation).ConfigureAwait(false)
-                        ?? throw new InvalidOperationException("The finished indexed revision is unavailable.");
+                        ?? throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.FinishedIndexedRevisionUnavailableText);
                     var descriptor = dataset.Descriptor;
                     RequireLiveDuplicateRevision(descriptor.Origin, descriptor.Phase, descriptor.Taint);
                     var estimate = await dataset.EstimateDuplicatesAsync(marks, cancellation).ConfigureAwait(false);
@@ -66,7 +68,7 @@ internal sealed partial class AnalysisIndexedAcquisition
                         if (path.Id < id) low = middle + 1;
                         else high = middle - 1;
                     }
-                    throw new InvalidDataException("A captured duplicate path is missing from the live revision.");
+                    throw Fault.New<InvalidDataException>(DiskUsageServicesMsg.CapturedDuplicatePathMissingFromLiveText);
                 }
             }
             catch (Exception error) when (AnalysisCloseUnconfirmedException.IsPresent(error))
@@ -80,7 +82,7 @@ internal sealed partial class AnalysisIndexedAcquisition
     private static void RequireLiveDuplicateRevision(AnalysisOrigin origin, AnalysisPhase phase, AnalysisTaint taint)
     {
         if (origin != AnalysisOrigin.LiveSession || phase != AnalysisPhase.Finished || taint != AnalysisTaint.OrdinarySensitive)
-            throw new NotSupportedException("Read review requires a finished, ordinary live observation.");
+            throw Fault.New<NotSupportedException>(DiskUsageServicesMsg.ReadReviewRequiresFinishedOrdinaryLiveText);
     }
 
     private async Task<AnalysisDuplicateReadPlan> BuildReadPlanAsync(AnalysisSession session, AnalysisDuplicateEstimate estimate,
@@ -125,7 +127,7 @@ internal sealed partial class AnalysisIndexedAcquisition
         void CheckSize()
         {
             if (retainedBytes > AnalysisLimits.ReviewLocatorBytes)
-                throw new InvalidOperationException("Narrow the marked scope before reviewing content paths.");
+                throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.NarrowMarkedScopeBeforeReviewingContentText);
         }
 
     }
@@ -134,7 +136,7 @@ internal sealed partial class AnalysisIndexedAcquisition
     {
         ObjectDisposedException.ThrowIf(_close is not null, this);
         if (!CanReviewContentReads || !ReferenceEquals(_session, session))
-            throw new InvalidOperationException("The live analysis changed. Open the read from the current result.");
+            throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.LiveAnalysisChangedOpenReadFromText);
     }
 
     private async Task<AnalysisDuplicateReadResult> ExecuteDuplicateReadAsync(AnalysisSession session, SessionIdentity identity,
@@ -222,7 +224,7 @@ internal sealed partial class AnalysisIndexedAcquisition
             while (await AnalysisIo.Run(_services.Io, device, reader.ReadNext, cancellation).ConfigureAwait(false)) { }
             var proof = await AnalysisIo.Run(_services.Io, device, reader.Complete, cancellation).ConfigureAwait(false);
             if (proof.PathId != target.PathId || proof.BytesRead != target.Bytes || proof.Kind != AnalysisContentEvidenceKind.StableContentProof)
-                throw new InvalidDataException("The primary read did not confirm the reviewed object and byte count.");
+                throw Fault.New<InvalidDataException>(DiskUsageServicesMsg.PrimaryReadDidNotConfirmReviewedText);
             return proof;
         }
         finally { await AnalysisIo.ReleaseContentAsync(_services.Io, device, reader).ConfigureAwait(false); }

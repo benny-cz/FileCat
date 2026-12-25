@@ -1,10 +1,12 @@
 using System.Security.AccessControl;
 using System.Security.Principal;
 using FileCat.Core.Edit;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
 using FileCat.Core.Resources;
 using FileCat.Core.Archives;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 using FileCat.Platform.Windows.Shell;
 using Microsoft.Win32.SafeHandles;
 using static FileCat.Platform.Windows.Elevation.NtFile;
@@ -35,6 +37,7 @@ internal sealed partial class WindowsEditDirectoryLease : EditDirectoryLease
         try
         {
             parentOwner=parent?.RetainForChild();Identity=ProtectedHexFile.Identity(directory).ToString();
+            // l10n: technical (a security descriptor in its text form)
             var descriptor=new RawSecurityDescriptor($"O:{owner}D:P(A;OICI;FA;;;{owner})(A;OICI;FA;;;SY)");
             security=new byte[descriptor.BinaryLength];descriptor.GetBinaryForm(security,0);
             ReviewCore(default);
@@ -44,17 +47,17 @@ internal sealed partial class WindowsEditDirectoryLease : EditDirectoryLease
     internal static WindowsEditDirectoryLease OpenRoot(string path,bool requirePrivate,CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        if(!OperatingSystem.IsWindows())throw new PlatformNotSupportedException("Native Windows edit storage is required.");
-        if(WindowsTokenAuthority.IsHighIntegrity)throw new UnauthorizedAccessException("Edit storage requires an unelevated FileCat process.");
+        if(!OperatingSystem.IsWindows())throw Fault.New<PlatformNotSupportedException>(ArchivesMsg.NativeWindowsEditStorageRequiredText);
+        if(WindowsTokenAuthority.IsHighIntegrity)throw Fault.New<UnauthorizedAccessException>(ArchivesMsg.EditStorageRequiresUnelevatedFileCatProcessText);
         string full=System.IO.Path.TrimEndingDirectorySeparator(System.IO.Path.GetFullPath(path));
         var pins=LocalIconFileLease.TryOpenDirectory(full,LeaseLinks.Refuse,removable:true)
-            ??throw new IOException("The edit root cannot be pinned without following links.");
+            ??throw Fault.New<IOException>(ArchivesMsg.EditRootCannotPinnedWithoutFollowingText);
         SafeFileHandle? handle=null;
         try
         {
             handle=OpenOrThrow(null,@"\??\"+full,GenericRead|0x20000|Synchronize,ShareRead|ShareWrite,Open,
-                DirectoryFile|OpenReparsePoint,"Open native edit root");
-            using var identity=WindowsIdentity.GetCurrent();string owner=identity.User?.Value??throw new UnauthorizedAccessException("The edit owner is unavailable.");
+                DirectoryFile|OpenReparsePoint,ArchivesMsg.OpenNativeEditRootText);
+            using var identity=WindowsIdentity.GetCurrent();string owner=identity.User?.Value??throw Fault.New<UnauthorizedAccessException>(ArchivesMsg.EditOwnerUnavailableText);
             var result=new WindowsEditDirectoryLease(full,handle,owner,requirePrivate,pins);handle=null;return result;
         }
         catch { handle?.Dispose();pins.Dispose();throw; }
@@ -62,16 +65,16 @@ internal sealed partial class WindowsEditDirectoryLease : EditDirectoryLease
     protected override void ReviewCore(CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();WindowsArchiveNative.SourceDirectory(directory);
-        if(ProtectedHexFile.Identity(directory).ToString()!=Identity)throw new IOException("The held edit directory changed.");
+        if(ProtectedHexFile.Identity(directory).ToString()!=Identity)throw Fault.New<IOException>(ArchivesMsg.HeldEditDirectoryChangedText);
         if(parent is not null)
         {
             parent.ReviewRetained(ct);
-            using var named=OpenOrThrow(parent.Handle,leaf!,ReadAttributes|Synchronize,ShareAll,Open,DirectoryFile|OpenReparsePoint,"Review native edit directory");
+            using var named=OpenOrThrow(parent.Handle,leaf!,ReadAttributes|Synchronize,ShareAll,Open,DirectoryFile|OpenReparsePoint,ArchivesMsg.ReviewNativeEditDirectoryText);
             WindowsArchiveNative.SourceDirectory(named);
-            if(ProtectedHexFile.Identity(named).ToString()!=Identity)throw new IOException("The edit directory name identifies a different object.");
+            if(ProtectedHexFile.Identity(named).ToString()!=Identity)throw Fault.New<IOException>(ArchivesMsg.EditDirectoryNameIdentifiesDifferentObjectText);
         }
         else if(rootPins is null||ProtectedHexFile.Identity(rootPins.LastHandle).ToString()!=Identity)
-            throw new IOException("The pinned edit root changed.");
+            throw Fault.New<IOException>(ArchivesMsg.PinnedEditRootChangedText);
         if(isPrivate)WindowsArchiveNative.RequirePrivateEditSecurity(directory,owner,true);
     }
     internal override EditDirectoryLease CreateDirectory(string name,CancellationToken ct,bool removable=false)
@@ -81,7 +84,7 @@ internal sealed partial class WindowsEditDirectoryLease : EditDirectoryLease
             RequireOpen();Leaf(name);ReviewCore(ct);
             int status=TryOpen(directory,name,GenericRead|GenericWrite|0x20000|Synchronize|(removable?Delete:0),ShareRead|ShareWrite|(removable?ShareDelete:0),Create,
                 DirectoryFile|OpenReparsePoint,out var child,(uint)FileAttributes.Directory,security);
-            if(status<0){child.Dispose();throw Error(status,"Create private edit directory");}
+            if(status<0){child.Dispose();throw Error(status,ArchivesMsg.CreatePrivateEditDirectoryText);}
             var result=new WindowsEditDirectoryLease(System.IO.Path.Combine(Path,name),child,owner,true,parent:this,leaf:name,
                 removal:removable?RemovalAuthority.Created:RemovalAuthority.None);
             try{ReviewCore(ct);return result;}catch{result.Dispose();throw;}
@@ -93,11 +96,11 @@ internal sealed partial class WindowsEditDirectoryLease : EditDirectoryLease
         {
             RequireOpen();Leaf(name);ReviewCore(ct);
             var child=OpenOrThrow(directory,name,GenericRead|0x20000|Synchronize,ShareRead|ShareWrite,Open,
-                DirectoryFile|OpenReparsePoint,"Open private edit directory");
+                DirectoryFile|OpenReparsePoint,ArchivesMsg.OpenPrivateEditDirectoryText);
             var result=new WindowsEditDirectoryLease(System.IO.Path.Combine(Path,name),child,owner,true,parent:this,leaf:name);
             try
             {
-                if(expected is not null&&result.Identity!=expected)throw new IOException("The saved edit directory identity changed.");
+                if(expected is not null&&result.Identity!=expected)throw Fault.New<IOException>(ArchivesMsg.SavedEditDirectoryIdentityChangedText);
                 ReviewCore(ct);return result;
             }
             catch{result.Dispose();throw;}
@@ -109,8 +112,8 @@ internal sealed partial class WindowsEditDirectoryLease : EditDirectoryLease
         lock(Gate)
         {
             RequireOpen();Leaf(name);ReviewCore(ct);
-            if(!isPrivate)throw new UnauthorizedAccessException("Edit records need a private edit directory.");
-            var file=OpenOrThrow(directory,name,GenericRead|Synchronize,ShareAll,Open,NonDirectoryFile|OpenReparsePoint,"Read a held edit record");
+            if(!isPrivate)throw Fault.New<UnauthorizedAccessException>(ArchivesMsg.EditRecordsNeedPrivateEditDirectoryText);
+            var file=OpenOrThrow(directory,name,GenericRead|Synchronize,ShareAll,Open,NonDirectoryFile|OpenReparsePoint,ArchivesMsg.ReadHeldEditRecordText);
             try
             {
                 WindowsArchiveNative.Regular(file,FileCat.Core.Edit.EditSessionStore.MaxMemberBytes,artifact:true,mayRename:false);
@@ -127,13 +130,13 @@ internal sealed partial class WindowsEditDirectoryLease : EditDirectoryLease
         lock(Gate)
         {
             RequireOpen();Leaf(name);ReviewCore(ct);
-            if(!isPrivate)throw new UnauthorizedAccessException("Working bytes need a private edit directory.");
-            var handle=OpenOrThrow(directory,name,GenericRead|0x20000|Synchronize,share,Open,NonDirectoryFile|OpenReparsePoint,"Open private editor working file");
+            if(!isPrivate)throw Fault.New<UnauthorizedAccessException>(ArchivesMsg.WorkingBytesNeedPrivateEditDirectoryText);
+            var handle=OpenOrThrow(directory,name,GenericRead|0x20000|Synchronize,share,Open,NonDirectoryFile|OpenReparsePoint,ArchivesMsg.OpenPrivateEditorWorkingFileText);
             var file=new FileStream(handle,FileAccess.Read);
             try{ReviewWorkingFile(file,name,ct);return file;}
             // Opened, then its name went (an editor's save that deletes, then creates): changed, not missing.
             catch(Exception error)when(error is FileNotFoundException or DirectoryNotFoundException)
-            {file.Dispose();throw new IOException("The working copy changed while it was opened.",error);}
+            {file.Dispose();throw Fault.New<IOException>(ArchivesMsg.WorkingCopyChangedWhileItOpenedText,error);}
             catch{file.Dispose();throw;}
         }
     }
@@ -142,12 +145,12 @@ internal sealed partial class WindowsEditDirectoryLease : EditDirectoryLease
         lock(Gate)
         {
             RequireOpen();Leaf(name);ReviewCore(ct);
-            if(!isPrivate)throw new UnauthorizedAccessException("Working bytes need a private edit directory.");
+            if(!isPrivate)throw Fault.New<UnauthorizedAccessException>(ArchivesMsg.WorkingBytesNeedPrivateEditDirectoryText);
             WindowsArchiveNative.Regular(file.SafeFileHandle,EditSessionStore.MaxMemberBytes,true,false);
             WindowsArchiveNative.RequirePrivateEditSecurity(file.SafeFileHandle,owner,false);
             var identity=ProtectedHexFile.Identity(file.SafeFileHandle);var facts=GetBasic(file.SafeFileHandle);
-            using var named=OpenOrThrow(directory,name,ReadAttributes|Synchronize,ShareAll,Open,NonDirectoryFile|OpenReparsePoint,"Review editor working-file name");
-            if(ProtectedHexFile.Identity(named)!=identity)throw new IOException("The editor replaced the working file during its review.");
+            using var named=OpenOrThrow(directory,name,ReadAttributes|Synchronize,ShareAll,Open,NonDirectoryFile|OpenReparsePoint,ArchivesMsg.ReviewEditorWorkingFileNameText);
+            if(ProtectedHexFile.Identity(named)!=identity)throw Fault.New<IOException>(ArchivesMsg.EditorReplacedWorkingFileDuringItsText);
             ReviewCore(ct);
             return new(RandomAccess.GetLength(file.SafeFileHandle),DateTime.FromFileTimeUtc(facts.LastWriteTime).Ticks,
                 FormattableString.Invariant($"{identity}:{facts.CreationTime}:{facts.ChangeTime}:{facts.FileAttributes}"));
@@ -160,10 +163,10 @@ internal sealed partial class WindowsEditDirectoryLease : EditDirectoryLease
     internal override ArchiveOriginSnapshot ReadOrigin(FileStream file,string name,CancellationToken ct)
         => ReadOriginCore(file, name, ct, null);
 
-    internal override ArchiveOriginSnapshot ReadOutputOrigin(FileStream file, string leaf, CancellationToken ct, string refusal)
+    internal override ArchiveOriginSnapshot ReadOutputOrigin(FileStream file, string leaf, CancellationToken ct, LocalizedText refusal)
         => ReadOriginCore(file, leaf, ct, refusal);
 
-    private ArchiveOriginSnapshot ReadOriginCore(FileStream file, string name, CancellationToken ct, string? protectionRefusal)
+    private ArchiveOriginSnapshot ReadOriginCore(FileStream file, string name, CancellationToken ct, LocalizedText? protectionRefusal)
     {
         lock(Gate)
         {
@@ -184,18 +187,18 @@ internal sealed partial class WindowsEditDirectoryLease : EditDirectoryLease
                     CheckProtection();
                     return ArchiveOriginSnapshot.Absent(ArchiveOriginFormat.WindowsZoneIdentifier);
                 }
-                if(status<0)throw Error(status,"Read native edit download mark");
+                if(status<0)throw Error(status,ArchivesMsg.ReadNativeEditDownloadMarkText);
                 WindowsArchiveNative.Regular(origin,ArchiveOriginSnapshot.MaxBytes,false,false);
-                if(ProtectedHexFile.Identity(origin)!=identity)throw new IOException("The edit download mark belongs to another object.");
+                if(ProtectedHexFile.Identity(origin)!=identity)throw Fault.New<IOException>(ArchivesMsg.EditDownloadMarkBelongsToAnotherText);
                 byte[] bytes=new byte[checked((int)RandomAccess.GetLength(origin))];int offset=0;
                 while(offset<bytes.Length)
                 {
                     ct.ThrowIfCancellationRequested(); CheckProtection(origin);
                     int read=RandomAccess.Read(origin,bytes.AsSpan(offset),offset);
                     CheckProtection(origin);
-                    if(read<=0)throw new IOException("The edit download mark ended during review.");offset+=read;
+                    if(read<=0)throw Fault.New<IOException>(ArchivesMsg.EditDownloadMarkEndedDuringReviewText);offset+=read;
                 }
-                if(RandomAccess.GetLength(origin)!=bytes.Length)throw new IOException("The edit download mark changed during review.");
+                if(RandomAccess.GetLength(origin)!=bytes.Length)throw Fault.New<IOException>(ArchivesMsg.EditDownloadMarkChangedDuringReviewText);
                 ReviewWorkingFile(file,name,ct); CheckProtection(origin);
                 return ArchiveOriginSnapshot.Present(ArchiveOriginFormat.WindowsZoneIdentifier,bytes);
             }
@@ -209,7 +212,7 @@ internal sealed partial class WindowsEditDirectoryLease : EditDirectoryLease
         {
             ReviewRemoval(file,name,expected,ct,working);
             try{WindowsArchiveNative.DeleteExact(file.SafeFileHandle);file.Dispose();}
-            catch(System.ComponentModel.Win32Exception error){throw new IOException("The private edit file could not be removed: "+Path,error);}
+            catch(System.ComponentModel.Win32Exception error){throw Fault.New<IOException>(ArchivesMsg.PrivateEditFileNotRemovedText(PathValue.Local(Path)),error);}
         }
     }
     internal override bool CanRemoveOwnedDirectories=>true;
@@ -218,16 +221,16 @@ internal sealed partial class WindowsEditDirectoryLease : EditDirectoryLease
         lock(Gate)
         {
             RequireNoChildren();ReviewCore(ct);
-            if(!isPrivate||removal==RemovalAuthority.None||parent is null||leaf is null)throw new IOException("This live scope has no native authority to remove the private child directory.");
-            if(Names(ct).Count!=0)throw new IOException("The private edit directory is not empty: "+Path);
+            if(!isPrivate||removal==RemovalAuthority.None||parent is null||leaf is null)throw Fault.New<IOException>(ArchivesMsg.ThisLiveScopeHasNoNativeText);
+            if(Names(ct).Count!=0)throw Fault.New<IOException>(ArchivesMsg.PrivateEditDirectoryNotEmptyText(PathValue.Local(Path)));
             // DELETE was granted at creation or explicit fresh discard review. Keep that object through disposition.
             parent.ReviewRetained(ct);
-            using(var named=OpenOrThrow(parent.Handle,leaf,ReadAttributes|Synchronize,ShareAll,Open,DirectoryFile|OpenReparsePoint,"Review empty edit directory"))
-                if(ProtectedHexFile.Identity(named).ToString()!=Identity)throw new IOException("The directory name changed; its files are kept.");
-            if(List(directory).Count!=0)throw new IOException("A new child appeared in the private edit directory: "+Path);
+            using(var named=OpenOrThrow(parent.Handle,leaf,ReadAttributes|Synchronize,ShareAll,Open,DirectoryFile|OpenReparsePoint,ArchivesMsg.ReviewEmptyEditDirectoryText))
+                if(ProtectedHexFile.Identity(named).ToString()!=Identity)throw Fault.New<IOException>(ArchivesMsg.DirectoryNameChangedItsFilesKeptText);
+            if(List(directory).Count!=0)throw Fault.New<IOException>(ArchivesMsg.NewChildInPrivateEditDirectoryText(PathValue.Local(Path)));
             ct.ThrowIfCancellationRequested();
             try{WindowsArchiveNative.DeleteExact(directory);directory.Dispose();}
-            catch(System.ComponentModel.Win32Exception error){throw new IOException("The empty private edit directory could not be removed: "+Path,error);}
+            catch(System.ComponentModel.Win32Exception error){throw Fault.New<IOException>(ArchivesMsg.EmptyPrivateEditDirectoryNotRemovedText(PathValue.Local(Path)),error);}
             Dispose();
         }
     }
@@ -243,15 +246,15 @@ internal sealed partial class WindowsEditDirectoryLease : EditDirectoryLease
         lock(Gate)
         {
             RequireOpen();Leaf(source);Leaf(target);ReviewCore(ct);
-            if(!isPrivate||source==target||Inspect(file,ct)!=expected)throw new IOException("The new edit record does not match its owned artifact.");
-            using(var named=OpenOrThrow(directory,source,ReadAttributes|Synchronize,ShareAll,Open,NonDirectoryFile|OpenReparsePoint,"Review new edit record"))
-                if(ProtectedHexFile.Identity(named).ToString()!=expected.Identity)throw new IOException("The edit record's source name changed.");
+            if(!isPrivate||source==target||Inspect(file,ct)!=expected)throw Fault.New<IOException>(ArchivesMsg.NewEditRecordDoesNotMatchText);
+            using(var named=OpenOrThrow(directory,source,ReadAttributes|Synchronize,ShareAll,Open,NonDirectoryFile|OpenReparsePoint,ArchivesMsg.ReviewNewEditRecordText))
+                if(ProtectedHexFile.Identity(named).ToString()!=expected.Identity)throw Fault.New<IOException>(ArchivesMsg.EditRecordsSourceNameChangedText);
             file.Flush(true);WindowsArchiveNative.Flush(file.SafeFileHandle);ct.ThrowIfCancellationRequested();
             Rename(file.SafeFileHandle,directory,target,replace:false);
             ReviewCore(CancellationToken.None);
-            using(var named=OpenOrThrow(directory,target,ReadAttributes|Synchronize,ShareAll,Open,NonDirectoryFile|OpenReparsePoint,"Review published edit record"))
-                if(ProtectedHexFile.Identity(named).ToString()!=expected.Identity)throw new IOException("The published edit record needs review.");
-            if(Inspect(file,CancellationToken.None)!=expected)throw new IOException("The published edit record bytes changed.");
+            using(var named=OpenOrThrow(directory,target,ReadAttributes|Synchronize,ShareAll,Open,NonDirectoryFile|OpenReparsePoint,ArchivesMsg.ReviewPublishedEditRecordText))
+                if(ProtectedHexFile.Identity(named).ToString()!=expected.Identity)throw Fault.New<IOException>(ArchivesMsg.PublishedEditRecordNeedsReviewText);
+            if(Inspect(file,CancellationToken.None)!=expected)throw Fault.New<IOException>(ArchivesMsg.PublishedEditRecordBytesChangedText);
         }
     }
     private FileStream OpenFileCore(string name,string? expected,bool create,CancellationToken ct)
@@ -259,17 +262,18 @@ internal sealed partial class WindowsEditDirectoryLease : EditDirectoryLease
         lock(Gate)
         {
             RequireOpen();Leaf(name);ReviewCore(ct);
-            if(!isPrivate)throw new UnauthorizedAccessException("Working bytes need a private edit directory.");
+            if(!isPrivate)throw Fault.New<UnauthorizedAccessException>(ArchivesMsg.WorkingBytesNeedPrivateEditDirectoryText);
             byte[]? fileSecurity=null;
+            // l10n: technical (a security descriptor in its text form)
             if(create){var descriptor=new RawSecurityDescriptor($"O:{owner}D:P(A;;FA;;;{owner})(A;;FA;;;SY)");fileSecurity=new byte[descriptor.BinaryLength];descriptor.GetBinaryForm(fileSecurity,0);}
             int status=TryOpen(directory,name,GenericRead|0x20000|Synchronize|(create?GenericWrite|Delete:0),ShareRead,create?Create:Open,
                 NonDirectoryFile|OpenReparsePoint,out var file,(uint)FileAttributes.Normal,fileSecurity);
-            if(status<0){file.Dispose();throw Error(status,"Open private edit file");}
+            if(status<0){file.Dispose();throw Error(status,ArchivesMsg.OpenPrivateEditFileText);}
             try
             {
                 WindowsArchiveNative.Regular(file,FileCat.Core.Edit.EditSessionStore.MaxMemberBytes,artifact:true,mayRename:false);
                 WindowsArchiveNative.RequirePrivateSecurity(file,owner);
-                if(expected is not null&&ProtectedHexFile.Identity(file).ToString()!=expected)throw new IOException("The private edit file identity changed.");
+                if(expected is not null&&ProtectedHexFile.Identity(file).ToString()!=expected)throw Fault.New<IOException>(ArchivesMsg.PrivateEditFileIdentityChangedText);
                 ReviewCore(ct);return new(file,create?FileAccess.ReadWrite:FileAccess.Read);
             }
             catch{file.Dispose();throw;}

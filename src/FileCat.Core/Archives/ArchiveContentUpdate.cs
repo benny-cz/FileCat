@@ -1,4 +1,6 @@
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -22,7 +24,7 @@ internal sealed class ArchiveContentUpdateResult<T>(IArchiveContentTransaction t
             try
             {
                 if (CleanupFacts.Phase is not (ArchiveContentCleanupPhase.Cataloged or ArchiveContentCleanupPhase.Deleted) ||
-                    artifacts.Count != CleanupFacts.Artifacts.Count) throw new InvalidOperationException("This live cleanup cannot be resumed from an uncertain operation.");
+                    artifacts.Count != CleanupFacts.Artifacts.Count) throw Fault.New<InvalidOperationException>(ArchivesMsg.ThisLiveCleanupCannotResumedFromText);
                 Current(); transaction.ReviewPublished(review, ct);
                 for (int i = CleanupFacts.DeletedCount; i < artifacts.Count; i++)
                     artifacts[i].ReviewOwnedCleanup(CleanupFacts.Artifacts[i], CleanupFacts.ParentIdentity, ct);
@@ -183,6 +185,6 @@ internal static class ArchiveContentUpdate
                 prepared.Verified.Directories.OrderBy(p => p.Key).Select(p => p.Value.Reviewed));
         }
     }
-    private static ArchiveWriteException Invalid() => new(ArchiveWriteReason.NeedsReview,
-        "The native content update differs from its current preparation or complete captured evidence; retain all artifacts.");
+    private static ArchiveWriteException Invalid() => new ArchiveWriteException(ArchiveWriteReason.NeedsReview,
+        ArchivesMsg.NativeContentUpdateDiffersFromItsText);
 }

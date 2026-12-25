@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Archives;
 
 namespace FileCat.Platform.Windows.Tests;
@@ -64,7 +65,7 @@ public sealed partial class WindowsArchiveStorageTests
             using (var cleanup = WindowsArchiveCleanupRecovery.Open(failedJournal, RecoveryCrashHash(failedJournal), failed.Nonce, ct))
             {
                 Assert.Equal(ArchiveContentRecoveryTarget.OriginalIntact, cleanup.ResumeCleanup(ct).TargetState);
-                cleanup.Finish("failed fresh restoration independently cleaned before a new attempt");
+                cleanup.Finish(LocalizedText.Rendered("failed fresh restoration independently cleaned before a new attempt"));
             }
             // A fresh transaction computes a new write time, so this must not replay the former metadata digest.
             await Task.Delay(25, ct);
@@ -141,7 +142,7 @@ public sealed partial class WindowsArchiveStorageTests
                     uint absent = point.StartsWith("cleanup-unlinked-", StringComparison.Ordinal) ? 1u << freshCatalog.DeletedCount : 0;
                     Assert.Equal(absent, outcome.AbsentMask); Assert.Equal(remaining & ~absent, outcome.DeletedMask);
                 }
-                cleanup.Finish("fresh restoration job independently reconciled after actual process death");
+                cleanup.Finish(LocalizedText.Rendered("fresh restoration job independently reconciled after actual process death"));
             }
             Assert.All(freshCatalog.Artifacts, row => Assert.False(File.Exists(row.Path)));
             Assert.Equal(originalHash, RecoveryCrashHash(oldContent.SnapshotPath));
@@ -157,7 +158,7 @@ public sealed partial class WindowsArchiveStorageTests
         {
             var outcome = cleanup.ResumeCleanup(ct);
             Assert.Equal(committed ? ArchiveContentRecoveryTarget.RestoredIntact : ArchiveContentRecoveryTarget.PublishedIntact, outcome.TargetState);
-            cleanup.Finish("old source catalog independently reconciled after actual restoration process death");
+            cleanup.Finish(LocalizedText.Rendered("old source catalog independently reconciled after actual restoration process death"));
         }
         Assert.All(oldCatalog.Artifacts, row => Assert.False(File.Exists(row.Path)));
         Assert.Equal(expected, RecoveryCrashHash(target)); Assert.False(JournalRecovery.ReadArchiveTransactions(oldJob.JournalPath).RequiresReview);

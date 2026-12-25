@@ -1,0 +1,68 @@
+  Determining projects to restore...
+{repo}\.tmp\worktrees\cab-archive\src\ThirdParty\SharpCompress\FileCat.SharpCompress.csproj : warning NU1900: Error occurred while getting package vulnerability data: Unable to load the service index for source https://api.nuget.org/v3/index.json. [{repo}\.tmp\worktrees\cab-archive\tests\FileCat.Core.Tests\FileCat.Core.Tests.csproj]
+{repo}\.tmp\worktrees\cab-archive\src\FileCat.Core\FileCat.Core.csproj : warning NU1900: Error occurred while getting package vulnerability data: Unable to load the service index for source https://api.nuget.org/v3/index.json. [{repo}\.tmp\worktrees\cab-archive\tests\FileCat.Core.Tests\FileCat.Core.Tests.csproj]
+{repo}\.tmp\worktrees\cab-archive\tests\FileCat.Core.Tests\FileCat.Core.Tests.csproj : warning NU1900: Error occurred while getting package vulnerability data: Unable to load the service index for source https://api.nuget.org/v3/index.json.
+  All projects are up-to-date for restore.
+{repo}\.tmp\worktrees\cab-archive\tests\FileCat.Core.Tests\FileCat.Core.Tests.csproj : warning NU1900: Error occurred while getting package vulnerability data: Unable to load the service index for source https://api.nuget.org/v3/index.json.
+{repo}\.tmp\worktrees\cab-archive\src\FileCat.Core\FileCat.Core.csproj : warning NU1900: Error occurred while getting package vulnerability data: Unable to load the service index for source https://api.nuget.org/v3/index.json.
+  FileCat.Core -> {repo}\.tmp\worktrees\cab-archive\src\FileCat.Core\bin\Release\net10.0\FileCat.Core.dll
+  FileCat.Archives.Rar15 -> {repo}\.tmp\worktrees\cab-archive\src\FileCat.Archives.Rar15\bin\Release\net10.0\FileCat.Archives.Rar15.dll
+{repo}\.tmp\worktrees\cab-archive\src\ThirdParty\SharpCompress\FileCat.SharpCompress.csproj : warning NU1900: Error occurred while getting package vulnerability data: Unable to load the service index for source https://api.nuget.org/v3/index.json.
+  FileCat.SharpCompress -> {repo}\.tmp\worktrees\cab-archive\src\ThirdParty\SharpCompress\bin\Release\net10.0\FileCat.SharpCompress.dll
+  FileCat.Archives -> {repo}\.tmp\worktrees\cab-archive\src\FileCat.Archives\bin\Release\net10.0\FileCat.Archives.dll
+  FileCat.Recovery -> {repo}\.tmp\worktrees\cab-archive\src\FileCat.Recovery\bin\Release\net10.0\FileCat.Recovery.dll
+  FileCat.CoreCrashHarness -> {repo}\.tmp\worktrees\cab-archive\tests\FileCat.CoreCrashHarness\bin\Release\net10.0\FileCat.CoreCrashHarness.dll
+  FileCat.WorkerProbe -> {repo}\.tmp\worktrees\cab-archive\tests\FileCat.WorkerProbe\bin\Release\net10.0\FileCat.WorkerProbe.dll
+  FileCat.Core.Tests -> {repo}\.tmp\worktrees\cab-archive\tests\FileCat.Core.Tests\bin\Release\net10.0\FileCat.Core.Tests.dll
+Test run for {repo}\.tmp\worktrees\cab-archive\tests\FileCat.Core.Tests\bin\Release\net10.0\FileCat.Core.Tests.dll (.NETCoreApp,Version=v10.0)
+VSTest version 18.0.1 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+{repo}\.tmp\worktrees\cab-archive\tests\FileCat.Core.Tests\bin\Release\net10.0\FileCat.Core.Tests.dll
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.5+1b188a7b0a (64-bit .NET 10.0.15)
+[xUnit.net 00:00:00.53]   Discovering: FileCat.Core.Tests
+[xUnit.net 00:00:05.14]   Discovered:  FileCat.Core.Tests
+[xUnit.net 00:00:05.53]   Starting:    FileCat.Core.Tests
+  Passed FileCat.Core.Tests.CabLzxEncoderTests.Four_frame_guard_falls_back_to_one_raw_block [126 ms]
+  Passed FileCat.Core.Tests.CabLzxEncoderTests.Optimal_parser_round_trips_mixed_match_and_raw_frames(window: 15, level: 2) [91 ms]
+  Passed FileCat.Core.Tests.CabLzxEncoderTests.Optimal_parser_round_trips_mixed_match_and_raw_frames(window: 18, level: 3) [55 ms]
+  Passed FileCat.Core.Tests.CabLzxEncoderTests.Optimal_parser_round_trips_mixed_match_and_raw_frames(window: 21, level: 2) [33 ms]
+  Passed FileCat.Core.Tests.CabLzxEncoderTests.Package_merge_matches_the_worked_length_vectors [17 ms]
+  Passed FileCat.Core.Tests.CabLzxEncoderTests.Raw_fallback_frames_round_trip_with_the_production_decoder(window: 15) [60 ms]
+  Passed FileCat.Core.Tests.CabLzxEncoderTests.Raw_fallback_frames_round_trip_with_the_production_decoder(window: 21) [56 ms]
+  Passed FileCat.Core.Tests.CabLzxEncoderTests.Raw_fallback_frames_round_trip_with_the_production_decoder(window: 17) [50 ms]
+  Passed FileCat.Core.Tests.CabLzxEncoderTests.Match_finder_compacts_before_a_unit_so_its_first_frame_remains_readable [31 ms]
+  Passed FileCat.Core.Tests.CabLzxEncoderTests.Greedy_matches_round_trip_across_raw_and_compressed_frames(window: 17) [38 ms]
+  Passed FileCat.Core.Tests.CabLzxEncoderTests.Greedy_matches_round_trip_across_raw_and_compressed_frames(window: 21) [20 ms]
+  Passed FileCat.Core.Tests.CabLzxEncoderTests.Greedy_matches_round_trip_across_raw_and_compressed_frames(window: 15) [24 ms]
+  Passed FileCat.Core.Tests.CabLzxEncoderTests.Literal_tree_is_used_when_it_beats_the_raw_fallback [8 ms]
+  Passed FileCat.Core.Tests.CabLzxEncoderTests.Match_cache_has_ordered_in_bounds_verified_candidates [14 ms]
+  Passed FileCat.Core.Tests.CabLzxEncoderTests.Four_frame_unit_shares_one_compressed_block [29 ms]
+  Passed FileCat.Core.Tests.CabLzxEncoderTests.Parameters_have_the_recorded_values [2 ms]
+  Passed FileCat.Core.Tests.CabLzxEncoderTests.Adjacent_units_share_a_compressed_block [39 ms]
+  Passed FileCat.Core.Tests.CabLzxEncoderTests.Raw_unit_between_compressed_units_keeps_repeat_history [96 ms]
+[xUnit.net 00:00:07.11]   Finished:    FileCat.Core.Tests (ID = 'd779a963a6ddd0839feb55235deb1dadf5aab0dd1916aa55fccbe243368bf2e9')
+  Passed FileCat.Core.Tests.CabLzxEncoderTests.Aligned_offset_block_round_trips [41 ms]
+  Passed FileCat.Core.Tests.CabLzxEncoderTests.Forward_E8_translation_is_inverted_by_the_decoder [< 1 ms]
+  Passed FileCat.Core.Tests.CabLzxEncoderTests.Optimal_parser_encodes_long_repeats_more_tightly_than_literal_mode(level: 2) [40 ms]
+  Passed FileCat.Core.Tests.CabLzxEncoderTests.Optimal_parser_encodes_long_repeats_more_tightly_than_literal_mode(level: 3) [24 ms]
+  Passed FileCat.Core.Tests.CabLzxEncoderTests.A_cost_split_preserves_the_new_units_tokens_after_rebasing_the_arena [96 ms]
+  Passed FileCat.Core.Tests.CabLzxEncoderTests.Match_cache_keeps_earlier_frames_until_the_whole_unit_is_parsed [18 ms]
+  Passed FileCat.Core.Tests.CabLzxEncoderTests.Memory_is_within_the_constant [240 ms]
+  Standard Output Messages:
+ LZX finder: 56102928 bytes.
+ LZX blockTokens: 16777216 bytes.
+ LZX pendingUnits: 2021468 bytes.
+ LZX parseSteps: 1048608 bytes.
+ LZX unitPassTokens: 1048608 bytes.
+ LZX retained arrays: 79414465 bytes; limit: 83886080 bytes.
+
+
+  Passed FileCat.Core.Tests.CabLzxEncoderTests.Frame_guard_keeps_the_full_block_codes_for_the_prefix [148 ms]
+  Passed FileCat.Core.Tests.CabLzxEncoderTests.Match_finder_reports_verified_matches_within_a_frame [10 ms]
+
+Test Run Successful.
+Total tests: 27
+     Passed: 27
+ Total time: 7,9623 Seconds

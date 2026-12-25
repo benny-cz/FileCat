@@ -1,6 +1,8 @@
 using System.Text;
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 using Microsoft.Win32.SafeHandles;
 
@@ -32,21 +34,21 @@ public static partial class ListFile
         // A source on a network, mapped drive or link must be refused before an existence
         // check can contact it. On Windows, keep every path component open against rename
         // while opening the final object, then read from that held object.
-        if (IsNetwork(path)) throw new IOException("Network list sources are not opened.");
+        if (IsNetwork(path)) throw Fault.New<IOException>(SearchMsg.NetworkListSourcesNotOpenedText);
         bool sourceAbsent = false;
         using var sourceLease = OperatingSystem.IsWindows() ? OpenWindowsLocal(path, readContent: true, out sourceAbsent) : null;
         if (OperatingSystem.IsWindows() && sourceLease is null)
         {
-            if (sourceAbsent) throw new FileNotFoundException("The list file does not exist.", path);
-            throw new IOException("Linked, network or inaccessible list sources are not opened.");
+            if (sourceAbsent) throw Fault.Attach(new FileNotFoundException(SearchMsg.ListFileDoesNotExist, path), SearchMsg.ListFileDoesNotExistText);
+            throw Fault.New<IOException>(SearchMsg.LinkedNetworkInaccessibleListSourcesNotText);
         }
         var info = sourceLease is null ? new FileInfo(path) : null;
-        if (info is not null && !info.Exists) throw new FileNotFoundException("The list file does not exist.", path);
+        if (info is not null && !info.Exists) throw Fault.Attach(new FileNotFoundException(SearchMsg.ListFileDoesNotExist, path), SearchMsg.ListFileDoesNotExistText);
         string fullSource = sourceLease?.FullPath ?? info!.FullName;
         using var stream = sourceLease is null
             ? new FileStream(fullSource, FileMode.Open, FileAccess.Read, FileShare.Read)
             : new FileStream(sourceLease.Final, FileAccess.Read);
-        if (stream.Length > MaxBytes) throw new IOException($"The list file is larger than {MaxBytes >> 20} MiB.");
+        if (stream.Length > MaxBytes) throw Fault.New<IOException>(SearchMsg.ListFileLargerThanLimitText(MaxBytes));
         string folder = Path.GetDirectoryName(fullSource)!;
         int added = 0, missing = 0, network = 0;
         bool truncated = false;
@@ -116,7 +118,7 @@ public static partial class ListFile
             if (count == 0) break;
             decodedChars += count;
             if (decodedChars > MaxBytes)
-                throw new IOException($"The list file is larger than {MaxBytes >> 20} MiB.");
+                throw Fault.New<IOException>(SearchMsg.ListFileLargerThanLimitText(MaxBytes));
 
             for (int i = 0; i < count; i++)
             {
@@ -135,7 +137,7 @@ public static partial class ListFile
                 else
                 {
                     if (line.Length == MaxLineChars)
-                        throw new IOException($"A list path exceeds {MaxLineChars} characters.");
+                        throw Fault.New<IOException>(SearchMsg.ListPathExceedsCountCharactersText(MaxLineChars));
                     line.Append(c);
                 }
             }

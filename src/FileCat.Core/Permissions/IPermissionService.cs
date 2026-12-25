@@ -1,4 +1,6 @@
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Permissions;
 
@@ -35,7 +37,7 @@ public sealed class NoPermissionService : IPermissionService
     {
         cancellationToken.ThrowIfCancellationRequested();
         return PermissionSnapshots.Unavailable(subject, sections, PermissionReadStatus.Unsupported,
-            "No permissions reader is available for this object.");
+            PermissionsMsg.NoPermissionsReaderAvailableThisObjectText);
     }
 }
 
@@ -61,7 +63,7 @@ internal static class PermissionSnapshots
         (subject.ListedModifiedUtcTicks is null || subject.ListedModifiedUtcTicks == modifiedUtcTicks);
 
     internal static PermissionInspection Unavailable(PermissionSubject subject, PermissionSections sections, PermissionReadStatus status,
-        string reason, string source = "FileCat", int? error = null)
+        LocalizedText reason, [Technical] string source = "FileCat", int? error = null)
     {
         DateTimeOffset now = DateTimeOffset.UtcNow;
         var snapshot = Create(subject, PermissionModel.Unknown, null, sections, now, source, status, reason, error) with { BindingProblem = reason };
@@ -69,9 +71,10 @@ internal static class PermissionSnapshots
     }
 
     internal static PermissionSnapshot Create(PermissionSubject subject, PermissionModel model, PermissionBinding? binding,
-        PermissionSections sections, DateTimeOffset now, string source, PermissionReadStatus missingStatus = PermissionReadStatus.Unsupported,
-        string missingReason = "This section is unavailable on the active permissions route.", int? error = null)
+        PermissionSections sections, DateTimeOffset now, [Technical] string source, PermissionReadStatus missingStatus = PermissionReadStatus.Unsupported,
+        LocalizedText? missingReason = null, int? error = null)
     {
+        missingReason ??= PermissionsMsg.SectionUnavailableOnRouteText;
         PermissionObservation<T> Missing<T>(PermissionSections section) where T : struct => (sections & section) == 0
             ? new(PermissionReadStatus.Unloaded, source, now)
             : new(missingStatus, source, now, Reason: missingReason, NativeError: error);
@@ -115,8 +118,8 @@ internal static class PermissionSnapshots
                 ? PermissionAvailability.ReadOnly : PermissionAvailability.NotQualified;
             capabilities.Add(new(section, PermissionAction.Change, scope, change, change switch
             {
-                PermissionAvailability.ReadOnly => "The mounted filesystem is read-only.",
-                PermissionAvailability.NotQualified => snapshot.Mount?.ChangeRefusal ?? "Editing is unavailable on this permissions route.",
+                PermissionAvailability.ReadOnly => PermissionsMsg.MountedFilesystemReadOnlyText,
+                PermissionAvailability.NotQualified => snapshot.Mount?.ChangeRefusal ?? PermissionsMsg.EditingUnavailableThisPermissionsRouteText,
                 _ => observation.Reason
             }));
         }

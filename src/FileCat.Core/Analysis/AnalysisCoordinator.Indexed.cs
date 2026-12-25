@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -22,7 +24,7 @@ public sealed record AnalysisStorageOptions(string DeviceKey, Func<AnalysisPriva
     {
         if (string.IsNullOrWhiteSpace(DeviceKey) || DeviceKey.Length > 1024 || CreateDirectory is null || ProtectedRoots.IsDefaultOrEmpty || ProtectedRoots.Length > AnalysisLimits.Roots ||
             PreviewPaths is < 1 or > 65536 || MemoryOnly && !AllowMemoryFallback || ProtectedRoots.Any(p => p is null || p.Prepare is null || string.IsNullOrWhiteSpace(p.DeviceKey) || p.DeviceKey.Length > 1024))
-            throw new ArgumentException("Secure analysis storage requires explicit bounded private-root preparation.");
+            throw Fault.New<ArgumentException>(AnalysisMsg.SecureAnalysisStorageRequiresExplicitBoundedText);
         _ = Devices;
     }
 }
@@ -70,7 +72,7 @@ public sealed partial class AnalysisSession
                 _protected.Add(source);
                 if (source.Root.Assurance != IdentityAssurance.Verified || source.RootEntry.Kind != AnalysisKind.Directory || source.RootEntry.Identity is not { Length: > 0 } identity ||
                     _sources.Any(s => s.Root.Assurance != IdentityAssurance.Verified))
-                    throw new IOException("Private-state exclusion could not be qualified for these sources.");
+                    throw Fault.New<IOException>(AnalysisMsg.PrivateStateExclusionCouldNotQualifiedText);
                 if (!protection.RequiresDisjointSource) _protectedIdentities.Add(identity);
                 foreach (var candidate in _sources)
                 {
@@ -84,7 +86,7 @@ public sealed partial class AnalysisSession
                         if (containment != AnalysisRootContainment.Disjoint || reverse != AnalysisRootContainment.Disjoint) _unavailableSources.Add(candidate);
                         continue;
                     }
-                    if (containment == AnalysisRootContainment.Unavailable) throw new IOException("Private-state containment could not be qualified for these sources.");
+                    if (containment == AnalysisRootContainment.Unavailable) throw Fault.New<IOException>(AnalysisMsg.PrivateStateContainmentCouldNotQualifiedText);
                     if (containment == AnalysisRootContainment.Covered) _protectedSources.Add(candidate);
                 }
             }
@@ -93,7 +95,7 @@ public sealed partial class AnalysisSession
         { protectionFailure = error; }
         // Qualify membership before scratch creation changes a private directory's version. Even an
         // explicitly selected private file root contributes only excluded evidence, never its metadata.
-        if (protectionFailure is not null) throw new IOException("Private-state exclusion could not be qualified for these sources.", protectionFailure);
+        if (protectionFailure is not null) throw Fault.New<IOException>(AnalysisMsg.PrivateStateExclusionCouldNotQualifiedText, protectionFailure);
         if (_unavailableSources.Count != 0)
         {
             lock (_sync) _roots = _roots.Select((root, i) => _unavailableSources.Contains(_sources[i])
@@ -182,7 +184,7 @@ public sealed partial class AnalysisSession
             while (next < entries.Count && batch.Count < AnalysisLimits.BatchRecords)
             {
                 var e = entries[next]; long cost = AnalysisObservationWriter.RecordBytes(e, root, basis);
-                if (cost > AnalysisLimits.BatchBytes) throw new IOException("One metadata observation exceeds the producer payload bound.");
+                if (cost > AnalysisLimits.BatchBytes) throw Fault.New<IOException>(AnalysisMsg.OneMetadataObservationExceedsProducerPayloadText);
                 if (batch.Count != 0 && bytes + cost > AnalysisLimits.BatchBytes) break;
                 bytes += cost; batch.Add(new(e, parent, root, basis, _policy.ComponentPreset == "detailed")); next++;
             }
@@ -200,7 +202,7 @@ public sealed partial class AnalysisSession
                     {
                         var item = batch[i]; var preview = _store.Append(item.Entry, item.Parent, root, basis, item.DirectoryAllocation);
                         if (preview is null) _previewLimited = true;
-                        else if (preview != ids[i]) throw new InvalidDataException("Preview and captured path identities diverged.");
+                        else if (preview != ids[i]) throw Fault.New<InvalidDataException>(AnalysisMsg.PreviewCapturedPathIdentitiesDivergedText);
                     }
                 }
             }

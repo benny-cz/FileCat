@@ -1,5 +1,8 @@
 using System.Buffers.Binary;
 using System.Text;
+using FileCat.Core.Inspect;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Records;
 
@@ -27,47 +30,28 @@ public static class NtfsLog
     public const int LogRecordHeaderLength = 0x30;
     private const int NtfsHeaderLength = 0x20;
 
-    // The operations NTFS logs (NTFS_LOG_OPERATION), with what each does in words.
-    private static readonly (string Name, string Words)[] Operations =
+    /// <summary>The names by which code finds one of an item's four times; nobody sees them.</summary>
+    [Tokens]
+    public static class Keys
+    {
+        public const string Created = "Created";
+        public const string Modified = "Modified";
+        public const string MftChanged = "MftChanged";
+        public const string Accessed = "Accessed";
+    }
+
+    // The operations NTFS logs (NTFS_LOG_OPERATION), by their numbers. OperationWords says what each does.
+    [FormatIdentifiers]
+    private static readonly string[] Operations =
     [
-        ("Noop", "nothing"),
-        ("CompensationLogRecord", "an undo completed"),
-        ("InitializeFileRecordSegment", "record made"),
-        ("DeallocateFileRecordSegment", "record freed (deleted)"),
-        ("WriteEndOfFileRecordSegment", "record's end rewritten"),
-        ("CreateAttribute", "attribute added"),
-        ("DeleteAttribute", "attribute removed"),
-        ("UpdateResidentValue", "value changed"),
-        ("UpdateNonresidentValue", "data written"),
-        ("UpdateMappingPairs", "clusters remapped"),
-        ("DeleteDirtyClusters", "dirty clusters dropped"),
-        ("SetNewAttributeSizes", "sizes set"),
-        ("AddIndexEntryRoot", "index entry added (in the record)"),
-        ("DeleteIndexEntryRoot", "index entry removed (in the record)"),
-        ("AddIndexEntryAllocation", "index entry added"),
-        ("DeleteIndexEntryAllocation", "index entry removed"),
-        ("WriteEndOfIndexBuffer", "index block's end rewritten"),
-        ("SetIndexEntryVcnRoot", "index link set (in the record)"),
-        ("SetIndexEntryVcnAllocation", "index link set"),
-        ("UpdateFileNameRoot", "name's copy of times and sizes updated (in the record)"),
-        ("UpdateFileNameAllocation", "name's copy of times and sizes updated"),
-        ("SetBitsInNonresidentBitMap", "bits set in a bitmap"),
-        ("ClearBitsInNonresidentBitMap", "bits cleared in a bitmap"),
-        ("HotFix", "cluster replaced"),
-        ("EndTopLevelAction", "end of an action"),
-        ("PrepareTransaction", "transaction prepared"),
-        ("CommitTransaction", "transaction committed"),
-        ("ForgetTransaction", "transaction forgotten"),
-        ("OpenNonresidentAttribute", "attribute opened"),
-        ("OpenAttributeTableDump", "open attributes (checkpoint)"),
-        ("AttributeNamesDump", "attribute names (checkpoint)"),
-        ("DirtyPageTableDump", "dirty pages (checkpoint)"),
-        ("TransactionTableDump", "transactions (checkpoint)"),
-        ("UpdateRecordDataRoot", "index data changed (in the record)"),
-        ("UpdateRecordDataAllocation", "index data changed"),
-        ("UpdateRelativeDataIndex", "relative data changed"),
-        ("UpdateRelativeDataAllocation", "relative data changed"),
-        ("ZeroEndOfFileRecord", "record's end zeroed"),
+        "Noop", "CompensationLogRecord", "InitializeFileRecordSegment", "DeallocateFileRecordSegment", "WriteEndOfFileRecordSegment",
+        "CreateAttribute", "DeleteAttribute", "UpdateResidentValue", "UpdateNonresidentValue", "UpdateMappingPairs",
+        "DeleteDirtyClusters", "SetNewAttributeSizes", "AddIndexEntryRoot", "DeleteIndexEntryRoot", "AddIndexEntryAllocation",
+        "DeleteIndexEntryAllocation", "WriteEndOfIndexBuffer", "SetIndexEntryVcnRoot", "SetIndexEntryVcnAllocation", "UpdateFileNameRoot",
+        "UpdateFileNameAllocation", "SetBitsInNonresidentBitMap", "ClearBitsInNonresidentBitMap", "HotFix", "EndTopLevelAction",
+        "PrepareTransaction", "CommitTransaction", "ForgetTransaction", "OpenNonresidentAttribute", "OpenAttributeTableDump",
+        "AttributeNamesDump", "DirtyPageTableDump", "TransactionTableDump", "UpdateRecordDataRoot", "UpdateRecordDataAllocation",
+        "UpdateRelativeDataIndex", "UpdateRelativeDataAllocation", "ZeroEndOfFileRecord",
     ];
 
     public const ushort InitializeFileRecordSegment = 2, DeallocateFileRecordSegment = 3, CreateAttribute = 5, DeleteAttribute = 6,
@@ -102,9 +86,52 @@ public static class NtfsLog
         return lastReuse is null && reachesLatest ? 0 : null;
     }
 
-    public static string OperationName(ushort operation) => operation < Operations.Length ? Operations[operation].Name : $"operation {operation}";
+    /// <summary>The operation's name in NTFS, or its number.</summary>
+    public static LocalizedText OperationName(ushort operation) =>
+        operation < Operations.Length ? ReportValues.Code(Operations[operation]) : RecordsMsg.UnknownLogOperationText(operation);
 
-    public static string OperationWords(ushort operation) => operation < Operations.Length ? Operations[operation].Words : $"operation {operation}";
+    /// <summary>What an operation does, in a few words.</summary>
+    public static LocalizedText OperationWords(ushort operation) => operation switch
+    {
+        0 => RecordsMsg.LogNothingText,
+        1 => RecordsMsg.LogUndoCompletedText,
+        InitializeFileRecordSegment => RecordsMsg.LogRecordMadeText,
+        DeallocateFileRecordSegment => RecordsMsg.LogRecordFreedText,
+        4 => RecordsMsg.LogRecordEndRewrittenText,
+        CreateAttribute => RecordsMsg.LogAttributeAddedText,
+        DeleteAttribute => RecordsMsg.LogAttributeRemovedText,
+        UpdateResidentValue => RecordsMsg.LogValueChangedText,
+        8 => RecordsMsg.LogDataWrittenText,
+        9 => RecordsMsg.LogClustersRemappedText,
+        10 => RecordsMsg.LogDirtyClustersDroppedText,
+        SetNewAttributeSizes => RecordsMsg.LogSizesSetText,
+        AddIndexEntryRoot => RecordsMsg.LogIndexEntryAddedInRecordText,
+        DeleteIndexEntryRoot => RecordsMsg.LogIndexEntryRemovedInRecordText,
+        AddIndexEntryAllocation => RecordsMsg.LogIndexEntryAddedText,
+        DeleteIndexEntryAllocation => RecordsMsg.LogIndexEntryRemovedText,
+        16 => RecordsMsg.LogIndexBlockEndRewrittenText,
+        17 => RecordsMsg.LogIndexLinkSetInRecordText,
+        18 => RecordsMsg.LogIndexLinkSetText,
+        UpdateFileNameRoot => RecordsMsg.LogNameCopyUpdatedInRecordText,
+        UpdateFileNameAllocation => RecordsMsg.LogNameCopyUpdatedText,
+        21 => RecordsMsg.LogBitsSetText,
+        22 => RecordsMsg.LogBitsClearedText,
+        23 => RecordsMsg.LogClusterReplacedText,
+        24 => RecordsMsg.LogEndOfActionText,
+        25 => RecordsMsg.LogTransactionPreparedText,
+        26 => RecordsMsg.LogTransactionCommittedText,
+        27 => RecordsMsg.LogTransactionForgottenText,
+        28 => RecordsMsg.LogAttributeOpenedText,
+        29 => RecordsMsg.LogOpenAttributesText,
+        30 => RecordsMsg.LogAttributeNamesText,
+        31 => RecordsMsg.LogDirtyPagesText,
+        32 => RecordsMsg.LogTransactionsText,
+        33 => RecordsMsg.LogIndexDataChangedInRecordText,
+        34 => RecordsMsg.LogIndexDataChangedText,
+        35 or 36 => RecordsMsg.LogRelativeDataChangedText,
+        37 => RecordsMsg.LogRecordEndZeroedText,
+        _ => RecordsMsg.UnknownLogOperationText(operation),
+    };
 
     /// <summary>The restart area of the newer of the two restart pages (the one with the higher current LSN), or null.</summary>
     public static NtfsLogRestart? ReadRestart(byte[] log)
@@ -284,25 +311,27 @@ public static class NtfsLog
     /// The times a change to $STANDARD_INFORMATION's value moved, from its undo (before) and redo (after) images:
     /// <paramref name="valueStart"/> is where the value starts in the attribute (0x18 for a resident one without a name).
     /// </summary>
-    public static List<(string Field, long Before, long After)> StandardInformationTimes(NtfsLogRecord record, int valueStart = 0x18) =>
-        Times(record, valueStart, 0, ["Created", "Modified", "MFT changed", "Accessed"]);
+    public static List<(string Key, LocalizedText Field, long Before, long After)> StandardInformationTimes(NtfsLogRecord record, int valueStart = 0x18) =>
+        Times(record, valueStart, 0);
 
     /// <summary>The same for a $FILE_NAME value, whose times follow the parent reference.</summary>
-    public static List<(string Field, long Before, long After)> FileNameTimes(NtfsLogRecord record, int valueStart = 0x18) =>
-        Times(record, valueStart, 8, ["Created", "Modified", "MFT changed", "Accessed"]);
+    public static List<(string Key, LocalizedText Field, long Before, long After)> FileNameTimes(NtfsLogRecord record, int valueStart = 0x18) =>
+        Times(record, valueStart, 8);
 
-    private static List<(string, long, long)> Times(NtfsLogRecord record, int valueStart, int first, string[] names)
+    private static List<(string, LocalizedText, long, long)> Times(NtfsLogRecord record, int valueStart, int first)
     {
-        var moved = new List<(string, long, long)>();
+        (string Key, LocalizedText Field)[] times = [(Keys.Created, RecordsMsg.CreatedTimeText), (Keys.Modified, RecordsMsg.ModifiedTimeText),
+            (Keys.MftChanged, RecordsMsg.MftChangedTimeText), (Keys.Accessed, RecordsMsg.AccessedTimeText)];
+        var moved = new List<(string, LocalizedText, long, long)>();
         int at = record.AttributeOffset - valueStart; // where the change starts in the value
-        for (int i = 0; i < names.Length; i++)
+        for (int i = 0; i < times.Length; i++)
         {
             int field = first + i * 8;
             int inRedo = field - at;
             if (inRedo < 0 || inRedo + 8 > record.Redo.Length) continue;
             long after = BinaryPrimitives.ReadInt64LittleEndian(record.Redo.AsSpan(inRedo));
             long before = inRedo + 8 <= record.Undo.Length ? BinaryPrimitives.ReadInt64LittleEndian(record.Undo.AsSpan(inRedo)) : 0;
-            if (after != before) moved.Add((names[i], before, after));
+            if (after != before) moved.Add((times[i].Key, times[i].Field, before, after));
         }
         return moved;
     }

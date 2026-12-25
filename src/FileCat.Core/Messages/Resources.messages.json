@@ -1,0 +1,188 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "Resources",
+  "messages": {
+    "BackingArrayRequired": {
+      "text": "A backing array is required.",
+      "role": "error"
+    },
+    "ZeroWidthSpace": {
+      "text": "zero-width space",
+      "role": "label",
+      "note": "The Unicode name of a character that shows nothing.",
+      "deferred": true
+    },
+    "ZeroWidthNonJoiner": {
+      "text": "zero-width non-joiner",
+      "role": "label",
+      "note": "The Unicode name of a character that shows nothing.",
+      "deferred": true
+    },
+    "ZeroWidthJoiner": {
+      "text": "zero-width joiner",
+      "role": "label",
+      "note": "The Unicode name of a character that shows nothing.",
+      "deferred": true
+    },
+    "LeftToRightEmbedding": {
+      "text": "left-to-right embedding",
+      "role": "label",
+      "note": "The Unicode name of a character that shows nothing and changes the direction of the text.",
+      "deferred": true
+    },
+    "RightToLeftEmbedding": {
+      "text": "right-to-left embedding",
+      "role": "label",
+      "note": "The Unicode name of a character that shows nothing and changes the direction of the text.",
+      "deferred": true
+    },
+    "LeftToRightOverride": {
+      "text": "left-to-right override",
+      "role": "label",
+      "note": "The Unicode name of a character that shows nothing and changes the direction of the text.",
+      "deferred": true
+    },
+    "RightToLeftOverride": {
+      "text": "right-to-left override",
+      "role": "label",
+      "note": "The Unicode name of a character that shows nothing and changes the direction of the text.",
+      "deferred": true
+    },
+    "LineSeparator": {
+      "text": "line separator",
+      "role": "label",
+      "note": "The Unicode name of a character that shows nothing and may break a line.",
+      "deferred": true
+    },
+    "ParagraphSeparator": {
+      "text": "paragraph separator",
+      "role": "label",
+      "note": "The Unicode name of a character that shows nothing and may break a line.",
+      "deferred": true
+    },
+    "SoftHyphen": {
+      "text": "soft hyphen",
+      "role": "label",
+      "note": "The Unicode name of a character that shows nothing inside a line.",
+      "deferred": true
+    },
+    "ControlCharacter": {
+      "text": "control character",
+      "role": "label",
+      "note": "What a hidden character of a name is: one that was made to control a device, such as a line break.",
+      "deferred": true
+    },
+    "InvisibleCharacter": {
+      "text": "invisible character",
+      "role": "label",
+      "note": "What a hidden character of a name is, when FileCat has no closer word for it.",
+      "deferred": true
+    },
+    "SelectedLocalFileHasNoUsable": {
+      "text": "The selected local file has no usable reviewed Linux identity.",
+      "role": "error"
+    },
+    "SelectedLocalFileChangedAfterReview": {
+      "text": "The selected local file changed after review.",
+      "role": "error"
+    },
+    "OpenedLocalFileDoesNotMatch": {
+      "text": "The opened local file does not match the reviewed source.",
+      "role": "error"
+    },
+    "HeldLocalSourceItsReviewedPath": {
+      "text": "The held local source or its reviewed path changed; the copy was not published.",
+      "role": "error",
+      "safety": true
+    },
+    "LocationObjectExpected": {
+      "text": "Location object expected.",
+      "role": "error",
+      "note": "A saved place of a panel is damaged. Normally nobody sees this. Object: a part of a JSON file."
+    },
+    "IncompleteLocation": {
+      "text": "Incomplete location.",
+      "role": "error",
+      "note": "A saved place of a panel is damaged: parts of it are missing."
+    },
+    "NoProviderSchemeScheme": {
+      "text": "No provider for scheme “{scheme}”.",
+      "args": { "scheme": "code" },
+      "role": "error",
+      "note": "{scheme}: the first word of an address, such as sftp. Provider: the part of FileCat that reads such places."
+    },
+    "PartsLost": {
+      "text": "{lost} of {total} are lost (bytes {ranges}) and are zeros here, not the file's data.",
+      "args": { "lost": { "type": "size", "style": "binary" }, "total": { "type": "size", "style": "binary" }, "ranges": "msg" },
+      "role": "status",
+      "note": "A recovered file is not complete. {lost} and {total}: sizes. {ranges}: where the lost bytes are, for example “16,384–40,959”.",
+      "safety": true,
+      "deferred": true
+    },
+    "HiddenNameCharacters": {
+      "text": { "one": "name contains {count} hidden character: {characters}", "other": "name contains {count} hidden characters: {characters}" },
+      "args": { "count": "count", "characters": "msg" },
+      "plural": "count",
+      "role": "label",
+      "note": "Follows a file's name in its tooltip and where a screen reader speaks it. {characters}: which, for example “zero-width space U+200B”.",
+      "deferred": true
+    },
+    "CharacterCode": {
+      "text": "{character} U+{code}",
+      "args": { "character": "msg", "code": { "type": "code", "example": "200B" } },
+      "role": "label",
+      "note": "An item of the list of a name's hidden characters. {character}: what it is called. {code}: its number in Unicode.",
+      "deferred": true
+    },
+    "OtherHiddenCharacters": {
+      "text": "other hidden characters",
+      "role": "label",
+      "note": "The last item of a list of hidden characters, after the first four: “…, soft hyphen U+00AD, and other hidden characters”.",
+      "deferred": true
+    },
+    "LocationDoesNotSupportCreatingFolders": {
+      "text": {
+        "createDirectory": "This location does not support creating folders.",
+        "createFile": "This location does not support creating files.",
+        "delete": "This location does not support deleting.",
+        "rename": "This location does not support renaming.",
+        "transferTarget": "This location does not support receiving copied or moved items.",
+        "readContent": "This location does not support reading content.",
+        "externalEdit": "This location does not support editing in an external editor.",
+        "moveSource": "This location does not support moving items out."
+      },
+      "args": {
+        "capability": {
+          "type": "enum",
+          "of": "FileCat.Core.Resources.LocationCapabilities",
+          "members": ["createDirectory", "createFile", "delete", "rename", "transferTarget", "readContent", "externalEdit", "moveSource"]
+        }
+      },
+      "select": "capability",
+      "role": "status",
+      "note": "Why a command is not available in the folder that the panel shows.",
+      "deferred": true
+    },
+    "LocationDoesNotSupportRecycleBin": {
+      "text": {
+        "recycleBin": "This location does not support the Recycle Bin.",
+        "macTrash": "This location does not support the Trash.",
+        "trash": "This location does not support the Trash."
+      },
+      "args": { "bin": { "type": "enum", "of": "FileCat.Core.Jobs.BinKind", "members": ["recycleBin", "macTrash", "trash"] } },
+      "select": "bin",
+      "role": "status",
+      "note": "Why an item cannot be deleted to where the system keeps deleted items.",
+      "safety": true,
+      "deferred": true
+    },
+    "LocationDoesNotSupportCapability": {
+      "text": "This location does not support {capability}.",
+      "args": { "capability": { "type": "code", "example": "Watch" } },
+      "role": "status",
+      "note": "Why a command is not available in the folder that the panel shows. {capability}: a technical name.",
+      "deferred": true
+    }
+  }
+}

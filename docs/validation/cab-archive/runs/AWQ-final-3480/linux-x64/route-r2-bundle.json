@@ -1,0 +1,59 @@
+{
+  "schema": "filecat-archive-requal/1",
+  "id": "AWQ-linux-x64-ext4/r2",
+  "rid": "linux-x64",
+  "fileSystem": "ext4",
+  "candidateCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+  "receipts": [
+    {
+      "caseId": "xunit-full",
+      "testedCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+      "file": "xunit-full.json",
+      "sha256": "9c6a57aaea0ec7d6058e4b8407110727a840bb1789c26bc758688470504fd4f8",
+      "result": "passed"
+    },
+    {
+      "caseId": "native-ten-formats",
+      "testedCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+      "file": "native-ten-formats.json",
+      "sha256": "bfc9e9ad2d2ea6ddb0f30449a73592afc656381790260b14d22f25f7ceba5d94",
+      "result": "passed"
+    },
+    {
+      "caseId": "fuzz-shared",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "fuzz-shared.json",
+      "sha256": "6d5bb96b255632dfa14c8f05837a7c256827f1cfe791e4143be5f566f8164276",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-fuzz-shared-8c59e7765.json",
+        "sha256": "354b7512594d3e5fd07e427f2caf92c9e8605f8fe4a3ea2548ae596498dc6fe8"
+      }
+    },
+    {
+      "caseId": "fuzz-affected",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "fuzz-affected.json",
+      "sha256": "6df1c5fe6f636738712b535e544c6bbdedb0683798c62b49b2561a2502599125",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-fuzz-affected-8c59e7765.json",
+        "sha256": "6977de10e35d312ffbb91667f8c99092757871aab97d6081b918388e82b82df8"
+      }
+    },
+    {
+      "caseId": "package-deb",
+      "testedCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+      "file": "package-deb.json",
+      "sha256": "393abcfedec86cf08beebfc338e56270bfbd1a1f73fd2f69a3ddb5178cda3386",
+      "result": "passed"
+    },
+    {
+      "caseId": "package-appimage-refusal",
+      "testedCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+      "file": "package-appimage-refusal.json",
+      "sha256": "50cf09e14a7163af908c7ebf995d2d9ac3776724769495fb99595678657bb5f2",
+      "result": "passed"
+    }
+  ]
+}

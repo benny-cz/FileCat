@@ -1,0 +1,32 @@
+{
+  "schema": "filecat-cab-test-run/1",
+  "lane": "WP-L0",
+  "rid": "win-x64",
+  "testedCommit": "ef2e9afa2e3b2c234e150a387a0935e0900b85c9",
+  "testedTree": "8ef8c5a00b19894b0eba48ffe64da8a245a9e98b",
+  "sourcePacketSha256": null,
+  "inventorySha256": "cd439f9e1cbc38da981446beb9906d1b6f94d6698122441ace046420091a0a5e",
+  "suites": [
+    {
+      "project": "FileCat.Core.Tests",
+      "selection": "wp-l0-core",
+      "assemblySha256": "a09b22915563d864b310801c7318e9ea88cefc6c69fa41a1dd9088d6b90be173",
+      "trxSha256": "57ffc2da419031f6b3a95ae09399268e0ac58e51de609d765e2baff08e8e5570",
+      "exitCode": 0,
+      "total": 2,
+      "passed": 2,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-CABCORPUS-CORPUS-RECORD-IS-UNCHANGED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCORPUS-CORPUS-RECORD-NAMES-THE-ITEMS-OF-THE-PLAN",
+          "outcome": "Passed"
+        }
+      ]
+    }
+  ]
+}

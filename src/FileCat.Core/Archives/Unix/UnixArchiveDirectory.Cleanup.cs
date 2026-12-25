@@ -1,5 +1,7 @@
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives.Unix;
 
@@ -14,7 +16,7 @@ internal sealed partial class UnixArchiveDirectory
     {
         UnixArchiveNative.Leaf(leaf);
         if (privateStageParent is null)
-            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "Cleanup reopening is limited to a private stage directory.");
+            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.CleanupReopeningLimitedToPrivateStageText);
         if (maximumLength < 0 || maximumLength > ArchiveWritePolicy.MaxPhysicalBytes) throw new ArgumentOutOfRangeException(nameof(maximumLength));
         lock (Gate)
         {
@@ -24,9 +26,9 @@ internal sealed partial class UnixArchiveDirectory
             {
                 var facts = UnixFiles.Stat(held) ?? throw UnixArchiveNative.Unavailable();
                 if (!facts.IsRegular || facts.Identity.ToString() != expectedIdentity || facts.Owner != user)
-                    throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "The recorded transaction name binds a different object; retain it.");
+                    throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.RecordedTransactionNameBindsDifferentObjectText);
                 if (facts.Size < 0 || facts.Size > maximumLength)
-                    throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "The recorded transaction object exceeds its recorded size; retain it.");
+                    throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.RecordedTransactionObjectExceedsItsRecordedText);
                 VerifyNamespace(); RequireName(leaf, facts.Identity);
                 var file = new UnixArchiveFile(this, held, leaf, facts.Identity, maximumLength, artifact: false, writable: false); children++;
                 file.MarkCleanupOwned(); return file;
@@ -54,14 +56,14 @@ internal sealed partial class UnixArchiveDirectory
             ObjectDisposedException.ThrowIf(disposed, this); ct.ThrowIfCancellationRequested(); VerifyNamespace();
             using (var child = UnixArchiveNative.ChildDirectory(directory, leaf))
                 if (UnixFiles.Stat(child)?.Identity.ToString() != expected.Version.Identity)
-                    throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, "The source folder was replaced; it was kept.");
+                    throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, ArchivesMsg.SourceFolderReplacedItKeptText);
             int flags = UnixArchiveNative.Mac ? 0x80 /* AT_REMOVEDIR */ : 0x200 /* AT_REMOVEDIR */;
             if (RemoveAt(UnixArchiveNative.Fd(directory), leaf, flags) != 0)
             {
                 int error = Marshal.GetLastPInvokeError();
                 throw error is 39 or 66 or 17 /* ENOTEMPTY (Linux, macOS) or EEXIST */
-                    ? new ArchiveWriteException(ArchiveWriteReason.SourceChanged, "The source folder still contains items that were not moved; it was kept.")
-                    : new IOException("The source folder could not be removed (errno " + error + "); it was kept.");
+                    ? new ArchiveWriteException(ArchiveWriteReason.SourceChanged, ArchivesMsg.SourceFolderStillContainsItemsThatText)
+                    : Fault.New<IOException>(ArchivesMsg.SourceFolderNotRemovedText(error));
             }
             UnixArchiveNative.SyncDirectory(directory);
         }
@@ -70,18 +72,18 @@ internal sealed partial class UnixArchiveDirectory
     internal void RemoveEmptyPrivateStageDirectory(CancellationToken ct)
     {
         var publicParent = privateStageParent ??
-            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "Only a private stage directory can be removed.");
+            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.OnlyPrivateStageDirectoryCanRemovedText);
         lock (publicParent.Gate)
         lock (Gate)
         {
             ObjectDisposedException.ThrowIf(disposed, this); ct.ThrowIfCancellationRequested();
-            if (children != 0) throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "Close every object in the private directory first.");
+            if (children != 0) throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.CloseEveryObjectPrivateDirectoryFirstText);
             RequirePrivateStageOf(publicParent);
             string leaf = Path.GetFileName(DisplayPath);
             int flags = UnixArchiveNative.Mac ? 0x80 /* AT_REMOVEDIR */ : 0x200 /* AT_REMOVEDIR */;
             if (RemoveAt(UnixArchiveNative.Fd(publicParent.Handle), leaf, flags) != 0)
                 throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview,
-                    "FileCat's private transaction folder could not be removed (errno " + Marshal.GetLastPInvokeError() + "); retain it for review: " + DisplayPath);
+                    ArchivesMsg.PrivateTransactionFolderNotRemovedText(Marshal.GetLastPInvokeError(), PathValue.Local(DisplayPath)));
             removedDirectory = true;
             UnixArchiveNative.SyncDirectory(publicParent.Handle);
         }
@@ -92,7 +94,7 @@ internal sealed partial class UnixArchiveDirectory
     {
         UnixArchiveNative.Leaf(leaf);
         if (!leaf.StartsWith(ArchiveExchangeUpdateFacts.PrivateDirectoryPrefix, StringComparison.Ordinal) || privateStageParent is not null)
-            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "Only a recorded private stage folder of a reviewed archive folder can be reopened.");
+            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.OnlyRecordedPrivateStageFolderReviewedText);
         lock (Gate)
         {
             RequireCapacity(); VerifyNamespace();
@@ -100,7 +102,7 @@ internal sealed partial class UnixArchiveDirectory
             try
             {
                 if (UnixFiles.Stat(pinned)?.Identity.ToString() != expectedIdentity)
-                    throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "The recorded private stage folder was replaced; retain it.");
+                    throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.RecordedPrivateStageFolderReplacedRetainText);
                 UnixArchiveNative.RequireEditDirectory(pinned, user);
                 var child = new UnixArchiveDirectory(Path.Combine(DisplayPath, leaf), pinned, user, this);
                 if (child.Volume != Volume) { child.Dispose(); throw UnixArchiveNative.Unavailable(); }

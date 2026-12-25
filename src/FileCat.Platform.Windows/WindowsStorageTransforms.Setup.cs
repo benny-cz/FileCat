@@ -2,14 +2,17 @@ using System.ComponentModel;
 using System.Security.AccessControl;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Archives;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows;
 
 internal sealed unsafe partial class WindowsStorageTransforms
 {
+    [Technical]
     private const string EfsSetupDirectory = "FileCat.EfsSetup";
     private const uint ReadControl = 0x20000;
 
@@ -20,12 +23,12 @@ internal sealed unsafe partial class WindowsStorageTransforms
         CancellationToken ct, Action<string>? createdForQualification = null, bool allowProviderInteraction = false)
     {
         ArgumentNullException.ThrowIfNull(scopeConsent);
-        if (!explicitSetupAccepted) throw Refuse("efs-setup-consent", "EFS setup may create or enroll a key only after an explicit setup choice.");
+        if (!explicitSetupAccepted) throw Refuse("efs-setup-consent", Windows2Msg.EfsSetupMayCreateEnrollKeyText);
         RequireEfsHost(scopeConsent.Action);
-        if (scopeConsent.Action != StorageAction.EncryptEfs) throw Refuse("efs-setup-action", "Decryption and already-satisfied work do not provision an EFS key.");
+        if (scopeConsent.Action != StorageAction.EncryptEfs) throw Refuse("efs-setup-action", Windows2Msg.DecryptionAlreadySatisfiedWorkDoNotText);
         StorageEfsConsent.Require(scopeConsent, scopeConsent.ReviewRevision, scopeConsent.Action, scopeConsent.Scope, scopeConsent.RootIdentities);
         ct.ThrowIfCancellationRequested();
-        if (EfsInvoker() != invokerSid) throw Changed("efs-invoker", "The invoking EFS identity changed before setup.");
+        if (EfsInvoker() != invokerSid) throw Changed("efs-invoker", Windows2Msg.InvokingEfsIdentityChangedBeforeSetupText);
         var allowance = StorageNativeAllowance.RequireCurrent();
         NativePath? path = null, windows = null; Held? directory = null, canary = null;
         NodeFacts? directoryFacts = null;
@@ -38,15 +41,16 @@ internal sealed unsafe partial class WindowsStorageTransforms
         {
             applicationBase = _efsSetupBaseDirectory();
             path = Walk(applicationBase, reviewLeaf: false, ct);
-            if (!path.LeafFacts.IsDirectory || path.Nodes.Count is < 2 or > 62) throw Refuse("efs-setup-directory", "Setup requires a bounded ordinary application directory below the volume root.");
+            if (!path.LeafFacts.IsDirectory || path.Nodes.Count is < 2 or > 62) throw Refuse("efs-setup-directory", Windows2Msg.SetupRequiresBoundedOrdinaryApplicationDirectoryText);
             windows = ProtectedWindowsPath(ct);
             var eligibility = Inspect(path, windows.LeafFacts.Identity, ct, compressionPolicy: false).For(StorageAction.EncryptEfs);
             if (eligibility.Ineligible is { } excluded) throw new StorageInspectionException(excluded);
             PromoteEfsGuards(path, applicationBase, ct);
+            // l10n: technical (the name of a temporary file)
             leaf = "setup-" + Guid.NewGuid().ToString("N") + ".tmp";
             capturedFile = applicationBase.TrimEnd('\\') + "\\" + EfsSetupDirectory + "\\" + leaf;
             apiFile = EfsApiPath(path, applicationBase) + "\\" + EfsSetupDirectory + "\\" + leaf;
-            if (capturedFile.Length > 32767 || apiFile.Length > 32767) throw Refuse("efs-setup-path-limit", "The complete setup pathname exceeds the bounded native query path.");
+            if (capturedFile.Length > 32767 || apiFile.Length > 32767) throw Refuse("efs-setup-path-limit", Windows2Msg.CompleteSetupPathnameExceedsBoundedNativeText);
             using (var parent = OpenSetupParent(path, applicationBase, ct))
             {
                 RequireSetupNamespace(parent.File, path.Volume.Binding, invokerSid, strict: false, ct);
@@ -61,7 +65,7 @@ internal sealed unsafe partial class WindowsStorageTransforms
                 int status = NtFile.TryOpen(directory.File, leaf, NtFile.ReadData | NtFile.WriteData | NtFile.ReadAttributes | ReadControl | NtFile.Delete | NtFile.Synchronize,
                     NtFile.ShareRead, NtFile.Create, NtFile.NonDirectoryFile | NtFile.OpenReparsePoint | 0x400000 /* NO_RECALL */, out file,
                     (uint)FileAttributes.Encrypted, SetupSecurity(invokerSid, false), caseSensitive: true);
-                if (status < 0) throw NtFile.Error(status, "Create the explicit zero-byte encrypted setup file");
+                if (status < 0) throw NtFile.Error(status, Windows2Msg.CreateExplicitZeroByteEncryptedSetupText);
                 canary = new Held(file, charge); file = null; charge = null;
             }
             finally { file?.Dispose(); charge?.Dispose(); }
@@ -72,12 +76,12 @@ internal sealed unsafe partial class WindowsStorageTransforms
             association = WindowsEfsAssociations.Read(apiFile, canaryIdentity, invokerSid, _efsKeys, ValidateCanary, ct);
             if (!association.HasMatchedCurrentUserKey && !(allowProviderInteraction &&
                 association.CurrentUserKeys.Any(WindowsEfsKeys.CanRequestKeyAccess)))
-                problem = Problem(StorageReasonKind.PermissionOrPolicy, "efs-setup-key-unavailable", "The actual setup file has no freshly matched accessible key for the invoking user. A recovery declaration cannot replace that check.");
+                problem = Problem(StorageReasonKind.PermissionOrPolicy, "efs-setup-key-unavailable", Windows2Msg.ActualSetupFileHasNoFreshlyText);
         }
         catch (OperationCanceledException)
-        { canceled = true; problem = Problem(StorageReasonKind.TransientFailure, "efs-setup-canceled", "Setup stopped. Windows-created keys are retained; no selected user item was encrypted by this setup phase."); }
+        { canceled = true; problem = Problem(StorageReasonKind.TransientFailure, "efs-setup-canceled", Windows2Msg.SetupStoppedWindowsCreatedKeysRetainedText); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException or Win32Exception)
-        { problem = error is StorageInspectionException inspection ? inspection.Problem : Problem(StorageReasonKind.Unknown, "efs-setup-failed", error.Message); }
+        { problem = error is StorageInspectionException inspection ? inspection.Problem : Problem(StorageReasonKind.Unknown, "efs-setup-failed", ErrorText.ForPeople(error)); }
         finally
         {
             if (canary is not null)
@@ -87,14 +91,14 @@ internal sealed unsafe partial class WindowsStorageTransforms
                     // Cleanup uses the exact created object, never a pathname reopen or recursive delete.
                     var facts = Facts(canary.File, path!.Volume.Binding, CancellationToken.None);
                     if (canaryIdentity is null || facts.Identity != canaryIdentity || facts.IsDirectory || facts.Size != 0 || facts.Links != 1)
-                        throw new IOException("The created setup object is no longer a verified zero-byte single-link file.");
+                        throw Fault.New<IOException>(Windows2Msg.CreatedSetupObjectNoLongerVerifiedText);
                     var streams = WindowsEfsStreams.Read(canary.File, canaryIdentity, false, CancellationToken.None);
                     if (streams.Length != 1 || streams[0].NativeName != "::$DATA" || streams[0].Length != 0)
-                        throw new IOException("The created setup file gained another stream or data; it was retained for review.");
+                        throw Fault.New<IOException>(Windows2Msg.CreatedSetupFileGainedAnotherStreamText);
                     NtFile.DeleteOpen(canary.File); deleted = true;
                 }
                 catch (Exception error) when (error is IOException or UnauthorizedAccessException or Win32Exception)
-                { cleanup = Problem(StorageReasonKind.Unknown, "efs-setup-cleanup", "The owned setup artifact was retained; its last captured spelling and identity need review: " + error.Message); }
+                { cleanup = Problem(StorageReasonKind.Unknown, "efs-setup-cleanup", Windows2Msg.OwnedSetupArtifactRetainedItsLastText(ErrorText.ForPeople(error))); }
             }
             try { canary?.Dispose(); }
             finally { try { directory?.Dispose(); } finally { try { windows?.Dispose(); } finally { path?.Dispose(); } } }
@@ -104,12 +108,12 @@ internal sealed unsafe partial class WindowsStorageTransforms
 
         void ValidateCanary(CancellationToken token)
         {
-            if (EfsInvoker() != invokerSid) throw Changed("efs-invoker", "The invoking identity changed during setup.");
+            if (EfsInvoker() != invokerSid) throw Changed("efs-invoker", Windows2Msg.InvokingIdentityChangedDuringSetupText);
             ValidateSetupPath(path!, applicationBase!, directory!, directoryFacts!, invokerSid, token);
             var facts = Facts(canary!.File, path!.Volume.Binding, token);
             if (facts.Identity != canaryIdentity || facts.IsDirectory || facts.DeletePending || facts.Size != 0 || facts.Links != 1 ||
                 (facts.Attributes & (uint)FileAttributes.Encrypted) == 0 || (facts.Attributes & (uint)FileAttributes.ReparsePoint) != 0 || ManagedAttributes(facts.Attributes))
-                throw Changed("efs-setup-changed", "The setup file is no longer the ordinary encrypted zero-byte object that was created.");
+                throw Changed("efs-setup-changed", Windows2Msg.SetupFileNoLongerOrdinaryEncryptedText);
             WindowsArchiveNative.RequirePrivateSecurity(canary.File, invokerSid);
             using (StorageNativeAllowance.RequireCurrent().ClaimScratch())
             {
@@ -117,11 +121,11 @@ internal sealed unsafe partial class WindowsStorageTransforms
                     NtFile.NonDirectoryFile | NtFile.OpenReparsePoint, out var current, caseSensitive: true);
                 using (current)
                     if (status < 0 || Facts(current, path.Volume.Binding, token).Identity != canaryIdentity)
-                        throw Changed("efs-setup-spelling", "The captured setup spelling no longer names the created held file.");
+                        throw Changed("efs-setup-spelling", Windows2Msg.CapturedSetupSpellingNoLongerNamesText);
             }
             var streams = WindowsEfsStreams.Read(canary.File, canaryIdentity!, false, token);
             if (streams.Length != 1 || streams[0].NativeName != "::$DATA" || streams[0].Length != 0)
-                throw Changed("efs-setup-streams", "The setup file gained another stream or data; no association is accepted.");
+                throw Changed("efs-setup-streams", Windows2Msg.SetupFileGainedAnotherStreamDataText);
         }
     }
 
@@ -134,8 +138,8 @@ internal sealed unsafe partial class WindowsStorageTransforms
             string name = captured.TrimEnd('\\'); string opened = name[(name.LastIndexOf('\\') + 1)..];
             int status = NtFile.TryOpen(parent.Handle.File, opened, NtFile.ListDirectory | NtFile.AddSubdirectory | NtFile.ReadAttributes | ReadControl | NtFile.Synchronize,
                 NtFile.ShareRead | NtFile.ShareWrite, NtFile.Open, NtFile.DirectoryFile | NtFile.OpenReparsePoint, out file, caseSensitive: true);
-            if (status < 0) throw NtFile.Error(status, "Open the verified setup application namespace");
-            if (Facts(file, path.Volume.Binding, ct).Identity != path.LeafFacts.Identity) throw Changed("efs-setup-parent", "The setup application directory changed.");
+            if (status < 0) throw NtFile.Error(status, Windows2Msg.OpenVerifiedSetupApplicationNamespaceText);
+            if (Facts(file, path.Volume.Binding, ct).Identity != path.LeafFacts.Identity) throw Changed("efs-setup-parent", Windows2Msg.SetupApplicationDirectoryChangedText);
             var held = new Held(file, charge); file = null; return held;
         }
         catch { charge.Dispose(); throw; }
@@ -156,7 +160,7 @@ internal sealed unsafe partial class WindowsStorageTransforms
                 status = NtFile.TryOpen(parent, EfsSetupDirectory, access, NtFile.ShareRead | NtFile.ShareWrite, NtFile.Create,
                     NtFile.DirectoryFile | NtFile.OpenReparsePoint, out file, (uint)FileAttributes.Directory, SetupSecurity(owner, true), caseSensitive: true);
             }
-            if (status < 0) throw NtFile.Error(status, "Open the private EFS setup directory");
+            if (status < 0) throw NtFile.Error(status, Windows2Msg.OpenPrivateEfsSetupDirectoryText);
             RequireSetupNamespace(file, volumeBinding, owner, strict: true, ct);
             var held = new Held(file, charge); file = null; charge = null; return held;
         }
@@ -167,14 +171,14 @@ internal sealed unsafe partial class WindowsStorageTransforms
         ValidateCapturedEfsPath(path, captured, ct);
         var facts = Facts(directory.File, path.Volume.Binding, ct);
         EfsPathBinding.ValidateNode(facts, originalDirectory);
-        if (!facts.IsDirectory) throw Changed("efs-setup-namespace", "The private setup namespace is not a directory.");
+        if (!facts.IsDirectory) throw Changed("efs-setup-namespace", Windows2Msg.PrivateSetupNamespaceNotDirectoryText);
         using (StorageNativeAllowance.RequireCurrent().ClaimScratch())
         {
             int status = NtFile.TryOpen(path.Leaf.File, EfsSetupDirectory, NtFile.ReadAttributes | NtFile.Synchronize, NtFile.ShareAll, NtFile.Open,
                 NtFile.DirectoryFile | NtFile.OpenReparsePoint, out var current, caseSensitive: true);
             using (current)
             {
-                if (status < 0) throw Changed("efs-setup-namespace", "The setup directory spelling could not be reopened.");
+                if (status < 0) throw Changed("efs-setup-namespace", Windows2Msg.SetupDirectorySpellingCouldNotReopenedText);
                 EfsPathBinding.ValidateNode(Facts(current, path.Volume.Binding, ct), originalDirectory);
             }
         }
@@ -191,23 +195,25 @@ internal sealed unsafe partial class WindowsStorageTransforms
         uint attributes = NtFile.GetBasic(file).FileAttributes;
         if ((attributes & (uint)FileAttributes.ReparsePoint) != 0 || ManagedAttributes(attributes) ||
             SyncRootProblemAfterHeldWalk(file, volumeBinding, ct) is not null)
-            throw Refuse("efs-setup-managed", "The setup namespace is cloud-managed or unavailable.");
+            throw Refuse("efs-setup-managed", Windows2Msg.SetupNamespaceCloudManagedUnavailableText);
         if (strict) { WindowsArchiveNative.RequirePrivateEditSecurity(file, owner, directory: true); return; }
-        var security = new RawSecurityDescriptor(WindowsArchiveNative.ReadOwnerDaclSecurity(file), 0);
-        if (security.Owner?.Value != owner || security.DiscretionaryAcl is not { Count: > 0 } acl)
-            throw new UnauthorizedAccessException("The setup application namespace is not owned by the invoking user.");
-        foreach (var entry in acl)
+        // The application folder is FileCat's ordinary state folder: an administrator FileCat that made it left
+        // Administrators as its owner, which the shared namespace rule accepts.
+        switch (WindowsUserNamespace.Check(new RawSecurityDescriptor(WindowsArchiveNative.ReadOwnerDaclSecurity(file), 0), owner))
         {
-            if (entry is not QualifiedAce ace) throw new UnauthorizedAccessException("The setup namespace permissions are unqualified.");
-            if (ace.AceQualifier == AceQualifier.AccessAllowed && (ace.AceFlags & AceFlags.InheritOnly) == 0 &&
-                ace.SecurityIdentifier.Value != owner && ace.SecurityIdentifier.Value is not ("S-1-5-18" or "S-1-5-32-544") &&
-                (unchecked((uint)ace.AccessMask) & 0x500D0156u) != 0)
-                throw new UnauthorizedAccessException("Another identity can change the setup application namespace.");
+            case WindowsUserNamespace.Problem.NotUserNamespace:
+                throw Fault.New<UnauthorizedAccessException>(Windows2Msg.SetupApplicationNamespaceNotOwnedByText);
+            case WindowsUserNamespace.Problem.UnqualifiedEntry:
+                throw Fault.New<UnauthorizedAccessException>(Windows2Msg.SetupNamespacePermissionsUnqualifiedText);
+            case WindowsUserNamespace.Problem.ForeignWriter:
+                throw Fault.New<UnauthorizedAccessException>(Windows2Msg.AnotherIdentityCanChangeSetupApplicationText);
         }
     }
     private static byte[] SetupSecurity(string owner, bool directory)
     {
+        // l10n: technical (flags of a security descriptor)
         string inheritance = directory ? "OICI" : "";
+        // l10n: technical (a security descriptor in its text form)
         var descriptor = new RawSecurityDescriptor($"O:{owner}D:P(A;{inheritance};FA;;;{owner})(A;{inheritance};FA;;;SY)");
         byte[] bytes = new byte[descriptor.BinaryLength]; descriptor.GetBinaryForm(bytes, 0); return bytes;
     }

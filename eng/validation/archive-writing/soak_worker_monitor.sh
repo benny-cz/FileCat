@@ -1,7 +1,7 @@
 #!/bin/bash
 # Soak for the two intermittent Ubuntu worker-monitor refusals of the TAR.GZ checkpoint (WorkerUnavailable in ordinary
 # TAR preparation and assessment cases, cause never captured): replays the TAR pipelines, the worker lifecycle classes
-# and the native Unix archive storage cases of an already built run of run_unix_test_packet.sh, ITERATIONS times, three
+# and the native Unix archive storage cases of an already built run of run_unix_test_packet.sh, ITERATIONS times, four
 # shards at once for load, and records every result that did not pass with its message, so a recurrence keeps its facts.
 # Usage: soak_worker_monitor.sh RUN_DIR ITERATIONS
 #   RUN_DIR is a finished run (its src was built in Release by the runner); writes RUN_DIR-soak/{N/*.trx,summary.txt}.
@@ -30,7 +30,8 @@ export DOTNET_ROOT PATH="$DOTNET_ROOT:$PATH" DOTNET_CLI_TELEMETRY_OPTOUT=1 MSBUI
 mkdir -m 700 "$OUT"
 SHARDS=("pipelines|FullyQualifiedName~ArchiveTarGzipPipelineTests|FullyQualifiedName~ArchiveTarBzip2PipelineTests|FullyQualifiedName~ArchiveTarZstdPipelineTests|FullyQualifiedName~ArchiveTarRewriteTests"
         "workers|FullyQualifiedName~ArchiveAssessmentClientTests|FullyQualifiedName~ArchiveWorkerCancellationTests|FullyQualifiedName~ArchiveWorkerSessionDiagnosticsTests|FullyQualifiedName~ArchiveStrictTarTests"
-        "storage|FullyQualifiedName~UnixArchiveStorageTests")
+        "storage|FullyQualifiedName~UnixArchiveStorageTests"
+        "cab|FullyQualifiedName~CabWorkerPipelineTests|FullyQualifiedName~CabAssessmentPipelineTests|FullyQualifiedName~CabRewriteEngineTests|FullyQualifiedName~StrictCabCatalogTests")
 date -u +%Y-%m-%dT%H:%M:%SZ >"$OUT/started.txt"
 for i in $(seq 1 "$N"); do
   mkdir "$OUT/$i"; pids=""

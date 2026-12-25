@@ -1,5 +1,6 @@
 using System.Globalization;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Metadata;
 using FileCat.Core.Resources;
 using FileCat.Core.Threading;
@@ -20,8 +21,8 @@ public sealed class OwnershipFieldTests
     public async Task Owner_outcomes_keep_identity_and_reason_separate_from_names(OwnerReadStatus status, MetadataState state, MetadataObservation observation)
     {
         var principal = new Principal(PrincipalKind.UnixUser, "42");
-        var source = new FakeOwnership { Read = _ => new(status, status == OwnerReadStatus.Ok ? principal : null, "Read reason."),
-            Lookup = _ => new(NameStatus.Unavailable, Reason: "Name service unavailable.") };
+        var source = new FakeOwnership { Read = _ => new(status, status == OwnerReadStatus.Ok ? principal : null, LocalizedText.Rendered("Read reason.")),
+            Lookup = _ => new(NameStatus.Unavailable, Reason: LocalizedText.Rendered("Name service unavailable.")) };
         using var names = new PrincipalNames(source);
         using var io = new DeviceIoScheduler();
         using var metadata = new MetadataService(io, source, names);
@@ -46,7 +47,7 @@ public sealed class OwnershipFieldTests
     {
         using var release = new ManualResetEventSlim();
         using var entered = new ManualResetEventSlim();
-        var source = new FakeOwnership { Lookup = _ => { entered.Set(); Assert.True(release.Wait(TimeSpan.FromSeconds(10))); return new(NameStatus.Resolved, "fixture-user", "User"); } };
+        var source = new FakeOwnership { Lookup = _ => { entered.Set(); Assert.True(release.Wait(TimeSpan.FromSeconds(10))); return new(NameStatus.Resolved, "fixture-user", LocalizedText.Rendered("User")); } };
         using var names = new PrincipalNames(source);
         using var io = new DeviceIoScheduler(threadsPerDevice: 1, maxThreadsPerDevice: 1);
         using var metadata = new MetadataService(io, source, names);
@@ -108,7 +109,7 @@ public sealed class OwnershipFieldTests
         Assert.Equal("S-1-5-21-…-9", a.DisplayId);
         Assert.Equal(a.DisplayId, b.DisplayId);
         Assert.Equal("S-1-5-18", new Principal(PrincipalKind.WindowsSid, "S-1-5-18").DisplayId);
-        var name = new PrincipalName(NameStatus.Resolved, "DOMAIN\\fixture", "User account");
+        var name = new PrincipalName(NameStatus.Resolved, "DOMAIN\\fixture", LocalizedText.Rendered("User account"));
         var ka = new PrincipalOrderKey(a, name, CultureInfo.InvariantCulture.CompareInfo);
         var kb = new PrincipalOrderKey(b, name, CultureInfo.InvariantCulture.CompareInfo);
         Assert.True(ka.CompareTo(kb) < 0);
@@ -150,7 +151,7 @@ internal sealed class FakeOwnership : IOwnership
 {
     public bool IsSupported => true;
     public Func<string, OwnerRead> Read { get; init; } = _ => new(OwnerReadStatus.Ok, new Principal(PrincipalKind.UnixUser, "42"));
-    public Func<Principal, PrincipalName> Lookup { get; init; } = _ => new(NameStatus.Resolved, "fixture-user", "User");
+    public Func<Principal, PrincipalName> Lookup { get; init; } = _ => new(NameStatus.Resolved, "fixture-user", LocalizedText.Rendered("User"));
     public int ReadCalls, NameCalls;
     public OwnerRead ReadOwner(string path) { Interlocked.Increment(ref ReadCalls); return Read(path); }
     public OwnerRead ReadGroup(string path) => ReadOwner(path);

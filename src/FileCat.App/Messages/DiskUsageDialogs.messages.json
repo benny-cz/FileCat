@@ -1,0 +1,1787 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "DiskUsageDialogs",
+  "messages": {
+    "NameLine": {
+      "text": "Name: {name}",
+      "args": { "name": { "type": "name", "max": 240, "example": "Projects.fcdsa" } },
+      "role": "label",
+      "note": "A line of a review: the name of the saved file.",
+      "deferred": true
+    },
+    "LocationLine": {
+      "text": "Location: {path}",
+      "args": { "path": { "type": "path", "max": 4096, "example": "C:\\Users\\Ana\\AppData\\Local\\FileCat\\Analyses\\Projects.fcdsa" } },
+      "role": "label",
+      "note": "A line of a review: where the saved file is.",
+      "deferred": true
+    },
+    "FolderLine": {
+      "text": "Folder: {path}",
+      "args": { "path": { "type": "path", "max": 4096, "example": "C:\\Users\\Ana\\AppData\\Local\\FileCat\\AnalysisHistory" } },
+      "role": "label",
+      "note": "A line of a review: the folder that holds the saved files.",
+      "deferred": true
+    },
+    "ContainsPrivilegedObservations": {
+      "text": "Contains sensitive observations gathered with administrator access.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "CandidateRecipes": {
+      "text": "Candidate recipes",
+      "role": "title",
+      "note": "Title of the window. A recipe is a ready rule that looks for files and folders worth a review; what it finds are candidates."
+    },
+    "NoLocationsForPreview": {
+      "text": "This analysis has no recorded locations available for a preview.",
+      "role": "dialogBody"
+    },
+    "CandidateRecipe": {
+      "text": "Candidate recipe",
+      "role": "accessibleName",
+      "note": "Name of the list from which a recipe is chosen, for screen readers."
+    },
+    "LocationsForCandidatePreview": {
+      "text": "Locations for candidate preview",
+      "role": "accessibleName",
+      "note": "Name of the list of scanned folders in which the recipe looks, for screen readers."
+    },
+    "MinimumFileSize": {
+      "text": "Minimum file size",
+      "role": "label",
+      "note": "Stands above the box in which a size is typed."
+    },
+    "MinimumModificationAge": {
+      "text": "Minimum modification age in days",
+      "role": "label",
+      "note": "Stands above the box in which a number of days is typed."
+    },
+    "ChooseCapturedLocations": {
+      "text": "Choose captured locations",
+      "role": "label",
+      "note": "Stands above the list of scanned folders. The person chooses one or more of them."
+    },
+    "ViewCandidates": {
+      "text": "View candidates",
+      "role": "button",
+      "note": "Button: shows the files and folders that the chosen recipe finds."
+    },
+    "ChooseByteMeasure": {
+      "text": "Choose a byte measure in the analysis to rank the largest files.",
+      "role": "error",
+      "deferred": true
+    },
+    "ChooseCapturedLocation": {
+      "text": "Choose at least one captured location.",
+      "role": "error",
+      "deferred": true
+    },
+    "ChooseDownloadsFolder": {
+      "text": "Choose one captured folder to use as Downloads.",
+      "role": "error",
+      "note": "\"Downloads\": the folder for downloaded files.",
+      "deferred": true
+    },
+    "EnterSizeSuchAs": {
+      "text": "Enter a size such as {first} or {second}.",
+      "args": { "first": { "type": "code", "example": "1GiB" }, "second": { "type": "code", "example": "500MiB" } },
+      "role": "error",
+      "note": "{first}, {second}: examples of what can be typed.",
+      "deferred": true
+    },
+    "EnterWholeDays": {
+      "text": "Enter a whole number of days from {minimum} to {maximum}.",
+      "args": { "minimum": { "type": "number", "example": "1" }, "maximum": { "type": "number", "example": "36500" } },
+      "role": "error",
+      "deferred": true
+    },
+    "OpenSavedRecipes": {
+      "text": "Saved recipes…",
+      "role": "button",
+      "note": "Button: opens the window with the filters that the person saved."
+    },
+    "LocationNumber": {
+      "text": "Location {number}",
+      "args": { "number": { "type": "number", "example": "1" } },
+      "role": "label",
+      "note": "A short name for one of the scanned folders in the lines below.",
+      "deferred": true
+    },
+    "NumberedLocation": {
+      "text": "{number} — {location}",
+      "args": { "number": { "type": "msg", "example": "Location 1" }, "location": { "type": "msg", "example": "C:\\Data" } },
+      "role": "label",
+      "note": "{number}: the short name of a scanned folder. {location}: the folder.",
+      "deferred": true
+    },
+    "CapturedLocations": {
+      "text": "Captured locations — {locations}",
+      "args": { "locations": { "type": "msg", "example": "C:\\Data, D:\\Projects" } },
+      "role": "dialogBody",
+      "note": "{locations}: the scanned folders in which the recipe looks."
+    },
+    "RecipeObservation": {
+      "text": "Observation {time} · revision {revision} · rule version {version}.",
+      "args": {
+        "time": { "type": "dateTime", "style": "regionalMinutes" },
+        "revision": { "type": "number", "example": "3" },
+        "version": { "type": "number", "example": "1" }
+      },
+      "role": "dialogBody",
+      "note": "When the scan ran, which state of the analysis is shown, and the version of the recipe's rule."
+    },
+    "OldLargeThresholds": {
+      "text": {
+        "one": "File size at least {size} and modified more than {days} day before observation.",
+        "other": "File size at least {size} and modified more than {days} days before observation."
+      },
+      "args": { "size": { "type": "size", "style": "binary" }, "days": "count" },
+      "plural": "days",
+      "role": "dialogBody"
+    },
+    "PartialMayChangePreview": {
+      "text": "Partial observations. Unobserved entries may change this preview.",
+      "role": "dialogBody"
+    },
+    "RankedFolders": {
+      "text": { "one": "{count} ranked folder", "other": "{count} ranked folders" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "First part of a line about what the recipe found.",
+      "deferred": true
+    },
+    "UnmeasuredCount": {
+      "text": "{count} unmeasured",
+      "args": { "count": "count" },
+      "role": "status",
+      "note": "One part of a line about what the recipe found: so many entries have no measured size.",
+      "deferred": true
+    },
+    "ExcludedCount": {
+      "text": "{count} excluded",
+      "args": { "count": "count" },
+      "role": "status",
+      "note": "One part of a line about what the recipe found: so many entries were left out.",
+      "deferred": true
+    },
+    "UncertainCount": {
+      "text": "{count} uncertain",
+      "args": { "count": "count" },
+      "role": "status",
+      "note": "One part of a line about what the recipe found: for so many entries it is not certain that they match.",
+      "deferred": true
+    },
+    "MeasuredDifferences": {
+      "text": { "one": "{count} file path with a measured difference", "other": "{count} file paths with measured differences" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "First part of a line about what the recipe found: the size and the space on disk of the file differ.",
+      "deferred": true
+    },
+    "FoldersMeetThreshold": {
+      "text": { "one": "{count} folder meets the count threshold", "other": "{count} folders meet the count threshold" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "First part of a line about what the recipe found: the folder holds enough small files.",
+      "deferred": true
+    },
+    "FoldersNearThreshold": {
+      "text": {
+        "one": "{count} folder has uncertain counts near the threshold",
+        "other": "{count} folders have uncertain counts near the threshold"
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "One part of a line about what the recipe found.",
+      "deferred": true
+    },
+    "IssueRecordsInScope": {
+      "text": { "one": "{count} captured issue record in scope", "other": "{count} captured issue records in scope" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "An issue record notes a file or folder that the scan could not read or measure.",
+      "deferred": true
+    },
+    "WithExtraAllocation": {
+      "text": "{count} with reported extra allocation",
+      "args": { "count": "count" },
+      "role": "status",
+      "note": "First part of a line about what the recipe found: so many files take more space for extra data, such as streams.",
+      "deferred": true
+    },
+    "CandidatesCount": {
+      "text": { "one": "{count} candidate", "other": "{count} candidates" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "First part of a line: so many files or folders were found.",
+      "deferred": true
+    },
+    "ShowingByMeasure": {
+      "text": {
+        "fileSize": "Showing {count} by recorded file size.",
+        "uniqueFileSize": "Showing {count} by recorded size with verified identity.",
+        "onDisk": "Showing {count} by recorded allocation.",
+        "files": "Showing {count} by recorded file count."
+      },
+      "args": {
+        "measure": { "type": "enum", "of": "FileCat.Core.Analysis.AnalysisMetric", "members": ["fileSize", "uniqueFileSize", "onDisk", "files"] },
+        "count": "count"
+      },
+      "select": "measure",
+      "role": "status",
+      "note": "How many of the found folders the list shows, and what they are ordered by.",
+      "deferred": true
+    },
+    "ShowingRankedByMeasure": {
+      "text": {
+        "fileSize": "Showing {count} ranked by recorded file size.",
+        "uniqueFileSize": "Showing {count} ranked by recorded size with verified identity.",
+        "onDisk": "Showing {count} ranked by recorded allocation.",
+        "files": "Showing {count} ranked by recorded file count."
+      },
+      "args": {
+        "measure": { "type": "enum", "of": "FileCat.Core.Analysis.AnalysisMetric", "members": ["fileSize", "uniqueFileSize", "onDisk", "files"] },
+        "count": "count"
+      },
+      "select": "measure",
+      "role": "status",
+      "note": "How many of the found files the list shows, and what they are ordered by.",
+      "deferred": true
+    },
+    "ShowingByDifference": {
+      "text": "Showing {count} ranked by absolute difference.",
+      "args": { "count": "count" },
+      "role": "status",
+      "deferred": true
+    },
+    "ShowingBySmallFiles": {
+      "text": "Showing {count} ranked by observed small-file count.",
+      "args": { "count": "count" },
+      "role": "status",
+      "deferred": true
+    },
+    "ShowingByState": {
+      "text": "Showing {count} ordered by recorded state.",
+      "args": { "count": "count" },
+      "role": "status",
+      "deferred": true
+    },
+    "ShowingByExtraAllocation": {
+      "text": "Showing {count} ranked by reported extra allocation.",
+      "args": { "count": "count" },
+      "role": "status",
+      "deferred": true
+    },
+    "SharedFilesMoreNames": {
+      "text": "Shared files can appear under more than one name.",
+      "role": "status",
+      "note": "\"Shared files\": files with several names (hard links).",
+      "deferred": true
+    },
+    "NoDefiniteCandidates": {
+      "text": "No definite candidates to show.",
+      "role": "status",
+      "deferred": true
+    },
+    "StagingNeedsLiveAnalysis": {
+      "text": "Adding recipe candidates to the review basket requires a finished live analysis.",
+      "role": "dialogBody"
+    },
+    "CapturedRecipeCandidates": {
+      "text": "Captured recipe candidates",
+      "role": "accessibleName",
+      "note": "Name of the list of files and folders that the recipe found, for screen readers."
+    },
+    "InspectRecordedCandidate": {
+      "text": "Inspect recorded candidate",
+      "role": "button",
+      "note": "Button: shows what the analysis recorded about the selected file or folder."
+    },
+    "IncludeSelectedCandidate": {
+      "text": "Include selected candidate",
+      "role": "button",
+      "note": "Button: takes the selected entry into the choice for the review basket. The opposite button is \"Exclude selected candidate\"."
+    },
+    "ExcludeSelectedCandidate": {
+      "text": "Exclude selected candidate",
+      "role": "button",
+      "note": "Button: takes the selected entry out of the choice for the review basket. The opposite button is \"Include selected candidate\"."
+    },
+    "AddIncludedToBasket": {
+      "text": "Add included to review basket",
+      "role": "button",
+      "note": "Button: puts the included entries into the review basket."
+    },
+    "IncludedForReview": {
+      "text": "Included for review",
+      "role": "label",
+      "note": "First part of a line of the list: this entry will go to the review basket.",
+      "deferred": true
+    },
+    "IncludedCandidates": {
+      "text": "{count} included. FileCat checks live identity and protection before adding references.",
+      "args": { "count": "count" },
+      "role": "status"
+    },
+    "IssueRecordedFor": {
+      "text": "Issue recorded for {location}",
+      "args": { "location": { "type": "msg", "example": "C:\\Data" } },
+      "role": "label",
+      "note": "The scan noted a problem that concerns the whole scanned folder. {location}: that folder.",
+      "deferred": true
+    },
+    "RecordedPath": {
+      "text": "Recorded path — {path}",
+      "args": { "path": { "type": "path", "max": 4096, "example": "Projects/old/video.mp4" } },
+      "role": "label",
+      "deferred": true,
+      "note": "{path}: where the entry was when the scan ran."
+    },
+    "CapturedLocation": {
+      "text": "Captured location — {location}",
+      "args": { "location": { "type": "msg", "example": "C:\\Data" } },
+      "role": "label",
+      "note": "{location}: the scanned folder that holds the entry.",
+      "deferred": true
+    },
+    "ContextFolder": {
+      "text": "Context folder — {path}",
+      "args": { "path": { "type": "path", "max": 4096, "example": "Projects/app" } },
+      "role": "label",
+      "note": "A folder that explains why the recipe found the entry, such as the folder of a program project.",
+      "deferred": true
+    },
+    "ContextRecord": {
+      "text": "Context record — {path}",
+      "args": { "path": { "type": "path", "max": 4096, "example": "Projects/app/package.json" } },
+      "role": "label",
+      "note": "A file that explains why the recipe found the entry, such as the project file beside a build folder.",
+      "deferred": true
+    },
+    "RecordedEvidenceUnavailable": {
+      "text": "Recorded evidence unavailable. {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: a sentence that says why."
+    },
+    "ClosePreview": {
+      "text": "Close preview",
+      "role": "button",
+      "note": "Button: closes the window without choosing anything."
+    },
+    "KnownSingleLinkAllocation": {
+      "text": "known single-link allocation {size}",
+      "args": { "size": { "type": "size", "style": "binary" } },
+      "role": "label",
+      "note": "One part of a line: the space on disk of the files that have only one name.",
+      "deferred": true
+    },
+    "DifferenceOf": {
+      "text": "difference {size}",
+      "args": { "size": { "type": "size", "style": "binary" } },
+      "role": "label",
+      "note": "One part of a line: how much the size and the space on disk differ.",
+      "deferred": true
+    },
+    "ExtraAllocationOf": {
+      "text": "extra allocation {size}",
+      "args": { "size": { "type": "size", "style": "binary" } },
+      "role": "label",
+      "note": "One part of a line: the space that the extra data of the file takes.",
+      "deferred": true
+    },
+    "SizeUnavailable": {
+      "text": "Size unavailable",
+      "role": "label",
+      "note": "Stands in place of a size.",
+      "deferred": true
+    },
+    "RecordedLocationInconsistent": {
+      "text": "The candidate's recorded location is inconsistent.",
+      "role": "error"
+    },
+    "RecordedPathTooDeep": {
+      "text": "The candidate's recorded path exceeds the depth limit.",
+      "role": "error"
+    },
+    "NoSavedFilters": {
+      "text": "No filters saved for these captured observations.",
+      "role": "dialogBody"
+    },
+    "ChooseSavedFilter": {
+      "text": "Choose a saved filter to preview its recorded matches.",
+      "role": "dialogBody"
+    },
+    "SavedFiltersList": {
+      "text": "Saved filters for these observations",
+      "role": "accessibleName",
+      "note": "Name of the list of saved filters for screen readers."
+    },
+    "PreviewSavedFilter": {
+      "text": "Preview saved filter",
+      "role": "button",
+      "note": "Button: shows which entries of the analysis the selected filter finds."
+    },
+    "SavedRecipes": {
+      "text": "Saved recipes",
+      "role": "title",
+      "note": "Title of the window with the filters that the person saved."
+    },
+    "CreateSavedFilter": {
+      "text": "Create saved filter…",
+      "role": "button",
+      "note": "Button: opens a window in which a new filter is written and saved."
+    },
+    "RecipeName": {
+      "text": "Recipe name",
+      "role": "placeholderText",
+      "note": "Stands in the empty box in which the name of a new filter is typed."
+    },
+    "ExampleFilter": {
+      "text": "Example: {filter}",
+      "args": { "filter": { "type": "code", "example": "ext=zip size>=500MiB" } },
+      "role": "placeholderText",
+      "note": "Stands in the empty box in which a filter is typed."
+    },
+    "SavedRecipeName": {
+      "text": "Saved recipe name",
+      "role": "accessibleName",
+      "note": "Name of the box for the name of a filter, for screen readers."
+    },
+    "SavedRecipeFilter": {
+      "text": "Saved recipe filter",
+      "role": "accessibleName",
+      "note": "Name of the box for the filter itself, for screen readers."
+    },
+    "LocationsForSavedRecipe": {
+      "text": "Locations for saved recipe",
+      "role": "accessibleName",
+      "note": "Name of the list of scanned folders that the filter applies to, for screen readers."
+    },
+    "SaveAndPreviewFilter": {
+      "text": "Save and preview filter",
+      "role": "button",
+      "note": "Button: saves the new filter and shows what it finds."
+    },
+    "SaveFilterExplanation": {
+      "text": "Save a declarative filter for these captured observations. Reopen the same saved analysis to use it later.",
+      "role": "dialogBody"
+    },
+    "SaveCustomRecipe": {
+      "text": "Save a custom recipe",
+      "role": "title"
+    },
+    "KeepRollingHistory": {
+      "text": "Keep rolling disk-space analysis history",
+      "role": "choice",
+      "note": "Check box of Settings: FileCat then saves the last analyses by itself and removes the oldest ones."
+    },
+    "MaximumAnalyses": {
+      "text": "Maximum successful analyses",
+      "role": "label",
+      "note": "Stands before a box with a number: how many analyses the history keeps."
+    },
+    "MaximumAge": {
+      "text": "Maximum age in days",
+      "role": "label",
+      "note": "Stands before a box with a number: how long the history keeps an analysis."
+    },
+    "MaximumTotalBytes": {
+      "text": "Maximum total bytes",
+      "role": "label",
+      "note": "Stands before a box with a number: how much space the history may take."
+    },
+    "HistoryLimitsExplanation": {
+      "text": "The first limit reached applies. Defaults: {analyses}, {days}, {size} ({exact}). Limits stay finite even while history is off.",
+      "args": {
+        "analyses": { "type": "msg", "example": "10 analyses" },
+        "days": { "type": "msg", "example": "30 days" },
+        "size": { "type": "size", "style": "binaryWhole" },
+        "exact": { "type": "size", "style": "exact" }
+      },
+      "role": "dialogBody",
+      "note": "{analyses}, {days}: how many analyses and for how many days, such as \"10 analyses\" and \"30 days\". {size} and {exact}: the same size, rounded and exact."
+    },
+    "AnalysesCount": {
+      "text": { "one": "{count} analysis", "other": "{count} analyses" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "One item of the list of default limits.",
+      "deferred": true
+    },
+    "DaysCount": {
+      "text": { "one": "{count} day", "other": "{count} days" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "One item of the list of limits.",
+      "deferred": true
+    },
+    "PrivateHistoryFolder": {
+      "text": "Private history folder",
+      "role": "label",
+      "note": "Stands before the path of the folder in which FileCat keeps the history."
+    },
+    "HistoryCaptureExplanation": {
+      "text": "History is off by default. When enabled, successful live metadata scans are captured once after source cleanup. Imported, stopped and failed sessions are excluded. Partial coverage stays labelled. File contents are excluded; names, paths and metadata can be sensitive.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "HistoryPruningExplanation": {
+      "text": "OK reviews changes to history separately before applying them. Automatic pruning affects only rolling copies in this folder. Turning history off keeps existing files. Named analyses, pinned named copies and source files are outside pruning. Deletion is logical, not secure erasure.",
+      "role": "dialogBody",
+      "safety": true,
+      "quotes": ["App.DialogContracts.Ok"]
+    },
+    "BrowseHistory": {
+      "text": "Browse and manage history",
+      "role": "button",
+      "note": "Button of Settings: opens the window with the saved history of analyses."
+    },
+    "HistoryUsesLastPolicy": {
+      "text": "History uses the last applied policy until you confirm Settings.",
+      "role": "dialogBody",
+      "note": "Stands in the dialog “Settings”, below the settings of the history of analyses. They count only after the person confirms the dialog."
+    },
+    "HistoryLimitsWhole": {
+      "text": "History limits must be whole numbers within the displayed bounds.",
+      "role": "error"
+    },
+    "HistoryPolicyExplanation": {
+      "text": "Rolling history saves complete metadata inventories from successful live analyses. Captured paths, names, queries and observed metadata can be sensitive. File contents are excluded. Imported, stopped and failed sessions are not captured automatically; incomplete coverage remains visibly incomplete.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "CurrentPolicy": {
+      "text": "Current",
+      "role": "label",
+      "note": "Stands before a colon and the settings of the history as they are now. The other line begins with \"Proposed\".",
+      "deferred": true
+    },
+    "ProposedPolicy": {
+      "text": "Proposed",
+      "role": "label",
+      "note": "Stands before a colon and the settings of the history as they will be. The other line begins with \"Current\".",
+      "deferred": true
+    },
+    "HistoryEnabled": {
+      "text": "enabled",
+      "role": "label",
+      "note": "First part of a line: the history is on. The opposite is \"off\".",
+      "deferred": true
+    },
+    "HistoryOff": {
+      "text": "off",
+      "role": "label",
+      "note": "First part of a line: the history is not kept. The opposite is \"enabled\".",
+      "deferred": true
+    },
+    "UpToAnalyses": {
+      "text": { "one": "up to {count} successful analysis", "other": "up to {count} successful analyses" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "One part of a line about the limits of the history.",
+      "deferred": true
+    },
+    "SizeWhicheverFirst": {
+      "text": "{size} ({exact}), whichever limit is reached first.",
+      "args": { "size": { "type": "size", "style": "binary" }, "exact": { "type": "size", "style": "exact" } },
+      "role": "label",
+      "note": "Last part of a line about the limits of the history: the size, and that the first limit that is reached counts.",
+      "deferred": true
+    },
+    "PruningExplanation": {
+      "text": "After this change, automatic pruning removes older rolling copies when any enabled retention limit is reached. Complete inventories too large for the byte limit are skipped; they are never replaced with truncated snapshots. Active protected work can defer capture and pruning.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "HistoryWillBeOff": {
+      "text": "History will be turned off.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "HistoryStaysOff": {
+      "text": "History stays off.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true,
+      "note": "FileCat saved no analyses by itself so far, and this change leaves that so."
+    },
+    "CaptureAndPruningStop": {
+      "text": "Automatic capture and pruning stop; existing history is kept. Removing history requires a separate review.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "OnlyRollingHistoryAffected": {
+      "text": "Only rolling history in this private store is affected. Named saved analyses, source files and copies pinned as named analyses are unchanged. Removing history is logical deletion, not secure erasure.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "KeepCurrentPolicy": {
+      "text": "Keep current policy",
+      "role": "button",
+      "note": "Button: leaves the settings of the history as they are.",
+      "safety": true
+    },
+    "LeaveHistoryOff": {
+      "text": "Leave off",
+      "role": "button",
+      "note": "Button: the history stays off.",
+      "safety": true
+    },
+    "ApplyRetention": {
+      "text": "Apply retention and pruning",
+      "role": "button",
+      "note": "Button: applies the new limits; older saved copies above them are removed.",
+      "safety": true
+    },
+    "EnableHistoryAndPruning": {
+      "text": "Enable history and pruning",
+      "role": "button",
+      "note": "Button: turns the history on; older saved copies above its limits are removed.",
+      "safety": true
+    },
+    "TurnOffHistory": {
+      "text": "Turn off history",
+      "role": "button",
+      "note": "Button: FileCat saves no further analyses by itself; what is saved stays.",
+      "safety": true
+    },
+    "UpdateLimitsLeaveOff": {
+      "text": "Update limits and leave off",
+      "role": "button",
+      "note": "Button: saves the new limits; the history stays off.",
+      "safety": true
+    },
+    "ChangeRollingHistory": {
+      "text": "Change rolling history",
+      "role": "title",
+      "safety": true,
+      "note": "Title of the window that asks before new limits of the history are applied."
+    },
+    "EnableRollingHistory": {
+      "text": "Enable rolling history",
+      "role": "title",
+      "safety": true,
+      "note": "Title of the window that asks before FileCat begins to save analyses by itself."
+    },
+    "TurnOffRollingHistory": {
+      "text": "Turn off rolling history",
+      "role": "title",
+      "safety": true,
+      "note": "Title of the window that asks before FileCat stops saving analyses by itself."
+    },
+    "UpdateDisabledLimits": {
+      "text": "Update disabled history limits",
+      "role": "title",
+      "safety": true
+    },
+    "ReadingHistory": {
+      "text": "Reading analysis history",
+      "role": "title",
+      "note": "Title of a progress window."
+    },
+    "HistoryUnavailable": {
+      "text": "History unavailable",
+      "role": "title",
+      "note": "Title of a message: the saved history could not be read."
+    },
+    "RollingHistoryEntries": {
+      "text": "Rolling history entries",
+      "role": "accessibleName",
+      "note": "Name of the list of saved analyses for screen readers."
+    },
+    "NoRollingHistory": {
+      "text": "No rolling history entries.",
+      "role": "status"
+    },
+    "ShowingEntries": {
+      "text": "Showing {first}–{last} of {total}.",
+      "args": {
+        "first": { "type": "number", "example": "1" },
+        "last": { "type": "number", "example": "128" },
+        "total": { "type": "number", "example": "240" }
+      },
+      "role": "status",
+      "note": "Which entries of the list this page shows."
+    },
+    "RollingHistoryFolder": {
+      "text": "Rolling history · {folder}",
+      "args": { "folder": { "type": "path", "max": 4096, "example": "C:\\Users\\Ana\\AppData\\Local\\FileCat\\AnalysisHistory" } },
+      "role": "label",
+      "note": "{folder}: where FileCat keeps the history."
+    },
+    "HistoryIsEnabled": {
+      "text": "History is enabled.",
+      "role": "dialogBody",
+      "deferred": true,
+      "note": "FileCat saves the last analyses by itself. The other sentence is \"History is off; existing entries are kept.\""
+    },
+    "HistoryIsOff": {
+      "text": "History is off; existing entries are kept.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "HistoryBrowserExplanation": {
+      "text": "Open observations stay offline and cannot connect to recorded sources. Open views and pending reviews protect their rolling copy from automatic pruning. Pin an independent named copy to keep it outside retention.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "SelectHistoryEntry": {
+      "text": "Select an entry to inspect, open, pin or review its removal. Unindexed copies require full inspection and explicit recovery before normal use.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "RefreshHistory": {
+      "text": "Refresh",
+      "role": "button",
+      "note": "Button: reads the list of saved analyses again."
+    },
+    "InspectHistoryEntry": {
+      "text": "Inspect history entry",
+      "role": "button",
+      "note": "Button: checks the selected saved analysis and says what it holds."
+    },
+    "PinNamedCopy": {
+      "text": "Pin named copy",
+      "role": "button",
+      "note": "Button: saves the selected analysis under a name, so that it is never removed automatically."
+    },
+    "ReviewRemoval": {
+      "text": "Review removal",
+      "role": "button",
+      "note": "Button: shows what would be removed before the selected analysis is deleted.",
+      "safety": true
+    },
+    "RestoreHistoryEntry": {
+      "text": "Restore history entry",
+      "role": "button",
+      "note": "Button: brings an entry back whose removal did not finish.",
+      "safety": true
+    },
+    "InspectRecovery": {
+      "text": "Inspect recovery",
+      "role": "button",
+      "note": "Button: checks a copy that the list does not know well enough, so that it can be used again.",
+      "safety": true
+    },
+    "ReviewDamagedRemoval": {
+      "text": "Review damaged or unindexed removal",
+      "role": "button",
+      "note": "Button: shows what would be removed before a damaged copy, or one that is not in the catalog, is deleted.",
+      "safety": true
+    },
+    "AnalysisHistory": {
+      "text": "Analysis history",
+      "role": "title",
+      "note": "Title of the window with the analyses that FileCat saved by itself."
+    },
+    "InspectingHistory": {
+      "text": "Inspecting history",
+      "role": "title",
+      "note": "Title of a progress window."
+    },
+    "VerifiedChecksum": {
+      "text": "Verified complete-file checksum and record framing",
+      "role": "status",
+      "note": "First part of a line about a saved analysis that was checked.",
+      "deferred": true
+    },
+    "CompleteUnderRecordedPolicy": {
+      "text": "Complete under recorded policy.",
+      "role": "status",
+      "note": "The scan reached everything that its settings asked for.",
+      "deferred": true
+    },
+    "PartialObservations": {
+      "text": "Partial observations.",
+      "role": "status",
+      "note": "The scan did not reach everything.",
+      "deferred": true
+    },
+    "HistoricalPathsUnverified": {
+      "text": "Historical paths remain unverified; opening also validates the full record graph.",
+      "role": "status",
+      "deferred": true
+    },
+    "OpeningHistory": {
+      "text": "Opening history",
+      "role": "title",
+      "note": "Title of a progress window."
+    },
+    "HistoryOpenedAsTab": {
+      "text": "Historical observations opened as a tab in the Disk usage window.",
+      "role": "status",
+      "note": "\"Disk usage\" is the title of the window.",
+      "quotes": ["Core.CommandTitles.DiskSpace"]
+    },
+    "ProposedPinnedName": {
+      "text": "Pinned analysis {stamp}{extension}",
+      "args": { "stamp": { "type": "code", "example": "2026-12-24 214800" }, "extension": { "type": "code", "example": ".fcdsa" } },
+      "role": "proposedName",
+      "note": "Proposed name of the file that a kept copy of an analysis is saved in."
+    },
+    "PinnedFilename": {
+      "text": "Pinned analysis filename",
+      "role": "accessibleName",
+      "note": "Name of the box for the file name, for screen readers."
+    },
+    "PinNamedAnalysis": {
+      "text": "Pin named analysis",
+      "role": "title",
+      "note": "Title of the window in which a saved analysis gets a name of its own."
+    },
+    "PinExplanation": {
+      "text": "Save an independent complete named copy in {folder}. It is outside rolling pruning. If a named target exists, a separate Keep existing / Replace review follows. Source files and this rolling copy are unchanged.",
+      "args": { "folder": { "type": "path", "max": 4096, "example": "C:\\Users\\Ana\\AppData\\Local\\FileCat\\Analyses" } },
+      "role": "dialogBody",
+      "note": "\"Keep existing\" and \"Replace\" are the choices of the next window.",
+      "safety": true,
+      "quotes": ["App.DiskUsageDialogs.KeepExisting"]
+    },
+    "PrepareNamedCopy": {
+      "text": "Prepare named copy",
+      "role": "button",
+      "note": "Button: writes the copy with the name in the box."
+    },
+    "CheckingHistoryRemoval": {
+      "text": "Checking history removal",
+      "role": "title",
+      "note": "Title of a progress window."
+    },
+    "RestoringHistoryEntry": {
+      "text": "Restoring history entry",
+      "role": "title",
+      "note": "Title of a progress window."
+    },
+    "RemovingHistoryEntry": {
+      "text": "Removing history entry",
+      "role": "title",
+      "note": "Title of a progress window."
+    },
+    "HistoryEntryRestored": {
+      "text": "The history catalog entry was restored; its bytes were kept.",
+      "role": "status",
+      "safety": true
+    },
+    "HistoryCopyKept": {
+      "text": "The history copy and pending metadata were kept.",
+      "role": "status",
+      "safety": true
+    },
+    "ValidatingHistoryCopy": {
+      "text": "Validating complete history copy",
+      "role": "title",
+      "note": "Title of a progress window."
+    },
+    "RecoverHistoryCopy": {
+      "text": "Recover complete history copy",
+      "role": "title",
+      "safety": true
+    },
+    "RecoverHistoryExplanation": {
+      "text": "The complete checksum, record graph and accounting were validated for {name} ({size}). Add its catalog record with default display settings and a new saved time. The recovered copy becomes eligible for the configured rolling retention. This recovery removes no other files; named analyses and source files are unchanged.",
+      "args": { "name": { "type": "name", "max": 160, "example": "20261224.fcdsa" }, "size": { "type": "size", "style": "exact" } },
+      "role": "dialogBody",
+      "safety": true
+    },
+    "LeaveUnindexed": {
+      "text": "Leave unindexed",
+      "role": "button",
+      "note": "Button: leaves the copy as it is; it stays out of the catalog.",
+      "safety": true
+    },
+    "RecoverHistoryEntry": {
+      "text": "Recover history entry",
+      "role": "button",
+      "note": "Button: enters the copy in the catalog, so that it can be used again.",
+      "safety": true
+    },
+    "RecoveringHistoryCatalog": {
+      "text": "Recovering history catalog",
+      "role": "title",
+      "note": "Title of a progress window."
+    },
+    "CopyKeptUnindexed": {
+      "text": "The complete copy was kept unindexed. Automatic history changes stay paused until unresolved data is reviewed.",
+      "role": "status",
+      "safety": true
+    },
+    "CheckingHistoryBytes": {
+      "text": "Checking exact private history bytes",
+      "role": "title",
+      "note": "Title of a progress window."
+    },
+    "RemovingHistoryCopy": {
+      "text": "Removing reviewed history copy",
+      "role": "title",
+      "note": "Title of a progress window."
+    },
+    "PrivateHistoryCopyKept": {
+      "text": "The private history copy was kept. No source or named file was changed.",
+      "role": "status",
+      "safety": true
+    },
+    "RemoveDamagedCopy": {
+      "text": "Remove damaged or unindexed history copy",
+      "role": "title",
+      "safety": true
+    },
+    "RemoveExactBytes": {
+      "text": "Remove only these exact private history bytes and any associated history catalog record. The bytes may be incomplete or corrupt; this review does not validate their inventory records. Recovery may become impossible after removal.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "ActualSize": {
+      "text": "Actual size: {size}",
+      "args": { "size": { "type": "size", "style": "exact" } },
+      "role": "label",
+      "note": "A line of a review: how large the file is now.",
+      "deferred": true
+    },
+    "Sha256Line": {
+      "text": "SHA256: {digest}",
+      "args": { "digest": { "type": "code", "example": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08" } },
+      "role": "label",
+      "note": "{digest}: the fingerprint of the contents as hexadecimal digits. SHA256 is the name of the method.",
+      "deferred": true
+    },
+    "OtherHistoryUnchanged": {
+      "text": "Other history entries, named analyses and source files are unchanged. Removal is logical deletion, not secure erasure.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "KeepPrivateCopy": {
+      "text": "Keep private copy",
+      "role": "button",
+      "note": "Button: nothing is removed. The other button is \"Remove private history copy\".",
+      "safety": true
+    },
+    "RemovePrivateCopy": {
+      "text": "Remove private history copy",
+      "role": "button",
+      "note": "Button: deletes the saved copy. The other button is \"Keep private copy\".",
+      "safety": true
+    },
+    "RestoreRollingEntry": {
+      "text": "Restore this rolling catalog entry and keep its saved bytes. It becomes eligible for the enabled retention policy again.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "RemoveRollingInventory": {
+      "text": "Remove only this rolling inventory and its private catalog record.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "FinishRollingCleanup": {
+      "text": "The inventory is already absent. Finish only its pending private catalog cleanup.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "RecordedSizeSaved": {
+      "text": "Recorded size: {size} · saved {time}",
+      "args": { "size": { "type": "size", "style": "exact" }, "time": { "type": "msg", "example": "12/24/2026 9:48 PM (+01:00)" } },
+      "role": "label",
+      "note": "A line of a review: how large the file was when it was saved, and when.",
+      "deferred": true
+    },
+    "NamedCopiesUnchanged": {
+      "text": "Named copies and source files are unchanged. Removal is logical deletion, not secure erasure.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "RestoreHistoryEntryTitle": {
+      "text": "Restore history entry",
+      "role": "title",
+      "note": "Title of the window that asks before an entry is brought back.",
+      "safety": true
+    },
+    "RemoveHistoryEntryTitle": {
+      "text": "Remove history entry",
+      "role": "title",
+      "note": "Title of the window that asks before an entry is deleted.",
+      "safety": true
+    },
+    "LeavePending": {
+      "text": "Leave pending",
+      "role": "button",
+      "note": "Button: changes nothing; the unfinished work stays as it is.",
+      "safety": true
+    },
+    "KeepHistoryEntry": {
+      "text": "Keep history entry",
+      "role": "button",
+      "note": "Button: nothing is removed. The other button is \"Remove history entry\".",
+      "safety": true
+    },
+    "RemoveHistoryEntry": {
+      "text": "Remove history entry",
+      "role": "button",
+      "note": "Button: deletes the saved analysis. The other button is \"Keep history entry\".",
+      "safety": true
+    },
+    "WorkingInHistoryStore": {
+      "text": "Working in the private history store. Cancellation waits for actual native work and cleanup.",
+      "role": "dialogBody"
+    },
+    "PinnedCopyUnconfirmed": {
+      "text": "Named copy published as {name}, but cleanup was not confirmed. Inspect that named copy before retrying.",
+      "args": { "name": { "type": "name", "max": 160, "example": "Projects.fcdsa" } },
+      "role": "error",
+      "safety": true,
+      "deferred": true
+    },
+    "HistoryCanceled": {
+      "text": "History operation canceled. Inspect the current list before retrying; no successful change is claimed.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "InspectSelectedAnalysis": {
+      "text": "Inspect selected analysis",
+      "role": "button",
+      "note": "Button: checks the selected saved file and says what it holds."
+    },
+    "CheckingSavedFile": {
+      "text": "Checking the saved file's format and checksum…",
+      "role": "status"
+    },
+    "SavedSize": {
+      "text": "Size: {size} ({exact})",
+      "args": { "size": { "type": "size", "style": "binary" }, "exact": { "type": "size", "style": "exact" } },
+      "role": "label",
+      "note": "A line about a saved analysis.",
+      "deferred": true
+    },
+    "ObservedBetween": {
+      "text": "Observed: {start} – {end}",
+      "args": { "start": { "type": "code", "example": "2026-12-24 20:48:00Z" }, "end": { "type": "code", "example": "2026-12-24 20:49:00Z" } },
+      "role": "label",
+      "note": "A line about a saved analysis: when the scan began and ended, in UTC.",
+      "deferred": true
+    },
+    "CompleteUnderCapturedPolicy": {
+      "text": "Complete under captured policy.",
+      "role": "dialogBody",
+      "note": "A line about a saved analysis: the scan reached everything that its settings asked for.",
+      "deferred": true
+    },
+    "PartialCapturedObservations": {
+      "text": "Partial captured observations.",
+      "role": "dialogBody",
+      "note": "A line about a saved analysis: the scan did not reach everything.",
+      "deferred": true
+    },
+    "SavedFileVerified": {
+      "text": "File checksum and record format verified. These observations have not been refreshed.",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "InspectionCanceled": {
+      "text": "Inspection canceled.",
+      "role": "status",
+      "note": "The check of the saved file was stopped."
+    },
+    "InspectionUnavailable": {
+      "text": "Inspection unavailable: {reason}",
+      "args": { "reason": "msg" },
+      "role": "status",
+      "note": "{reason}: a sentence that says why."
+    },
+    "RestoreToCatalog": {
+      "text": "Restore this saved analysis to the named catalog. Its saved inventory file will be kept.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "DeleteSavedInventory": {
+      "text": "Delete this saved inventory and its catalog entry, including saved display settings. Any independent observations already open in other tabs remain there. Source files are unchanged.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "FinishRemovingRecord": {
+      "text": "The saved inventory file is already absent. Finish removing its private pending catalog record. Source files are unchanged.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "CapturedInventorySize": {
+      "text": "Captured inventory size: {size} ({exact})",
+      "args": { "size": { "type": "size", "style": "binary" }, "exact": { "type": "size", "style": "exact" } },
+      "role": "label",
+      "note": "A line of a review: how large the saved file is, rounded and exact."
+    },
+    "ComparisonSize": {
+      "text": "Comparison size: {size} ({exact})",
+      "args": { "size": { "type": "size", "style": "binary" }, "exact": { "type": "size", "style": "exact" } },
+      "role": "label",
+      "note": "A line of a review: how large the saved file is, rounded and exact."
+    },
+    "SavedAt": {
+      "text": "Saved: {time}",
+      "args": { "time": { "type": "code", "example": "2026-12-24 20:49:00Z" } },
+      "role": "label",
+      "note": "A line of a review: when the file was saved, in UTC."
+    },
+    "DeletionNotErasureMetadata": {
+      "text": "Deletion is not secure erasure. Remaining recovery metadata is shown if the operation cannot finish.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "DeletionNotErasureInspect": {
+      "text": "Deletion is not secure erasure. If removal cannot be confirmed, inspect the remaining private files before retrying.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "RestoreNamedAnalysisTitle": {
+      "text": "Restore named analysis",
+      "role": "title",
+      "note": "Title of the window that asks before a saved analysis is brought back.",
+      "safety": true
+    },
+    "DeleteNamedAnalysis": {
+      "text": "Delete named analysis",
+      "role": "title",
+      "safety": true,
+      "note": "Title of the window that asks before a saved analysis is deleted."
+    },
+    "RestoreNamedAnalysis": {
+      "text": "Restore named analysis",
+      "role": "button",
+      "note": "Button: brings the saved analysis back. The other button is \"Leave pending\".",
+      "safety": true
+    },
+    "KeepAnalysis": {
+      "text": "Keep analysis",
+      "role": "button",
+      "note": "Button: nothing is deleted. The other button is \"Delete analysis\".",
+      "safety": true
+    },
+    "DeleteAnalysis": {
+      "text": "Delete analysis",
+      "role": "button",
+      "note": "Button: deletes the saved analysis. The other button is \"Keep analysis\".",
+      "safety": true
+    },
+    "DeleteComparisonBundle": {
+      "text": "Delete this private comparison bundle, including both captured inventories and its saved display settings. Independently saved analyses, source files and observations already open in other tabs are unchanged.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "DeleteSavedComparison": {
+      "text": "Delete saved comparison",
+      "role": "title",
+      "safety": true,
+      "note": "Title of the window that asks before a saved comparison is deleted."
+    },
+    "KeepComparison": {
+      "text": "Keep comparison",
+      "role": "button",
+      "note": "Button: nothing is deleted. The other button is \"Delete comparison\".",
+      "safety": true
+    },
+    "DeleteComparison": {
+      "text": "Delete comparison",
+      "role": "button",
+      "note": "Button: deletes the saved comparison. The other button is \"Keep comparison\".",
+      "safety": true
+    },
+    "ReplaceExplanation": {
+      "text": "Replace this named analysis with the complete prepared inventory. The previous saved inventory and its display settings will be removed after the new copy is confirmed. Observations already open in tabs remain open. Source files are unchanged.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "PreviousVersion": {
+      "text": "Previous",
+      "role": "label",
+      "note": "Stands before a colon and facts about the saved analysis that will be replaced. The other line begins with \"Incoming\".",
+      "deferred": true
+    },
+    "IncomingVersion": {
+      "text": "Incoming",
+      "role": "label",
+      "note": "Stands before a colon and facts about the new analysis. The other line begins with \"Previous\".",
+      "deferred": true
+    },
+    "SizeInBothForms": {
+      "text": "{size} ({exact})",
+      "args": { "size": { "type": "size", "style": "binary" }, "exact": { "type": "size", "style": "exact" } },
+      "role": "label",
+      "note": "A size, rounded and exact.",
+      "deferred": true
+    },
+    "ObservedPart": {
+      "text": "observed {start} – {end}",
+      "args": { "start": { "type": "code", "example": "2026-12-24 20:48:00Z" }, "end": { "type": "code", "example": "2026-12-24 20:49:00Z" } },
+      "role": "label",
+      "note": "One part of a line: when the scan began and ended, in UTC.",
+      "deferred": true
+    },
+    "CompleteUnderPolicyPart": {
+      "text": "complete under the captured policy",
+      "role": "label",
+      "note": "Last part of a line: the scan reached everything that its settings asked for.",
+      "deferred": true
+    },
+    "SensitiveObservations": {
+      "text": "Sensitive observations gathered with administrator access.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "KeepExistingExplanation": {
+      "text": "Keep existing discards only the prepared incoming copy. If qualified replacement or backup space is unavailable, keep the existing analysis and choose a new name.",
+      "role": "dialogBody",
+      "note": "\"Keep existing\" is a button of the window.",
+      "safety": true,
+      "quotes": ["App.DiskUsageDialogs.KeepExisting"]
+    },
+    "ReplaceNamedAnalysis": {
+      "text": "Replace named analysis",
+      "role": "title",
+      "safety": true,
+      "note": "Title of the window that asks before a saved analysis is replaced by a new one."
+    },
+    "KeepExisting": {
+      "text": "Keep existing",
+      "role": "button",
+      "note": "Button: the saved analysis stays. The other button is \"Replace analysis\".",
+      "safety": true
+    },
+    "ReplaceAnalysis": {
+      "text": "Replace analysis",
+      "role": "button",
+      "note": "Button: the new analysis takes the place of the saved one. The other button is \"Keep existing\".",
+      "safety": true
+    },
+    "ProposedRecoveredName": {
+      "text": "Recovered {stamp}{extension}",
+      "args": { "stamp": { "type": "code", "example": "2026-12-24 214800" }, "extension": { "type": "code", "example": ".fcdsa" } },
+      "role": "proposedName",
+      "note": "Proposed name of the file that the earlier version of an analysis is copied to."
+    },
+    "RecoveryFilename": {
+      "text": "Recovery inventory filename",
+      "role": "accessibleName",
+      "note": "Name of the box for the file name, for screen readers."
+    },
+    "CopyPreviousExplanation": {
+      "text": "Copy the complete verified previous inventory to a new filename. The pending replacement, original name and remaining versions are kept. The copy opens by filename using the default view.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "CopyPreviousInventory": {
+      "text": "Copy previous inventory",
+      "role": "title",
+      "safety": true,
+      "note": "Title of the window in which the earlier version of an analysis gets a new name."
+    },
+    "SaveRecoveryCopy": {
+      "text": "Save recovery copy",
+      "role": "button",
+      "note": "Button: writes the copy with the name in the box.",
+      "safety": true
+    },
+    "UseNewPortableFilename": {
+      "text": "Use a new portable filename ending in {extension} (up to {maximum} characters).",
+      "args": { "extension": { "type": "code", "example": ".fcdsa" }, "maximum": { "type": "number", "example": "120" } },
+      "role": "error",
+      "note": "{extension}: the ending that the name must have."
+    },
+    "ReplacementPendingExplanation": {
+      "text": "A named replacement is pending. These facts were read from the remaining private files. Leave pending keeps them all. Each recovery action rechecks the reviewed objects and complete bytes before changing anything.",
+      "role": "dialogBody",
+      "note": "\"Leave pending\" is a button of the window.",
+      "safety": true,
+      "quotes": ["App.DiskUsageDialogs.LeavePending"]
+    },
+    "AtOriginalName": {
+      "text": "At the original name",
+      "role": "label",
+      "note": "Stands before a colon and facts about the file that has the original name now.",
+      "deferred": true
+    },
+    "IncomingPreparedCopy": {
+      "text": "Incoming prepared copy",
+      "role": "label",
+      "note": "Stands before a colon and facts about the new version that was being saved.",
+      "deferred": true
+    },
+    "PreviousBackup": {
+      "text": "Previous backup",
+      "role": "label",
+      "note": "Stands before a colon and facts about the kept copy of the earlier version.",
+      "deferred": true
+    },
+    "RecoveryChoices": {
+      "text": "Restore previous discards the reviewed incoming version and restores the previous inventory and its saved view. Keep incoming and finish discards the reviewed previous version and completes the incoming save. Already open observations and source files are unchanged.",
+      "role": "dialogBody",
+      "note": "Names two buttons of the window: \"Restore previous\" is the button \"Restore previous analysis\", and \"Keep incoming and finish\".",
+      "safety": true,
+      "quotes": ["App.DiskUsageDialogs.KeepIncomingAndFinish"]
+    },
+    "ReconstructedRecordView": {
+      "text": "If the incoming catalog record must be reconstructed, its display settings use the default view.",
+      "role": "dialogBody"
+    },
+    "CopyPreviousKeeps": {
+      "text": "Copy previous to a new name preserves the pending replacement and every remaining version. The copy opens by filename using the default view.",
+      "role": "dialogBody",
+      "note": "\"Copy previous to a new name\" is a button of the window.",
+      "safety": true,
+      "quotes": ["App.DiskUsageDialogs.CopyPreviousToNewName"]
+    },
+    "ReviewPendingReplacement": {
+      "text": "Review pending replacement",
+      "role": "title",
+      "safety": true,
+      "note": "Title of the window about a replacement that did not finish."
+    },
+    "RestorePreviousAnalysis": {
+      "text": "Restore previous analysis",
+      "role": "button",
+      "note": "Button: the earlier version comes back, the new one is discarded.",
+      "safety": true
+    },
+    "KeepIncomingAndFinish": {
+      "text": "Keep incoming and finish",
+      "role": "button",
+      "note": "Button: the new version stays, the earlier one is discarded.",
+      "safety": true
+    },
+    "CopyPreviousToNewName": {
+      "text": "Copy previous to a new name…",
+      "role": "button",
+      "note": "Button: the earlier version is copied to another name; nothing is discarded.",
+      "safety": true
+    },
+    "VersionUnavailable": {
+      "text": "unavailable or unsupported.",
+      "role": "label",
+      "note": "Stands after a colon and the name of a version: its file is there but cannot be used.",
+      "deferred": true
+    },
+    "VersionAbsent": {
+      "text": "absent.",
+      "role": "label",
+      "note": "Stands after a colon and the name of a version: its file is not there.",
+      "deferred": true
+    },
+    "RecycleChoice": {
+      "text": "Recycle / Trash",
+      "role": "choice",
+      "note": "An action to review. The others are \"Permanent deletion\", \"Copy to a new destination\" and \"Move to a new destination\".",
+      "safety": true,
+      "deferred": true
+    },
+    "PermanentDeletionChoice": {
+      "text": "Permanent deletion",
+      "role": "choice",
+      "note": "An action to review. The others are \"Recycle / Trash\", \"Copy to a new destination\" and \"Move to a new destination\".",
+      "safety": true,
+      "deferred": true
+    },
+    "CopyChoice": {
+      "text": "Copy to a new destination",
+      "role": "choice",
+      "safety": true,
+      "deferred": true
+    },
+    "MoveChoice": {
+      "text": "Move to a new destination",
+      "role": "choice",
+      "safety": true,
+      "deferred": true
+    },
+    "RecycleIncluded": {
+      "text": "Recycle included entries",
+      "role": "button",
+      "note": "Button: moves the reviewed files and folders to the Recycle Bin or the Trash.",
+      "safety": true
+    },
+    "DeleteIncluded": {
+      "text": "Permanently delete included entries",
+      "role": "button",
+      "safety": true
+    },
+    "CopyIncluded": {
+      "text": "Copy included entries",
+      "role": "button",
+      "note": "Button: copies the reviewed files and folders.",
+      "safety": true
+    },
+    "MoveIncluded": {
+      "text": "Move included entries",
+      "role": "button",
+      "note": "Button: moves the reviewed files and folders.",
+      "safety": true
+    },
+    "RecycleSpaceEffect": {
+      "text": "Files moved to Trash on the same volume may still occupy space there. Recovery and free-space gain are separate.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "DeleteSpaceEffect": {
+      "text": "Permanent deletion can release storage after open handles close. Other links, shared blocks and snapshots can retain it.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "CopySpaceEffect": {
+      "text": "Copying needs space at the destination and keeps the source data in place.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "MoveSpaceEffect": {
+      "text": "Moving within a filesystem usually keeps the data there. Moving across filesystems needs destination space, and source space depends on the outcome.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "CleanupAction": {
+      "text": "Cleanup action",
+      "role": "accessibleName",
+      "note": "Name of the list from which the action to review is chosen, for screen readers."
+    },
+    "FreeSpaceGainUnknown": {
+      "text": "Expected free-space gain is unknown.",
+      "role": "dialogBody",
+      "note": "How much space the action would free cannot be told.",
+      "safety": true
+    },
+    "NeedsFreshLiveSource": {
+      "text": "This review uses recorded observations. A fresh, ordinary live source is required for file actions.",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "NeedsFinishedLiveAnalysis": {
+      "text": "The observation is unfinished or may be stale. File actions require a fresh, finished live analysis.",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "NoCurrentSource": {
+      "text": "This result has no current source binding for file actions.",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "CheckingSelection": {
+      "text": "Checking selection against the displayed scope and filters…",
+      "role": "status"
+    },
+    "MeasuringSelection": {
+      "text": "Measuring the selected observations…",
+      "role": "status"
+    },
+    "CleanupReviewEntries": {
+      "text": "Cleanup review entries",
+      "role": "accessibleName",
+      "note": "Name of the list of files and folders under review, for screen readers."
+    },
+    "PreviousReviewEntries": {
+      "text": "Previous review entries",
+      "role": "button",
+      "note": "Button: shows the page before this one. The opposite button is \"Next review entries\"."
+    },
+    "NextReviewEntries": {
+      "text": "Next review entries",
+      "role": "button",
+      "note": "Button: shows the page after this one. The opposite button is \"Previous review entries\"."
+    },
+    "InspectRecordedEntry": {
+      "text": "Inspect recorded entry",
+      "role": "button",
+      "note": "Button: shows what the analysis recorded about the selected file or folder."
+    },
+    "MeasurementAndEntryDetails": {
+      "text": "Measurement and entry details",
+      "role": "title",
+      "note": "Title of the part of the window that opens and closes."
+    },
+    "ReviewOrigin": {
+      "text": { "liveSession": "Live analysis observation", "ownSavedInventory": "Saved inventory", "importedInventory": "Imported inventory" },
+      "args": {
+        "origin": {
+          "type": "enum",
+          "of": "FileCat.Core.Analysis.AnalysisOrigin",
+          "members": ["liveSession", "ownSavedInventory", "importedInventory"]
+        }
+      },
+      "select": "origin",
+      "role": "label",
+      "note": "First part of a line: where the figures of the review come from.",
+      "deferred": true
+    },
+    "RevisionObserved": {
+      "text": "revision {revision} · observed {time}",
+      "args": { "revision": { "type": "number", "example": "3" }, "time": { "type": "dateTime", "style": "regionalMinutes" } },
+      "role": "label",
+      "note": "Last parts of a line: which state of the analysis is reviewed, and when the scan ran.",
+      "deferred": true
+    },
+    "CoveragePartialReview": {
+      "text": "Coverage is partial. The list shows the requested references.",
+      "role": "status"
+    },
+    "ReviewCopy": {
+      "text": "Review copy",
+      "role": "title",
+      "note": "Title of the window in which files are looked over before they are copied.",
+      "safety": true
+    },
+    "ReviewMove": {
+      "text": "Review move",
+      "role": "title",
+      "note": "Title of the window in which files are looked over before they are moved.",
+      "safety": true
+    },
+    "ReviewCleanup": {
+      "text": "Review cleanup",
+      "role": "title",
+      "note": "Title of the window in which files are looked over before they are removed.",
+      "safety": true
+    },
+    "ReviewEligibleFiles": {
+      "text": "Review eligible files and choose which copies to queue. Existing destination files are kept.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "OpensEntriesInResults": {
+      "text": "Show selection in results opens these entries in a results tab, where the panels' commands review the live files.",
+      "role": "dialogBody",
+      "deferred": true,
+      "quotes": ["App.DiskUsageWindow.ShowSelectionInResults"]
+    },
+    "ChooseCopyDestination": {
+      "text": "Choose copy destination…",
+      "role": "button",
+      "note": "Button: opens the window for choosing the folder that the copies go to."
+    },
+    "LoadingEntries": {
+      "text": "Loading entries {first}–{last} of {total}…",
+      "args": {
+        "first": { "type": "number", "example": "1" },
+        "last": { "type": "number", "example": "32" },
+        "total": { "type": "number", "example": "240" }
+      },
+      "role": "status",
+      "note": "Which entries of the review are being read."
+    },
+    "AbsentFromRevision": {
+      "text": "absent from this revision",
+      "role": "label",
+      "note": "Last part of a line: the entry is not in the state of the analysis that is shown.",
+      "deferred": true
+    },
+    "EntriesNotLoaded": {
+      "text": "These recorded entries could not be loaded. {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: a sentence that says why."
+    },
+    "ReadingEntryDetails": {
+      "text": "Reading recorded entry details…",
+      "role": "status"
+    },
+    "EntryDetailsUnavailable": {
+      "text": "Recorded entry details unavailable. {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: a sentence that says why."
+    },
+    "ScopeCountsMismatch": {
+      "text": "Scope counts belong to a different selection.",
+      "role": "error"
+    },
+    "SelectionPlaces": {
+      "text": "{inScope} in the displayed scope · {elsewhere} elsewhere · {hidden} hidden by filters · {missing} absent from this revision.",
+      "args": { "inScope": "count", "elsewhere": "count", "hidden": "count", "missing": "count" },
+      "role": "status",
+      "note": "Where the reviewed entries are in the window behind this one."
+    },
+    "ScopeCountsUnavailable": {
+      "text": "Scope and filter counts unavailable. {reason}",
+      "args": { "reason": "msg" },
+      "role": "status",
+      "note": "{reason}: a sentence that says why."
+    },
+    "TotalsMismatch": {
+      "text": "Totals belong to a different captured selection.",
+      "role": "error"
+    },
+    "SelectionTotalsUnavailable": {
+      "text": "Selection totals unavailable. {reason}",
+      "args": { "reason": "msg" },
+      "role": "status",
+      "note": "{reason}: a sentence that says why."
+    },
+    "MeasuredFileSize": {
+      "text": {
+        "one": "Recorded file size · {size} across {count} measured file path.",
+        "other": "Recorded file size · {size} across {count} measured file paths."
+      },
+      "args": { "size": { "type": "msg", "example": "1.5 GiB" }, "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "deferred": true,
+      "note": "{size}: how much the files hold, such as \"1.5 GiB\"."
+    },
+    "RecordedFileSize": {
+      "text": "Recorded file size · {size}",
+      "args": { "size": { "type": "msg", "example": "1,572,864 bytes" } },
+      "role": "label",
+      "note": "{size}: a size, or a word that says why there is none.",
+      "deferred": true
+    },
+    "FileSizeUnavailable": {
+      "text": { "one": "File size unavailable for {count} selected file path.", "other": "File size unavailable for {count} selected file paths." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "SelectedFolders": {
+      "text": "Selected folders · {count}. Folder contents require a separate review.",
+      "args": { "count": "count" },
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "ExcludedEntries": {
+      "text": { "one": "Excluded by scan policy · {count} selected entry.", "other": "Excluded by scan policy · {count} selected entries." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "TooManyAllocationBases": {
+      "text": "The selection has too many allocation bases to summarize. Inspect individual entries.",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "AllocationByBasis": {
+      "text": {
+        "one": "Reported file allocation by basis · {count} distinct verified object measured.",
+        "other": "Reported file allocation by basis · {count} distinct verified objects measured."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "ShowingCombinations": {
+      "text": "Showing {shown} of {total} component and basis combinations.",
+      "args": { "shown": { "type": "number", "example": "4" }, "total": { "type": "number", "example": "9" } },
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "DistinctAllocationUnavailable": {
+      "text": {
+        "one": "Complete, distinct allocation unavailable for {count} selected file path.",
+        "other": "Complete, distinct allocation unavailable for {count} selected file paths."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "NoMeasuredSizes": {
+      "text": "No measured file sizes or allocation in this selection.",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "RecordedLocationLine": {
+      "text": "Recorded location · {location}",
+      "args": { "location": { "type": "msg", "example": "C:\\Data" } },
+      "role": "label",
+      "note": "{location}: the scanned folder that holds the entry.",
+      "deferred": true
+    },
+    "RecordedPathLine": {
+      "text": "Recorded path · {path}",
+      "args": { "path": { "type": "path", "max": 4096, "example": "Projects/old/video.mp4" } },
+      "role": "label",
+      "deferred": true,
+      "note": "{path}: where the entry was when the scan ran."
+    },
+    "EntryNumberCapital": {
+      "text": "Entry {number}",
+      "args": { "number": { "type": "number", "example": "1280" } },
+      "role": "label",
+      "note": "First part of a line. {number}: the number of the entry in the analysis.",
+      "deferred": true
+    },
+    "ExcludedByScanPolicySentence": {
+      "text": "Excluded by scan policy.",
+      "role": "dialogBody",
+      "note": "A line about the entry: the settings of the scan leave it out.",
+      "deferred": true
+    },
+    "FolderNeedsOperationReview": {
+      "text": "Folder descendants require a fresh, unfiltered operation review. Allocation below describes the folder entry itself.",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "CloudDeletionCouldSync": {
+      "text": "Cloud or offline entry. A deletion could sync to other devices.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "IdentityUnverifiedSentence": {
+      "text": "Recorded object identity is unverified.",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "LinksReported": {
+      "text": {
+        "one": "{count} link reported for this object. Removing one link may leave allocation unchanged.",
+        "other": "{count} links reported for this object. Removing one link may leave allocation unchanged."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "AllocationExceedsView": {
+      "text": "Allocation observations exceed the bounded detail view. A complete amount is unavailable.",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "ReportedAllocation": {
+      "text": "Reported allocation · {size}",
+      "args": { "size": { "type": "msg", "example": "1,572,864 bytes" } },
+      "role": "label",
+      "note": "{size}: a size, or a word that says why there is none.",
+      "deferred": true
+    },
+    "ShowingComponents": {
+      "text": "Showing {shown} of {total} displayed allocation components.",
+      "args": { "shown": { "type": "number", "example": "12" }, "total": { "type": "number", "example": "20" } },
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "MayShareExtents": {
+      "text": "Recorded allocation may include shared extents.",
+      "role": "dialogBody",
+      "deferred": true
+    }
+  }
+}

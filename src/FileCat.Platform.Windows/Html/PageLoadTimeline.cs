@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using FileCat.Core.Diagnostics;
+using FileCat.Core.Localization;
 
 namespace FileCat.Platform.Windows.Html;
 
@@ -26,7 +27,7 @@ internal sealed class PageLoadTimeline
     public double ElapsedMilliseconds => Stopwatch.GetElapsedTime(_origin).TotalMilliseconds;
 
     /// <summary>One event; <paramref name="name"/> is an address or a request path, hashed when the log needs it.</summary>
-    public void Add(string text, string? name = null)
+    public void Add([Technical] string text, string? name = null)
     {
         var entry = new Entry(Stopwatch.GetTimestamp(), Environment.CurrentManagedThreadId, text, name);
         lock (_lock)
@@ -52,6 +53,7 @@ internal sealed class PageLoadTimeline
     /// The kept entries from <paramref name="since"/> on (a <see cref="Mark"/>; 0: all), one per line:
     /// "+12.3 ms t1 navigation 4 starting: accepted https://…".
     /// </summary>
+    [return: Technical]
     public string Describe(bool hashNames = false, long since = 0)
     {
         Entry[] entries;
@@ -62,11 +64,13 @@ internal sealed class PageLoadTimeline
             dropped = _dropped;
         }
         var text = new StringBuilder();
+        // l10n: technical (a log of the page engine)
         if (dropped > 0 && since == 0) text.Append(CultureInfo.InvariantCulture, $"({dropped} earlier entries dropped)\n");
         foreach (var entry in entries)
         {
             if (entry.Timestamp < since) continue;
             double ms = Stopwatch.GetElapsedTime(_origin, entry.Timestamp).TotalMilliseconds;
+            // l10n: technical (for the diagnostics log)
             text.Append(CultureInfo.InvariantCulture, $"+{ms:0.0} ms t{entry.Thread} {entry.Text}");
             if (entry.Name is { } name) text.Append(' ').Append(hashNames ? AppLog.P(name) : name);
             text.Append('\n');

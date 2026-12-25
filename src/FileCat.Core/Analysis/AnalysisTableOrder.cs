@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -35,7 +37,7 @@ public static class AnalysisTableOrder
         while (true)
         {
             long current = Volatile.Read(ref s_reserved);
-            if (cost > Budget - current) throw new InvalidOperationException("The shared table ordering memory budget is in use. The previous view remains displayed.");
+            if (cost > Budget - current) throw Fault.New<InvalidOperationException>(AnalysisMsg.SharedTableOrderingMemoryBudgetUseText);
             if (Interlocked.CompareExchange(ref s_reserved, current + cost, current) == current) break;
         }
         try

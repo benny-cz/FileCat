@@ -1,0 +1,589 @@
+{
+  "schema": "filecat-cab-retained-record/1",
+  "record": "ROUTE-FINAL refreshed conditions",
+  "candidateCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+  "stages": {
+    "win-x64": [
+      "2026-12-06T03:30:47Z wp-s1 PASS",
+      "2026-12-06T03:31:27Z wp-e1-iexpress PASS",
+      "2026-12-06T03:32:08Z cab-signtool PASS",
+      "2026-12-06T03:35:22Z sandbox-lanes PASS",
+      "2026-12-06T03:36:13Z interop-read PASS",
+      "2026-12-06T04:04:17Z replays PASS",
+      "2026-12-06T04:04:17Z done"
+    ],
+    "linux-x64": [
+      "2026-12-06T03:12:13Z interop-read PASS",
+      "2026-12-06T03:14:14Z wp-s1-3480-linux-x64 PASS",
+      "2026-12-06T03:16:42Z wp-r4-3480-linux-x64 PASS",
+      "2026-12-06T03:17:45Z replay-cab-read PASS",
+      "2026-12-06T03:17:52Z replay-cab-embedded PASS",
+      "2026-12-06T03:17:52Z replay-cab-signature PASS",
+      "2026-12-06T03:21:11Z replay-cab-write PASS",
+      "2026-12-06T03:23:31Z replay-shared PASS",
+      "2026-12-06T03:25:04Z replay-tar PASS",
+      "2026-12-06T03:27:28Z replay-compressed-streams PASS",
+      "2026-12-06T03:45:11Z replay-sevenzip PASS",
+      "2026-12-06T04:03:05Z replay-rar5 PASS",
+      "2026-12-06T04:04:11Z replay-zip PASS",
+      "2026-12-06T04:04:11Z replays PASS",
+      "2026-12-06T04:04:11Z done"
+    ],
+    "osx-arm64": [
+      "2026-12-06T03:04:43Z interop-read PASS",
+      "2026-12-06T03:05:49Z wp-s1-3480-osx-arm64 PASS",
+      "2026-12-06T03:07:14Z wp-r4-3480-osx-arm64 PASS",
+      "2026-12-06T03:07:50Z replay-cab-read PASS",
+      "2026-12-06T03:07:57Z replay-cab-embedded PASS",
+      "2026-12-06T03:07:57Z replay-cab-signature PASS",
+      "2026-12-06T03:08:57Z replay-cab-write PASS",
+      "2026-12-06T03:19:29Z replay-shared PASS",
+      "2026-12-06T03:19:55Z replay-tar PASS",
+      "2026-12-06T03:20:24Z replay-compressed-streams PASS",
+      "2026-12-06T03:34:40Z replay-sevenzip PASS",
+      "2026-12-06T03:54:16Z replay-rar5 PASS",
+      "2026-12-06T03:54:33Z replay-zip PASS",
+      "2026-12-06T03:54:33Z replays PASS",
+      "2026-12-06T03:54:33Z done"
+    ]
+  },
+  "corpusR": {
+    "win-x64": {
+      "passed": 239,
+      "failed": 0
+    },
+    "linux-x64": {
+      "passed": 239,
+      "failed": 0
+    },
+    "osx-arm64": {
+      "passed": 239,
+      "failed": 0
+    }
+  },
+  "replays": {
+    "win-x64": {
+      "cab-read": {
+        "files": 16413,
+        "failures": 0,
+        "targets": 9
+      },
+      "cab-embedded": {
+        "files": 12885,
+        "failures": 0,
+        "targets": 3
+      },
+      "cab-signature": {
+        "files": 115,
+        "failures": 0,
+        "targets": 1
+      },
+      "cab-write": {
+        "files": 19892,
+        "failures": 0,
+        "targets": 5
+      },
+      "shared": {
+        "files": 21884,
+        "failures": 0,
+        "targets": 10
+      },
+      "tar": {
+        "files": 29616,
+        "failures": 0,
+        "targets": 5
+      },
+      "compressed-streams": {
+        "files": 15940,
+        "failures": 0,
+        "targets": 4
+      },
+      "sevenzip": {
+        "files": 9740,
+        "failures": 0,
+        "targets": 3
+      },
+      "rar5": {
+        "files": 1687,
+        "failures": 0,
+        "targets": 3
+      },
+      "zip": {
+        "files": 15724,
+        "failures": 0,
+        "targets": 1
+      }
+    },
+    "linux-x64": {
+      "cab-read": {
+        "files": 16413,
+        "failures": 0,
+        "targets": 9
+      },
+      "cab-embedded": {
+        "files": 12885,
+        "failures": 0,
+        "targets": 3
+      },
+      "cab-signature": {
+        "files": 115,
+        "failures": 0,
+        "targets": 1
+      },
+      "cab-write": {
+        "files": 19892,
+        "failures": 0,
+        "targets": 5
+      },
+      "shared": {
+        "files": 23748,
+        "failures": 0,
+        "targets": 11
+      },
+      "tar": {
+        "files": 29616,
+        "failures": 0,
+        "targets": 5
+      },
+      "compressed-streams": {
+        "files": 15940,
+        "failures": 0,
+        "targets": 4
+      },
+      "sevenzip": {
+        "files": 9740,
+        "failures": 0,
+        "targets": 3
+      },
+      "rar5": {
+        "files": 1687,
+        "failures": 0,
+        "targets": 3
+      },
+      "zip": {
+        "files": 15724,
+        "failures": 0,
+        "targets": 1
+      }
+    },
+    "osx-arm64": {
+      "cab-read": {
+        "files": 16413,
+        "failures": 0,
+        "targets": 9
+      },
+      "cab-embedded": {
+        "files": 12885,
+        "failures": 0,
+        "targets": 3
+      },
+      "cab-signature": {
+        "files": 115,
+        "failures": 0,
+        "targets": 1
+      },
+      "cab-write": {
+        "files": 19892,
+        "failures": 0,
+        "targets": 5
+      },
+      "shared": {
+        "files": 23748,
+        "failures": 0,
+        "targets": 11
+      },
+      "tar": {
+        "files": 29616,
+        "failures": 0,
+        "targets": 5
+      },
+      "compressed-streams": {
+        "files": 15940,
+        "failures": 0,
+        "targets": 4
+      },
+      "sevenzip": {
+        "files": 9740,
+        "failures": 0,
+        "targets": 3
+      },
+      "rar5": {
+        "files": 1687,
+        "failures": 0,
+        "targets": 3
+      },
+      "zip": {
+        "files": 15724,
+        "failures": 0,
+        "targets": 1
+      }
+    }
+  },
+  "files": [
+    {
+      "file": "receipts/CAB-SIGNTOOL-win-x64-3480.json",
+      "bytes": 1099,
+      "sha256": "c72710366a1753c55cbed0ecbf86c1ef2542b6d29e18e8f5bbfeb30597c966b8"
+    },
+    {
+      "file": "receipts/WP-E1-IEXPRESS-win-x64-3480.json",
+      "bytes": 956,
+      "sha256": "df119af5301bcc7ec52695bf3d97ca2b67fa1e58884f5691b11cbadedffa8770"
+    },
+    {
+      "file": "receipts/WP-R4-linux-x64-3480.json",
+      "bytes": 23716,
+      "sha256": "525cec5eaaebdab2cf5a7247e3b8071dbfb3a4fd4650fe0893ba388fd55f5c89"
+    },
+    {
+      "file": "receipts/WP-R4-osx-arm64-3480.json",
+      "bytes": 23721,
+      "sha256": "5e2d1542da4115236eabcff3d45d26fd4707abd3f735848b66ee2019d77f924c"
+    },
+    {
+      "file": "receipts/WP-R4-win-x64-3480.json",
+      "bytes": 23704,
+      "sha256": "f03dd6613fe8ab406491c610866bd1f6ee583a3fc77167a01c3b5eca2d7f9341"
+    },
+    {
+      "file": "receipts/WP-S1-linux-x64-3480.json",
+      "bytes": 3894,
+      "sha256": "e0cca25a80cabcf67dbc5ff94e504e37176ac32d09f2b574fcb7baff724a26db"
+    },
+    {
+      "file": "receipts/WP-S1-osx-arm64-3480.json",
+      "bytes": 3894,
+      "sha256": "5135af41cb1879b6ff76bcc034f8c83898f72cdd586f2a12240aaf9b83204308"
+    },
+    {
+      "file": "receipts/WP-S1-SANDBOX-win-x64-3480.json",
+      "bytes": 1141,
+      "sha256": "db862cd688b242aed25cf841abed4c4b7b7208b801fe940498311f979e784d60"
+    },
+    {
+      "file": "receipts/WP-S1-win-x64-3480.json",
+      "bytes": 17059,
+      "sha256": "84cd3356dc531877fcdd77c508979e6b02650c17204568c281cf5c183c377aaa"
+    },
+    {
+      "file": "w02/w02-win-x64-3480.trx",
+      "bytes": 3210,
+      "sha256": "db5c040abd06302c4ab4b57c2423b161f84e3206cee6ca385589a8a9edc5881a"
+    },
+    {
+      "file": "corpus-r/win-x64-read.json",
+      "bytes": 1534551,
+      "sha256": "516732ef2979468641d275b726158a1d1cfe58869a3956cef817c7a161a1598c"
+    },
+    {
+      "file": "corpus-r/linux-x64-read.json",
+      "bytes": 1534909,
+      "sha256": "54d5d98dd6d3b77e0b1426646393db449c1ade52c3c08d8a1205f8bc5ecf5cf2"
+    },
+    {
+      "file": "corpus-r/osx-arm64-read.json",
+      "bytes": 1535474,
+      "sha256": "45f810a15e448b2ac6097325a7b92854080ec44c9953084502c9100ccb15755e"
+    },
+    {
+      "file": "replays/win-x64/replay-3480-win-x64-cab-read.tar.gz",
+      "bytes": 1496,
+      "sha256": "86f51755e419b4f9812eeada60d5863abf1a89643df5b5836097931ee1c35f40"
+    },
+    {
+      "file": "replays/win-x64/verify-cab-read.json",
+      "bytes": 1620,
+      "sha256": "7dce17d9dcef4b034297cb31c445338a532c56a8e7eb3b6481b25eadf70ee2dc"
+    },
+    {
+      "file": "replays/win-x64/replay-3480-win-x64-cab-embedded.tar.gz",
+      "bytes": 727,
+      "sha256": "9fe819445bd299fffd38fe6fe425e8171e97ac4a64d249d516997f5551a2070b"
+    },
+    {
+      "file": "replays/win-x64/verify-cab-embedded.json",
+      "bytes": 665,
+      "sha256": "da0d7cfd4a2e10870255fe01d95515989050498c737b09c3cd0f5ba1d95aad13"
+    },
+    {
+      "file": "replays/win-x64/replay-3480-win-x64-cab-signature.tar.gz",
+      "bytes": 368,
+      "sha256": "b34330b796bc31f0c0bf834c96d615f50e4963872c78f112772011c3af668a80"
+    },
+    {
+      "file": "replays/win-x64/verify-cab-signature.json",
+      "bytes": 340,
+      "sha256": "c7f34548b76e86c97bee1047ed57c0912f413f1c9cd86a4c31c6c8909c5098a4"
+    },
+    {
+      "file": "replays/win-x64/replay-3480-win-x64-cab-write.tar.gz",
+      "bytes": 1330,
+      "sha256": "32a2ba17c39f86c09da725c61e3a71cf2fc9fef65499252cc13b523c91c270cc"
+    },
+    {
+      "file": "replays/win-x64/verify-cab-write.json",
+      "bytes": 1005,
+      "sha256": "535fc7cf22352aea485d507192e0893ea7bab64343f07d7a98cbdbb89708f85d"
+    },
+    {
+      "file": "replays/win-x64/replay-3480-win-x64-shared.tar.gz",
+      "bytes": 1591,
+      "sha256": "9b6f9bd62d836018bea896aa31e62b2486113a7ebc0ecfafc3ec82c77b7e3c6c"
+    },
+    {
+      "file": "replays/win-x64/verify-shared.json",
+      "bytes": 1825,
+      "sha256": "88a7d7767b7d10c6abbd657bce3c79724e82722af483ea8f15e55864757946ad"
+    },
+    {
+      "file": "replays/win-x64/replay-3480-win-x64-tar.tar.gz",
+      "bytes": 922,
+      "sha256": "10061f092c4f66d6927e6b1328c35aceb0ac9868d5ef91222efd1f5922b4dd33"
+    },
+    {
+      "file": "replays/win-x64/verify-tar.json",
+      "bytes": 977,
+      "sha256": "c097f9bb4129e734520c2c7e480745301051e1bd0b631579055c29ac9e4230f4"
+    },
+    {
+      "file": "replays/win-x64/replay-3480-win-x64-compressed-streams.tar.gz",
+      "bytes": 780,
+      "sha256": "2ce6f25956ed08795e4318d6ae3ed2ffd82c0bdaea185ec36c41c1c80aa30749"
+    },
+    {
+      "file": "replays/win-x64/verify-compressed-streams.json",
+      "bytes": 833,
+      "sha256": "6febea80f3ede3c952c51253350251e3af112cdda3c834e23c60a8115839c9f1"
+    },
+    {
+      "file": "replays/win-x64/replay-3480-win-x64-sevenzip.tar.gz",
+      "bytes": 654,
+      "sha256": "8beff24e17d4887a475f1d18ddd667e24694f352ef291e09a4dcd2edc5b7f0f2"
+    },
+    {
+      "file": "replays/win-x64/verify-sevenzip.json",
+      "bytes": 664,
+      "sha256": "e63bdeb1dac458f675befc322be951f9269de7690bf7b21db6d69fcea149ba0b"
+    },
+    {
+      "file": "replays/win-x64/replay-3480-win-x64-rar5.tar.gz",
+      "bytes": 645,
+      "sha256": "2aa92c126d10f19a280dcc4f3c35dac60db1bd85c7efaab7ab810990b236f536"
+    },
+    {
+      "file": "replays/win-x64/verify-rar5.json",
+      "bytes": 648,
+      "sha256": "b62327b3fe9677dd0015ed9aa69ef2944027e315d5693c8fc43c76a96ab74fad"
+    },
+    {
+      "file": "replays/win-x64/replay-3480-win-x64-zip.tar.gz",
+      "bytes": 386,
+      "sha256": "369d298dd49a998285cf21111e4210072e87924f1d5060e02e3154386f0a848d"
+    },
+    {
+      "file": "replays/win-x64/verify-zip.json",
+      "bytes": 336,
+      "sha256": "839033b08b972f88525b155c68be43d89a89de16bbf10ece71608e18e5e73c85"
+    },
+    {
+      "file": "replays/linux-x64/replay-3480-linux-x64-cab-read.tar.gz",
+      "bytes": 1523,
+      "sha256": "418f47b0d0932aeb40329ba4a92e3a92ce41152dddd8505317c1be67ea257f85"
+    },
+    {
+      "file": "replays/linux-x64/verify-cab-read.json",
+      "bytes": 1640,
+      "sha256": "8af3a6effad39dbae65a19eb7f4213cf0dc635a5186c42951374920bd77c7ace"
+    },
+    {
+      "file": "replays/linux-x64/replay-3480-linux-x64-cab-embedded.tar.gz",
+      "bytes": 731,
+      "sha256": "f5ce968685a8394ca3688c6f8bdbfc2799a644116214482d8cf6da2ba91f6348"
+    },
+    {
+      "file": "replays/linux-x64/verify-cab-embedded.json",
+      "bytes": 673,
+      "sha256": "4a4e5db07284d9f42763555965d267d8aa48e52f0fc4c6b17e5ba746aafb6d26"
+    },
+    {
+      "file": "replays/linux-x64/replay-3480-linux-x64-cab-signature.tar.gz",
+      "bytes": 376,
+      "sha256": "65cb9ec4f9d842737a66f8816d590ca88ea4b8ea2f2e42532d5b1b2c4ca6baeb"
+    },
+    {
+      "file": "replays/linux-x64/verify-cab-signature.json",
+      "bytes": 344,
+      "sha256": "fc97f1d69c84118a186f9aa99159bac1f4c3e81848ef180b63cb899df4236433"
+    },
+    {
+      "file": "replays/linux-x64/replay-3480-linux-x64-cab-write.tar.gz",
+      "bytes": 1333,
+      "sha256": "959e483095c1195af5c6e8a865cf4eb00653ec5b9902adf85700cadbf5a3c258"
+    },
+    {
+      "file": "replays/linux-x64/verify-cab-write.json",
+      "bytes": 1017,
+      "sha256": "64785480124f6b306a1c6eb5a12cb2d7515d8bc39aba5050a5c41706705f6fed"
+    },
+    {
+      "file": "replays/linux-x64/replay-3480-linux-x64-shared.tar.gz",
+      "bytes": 1727,
+      "sha256": "cb0b4adafdb78edf635510c2b509e691567c76887f1edd747643582f3f10a314"
+    },
+    {
+      "file": "replays/linux-x64/verify-shared.json",
+      "bytes": 1993,
+      "sha256": "027058b1a95c641d8e58091521166fe460202fa7545a5ea9552370616e36ad22"
+    },
+    {
+      "file": "replays/linux-x64/replay-3480-linux-x64-tar.tar.gz",
+      "bytes": 931,
+      "sha256": "b72e80fc59163212afd4da654051afdec768ae1730b4241dab38580214e898fd"
+    },
+    {
+      "file": "replays/linux-x64/verify-tar.json",
+      "bytes": 991,
+      "sha256": "c8a19315002b9ca14675380eacdf36a20bc8cac91bf93d0c9ea9446036c33e9b"
+    },
+    {
+      "file": "replays/linux-x64/replay-3480-linux-x64-compressed-streams.tar.gz",
+      "bytes": 788,
+      "sha256": "709740a4d27319ae13a3d9f1cb131dd4d0c32c46cb2321767f98bc924fc196ca"
+    },
+    {
+      "file": "replays/linux-x64/verify-compressed-streams.json",
+      "bytes": 844,
+      "sha256": "744d8ff0cbbf5d1dc56c584bb3cad1f497dbaf6ca223aeb3e69cb76e924bcfae"
+    },
+    {
+      "file": "replays/linux-x64/replay-3480-linux-x64-sevenzip.tar.gz",
+      "bytes": 657,
+      "sha256": "2fd7763cbde2743b91ba291ba98dbc4fb1846356f171ee14963b926a8a2bf29b"
+    },
+    {
+      "file": "replays/linux-x64/verify-sevenzip.json",
+      "bytes": 673,
+      "sha256": "4329db862d957e1c64fdf03ec146504eadd8e55ccc1a55efacacb5c54bc82002"
+    },
+    {
+      "file": "replays/linux-x64/replay-3480-linux-x64-rar5.tar.gz",
+      "bytes": 651,
+      "sha256": "33716120abb506ac0e9f6af6fcb2f10cce77029cac451136f8d6616d1bb374fd"
+    },
+    {
+      "file": "replays/linux-x64/verify-rar5.json",
+      "bytes": 657,
+      "sha256": "270e381531e82c3530fa4fa8acf1b20813515fa45f8b4dec7aecec938567e645"
+    },
+    {
+      "file": "replays/linux-x64/replay-3480-linux-x64-zip.tar.gz",
+      "bytes": 390,
+      "sha256": "c19453a182c42391159dcc38c78cd2981a297cf20ce36ea6b9164799da07b484"
+    },
+    {
+      "file": "replays/linux-x64/verify-zip.json",
+      "bytes": 341,
+      "sha256": "cb8734406621ce048830e765f0a5a84ee36f6c34850f289a6eb6b52ea9b0d97f"
+    },
+    {
+      "file": "replays/osx-arm64/replay-3480-osx-arm64-cab-read.tar.gz",
+      "bytes": 1492,
+      "sha256": "2bed8b12ebdc150bec1e10e055d5e645b7ad2d4fa6a2a529dca2d0e1f3e32d21"
+    },
+    {
+      "file": "replays/osx-arm64/verify-cab-read.json",
+      "bytes": 1639,
+      "sha256": "9b7c73896eead6c1013e6254a3c30ca1f1562f9850a0d621249d08a8eea64c20"
+    },
+    {
+      "file": "replays/osx-arm64/replay-3480-osx-arm64-cab-embedded.tar.gz",
+      "bytes": 731,
+      "sha256": "12b07fb9a832386a88574ffad99a46115522a0e29942459b2208d62df0aaaaa9"
+    },
+    {
+      "file": "replays/osx-arm64/verify-cab-embedded.json",
+      "bytes": 673,
+      "sha256": "94f37a80a2d558bb4df004f2aa870d503d24cafdffba92185ec0343189bc8061"
+    },
+    {
+      "file": "replays/osx-arm64/replay-3480-osx-arm64-cab-signature.tar.gz",
+      "bytes": 375,
+      "sha256": "cd3fcf74621023d4771038adab830677045be1bf209ffa5d7e38929f12dfbcac"
+    },
+    {
+      "file": "replays/osx-arm64/verify-cab-signature.json",
+      "bytes": 344,
+      "sha256": "499f6422025fdcdb1a845ac4f757b937521c9e7702eb539e2faf6639ebf366cc"
+    },
+    {
+      "file": "replays/osx-arm64/replay-3480-osx-arm64-cab-write.tar.gz",
+      "bytes": 1332,
+      "sha256": "2e96174f6c6df354fbe690481e12d3c3bee8876eae97c5b94786b18529741bb1"
+    },
+    {
+      "file": "replays/osx-arm64/verify-cab-write.json",
+      "bytes": 1017,
+      "sha256": "accc2ef971e37b1c6936378a8c6034a77d4d5dea2a5105ece69fa3173f627704"
+    },
+    {
+      "file": "replays/osx-arm64/replay-3480-osx-arm64-shared.tar.gz",
+      "bytes": 1715,
+      "sha256": "bdd1eaf8966e7b56d9b2cbabcf756bb8c4d1b8d4512f99fc772060f7e3e1f79a"
+    },
+    {
+      "file": "replays/osx-arm64/verify-shared.json",
+      "bytes": 1992,
+      "sha256": "73de2c6437486e58dc1aed6078deab3f1ce05fad62087e6eaf83fed24ec2eb76"
+    },
+    {
+      "file": "replays/osx-arm64/replay-3480-osx-arm64-tar.tar.gz",
+      "bytes": 918,
+      "sha256": "b2377a502bd865d6ce631e12ff3074ae23556b3475891c71d00b0cfbdb7135af"
+    },
+    {
+      "file": "replays/osx-arm64/verify-tar.json",
+      "bytes": 989,
+      "sha256": "fc704b54b6a4a0337dc5a9675e972a480a8fc2e1693c638bbd22cd9bf5cc65a4"
+    },
+    {
+      "file": "replays/osx-arm64/replay-3480-osx-arm64-compressed-streams.tar.gz",
+      "bytes": 771,
+      "sha256": "5a6fc2aad4005b7a00f8cfa3d17d2b925e7b70ff7b3fdb967907fef891823120"
+    },
+    {
+      "file": "replays/osx-arm64/verify-compressed-streams.json",
+      "bytes": 843,
+      "sha256": "0925fa08ff736cfddcbc053ce6ed20ca65151325898f8d65a4f81b78bd470da3"
+    },
+    {
+      "file": "replays/osx-arm64/replay-3480-osx-arm64-sevenzip.tar.gz",
+      "bytes": 659,
+      "sha256": "3ab5f21a5db9346458a29ba1612bdf3afd59ea1e4bd7457a27a96a4d9d02aae6"
+    },
+    {
+      "file": "replays/osx-arm64/verify-sevenzip.json",
+      "bytes": 672,
+      "sha256": "9818325b12ff07f619080681a1ddc87f3d494a241b0a9bbea6a05c217942604c"
+    },
+    {
+      "file": "replays/osx-arm64/replay-3480-osx-arm64-rar5.tar.gz",
+      "bytes": 650,
+      "sha256": "8238ef8b2a126ccf0c2f2a8f595a8f3e36330d4d1c50e0b635beafaff9b13f1e"
+    },
+    {
+      "file": "replays/osx-arm64/verify-rar5.json",
+      "bytes": 657,
+      "sha256": "8ac2984b62f060f204229964ea278f6d5de73212e2b43e5fc2396be3532df24f"
+    },
+    {
+      "file": "replays/osx-arm64/replay-3480-osx-arm64-zip.tar.gz",
+      "bytes": 389,
+      "sha256": "530d51fb111efe65dc6a6de47dadcfc3bb1037eb347487fcb0dbd63223a397bc"
+    },
+    {
+      "file": "replays/osx-arm64/verify-zip.json",
+      "bytes": 340,
+      "sha256": "57c61f0f86405e44dacc8ffe84fefe383a63e3315d43159e6769b09073889b40"
+    }
+  ]
+}

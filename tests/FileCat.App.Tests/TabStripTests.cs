@@ -76,7 +76,7 @@ public sealed class TabStripTests
             var closeItem = view.BuildTabMenu(panel, only).Items.OfType<MenuItem>().Single(item => item.Header as string == "Close tab");
             Assert.False(closeItem.IsEnabled);
             Assert.Equal(PanelViewModel.KeepsOneTab, AutomationProperties.GetHelpText(closeItem));
-            Assert.Equal(PanelViewModel.KeepsOneTab, ToolTip.GetTip(closeItem));
+            Assert.Equal(PanelViewModel.KeepsOneTab.ToString(), ToolTip.GetTip(closeItem));
             vm.Execute(CommandIds.CloseTab);
             Assert.Equal(history, vm.Workspace.RecentlyClosed);
 

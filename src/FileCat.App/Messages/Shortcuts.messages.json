@@ -1,0 +1,133 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Shortcuts",
+  "messages": {
+    "PressNew": {
+      "text": "Press the new shortcut",
+      "role": "label",
+      "note": "Stands in a box until the person presses the keys that a command shall get. Then the box shows these keys."
+    },
+    "NewShortcut": {
+      "text": "New shortcut",
+      "role": "accessibleName",
+      "note": "Name of the box that takes the keys that the person presses."
+    },
+    "AlreadyThisCommands": {
+      "text": "Already this command's shortcut.",
+      "role": "status",
+      "deferred": true
+    },
+    "UsedBy": {
+      "text": "Used by “{command}” here; assigning takes it from there.",
+      "args": { "command": { "type": "msg", "example": "Copy" } },
+      "role": "status",
+      "note": "{command}: the title of another command that has these keys now and loses them.",
+      "deferred": true
+    },
+    "NobodyGivesUp": {
+      "text": "No command in this context must give up the shortcut.",
+      "role": "status",
+      "deferred": true
+    },
+    "AlsoRuns": {
+      "text": "It also runs {commands}; those contextual bindings remain.",
+      "args": { "commands": "msg" },
+      "role": "status",
+      "note": "“It” is the shortcut. {commands}: a list such as “Copy” in File list, “Find” in Viewer.",
+      "deferred": true
+    },
+    "CommandInContext": {
+      "text": "“{command}” in {context}",
+      "args": { "command": { "type": "msg", "example": "Copy" }, "context": { "type": "msg", "example": "Viewer" } },
+      "role": "label",
+      "note": "An item of a list. {command}: the title of a command. {context}: the part of FileCat in which a shortcut works.",
+      "deferred": true
+    },
+    "Current": {
+      "text": "“{command}” · {context} · {now} · {standard}",
+      "args": {
+        "command": { "type": "msg", "example": "Copy" },
+        "context": { "type": "msg", "example": "File list" },
+        "now": { "type": "msg", "example": "now F5" },
+        "standard": { "type": "msg", "example": "default F5" }
+      },
+      "role": "label",
+      "note": "{context}: the part of FileCat in which the shortcut works. {now}: the shortcut that the command has. {standard}: the one it had from the start."
+    },
+    "NowKeys": {
+      "text": "now {keys}",
+      "args": { "keys": { "type": "msg", "example": "F5" } },
+      "role": "label",
+      "note": "A part of a line about a command: the shortcuts that it has now.",
+      "deferred": true
+    },
+    "NowNone": {
+      "text": "now no shortcut",
+      "role": "label",
+      "note": "A part of a line about a command: it has no shortcut now.",
+      "deferred": true
+    },
+    "DefaultKeys": {
+      "text": "default {keys}",
+      "args": { "keys": { "type": "msg", "example": "F5" } },
+      "role": "label",
+      "note": "A part of a line about a command: the shortcuts that it had from the start.",
+      "deferred": true
+    },
+    "DefaultNone": {
+      "text": "default unbound",
+      "role": "label",
+      "note": "A part of a line about a command: it had no shortcut from the start.",
+      "deferred": true
+    },
+    "ChangeTitle": {
+      "text": "Change shortcut",
+      "role": "title",
+      "note": "Title of the window in which a command gets another keyboard shortcut."
+    },
+    "NoShortcut": {
+      "text": "No shortcut",
+      "role": "button",
+      "note": "Button: the command loses its shortcut. Beside it: Default (the shortcut it had from the start) and Assign (the keys that were pressed)."
+    },
+    "Default": {
+      "text": "Default",
+      "role": "button",
+      "note": "Button: the command gets the shortcut back that it had from the start."
+    },
+    "Assign": {
+      "text": "Assign",
+      "role": "button",
+      "note": "Button: the command gets the keys that the person pressed."
+    },
+    "Assigned": {
+      "text": "“{command}”: {keys}.",
+      "args": { "command": { "type": "msg", "example": "Copy" }, "keys": { "type": "msg", "example": "Ctrl+D" } },
+      "role": "notification",
+      "note": "The command has a new shortcut now."
+    },
+    "AssignedFrom": {
+      "text": "“{command}”: {keys} (no longer “{other}”).",
+      "args": {
+        "command": { "type": "msg", "example": "Copy" },
+        "keys": { "type": "msg", "example": "Ctrl+D" },
+        "other": { "type": "msg", "example": "Duplicate" }
+      },
+      "role": "notification",
+      "note": "The command has a new shortcut now. {other}: the title of the command that had these keys before."
+    },
+    "NoShortcutNow": {
+      "text": "“{command}” has no shortcut now.",
+      "args": { "command": { "type": "msg", "example": "Copy" } },
+      "role": "notification",
+      "note": "{command}: the title of a command."
+    },
+    "DefaultAgain": {
+      "text": "“{command}” has its default shortcut again.",
+      "args": { "command": { "type": "msg", "example": "Copy" } },
+      "role": "notification",
+      "note": "{command}: the title of a command."
+    }
+  }
+}

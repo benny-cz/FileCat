@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Analysis;
 
 /// <summary>A recorded directory component used only to check a fresh native observation.</summary>
@@ -10,16 +13,16 @@ internal sealed record AnalysisBranchComponent(string Name, string Identity, Dat
     internal static void Validate(IReadOnlyList<AnalysisBranchComponent> components, bool windows)
     {
         if (components.Count is < 1 or > MaximumDepth)
-            throw new NotSupportedException("This branch is too deep for a qualified refresh.");
+            throw Fault.New<NotSupportedException>(AnalysisMsg.ThisBranchTooDeepQualifiedRefreshText);
 
         int characters = 0;
         foreach (var component in components)
         {
             if (!AnalysisNames.IsOrdinaryChild(component.Name, windows) || component.CreatedPrecisionTicks == 0 ||
                 string.IsNullOrEmpty(component.Identity))
-                throw new NotSupportedException("This branch has no qualified native folder binding.");
+                throw Fault.New<NotSupportedException>(AnalysisMsg.ThisBranchHasNoQualifiedNativeText);
             characters += component.Name.Length + 1;
-            if (characters > 8192) throw new NotSupportedException("This branch exceeds the native refresh path limit.");
+            if (characters > 8192) throw Fault.New<NotSupportedException>(AnalysisMsg.ThisBranchExceedsNativeRefreshPathText);
         }
     }
 

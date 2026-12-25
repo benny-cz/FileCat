@@ -66,7 +66,7 @@ public class MaskTests
             Assert.True(Mask.Parse("@*.txt").IsMatch("@notes.txt")); // wildcards: a glob, not a reference
             Assert.True(Mask.Parse("\"@code\"").IsMatch("@code"));
             Assert.False(Mask.TryParse("@missing", out _, out var error));
-            Assert.Contains("no saved filter named \"missing\"", error);
+            Assert.Contains("no saved filter named “missing”", error);
             Assert.False(Mask.TryParse("@loop", out _, out error));
             Assert.Contains("loop", error);
             Assert.True(Mask.Parse("@CODE").IsMatch("x.cs")); // names are case-insensitive

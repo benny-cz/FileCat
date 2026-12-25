@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using FileCat.Core.Archives;
 using FileCat.Core.Archives.Unix;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 // Test-only actual creation process for the Unix private stage folder. It runs the real plan, Unix job scope, preparation,
 // new-file publication and exact cleanup; only the journal stream is wrapped so the process can stop immediately before or
@@ -26,7 +27,7 @@ internal static class ArchiveUnixCreationCrash
             : Start(nonce, "archive-transform-v2"), protocolVersion: 2);
         var verifier = new ArchiveVerificationClient((nonce, _) => Start(nonce, "archive-verify-v2"), protocolVersion: 2);
         var request = new ArchivePlan(target, null, [new(ArchiveChangeKind.AddFile, "kept.txt", Path.Combine(root, "source.txt"))], Profile: profile);
-        var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = request }, "owned unix creation crash", "owned", [], []);
+        var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = request }, LocalizedText.Rendered("owned unix creation crash"), "owned", [], []);
         using var journal = JobJournal.Create(Path.Combine(root, "journals"), job);
         CheckpointStream.Install(journal, stop);
         var planning = new ArchiveJobPlanning(request, ct);

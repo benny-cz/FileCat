@@ -46,7 +46,8 @@ public sealed class AnalysisHistoryTests
         var restored = JsonSerializer.Deserialize(json, StateJsonContext.Default.AppSettings)!;
         Assert.Equal(enabled.AnalysisPreferences, restored.AnalysisPreferences);
         using var document = JsonDocument.Parse(json);
-        Assert.Equal(new[] { "RollingHistory" }, document.RootElement.GetProperty("AnalysisPreferences").EnumerateObject().Select(p => p.Name));
+        Assert.Equal(new[] { "RollingHistory", "AlwaysShowOptions" }, document.RootElement.GetProperty("AnalysisPreferences").EnumerateObject().Select(p => p.Name));
+        Assert.False(legacy.AnalysisPreferences.AlwaysShowOptions);
     }
 
     [Fact]

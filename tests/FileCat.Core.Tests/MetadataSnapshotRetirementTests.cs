@@ -1,3 +1,4 @@
+using FileCat.Core.Localization;
 using FileCat.Core.Metadata;
 using FileCat.Core.Resources;
 using FileCat.Core.Threading;
@@ -23,7 +24,7 @@ public sealed class MetadataSnapshotRetirementTests
     {
         using var io = new DeviceIoScheduler();
         using var metadata = new MetadataService(io);
-        metadata.Register(new("scope", "Scope", MetadataCost.Cheap, _ => true, (_, _) => 1, _ => ""));
+        metadata.Register(new("scope", LocalizedText.Rendered("Scope"), MetadataCost.Cheap, _ => true, (_, _) => 1, _ => ""));
         using var first = metadata.TrackSnapshot("scope", folder: Path.Combine("root", "one"));
         using var second = metadata.TrackSnapshot("scope", folder: Path.Combine("root", "two"));
         metadata.Compute("scope", Path.Combine("root", "two", "item"), Entry, TestContext.Current.CancellationToken);
@@ -47,7 +48,7 @@ public sealed class MetadataSnapshotRetirementTests
         var metadata = new MetadataService(io, () => 0);
         string path = Path.Combine("owned", "item");
         object origin = new();
-        metadata.Register(new MetadataField("claim", "Claim", MetadataCost.Cheap, _ => true,
+        metadata.Register(new MetadataField("claim", LocalizedText.Rendered("Claim"), MetadataCost.Cheap, _ => true,
             (_, _) => new MetadataValue(MetadataState.Denied, Detail: "No access."), v => v?.ToString() ?? ""));
         metadata.Compute("claim", path, Entry, TestContext.Current.CancellationToken);
         using var claim = metadata.TrackSnapshot("claim", origin);
@@ -78,7 +79,7 @@ public sealed class MetadataSnapshotRetirementTests
         using var io = new DeviceIoScheduler();
         var metadata = new MetadataService(io, () => 0);
         object origin = new();
-        metadata.Register(new MetadataField("claim", "Claim", MetadataCost.Cheap, _ => true,
+        metadata.Register(new MetadataField("claim", LocalizedText.Rendered("Claim"), MetadataCost.Cheap, _ => true,
             (_, _) => "value", value => (string)value!));
         using var claim = metadata.TrackSnapshot("claim", origin);
         metadata.Compute("claim", "first", Entry, TestContext.Current.CancellationToken, origin: origin);

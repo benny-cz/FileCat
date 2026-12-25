@@ -1,0 +1,22 @@
+# The texts on a picture that are no wording of FileCat's: names, paths, numbers and values. One entry per line: "=" and
+# a whole text, or "~" and a regular expression for a whole text. White space around a text does not count.
+
+# The names of the sample's folders and files, and paths.
+=Archive
+=Documents
+=Проекты
+=מסמכים
+=文档
+=sample
+~(?:alpha|QUEBEC|romeo and juliet|tango \(1\)|отчёт|דוח|报告|café|emoji 🙂)\.(?:txt|TXT)|bravo\.md|charlie\.cs|delta\.json|echo\.xml|foxtrot\.log|golf\.csv|hotel\.bin|india\.dat|juliett\.iso|kilo\.7z|lima\.tar|mike\.img|november\.vhd|oscar|\.papa|sierra-x+\.txt|Проект план\.docx|їжак\.md|קובץ ארוך מאוד\.pdf|文件 夹\.zip|naïve façade\.md
+~[A-Za-z]:|[A-Za-z]:\\.*|\\\\[^\\]+\\.*|/|/[^/\s][^\n]*
+
+# A number, also a share in percent; a size; a date; a time; both.
+~[+\-−]?\p{Nd}{1,3}(?:[\p{Zs}.,'’٬]?\p{Nd}{3})*(?:[.,٫]\p{Nd}+)?\p{Zs}?%?
+~\p{Nd}{1,3}(?:[\p{Zs}.,'’٬]?\p{Nd}{3})*(?:[.,٫]\p{Nd}+)?\p{Zs}?(?:B|[kKMGTPE]i?B|bytes?)
+~\p{Nd}{1,4}[./\-]\p{Zs}?\p{Nd}{1,2}[./\-]\p{Zs}?\p{Nd}{1,4}\.?
+~\p{Nd}{1,2}[:.]\p{Nd}{2}(?:[:.]\p{Nd}{2})?(?:\p{Zs}?[AP]M)?
+~\p{Nd}{1,4}[./\-]\p{Zs}?\p{Nd}{1,2}[./\-]\p{Zs}?\p{Nd}{1,4}\.?,?\p{Zs}+\p{Nd}{1,2}[:.]\p{Nd}{2}(?:[:.]\p{Nd}{2})?(?:\p{Zs}?[AP]M)?
+
+# The keys of a shortcut.
+~(?:(?:Ctrl|Alt|Shift|Win|Cmd)\+)+\S+(?:\p{Zs}[+\-*/])?|[⌃⌥⇧⌘]+\S+|F\p{Nd}{1,2}

@@ -90,7 +90,7 @@ public sealed partial class RestrictedProcessLowTokenTests
                 lowIntegrity: true, memoryLimitBytes: 64L << 20);
             using var reader = new StreamReader(worker.Output);
             string output = await reader.ReadToEndAsync(TestContext.Current.CancellationToken)
-                .WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+                .WaitAsync(WorkerPatience, TestContext.Current.CancellationToken);
 
             Assert.True(worker.LowIntegrity);
             Assert.Contains(UserReadableSentinel, output);
@@ -99,6 +99,13 @@ public sealed partial class RestrictedProcessLowTokenTests
         }
         finally { Cleanup(directory, adminOnly); }
     }
+
+    /// <summary>
+    /// A guard against a hang, not a time the worker has to meet. A test with one usually takes 1 to 3 s, but on the CI runner
+    /// it had no answer 46 s after it began. The likely cause: Windows 11 can hold a program file that is new to the PC for
+    /// about ten seconds when it is first loaded, and each build is new.
+    /// </summary>
+    internal static readonly TimeSpan WorkerPatience = TimeSpan.FromMinutes(2);
 
     /// <summary>FileCat's own helpers are plain .NET programs; this probe stands in for one.</summary>
     internal static string WorkerProbe

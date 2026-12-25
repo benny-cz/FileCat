@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using FileCat.App.Services;
 using FileCat.Core.Resources;
+using FileCat.Tests;
 using Location = FileCat.Core.Resources.Location;
 
 namespace FileCat.App.Tests;
@@ -120,10 +121,10 @@ public sealed class AdministratorLauncherTests
         // The text after the launcher's own name, exactly as FileCat.exe must receive it, and the arguments the C runtime
         // (FileCat.exe's .NET host) reads from it: escaped quotes, a trailing backslash before a closing quote, an empty
         // argument, backslashes not before a quote, three backslashes before a quote, a tab, repeated spaces, percent
-        // signs and text outside ASCII.
-        const string arguments = "--new-instance   --review-symbolic-links \"C:\\Some Folder\\plan \\\"quoted\\\".json\" " +
+        // signs and text outside ASCII. The language comes first: the launcher reads it for its own refusals and passes it on.
+        const string arguments = "--ui-language qps-ploc --new-instance   --review-symbolic-links \"C:\\Some Folder\\plan \\\"quoted\\\".json\" " +
             "\"trailing backslash\\\\\" \"\" plain\\path\\ a\\\\\\\"b \"tab\tinside\" %PATH% ünï 😀";
-        string[] expected = ["--new-instance", "--review-symbolic-links", "C:\\Some Folder\\plan \"quoted\".json", "trailing backslash\\",
+        string[] expected = ["--ui-language", "qps-ploc", "--new-instance", "--review-symbolic-links", "C:\\Some Folder\\plan \"quoted\".json", "trailing backslash\\",
             "", "plain\\path\\", "a\\\"b", "tab\tinside", "%PATH%", "ünï", "😀"];
         var start = new ProcessStartInfo(fixture.Launcher) { UseShellExecute = false, Arguments = arguments };
         // I644's probe variables, with other runtime, host and diagnostics settings, some in other letter cases, which
@@ -216,6 +217,72 @@ public sealed class AdministratorLauncherTests
         Assert.Equal(23, launcher.ExitCode);
         Assert.InRange(idle, record.IdleAt!.Value, record.ExitingAt!.Value);
         Assert.True(exited >= record.ExitingAt, "The launcher stays until FileCat exits.");
+    }
+
+    [Fact]
+    public void Setups_check_maps_every_program_file_of_the_folder_it_names_and_starts_none()
+    {
+        RequireWindows();
+        // Setup runs a copy of the launcher from its own temporary folder, here the fixture's, and names the installation.
+        using var fixture = new LauncherFixture();
+        File.WriteAllText(Path.Combine(fixture.Folder, "beside.dll"), "not a program, and not in the installation");
+        string installation = Directory.CreateDirectory(Path.Combine(fixture.Folder, "installation of FileCat ü")).FullName;
+        int Check(string folder) => fixture.Run(new ProcessStartInfo(fixture.Launcher)
+            { UseShellExecute = false, Arguments = $"--check-files \"{folder}\"" }).ExitCode;
+        Assert.Equal(1, Check(installation)); // No program in it yet.
+
+        string library = Path.Combine(AppContext.BaseDirectory, "FileCat.Core.dll");
+        string nested = Directory.CreateDirectory(Path.Combine(installation, "native", "deeper")).FullName;
+        File.Copy(fixture.FileCat, Path.Combine(installation, AdministratorWindow.ExecutableName));
+        File.Copy(library, Path.Combine(installation, "first.dll"));
+        File.Copy(library, Path.Combine(nested, "second.DLL"));
+        File.WriteAllText(Path.Combine(installation, "readme.txt"), "not a program");
+        File.WriteAllText(Path.Combine(installation, "unins000.exe"), "not looked at");
+        Assert.Equal(0, Check(installation));
+
+        // Each file is mapped as a program: one that is none is noticed, wherever it is, and does not stop the rest.
+        string broken = Path.Combine(nested, "broken.dll");
+        File.WriteAllText(broken, "not a program either");
+        Assert.Equal(1, Check(installation));
+        Assert.Equal(1, Check(installation + " that is not there"));
+
+        // Nothing started, and nothing kept the files open.
+        Assert.Empty(Directory.EnumerateFiles(fixture.Folder, "stand-in-record.json", SearchOption.AllDirectories));
+        foreach (string file in Directory.EnumerateFiles(installation, "*", SearchOption.AllDirectories))
+            using (new FileStream(file, FileMode.Open, FileAccess.ReadWrite, FileShare.None)) { }
+    }
+
+    [Theory]
+    [InlineData("--check-files")]
+    [InlineData("--check-files --new-instance")]
+    [InlineData("--check-files \"C:\\FileCat\" --new-instance")]
+    [InlineData("--new-instance --check-files \"C:\\FileCat\"")]
+    [InlineData("--check-files C:\\FileCat")]
+    [InlineData("--check-files \"\"")]
+    [InlineData("--check-files \"")]
+    public void Only_the_check_with_one_quoted_folder_is_Setups_request(string arguments)
+    {
+        RequireWindows();
+        using var fixture = new LauncherFixture(stayMs: 200, exitCode: 5);
+        var (exitCode, _) = fixture.Run(new ProcessStartInfo(fixture.Launcher) { UseShellExecute = false, Arguments = arguments });
+        Assert.Equal(5, exitCode);
+        Assert.EndsWith(" " + arguments, fixture.Record().CommandLine, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Setup_runs_nothing_from_the_installation_folder_with_its_own_rights()
+    {
+        // Ordinary accounts may write to an installation folder outside Program Files.
+        string[] script = [.. File.ReadAllLines(Path.Combine(CabUiText.RepositoryRoot, "eng", "installer", "FileCat.iss"))
+            .Select(line => line.Trim()).Where(line => !line.StartsWith("//", StringComparison.Ordinal) && !line.StartsWith(';'))];
+        string[] started = [.. script.Where(line => line.Contains("Exec(", StringComparison.Ordinal))];
+        Assert.Contains(started, line => line.Contains(@"{tmp}\FileCat.AdminLauncher.exe", StringComparison.Ordinal));
+        Assert.DoesNotContain(started, line => line.Contains("{app}\\", StringComparison.Ordinal));
+        // The last page's "Start FileCat" runs as the user who started Setup: postinstall means runasoriginaluser unless the
+        // entry says otherwise. A Setup that was itself started as administrator knows no other user.
+        string run = Assert.Single(script, line => line.StartsWith("Filename:", StringComparison.Ordinal));
+        Assert.Contains("postinstall", run, StringComparison.Ordinal);
+        Assert.DoesNotContain("runascurrentuser", run, StringComparison.Ordinal);
     }
 
     private static void RequireWindows()

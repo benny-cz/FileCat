@@ -5,7 +5,11 @@ using System.Reflection;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 using System.Text;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
+using static FileCat.Core.Inspect.ReportValues;
 
 namespace FileCat.Core.Inspect;
 
@@ -30,13 +34,6 @@ public static partial class PeInspector
     private const int MaxResource = 64 * 1024;
     private const int MaxMetadata = 64 << 20;
     private const int MaxMetadataRows = 1_000;
-
-    private static readonly string[] DirectoryNames =
-    [
-        "Export table", "Import table", "Resource table", "Exception table", "Certificate table (file offset)", "Base relocation table",
-        "Debug", "Architecture", "Global pointer", "Thread-local storage (TLS)", "Load configuration", "Bound import", "Import address table (IAT)",
-        "Delay-load import", ".NET runtime header", "Reserved",
-    ];
 
     private readonly record struct Section(string Name, uint Va, uint VSize, uint RawSize, uint RawPtr, uint Flags);
 
@@ -63,7 +60,7 @@ public static partial class PeInspector
         public string? SectionOf(uint rva) =>
             Sections.FirstOrDefault(s => rva >= s.Va && rva - s.Va < Math.Max(s.VSize, s.RawSize)) is { Name: not null } s && (s.VSize | s.RawSize) != 0 ? s.Name : null;
 
-        public string Text(uint rva, int max = 256) => Offset(rva) is var at and >= 0 ? R.AsciiZ(at, max) : "(unreadable)";
+        public LocalizedText Text(uint rva, int max = 256) => Offset(rva) is var at and >= 0 ? Outside(R.AsciiZ(at, max)) : InspectMsg.UnreadableText;
 
         /// <summary>A virtual address (as TLS and load configuration store them) as an address relative to the image.</summary>
         public uint? Rva(ulong va) => va >= ImageBase && va - ImageBase <= uint.MaxValue ? (uint)(va - ImageBase) : null;
@@ -76,53 +73,53 @@ public static partial class PeInspector
         var r = new ContentReader(source);
         var dos = r.Read(0, 64);
         if (dos.Length < 64 || dos[0] != 'M' || dos[1] != 'Z') return null;
-        var warnings = new List<string>();
+        var warnings = new List<LocalizedText>();
         var sections = new List<InspectionSection>();
         uint lfanew = U32(dos, 0x3C);
         if (lfanew < 64 || r.Length >= 0 && lfanew + 24 > r.Length || lfanew > 16 * 1024 * 1024)
-            return new InspectionReport("DOS executable (MZ)", [], ["The PE header offset points outside the file: this is a DOS program or a damaged file."]);
+            return new InspectionReport(Inspect2Msg.DosExecutableReportText, [], [Inspect2Msg.PeHeaderOffsetOutsideFileText]);
         var nt = r.Read(lfanew, 24 + 240);
         if (nt.Length < 24 || nt[0] != 'P' || nt[1] != 'E' || nt[2] != 0 || nt[3] != 0)
-            return new InspectionReport("DOS executable (MZ)", [], ["No PE signature: a DOS program, or another executable format such as NE or LE."]);
+            return new InspectionReport(Inspect2Msg.DosExecutableReportText, [], [Inspect2Msg.NoPeSignatureText]);
 
         ushort machine = U16(nt, 4), count = U16(nt, 6), optionalSize = U16(nt, 20), characteristics = U16(nt, 22);
         uint stamp = U32(nt, 8);
-        var fileHeader = new InspectionSection("File header", [
-            ("Machine", $"0x{machine:X4} ({Machine(machine)})"),
-            ("Number of sections", $"{count:N0}"),
-            ("Time date stamp", Stamp(stamp)),
-            ("Pointer to symbol table", $"0x{U32(nt, 12):X8}"),
-            ("Number of symbols", $"{U32(nt, 16):N0}"),
-            ("Size of optional header", $"0x{optionalSize:X4} ({optionalSize:N0})"),
-            ("Characteristics", Flags(characteristics, 4, FileFlags)),
+        var fileHeader = new InspectionSection(Inspect2Msg.FileHeaderText, [
+            (InspectMsg.MachineText, InspectMsg.ValueWithMeaningText(Code($"0x{machine:X4}"), Machine(machine))),
+            (Inspect2Msg.NumberOfSectionsText, Count(count)),
+            (InspectMsg.TimeDateStampText, Stamp(stamp)),
+            (Inspect2Msg.PointerToSymbolTableText, Code($"0x{U32(nt, 12):X8}")),
+            (Inspect2Msg.NumberOfSymbolsText, Count(U32(nt, 16))),
+            (Inspect2Msg.SizeOfOptionalHeaderText, InspectMsg.ValueWithMeaningText(Code($"0x{optionalSize:X4}"), Count(optionalSize))),
+            (Inspect2Msg.CharacteristicsText, Flags<PeFileFlag>(characteristics, 4, Inspect2Msg.PeFileFlagNameText)),
         ]);
-        var header = new List<(string, string)>
+        var header = new List<InspectionField>
         {
-            ("Architecture", Machine(machine)),
-            ("Kind", (characteristics & 0x2000) != 0 ? "Dynamic-link library (DLL)" : (characteristics & 0x0002) != 0 ? "Executable" : "Object or damaged image"),
-            ("Timestamp field", stamp == 0 ? "0"
-                : stamp < 0x80000000 ? $"{DateTimeOffset.FromUnixTimeSeconds(stamp):u} (reproducible builds store a hash here instead)"
-                : $"0x{stamp:X8} (not a plausible date: a reproducible-build hash)"),
+            (Inspect2Msg.ArchitectureText, Machine(machine)),
+            (InspectMsg.KindText, (characteristics & 0x2000) != 0 ? Inspect2Msg.DllKindText : (characteristics & 0x0002) != 0 ? Inspect2Msg.ExecutableKindText : Inspect2Msg.ObjectOrDamagedImageText),
+            (Inspect2Msg.TimestampFieldText, stamp == 0 ? Plain(0)
+                : stamp < 0x80000000 ? InspectMsg.ValueWithMeaningText(Date(stamp), Inspect2Msg.ReproducibleBuildsStoreHashText)
+                : InspectMsg.ValueWithMeaningText(Code($"0x{stamp:X8}"), Inspect2Msg.NotPlausibleDateText)),
         };
-        if ((characteristics & 0x0020) != 0) header.Add(("Large address aware", "yes"));
+        if ((characteristics & 0x0020) != 0) header.Add((Inspect2Msg.LargeAddressAwareText, InspectMsg.YesText));
         ushort magic = optionalSize >= 2 ? U16(nt, 24) : (ushort)0;
         bool pe64 = magic == 0x20B;
         if (magic is not (0x10B or 0x20B))
         {
-            warnings.Add("The optional header is missing or of an unknown kind.");
-            sections.Add(new InspectionSection("Header", header));
+            warnings.Add(Inspect2Msg.OptionalHeaderMissingText);
+            sections.Add(new InspectionSection(InspectMsg.HeaderText, header));
             sections.Add(fileHeader);
-            return new InspectionReport("PE image", sections, warnings);
+            return new InspectionReport(Inspect2Msg.PeImageReportText, sections, warnings);
         }
         var opt = nt.AsSpan(24).ToArray();
         ulong imageBase = pe64 ? U64(opt, 24) : U32(opt, 28);
         ushort subsystem = U16(opt, 68), dll = U16(opt, 70);
-        header.Add(("Format", pe64 ? "PE32+ (64-bit)" : "PE32 (32-bit)"));
-        header.Add(("Subsystem", Subsystem(subsystem)));
-        header.Add(("Entry point (RVA)", $"0x{U32(opt, 16):X8}"));
-        header.Add(("Image base", pe64 ? $"0x{imageBase:X16}" : $"0x{imageBase:X8}"));
-        header.Add(("Image size", $"{U32(opt, 56):N0} bytes"));
-        header.Add(("OS version required", $"{U16(opt, 40)}.{U16(opt, 42)}"));
+        header.Add((InspectMsg.FormatText, InspectMsg.ValueWithMeaningText(Code(pe64 ? "PE32+" : "PE32"), InspectMsg.BitWidthText(pe64 ? 64 : 32))));
+        header.Add((Inspect2Msg.SubsystemText, Subsystem(subsystem)));
+        header.Add((Inspect2Msg.EntryPointRvaText, Code($"0x{U32(opt, 16):X8}")));
+        header.Add((Inspect2Msg.ImageBaseText, Code(pe64 ? $"0x{imageBase:X16}" : $"0x{imageBase:X8}")));
+        header.Add((Inspect2Msg.ImageSizeText, Bytes(U32(opt, 56))));
+        header.Add((Inspect2Msg.OsVersionRequiredText, Code($"{U16(opt, 40)}.{U16(opt, 42)}")));
 
         int dirCount = (int)Math.Min(16, U32(opt, pe64 ? 108 : 92));
         int dirBase = pe64 ? 112 : 96;
@@ -132,24 +129,24 @@ public static partial class PeInspector
         // Sections: also the map from addresses to file offsets.
         var table = new List<Section>();
         long sectionTable = lfanew + 24 + optionalSize;
-        if (count > MaxSections) warnings.Add($"The header declares {count} sections; only the first {MaxSections} are read.");
+        if (count > MaxSections) warnings.Add(InspectMsg.HeaderDeclaresSectionsText(count, MaxSections));
         var raw = r.Read(sectionTable, Math.Min((int)count, MaxSections) * 40);
         for (int i = 0; i + 40 <= raw.Length; i += 40)
         {
             string name = Encoding.ASCII.GetString(raw, i, 8).TrimEnd('\0');
             table.Add(new Section(Printable(name), U32(raw, i + 12), U32(raw, i + 8), U32(raw, i + 16), U32(raw, i + 20), U32(raw, i + 36)));
         }
-        if (table.Count < Math.Min((int)count, MaxSections)) warnings.Add("The section table is cut off by the end of the file.");
+        if (table.Count < Math.Min((int)count, MaxSections)) warnings.Add(Inspect2Msg.SectionTableCutOffText);
         foreach (var s in table)
         {
-            if (r.Length >= 0 && s.RawSize > 0 && (long)s.RawPtr + s.RawSize > r.Length) warnings.Add($"Section {s.Name} extends past the end of the file.");
-            if ((s.Flags & 0x20000000) != 0 && (s.Flags & 0x80000000) != 0) warnings.Add($"Section {s.Name} is both writable and executable.");
+            if (r.Length >= 0 && s.RawSize > 0 && (long)s.RawPtr + s.RawSize > r.Length) warnings.Add(Inspect2Msg.SectionExtendsPastEndFileText(s.Name));
+            if ((s.Flags & 0x20000000) != 0 && (s.Flags & 0x80000000) != 0) warnings.Add(Inspect2Msg.SectionWritableAndExecutableText(s.Name));
         }
         var img = new Image(r, pe64, imageBase, U32(opt, 60), table);
         ct.ThrowIfCancellationRequested();
-        var rich = RichHeader(r, lfanew, warnings, out string? builtWith);
-        if (builtWith is not null) header.Add(("Built with", builtWith + " (from the Rich header)"));
-        if (Packer(table.Select(s => s.Name)) is { } packer) header.Add(("Packed or protected", packer + " (from the section names)"));
+        var rich = RichHeader(r, lfanew, warnings, out var builtWith);
+        if (builtWith is not null) header.Add((InspectMsg.BuiltWithText, InspectMsg.ValueWithMeaningText(builtWith, Inspect2Msg.FromRichHeaderText)));
+        if (Packer(table.Select(s => s.Name)) is { } packer) header.Add((Inspect2Msg.PackedOrProtectedText, InspectMsg.ValueWithMeaningText(packer, Inspect2Msg.FromSectionNamesText)));
         var signature = dirs[4].Size > 0 ? ReadSignature(r, dirs[4], warnings) : null;
         var whole = ReadWholeFile(r, lfanew + 24 + 64, lfanew + 24 + (pe64 ? 144 : 128), U32(opt, 60), table, dirs[4],
             signature?.Algorithm ?? System.Security.Cryptography.HashAlgorithmName.SHA256, ct);
@@ -158,48 +155,47 @@ public static partial class PeInspector
         if (entry != 0)
         {
             var at = table.FirstOrDefault(s => entry >= s.Va && entry - s.Va < Math.Max(s.VSize, s.RawSize));
-            if (at.Name is null && table.Count > 0) warnings.Add("The entry point is outside every section.");
-            else if (at.Name is not null && (at.Flags & 0x20000000) == 0) warnings.Add($"The entry point is in section {at.Name}, which is not marked executable (packers do this).");
+            if (at.Name is null && table.Count > 0) warnings.Add(Inspect2Msg.EntryPointOutsideSectionsText);
+            else if (at.Name is not null && (at.Flags & 0x20000000) == 0) warnings.Add(Inspect2Msg.EntryPointInSectionNotExecutableText(at.Name));
         }
         for (int i = 0; i < table.Count && whole is not null; i++)
-            if (whole.Entropy[i] is >= 7.2 && (table[i].Flags & 0x20000000) != 0)
-                warnings.Add($"Section {table[i].Name} is executable and nearly random (entropy {whole.Entropy[i]:0.00}): compressed or encrypted code, as packers leave it.");
+            if (whole.Entropy[i] is >= 7.2 and var random && (table[i].Flags & 0x20000000) != 0)
+                warnings.Add(Inspect2Msg.SectionExecutableNearlyRandomText(table[i].Name, random));
 
         // Data appended after the image (an installer's payload, a self-extracting archive's data).
         long imageEnd = table.Count == 0 ? 0 : table.Max(s => (long)s.RawPtr + s.RawSize);
         long certEnd = dirs[4].Size > 0 ? (long)dirs[4].Rva + dirs[4].Size : 0;
         if (r.Length > 0 && imageEnd > 0 && r.Length > Math.Max(imageEnd, certEnd) && certEnd <= imageEnd)
-            header.Add(("Appended data (overlay)", $"{r.Length - imageEnd:N0} bytes at 0x{imageEnd:X}"));
+            header.Add((Inspect2Msg.AppendedDataOverlayText, InspectMsg.SizeAtAddressText(r.Length - imageEnd, $"0x{imageEnd:X}")));
 
         ct.ThrowIfCancellationRequested();
         var debug = dirs[6].Rva != 0 ? Debug(img, dirs[6], warnings) : null;
         var loadConfig = dirs[10].Rva != 0 ? LoadConfiguration(img, dirs[10], machine) : null;
-        sections.Add(new InspectionSection("Header", header));
-        sections.Add(new InspectionSection("Security features", SecurityFeatures(dll, pe64, machine, debug, loadConfig)));
+        sections.Add(new InspectionSection(InspectMsg.HeaderText, header));
+        sections.Add(new InspectionSection(InspectMsg.SecurityFeaturesText, SecurityFeatures(dll, pe64, machine, debug, loadConfig)));
         // The security directory holds a file offset, not an address.
         if (dirs[4].Size > 0)
         {
             var cert = r.Read(dirs[4].Rva, 8);
-            string kind = cert.Length == 8 ? U16(cert, 6) switch { 2 => "Authenticode (PKCS #7)", 1 => "X.509", _ => $"type {U16(cert, 6)}" } : "unreadable";
-            var fields = new List<(string, string)>
+            LocalizedText kind = cert.Length < 8 ? Inspect2Msg.SignatureUnreadableText
+                : U16(cert, 6) switch { 2 => Code("Authenticode (PKCS #7)"), 1 => Code("X.509"), var other => InspectMsg.UnknownTypeText(other) };
+            var fields = new List<InspectionField>
             {
-                ("Status", "Present, not verified: FileCat does not check signatures or trust here"),
-                ("Kind", kind),
-                ("Size", $"{dirs[4].Size:N0} bytes"),
+                (InspectMsg.StatusText, InspectMsg.SignaturePresentNotVerifiedText),
+                (InspectMsg.KindText, kind),
+                (InspectMsg.SizeText, Bytes(dirs[4].Size)),
             };
             if (signature is not null) fields.AddRange(signature.Fields);
             // The hash the signature covers, compared with the file's own: an edit after signing shows, trust does not.
             if (signature?.SignedHash is { } signed)
-                fields.Add(("Signed hash matches the file", whole?.Hash is not { } hash ? "not computed (the file is over 128 MB)"
-                    : hash.AsSpan().SequenceEqual(signed) ? "yes: the file is as it was signed" : "no: the file changed after it was signed"));
-            sections.Add(new InspectionSection("Signature", fields)
+                fields.Add((InspectMsg.SignedHashMatchesFileText, whole?.Hash is not { } hash ? Inspect2Msg.HashNotComputedText(MaxWholeFile)
+                    : hash.AsSpan().SequenceEqual(signed) ? Inspect2Msg.FileIsAsSignedText : Inspect2Msg.FileChangedAfterSigningText));
+            sections.Add(new InspectionSection(InspectMsg.SignatureText, fields)
             {
-                Children = signature is { Certificates.Count: > 0 }
-                    ? [new InspectionSection($"Certificates ({signature.Certificates.Count})", []) { Table = new InspectionTable(["Subject", "Issuer", "Valid from", "Valid to", "Thumbprint (SHA-1)"], signature.Certificates) }]
-                    : [],
+                Children = signature is { Certificates.Count: > 0 } ? [SignedData.Section(signature.Certificates)] : [],
             });
         }
-        else sections.Add(new InspectionSection("Signature", [("Status", "No embedded signature (a catalog signature may still apply)")]));
+        else sections.Add(new InspectionSection(InspectMsg.SignatureText, [(InspectMsg.StatusText, Inspect2Msg.NoEmbeddedSignatureText)]));
 
         var resources = dirs[2].Rva != 0 ? ResourceLeaves(img, dirs[2].Rva, warnings, ct) : [];
         if (resources.FirstOrDefault(l => l.TypeId == 16) is { } versionLeaf && ReadLeaf(img, versionLeaf) is { } version && VersionInformation(version) is { } versionSection)
@@ -213,16 +209,18 @@ public static partial class PeInspector
         sections.Add(DosHeader(r, dos, lfanew));
         sections.Add(fileHeader);
         sections.Add(OptionalHeader(opt, pe64, whole?.Checksum));
-        sections.Add(new InspectionSection("Data directories", []) with
+        sections.Add(new InspectionSection(Inspect2Msg.DataDirectoriesText, []) with
         {
-            Table = new InspectionTable(["Directory", "Address", "Size", "In section"],
-                [.. dirs.Select((d, i) => new[] { DirectoryNames[i], $"0x{d.Rva:X8}", d.Size == 0 ? "" : $"{d.Size:N0}", i == 4 || d.Rva == 0 ? "" : img.SectionOf(d.Rva) ?? "(none)" })]),
+            Table = new InspectionTable([Inspect2Msg.DirectoryText, InspectMsg.AddressText, InspectMsg.SizeText, Inspect2Msg.InSectionText],
+                [.. dirs.Select((d, i) => new[] { Inspect2Msg.PeDirectoryNameText((PeDirectory)i), Code($"0x{d.Rva:X8}"), d.Size == 0 ? LocalizedText.Empty : Count(d.Size),
+                    i == 4 || d.Rva == 0 ? LocalizedText.Empty : img.SectionOf(d.Rva) is { } holder ? Outside(holder) : Inspect2Msg.NoneShownText })]),
         });
-        sections.Add(new InspectionSection($"Sections ({table.Count})", []) with
+        sections.Add(new InspectionSection(InspectMsg.SectionsTableText(table.Count), []) with
         {
-            Table = new InspectionTable(["Name", "Address", "Virtual size", "File offset", "File size", "Access", "Entropy", "Characteristics"],
-                [.. table.Select((s, i) => new[] { s.Name.Length == 0 ? "(no name)" : s.Name, $"0x{s.Va:X8}", $"{s.VSize:N0}", $"0x{s.RawPtr:X8}", $"{s.RawSize:N0}", SectionAccess(s.Flags),
-                    whole?.Entropy[i] is double e ? e.ToString("0.00", CultureInfo.InvariantCulture) : "", SectionFlags(s.Flags) })]),
+            Table = new InspectionTable([InspectMsg.NameText, InspectMsg.AddressText, Inspect2Msg.VirtualSizeText, InspectMsg.FileOffsetText, InspectMsg.FileSizeText, Inspect2Msg.AccessText,
+                    Inspect2Msg.EntropyText, Inspect2Msg.CharacteristicsText],
+                [.. table.Select((s, i) => new[] { s.Name.Length == 0 ? InspectMsg.NoNameText : Outside(s.Name), Code($"0x{s.Va:X8}"), Count(s.VSize), Code($"0x{s.RawPtr:X8}"), Count(s.RawSize), SectionAccess(s.Flags),
+                    whole?.Entropy[i] is double e ? LocalizedText.Of(MessageArg.Number(e, NumberStyle.Fixed2)) : LocalizedText.Empty, SectionFlags(s.Flags) })]),
         });
         int listed = MaxListed;
         if (dirs[1].Rva != 0) sections.Add(Imports(img, dirs[1].Rva, warnings, ref listed, ct));
@@ -234,7 +232,8 @@ public static partial class PeInspector
         if (loadConfig is not null) sections.Add(loadConfig);
         if (dirs[9].Rva != 0 && Tls(img, dirs[9].Rva) is { } tls) sections.Add(tls);
         if (dirs[5].Rva != 0 || dirs[3].Size != 0) sections.Add(RelocationsAndExceptions(img, dirs[5], dirs[3], machine, ct));
-        return new InspectionReport($"{(pe64 ? "PE32+" : "PE32")} {((characteristics & 0x2000) != 0 ? "DLL" : "executable")} · {Machine(machine)}", sections, warnings);
+        string format = PeFormat(pe64);
+        return new InspectionReport((characteristics & 0x2000) != 0 ? Inspect2Msg.PeDllReportText(format, Machine(machine)) : Inspect2Msg.PeExecutableReportText(format, Machine(machine)), sections, warnings);
     }
 
     // ---- Headers ------------------------------------------------------------------------------------------------------
@@ -242,112 +241,110 @@ public static partial class PeInspector
     private static InspectionSection OptionalHeader(byte[] o, bool pe64, uint? computed)
     {
         uint stored = U32(o, 64);
-        string checksum = (stored, computed) switch
+        var number = Code($"0x{stored:X8}");
+        LocalizedText checksum = (stored, computed) switch
         {
-            (0, null) => "0 (not set)",
-            (0, uint c) => $"0 (not set; the file's would be 0x{c:X8})",
-            (_, null) => $"0x{stored:X8}",
-            (_, uint c) when c == stored => $"0x{stored:X8} (matches the file)",
-            (_, uint c) => $"0x{stored:X8} (the file's is 0x{c:X8}: changed after linking)",
+            (0, null) => InspectMsg.ValueWithMeaningText(Plain(0), Inspect2Msg.NotSetText),
+            (0, uint c) => InspectMsg.ValueWithMeaningText(Plain(0), Inspect2Msg.NotSetFileWouldBeText($"0x{c:X8}")),
+            (_, null) => number,
+            (_, uint c) when c == stored => InspectMsg.ValueWithMeaningText(number, Inspect2Msg.MatchesFileText),
+            (_, uint c) => InspectMsg.ValueWithMeaningText(number, Inspect2Msg.ChangedAfterLinkingText($"0x{c:X8}")),
         };
-        string Size(ulong v) => $"0x{v:X8} ({v:N0})";
-        string Word(int at) => pe64 ? Size(U64(o, at)) : Size(U32(o, at));
-        var fields = new List<(string, string)>
+        LocalizedText Size(ulong v) => InspectMsg.ValueWithMeaningText(Code($"0x{v:X8}"), Count(v));
+        LocalizedText Word(int at) => pe64 ? Size(U64(o, at)) : Size(U32(o, at));
+        var fields = new List<InspectionField>
         {
-            ("Magic", $"0x{U16(o, 0):X4} ({(pe64 ? "PE32+" : "PE32")})"),
-            ("Linker version", $"{U8(o, 2)}.{U8(o, 3)}"),
-            ("Size of code", Size(U32(o, 4))),
-            ("Size of initialized data", Size(U32(o, 8))),
-            ("Size of uninitialized data", Size(U32(o, 12))),
-            ("Address of entry point", $"0x{U32(o, 16):X8}"),
-            ("Base of code", $"0x{U32(o, 20):X8}"),
+            (InspectMsg.MagicText, InspectMsg.ValueWithMeaningText(Code($"0x{U16(o, 0):X4}"), Code(PeFormat(pe64)))),
+            (Inspect2Msg.LinkerVersionText, Code($"{U8(o, 2)}.{U8(o, 3)}")),
+            (Inspect2Msg.SizeOfCodeText, Size(U32(o, 4))),
+            (Inspect2Msg.SizeOfInitializedDataText, Size(U32(o, 8))),
+            (Inspect2Msg.SizeOfUninitializedDataText, Size(U32(o, 12))),
+            (Inspect2Msg.AddressOfEntryPointText, Code($"0x{U32(o, 16):X8}")),
+            (Inspect2Msg.BaseOfCodeText, Code($"0x{U32(o, 20):X8}")),
         };
-        if (!pe64) fields.Add(("Base of data", $"0x{U32(o, 24):X8}"));
+        if (!pe64) fields.Add((Inspect2Msg.BaseOfDataText, Code($"0x{U32(o, 24):X8}")));
         fields.AddRange([
-            ("Image base", pe64 ? $"0x{U64(o, 24):X16}" : $"0x{U32(o, 28):X8}"),
-            ("Section alignment", Size(U32(o, 32))),
-            ("File alignment", Size(U32(o, 36))),
-            ("Operating system version", $"{U16(o, 40)}.{U16(o, 42)}"),
-            ("Image version", $"{U16(o, 44)}.{U16(o, 46)}"),
-            ("Subsystem version", $"{U16(o, 48)}.{U16(o, 50)}"),
-            ("Win32 version value", $"0x{U32(o, 52):X8}"),
-            ("Size of image", Size(U32(o, 56))),
-            ("Size of headers", Size(U32(o, 60))),
-            ("Checksum", checksum),
-            ("Subsystem", $"{U16(o, 68)} ({Subsystem(U16(o, 68))})"),
-            ("DLL characteristics", Flags(U16(o, 70), 4, DllFlagNames)),
-            ("Size of stack reserve", Word(72)),
-            ("Size of stack commit", Word(pe64 ? 80 : 76)),
-            ("Size of heap reserve", Word(pe64 ? 88 : 80)),
-            ("Size of heap commit", Word(pe64 ? 96 : 84)),
-            ("Loader flags", $"0x{U32(o, pe64 ? 104 : 88):X8}"),
-            ("Number of data directories", $"{U32(o, pe64 ? 108 : 92):N0}"),
+            (Inspect2Msg.ImageBaseText, Code(pe64 ? $"0x{U64(o, 24):X16}" : $"0x{U32(o, 28):X8}")),
+            (Inspect2Msg.SectionAlignmentText, Size(U32(o, 32))),
+            (Inspect2Msg.FileAlignmentText, Size(U32(o, 36))),
+            (Inspect2Msg.OperatingSystemVersionText, Code($"{U16(o, 40)}.{U16(o, 42)}")),
+            (Inspect2Msg.ImageVersionText, Code($"{U16(o, 44)}.{U16(o, 46)}")),
+            (Inspect2Msg.SubsystemVersionText, Code($"{U16(o, 48)}.{U16(o, 50)}")),
+            (Inspect2Msg.Win32VersionValueText, Code($"0x{U32(o, 52):X8}")),
+            (Inspect2Msg.SizeOfImageText, Size(U32(o, 56))),
+            (Inspect2Msg.SizeOfHeadersText, Size(U32(o, 60))),
+            (InspectMsg.ChecksumText, checksum),
+            (Inspect2Msg.SubsystemText, InspectMsg.ValueWithMeaningText(Plain(U16(o, 68)), Subsystem(U16(o, 68)))),
+            (Inspect2Msg.DllCharacteristicsText, Flags<PeDllFlag>(U16(o, 70), 4, Inspect2Msg.PeDllFlagNameText)),
+            (Inspect2Msg.SizeOfStackReserveText, Word(72)),
+            (Inspect2Msg.SizeOfStackCommitText, Word(pe64 ? 80 : 76)),
+            (Inspect2Msg.SizeOfHeapReserveText, Word(pe64 ? 88 : 80)),
+            (Inspect2Msg.SizeOfHeapCommitText, Word(pe64 ? 96 : 84)),
+            (Inspect2Msg.LoaderFlagsText, Code($"0x{U32(o, pe64 ? 104 : 88):X8}")),
+            (Inspect2Msg.NumberOfDataDirectoriesText, Count(U32(o, pe64 ? 108 : 92))),
         ]);
-        return new InspectionSection("Optional header", fields);
+        return new InspectionSection(Inspect2Msg.OptionalHeaderText, fields);
     }
 
-    private static readonly (uint Flag, string Name)[] FileFlags =
-    [
-        (0x0001, "relocations stripped"), (0x0002, "executable image"), (0x0004, "line numbers stripped"), (0x0008, "local symbols stripped"),
-        (0x0010, "aggressive working-set trim"), (0x0020, "large address aware"), (0x0080, "bytes reversed (low)"), (0x0100, "32-bit machine"),
-        (0x0200, "debug information stripped"), (0x0400, "run from swap when removable"), (0x0800, "run from swap when on the network"),
-        (0x1000, "system file"), (0x2000, "DLL"), (0x4000, "uniprocessor only"), (0x8000, "bytes reversed (high)"),
-    ];
-
-    private static readonly (uint Flag, string Name)[] DllFlagNames =
-    [
-        (0x0020, "high-entropy ASLR"), (0x0040, "dynamic base (ASLR)"), (0x0080, "force integrity"), (0x0100, "NX compatible"),
-        (0x0200, "no isolation"), (0x0400, "no SEH"), (0x0800, "no bind"), (0x1000, "app container"), (0x2000, "WDM driver"),
-        (0x4000, "control flow guard"), (0x8000, "terminal server aware"),
-    ];
-
-    /// <summary>"0x0022 (executable image, large address aware)": the value and the names of its flags.</summary>
-    private static string Flags(uint value, int digits, IEnumerable<(uint Flag, string Name)> names)
+    /// <summary>"0x0022 (executable image, large address aware)": the value and the names of its flags, the lowest bit first.</summary>
+    private static LocalizedText Flags<T>(uint value, int digits, Func<T, LocalizedText> nameOf) where T : struct, Enum
     {
-        var set = names.Where(n => (value & n.Flag) != 0).Select(n => n.Name).ToList();
-        uint known = names.Aggregate(0u, (a, n) => a | n.Flag);
-        if ((value & ~known) != 0) set.Add($"0x{value & ~known:X} unknown");
-        return $"0x{value.ToString("X" + digits, CultureInfo.InvariantCulture)}" + (set.Count > 0 ? $" ({string.Join(", ", set)})" : "");
-    }
-
-    private static string Stamp(uint stamp) => stamp == 0 ? "0"
-        : stamp == 0xFFFFFFFF ? "0xFFFFFFFF (bound)"
-        : stamp < 0x80000000 ? $"0x{stamp:X8} ({DateTimeOffset.FromUnixTimeSeconds(stamp):u})"
-        : $"0x{stamp:X8} (not a date: a reproducible-build hash)";
-
-    private static List<(string, string)> SecurityFeatures(ushort f, bool pe64, ushort machine, InspectionSection? debug, InspectionSection? loadConfig)
-    {
-        string Yes(bool on) => on ? "yes" : "no";
-        var list = new List<(string, string)>
+        var names = new List<LocalizedText>();
+        uint unknown = value;
+        foreach (var flag in Enum.GetValues<T>())
         {
-            ("Address space randomization (ASLR)", Yes((f & 0x40) != 0)),
-            ("Data execution prevention (NX)", Yes((f & 0x100) != 0)),
-            ("Control flow guard", Yes((f & 0x4000) != 0)),
+            uint bit = Convert.ToUInt32(flag, CultureInfo.InvariantCulture);
+            if ((value & bit) != 0) names.Add(nameOf(flag));
+            unknown &= ~bit;
+        }
+        if (unknown != 0) names.Add(Inspect2Msg.UnknownBitsText($"0x{unknown:X}"));
+        var number = Code("0x" + value.ToString("X" + digits, CultureInfo.InvariantCulture));
+        return names.Count > 0 ? InspectMsg.ValueWithMeaningText(number, Fmt.List(names, ListKind.Plain)) : number;
+    }
+
+    private static LocalizedText Stamp(uint stamp) => stamp == 0 ? Plain(0)
+        : InspectMsg.ValueWithMeaningText(Code($"0x{stamp:X8}"),
+            stamp == 0xFFFFFFFF ? Inspect2Msg.BoundStampText : stamp < 0x80000000 ? Date(stamp) : Inspect2Msg.NotDateReproducibleBuildHashText);
+
+    /// <summary>The stamp of a library that a program imports: 0 when its functions are not looked up yet.</summary>
+    private static LocalizedText ImportStamp(uint stamp) => stamp == 0 ? InspectMsg.ValueWithMeaningText(Plain(0), Inspect2Msg.NotBoundText) : Stamp(stamp);
+
+    private static LocalizedText Date(uint stamp) => Code(DateTimeOffset.FromUnixTimeSeconds(stamp).ToString("u", CultureInfo.InvariantCulture));
+
+    private static List<InspectionField> SecurityFeatures(ushort f, bool pe64, ushort machine, InspectionSection? debug, InspectionSection? loadConfig)
+    {
+        LocalizedText Yes(bool on) => on ? InspectMsg.YesText : InspectMsg.NoText;
+        var list = new List<InspectionField>
+        {
+            (Inspect2Msg.AddressSpaceRandomizationAslrText, Yes((f & 0x40) != 0)),
+            (Inspect2Msg.DataExecutionPreventionNxText, Yes((f & 0x100) != 0)),
+            (Inspect2Msg.ControlFlowGuardText, Yes((f & 0x4000) != 0)),
         };
-        if (pe64) list.Add(("High-entropy ASLR", Yes((f & 0x20) != 0)));
-        if (machine is 0x8664 or 0xA641 or 0xAA64 && debug?.Fields.FirstOrDefault(x => x.Name == "Shadow stack (CET)") is { Name: not null } cet) list.Add(cet);
+        if (pe64) list.Add((Inspect2Msg.HighEntropyAslrText, Yes((f & 0x20) != 0)));
+        if (machine is 0x8664 or 0xA641 or 0xAA64 && debug?.Fields.FirstOrDefault(x => x.Key == InspectionSection.Keys.ShadowStackCet) is { Key: not null } cet) list.Add(cet);
         if (machine == 0x14C)
         {
-            string? handlers = loadConfig?.Fields.FirstOrDefault(x => x.Name == "Safe exception handlers").Value;
-            list.Add(("Safe exception handlers (SafeSEH)", (f & 0x400) != 0 ? "not needed (no exception handlers)" : handlers is not null ? "yes (" + handlers + ")" : "no"));
+            LocalizedText? handlers = loadConfig?.Fields.FirstOrDefault(x => x.Key == InspectionSection.Keys.SafeExceptionHandlers).Value;
+            list.Add((Inspect2Msg.SafeExceptionHandlersSafeSehText, (f & 0x400) != 0 ? Inspect2Msg.NotNeededNoExceptionHandlersText
+                : handlers is not null ? InspectMsg.ValueWithMeaningText(InspectMsg.YesText, handlers) : InspectMsg.NoText));
         }
-        if ((f & 0x400) != 0 && machine != 0x14C) list.Add(("Exception handlers", "none (NO_SEH)"));
-        if ((f & 0x1000) != 0) list.Add(("App container", "yes"));
-        if ((f & 0x80) != 0) list.Add(("Integrity check", "the loader checks the signature"));
+        if ((f & 0x400) != 0 && machine != 0x14C) list.Add((Inspect2Msg.ExceptionHandlersText, InspectMsg.ValueWithMeaningText(InspectMsg.NoneText, Code("NO_SEH"))));
+        if ((f & 0x1000) != 0) list.Add((Inspect2Msg.AppContainerText, InspectMsg.YesText));
+        if ((f & 0x80) != 0) list.Add((Inspect2Msg.IntegrityCheckText, Inspect2Msg.LoaderChecksSignatureText));
         return list;
     }
 
     // ---- Imports and exports ----------------------------------------------------------------------------------------
 
-    private static InspectionSection Imports(Image img, uint rva, List<string> warnings, ref int listed, CancellationToken ct)
+    private static InspectionSection Imports(Image img, uint rva, List<LocalizedText> warnings, ref int listed, CancellationToken ct)
     {
-        var fields = new List<(string, string)>();
+        var fields = new List<InspectionField>();
         var libraries = new List<InspectionSection>();
         long at = img.Offset(rva);
         if (at < 0)
         {
-            warnings.Add("The import table points outside every section.");
-            return new InspectionSection("Imports", fields);
+            warnings.Add(Inspect2Msg.ImportTableOutsideSectionsText);
+            return new InspectionSection(Inspect2Msg.ImportsText, fields);
         }
         int budget = MaxImportEntries;
         for (int i = 0; i < MaxImports; i++)
@@ -356,27 +353,32 @@ public static partial class PeInspector
             var d = img.R.Read(at + i * 20, 20);
             if (d.Length < 20 || d.All(b => b == 0)) break;
             uint names = U32(d, 0), stamp = U32(d, 4), forwarder = U32(d, 8), iat = U32(d, 16);
-            string name = img.Text(U32(d, 12));
+            var name = img.Text(U32(d, 12));
             var (functions, rows, capped) = Thunks(img, names != 0 ? names : iat, ref budget, ref listed);
-            fields.Add((name, $"{functions:N0}{(capped ? "+" : "")} function{(functions == 1 && !capped ? "" : "s")}"));
+            fields.Add((name, capped ? Inspect2Msg.FunctionsOrMoreText(functions) : Inspect2Msg.FunctionsText(functions)));
             libraries.Add(new InspectionSection(name, [
-                ("Import name table (INT)", $"0x{names:X8}"),
-                ("Import address table (IAT)", $"0x{iat:X8}"),
-                ("Time date stamp", stamp == 0 ? "0 (not bound)" : Stamp(stamp)),
-                ("Forwarder chain", forwarder == 0xFFFFFFFF ? "none (-1)" : $"0x{forwarder:X8}"),
-            ]) with { Table = new InspectionTable(["Hint", "Function"], rows) { More = rows.Count < functions ? $"{functions - rows.Count:N0} more functions are not listed" : null } });
-            if (i == MaxImports - 1) warnings.Add($"More than {MaxImports} imported libraries; the rest are not listed.");
+                (Inspect2Msg.ImportNameTableIntText, Code($"0x{names:X8}")),
+                (Inspect2Msg.ImportAddressTableIatText, Code($"0x{iat:X8}")),
+                (InspectMsg.TimeDateStampText, ImportStamp(stamp)),
+                (Inspect2Msg.ForwarderChainText, forwarder == 0xFFFFFFFF ? InspectMsg.ValueWithMeaningText(InspectMsg.NoneText, Code("-1")) : Code($"0x{forwarder:X8}")),
+            ]) with { Table = FunctionTable(rows, functions) });
+            if (i == MaxImports - 1) warnings.Add(Inspect2Msg.MoreImportedLibrariesText(MaxImports));
         }
-        return new InspectionSection($"Imports ({fields.Count} libraries)", fields) { Children = libraries };
+        return new InspectionSection(Inspect2Msg.ImportsFromLibrariesText(fields.Count), fields) { Children = libraries };
     }
+
+    private static InspectionTable FunctionTable(List<LocalizedText[]> rows, int functions) => new([Inspect2Msg.HintText, Inspect2Msg.FunctionText], rows)
+    {
+        More = rows.Count < functions ? Inspect2Msg.MoreFunctionsNotListedText(functions - rows.Count) : null,
+    };
 
     /// <summary>
     /// An import name table: hints and names, or ordinals. It ends with a zero entry and is read in blocks, within a
     /// per-library and a total limit; names are listed while <paramref name="listed"/> lasts.
     /// </summary>
-    private static (int Count, List<string[]> Rows, bool Capped) Thunks(Image img, uint rva, ref int budget, ref int listed)
+    private static (int Count, List<LocalizedText[]> Rows, bool Capped) Thunks(Image img, uint rva, ref int budget, ref int listed)
     {
-        var rows = new List<string[]>();
+        var rows = new List<LocalizedText[]>();
         int functions = 0, width = img.Pe64 ? 8 : 4;
         long thunk = img.Offset(rva);
         while (thunk >= 0)
@@ -393,11 +395,11 @@ public static partial class PeInspector
                 {
                     listed--;
                     bool ordinal = img.Pe64 ? (value & 0x8000000000000000) != 0 : (value & 0x80000000) != 0;
-                    if (ordinal) rows.Add(["", $"ordinal {value & 0xFFFF}"]);
+                    if (ordinal) rows.Add([LocalizedText.Empty, Inspect2Msg.OrdinalNumberText((ushort)value)]);
                     else
                     {
                         var byName = img.Read((uint)(value & 0x7FFFFFFF), 2 + 256);
-                        rows.Add(byName.Length >= 3 ? [$"{U16(byName, 0)}", Ascii(byName.AsSpan(2))] : ["", "(unreadable)"]);
+                        rows.Add(byName.Length >= 3 ? [Plain(U16(byName, 0)), Outside(Ascii(byName.AsSpan(2)))] : [LocalizedText.Empty, InspectMsg.UnreadableText]);
                     }
                 }
             }
@@ -408,15 +410,15 @@ public static partial class PeInspector
         return (functions, rows, false);
     }
 
-    private static InspectionSection DelayImports(Image img, uint rva, List<string> warnings, ref int listed, CancellationToken ct)
+    private static InspectionSection DelayImports(Image img, uint rva, List<LocalizedText> warnings, ref int listed, CancellationToken ct)
     {
-        var fields = new List<(string, string)>();
+        var fields = new List<InspectionField>();
         var libraries = new List<InspectionSection>();
         long at = img.Offset(rva);
         if (at < 0)
         {
-            warnings.Add("The delay-load import table points outside every section.");
-            return new InspectionSection("Delay-load imports", fields);
+            warnings.Add(Inspect2Msg.DelayLoadImportTableOutsideSectionsText);
+            return new InspectionSection(Inspect2Msg.DelayLoadImportsText, fields);
         }
         int budget = MaxImportEntries;
         for (int i = 0; i < MaxImports; i++)
@@ -431,34 +433,34 @@ public static partial class PeInspector
                 uint value = U32(d, field);
                 return relative || value == 0 ? value : img.Rva(value) ?? 0;
             }
-            string name = img.Text(Address(4));
+            var name = img.Text(Address(4));
             var (functions, rows, capped) = Thunks(img, Address(16), ref budget, ref listed);
-            fields.Add((name, $"{functions:N0}{(capped ? "+" : "")} function{(functions == 1 && !capped ? "" : "s")}"));
+            fields.Add((name, capped ? Inspect2Msg.FunctionsOrMoreText(functions) : Inspect2Msg.FunctionsText(functions)));
             libraries.Add(new InspectionSection(name, [
-                ("Import name table (INT)", $"0x{Address(16):X8}"),
-                ("Import address table (IAT)", $"0x{Address(12):X8}"),
-                ("Module handle", $"0x{Address(8):X8}"),
-                ("Time date stamp", U32(d, 28) == 0 ? "0 (not bound)" : Stamp(U32(d, 28))),
-            ]) with { Table = new InspectionTable(["Hint", "Function"], rows) { More = rows.Count < functions ? $"{functions - rows.Count:N0} more functions are not listed" : null } });
+                (Inspect2Msg.ImportNameTableIntText, Code($"0x{Address(16):X8}")),
+                (Inspect2Msg.ImportAddressTableIatText, Code($"0x{Address(12):X8}")),
+                (Inspect2Msg.ModuleHandleText, Code($"0x{Address(8):X8}")),
+                (InspectMsg.TimeDateStampText, ImportStamp(U32(d, 28))),
+            ]) with { Table = FunctionTable(rows, functions) });
         }
-        return new InspectionSection($"Delay-load imports ({fields.Count} libraries)", fields) { Children = libraries };
+        return new InspectionSection(Inspect2Msg.DelayLoadImportsFromLibrariesText(fields.Count), fields) { Children = libraries };
     }
 
-    private static InspectionSection Exports(Image img, (uint Rva, uint Size) dir, List<string> warnings, CancellationToken ct)
+    private static InspectionSection Exports(Image img, (uint Rva, uint Size) dir, List<LocalizedText> warnings, CancellationToken ct)
     {
-        var fields = new List<(string, string)>();
+        var fields = new List<InspectionField>();
         var d = img.Read(dir.Rva, 40);
         if (d.Length < 40)
         {
-            warnings.Add("The export table points outside every section.");
-            return new InspectionSection("Exports", fields);
+            warnings.Add(Inspect2Msg.ExportTableOutsideSectionsText);
+            return new InspectionSection(Inspect2Msg.ExportsText, fields);
         }
         uint functions = U32(d, 20), names = U32(d, 24), ordinalBase = U32(d, 16);
-        fields.Add(("Library name", img.Text(U32(d, 12))));
-        fields.Add(("Functions", $"{functions:N0} ({names:N0} with names)"));
-        fields.Add(("Ordinal base", $"{ordinalBase:N0}"));
-        fields.Add(("Time date stamp", Stamp(U32(d, 4))));
-        fields.Add(("Version", $"{U16(d, 8)}.{U16(d, 10)}"));
+        fields.Add((InspectMsg.LibraryNameText, img.Text(U32(d, 12))));
+        fields.Add((Inspect2Msg.FunctionsLabelText, InspectMsg.ValueWithMeaningText(Count(functions), Inspect2Msg.WithNamesText(names))));
+        fields.Add((Inspect2Msg.OrdinalBaseText, Count(ordinalBase)));
+        fields.Add((InspectMsg.TimeDateStampText, Stamp(U32(d, 4))));
+        fields.Add((InspectMsg.VersionText, Code($"{U16(d, 8)}.{U16(d, 10)}")));
         // Names by ordinal: the name table and the ordinal table run side by side.
         int nameCount = (int)Math.Min(names, 100_000);
         var nameTable = img.Read(U32(d, 32), nameCount * 4);
@@ -467,7 +469,7 @@ public static partial class PeInspector
         for (int i = 0; i * 4 + 4 <= nameTable.Length && i * 2 + 2 <= ordinalTable.Length; i++) nameOf.TryAdd(U16(ordinalTable, i * 2), U32(nameTable, i * 4));
         int listedCount = (int)Math.Min(functions, MaxListed);
         var addresses = img.Read(U32(d, 28), listedCount * 4);
-        var rows = new List<string[]>();
+        var rows = new List<LocalizedText[]>();
         bool forwarders = false;
         for (int i = 0; i * 4 + 4 <= addresses.Length; i++)
         {
@@ -477,28 +479,28 @@ public static partial class PeInspector
             // An address inside the export directory is a forwarder: "OTHER.Function".
             bool forwarded = address >= dir.Rva && address - dir.Rva < dir.Size;
             forwarders |= forwarded;
-            rows.Add([$"{ordinalBase + (uint)i}", $"0x{address:X8}", nameOf.TryGetValue(i, out var n) ? img.Text(n) : "(no name)", forwarded ? img.Text(address) : ""]);
+            rows.Add([Plain(ordinalBase + (uint)i), Code($"0x{address:X8}"), nameOf.TryGetValue(i, out var n) ? img.Text(n) : InspectMsg.NoNameText, forwarded ? img.Text(address) : LocalizedText.Empty]);
         }
-        var columns = forwarders ? new[] { "Ordinal", "Address", "Name", "Forwarded to" } : ["Ordinal", "Address", "Name"];
+        LocalizedText[] columns = [Inspect2Msg.OrdinalText, InspectMsg.AddressText, InspectMsg.NameText, .. forwarders ? [Inspect2Msg.ForwardedToText] : Array.Empty<LocalizedText>()];
         if (!forwarders) rows = [.. rows.Select(row => row[..3])];
-        return new InspectionSection("Exports", fields)
+        return new InspectionSection(Inspect2Msg.ExportsText, fields)
         {
-            Table = new InspectionTable(columns, rows) { More = functions > MaxListed ? $"{functions - MaxListed:N0} more functions are not listed" : null },
+            Table = new InspectionTable(columns, rows) { More = functions > MaxListed ? Inspect2Msg.MoreFunctionsNotListedText(functions - MaxListed) : null },
         };
     }
 
     // ---- Resources ----------------------------------------------------------------------------------------------------
 
-    private sealed record ResourceLeaf(int TypeId, string Type, string Name, string Language, uint DataRva, uint Size, uint CodePage);
+    private sealed record ResourceLeaf(int TypeId, LocalizedText Type, LocalizedText Name, LocalizedText Language, uint DataRva, uint Size, uint CodePage);
 
     /// <summary>Every resource: type → name → language → data, read within limits and never around a loop.</summary>
-    private static List<ResourceLeaf> ResourceLeaves(Image img, uint rva, List<string> warnings, CancellationToken ct)
+    private static List<ResourceLeaf> ResourceLeaves(Image img, uint rva, List<LocalizedText> warnings, CancellationToken ct)
     {
         var leaves = new List<ResourceLeaf>();
         long root = img.Offset(rva);
         if (root < 0)
         {
-            warnings.Add("The resource table points outside every section.");
+            warnings.Add(Inspect2Msg.ResourceTableOutsideSectionsText);
             return leaves;
         }
         var seen = new HashSet<long>();
@@ -518,19 +520,19 @@ public static partial class PeInspector
             for (int i = 0; i + 8 <= raw.Length; i += 8) list.Add((U32(raw, i), U32(raw, i + 4)));
             return list;
         }
-        string Name(uint name, Func<uint, string> byId)
+        LocalizedText Name(uint name, Func<uint, LocalizedText> byId)
         {
             if ((name & 0x80000000) == 0) return byId(name);
-            if (nameCharsLeft <= 0) { truncated = true; return "(budget exceeded)"; }
+            if (nameCharsLeft <= 0) { truncated = true; return Inspect2Msg.BudgetExceededText; }
             // A counted UTF-16 string at an offset from the resource root.
             var at = root + (name & 0x7FFFFFFF);
             var length = img.R.Read(at, 2);
-            if (length.Length < 2) return "(unreadable)";
+            if (length.Length < 2) return InspectMsg.UnreadableText;
             var chars = img.R.Read(at + 2, Math.Min((int)U16(length, 0), 128) * 2);
             string value = Printable(Encoding.Unicode.GetString(chars));
-            if (value.Length > nameCharsLeft) { truncated = true; return "(budget exceeded)"; }
+            if (value.Length > nameCharsLeft) { truncated = true; return Inspect2Msg.BudgetExceededText; }
             nameCharsLeft -= value.Length;
-            return "\"" + value + "\"";
+            return Inspect2Msg.QuotedNameText(value);
         }
         foreach (var (typeName, typeTarget) in Entries(0))
         {
@@ -538,12 +540,12 @@ public static partial class PeInspector
             if (truncated) break;
             if ((typeTarget & 0x80000000) == 0) continue;
             int typeId = (typeName & 0x80000000) == 0 ? (int)typeName : -1;
-            string type = Name(typeName, ResourceType);
+            var type = Name(typeName, ResourceType);
             foreach (var (name, nameTarget) in Entries(typeTarget & 0x7FFFFFFF))
             {
                 ct.ThrowIfCancellationRequested();
                 if (truncated) break;
-                string itemName = Name(name, id => $"#{id}");
+                var itemName = Name(name, id => Code($"#{id}"));
                 var languages = (nameTarget & 0x80000000) != 0 ? Entries(nameTarget & 0x7FFFFFFF) : [(0u, nameTarget)];
                 foreach (var (language, target) in languages)
                 {
@@ -555,13 +557,13 @@ public static partial class PeInspector
                     leaves.Add(new ResourceLeaf(typeId, type, itemName, Name(language, Language), U32(data, 0), U32(data, 4), U32(data, 8)));
                     if (leaves.Count >= MaxResources)
                     {
-                        warnings.Add($"More than {MaxResources:N0} resources; the rest are not listed.");
+                        warnings.Add(Inspect2Msg.MoreResourcesText(MaxResources));
                         return leaves;
                     }
                 }
             }
         }
-        if (truncated) warnings.Add("The resource tree exceeds its aggregate entry or name budget; the rest is not listed.");
+        if (truncated) warnings.Add(Inspect2Msg.ResourceTreeExceedsBudgetText);
         return leaves;
     }
 
@@ -570,24 +572,24 @@ public static partial class PeInspector
 
     private static InspectionSection Resources(Image img, List<ResourceLeaf> leaves)
     {
-        var fields = leaves.GroupBy(l => l.Type).Select(g => (g.Key, $"{g.Count():N0} ({g.Sum(l => (long)l.Size):N0} bytes)")).ToList();
-        return new InspectionSection($"Resources ({leaves.Count:N0})", fields)
+        var fields = leaves.GroupBy(l => l.Type).Select(g => new InspectionField(g.Key, InspectMsg.CountAndSizeText(g.Count(), g.Sum(l => (long)l.Size)))).ToList();
+        return new InspectionSection(Inspect2Msg.ResourcesText(leaves.Count), fields)
         {
-            Table = new InspectionTable(["Type", "Name", "Language", "Size", "File offset"],
-                [.. leaves.Select(l => new[] { l.Type, l.Name, l.Language, $"{l.Size:N0}", img.Offset(l.DataRva) is var at and >= 0 ? $"0x{at:X8}" : "(outside the file)" })]),
+            Table = new InspectionTable([InspectMsg.TypeText, InspectMsg.NameText, InspectMsg.LanguageText, InspectMsg.SizeText, InspectMsg.FileOffsetText],
+                [.. leaves.Select(l => new[] { l.Type, l.Name, l.Language, Count(l.Size), img.Offset(l.DataRva) is var at and >= 0 ? Code($"0x{at:X8}") : Inspect2Msg.OutsideFileText })]),
         };
     }
 
-    private static string ResourceType(uint id) => id switch
-    {
-        1 => "Cursor", 2 => "Bitmap", 3 => "Icon", 4 => "Menu", 5 => "Dialog", 6 => "String table", 7 => "Font directory", 8 => "Font",
-        9 => "Accelerators", 10 => "Raw data", 11 => "Message table", 12 => "Cursor group", 14 => "Icon group", 16 => "Version",
-        17 => "Dialog include", 19 => "Plug and play", 20 => "VxD", 21 => "Animated cursor", 22 => "Animated icon", 23 => "HTML", 24 => "Manifest",
-        _ => $"#{id}",
-    };
+    private static LocalizedText ResourceType(uint id) =>
+        Enum.IsDefined((PeResourceType)id) ? Inspect2Msg.PeResourceTypeNameText((PeResourceType)id) : Code($"#{id}");
 
     /// <summary>"0409 (en-US)": a Windows language identifier and, where the system knows it, its culture.</summary>
-    private static string Language(uint id) => id == 0 ? "neutral" : CultureName(id) is { } name ? $"{id:X4} ({name})" : $"{id:X4}";
+    private static LocalizedText Language(uint id)
+    {
+        if (id == 0) return Inspect2Msg.NeutralLanguageText;
+        var number = Code($"{id:X4}");
+        return CultureName(id) is { } name ? InspectMsg.ValueWithMeaningText(number, Code(name)) : number;
+    }
 
     private static string? CultureName(uint id)
     {
@@ -653,30 +655,31 @@ public static partial class PeInspector
     private static InspectionSection? VersionInformation(byte[] data)
     {
         if (ReadBlock(data, 0, data.Length) is not { } root) return null;
-        var fields = new List<(string, string)>();
+        var fields = new List<InspectionField>();
         var children = new List<InspectionSection>();
         if (root.ValueLength >= 52 && U32(data, root.ValueStart) == 0xFEEF04BD)
         {
             var f = data.AsSpan(root.ValueStart, 52).ToArray();
-            string Version(int at) => $"{U32(f, at) >> 16}.{U32(f, at) & 0xFFFF}.{U32(f, at + 4) >> 16}.{U32(f, at + 4) & 0xFFFF}";
+            LocalizedText Version(int at) => Code($"{U32(f, at) >> 16}.{U32(f, at) & 0xFFFF}.{U32(f, at + 4) >> 16}.{U32(f, at + 4) & 0xFFFF}");
             uint flags = U32(f, 28) & U32(f, 24), os = U32(f, 32), type = U32(f, 36), subtype = U32(f, 40);
-            fields.Add(("File version", Version(8)));
-            fields.Add(("Product version", Version(16)));
-            fields.Add(("File flags", Flags(flags, 8, [(1, "debug"), (2, "prerelease"), (4, "patched"), (8, "private build"), (0x10, "information inferred"), (0x20, "special build")])));
-            fields.Add(("File OS", os switch
+            fields.Add((Inspect2Msg.FileVersionText, Version(8)));
+            fields.Add((Inspect2Msg.ProductVersionText, Version(16)));
+            fields.Add((Inspect2Msg.FileFlagsText, Flags<PeVersionFlag>(flags, 8, Inspect2Msg.PeVersionFlagNameText)));
+            fields.Add((Inspect2Msg.FileOsText, Enum.IsDefined((PeFileOs)os) ? Inspect2Msg.PeFileOsNameText((PeFileOs)os) : os == 0 ? InspectMsg.UnknownText : Code($"0x{os:X8}")));
+            fields.Add((InspectMsg.FileTypeText, type switch
             {
-                0x40004 => "Windows NT (32-bit Windows)", 0x4 => "32-bit Windows", 0x40000 => "Windows NT", 0x10004 => "MS-DOS, 32-bit Windows",
-                0x10001 => "MS-DOS, 16-bit Windows", 0x1 => "16-bit Windows", 0x10000 => "MS-DOS", 0 => "unknown", _ => $"0x{os:X8}",
-            }));
-            fields.Add(("File type", type switch
-            {
-                1 => "Application", 2 => "Dynamic-link library", 5 => "Virtual device", 7 => "Static library",
-                3 => "Driver" + subtype switch { 1 => " (printer)", 2 => " (keyboard)", 3 => " (language)", 4 => " (display)", 5 => " (mouse)", 6 => " (network)", 7 => " (system)", 8 => " (installable)", 9 => " (sound)", 10 => " (communications)", 12 => " (versioned printer)", _ => "" },
-                4 => "Font" + subtype switch { 1 => " (raster)", 2 => " (vector)", 3 => " (TrueType)", _ => "" },
-                0 => "unknown", _ => $"{type}",
+                1 => Inspect2Msg.ApplicationFileText,
+                2 => Inspect2Msg.DllFileText,
+                3 => Inspect2Msg.DriverFileText(Enum.IsDefined((PeDriverKind)subtype) ? (PeDriverKind)subtype : PeDriverKind.Unspecified),
+                4 => Inspect2Msg.FontFileText(Enum.IsDefined((PeFontKind)subtype) ? (PeFontKind)subtype : PeFontKind.Unspecified),
+                5 => Inspect2Msg.VirtualDeviceFileText,
+                7 => Inspect2Msg.StaticLibraryFileText,
+                0 => InspectMsg.UnknownText,
+                _ => Plain(type),
             }));
             ulong date = (ulong)U32(f, 44) << 32 | U32(f, 48);
-            if (date != 0) fields.Add(("File date", date < (ulong)DateTime.MaxValue.ToFileTimeUtc() ? $"{DateTime.FromFileTimeUtc((long)date):u}" : $"0x{date:X16}"));
+            if (date != 0)
+                fields.Add((Inspect2Msg.FileDateText, Code(date < (ulong)DateTime.MaxValue.ToFileTimeUtc() ? DateTime.FromFileTimeUtc((long)date).ToString("u", CultureInfo.InvariantCulture) : $"0x{date:X16}")));
         }
         foreach (var info in Children(data, root))
         {
@@ -684,37 +687,38 @@ public static partial class PeInspector
             {
                 foreach (var strings in Children(data, info))
                 {
-                    var values = Children(data, strings).Select(s => (Printable(s.Key), BlockText(data, s))).Where(v => v.Item1.Length > 0).ToList();
-                    string language = StringTableLanguage(strings.Key);
+                    var values = Children(data, strings).Where(s => s.Key.Length > 0).Select(s => new InspectionField(Outside(Printable(s.Key)), Outside(BlockText(data, s)))).ToList();
+                    var language = StringTableLanguage(strings.Key);
                     // The first table's strings are the file's own; other languages follow as their own sections.
-                    if (fields.All(x => x.Item1 != "Language of the strings"))
+                    if (fields.All(x => x.Key != InspectionSection.Keys.LanguageOfTheStrings))
                     {
-                        fields.Add(("Language of the strings", language));
+                        fields.Add(new(Inspect2Msg.LanguageOfStringsText, language) { Key = InspectionSection.Keys.LanguageOfTheStrings });
                         fields.AddRange(values);
                     }
-                    else children.Add(new InspectionSection("Strings, " + language, values));
+                    else children.Add(new InspectionSection(Inspect2Msg.StringsInLanguageText(language), values));
                 }
             }
             else if (info.Key == "VarFileInfo")
             {
                 foreach (var v in Children(data, info).Where(v => v.Key == "Translation"))
                 {
-                    var pairs = new List<string>();
+                    var pairs = new List<LocalizedText>();
                     for (int i = v.ValueStart; i + 4 <= v.ValueStart + v.ValueLength && pairs.Count < 32; i += 4) pairs.Add(StringTableLanguage($"{U16(data, i):X4}{U16(data, i + 2):X4}"));
-                    if (pairs.Count > 0) fields.Add(("Translations", string.Join("; ", pairs)));
+                    if (pairs.Count > 0) fields.Add((Inspect2Msg.TranslationsText, Fmt.Clauses([.. pairs])));
                 }
             }
         }
-        return fields.Count > 0 ? new InspectionSection("Version information", fields) { Children = children } : null;
+        return fields.Count > 0 ? new InspectionSection(Inspect2Msg.VersionInformationText, fields) { Children = children } : null;
     }
 
     /// <summary>"040904B0": a language and a code page, as a string table's key names them.</summary>
-    private static string StringTableLanguage(string key)
+    private static LocalizedText StringTableLanguage(string key)
     {
-        if (key.Length != 8 || !uint.TryParse(key, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out uint value)) return key;
+        if (key.Length != 8 || !uint.TryParse(key, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out uint value)) return Outside(key);
         uint codePage = value & 0xFFFF, language = value >> 16;
-        string page = codePage switch { 1200 => "Unicode", 0 => "no code page", 65001 => "UTF-8", _ => $"code page {codePage}" };
-        return $"{key} ({(language == 0 ? "neutral" : CultureName(language) ?? $"language {language:X4}")}, {page})";
+        LocalizedText page = codePage switch { 1200 => Code("Unicode"), 0 => Inspect2Msg.NoCodePageText, 65001 => Code("UTF-8"), _ => Inspect2Msg.CodePageText(codePage) };
+        LocalizedText culture = language == 0 ? Inspect2Msg.NeutralLanguageText : CultureName(language) is { } name ? Code(name) : Inspect2Msg.UnknownLanguageText(language.ToString("X4", CultureInfo.InvariantCulture));
+        return InspectMsg.ValueWithMeaningText(Outside(key), Fmt.List([culture, page], ListKind.Plain));
     }
 
     private static InspectionSection Manifest(byte[] manifest)
@@ -725,10 +729,10 @@ public static partial class PeInspector
             System.Text.RegularExpressions.RegexOptions.NonBacktracking);
         var lines = (Indented(text) ?? text).Split('\n').Take(2000).Select(l => Printable(l.TrimEnd('\r', ' ', '\t'))).ToList();
         while (lines.Count > 0 && lines[^1].Length == 0) lines.RemoveAt(lines.Count - 1);
-        return new InspectionSection("Manifest", [
-            ("Requested execution level", level.Success ? level.Groups[1].Value : "not stated (runs as the invoker)"),
-            ("Size", $"{manifest.Length:N0} bytes"),
-        ]) { Lines = lines };
+        return new InspectionSection(Inspect2Msg.ManifestText, [
+            (Inspect2Msg.RequestedExecutionLevelText, level.Success ? Outside(level.Groups[1].Value) : Inspect2Msg.NotStatedRunsAsInvokerText),
+            (InspectMsg.SizeText, Bytes((uint)manifest.Length)),
+        ]) { Lines = [.. lines.Select(Outside)] };
     }
 
     /// <summary>
@@ -752,41 +756,41 @@ public static partial class PeInspector
 
     // ---- .NET ---------------------------------------------------------------------------------------------------------
 
-    private static InspectionSection DotNet(Image img, byte[] cor, List<string> warnings, CancellationToken ct)
+    private static InspectionSection DotNet(Image img, byte[] cor, List<LocalizedText> warnings, CancellationToken ct)
     {
         uint flags = U32(cor, 16), entry = U32(cor, 20);
-        var fields = new List<(string, string)>
+        var fields = new List<InspectionField>
         {
-            ("Runtime header", $"{U16(cor, 4)}.{U16(cor, 6)}"),
-            ("IL only", (flags & 1) != 0 ? "yes" : "no (contains native code)"),
-            ("32-bit", (flags & 2) != 0 ? "required" : (flags & 0x20000) != 0 ? "preferred" : "not required"),
-            ("Strong-name signed", (flags & 8) != 0 ? "flag set (not verified)" : "no"),
+            (Inspect2Msg.RuntimeHeaderText, Code($"{U16(cor, 4)}.{U16(cor, 6)}")),
+            (Inspect2Msg.IlOnlyText, (flags & 1) != 0 ? InspectMsg.YesText : Inspect2Msg.NoContainsNativeCodeText),
+            (Inspect2Msg.ThirtyTwoBitText, (flags & 2) != 0 ? Inspect2Msg.RequiredText : (flags & 0x20000) != 0 ? Inspect2Msg.PreferredText : Inspect2Msg.NotRequiredText),
+            (Inspect2Msg.StrongNameSignedText, (flags & 8) != 0 ? Inspect2Msg.FlagSetNotVerifiedText : InspectMsg.NoText),
         };
-        if (cor.Length >= 72 && U32(cor, 68) != 0) fields.Add(("Precompiled (ReadyToRun)", "yes: native code for this runtime is included"));
+        if (cor.Length >= 72 && U32(cor, 68) != 0) fields.Add((Inspect2Msg.PrecompiledReadyToRunText, Inspect2Msg.YesNativeCodeIncludedText));
         var children = new List<InspectionSection>();
         uint metadataRva = U32(cor, 8), metadataSize = U32(cor, 12);
         if (metadataSize > 0 && metadataSize <= MaxMetadata && img.Read(metadataRva, (int)metadataSize) is { Length: > 0 } metadata)
             Metadata(metadata, (flags & 0x10) != 0 ? null : entry, fields, children, warnings, ct);
-        if ((flags & 0x10) != 0 && entry != 0) fields.Add(("Entry point", $"native, at 0x{entry:X8}"));
-        return new InspectionSection(".NET", fields) { Children = children };
+        if ((flags & 0x10) != 0 && entry != 0) fields.Add((InspectMsg.EntryPointText, Inspect2Msg.NativeEntryPointText($"0x{entry:X8}")));
+        return new InspectionSection(Code(".NET"), fields) { Children = children };
     }
 
     /// <summary>
     /// The assembly's metadata (read with System.Reflection.Metadata, nothing loaded): its identity, target framework,
     /// assembly attributes, referenced assemblies, resources, and the native libraries its methods call.
     /// </summary>
-    private static void Metadata(byte[] metadata, uint? entryToken, List<(string, string)> fields, List<InspectionSection> children, List<string> warnings, CancellationToken ct)
+    private static void Metadata(byte[] metadata, uint? entryToken, List<InspectionField> fields, List<InspectionSection> children, List<LocalizedText> warnings, CancellationToken ct)
     {
         try
         {
             using var provider = MetadataReaderProvider.FromMetadataImage(ImmutableArray.Create(metadata));
             var md = provider.GetMetadataReader();
-            fields.Add(("Metadata version", Printable(md.MetadataVersion)));
-            var attributes = new List<(string, string)>();
+            fields.Add((Inspect2Msg.MetadataVersionText, Outside(Printable(md.MetadataVersion))));
+            var attributes = new List<(string Name, string Value)>();
             if (md.IsAssembly)
             {
                 var assembly = md.GetAssemblyDefinition();
-                fields.Add(("Assembly", Identity(md.GetString(assembly.Name), assembly.Version, md.GetString(assembly.Culture), KeyToken(md.GetBlobBytes(assembly.PublicKey)))));
+                fields.Add((Inspect2Msg.AssemblyText, Outside(Identity(md.GetString(assembly.Name), assembly.Version, md.GetString(assembly.Culture), KeyToken(md.GetBlobBytes(assembly.PublicKey))))));
                 foreach (var handle in md.GetCustomAttributes(EntityHandle.AssemblyDefinition).Take(MaxMetadataRows))
                 {
                     // One attribute that does not decode leaves the others.
@@ -796,47 +800,55 @@ public static partial class PeInspector
                     }
                     catch (BadImageFormatException) { }
                 }
-                if (attributes.FirstOrDefault(a => a.Item1 == "TargetFramework") is { Item2: not null } framework) fields.Add(("Target framework", framework.Item2));
+                if (attributes.FirstOrDefault(a => a.Name == "TargetFramework").Value is { } framework) fields.Add((Inspect2Msg.TargetFrameworkText, AttributeValue(framework)));
             }
             var module = md.GetModuleDefinition();
-            fields.Add(("Module", Printable(md.GetString(module.Name))));
-            fields.Add(("Module version ID (MVID)", md.GetGuid(module.Mvid).ToString()));
+            fields.Add((Inspect2Msg.ModuleText, Outside(Printable(md.GetString(module.Name)))));
+            fields.Add((Inspect2Msg.ModuleVersionIdMvidText, Code(md.GetGuid(module.Mvid).ToString())));
             if (entryToken is uint token && token >> 24 == 0x06 && (token & 0xFFFFFF) is var row and > 0 && row <= md.MethodDefinitions.Count)
             {
                 var main = md.GetMethodDefinition(MetadataTokens.MethodDefinitionHandle((int)row));
                 var type = md.GetTypeDefinition(main.GetDeclaringType());
                 string ns = md.GetString(type.Namespace);
-                fields.Add(("Entry point", Printable((ns.Length > 0 ? ns + "." : "") + md.GetString(type.Name) + "." + md.GetString(main.Name))));
+                fields.Add((InspectMsg.EntryPointText, Outside(Printable((ns.Length > 0 ? ns + "." : "") + md.GetString(type.Name) + "." + md.GetString(main.Name)))));
             }
-            fields.Add(("Types", $"{md.TypeDefinitions.Count:N0} ({md.MethodDefinitions.Count:N0} methods, {md.FieldDefinitions.Count:N0} fields)"));
-            if (attributes.Count > 0) children.Add(new InspectionSection("Assembly attributes", attributes));
+            fields.Add((Inspect2Msg.TypesText, InspectMsg.ValueWithMeaningText(Count(md.TypeDefinitions.Count),
+                Fmt.List([Inspect2Msg.MethodsText(md.MethodDefinitions.Count), Inspect2Msg.FieldsText(md.FieldDefinitions.Count)], ListKind.Plain))));
+            if (attributes.Count > 0) children.Add(new InspectionSection(Inspect2Msg.AssemblyAttributesText, [.. attributes.Select(a => new InspectionField(Outside(a.Name), AttributeValue(a.Value)))]));
 
             ct.ThrowIfCancellationRequested();
             var references = md.AssemblyReferences.Take(MaxMetadataRows).Select(h =>
             {
                 var reference = md.GetAssemblyReference(h);
                 var key = md.GetBlobBytes(reference.PublicKeyOrToken);
-                string token = (reference.Flags & AssemblyFlags.PublicKey) != 0 ? KeyToken(key) ?? "null" : key.Length == 8 ? Convert.ToHexStringLower(key) : "null";
+                string? token = (reference.Flags & AssemblyFlags.PublicKey) != 0 ? KeyToken(key) : key.Length == 8 ? Convert.ToHexStringLower(key) : null;
                 string culture = md.GetString(reference.Culture);
-                return new[] { Printable(md.GetString(reference.Name)), reference.Version.ToString(), culture.Length == 0 ? "neutral" : Printable(culture), token };
+                return new[] { Outside(Printable(md.GetString(reference.Name))), Code(reference.Version.ToString()), culture.Length == 0 ? Inspect2Msg.NeutralLanguageText : Outside(Printable(culture)), Code(token ?? "null") };
             }).ToList();
             if (references.Count > 0)
-                children.Add(new InspectionSection($"Referenced assemblies ({md.AssemblyReferences.Count:N0})", []) { Table = new InspectionTable(["Name", "Version", "Culture", "Public key token"], references) });
+                children.Add(new InspectionSection(Inspect2Msg.ReferencedAssembliesText(md.AssemblyReferences.Count), [])
+                {
+                    Table = new([InspectMsg.NameText, InspectMsg.VersionText, Inspect2Msg.CultureText, Inspect2Msg.PublicKeyTokenText], references),
+                });
 
             var resources = md.ManifestResources.Take(MaxMetadataRows).Select(h =>
             {
                 var resource = md.GetManifestResource(h);
                 // An embedded resource has no implementation (a nil handle, whatever kind it says).
-                string where = resource.Implementation.IsNil ? "embedded" : resource.Implementation.Kind switch
+                LocalizedText where = resource.Implementation.IsNil ? Inspect2Msg.EmbeddedResourceText : resource.Implementation.Kind switch
                 {
-                    HandleKind.AssemblyFile => "file " + Printable(md.GetString(md.GetAssemblyFile((AssemblyFileHandle)resource.Implementation).Name)),
-                    HandleKind.AssemblyReference => "assembly " + Printable(md.GetString(md.GetAssemblyReference((AssemblyReferenceHandle)resource.Implementation).Name)),
-                    _ => "embedded",
+                    HandleKind.AssemblyFile => Inspect2Msg.ResourceInFileText(Printable(md.GetString(md.GetAssemblyFile((AssemblyFileHandle)resource.Implementation).Name))),
+                    HandleKind.AssemblyReference => Inspect2Msg.ResourceInAssemblyText(Printable(md.GetString(md.GetAssemblyReference((AssemblyReferenceHandle)resource.Implementation).Name))),
+                    _ => Inspect2Msg.EmbeddedResourceText,
                 };
-                return new[] { Printable(md.GetString(resource.Name)), (resource.Attributes & ManifestResourceAttributes.VisibilityMask) == ManifestResourceAttributes.Public ? "public" : "private", where };
+                bool shared = (resource.Attributes & ManifestResourceAttributes.VisibilityMask) == ManifestResourceAttributes.Public;
+                return new[] { Outside(Printable(md.GetString(resource.Name))), shared ? Inspect2Msg.PublicResourceText : Inspect2Msg.PrivateResourceText, where };
             }).ToList();
             if (resources.Count > 0)
-                children.Add(new InspectionSection($"Resources ({md.ManifestResources.Count:N0})", []) { Table = new InspectionTable(["Name", "Visibility", "Where"], resources) });
+                children.Add(new InspectionSection(Inspect2Msg.ResourcesText(md.ManifestResources.Count), [])
+                {
+                    Table = new([InspectMsg.NameText, Inspect2Msg.VisibilityText, Inspect2Msg.WhereText], resources),
+                });
 
             // Platform invoke: which native libraries the methods call, and how many functions of each.
             var calls = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
@@ -852,15 +864,20 @@ public static partial class PeInspector
                 calls[library] = calls.GetValueOrDefault(library) + 1;
             }
             if (calls.Count > 0)
-                children.Add(new InspectionSection($"Native libraries called ({calls.Count:N0})", [.. calls.OrderBy(c => c.Key, StringComparer.OrdinalIgnoreCase).Take(MaxMetadataRows).Select(c => (c.Key, $"{c.Value:N0} function{(c.Value == 1 ? "" : "s")}"))]));
+                children.Add(new InspectionSection(Inspect2Msg.NativeLibrariesCalledText(calls.Count),
+                    [.. calls.OrderBy(c => c.Key, StringComparer.OrdinalIgnoreCase).Take(MaxMetadataRows).Select(c => new InspectionField(Outside(c.Key), Inspect2Msg.FunctionsText(c.Value)))]));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             // Hostile or damaged metadata: said, never thrown.
-            warnings.Add("The .NET metadata is damaged: " + ex.Message);
+            warnings.Add(Inspect2Msg.DotNetMetadataDamagedText(ErrorText.ForPeople(ex)));
         }
     }
 
+    /// <summary>An attribute's text, the first 512 characters of a long one.</summary>
+    private static LocalizedText AttributeValue(string value) => LocalizedText.Of(MessageArg.Text(value, 512));
+
+    [FormatIdentifiers]
     private static string Identity(string name, Version version, string culture, string? token) =>
         $"{Printable(name)}, Version={version}, Culture={(culture.Length == 0 ? "neutral" : Printable(culture))}, PublicKeyToken={token ?? "null"}";
 
@@ -903,56 +920,58 @@ public static partial class PeInspector
         string? text = value.ReadSerializedString();
         string type = md.GetString(name);
         if (type.EndsWith("Attribute", StringComparison.Ordinal)) type = type[..^"Attribute".Length];
-        return text is null ? null : (Printable(type), Printable(text.Length > 512 ? text[..512] + "…" : text));
+        return text is null ? null : (Printable(type), Printable(text));
     }
 
     // ---- Debug, load configuration, TLS, relocations ------------------------------------------------------------------
 
-    private static InspectionSection? Debug(Image img, (uint Rva, uint Size) dir, List<string> warnings)
+    private static InspectionSection? Debug(Image img, (uint Rva, uint Size) dir, List<LocalizedText> warnings)
     {
         long at = img.Offset(dir.Rva);
         if (at < 0)
         {
-            warnings.Add("The debug directory points outside every section.");
+            warnings.Add(Inspect2Msg.DebugDirectoryOutsideSectionsText);
             return null;
         }
-        var fields = new List<(string, string)>();
-        var rows = new List<string[]>();
+        var fields = new List<InspectionField>();
+        var rows = new List<LocalizedText[]>();
         InspectionSection? contributions = null;
         for (int i = 0; i < Math.Min(dir.Size / 28, 32); i++)
         {
             var e = img.R.Read(at + i * 28L, 28);
             if (e.Length < 28) break;
             uint type = U32(e, 12), size = U32(e, 16), pointer = U32(e, 24);
-            rows.Add([DebugType(type), Stamp(U32(e, 4)), $"{U16(e, 8)}.{U16(e, 10)}", $"{size:N0}", $"0x{U32(e, 20):X8}", $"0x{pointer:X8}"]);
+            rows.Add([DebugType(type), Stamp(U32(e, 4)), Code($"{U16(e, 8)}.{U16(e, 10)}"), Count(size), Code($"0x{U32(e, 20):X8}"), Code($"0x{pointer:X8}")]);
             if (type == 2 && img.R.Read(pointer, (int)Math.Min(size, 1024)) is { Length: > 24 } cv && cv[0] == 'R' && cv[1] == 'S' && cv[2] == 'D' && cv[3] == 'S')
             {
                 int end = Array.IndexOf(cv, (byte)0, 24);
-                fields.Add(("Symbols file", Printable(Encoding.UTF8.GetString(cv, 24, (end < 0 ? cv.Length : end) - 24))));
-                fields.Add(("Symbols file ID", $"{new Guid(cv.AsSpan(4, 16)):B}, age {U32(cv, 20)}"));
+                fields.Add((Inspect2Msg.SymbolsFileText, Outside(Printable(Encoding.UTF8.GetString(cv, 24, (end < 0 ? cv.Length : end) - 24)))));
+                fields.Add((Inspect2Msg.SymbolsFileIdText, Inspect2Msg.SymbolsFileIdAndAgeText(new Guid(cv.AsSpan(4, 16)).ToString("B"), U32(cv, 20))));
             }
             else if (type == 16)
             {
                 // The hash that replaces the timestamps of a reproducible build (its length, then the bytes).
                 var repro = img.R.Read(pointer, (int)Math.Min(size, 256));
-                fields.Add(("Reproducible build", repro.Length > 4 && U32(repro, 0) is var n and > 0 && n <= repro.Length - 4 ? "yes, hash " + Convert.ToHexStringLower(repro.AsSpan(4, (int)n)) : "yes"));
+                fields.Add((Inspect2Msg.ReproducibleBuildText, repro.Length > 4 && U32(repro, 0) is var n and > 0 && n <= repro.Length - 4
+                    ? Inspect2Msg.YesWithHashText(Convert.ToHexStringLower(repro.AsSpan(4, (int)n))) : InspectMsg.YesText));
             }
-            else if (type == 17) fields.Add(("Embedded portable PDB", $"{size:N0} bytes"));
+            else if (type == 17) fields.Add((Inspect2Msg.EmbeddedPortablePdbText, Bytes(size)));
             else if (type == 12 && img.R.Read(pointer, 20) is { Length: 20 } vc)
                 // Object counts by compiler feature: how much of the code was built with /GS, /sdl, and guard checks.
-                fields.Add(("Compiler features (objects)", $"C/C++ {U32(vc, 4):N0}, /GS {U32(vc, 8):N0}, /sdl {U32(vc, 12):N0}, guard {U32(vc, 16):N0}, before VC++ 11 {U32(vc, 0):N0}"));
+                fields.Add((Inspect2Msg.CompilerFeaturesObjectsText, Fmt.List([Inspect2Msg.FeatureAndObjectsText("C/C++", U32(vc, 4)), Inspect2Msg.FeatureAndObjectsText("/GS", U32(vc, 8)),
+                    Inspect2Msg.FeatureAndObjectsText("/sdl", U32(vc, 12)), Inspect2Msg.FeatureAndObjectsText("guard", U32(vc, 16)), Inspect2Msg.BeforeVisualCpp11Text(U32(vc, 0))], ListKind.Plain)));
             else if (type == 13 && Pogo(img.R.Read(pointer, (int)Math.Min(size, 256 * 1024))) is { } pogo) contributions = pogo;
             else if (type == 20 && img.R.Read(pointer, 4) is { Length: 4 } ex)
             {
-                fields.Add(("Shadow stack (CET)", (U32(ex, 0) & 1) != 0 ? "yes" : "no"));
-                fields.Add(("Extended DLL characteristics", Flags(U32(ex, 0), 8, [(1, "CET compatible"), (2, "CET strict"), (4, "CET relaxed context IP validation"),
-                    (8, "CET dynamic APIs in process only"), (0x40, "forward CFI compatible"), (0x80, "hot patch compatible")])));
+                fields.Add(new(Inspect2Msg.ShadowStackCetText, (U32(ex, 0) & 1) != 0 ? InspectMsg.YesText : InspectMsg.NoText) { Key = InspectionSection.Keys.ShadowStackCet });
+                fields.Add((Inspect2Msg.ExtendedDllCharacteristicsText, Flags<PeExtendedDllFlag>(U32(ex, 0), 8, Inspect2Msg.PeExtendedDllFlagNameText)));
             }
         }
-        if (!fields.Any(f => f.Item1 == "Shadow stack (CET)")) fields.Add(("Shadow stack (CET)", "no"));
-        return new InspectionSection("Debug", fields)
+        if (!fields.Any(f => f.Key == InspectionSection.Keys.ShadowStackCet))
+            fields.Add(new(Inspect2Msg.ShadowStackCetText, InspectMsg.NoText) { Key = InspectionSection.Keys.ShadowStackCet });
+        return new InspectionSection(Inspect2Msg.DebugText, fields)
         {
-            Table = new InspectionTable(["Type", "Time date stamp", "Version", "Size", "Address", "File offset"], rows),
+            Table = new InspectionTable([InspectMsg.TypeText, InspectMsg.TimeDateStampText, InspectMsg.VersionText, InspectMsg.SizeText, InspectMsg.AddressText, InspectMsg.FileOffsetText], rows),
             Children = contributions is null ? [] : [contributions],
         };
     }
@@ -967,24 +986,32 @@ public static partial class PeInspector
         uint signature = U32(d, 0);
         // The kind is four letters, most significant first: LTCG, PGU, PGI, PGO, SPGO.
         string kind = new string([.. BitConverter.GetBytes(signature).Reverse().Where(b => b != 0).Select(b => b is >= 0x20 and < 0x7F ? (char)b : '?')]);
-        var rows = new List<string[]>();
+        var rows = new List<LocalizedText[]>();
         int at = 4;
         while (at + 9 <= d.Length && rows.Count < 2000)
         {
             uint rva = U32(d, at), size = U32(d, at + 4);
             int end = Array.IndexOf(d, (byte)0, at + 8);
             if (end < 0) break;
-            rows.Add([Printable(Encoding.ASCII.GetString(d, at + 8, end - at - 8)), $"0x{rva:X8}", $"{size:N0}"]);
+            rows.Add([Outside(Printable(Encoding.ASCII.GetString(d, at + 8, end - at - 8))), Code($"0x{rva:X8}"), Count(size)]);
             at = (end + 1 + 3) & ~3;
         }
-        return rows.Count == 0 ? null : new InspectionSection($"Linker's section contributions (POGO, {kind})", []) { Table = new InspectionTable(["Contribution", "Address", "Size"], rows) };
+        return rows.Count == 0 ? null : new InspectionSection(Inspect2Msg.LinkerSectionContributionsText(kind), [])
+        {
+            Table = new([Inspect2Msg.ContributionText, InspectMsg.AddressText, InspectMsg.SizeText], rows),
+        };
     }
 
-    private static string DebugType(uint type) => type switch
+    private static LocalizedText DebugType(uint type) => type switch
     {
-        1 => "COFF", 2 => "CodeView", 3 => "FPO", 4 => "Misc", 5 => "Exception", 6 => "Fixup", 7 => "OMAP to source", 8 => "OMAP from source",
-        9 => "Borland", 11 => "CLSID", 12 => "VC feature", 13 => "POGO (profile-guided)", 14 => "ILTCG", 15 => "MPX", 16 => "Reproducible",
-        17 => "Embedded portable PDB", 19 => "PDB checksum", 20 => "Extended DLL characteristics", _ => $"{type}",
+        1 => Code("COFF"),
+        2 => Code("CodeView"),
+        3 => Code("FPO"),
+        9 => Code("Borland"),
+        11 => Code("CLSID"),
+        14 => Code("ILTCG"),
+        15 => Code("MPX"),
+        _ => Enum.IsDefined((PeDebugType)type) ? Inspect2Msg.PeDebugTypeNameText((PeDebugType)type) : Plain(type),
     };
 
     private static InspectionSection? LoadConfiguration(Image img, (uint Rva, uint Size) dir, ushort machine)
@@ -996,28 +1023,23 @@ public static partial class PeInspector
         int W = pe64 ? 8 : 4;
         ulong Word(int at) => at + W <= size ? pe64 ? U64(d, at) : U32(d, at) : 0;
         bool Has(int at, int width) => at + width <= size;
-        var fields = new List<(string, string)>
+        var fields = new List<InspectionField>
         {
-            ("Size", $"{U32(d, 0):N0} bytes"),
-            ("Time date stamp", Stamp(U32(d, 4))),
+            (InspectMsg.SizeText, Bytes(U32(d, 0))),
+            (InspectMsg.TimeDateStampText, Stamp(U32(d, 4))),
         };
         // Field offsets differ between the 32-bit and 64-bit layouts.
         int cookie = pe64 ? 88 : 60, seTable = pe64 ? 96 : 64, seCount = pe64 ? 104 : 68, cfCheck = pe64 ? 112 : 72, cfTable = pe64 ? 128 : 80,
             cfCount = pe64 ? 136 : 84, guardFlags = pe64 ? 144 : 88, ehTable = pe64 ? 264 : 164, ehCount = pe64 ? 272 : 168, chpe = pe64 ? 200 : 124;
-        if (Has(cookie, W)) fields.Add(("Security cookie", Word(cookie) == 0 ? "none" : $"0x{Word(cookie):X}"));
-        if (machine == 0x14C && Has(seCount, W) && Word(seTable) != 0) fields.Add(("Safe exception handlers", $"{Word(seCount):N0} handlers"));
-        if (Has(cfCheck, W) && Word(cfCheck) != 0) fields.Add(("Guard check function pointer", $"0x{Word(cfCheck):X}"));
-        if (Has(cfCount, W) && Word(cfTable) != 0) fields.Add(("Guard function table", $"{Word(cfCount):N0} functions"));
-        if (Has(guardFlags, 4))
-            fields.Add(("Guard flags", Flags(U32(d, guardFlags) & 0x0FFFFFFF, 8, [
-                (0x100, "CF instrumented"), (0x200, "CF write instrumented"), (0x400, "CF function table"), (0x800, "security cookie unused"),
-                (0x1000, "protected delay-load IAT"), (0x2000, "delay-load IAT in its own section"), (0x4000, "export suppression info"),
-                (0x8000, "export suppression"), (0x10000, "long jump table"), (0x20000, "return flow instrumented"), (0x40000, "return flow"),
-                (0x80000, "return flow strict"), (0x100000, "retpoline"), (0x400000, "EH continuation table"), (0x800000, "XFG"),
-                (0x1000000, "CastGuard"), (0x2000000, "memcpy guard")])));
-        if (Has(ehCount, W) && Word(ehTable) != 0) fields.Add(("EH continuation targets", $"{Word(ehCount):N0}"));
-        if (Has(chpe, W) && Word(chpe) != 0) fields.Add(("Hybrid (CHPE) metadata", $"0x{Word(chpe):X}"));
-        return new InspectionSection("Load configuration", fields);
+        if (Has(cookie, W)) fields.Add((Inspect2Msg.SecurityCookieText, Word(cookie) == 0 ? InspectMsg.NoneText : Hex(Word(cookie))));
+        if (machine == 0x14C && Has(seCount, W) && Word(seTable) != 0)
+            fields.Add(new(Inspect2Msg.SafeExceptionHandlersText, Inspect2Msg.HandlersText(Within(Word(seCount)))) { Key = InspectionSection.Keys.SafeExceptionHandlers });
+        if (Has(cfCheck, W) && Word(cfCheck) != 0) fields.Add((Inspect2Msg.GuardCheckFunctionPointerText, Hex(Word(cfCheck))));
+        if (Has(cfCount, W) && Word(cfTable) != 0) fields.Add((Inspect2Msg.GuardFunctionTableText, Inspect2Msg.FunctionsText(Within(Word(cfCount)))));
+        if (Has(guardFlags, 4)) fields.Add((Inspect2Msg.GuardFlagsText, Flags<PeGuardFlag>(U32(d, guardFlags) & 0x0FFFFFFF, 8, Inspect2Msg.PeGuardFlagNameText)));
+        if (Has(ehCount, W) && Word(ehTable) != 0) fields.Add((Inspect2Msg.EhContinuationTargetsText, Count(Word(ehCount))));
+        if (Has(chpe, W) && Word(chpe) != 0) fields.Add((Inspect2Msg.HybridChpeMetadataText, Hex(Word(chpe))));
+        return new InspectionSection(Inspect2Msg.LoadConfigurationText, fields);
     }
 
     private static InspectionSection? Tls(Image img, uint rva)
@@ -1032,17 +1054,18 @@ public static partial class PeInspector
             var array = img.Read(list, 64 * w);
             while (callbacks < 64 && (callbacks + 1) * w <= array.Length && (img.Pe64 ? U64(array, callbacks * w) : U32(array, callbacks * w)) != 0) callbacks++;
         }
-        return new InspectionSection("Thread-local storage (TLS)", [
-            ("Raw data", $"0x{Word(0):X} to 0x{Word(1):X} ({(Word(1) >= Word(0) ? Word(1) - Word(0) : 0):N0} bytes)"),
-            ("Index address", $"0x{Word(2):X}"),
-            ("Callbacks", callbacks == 0 ? "none" : $"{callbacks}{(callbacks == 64 ? "+" : "")} (they run before the entry point)"),
-            ("Size of zero fill", $"{U32(d, w * 4):N0} bytes"),
+        return new InspectionSection(Inspect2Msg.ThreadLocalStorageTlsText, [
+            (Inspect2Msg.RawDataText, Inspect2Msg.AddressRangeAndSizeText($"0x{Word(0):X}", $"0x{Word(1):X}", Within(Word(1) >= Word(0) ? Word(1) - Word(0) : 0))),
+            (Inspect2Msg.IndexAddressText, Hex(Word(2))),
+            (Inspect2Msg.CallbacksText, callbacks == 0 ? InspectMsg.NoneText
+                : callbacks == 64 ? Inspect2Msg.CallbacksOrMoreBeforeEntryPointText(callbacks) : Inspect2Msg.CallbacksBeforeEntryPointText(callbacks)),
+            (Inspect2Msg.SizeOfZeroFillText, Bytes(U32(d, w * 4))),
         ]);
     }
 
     private static InspectionSection RelocationsAndExceptions(Image img, (uint Rva, uint Size) relocations, (uint Rva, uint Size) exceptions, ushort machine, CancellationToken ct)
     {
-        var fields = new List<(string, string)>();
+        var fields = new List<InspectionField>();
         if (relocations.Rva != 0 && img.Offset(relocations.Rva) is var at and >= 0)
         {
             long blocks = 0, entries = 0, done = 0;
@@ -1055,17 +1078,29 @@ public static partial class PeInspector
                 entries += (U32(head, 4) - 8) / 2;
                 done += U32(head, 4);
             }
-            fields.Add(("Base relocations", $"{entries:N0} in {blocks:N0} pages"));
+            fields.Add((Inspect2Msg.BaseRelocationsText, Inspect2Msg.RelocationsInPagesText(entries, blocks)));
         }
         // Unwind information: a function table entry per function (12 bytes on x64, 8 on ARM64).
         int entry = machine switch { 0x8664 => 12, 0xAA64 or 0xA641 or 0xA64E => 8, _ => 0 };
-        if (exceptions.Size != 0 && entry != 0) fields.Add(("Functions with unwind information", $"{exceptions.Size / entry:N0}"));
-        return new InspectionSection("Relocations and unwinding", fields);
+        if (exceptions.Size != 0 && entry != 0) fields.Add((Inspect2Msg.FunctionsWithUnwindInformationText, Count(exceptions.Size / entry)));
+        return new InspectionSection(Inspect2Msg.RelocationsAndUnwindingText, fields);
     }
 
     // ---- Names --------------------------------------------------------------------------------------------------------
 
-    private static string Machine(ushort m) => m switch
+    [FormatIdentifiers]
+    private static string PeFormat(bool pe64) => pe64 ? "PE32+" : "PE32";
+
+    private static LocalizedText Machine(ushort m) => m switch
+    {
+        0 => Inspect2Msg.AnyMachineText,
+        0xEBC => Inspect2Msg.EfiByteCodeText,
+        _ => Code(MachineName(m) ?? $"0x{m:X4}"),
+    };
+
+    /// <summary>The name of a kind of processor, or null for one that FileCat does not know.</summary>
+    [FormatIdentifiers]
+    private static string? MachineName(ushort m) => m switch
     {
         0x14C => "x86",
         0x8664 => "x64",
@@ -1080,42 +1115,29 @@ public static partial class PeInspector
         0x5064 => "RISC-V 64",
         0x6232 => "LoongArch 32",
         0x6264 => "LoongArch 64",
-        0xEBC => "EFI byte code",
-        0 => "any (unknown)",
-        _ => $"0x{m:X4}",
+        _ => null,
     };
 
-    private static string Subsystem(ushort s) => s switch
-    {
-        1 => "Native (driver or kernel)",
-        2 => "Windows GUI",
-        3 => "Windows console",
-        5 => "OS/2 console",
-        7 => "POSIX console",
-        9 => "Windows CE",
-        10 => "EFI application",
-        11 => "EFI boot driver",
-        12 => "EFI runtime driver",
-        13 => "EFI ROM",
-        14 => "Xbox",
-        16 => "Windows boot application",
-        _ => s.ToString(CultureInfo.InvariantCulture),
-    };
+    private static LocalizedText Subsystem(ushort s) => Enum.IsDefined((PeSubsystem)s) ? Inspect2Msg.PeSubsystemNameText((PeSubsystem)s) : Plain(s);
 
-    private static string SectionAccess(uint f) =>
-        ((f & 0x40000000) != 0 ? "R" : "-") + ((f & 0x80000000) != 0 ? "W" : "-") + ((f & 0x20000000) != 0 ? "X" : "-") +
-        ((f & 0x20) != 0 ? " code" : (f & 0x40) != 0 ? " data" : (f & 0x80) != 0 ? " bss" : "");
-
-    private static string SectionFlags(uint f)
+    /// <summary>"R-X code": what a program may do with a section, and what the section holds.</summary>
+    private static LocalizedText SectionAccess(uint f)
     {
-        var names = new List<string>();
-        if ((f & 0x02000000) != 0) names.Add("discardable");
-        if ((f & 0x10000000) != 0) names.Add("shared");
-        if ((f & 0x04000000) != 0) names.Add("not cached");
-        if ((f & 0x08000000) != 0) names.Add("not paged");
-        if ((f & 0x00000200) != 0) names.Add("comments");
-        return $"0x{f:X8}" + (names.Count > 0 ? " " + string.Join(", ", names) : "");
+        foreach (var content in Enum.GetValues<PeSectionContent>())
+            if ((f & (uint)content) != 0) return Inspect2Msg.AccessAndContentText(content, Access(f));
+        return Code(Access(f));
     }
+
+    [FormatIdentifiers]
+    private static string Access(uint f) => ((f & 0x40000000) != 0 ? "R" : "-") + ((f & 0x80000000) != 0 ? "W" : "-") + ((f & 0x20000000) != 0 ? "X" : "-");
+
+    private static LocalizedText SectionFlags(uint f)
+    {
+        var names = SectionFlagOrder.Where(flag => (f & (uint)flag) != 0).Select(Inspect2Msg.PeSectionFlagNameText).ToList();
+        return names.Count > 0 ? Inspect2Msg.FlagsAndNamesText($"0x{f:X8}", Fmt.List(names, ListKind.Plain)) : Code($"0x{f:X8}");
+    }
+
+    private static readonly PeSectionFlag[] SectionFlagOrder = [PeSectionFlag.Discardable, PeSectionFlag.Shared, PeSectionFlag.NotCached, PeSectionFlag.NotPaged, PeSectionFlag.Comments];
 
     private static string Ascii(ReadOnlySpan<byte> bytes)
     {
@@ -1123,7 +1145,7 @@ public static partial class PeInspector
         return Printable(Encoding.ASCII.GetString(end < 0 ? bytes : bytes[..end]));
     }
 
-    private static string Printable(string s) => new(s.Select(c => char.IsControl(c) ? '?' : c).ToArray());
+    internal static string Printable(string s) => new(s.Select(c => char.IsControl(c) ? '?' : c).ToArray());
 
     /// <summary>A byte, or 0 past the end: an optional header may be shorter than its fields (a damaged size, a cut file).</summary>
     private static byte U8(ReadOnlySpan<byte> b, int at) => at >= 0 && at < b.Length ? b[at] : (byte)0;

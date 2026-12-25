@@ -1,0 +1,20 @@
+# Terminal retained archive recovery checkpoint
+
+Source commit `fb9e75251eea6da4f7c01be074a4864eae7188da` on `codex/filecat-terminal-frontend`, based on `6cb9f81cfa64ff9f5db921ac382d3a5d8065d236`. Local `main` remained `a875b4633b65af5e6e56a4fc5e292dc4184690fe` and was already an ancestor. The preceding [read-only archive evidence](TERMINAL_ARCHIVE_RECOVERY_EVIDENCE.md) and installed [Ubuntu `.33` worker gate](TERMINAL_LINUX_ARCHIVE_WORKER_GATE.md) remain separate checkpoints.
+
+## Implemented
+
+The desktop and terminal adapters now use one Core policy to classify a single, qualified interrupted archive transaction as creation cleanup, exchange cleanup, unpublished discard, or Windows content cleanup. On Linux and macOS, terminal F12 → I offers C only for the three native Unix cleanup protocols. C opens a fresh account-owned native journal review. The screen identifies the public archive that stays, the recorded private names present or absent, and the protocol outcome. Esc releases the review without mutation. D approves native rechecking, exact private cleanup, and journal closure. When the retained previous archive version is among the files to remove, B must acknowledge that consequence before D. Ordinary direct-copy cleanup remains unavailable for archive journals.
+
+The native protocols recheck recorded identity and sealed content at their mutation boundaries. An unpublished scratch stage has no sealed content digest; its native cleanup binds its recorded identity, owner, link count, maximum size, and creator-private directory. The terminal describes present paths as recorded names rather than claiming their bytes were verified when the review opened. A failure retains the journal and remaining objects. Exchange inspection now records whether its private directory is actually present, so neither frontend lists an already removed directory as a future removal.
+
+## Evidence
+
+- WSL Linux Core crash fixtures: two shared Unix facade tests passed. The first held files and the journal through review, then approved exact discard, verified the source bytes and public archive state, removed the private stage, and closed the journal. The second changed a sealed sidecar after review; execution refused that object, kept its changed bytes, and left the journal open. The exchange crash filter passed 18/18, including the folder-absent boundary.
+- WSL terminal session fixtures: 2/2 passed. A Reserved → identity-bound Rebuilding journal and real files drove F12 → I → C. Esc preserved the public archive, stage bytes, and unfinished journal; D removed only the reviewed private stage and closed the journal. Both paths checked physical files and durable records.
+- Desktop archive recovery regressions: 55 passed, four platform-specific skips after the shared classifier; after the final folder-presence and copy changes, 34 passed with four platform-specific skips. No failures.
+- The self-contained WSL human-check build under `.tmp/human-check/builds/fb9e7525/filecat-tui-linux-x64/` reports the exact full source commit, Terminal.Gui 2.6.0 and ANSI. Its final tar SHA-256 is `f0e1cca640f409e351bfb26467124a04d6132e8928e46dc2e26e73897de06de2`. A normal ordinary-user WSL login passed both disposable PTY workflows: copy/journal and editor/shell handoff. The superseded WSL runnable was deleted after these checks; the separate Mac arm64 human-check build remains.
+
+## Open qualification
+
+The packaged Ubuntu `.34` installed PTY receipt for a crash with a retained private stage is now recorded in [the exact Ubuntu package gate](TERMINAL_ARCHIVE_RETENTION_INSTALLED_UBUNTU.md). The native macOS `.35` archive passed both [retained-stage and previous-version acknowledgment PTY checks](TERMINAL_ARCHIVE_RETENTION_MAC_PACKAGE.md); the follow-on [`.36` package](TERMINAL_ARCHIVE_BACKUP_WARNING_UX.md) keeps the backup consequence visible at 80×24 and 60×18. The installed Ubuntu `.33` artifact predates this source. The mixed-version physical-device interlock, signing and clean install requirements remain release gates. No main merge or publication is implied by this checkpoint.

@@ -1,5 +1,7 @@
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 using static FileCat.Platform.Windows.Elevation.NtFile;
 
@@ -53,28 +55,29 @@ public sealed class LocalIconFileLease : IDisposable
     public static LeaseLinks ForTransfers => WindowsTokenAuthority.IsHighIntegrity ? LeaseLinks.Refuse : LeaseLinks.Follow;
 
     private LocalIconFileLease(string path, bool directory, LeaseLinks links, bool removable = false, string? chosen = null,
-        bool readControl = false, bool plainDirectory = false)
+        bool readControl = false, bool plainDirectory = false, bool addChildren = false)
     {
         string full = Path.GetFullPath(path);
         int followable = PortableFileOperations.FollowableComponents(full, chosen, file: !directory);
         if (!(removable ? WindowsFileOperations.IsReplaceVolume(full) : WindowsIcons.IsLocal(full)))
-            throw new IOException("The icon is not on a fixed local drive.");
-        string root = Path.GetPathRoot(full) ?? throw new IOException("The icon path has no drive root.");
+            throw Fault.New<IOException>(ShellMsg.IconNotFixedLocalDriveText);
+        string root = Path.GetPathRoot(full) ?? throw Fault.New<IOException>(ShellMsg.IconPathHasNoDriveRootText);
         if (root.Length != 3 || root[1] != ':' || root[2] != '\\')
-            throw new IOException("The icon path has no local drive root.");
+            throw Fault.New<IOException>(ShellMsg.IconPathHasNoLocalDriveText);
         string[] parts = full[root.Length..].Split('\\', StringSplitOptions.RemoveEmptyEntries);
         if ((!directory && parts.Length == 0) || parts.Any(p => p is "." or ".." || p.Contains(':')))
-            throw new IOException("The icon path has an invalid component.");
+            throw Fault.New<IOException>(ShellMsg.IconPathHasInvalidComponentText);
 
         try
         {
             uint rootAccess = Traverse | ReadAttributes | Synchronize;
             if (plainDirectory && parts.Length == 0) rootAccess |= ListDirectory;
+            if (addChildren && parts.Length == 0) rootAccess |= WriteData | AddSubdirectory;
             var parent = OpenOrThrow(null, @"\??\" + root, rootAccess,
-                ShareRead | ShareWrite, Open, DirectoryFile | OpenReparsePoint, "Open icon drive");
+                ShareRead | ShareWrite, Open, DirectoryFile | OpenReparsePoint, ShellMsg.OpenIconDriveText);
             _handles.Add(parent);
             if (plainDirectory ? IsReparsePoint(GetBasic(parent).FileAttributes) : IsLink(parent))
-                throw new IOException("The drive root contains a reparse point.");
+                throw Fault.New<IOException>(ShellMsg.DriveRootContainsReparsePointText);
             for (int i = 0; i < parts.Length; i++)
             {
                 bool leaf = i == parts.Length - 1;
@@ -82,25 +85,26 @@ public sealed class LocalIconFileLease : IDisposable
                 uint access = (file ? GenericRead : Traverse | ReadAttributes) | Synchronize;
                 if (leaf && readControl) access |= 0x20000 /* READ_CONTROL */;
                 if (leaf && plainDirectory) access |= ListDirectory;
+                if (leaf && addChildren) access |= WriteData | AddSubdirectory;
                 // Denying delete sharing keeps each name bound. Writers stay allowed: a live log, a database or a download
                 // another program is writing is still added to an archive, as before the hold (finding F-M6 of f134ba37).
                 uint share = ShareRead | ShareWrite;
                 uint kind = file ? NonDirectoryFile : DirectoryFile;
-                var next = OpenOrThrow(parent, parts[i], access, share, Open, kind | OpenReparsePoint, "Open local path");
+                var next = OpenOrThrow(parent, parts[i], access, share, Open, kind | OpenReparsePoint, ShellMsg.OpenLocalPathText);
                 uint tagOrAttributes;
                 try { tagOrAttributes = plainDirectory ? GetBasic(next).FileAttributes : GetReparseTag(next); }
                 catch { next.Dispose(); throw; }
                 if (plainDirectory && IsReparsePoint(tagOrAttributes))
                 {
                     next.Dispose();
-                    throw new IOException("The path contains a reparse point.");
+                    throw Fault.New<IOException>(ShellMsg.PathContainsReparsePointText);
                 }
                 if (!plainDirectory && IsLinkTag(tagOrAttributes))
                 {
                     next.Dispose();
                     if (i >= followable || links == LeaseLinks.Refuse || (links == LeaseLinks.FollowLocal && tagOrAttributes != MountPointTag))
-                        throw new IOException("The icon path contains a link.");
-                    next = OpenOrThrow(parent, parts[i], access, share, Open, kind, "Open local path");
+                        throw Fault.New<IOException>(ShellMsg.IconPathContainsLinkText);
+                    next = OpenOrThrow(parent, parts[i], access, share, Open, kind, ShellMsg.OpenLocalPathText);
                 }
                 _handles.Add(next);
                 parent = next;
@@ -130,10 +134,10 @@ public sealed class LocalIconFileLease : IDisposable
             for (int i = 0; i < leaves.Count; i++)
             {
                 var next = OpenOrThrow(parent, leaves[i], Traverse | ReadAttributes | Synchronize, ShareRead | ShareWrite, Open,
-                    DirectoryFile | OpenReparsePoint, "Open local path");
+                    DirectoryFile | OpenReparsePoint, ShellMsg.OpenLocalPathText);
                 try
                 {
-                    if (IsLinkTag(GetReparseTag(next))) throw new IOException("The path contains a link.");
+                    if (IsLinkTag(GetReparseTag(next))) throw Fault.New<IOException>(ShellMsg.PathContainsLinkText);
                     verify(i, next);
                 }
                 catch { next.Dispose(); throw; }
@@ -185,6 +189,15 @@ public sealed class LocalIconFileLease : IDisposable
         {
             return null;
         }
+    }
+
+    /// <summary>Holds a reviewed rename destination with the right to add a file or directory child.</summary>
+    internal static LocalIconFileLease? TryOpenDirectoryForMove(string path)
+    {
+        if (!OperatingSystem.IsWindows()) return null;
+        try { return new LocalIconFileLease(path, directory: true, LeaseLinks.Refuse, removable: true, addChildren: true); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException
+            or System.ComponentModel.Win32Exception) { return null; }
     }
 
     // The final component must carry READ_CONTROL when reviewing an old edit folder's owner and DACL.

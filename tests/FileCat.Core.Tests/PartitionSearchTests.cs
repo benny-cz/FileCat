@@ -40,7 +40,7 @@ public sealed class PartitionSearchTests : IDisposable
     }
 
     /// <summary>A disk with an MBR whose partitions are (type, first sector, sectors), holding <paramref name="volumes"/> at their places.</summary>
-    private static byte[] Disk(int mib, (byte Type, long Start, long Sectors)[] entries, params (long Offset, byte[] Bytes)[] volumes)
+    internal static byte[] Disk(int mib, (byte Type, long Start, long Sectors)[] entries, params (long Offset, byte[] Bytes)[] volumes)
     {
         var disk = new byte[mib * MiB];
         for (int i = 0; i < entries.Length; i++)
@@ -68,7 +68,10 @@ public sealed class PartitionSearchTests : IDisposable
             Assert.All(volumes, v => Assert.Equal(VolumeOrigin.Search, v.Origin));
             Assert.All(volumes, v => Assert.True(v.WholeFileSystem));
             Assert.Equal([1L * MiB, 21L * MiB], volumes.Select(v => v.Offset));
-            Assert.Contains("boot sector at 1 MiB is intact", volumes[0].Found);
+            Assert.Equal(new VolumeProof(VolumeProofKind.BootSector, MiB), volumes[0].Found);
+            Assert.Equal("This partition is in no partition table: it was deleted, or the table was lost. FileCat found it because its " +
+                "boot sector at 1 MiB is intact. All of its files are listed, not only deleted ones; each can be recovered until " +
+                "something is written over that part of the disk.", RecoveryProvider.Explain(volumes[0])!.ToString());
             Assert.Equal(["FIRST", "SECOND"], volumes.Select(v => v.Label?.Trim()));
             var first = RecoveryFixtures.Find(volumes[0].Root, "first.txt")!;
             var second = RecoveryFixtures.Find(volumes[1].Root, "second.txt")!;
@@ -96,15 +99,15 @@ public sealed class PartitionSearchTests : IDisposable
         {
             Assert.Equal(["FAT16", "exFAT"], searched.Select(v => v.FileSystem));
             Assert.All(searched, v => Assert.Equal(VolumeOrigin.Search, v.Origin));
-            Assert.Contains(searched[0].Warnings, w => w.Contains("GPT partition table is damaged", StringComparison.Ordinal));
+            Assert.Contains(searched[0].Warnings, w => w.ToString().Contains("GPT partition table is damaged", StringComparison.Ordinal));
         }
     }
 
     [Theory]
-    [InlineData("ntfs", "NTFS")]
-    [InlineData("fat32", "FAT32")]
-    [InlineData("exfat", "exFAT")]
-    public void A_volume_whose_first_sector_is_damaged_is_read_from_its_backup_boot_sector(string image, string fileSystem)
+    [InlineData("ntfs", "NTFS", VolumeProofKind.NtfsCopy)]
+    [InlineData("fat32", "FAT32", VolumeProofKind.Fat32Copy)]
+    [InlineData("exfat", "exFAT", VolumeProofKind.ExFatBackup)]
+    public void A_volume_whose_first_sector_is_damaged_is_read_from_its_backup_boot_sector(string image, string fileSystem, VolumeProofKind proof)
     {
         var bytes = Fixture(image);
         bytes.AsSpan(0, 512).Clear();
@@ -115,7 +118,8 @@ public sealed class PartitionSearchTests : IDisposable
             Assert.Equal(fileSystem, volume.FileSystem);
             Assert.Equal(VolumeOrigin.Table, volume.Origin); // the source's own file system, not a lost partition
             Assert.True(volume.DamagedStart);
-            Assert.Contains("first sector is damaged", volume.Found);
+            Assert.Equal(proof, volume.Found?.Kind);
+            Assert.Contains("first sector is damaged", RecoveryProvider.Explain(volume)!.ToString(), StringComparison.Ordinal);
             // The whole file system: existing files too, byte for byte, and the deleted ones as before.
             var keep = RecoveryFixtures.Find(volume.Root, "keep.txt");
             Assert.True(keep is { IsDeleted: false, State: RecoveryState.Recoverable }, RecoveryFixtures.Dump(volume.Root));
@@ -139,7 +143,8 @@ public sealed class PartitionSearchTests : IDisposable
             Assert.Equal("NTFS", volume.FileSystem);
             Assert.Equal(VolumeOrigin.Table, volume.Origin);
             Assert.True(volume.DamagedStart && volume.WholeFileSystem);
-            Assert.Contains("NTFS's copy of it in its last sector", volume.Found);
+            Assert.Equal(VolumeProofKind.NtfsCopy, volume.Found?.Kind);
+            Assert.Contains("NTFS's copy of it in its last sector", RecoveryProvider.Explain(volume)!.ToString(), StringComparison.Ordinal);
             Assert.NotNull(RecoveryFixtures.Find(volume.Root, "keep.txt"));
         }
     }
@@ -153,7 +158,7 @@ public sealed class PartitionSearchTests : IDisposable
         var disk = Disk(32, [], (MiB, ntfs));
         disk.AsSpan(MiB, 512).Clear();
         var (quick, source) = Scan(disk);
-        using (source) Assert.Equal("Unknown", Assert.Single(quick).FileSystem);
+        using (source) Assert.Null(Assert.Single(quick).FileSystem);
 
         var progress = new List<(long Done, long Total)>();
         var (deep, again) = Scan(disk, new RecoveryScanOptions { SearchDisk = true, DiskProgress = (d, t) => progress.Add((d, t)) });
@@ -161,7 +166,8 @@ public sealed class PartitionSearchTests : IDisposable
         {
             var volume = Assert.Single(deep);
             Assert.Equal(("NTFS", VolumeOrigin.Search, (long)MiB), (volume.FileSystem, volume.Origin, volume.Offset));
-            Assert.Contains("NTFS's copy of it in its last sector", volume.Found);
+            Assert.Equal(VolumeProofKind.NtfsCopy, volume.Found?.Kind);
+            Assert.Contains("NTFS's copy of it in its last sector", RecoveryProvider.Explain(volume)!.ToString(), StringComparison.Ordinal);
             Assert.NotNull(RecoveryFixtures.Find(volume.Root, "keep.txt"));
             Assert.NotEmpty(progress);
             Assert.Equal(progress[^1].Total, progress[^1].Done);
@@ -181,10 +187,10 @@ public sealed class PartitionSearchTests : IDisposable
         var (volumes, source) = Scan(disk);
         using (source)
         {
-            Assert.Equal(["FAT16", "Unknown", "exFAT"], volumes.Select(v => v.FileSystem));
+            Assert.Equal(["FAT16", null, "exFAT"], volumes.Select(v => v.FileSystem));
             var lost = volumes[2];
             Assert.Equal(VolumeOrigin.Search, lost.Origin);
-            Assert.Contains(lost.Warnings, w => w.Contains("partition 2", StringComparison.Ordinal));
+            Assert.Contains(lost.Warnings, w => w.ToString().Contains("partition 2", StringComparison.Ordinal));
             var second = RecoveryFixtures.Find(lost.Root, "second.txt")!;
             Assert.Equal(RecoveryState.Uncertain, second.State);
             Assert.Contains("partition 2", second.Evidence[0]);
@@ -195,12 +201,12 @@ public sealed class PartitionSearchTests : IDisposable
     public void Nothing_is_found_where_there_is_nothing_and_listed_disks_are_unchanged()
     {
         var (empty, source) = Scan(Disk(16, []), new RecoveryScanOptions { SearchDisk = true });
-        using (source) Assert.Equal("Unknown", Assert.Single(empty).FileSystem);
+        using (source) Assert.Null(Assert.Single(empty).FileSystem);
 
         var noise = new byte[8 * MiB];
         new Random(3).NextBytes(noise);
         var (random, again) = Scan(noise, new RecoveryScanOptions { SearchDisk = true });
-        using (again) Assert.Equal("Unknown", Assert.Single(random).FileSystem);
+        using (again) Assert.Null(Assert.Single(random).FileSystem);
 
         foreach (var image in new[] { "disk-mbr", "disk-gpt" })
         {

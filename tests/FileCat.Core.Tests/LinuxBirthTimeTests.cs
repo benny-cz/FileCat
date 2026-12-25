@@ -1,4 +1,5 @@
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Search;
 
@@ -24,7 +25,7 @@ public sealed class LinuxBirthTimeTests : IDisposable
         public List<EntryData> Entries { get; } = [];
         public bool IncludeBirthTimes => births;
         public void AddBatch(ReadOnlySpan<EntryData> entries) { foreach (var entry in entries) Entries.Add(entry); }
-        public void ReportIssue(string message) => Assert.Fail(message);
+        public void ReportIssue(LocalizedText message) => Assert.Fail(message);
     }
 
     private EntryData List(string name, bool births)

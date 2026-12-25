@@ -1,0 +1,53 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "C10",
+  "messages": {
+    "PermissionsRequireLiveReviewedBindings": {
+      "text": "Permissions require live reviewed bindings.",
+      "role": "error"
+    },
+    "FileNameCannotRead": {
+      "text": "The file “{name}” cannot be read.",
+      "args": { "name": "name" },
+      "role": "error"
+    },
+    "DriveNotReady": {
+      "text": "The drive is not ready.",
+      "role": "error"
+    },
+    "NotCopiedSourceChangedAfterReview": {
+      "text": "Not copied: the source changed after the review.",
+      "role": "status",
+      "deferred": true
+    },
+    "ItemNameKeptBesideNewOne": {
+      "text": "The item “{name}” is kept beside the new one.",
+      "args": { "name": "name" },
+      "role": "status",
+      "deferred": true
+    },
+    "ArchiveDamagedWhat": {
+      "text": "The archive is damaged: {what}",
+      "args": { "what": "text" },
+      "role": "error",
+      "note": "Error message in the window of rule C10. {what}: a text from outside FileCat."
+    },
+    "BackupFailedDetail": {
+      "text": "The backup failed: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "Error message in the window of rule C10. {detail}: what went wrong, in a sentence."
+    },
+    "FolderHoldsNewerFiles": {
+      "text": "The folder holds newer files.",
+      "role": "status",
+      "deferred": true
+    },
+    "FileNewer": {
+      "text": "The file is newer.",
+      "role": "status",
+      "deferred": true
+    }
+  }
+}

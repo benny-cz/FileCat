@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Platform.Windows.Archives;
 using FileCat.Platform.Windows.Shell;
@@ -60,7 +61,7 @@ public sealed partial class ArchiveAppContainerTests
             var pending=Assert.Single(JournalRecovery.ReadArchiveTransactions(recoveryJournal).CreationCleanups);
             Assert.All(pending.Artifacts,artifact=>Assert.True(File.Exists(artifact.Path)));
             using(var cleanup=new ArchiveCreationCleanup(WindowsArchiveCreationCleanupRecovery.OpenCurrentLease(recoveryJournal,pending.Nonce,ct)))
-            {Assert.True(cleanup.Execute(ct).IsResolved);cleanup.Finish("Actual native creation sidecars reconciled.");}
+            {Assert.True(cleanup.Execute(ct).IsResolved);cleanup.Finish(LocalizedText.Rendered("Actual native creation sidecars reconciled."));}
             Assert.All(pending.Artifacts,artifact=>Assert.False(File.Exists(artifact.Path)));
             Assert.Empty(JournalRecovery.Scan(journals));Assert.True(File.Exists(retainedTarget));
 

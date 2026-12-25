@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows.Permissions;
@@ -14,7 +16,7 @@ internal static partial class WindowsFileSecurityPrivilege
     internal static bool IsMissingPrivilege(long error) => error is PrivilegeNotHeld or 1300 /* ERROR_NOT_ALL_ASSIGNED */;
 
     /// <summary>The named privileges absent from this process's primary token, enabled or not.</summary>
-    internal static IReadOnlyList<string> MissingFromProcess(params string[] names)
+    internal static IReadOnlyList<string> MissingFromProcess([Technical] params string[] names)
     {
         if (!OpenProcessToken(-1, 0x0008 /* TOKEN_QUERY */, out var token))
         {
@@ -33,7 +35,7 @@ internal static partial class WindowsFileSecurityPrivilege
             if (!GetTokenInformation(token, 3, data, length, out length))
                 throw new Win32Exception(Marshal.GetLastPInvokeError());
         uint count = BitConverter.ToUInt32(buffer, 0);
-        if (count > (length - 4) / 12) throw new InvalidDataException("Windows returned an invalid token privilege list.");
+        if (count > (length - 4) / 12) throw Fault.New<InvalidDataException>(PermissionsMsg.WindowsReturnedInvalidTokenPrivilegeListText);
         var held = new HashSet<(uint, int)>();
         for (int i = 0; i < count; i++)
             held.Add((BitConverter.ToUInt32(buffer, 4 + i * 12), BitConverter.ToInt32(buffer, 8 + i * 12)));
@@ -55,11 +57,11 @@ internal static partial class WindowsFileSecurityPrivilege
 
     internal static T WithOwnerAccess<T>(Func<T> action) => Run(["SeBackupPrivilege"], action, disableOwnerOverride: true);
 
-    private static T Run<T>(ReadOnlySpan<string> privileges, Func<T> action, bool disableOwnerOverride = false)
+    private static T Run<T>([Technical] ReadOnlySpan<string> privileges, Func<T> action, bool disableOwnerOverride = false)
     {
         // Adjust a duplicate. The helper's primary token and the consent thread never gain the privilege.
         using var impersonation = WindowsIdentity.GetCurrent(ifImpersonating: true);
-        if (impersonation is not null) throw new UnauthorizedAccessException("The file security helper is already impersonating.");
+        if (impersonation is not null) throw Fault.New<UnauthorizedAccessException>(PermissionsMsg.FileSecurityHelperAlreadyImpersonatingText);
         if (!OpenProcessToken(-1, 0x000a /* TOKEN_QUERY | TOKEN_DUPLICATE */, out var primary))
         {
             primary?.Dispose();
@@ -86,7 +88,7 @@ internal static partial class WindowsFileSecurityPrivilege
         }
     }
 
-    private static void SetPrivilege(SafeAccessTokenHandle token, string name, bool enable)
+    private static void SetPrivilege(SafeAccessTokenHandle token, [Technical] string name, bool enable)
     {
         if (!LookupPrivilegeValue(null, name, out var identifier))
             throw new Win32Exception(Marshal.GetLastPInvokeError());

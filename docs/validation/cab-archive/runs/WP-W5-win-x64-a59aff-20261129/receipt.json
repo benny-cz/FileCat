@@ -1,0 +1,140 @@
+{
+  "schema": "filecat-cab-test-run/1",
+  "lane": "WP-W5",
+  "rid": "win-x64",
+  "testedCommit": "a59aff773c60077883f7ffcd1c0af7b823bd09b0",
+  "testedTree": "d4b2aa7ab735123ab485edd7eb5e57a54cb7d884",
+  "sourcePacketSha256": "6414fadb63ff07aaa4921dade61af44cf76db85c95dd0e236b97c8357f5ab635",
+  "inventorySha256": "244fdd2756cfc436626b3a5daa4269eda05def4ac64624d9b66eabe5a513fb32",
+  "suites": [
+    {
+      "project": "FileCat.Core.Tests",
+      "selection": "wp-w5-core",
+      "assemblySha256": "b317f2e492679f426720aba7e5ce0045a909216a215bbc54118b9c8a01d2edde",
+      "trxSha256": "eb227d79a2f7319182f512f87c150a70d4b1c1f0287e3aa536df5b6255cc5135",
+      "exitCode": 0,
+      "total": 29,
+      "passed": 29,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-W5-BUDGET-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-04",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-05",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-06",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-07",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-08",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-09",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-10",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-11",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-12",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-13",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-14",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-15",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-16",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-17",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-18",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-19",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-20",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-21",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-22",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-23",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-24",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-25",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-26",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-27",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-28",
+          "outcome": "Passed"
+        }
+      ]
+    }
+  ]
+}

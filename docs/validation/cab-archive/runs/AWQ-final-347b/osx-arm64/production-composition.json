@@ -1,0 +1,29 @@
+{
+  "schema": "filecat-cab-evidence/1",
+  "caseId": "production-composition",
+  "rid": "osx-arm64",
+  "testedCommit": "347b1632e00c63f9ba6ce185e3f6d48234e857e9",
+  "result": "passed",
+  "mode": "production",
+  "cabBackend": "present",
+  "productionCabRoute": "listed",
+  "probeReport": "composition-probe.json",
+  "sources": [
+    {
+      "file": "composition-probe.json",
+      "sha256": "d0f8eacf54c262cadb1a9f1b0c5f404067489cbac32f2f80395ecaa468d98597"
+    },
+    {
+      "file": "FileCat.dll",
+      "sha256": "f4505525c07e8de8c968e3fe4c18441fb7dc115d92d79c8d1d15d87eb590c597"
+    },
+    {
+      "file": "FileCatArchiveWorker",
+      "sha256": "3b73d46b4cf21ad988576f7065ac0b8069dc23d58ae19909631c1140b3a5ca83"
+    },
+    {
+      "file": "FileCat.CabCompositionProbe.dll",
+      "sha256": "9db8fa60a5279ed841a85f5397143da8a39aeed0211465938da44d83632b580f"
+    }
+  ]
+}

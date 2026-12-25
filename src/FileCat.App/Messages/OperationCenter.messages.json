@@ -1,0 +1,917 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "OperationCenter",
+  "messages": {
+    "StopStorageJob": {
+      "text": "Stop",
+      "role": "button",
+      "note": "Button of a running change of how files are stored: it stops before the next file."
+    },
+    "CancelJob": {
+      "text": "Cancel",
+      "role": "button",
+      "note": "Button of a running operation, such as a copy: it stops at the next safe step, and what is done stays done.",
+      "safety": true
+    },
+    "CancelStep": {
+      "text": "Cancel this step",
+      "role": "button",
+      "note": "Button of one operation of a synchronization of two folders; its other steps go on.",
+      "safety": true
+    },
+    "FinishingSafely": {
+      "text": "Finishing this archive update safely.",
+      "role": "tooltip",
+      "note": "Why the button Cancel of a running operation is not available.",
+      "safety": true
+    },
+    "CancelTooltip": {
+      "text": "Stops at the next safe step; completed steps are kept",
+      "role": "tooltip",
+      "note": "Tooltip of the button Cancel of a running operation. No final period.",
+      "safety": true
+    },
+    "CancelStepTooltip": {
+      "text": "Cancels only this step. Other synchronization steps stay visible; pending removals wait for review if a transfer stops.",
+      "role": "tooltip",
+      "safety": true
+    },
+    "CancelPropagationTooltip": {
+      "text": "Stop before the Windows call starts. Once it starts, FileCat waits for it to return.",
+      "role": "tooltip",
+      "note": "Tooltip of the button Cancel while Windows changes the permissions of a folder and of everything in it.",
+      "safety": true
+    },
+    "CancelStorageTooltip": {
+      "text": "Stops before the next call. An admitted call finishes; completed changes remain.",
+      "role": "tooltip",
+      "note": "Tooltip of the button Stop of a change of how files are stored. Call: a request to Windows for one file.",
+      "safety": true
+    },
+    "ArchivePhase": {
+      "text": {
+        "preparing": "Preparing",
+        "readingArchive": "Reading archive",
+        "rebuilding": "Rebuilding",
+        "checking": "Checking",
+        "saving": "Saving",
+        "finishingSafely": "Finishing safely"
+      },
+      "args": {
+        "phase": {
+          "type": "enum",
+          "of": "FileCat.Core.Jobs.ArchiveJobPhase",
+          "members": ["preparing", "readingArchive", "rebuilding", "checking", "saving", "finishingSafely"]
+        }
+      },
+      "select": "phase",
+      "role": "status",
+      "note": "What a running update of an archive does now. Rebuilding: the new archive is written; checking: the new archive is read and compared.",
+      "deferred": true
+    },
+    "ReversingActions": {
+      "text": { "one": "Reversing {count} recorded action from {title}", "other": "Reversing {count} recorded actions from {title}" },
+      "args": { "count": "count", "title": "msg" },
+      "plural": "count",
+      "role": "status",
+      "note": "What an undo does. {title}: the title of the operation that is undone, such as “Move 3 items to “Backup””.",
+      "deferred": true
+    },
+    "ManyFolders": {
+      "text": "many folders",
+      "role": "label",
+      "note": "Where the items of an operation come from; an arrow and the destination follow, or it stands alone.",
+      "deferred": true
+    },
+    "SourceFolders": {
+      "text": { "one": "{count} folder", "other": "{count} folders" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Where the items of an operation come from; an arrow and the destination follow, or it stands alone.",
+      "deferred": true
+    },
+    "ToDestination": {
+      "text": "→ {destination}",
+      "args": { "destination": { "type": "path", "max": 32000 } },
+      "role": "status",
+      "note": "Where an operation writes to, when it has no source to show.",
+      "deferred": true
+    },
+    "Resume": {
+      "text": "Resume",
+      "role": "button",
+      "note": "Button of an operation that was paused: it goes on."
+    },
+    "KeepRunning": {
+      "text": "Keep running",
+      "role": "button",
+      "note": "Button of an operation that is about to pause: it does not pause.",
+      "safety": true
+    },
+    "UndoReviewing": {
+      "text": "Undo is being reviewed",
+      "role": "status",
+      "note": "State of the undo of a finished operation: the person looks at what the undo will do."
+    },
+    "UndoRunning": {
+      "text": "Undo is running as a separate operation",
+      "role": "status"
+    },
+    "UndoConsumed": {
+      "text": "Undo attempt consumed; its result is on the inverse operation",
+      "role": "status",
+      "note": "State of the undo of a finished operation: it was tried, and it can be tried once only. The inverse operation: the row of the undo itself.",
+      "safety": true
+    },
+    "PausingAtSafePoint": {
+      "text": "Pausing — waiting for a safe point",
+      "role": "status",
+      "deferred": true
+    },
+    "StoppingAtSafePoint": {
+      "text": "Stopping — waiting for a safe point",
+      "role": "status",
+      "deferred": true
+    },
+    "PausingAfterCall": {
+      "text": "Pausing — waiting for the current call to finish",
+      "role": "status",
+      "note": "Call: a request to Windows that changes how one file is stored.",
+      "deferred": true
+    },
+    "StoppingAfterCall": {
+      "text": "Stopping — waiting for the current call to finish",
+      "role": "status",
+      "note": "Call: a request to Windows that changes how one file is stored.",
+      "deferred": true
+    },
+    "WaitingForTurn": {
+      "text": "Waiting for its turn",
+      "role": "status",
+      "note": "State of an operation that waits for others: it starts when they are done.",
+      "deferred": true
+    },
+    "BytesOfTotal": {
+      "text": "{done} of {total}",
+      "args": { "done": "size", "total": "size" },
+      "role": "status",
+      "note": "How much of a copy is done, such as “1.5 GB of 4 GB”.",
+      "deferred": true
+    },
+    "BytesOfGrowingTotal": {
+      "text": "{done} of {total}+",
+      "args": { "done": "size", "total": "size" },
+      "role": "status",
+      "note": "How much of a copy is done, such as “1.5 GB of 4 GB+”. The plus sign: the total still grows, because FileCat still counts.",
+      "deferred": true
+    },
+    "ItemsOfTotal": {
+      "text": { "one": "{done} of {total} item", "other": "{done} of {total} items" },
+      "args": { "done": "number", "total": "count" },
+      "plural": "total",
+      "role": "status",
+      "note": "How many items of an operation are done.",
+      "deferred": true
+    },
+    "ItemsOfGrowingTotal": {
+      "text": { "one": "{done} of {total}+ item", "other": "{done} of {total}+ items" },
+      "args": { "done": "number", "total": "count" },
+      "plural": "total",
+      "role": "status",
+      "note": "How many items of an operation are done. The plus sign: the total still grows, because FileCat still counts.",
+      "deferred": true
+    },
+    "EstimatingTimeLeft": {
+      "text": "estimating the time left…",
+      "role": "label",
+      "note": "One of the parts of a status row, such as “1.5 GB of 4 GB · 20 MB/s · estimating the time left…”.",
+      "deferred": true
+    },
+    "NoProgress": {
+      "text": "no progress for a while",
+      "role": "label",
+      "note": "One of the parts of a status row, where the time left stands otherwise; also stands after “Time left: ”.",
+      "deferred": true
+    },
+    "FinishingTimeLeft": {
+      "text": "finishing…",
+      "role": "label",
+      "note": "One of the parts of a status row, where the time left stands otherwise; also stands after “Time left: ”.",
+      "deferred": true
+    },
+    "Estimating": {
+      "text": "estimating…",
+      "role": "label",
+      "note": "Stands after “Time left: ”, until FileCat can say how long the operation takes.",
+      "deferred": true
+    },
+    "KnownOnceCounted": {
+      "text": "known once everything is counted",
+      "role": "label",
+      "note": "Stands after “Time left: ”, while FileCat still counts what there is to do.",
+      "deferred": true
+    },
+    "LimitedToRate": {
+      "text": "limited to {limit}",
+      "args": { "limit": "rate" },
+      "role": "label",
+      "note": "One of the parts of a status row: the person set a speed limit for the copy.",
+      "deferred": true
+    },
+    "ItemsDone": {
+      "text": { "one": "{count} done", "other": "{count} done" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "How many items of an operation were done; part of a list such as “3 done, 1 skipped, 0 failed”.",
+      "deferred": true
+    },
+    "ItemsSkipped": {
+      "text": { "one": "{count} skipped", "other": "{count} skipped" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "How many items of an operation were skipped; part of a list such as “3 done, 1 skipped, 0 failed”.",
+      "deferred": true
+    },
+    "ItemsFailed": {
+      "text": { "one": "{count} failed", "other": "{count} failed" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "How many items of an operation failed; part of a list such as “3 done, 1 skipped, 0 failed”.",
+      "deferred": true
+    },
+    "ScopeNotCounted": {
+      "text": "remaining scope not fully counted",
+      "role": "label",
+      "note": "One of the parts of the status row of an operation that stopped: how much was left to do is not known.",
+      "deferred": true
+    },
+    "ItemsNotProcessed": {
+      "text": { "one": "{count} not processed", "other": "{count} not processed" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "One of the parts of the status row of an operation that stopped: how many items it did not get to.",
+      "deferred": true
+    },
+    "PlannedBytes": {
+      "text": { "one": "{count} planned byte accounted for", "other": "{count} planned bytes accounted for" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "How much of what a copy planned is settled: copied, skipped or failed.",
+      "deferred": true
+    },
+    "PlannedBytesOfTotal": {
+      "text": { "one": "{done} of {total} planned byte accounted for", "other": "{done} of {total} planned bytes accounted for" },
+      "args": { "done": "number", "total": "count" },
+      "plural": "total",
+      "role": "status",
+      "note": "How much of what a copy planned is settled: copied, skipped or failed.",
+      "deferred": true
+    },
+    "PlannedBytesOfGrowingTotal": {
+      "text": { "one": "{done} of {total}+ planned byte accounted for", "other": "{done} of {total}+ planned bytes accounted for" },
+      "args": { "done": "number", "total": "count" },
+      "plural": "total",
+      "role": "status",
+      "note": "How much of what a copy planned is settled: copied, skipped or failed. The plus sign: the total still grows, because FileCat still counts.",
+      "deferred": true
+    },
+    "PlannedSize": {
+      "text": "{done} planned bytes accounted for",
+      "args": { "done": "size" },
+      "role": "status",
+      "note": "How much of what a copy planned is settled: copied, skipped or failed. {done}: a size such as “1.5 GB”.",
+      "deferred": true
+    },
+    "PlannedSizeOfTotal": {
+      "text": "{done} of {total} planned bytes accounted for",
+      "args": { "done": "size", "total": "size" },
+      "role": "status",
+      "note": "How much of what a copy planned is settled: copied, skipped or failed. {done} and {total}: sizes such as “1.5 GB”.",
+      "deferred": true
+    },
+    "PlannedSizeOfGrowingTotal": {
+      "text": "{done} of {total}+ planned bytes accounted for",
+      "args": { "done": "size", "total": "size" },
+      "role": "status",
+      "note": "How much of what a copy planned is settled: copied, skipped or failed. {done} and {total}: sizes such as “1.5 GB”. The plus sign: the total still grows.",
+      "deferred": true
+    },
+    "ItemInPhase": {
+      "text": { "verifyingMovedSource": "{name} (verifying moved source)", "checkingDestination": "{name} (checking destination)" },
+      "args": {
+        "phase": { "type": "enum", "of": "FileCat.Core.Jobs.JobItemPhase", "members": ["verifyingMovedSource", "checkingDestination"] },
+        "name": { "type": "name", "max": 400 }
+      },
+      "select": "phase",
+      "role": "status",
+      "note": "The file that an operation has in hand, and what it does with it. Verifying moved source: the original of a move is compared with its copy before it is removed.",
+      "deferred": true
+    },
+    "Verifying": {
+      "text": "Verifying",
+      "role": "status",
+      "note": "What a running operation does now: it reads copied files back and compares them.",
+      "deferred": true
+    },
+    "ApplyingInheritance": {
+      "text": "Applying Windows inheritance and verifying the selected root",
+      "role": "status",
+      "note": "What a running change of permissions does now. Inheritance: files and folders take their permissions from the folder above. Root: the folder that the change begins with.",
+      "deferred": true
+    },
+    "Finishing": {
+      "text": "Finishing",
+      "role": "status",
+      "note": "What a running operation does now: everything is copied, and the last steps remain.",
+      "deferred": true
+    },
+    "CountingWork": {
+      "text": "Counting what to do",
+      "role": "status",
+      "note": "What a running operation does now, before it knows how many items there are.",
+      "deferred": true
+    },
+    "JobAtWork": {
+      "text": {
+        "copy": "Copying",
+        "move": "Moving",
+        "undo": "Applying recorded inverse actions",
+        "delete": "Deleting",
+        "extract": "Extracting",
+        "checksum": "Calculating checksums",
+        "archiveUpdate": "Packing",
+        "archiveTest": "Testing"
+      },
+      "args": {
+        "kind": {
+          "type": "enum",
+          "of": "FileCat.Core.Jobs.JobKind",
+          "members": ["copy", "move", "undo", "delete", "extract", "checksum", "archiveUpdate", "archiveTest"]
+        }
+      },
+      "select": "kind",
+      "role": "status",
+      "note": "What a running operation does now. Undo: it does the opposite of what was recorded, step by step. Packing: it writes an archive; testing: it reads one.",
+      "deferred": true
+    },
+    "MovingToBin": {
+      "text": { "recycleBin": "Moving to the Recycle Bin", "macTrash": "Moving to the Trash", "trash": "Moving to the Trash" },
+      "args": { "bin": { "type": "enum", "of": "FileCat.Core.Jobs.BinKind", "members": ["recycleBin", "macTrash", "trash"] } },
+      "select": "bin",
+      "role": "status",
+      "note": "What a running operation does now: it moves items to the bin of the system.",
+      "safety": true,
+      "deferred": true
+    },
+    "Working": {
+      "text": "Working",
+      "role": "status",
+      "note": "What a running operation does now, when no better word fits.",
+      "deferred": true
+    },
+    "FileVerifying": {
+      "text": "verifying, {percent}",
+      "args": { "percent": "percent" },
+      "role": "label",
+      "note": "Stands after a file's name and “ · ”: the file was copied, and FileCat reads it back.",
+      "deferred": true
+    },
+    "TookTime": {
+      "text": "Took {elapsed}",
+      "args": { "elapsed": "duration" },
+      "role": "status",
+      "note": "How long a finished operation ran.",
+      "deferred": true
+    },
+    "TimeLeft": {
+      "text": "Time left",
+      "role": "label",
+      "note": "Label in front of a time such as “about 2 min” or of a phrase such as “estimating…”; a colon stands between them.",
+      "deferred": true
+    },
+    "RunningForAfterTimeLeft": {
+      "text": "running for {elapsed}",
+      "args": { "elapsed": "duration" },
+      "role": "label",
+      "note": "How long an operation has run so far. Stands after “Time left: about 2 min · ”, or alone.",
+      "deferred": true
+    },
+    "RunningFor": {
+      "text": "Running for {elapsed}",
+      "args": { "elapsed": "duration" },
+      "role": "status",
+      "note": "How long a change of how files are stored has run so far; it stands alone.",
+      "deferred": true
+    },
+    "ItemScopeNotCounted": {
+      "text": "Remaining item scope was not fully counted",
+      "role": "status",
+      "note": "Stands where the number of items stands otherwise, for an operation that stopped."
+    },
+    "DataBytesProcessed": {
+      "text": "{size} data bytes copied or read",
+      "args": { "size": "size" },
+      "role": "status",
+      "note": "Stands after how much of the plan is settled. {size}: a size such as “1.5 GB”; it leaves out what was skipped.",
+      "deferred": true
+    },
+    "VerifiedBytes": {
+      "text": "verified {done} of {total}",
+      "args": { "done": "size", "total": "size" },
+      "role": "label",
+      "note": "How much of the copied data was read back and compared.",
+      "deferred": true
+    },
+    "GraphOfItems": {
+      "text": "Last 90 s · peak {peak} items/s",
+      "args": { "peak": { "type": "number", "style": "decimal1" } },
+      "role": "status",
+      "note": "Below the graph of an operation's speed over the last 90 seconds. {peak}: the most items in one second."
+    },
+    "GraphOfData": {
+      "text": "Last 90 s · peak {peak}",
+      "args": { "peak": "rate" },
+      "role": "status",
+      "note": "Below the graph of an operation's speed over the last 90 seconds. {peak}: the highest speed, such as “20 MB/s”."
+    },
+    "AverageItemRate": {
+      "text": "Average item rate: {average} items/s",
+      "args": { "average": { "type": "number", "style": "decimal1" } },
+      "role": "status",
+      "note": "How many items a finished operation did in one second."
+    },
+    "AverageTransferSpeed": {
+      "text": "Average transfer speed: {average}",
+      "args": { "average": { "type": "rate", "style": "average" } },
+      "role": "status",
+      "note": "How fast a finished operation copied: a speed such as “20 MB/s”."
+    },
+    "ItemRateNow": {
+      "text": "{current} items/s now · {average} items/s on average",
+      "args": { "current": { "type": "number", "style": "decimal1" }, "average": { "type": "number", "style": "decimal1" } },
+      "role": "status",
+      "note": "How many items a running operation does in one second."
+    },
+    "SpeedNow": {
+      "text": "{current} now · {average} on average",
+      "args": { "current": "rate", "average": "rate" },
+      "role": "status",
+      "note": "How fast a running operation copies; both are speeds such as “20 MB/s”."
+    },
+    "SpeedOnAverage": {
+      "text": "{average} on average",
+      "args": { "average": "rate" },
+      "role": "status",
+      "note": "How fast a running operation copies: a speed such as “20 MB/s”."
+    },
+    "NeedsReview": {
+      "text": "needs review",
+      "role": "label",
+      "note": "Stands after the title of an interrupted change of how files are stored and “ · ”.",
+      "deferred": true
+    },
+    "InterruptedTitle": {
+      "text": "{title} (interrupted {time})",
+      "args": { "title": "msg", "time": { "type": "dateTime", "style": "regionalMinutes" } },
+      "role": "title",
+      "note": "{title}: the title of an operation that did not finish, such as “Copy 3 items to “Backup””; {time}: when it began."
+    },
+    "StorageResultNotConfirmed": {
+      "text": "Result not confirmed. Review the recorded storage changes and uncertainty before acknowledging this history. Historical paths are evidence; this action does not replay changes or delete user files.",
+      "role": "status",
+      "note": "Below the title of an interrupted change of how files are stored.",
+      "safety": true,
+      "deferred": true
+    },
+    "ContinuationAssigned": {
+      "text": "Continuation assigned to child {id}. Inspect that child and the retained journal before any cleanup or transfer.",
+      "args": { "id": { "type": "code", "example": "1a2b3c4d" } },
+      "role": "status",
+      "note": "Child: the operation that goes on with an interrupted one. {id}: its number, or a phrase in parentheses when it is not known.",
+      "safety": true,
+      "deferred": true
+    },
+    "ContinuationAssignedUncertain": {
+      "text": "Continuation assigned to child (identity uncertain). Inspect that child and the retained journal before any cleanup or transfer.",
+      "role": "status",
+      "note": "Child: the operation that goes on with an interrupted one; which one it is could not be read.",
+      "safety": true,
+      "deferred": true
+    },
+    "JournalDamaged": {
+      "text": "The journal has damaged or uncertain records. Inspect its retained evidence before any cleanup or transfer.",
+      "role": "status",
+      "note": "The journal is FileCat's record of an interrupted operation.",
+      "safety": true,
+      "deferred": true
+    },
+    "InspectRecordedOutput": {
+      "text": "Inspect the recorded output paths to confirm what was published. A new copy requires a fresh analysis review.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "InspectRecordedPaths": {
+      "text": "Inspect the recorded paths and artifact identities. Start a fresh copy from the panels to review the current items.",
+      "role": "status",
+      "note": "Artifact identities: the marks by which FileCat knows the files that it had written.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReviewPermissionCalls": {
+      "text": "Review the recorded permission calls, then inspect the current values before preparing a new change.",
+      "role": "status",
+      "note": "Permission calls: the requests to the system that changed permissions.",
+      "safety": true,
+      "deferred": true
+    },
+    "SourceItems": {
+      "text": { "one": "{count} source item", "other": "{count} source items" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Stands before “ · 3 steps had finished; …”.",
+      "deferred": true
+    },
+    "StepsFinishedNoneInProgress": {
+      "text": { "one": "{count} step had finished. No step was in progress.", "other": "{count} steps had finished. No step was in progress." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "StepsFinished": {
+      "text": { "one": "{count} step had finished", "other": "{count} steps had finished" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Goes on with “; 1 step was in progress and is inspected before anything is changed.”",
+      "safety": true,
+      "deferred": true
+    },
+    "StepsInProgress": {
+      "text": {
+        "one": "{count} step was in progress and is inspected before anything is changed.",
+        "other": "{count} steps were in progress and are inspected before anything is changed."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Ends a sentence that begins “3 steps had finished; ”.",
+      "safety": true,
+      "deferred": true
+    },
+    "OriginalOptionsUnavailable": {
+      "text": "The complete original transfer options are unavailable.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ReviewNewTransferAgain": {
+      "text": "Review a new transfer to choose its scope and options again.",
+      "role": "status",
+      "note": "Follows a sentence that says why an interrupted copy or move cannot go on as it was.",
+      "quotes": ["App.MainWindow.ReviewNewTransfer"],
+      "deferred": true
+    },
+    "ScopeCannotBePrefilled": {
+      "text": "The recorded scope cannot be prefilled here. Select the sources and destination again; cleanup and the recovery report remain available.",
+      "role": "status",
+      "note": "Follows a sentence that says why an interrupted copy or move cannot go on as it was.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReviewRetainedFilesFirst": {
+      "text": "Review retained files to check the current archive before choosing cleanup. The archive will be kept.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ReviewRetainedFiles": {
+      "text": "Review retained files…",
+      "role": "button",
+      "note": "Button of an interrupted update of an archive: it shows the files that FileCat kept beside the archive.",
+      "safety": true
+    },
+    "FinishRenaming": {
+      "text": "Finish renaming…",
+      "role": "button",
+      "note": "Button of an interrupted operation: items that still have a temporary name can get their final one.",
+      "safety": true
+    },
+    "ReviewLocalCleanup": {
+      "text": "Review local cleanup…",
+      "role": "button",
+      "note": "Button of an interrupted upload: it shows what can be cleaned up on this computer; nothing on the server is changed.",
+      "safety": true
+    },
+    "CleanUpPartialFiles": {
+      "text": "Clean up partial files",
+      "role": "button",
+      "note": "Button of an interrupted operation: copies that were cut short can be deleted, after a review.",
+      "safety": true
+    },
+    "ReviewStorageChanges": {
+      "text": "Review storage changes",
+      "role": "button",
+      "note": "Button of an interrupted change of how files are stored: it opens the report."
+    },
+    "ReviewPermissionChanges": {
+      "text": "Review permission changes",
+      "role": "button",
+      "note": "Button of an interrupted change of permissions: it opens the report."
+    },
+    "ReviewReport": {
+      "text": "Review report",
+      "role": "button",
+      "note": "Button of an interrupted operation: it opens the report."
+    },
+    "AcknowledgeHistory": {
+      "text": "Acknowledge reviewed history…",
+      "role": "button",
+      "note": "Button of an interrupted change of how files are stored: the person confirms having read the report, and the notice goes.",
+      "safety": true
+    },
+    "MarkReviewed": {
+      "text": "Mark reviewed…",
+      "role": "button",
+      "note": "Button of an interrupted operation: the person confirms having read the report, and the notice goes.",
+      "safety": true
+    },
+    "ReviewStorageChangesFor": {
+      "text": "Review storage changes for {title}",
+      "args": { "title": "msg" },
+      "role": "accessibleName",
+      "note": "Name of a button for screen readers. {title}: the title of the operation."
+    },
+    "ReviewReportFor": {
+      "text": "Review retained recovery report for {title}",
+      "args": { "title": "msg" },
+      "role": "accessibleName",
+      "note": "Name of a button for screen readers. {title}: the title of the operation."
+    },
+    "AcknowledgeHistoryFor": {
+      "text": "Acknowledge reviewed storage history for {title}",
+      "args": { "title": "msg" },
+      "role": "accessibleName",
+      "note": "Name of a button for screen readers. {title}: the title of the operation."
+    },
+    "MarkReviewedFor": {
+      "text": "Mark interrupted recovery reviewed for {title}",
+      "args": { "title": "msg" },
+      "role": "accessibleName",
+      "note": "Name of a button for screen readers. {title}: the title of the operation.",
+      "safety": true
+    },
+    "HideNoticeFor": {
+      "text": "Hide interrupted recovery notice for {title}",
+      "args": { "title": "msg" },
+      "role": "accessibleName",
+      "note": "Name of a button for screen readers. {title}: the title of the operation.",
+      "safety": true
+    },
+    "ContinueMove": {
+      "text": "Continue move…",
+      "role": "button",
+      "note": "Button of a move that was interrupted: after a review it goes on.",
+      "safety": true
+    },
+    "ContinueCopy": {
+      "text": "Continue copy…",
+      "role": "button",
+      "note": "Button of a copy that was interrupted: after a review it goes on.",
+      "safety": true
+    },
+    "StopAfterStep": {
+      "text": "Stop after this step",
+      "role": "button",
+      "note": "Button of an interrupted operation while its cleanup runs.",
+      "safety": true
+    },
+    "StopReview": {
+      "text": "Stop review",
+      "role": "button",
+      "note": "Button of an interrupted operation while FileCat reads what it left."
+    },
+    "SynchronizeFolders": {
+      "text": "Synchronize {source} → {target}",
+      "args": { "source": { "type": "path", "max": 32000 }, "target": { "type": "path", "max": 32000 } },
+      "role": "title",
+      "note": "Heading of the steps of a synchronization of two folders.",
+      "safety": true
+    },
+    "ReviewedPlan": {
+      "text": "Reviewed plan {id}: {plan}",
+      "args": { "id": { "type": "code", "example": "1a2b3c4d" }, "plan": "msg" },
+      "role": "status",
+      "note": "Below the heading of a synchronization of two folders. {id}: the plan's number; {plan}: what it does, such as “12 copies, 3 removals”.",
+      "deferred": true
+    },
+    "PlanSteps": {
+      "text": { "one": "{count} step", "other": "{count} steps" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Ends the line “Reviewed plan 1a2b3c4d: 12 copies, 3 removals; ”.",
+      "deferred": true
+    },
+    "EmptyHistory": {
+      "text": "No operations yet. Copies, moves, deletions, and other jobs show their progress and reports here.",
+      "role": "status"
+    },
+    "RecoveryStatusAvailable": {
+      "text": "Recovery status is available when an action starts.",
+      "role": "status",
+      "note": "What a screen reader says about an interrupted operation before the person does anything with it."
+    },
+    "RecoveryStatusUnavailable": {
+      "text": "Recovery action status is unavailable. Review the operation and journal.",
+      "role": "status",
+      "note": "What a screen reader says about an interrupted operation when nothing better is known. The journal is FileCat's record of it."
+    },
+    "OneNewIssue": {
+      "text": "New issue",
+      "role": "status",
+      "note": "A screen reader says it when a running operation has one more problem; “; 3 total. Latest: …” follows.",
+      "deferred": true
+    },
+    "NewIssues": {
+      "text": { "one": "{count} new issue", "other": "{count} new issues" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A screen reader says it when a running operation has more problems than before; “; 7 total. Latest: …” follows.",
+      "deferred": true
+    },
+    "IssuesInTotal": {
+      "text": { "one": "{count} total.", "other": "{count} total." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Ends a sentence that begins “2 new issues; ”.",
+      "deferred": true
+    },
+    "LatestIssue": {
+      "text": "Latest: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "Follows “2 new issues; 7 total.” {detail}: the newest problem of the operation, one or more sentences.",
+      "deferred": true
+    },
+    "IssueDetailsNotRetained": {
+      "text": "Latest details exceed the retention limit; see the issue count.",
+      "role": "status",
+      "note": "Stands after “Latest: ”: FileCat keeps the details of a limited number of problems.",
+      "deferred": true
+    },
+    "IssueDetailsUnavailable": {
+      "text": "Issue details are unavailable.",
+      "role": "status",
+      "note": "Stands after “Latest: ”.",
+      "deferred": true
+    },
+    "StorageNotObservedYet": {
+      "text": "Storage observations are not yet available.",
+      "role": "status",
+      "note": "About a change of how files are stored that has just begun."
+    },
+    "NoIssues": {
+      "text": "No issues reported.",
+      "role": "status",
+      "note": "Above the empty list of an operation's problems."
+    },
+    "ShowingIssues": {
+      "text": { "one": "Showing first {shown} of {total} issue", "other": "Showing first {shown} of {total} issues" },
+      "args": { "shown": "number", "total": "count" },
+      "plural": "total",
+      "role": "status",
+      "note": "Above the list of an operation's problems.",
+      "deferred": true
+    },
+    "IssueDetailsRetained": {
+      "text": { "one": "{count} detail retained", "other": "{count} details retained" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Above the list of an operation's problems: FileCat keeps the details of a limited number of them.",
+      "deferred": true
+    },
+    "IssuesOfKindInfo": {
+      "text": { "one": "{count} info", "other": "{count} info" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "How many entries of the list of problems only inform; part of a list such as “2 info, 1 warning, 0 errors”.",
+      "deferred": true
+    },
+    "IssueWarnings": {
+      "text": { "one": "{count} warning", "other": "{count} warnings" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Part of a list such as “2 info, 1 warning, 0 errors”.",
+      "deferred": true
+    },
+    "IssueErrors": {
+      "text": { "one": "{count} error", "other": "{count} errors" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Part of a list such as “2 info, 1 warning, 0 errors”.",
+      "deferred": true
+    },
+    "IssueDetailsOmitted": {
+      "text": { "one": "{count} additional detail omitted", "other": "{count} additional details omitted" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Above the list of an operation's problems: FileCat did not keep the details of these.",
+      "deferred": true
+    },
+    "StepsKeepOrder": {
+      "text": "Synchronization steps keep their reviewed order.",
+      "role": "tooltip",
+      "note": "Why the button that moves an operation up in the queue is not available."
+    },
+    "MoveUpInQueue": {
+      "text": "Move this operation ahead of the previous queued operation.",
+      "role": "tooltip"
+    },
+    "FirstInQueue": {
+      "text": "This is the first queued operation.",
+      "role": "tooltip",
+      "note": "Why the button that moves an operation up in the queue is not available."
+    },
+    "OperationsNeedReview": {
+      "text": { "one": "{count} operation needs review", "other": "{count} operations need review" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "In the main window's row of operations: so many operations were interrupted."
+    },
+    "MoreOperations": {
+      "text": { "one": "+{count} more", "other": "+{count} more" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Stands after the operation that the row shows: so many others run or wait."
+    },
+    "StorageHistoryInProgress": {
+      "text": "Storage history accounting/verification still in progress.",
+      "role": "status",
+      "note": "FileCat still reads what it kept about earlier changes of how files are stored."
+    },
+    "StorageHistoryAllowanceExhausted": {
+      "text": "The selected storage descriptor exhausted its bounded history allowance.",
+      "role": "error",
+      "note": "A fault inside FileCat: the list of operations has no more room for the reports about changes of how files are stored."
+    },
+    "WaitingForStorage": {
+      "text": "Waiting for storage observations.",
+      "role": "status",
+      "note": "About a change of how files are stored that has just begun."
+    },
+    "ItemsChecked": {
+      "text": { "one": "{done} of {total} item checked", "other": "{done} of {total} items checked" },
+      "args": { "done": "number", "total": "count" },
+      "plural": "total",
+      "role": "status",
+      "note": "How far a change of how files are stored is.",
+      "deferred": true
+    },
+    "Checked": {
+      "text": { "one": "{count} checked", "other": "{count} checked" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "How many files and folders a change of how files are stored has looked at.",
+      "deferred": true
+    },
+    "ContentsBeingDiscovered": {
+      "text": "folder contents are still being discovered",
+      "role": "label",
+      "note": "Stands after “12 checked; ”: how many files there are is not known yet.",
+      "deferred": true
+    },
+    "FileDataRewritten": {
+      "text": "{done} of {total} of file data rewritten",
+      "args": { "done": "size", "total": "size" },
+      "role": "status",
+      "note": "How far a change of how files are stored is."
+    },
+    "NeedsReviewCount": {
+      "text": "Needs review ({count})",
+      "args": { "count": "number" },
+      "role": "title",
+      "note": "Heading of the operations that were interrupted when FileCat last closed."
+    }
+  }
+}

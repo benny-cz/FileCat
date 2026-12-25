@@ -1,0 +1,12 @@
+# Render only after the owner has selected a candidate and the immutable
+# snapshot, RPM signatures and detached repomd.xml signature have been checked.
+# The mirror list contains exactly one immutable HTTPS snapshot URL per generation.
+[filecat]
+name=FileCat signed Fedora packages
+mirrorlist=@MIRRORLIST_HTTPS_URL@
+enabled=1
+gpgcheck=1
+repo_gpgcheck=1
+gpgkey=@PUBLIC_KEY_HTTPS_URL@
+skip_if_unavailable=0
+metadata_expire=6h

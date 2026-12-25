@@ -5,13 +5,19 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Media;
 using Avalonia.Threading;
+using FileCat.App.Messages;
 using FileCat.App.ViewModels;
 using FileCat.Core.Analysis;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
 internal static class AnalysisSavedRecipeDialog
 {
+    /// <summary>A filter as a person types it; the filter language is the same in every language.</summary>
+    [Technical] private const string FilterExample = "ext=zip size>=500MiB";
+
     internal sealed record Choice(AnalysisSavedRecipe? Recipe)
     {
         internal bool Create => Recipe is null;
@@ -21,16 +27,16 @@ internal static class AnalysisSavedRecipeDialog
         CancellationToken cancellation)
     {
         var body = new StackPanel { Spacing = 8 };
-        body.Children.Add(Text(recipes.IsEmpty ? "No filters saved for these captured observations." : "Choose a saved filter to preview its recorded matches."));
+        body.Children.Add(Text(recipes.IsEmpty ? DiskUsageDialogsMsg.NoSavedFilters : DiskUsageDialogsMsg.ChooseSavedFilter));
         var closer = new DialogCloser();
         if (!recipes.IsEmpty)
         {
             var choices = new ListBox { ItemsSource = recipes, MaxHeight = 220,
                 ItemTemplate = new FuncDataTemplate<AnalysisSavedRecipe>((recipe, _) => Text(recipe is null ? "" :
-                    AnalysisNames.Display(recipe.Name, 120) + " · " + AnalysisNames.Display(recipe.Query, 400))) };
+                    Fmt.Parts(LocalizedText.Of(MessageArg.Name(recipe.Name, 120)), LocalizedText.Of(MessageArg.Text(recipe.Query, 400))))) };
             ScrollViewer.SetHorizontalScrollBarVisibility(choices, ScrollBarVisibility.Disabled);
-            AutomationProperties.SetName(choices, "Saved filters for these observations");
-            var preview = new Button { Content = "Preview saved filter", IsEnabled = false };
+            AutomationProperties.SetName(choices, DiskUsageDialogsMsg.SavedFiltersList);
+            var preview = new Button { Content = DiskUsageDialogsMsg.PreviewSavedFilter, IsEnabled = false };
             choices.SelectionChanged += (_, _) => preview.IsEnabled = choices.SelectedItem is AnalysisSavedRecipe;
             preview.Click += (_, _) =>
             {
@@ -41,30 +47,30 @@ internal static class AnalysisSavedRecipeDialog
         }
         using var close = cancellation.Register(() => Dispatcher.UIThread.Post(() => closer.Close(null)));
         cancellation.ThrowIfCancellationRequested();
-        return await dialogs.ShowCustomAsync("Saved recipes", body,
-            [new("Close", false, IsDefault: true, IsCancel: true), new("Create saved filter…", new Choice(Recipe: null))], closer: closer) as Choice;
+        return await dialogs.ShowCustomAsync(DiskUsageDialogsMsg.SavedRecipes, body,
+            [new(DialogContractsMsg.Close, false, IsDefault: true, IsCancel: true), new(DiskUsageDialogsMsg.CreateSavedFilter, new Choice(Recipe: null))], closer: closer) as Choice;
     }
 
     internal static async Task<AnalysisSavedRecipe?> CreateAsync(IDialogService dialogs, SessionIdentity identity,
         ImmutableArray<RootBinding> roots, AnalysisMetric metric, string queryText, CancellationToken cancellation)
     {
-        var name = new TextBox { MaxLength = 120, PlaceholderText = "Recipe name" };
-        var query = new TextBox { MaxLength = AnalysisLimits.QueryBytes, Text = queryText, PlaceholderText = "Example: ext=zip size>=500MiB" };
-        var caseSensitive = new CheckBox { Content = "Case sensitive" };
+        var name = new TextBox { MaxLength = 120, PlaceholderText = DiskUsageDialogsMsg.RecipeName };
+        var query = new TextBox { MaxLength = AnalysisLimits.QueryBytes, Text = queryText, PlaceholderText = DiskUsageDialogsMsg.ExampleFilter(FilterExample) };
+        var caseSensitive = new CheckBox { Content = DiskUsageWindow2Msg.CaseSensitive };
         var locations = new ListBox { ItemsSource = roots.Where(root => root.Disposition == AnalysisRootDisposition.Active).ToArray(),
             SelectionMode = SelectionMode.Multiple, MaxHeight = 160,
             ItemTemplate = new FuncDataTemplate<RootBinding>((root, _) => Text(root is null ? "" : AnalysisRecipeDialog.LocationLabel(root))) };
         ScrollViewer.SetHorizontalScrollBarVisibility(locations, ScrollBarVisibility.Disabled);
-        AutomationProperties.SetName(name, "Saved recipe name");
-        AutomationProperties.SetName(query, "Saved recipe filter");
-        AutomationProperties.SetName(locations, "Locations for saved recipe");
+        AutomationProperties.SetName(name, DiskUsageDialogsMsg.SavedRecipeName);
+        AutomationProperties.SetName(query, DiskUsageDialogsMsg.SavedRecipeFilter);
+        AutomationProperties.SetName(locations, DiskUsageDialogsMsg.LocationsForSavedRecipe);
         var error = Text("");
         AutomationProperties.SetLiveSetting(error, AutomationLiveSetting.Polite);
-        var save = new Button { Content = "Save and preview filter", IsEnabled = false };
+        var save = new Button { Content = DiskUsageDialogsMsg.SaveAndPreviewFilter, IsEnabled = false };
         var body = new StackPanel { Spacing = 8, Children =
         {
-            Text("Save a declarative filter for these captured observations. Reopen the same saved analysis to use it later."),
-            name, query, caseSensitive, Text("Choose captured locations"), locations, error, save
+            Text(DiskUsageDialogsMsg.SaveFilterExplanation),
+            name, query, caseSensitive, Text(DiskUsageDialogsMsg.ChooseCapturedLocations), locations, error, save
         } };
         var closer = new DialogCloser();
         void Ready()
@@ -86,11 +92,11 @@ internal static class AnalysisSavedRecipeDialog
                 closer.Close(recipe);
             }
             catch (Exception failure) when (failure is FormatException or OverflowException or InvalidDataException)
-            { error.Text = AnalysisNames.Display(failure.Message, 360); }
+            { error.Text = ErrorText.ForPeople(failure); }
         };
         using var close = cancellation.Register(() => Dispatcher.UIThread.Post(() => closer.Close(null)));
         cancellation.ThrowIfCancellationRequested();
-        return await dialogs.ShowCustomAsync("Save a custom recipe", body, [new("Close", false, IsDefault: true, IsCancel: true)],
+        return await dialogs.ShowCustomAsync(DiskUsageDialogsMsg.SaveCustomRecipe, body, [new(DialogContractsMsg.Close, false, IsDefault: true, IsCancel: true)],
             initialFocus: name, closer: closer, resizable: true,
             behavior: new DialogBehavior { SizeKey = "analysis.saved-recipe" }) as AnalysisSavedRecipe;
     }

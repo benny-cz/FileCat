@@ -1,3 +1,5 @@
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
 namespace FileCat.App.Services;
 
 /// <summary>Shared admission before a picture starts a process or borrows its input.</summary>
@@ -16,7 +18,7 @@ internal sealed class PictureDecoderAdmission(int workers = 4, int waiting = 32)
         {
             int count = Volatile.Read(ref _requests);
             if (count >= _limit)
-                throw new IOException("too many pictures are waiting to be decoded; close a viewer and try again");
+                throw Fault.New<IOException>(ServicesMsg.TooManyPicturesWaitingText);
             if (Interlocked.CompareExchange(ref _requests, count + 1, count) == count) break;
         }
         try

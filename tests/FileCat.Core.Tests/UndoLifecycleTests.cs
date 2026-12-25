@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Text.Json;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Operations;
 using FileCat.Core.Resources;
 
@@ -18,7 +19,7 @@ public sealed class UndoLifecycleTests : IDisposable
     private static ItemRef Item(string path) => ItemRef.ForFileSystemPath(path, Directory.Exists(path) ? EntryKind.Directory : EntryKind.File);
     private static Job Original(params UndoStep[] steps)
     {
-        var original = new Job(new JobRequest { Kind = JobKind.Move }, "Original operation", "local", [], []);
+        var original = new Job(new JobRequest { Kind = JobKind.Move }, LocalizedText.Rendered("Original operation"), "local", [], []);
         foreach (var step in steps) original.AddUndo(step);
         original.SetState(JobState.Completed);
         return original;
@@ -221,7 +222,7 @@ public sealed class UndoLifecycleTests : IDisposable
         using var claim = Assert.IsType<UndoReservation>(original.TryReserveUndo());
         Assert.Single(claim.Plan.Steps);
         Assert.Equal(PathUtil.NormalizeForCompare(same), PathUtil.NormalizeForCompare(claim.Plan.Steps[0].To));
-        Assert.Contains(claim.Plan.Remainder, r => r.Path == Path.Combine(destination, "cross.txt") && r.Reason.Contains("copy-then-delete", StringComparison.Ordinal));
+        Assert.Contains(claim.Plan.Remainder, r => r.Path == Path.Combine(destination, "cross.txt") && r.Reason.ToString().Contains("copy-then-delete", StringComparison.Ordinal));
         var inverse = jobs.SubmitUndo(claim); await Wait(inverse);
         Assert.True(File.Exists(same)); Assert.False(File.Exists(cross));
         Assert.Equal("cross-volume", File.ReadAllText(Path.Combine(destination, "cross.txt")));
@@ -351,15 +352,15 @@ public sealed class UndoLifecycleTests : IDisposable
             Assert.All(leftovers, intent => Assert.StartsWith(Path.Combine(root, "items") + Path.DirectorySeparatorChar, intent.Via!));
             var recovery = JournalRecovery.FinishRenames(leftovers, out int finished);
             Assert.Equal(0, finished);
-            Assert.Contains(recovery, line => line.Contains("new name", StringComparison.Ordinal) &&
-                line.Contains("taken", StringComparison.Ordinal));
+            Assert.Contains(recovery, line => line.ToString().Contains("new name", StringComparison.Ordinal) &&
+                line.ToString().Contains("taken", StringComparison.Ordinal));
             var items = Path.Combine(root, "items");
             // The target is occupied, so recovery restores the item to its pre-Undo name.
             // The reviewed operation can be tried afresh; no file is silently overwritten.
             Assert.Equal(new[] { "C", "A", "B" }, new[] { "a.txt", "b.txt", "c.txt" }
                 .Select(name => File.ReadAllText(Path.Combine(items, name))));
             Assert.Empty(Directory.GetFiles(items, BulkRenameRunner.TempPrefix + "*"));
-            Assert.True(JournalRecovery.TryClose(interrupted, "Reviewed dependent inverse rename recovery"));
+            Assert.True(JournalRecovery.TryClose(interrupted, LocalizedText.Rendered("Reviewed dependent inverse rename recovery")));
             Assert.Empty(await FileCat.Tests.SettledJournals.ScanAsync(journalDirectory));
         }
         finally
@@ -372,19 +373,7 @@ public sealed class UndoLifecycleTests : IDisposable
         }
     }
 
-    private static string CrashHarnessPath()
-    {
-        var path = new DirectoryInfo(AppContext.BaseDirectory);
-        while (path is not null && !File.Exists(Path.Combine(path.FullName, "FileCat.slnx"))) path = path.Parent;
-        if (path is null) throw new InvalidOperationException("The Git checkout containing the inverse crash harness was not found.");
-        var configuration = new DirectoryInfo(AppContext.BaseDirectory).Parent?.Name;
-        if (configuration is not ("Release" or "Debug"))
-            throw new InvalidOperationException("The inverse test configuration could not be determined.");
-        var dll = Path.Combine(path.FullName, "tests", "FileCat.CoreCrashHarness", "bin", configuration, "net10.0",
-            "FileCat.CoreCrashHarness.dll");
-        if (!File.Exists(dll)) throw new FileNotFoundException("Build the isolated inverse crash harness with the test project.", dll);
-        return dll;
-    }
+    private static string CrashHarnessPath() => ProjectOutput.CrashHarness;
 
     [Fact]
     public void Failed_canceled_and_truncated_originals_remain_ineligible()

@@ -1,0 +1,453 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "DiskUsageChart",
+  "messages": {
+    "ChartSummary": {
+      "text": "{chart}: {scope}. {measure}: {amount}.",
+      "args": { "chart": "msg", "scope": { "type": "name", "max": 4096 }, "measure": "msg", "amount": "msg" },
+      "role": "accessibleName",
+      "note": "Read by a screen reader for a disk usage chart; more sentences follow. {chart}: \"Treemap\" or \"Sunburst\"; {scope}: the folder or group that it shows; {measure}: for example \"File size\"; {amount}: a size or a number of files.",
+      "deferred": true
+    },
+    "SelectedEntry": {
+      "text": "Selected: {name} · {amount}.",
+      "args": { "name": { "type": "name", "max": 4096 }, "amount": "msg" },
+      "role": "accessibleName",
+      "note": "Read by a screen reader for a disk usage chart, after its summary: the entry that is selected in it and its amount.",
+      "deferred": true
+    },
+    "ColorsAndTable": {
+      "text": "Colors: {dimension}. Use the table for every entry and its measurement and identity states.",
+      "args": { "dimension": "msg" },
+      "role": "accessibleName",
+      "note": "Read by a screen reader for a disk usage chart, after its summary. {dimension}: what the colors show, for example \"File-type family\".",
+      "deferred": true
+    },
+    "ColorsLabel": {
+      "text": "Colors",
+      "role": "label",
+      "note": "Stands before a colon and what the colors of a disk usage chart show, for example \"Colors: File-type family\".",
+      "deferred": true
+    },
+    "CapturedAt": {
+      "text": "captured {time}",
+      "args": { "time": "code" },
+      "role": "label",
+      "note": "Follows \"Colors: Modification age at capture\" after a dot. {time}: when the scan was taken, as \"2026-05-04 17:20:31 UTC\".",
+      "deferred": true
+    },
+    "AgesFrom": {
+      "text": "Ages from {time}",
+      "args": { "time": "code" },
+      "role": "label",
+      "note": "First entry of the legend when the colors of a disk usage chart show ages. {time}: when the scan was taken, as \"2026-05-04 17:20 UTC\"; ages are counted back from it."
+    },
+    "AgesCountedFrom": {
+      "text": "Ages counted from the capture time, {time}",
+      "args": { "time": "code" },
+      "role": "accessibleName",
+      "note": "{time}: when the scan was taken, as \"2026-05-04 17:20:31 UTC\"."
+    },
+    "ColorBy": {
+      "text": { "fileType": "Color: file type", "hierarchyDepth": "Color: depth", "modifiedAge": "Color: modification age" },
+      "args": {
+        "dimension": {
+          "type": "enum",
+          "of": "FileCat.Core.Analysis.AnalysisColorDimension",
+          "members": ["fileType", "hierarchyDepth", "modifiedAge"]
+        }
+      },
+      "select": "dimension",
+      "role": "choice",
+      "note": "An entry of the list that chooses what the colors of a disk usage chart show."
+    },
+    "ColorDimensionHelp": {
+      "text": "Color changes the legend and tile appearance only.",
+      "role": "accessibleHelp",
+      "deferred": true
+    },
+    "AgeNote": {
+      "text": "Modification age counts from the capture time shown beside this choice, in days of 24 hours, by each entry's own timestamp: a folder's contents can have different ages.",
+      "role": "tooltip",
+      "deferred": true
+    },
+    "ColorDimensionTip": {
+      "text": "Color changes the legend and tile appearance only. Area, totals, focus and marks keep their recorded meaning.",
+      "role": "tooltip",
+      "deferred": true
+    },
+    "TimestampUncertaintyIncluded": {
+      "text": "Timestamp uncertainty is included. Growth colors require a comparison view.",
+      "role": "tooltip",
+      "note": "\"Timestamp uncertainty\": how exactly the file system records times. Growth colors show how sizes changed between two scans.",
+      "deferred": true
+    },
+    "FilePathsCount": {
+      "text": { "one": "{count} file path", "other": "{count} file paths" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "A number of file paths, shown as an amount. A file with two names has two paths.",
+      "deferred": true
+    },
+    "FilePathsObserved": {
+      "text": { "one": "{count} file path observed", "other": "{count} file paths observed" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "A number of file paths, shown as an amount; the scan could not read everything, so there may be more.",
+      "deferred": true
+    },
+    "NotIncludedInFileMeasures": {
+      "text": "Not included in file measures.",
+      "role": "tooltip",
+      "note": "About an entry of a disk usage chart: it is a link or a special entry, or the scan's rules left it out, so sizes and counts of files leave it out.",
+      "deferred": true
+    },
+    "UnknownPercentage": {
+      "text": "Unknown percentage.",
+      "role": "tooltip",
+      "note": "About an entry of a disk usage chart: what share it has cannot be said, because the amount of the whole is zero or unknown.",
+      "deferred": true
+    },
+    "ShareOfScope": {
+      "text": "{share} of current scope's known measure.",
+      "args": { "share": { "type": "percent", "style": "decimal1" } },
+      "role": "tooltip",
+      "note": "About an entry of a disk usage chart. The scope is the folder or group that the chart shows; \"known measure\": the part of its size that could be measured.",
+      "deferred": true
+    },
+    "FileSizeIs": {
+      "text": "File size: {size}.",
+      "args": { "size": "msg" },
+      "role": "tooltip",
+      "note": "About an entry of a disk usage chart. {size}: a size, or a word such as \"Unknown\".",
+      "deferred": true
+    },
+    "MeasureIs": {
+      "text": "{measure}: {amount}.",
+      "args": { "measure": "msg", "amount": "msg" },
+      "role": "tooltip",
+      "note": "About an entry of a disk usage chart. {measure}: what is measured, for example \"On disk\"; {amount}: a size, a number of files, or a word such as \"Unknown\".",
+      "deferred": true
+    },
+    "UnverifiedBytesExcluded": {
+      "text": {
+        "one": "{count} identity-unverified path byte is excluded from unique chart area.",
+        "other": "{count} identity-unverified path bytes are excluded from unique chart area."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "tooltip",
+      "note": "About an entry of a disk usage chart: for some of its files FileCat could not verify whether two paths are one file. {count}: the number of bytes of those files.",
+      "deferred": true
+    },
+    "UnverifiedBytesIncluded": {
+      "text": {
+        "one": "Includes {count} identity-unverified path byte; aliases may repeat.",
+        "other": "Includes {count} identity-unverified path bytes; aliases may repeat."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "tooltip",
+      "note": "About an entry of a disk usage chart: for some of its files FileCat could not verify whether two paths are one file (\"aliases\"), so a file may count twice. {count}: the number of bytes of those files.",
+      "deferred": true
+    },
+    "ColorOf": {
+      "text": "Color — {dimension}: {category}.",
+      "args": { "dimension": "msg", "category": "msg" },
+      "role": "tooltip",
+      "note": "About an entry of a disk usage chart: why it has its color. {dimension}: what the colors show, for example \"File-type family\"; {category}: what this color stands for, for example \"Images\".",
+      "deferred": true
+    },
+    "EntryLevel": {
+      "text": { "leafNode": "Level {level}", "expanded": "Level {level}, expanded", "collapsed": "Level {level}, collapsed" },
+      "args": {
+        "level": { "type": "number", "style": "plain" },
+        "state": { "type": "enum", "of": "Avalonia.Automation.ExpandCollapseState", "members": ["leafNode", "expanded", "collapsed"] }
+      },
+      "select": "state",
+      "role": "accessibleHelp",
+      "note": "Read by a screen reader for a row of the table: how deep it stands in the tree, and whether its folder is open or closed in the table.",
+      "deferred": true
+    },
+    "FileCatDiskUsage": {
+      "text": "FileCat disk usage",
+      "role": "title",
+      "note": "First part of the heading of a saved picture of a chart; the name of the chart follows after a dot.",
+      "deferred": true
+    },
+    "FileCatComparison": {
+      "text": "FileCat comparison",
+      "role": "title",
+      "note": "First part of the heading of a saved picture of a chart that compares two analyses; the name of the chart follows after a dot.",
+      "deferred": true
+    },
+    "PartialStamp": {
+      "text": "PARTIAL",
+      "role": "label",
+      "note": "Stands in capitals at the top of a saved picture of a chart: the scan could not read everything.",
+      "deferred": true
+    },
+    "PictureMetric": {
+      "text": {
+        "fileSize": "Metric: File size (bytes)",
+        "uniqueFileSize": "Metric: Unique file size (bytes)",
+        "onDisk": "Metric: On disk — reported (bytes)",
+        "files": "Metric: Files (paths)"
+      },
+      "args": {
+        "metric": { "type": "enum", "of": "FileCat.Core.Analysis.AnalysisMetric", "members": ["fileSize", "uniqueFileSize", "onDisk", "files"] }
+      },
+      "select": "metric",
+      "role": "label",
+      "note": "A line of a saved picture of a chart: what it measures. \"On disk — reported\": the space on the drive as the file system reports it.",
+      "deferred": true
+    },
+    "KnownScopeValue": {
+      "text": "Known scope value: {value}",
+      "args": { "value": "msg" },
+      "role": "label",
+      "note": "A line of a saved picture of a chart. {value}: a number, the measured bytes or files of the folder or group that the chart shows.",
+      "deferred": true
+    },
+    "PictureScopeOmitted": {
+      "text": "Scope: Captured scope (names and locations omitted)",
+      "role": "label",
+      "note": "A line of a saved picture of a chart from which the names were left out.",
+      "deferred": true
+    },
+    "ObservedUtc": {
+      "text": "Observed UTC: {started} – {finished}",
+      "args": { "started": "code", "finished": "code" },
+      "role": "label",
+      "note": "A line of a saved picture of a chart: when the scan began and ended, as \"2026-05-04 17:20:31Z\".",
+      "deferred": true
+    },
+    "SideObservedUtc": {
+      "text": { "previous": "Previous UTC: {started} – {finished}", "current": "Current UTC: {started} – {finished}" },
+      "args": {
+        "side": { "type": "enum", "of": "FileCat.App.ViewModels.ComparedCapture", "members": ["previous", "current"] },
+        "started": "code",
+        "finished": "code"
+      },
+      "select": "side",
+      "role": "label",
+      "note": "A line of a saved picture of a chart that compares two analyses: when the scan of the earlier or the later one began and ended, as \"2026-05-04 17:20:31Z\".",
+      "deferred": true
+    },
+    "ComparisonBasis": {
+      "text": {
+        "pathBased": "Path-based observations",
+        "compatibleIdentityAndVersion": "Compatible identity context",
+        "structural": "Explicit structural comparison"
+      },
+      "args": {
+        "basis": {
+          "type": "enum",
+          "of": "FileCat.Core.Analysis.AnalysisComparisonEvidence",
+          "members": ["pathBased", "compatibleIdentityAndVersion", "structural"]
+        }
+      },
+      "select": "basis",
+      "role": "label",
+      "note": "How two analyses are compared: by the paths of the files only, by the identity that the file system gives each file, or by the shape of two different folders. One part of a line whose parts are separated by dots.",
+      "deferred": true
+    },
+    "LimitedComparison": {
+      "text": "LIMITED comparison",
+      "role": "label",
+      "note": "Last part of a line whose parts are separated by dots, in a saved picture of a chart: the totals of the two analyses cannot be compared.",
+      "deferred": true
+    },
+    "PreviousCoverageIs": {
+      "text": {
+        "completeUnderPolicy": "Previous coverage: traversal complete under policy",
+        "partial": "Previous coverage: partial",
+        "unknown": "Previous coverage: unknown"
+      },
+      "args": {
+        "coverage": { "type": "enum", "of": "FileCat.Core.Analysis.NamespaceCoverage", "members": ["completeUnderPolicy", "partial", "unknown"] }
+      },
+      "select": "coverage",
+      "role": "label",
+      "note": "How much of the folders the earlier of two compared analyses read. \"Under policy\": apart from what the scan's rules left out.",
+      "deferred": true
+    },
+    "CurrentCoverageIs": {
+      "text": {
+        "completeUnderPolicy": "Current coverage: traversal complete under policy",
+        "partial": "Current coverage: partial",
+        "unknown": "Current coverage: unknown"
+      },
+      "args": {
+        "coverage": { "type": "enum", "of": "FileCat.Core.Analysis.NamespaceCoverage", "members": ["completeUnderPolicy", "partial", "unknown"] }
+      },
+      "select": "coverage",
+      "role": "label",
+      "note": "How much of the folders the later of two compared analyses read. \"Under policy\": apart from what the scan's rules left out.",
+      "deferred": true
+    },
+    "PartialObservations": {
+      "text": "PARTIAL OBSERVATIONS — not a complete inventory",
+      "role": "status",
+      "note": "A line of a saved picture of a chart: the scan could not read everything.",
+      "deferred": true
+    },
+    "TraversalComplete": {
+      "text": "Traversal complete under captured policy",
+      "role": "status",
+      "note": "A line of a saved picture of a chart: the scan read every folder that its rules let it read.",
+      "deferred": true
+    },
+    "ItemNumber": {
+      "text": "Item {number}",
+      "args": { "number": { "type": "number", "style": "plain" } },
+      "role": "label",
+      "note": "Stands in place of a name in a saved picture of a chart from which the names were left out.",
+      "deferred": true
+    },
+    "NoPositiveChartArea": {
+      "text": "No positive chart area. Zero, unknown and shared entries remain in the table.",
+      "role": "status",
+      "deferred": true
+    },
+    "CapturedScope": {
+      "text": "Captured scope",
+      "role": "label",
+      "note": "Stands in place of the name of the shown folder or group in a saved picture of a chart from which the names were left out.",
+      "deferred": true
+    },
+    "GrowthColorsNote": {
+      "text": "Growth colors describe observed changes, not signed area. Full captured hierarchy; table filters do not restrict this image.",
+      "role": "status",
+      "deferred": true
+    },
+    "AreasShowKnownMeasures": {
+      "text": "Areas show known captured measures; unknown values are not zero. Shared charges are not reclaimable space.",
+      "role": "status",
+      "deferred": true
+    },
+    "PictureObservations": {
+      "text": "Small items may be aggregated; this chart does not replace the complete table or inventory. Observations: {freshness}.",
+      "args": { "freshness": "msg" },
+      "role": "status",
+      "note": "{freshness}: how far the figures may be trusted, for example \"observed during the scan\" or \"possibly out of date\".",
+      "deferred": true
+    },
+    "PictureObservationsOfBoth": {
+      "text": "Small items may be aggregated. Previous observations: {previous} · Current observations: {current}.",
+      "args": { "previous": "msg", "current": "msg" },
+      "role": "status",
+      "note": "{previous} and {current}: how far the figures of the earlier and of the later analysis may be trusted, for example \"observed during the scan\" or \"possibly out of date\".",
+      "deferred": true
+    },
+    "NamesOmitted": {
+      "text": "Names, locations and source identifiers omitted.",
+      "role": "status",
+      "deferred": true
+    },
+    "SensitiveNamesIncluded": {
+      "text": "Sensitive displayed names and scope included.",
+      "role": "status",
+      "note": "A warning in a saved picture of a chart: it shows names of files and folders, which other people may not be meant to see.",
+      "deferred": true
+    },
+    "IncludesPrivilegedObservations": {
+      "text": "Includes privileged-derived observations.",
+      "role": "status",
+      "note": "A note in a saved picture of a chart: some of the figures were read with administrator rights.",
+      "deferred": true,
+      "safety": true
+    },
+    "ImportedObservations": {
+      "text": "Imported, unverified observations.",
+      "role": "status",
+      "note": "A note in a saved picture of a chart: the figures come from a file that was imported, and FileCat cannot verify them.",
+      "deferred": true
+    },
+    "PictureSizeLimits": {
+      "text": "Choose dimensions from {width}×{height} up to {side} per side and {area} megapixels; memory admission may require a smaller image.",
+      "args": {
+        "width": { "type": "number", "style": "plain" },
+        "height": { "type": "number", "style": "plain" },
+        "side": "number",
+        "area": { "type": "number", "style": "plain" }
+      },
+      "role": "error",
+      "note": "The size of a saved picture of a chart. {width} and {height}: the smallest size in pixels; {side}: the largest number of pixels of a side; {area}: the largest number of million pixels of the whole picture."
+    },
+    "StartAnalysis": {
+      "text": "Start an analysis to explore its measured storage.",
+      "role": "status"
+    },
+    "EntriesRemainInTable": {
+      "text": "Zero, unknown and shared entries remain available in the table.",
+      "role": "status"
+    },
+    "SharedAllocationIsAttributed": {
+      "text": "Shared allocation is attributed at the common parent.",
+      "role": "tooltip",
+      "deferred": true
+    },
+    "CoverageIsIncomplete": {
+      "text": "Measurement or namespace coverage is incomplete.",
+      "role": "tooltip",
+      "deferred": true
+    },
+    "ObservedMetadata": {
+      "text": "Observed metadata; allocation can share physical blocks.",
+      "role": "tooltip",
+      "deferred": true
+    },
+    "MoreInInspector": {
+      "text": "More in inspector.",
+      "role": "tooltip",
+      "note": "Last line of a tooltip of a disk usage chart: the area beside the chart, called inspector, shows more about the entry.",
+      "deferred": true
+    },
+    "ChartColorDimension": {
+      "text": "Chart color dimension",
+      "role": "accessibleName",
+      "note": "Name of the list that chooses what the colors of a disk usage chart show: the type of the files, their depth or their age."
+    },
+    "ChartColors": {
+      "text": "Chart colors",
+      "role": "tooltip",
+      "note": "Heading of the tooltip of the list that chooses what the colors of a disk usage chart show."
+    },
+    "EntryTimestampsNote": {
+      "text": "Entry timestamps; folder contents can have different ages. Day = 24 hours.",
+      "role": "tooltip",
+      "note": "Tooltip of the legend when the colors of a disk usage chart show ages.",
+      "deferred": true
+    },
+    "EachSwatchNamesItsCategory": {
+      "text": "Each swatch names the category its color marks.",
+      "role": "tooltip",
+      "note": "Tooltip of the legend of a disk usage chart. A swatch is one colored entry of the legend.",
+      "deferred": true
+    },
+    "ChooseCapturedChartFirst": {
+      "text": "Choose a captured chart first.",
+      "role": "error"
+    },
+    "ComparisonChartCaptionsMustDescribeBoth": {
+      "text": "The comparison chart captions must describe both exact captured inputs and the selected side.",
+      "role": "error"
+    },
+    "ComparisonCaptionsRequireCapturedComparisonChart": {
+      "text": "Comparison captions require a captured comparison chart.",
+      "role": "error"
+    },
+    "ChartCapturedReportDescribeDifferentObservations": {
+      "text": "The chart and captured report describe different observations.",
+      "role": "error"
+    },
+    "ChartReportDescribeDifferentCapturedScopes": {
+      "text": "The chart and report describe different captured scopes.",
+      "role": "error"
+    }
+  }
+}

@@ -1,5 +1,7 @@
 using System.Text;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows.Elevation;
 
@@ -18,17 +20,18 @@ public static class ElevationConsent
     public const int PageSize = 20;
 
     /// <summary>Every step, numbered, in pages of <see cref="PageSize"/>; a plan of more than one page says which steps each shows.</summary>
+    [DisplayText]
     public static IReadOnlyList<string> Pages(ElevationPlan plan)
     {
         var pages = new List<string>();
         for (int start = 0; start < plan.Steps.Count; start += PageSize)
         {
             int end = Math.Min(start + PageSize, plan.Steps.Count);
-            var page = new StringBuilder();
-            if (plan.Steps.Count > PageSize) page.Append($"Steps {start + 1:N0}–{end:N0} of {plan.Steps.Count:N0}:\n");
+            var lines = new List<LocalizedText>(PageSize + 1);
+            if (plan.Steps.Count > PageSize) lines.Add(ElevationMsg.StepsShownText(start + 1, end, plan.Steps.Count));
             for (int i = start; i < end; i++)
-                page.Append($"{i + 1}. {DisplayText(ElevationPlanCodec.Describe(plan.Steps[i], plan.UserSid))}\n");
-            pages.Add(page.ToString().TrimEnd('\n'));
+                lines.Add(ElevationMsg.NumberedStepText(i + 1, ElevationPlanCodec.Describe(plan.Steps[i], plan.UserSid)));
+            pages.Add(Fmt.Lines([.. lines]).ToString());
         }
         return pages;
     }
@@ -47,6 +50,7 @@ public static class ElevationConsent
         var shown = new StringBuilder(text.Length);
         foreach (char c in text)
         {
+            // l10n: technical (an escaped character)
             if (Escape(c)) shown.Append($"\\u{(int)c:X4}");
             else shown.Append(c);
         }
@@ -54,36 +58,37 @@ public static class ElevationConsent
     }
 
     /// <summary>
+    /// A path or a key as the consent text shows it: whole, however long it is (every other text shortens a long one), and
+    /// with the escapes of <see cref="DisplayText"/>. The bound is that of a stored text; Windows takes half of it.
+    /// </summary>
+    internal static LocalizedText Whole(PathValue path) => LocalizedText.Of(MessageArg.Path(path, max: ushort.MaxValue));
+
+    /// <summary>The name of a value or a key as the consent text shows it, whole.</summary>
+    internal static LocalizedText Whole(string name) => LocalizedText.Of(MessageArg.Name(name, max: ushort.MaxValue));
+
+    /// <summary>
     /// What one approval covers, in the consent page's words: "This approval covers only these 940 steps: …; the helper exits
     /// when they finish." One step reads "this 1 step … when it finishes" (I669: "these 1 step … they finish").
     /// </summary>
-    public static string Coverage(ElevationPlan plan) => plan.Steps.Count == 1
-        ? $"This approval covers only this {Kinds(plan)}; the helper exits when it finishes."
-        : $"This approval covers only these {Kinds(plan)}; the helper exits when they finish.";
+    public static LocalizedText Coverage(ElevationPlan plan) => ElevationMsg.CoverageText(plan.Steps.Count, EachKind(plan));
 
     /// <summary>How many steps of each kind the plan holds, all kinds named: "940 steps: 900 permanent deletions, 40 Registry changes".</summary>
-    public static string Kinds(ElevationPlan plan)
-    {
-        var parts = plan.Steps.GroupBy(s => s.Verb).OrderBy(g => g.Key)
-            .Select(g => $"{g.Count():N0} {KindName(g.Key, g.Count())}");
-        return $"{plan.Steps.Count:N0} {(plan.Steps.Count == 1 ? "step" : "steps")}: {string.Join(", ", parts)}";
-    }
+    public static LocalizedText Kinds(ElevationPlan plan) => ElevationMsg.StepKindsText(plan.Steps.Count, EachKind(plan));
 
-    private static string KindName(ElevatedVerb verb, int count)
+    private static LocalizedText EachKind(ElevationPlan plan) => Fmt.List(plan.Steps.GroupBy(s => s.Verb).OrderBy(g => g.Key)
+        .Select(g => KindText(g.Key, g.Count())), ListKind.Plain);
+
+    private static LocalizedText KindText(ElevatedVerb verb, int count) => verb switch
     {
-        bool one = count == 1;
-        return verb switch
-        {
-            ElevatedVerb.Registry => one ? "Registry change" : "Registry changes",
-            ElevatedVerb.DeleteTree => one ? "permanent deletion" : "permanent deletions",
-            ElevatedVerb.CopyTree => one ? "copy" : "copies",
-            ElevatedVerb.MoveItem => one ? "move" : "moves",
-            ElevatedVerb.Rename => one ? "rename" : "renames",
-            ElevatedVerb.CreateDirectory => one ? "new folder" : "new folders",
-            ElevatedVerb.SetAttributes => one ? "attribute change" : "attribute changes",
-            ElevatedVerb.ReadDevice => one ? "drive read" : "drive reads",
-            ElevatedVerb.EnumerateNtfsMetadata => "whole-volume metadata reads",
-            _ => verb.ToString(),
-        };
-    }
+        ElevatedVerb.Registry => ElevationMsg.KindRegistryChangesText(count),
+        ElevatedVerb.DeleteTree => ElevationMsg.KindPermanentDeletionsText(count),
+        ElevatedVerb.CopyTree => ElevationMsg.KindCopiesText(count),
+        ElevatedVerb.MoveItem => ElevationMsg.KindMovesText(count),
+        ElevatedVerb.Rename => ElevationMsg.KindRenamesText(count),
+        ElevatedVerb.CreateDirectory => ElevationMsg.KindNewFoldersText(count),
+        ElevatedVerb.SetAttributes => ElevationMsg.KindAttributeChangesText(count),
+        ElevatedVerb.ReadDevice => ElevationMsg.KindDriveReadsText(count),
+        ElevatedVerb.EnumerateNtfsMetadata => ElevationMsg.KindMetadataReadsText(count),
+        _ => ElevationMsg.KindOtherStepsText(count),
+    };
 }

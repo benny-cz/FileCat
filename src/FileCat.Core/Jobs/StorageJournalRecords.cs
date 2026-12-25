@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 
 namespace FileCat.Core.Jobs;
 
@@ -59,8 +60,10 @@ internal static class StorageJournalPolicy
     internal const int ClosureRecords = 4, CallRecords = 4;
     internal const long ReviewBytes = 1024 * 1024, ReviewWriteBytes = 2 * ReviewBytes,
         ProcessBytes = 256L * 1024 * 1024;
+    [Technical]
     internal const string NamePrefix = "job-storage-";
     internal static bool IsCandidate(string path) => Path.GetFileName(path).StartsWith(NamePrefix, StringComparison.OrdinalIgnoreCase);
+    [return: Technical]
     internal static string FileName(DateTime created, Guid id) => $"{NamePrefix}{created:yyyyMMddHHmmss}-{id:N}.fcj";
 
     internal static bool TryJobId(string name, out Guid id)
@@ -78,6 +81,7 @@ internal static class StorageJournalPolicy
     internal static bool TryArtifactJobId(string name, out Guid id)
     {
         id = default;
+        // l10n: technical (the start of a file's name)
         string prefix = name.StartsWith(".storage-", StringComparison.Ordinal) ? ".storage-" : "storage-";
         // All storage report/acknowledgment temporaries carry the job first, before their kind and nonce.
         return name.StartsWith(prefix, StringComparison.Ordinal) && name.Length > prefix.Length + 33 &&

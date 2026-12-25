@@ -1,6 +1,7 @@
 using FileCat.Core.Archives;
 using FileCat.Core.Archives.Unix;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 // Test-only actual update process whose preparation fails after Rebuilding (the transform cannot be launched), so the Unix
 // job scope runs the exact discard of the unpublished update in its private stage folder. It runs the real review, plan,
@@ -24,7 +25,7 @@ internal static class ArchiveUnixUpdateDiscardCrash
         var verifier = new ArchiveVerificationClient((nonce, _) => Start(nonce, "archive-verify-v2"), protocolVersion: 2);
         var reviewed = await new ArchiveTargetReviewer(UnixArchiveTargetReadLease.Open, assessor).ReviewAsync(target, profile, null, ct);
         var request = reviewed.CreatePlan([new(ArchiveChangeKind.AddFile, "added.bin", added)]);
-        var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = request }, "owned unix update discard crash", "owned", [], []);
+        var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = request }, LocalizedText.Rendered("owned unix update discard crash"), "owned", [], []);
         using var journal = JobJournal.Create(Path.Combine(root, "journals"), job);
         ArchiveUnixCreationCrash.CheckpointStream.Prefix = "archive-unix-update-discard-checkpoint:";
         ArchiveUnixCreationCrash.CheckpointStream.Install(journal, stop);

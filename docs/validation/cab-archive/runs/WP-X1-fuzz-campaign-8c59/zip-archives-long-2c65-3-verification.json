@@ -1,0 +1,16 @@
+{
+  "image": "cab-fuzz-candidate-2c65",
+  "run": "zip-archives-long-2c65-3",
+  "target": "zip-archives",
+  "family": "zip",
+  "cpu_seconds": 20108.197385,
+  "executions": 2756753,
+  "accepted": 2298945,
+  "refused": 457808,
+  "oracle_skipped": 0,
+  "methods": 526,
+  "seeds": 12,
+  "slow_units": 0,
+  "reach": {},
+  "transport_sha256": "d769e8ba4b1c777ea595b6eb22361bcac51169220c7fed5f316f90179591b1c7"
+}

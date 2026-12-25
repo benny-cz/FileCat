@@ -1,0 +1,113 @@
+{
+  "schema": "filecat-cab-test-run/1",
+  "lane": "WP-W8",
+  "rid": "linux-x64",
+  "testedCommit": "9adc418fd0581c7c12a72671aa824874c31dcc14",
+  "testedTree": "0040aacdfe172cbb2cc032681c252ffcc986f5bb",
+  "sourcePacketSha256": "e8cb2da7822a763eadb9952818f5cde3c1453f332f85dc78d4e52a4f366ca39f",
+  "inventorySha256": "91415d5515290699794c087f2999edb944c61fe75a341c240d0d2f6e0d9068d4",
+  "suites": [
+    {
+      "project": "FileCat.App.Tests",
+      "selection": "wp-w8-app",
+      "assemblySha256": "58ea6417ec1b576275a9ef042833cf0edcd51db6b5da5addcbcb16a1cf48a7e5",
+      "trxSha256": "84d1a7b522af08d8dcab1b8915e4773e59f2b5f1233e66a709274fa31794446e",
+      "exitCode": 0,
+      "total": 16,
+      "passed": 16,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-W8-APP-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-APP-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-APP-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-APP-04",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-APP-05",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-APP-06",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-APP-07",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-VIEW-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-VIEW-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-VIEW-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-VIEW-05",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-VIEW-06",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-VIEW-07",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-VIEW-08",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-VIEW-10",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-VIEW-11",
+          "outcome": "Passed"
+        }
+      ]
+    },
+    {
+      "project": "FileCat.Core.Tests",
+      "selection": "wp-w8-core",
+      "assemblySha256": "98a7d3992b6e2f76ae44398908c858d6ba04d3386cf803aac8d9c8e9022d5afa",
+      "trxSha256": "fa6204c64bb795729e92311883bfe48d3eb168ab14db5bc0bc50fffb7ddd8dcf",
+      "exitCode": 0,
+      "total": 3,
+      "passed": 3,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-W8-CORE-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-CORE-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-CORE-03",
+          "outcome": "Passed"
+        }
+      ]
+    }
+  ]
+}

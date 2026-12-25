@@ -1,0 +1,1567 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "DiskUsage",
+  "messages": {
+    "KindName": {
+      "text": { "directory": "Folder", "file": "File", "link": "Link", "special": "Special entry", "unknown": "Unknown kind" },
+      "args": {
+        "kind": { "type": "enum", "of": "FileCat.Core.Analysis.AnalysisKind", "members": ["directory", "file", "link", "special", "unknown"] }
+      },
+      "select": "kind",
+      "role": "label",
+      "note": "What kind of entry a row of the Disk usage window shows. A special entry is a device, a socket or a pipe, which is neither a file nor a folder.",
+      "deferred": true
+    },
+    "NoneRecorded": {
+      "text": "None recorded",
+      "role": "label",
+      "note": "Stands after \"Missing: \" when an analysis recorded no measurement as missing.",
+      "deferred": true
+    },
+    "Unavailable": {
+      "text": "Unavailable",
+      "role": "label",
+      "note": "Stands in place of an amount that the analysis could not measure; the reason follows after a dot, for example \"Unavailable · Could not be read\".",
+      "deferred": true
+    },
+    "MetadataState": {
+      "text": {
+        "known": "Metadata known",
+        "pending": "Metadata not read yet",
+        "unsupported": "Metadata not supported",
+        "excluded": "Excluded",
+        "failed": "Metadata unreadable",
+        "changed": "Changed while read"
+      },
+      "args": {
+        "state": {
+          "type": "enum",
+          "of": "FileCat.Core.Analysis.MeasurementState",
+          "members": ["known", "pending", "unsupported", "excluded", "failed", "changed"]
+        }
+      },
+      "select": "state",
+      "role": "label",
+      "note": "Whether the analysis read an entry's metadata (its size, dates and attributes). \"Excluded\": the scan's rules left the entry out.",
+      "deferred": true
+    },
+    "DataOrigin": {
+      "text": {
+        "liveSession": "from a scan in this session",
+        "ownSavedInventory": "from a saved analysis of this profile",
+        "importedInventory": "from an imported inventory"
+      },
+      "args": {
+        "origin": {
+          "type": "enum",
+          "of": "FileCat.Core.Analysis.AnalysisOrigin",
+          "members": ["liveSession", "ownSavedInventory", "importedInventory"]
+        }
+      },
+      "select": "origin",
+      "role": "label",
+      "note": "Where the shown figures come from; one part of a line whose parts are separated by semicolons: \"Metadata: Metadata known; from a scan in this session; coverage: partial\".",
+      "deferred": true
+    },
+    "DataOriginUnknown": {
+      "text": "from an unknown source",
+      "role": "label",
+      "note": "Where the shown figures come from, when FileCat does not know it; one part of a line whose parts are separated by semicolons.",
+      "deferred": true
+    },
+    "CoverageOf": {
+      "text": { "completeUnderPolicy": "coverage: complete under the scan policy", "partial": "coverage: partial", "unknown": "coverage: unknown" },
+      "args": {
+        "coverage": { "type": "enum", "of": "FileCat.Core.Analysis.NamespaceCoverage", "members": ["completeUnderPolicy", "partial", "unknown"] }
+      },
+      "select": "coverage",
+      "role": "label",
+      "note": "How much of the folders the analysis read; one part of a line whose parts are separated by semicolons. \"Under the scan policy\": apart from what the scan's rules leave out.",
+      "deferred": true
+    },
+    "Freshness": {
+      "text": {
+        "observed": "observed during the scan",
+        "possiblyStale": "possibly out of date",
+        "sourceUnavailable": "source unavailable",
+        "identityMismatch": "source changed since the scan"
+      },
+      "args": {
+        "freshness": {
+          "type": "enum",
+          "of": "FileCat.Core.Analysis.AnalysisFreshness",
+          "members": ["observed", "possiblyStale", "sourceUnavailable", "identityMismatch"]
+        }
+      },
+      "select": "freshness",
+      "role": "label",
+      "note": "How far the recorded figures may be trusted; stands after a colon, for example \"Observations: possibly out of date\". The source is the folder or drive that was scanned.",
+      "deferred": true
+    },
+    "FreshnessUnknown": {
+      "text": "unknown",
+      "role": "label",
+      "note": "Stands after a colon when FileCat does not know whether the recorded figures are out of date, for example \"Observations: unknown\".",
+      "deferred": true
+    },
+    "Phase": {
+      "text": {
+        "ready": "Ready",
+        "scanning": "Scanning",
+        "pausing": "Pausing",
+        "paused": "Paused",
+        "refreshing": "Rescanning",
+        "finished": "Finished",
+        "stopped": "Stopped",
+        "failed": "Failed"
+      },
+      "args": {
+        "phase": {
+          "type": "enum",
+          "of": "FileCat.Core.Analysis.AnalysisPhase",
+          "members": ["ready", "scanning", "pausing", "paused", "refreshing", "finished", "stopped", "failed"]
+        }
+      },
+      "select": "phase",
+      "role": "label",
+      "note": "What a disk usage scan is doing. Counts follow after a dot, for example \"Scanning · 3 issues\". \"Stopped\": the user stopped it. \"Failed\": it could not go on.",
+      "deferred": true
+    },
+    "PhaseUnknown": {
+      "text": "Unknown state",
+      "role": "label",
+      "note": "Stands where the state of a scan is shown (\"Scanning\", \"Finished\"), when FileCat does not know it.",
+      "deferred": true
+    },
+    "MetricTitle": {
+      "text": { "fileSize": "File size", "uniqueFileSize": "Unique file size", "onDisk": "On disk — reported", "files": "Files" },
+      "args": {
+        "metric": { "type": "enum", "of": "FileCat.Core.Analysis.AnalysisMetric", "members": ["fileSize", "uniqueFileSize", "onDisk", "files"] }
+      },
+      "select": "metric",
+      "role": "choice",
+      "note": "What the Disk usage window measures: an entry of its list of measures, and the label of an amount (\"File size: 1.5 GiB\"). \"Unique\": a file with several names counts once. \"On disk\": the space that the file system reports as allocated. \"Files\": the number of files.",
+      "deferred": true
+    },
+    "MeasureHeading": {
+      "text": { "fileSize": "Size", "uniqueFileSize": "Unique size", "onDisk": "On disk", "files": "File count" },
+      "args": {
+        "metric": { "type": "enum", "of": "FileCat.Core.Analysis.AnalysisMetric", "members": ["fileSize", "uniqueFileSize", "onDisk", "files"] }
+      },
+      "select": "metric",
+      "role": "column",
+      "note": "Short heading of the table column with the measured amount; also the name of the measure inside a longer line.",
+      "deferred": true
+    },
+    "MeasuredAmount": {
+      "text": { "fileSize": "{size} in files", "uniqueFileSize": "{size} in unique files", "onDisk": "{size} on disk" },
+      "args": {
+        "size": "msg",
+        "metric": { "type": "enum", "of": "FileCat.Core.Analysis.AnalysisMetric", "members": ["fileSize", "uniqueFileSize", "onDisk"] }
+      },
+      "select": "metric",
+      "role": "label",
+      "note": "An amount with what it measures; one part of a summary line. {size}: a finished size such as \"1.5 GiB\". \"Unique\": a file with several names counts once.",
+      "deferred": true
+    },
+    "BytesBeyondCount": {
+      "text": "{bytes} bytes",
+      "args": { "bytes": { "type": "code", "example": "18,446,744,073,709,551,615" } },
+      "role": "label",
+      "note": "A size that is larger than FileCat's size texts can hold. {bytes}: the number of bytes with its digits grouped.",
+      "deferred": true
+    },
+    "OtherEntriesCount": {
+      "text": { "one": "{count} other entry", "other": "{count} other entries" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "A number of entries that are neither files nor folders; the last part of a list such as \"12 files, 3 folders, and 1 other entry\".",
+      "deferred": true
+    },
+    "PathsCount": {
+      "text": { "one": "{count} path", "other": "{count} paths" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "A number of file paths. A file with two names has two paths.",
+      "deferred": true
+    },
+    "PathsReadCount": {
+      "text": { "one": "{count} path read", "other": "{count} paths read" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "How many paths a running scan has read so far; one part of a status line whose parts are separated by dots.",
+      "deferred": true
+    },
+    "ObservedPathsCount": {
+      "text": { "one": "{count} observed path", "other": "{count} observed paths" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "How many paths a scan has observed; one part of a status line whose parts are separated by dots.",
+      "deferred": true
+    },
+    "IssuesCount": {
+      "text": { "one": "{count} issue", "other": "{count} issues" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "How many entries a scan could not read or measure; one part of a status line whose parts are separated by dots.",
+      "deferred": true
+    },
+    "ReferencesCount": {
+      "text": { "one": "{count} reference", "other": "{count} references" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "How many paths refer to the files of this row. A file with two names has two references.",
+      "deferred": true
+    },
+    "FileReferencesCount": {
+      "text": { "one": "{count} file reference", "other": "{count} file references" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "How many paths refer to the files of this row; one part of a row's description. A file with two names has two references.",
+      "deferred": true
+    },
+    "FilesObservedPartial": {
+      "text": { "one": "{count} file observed (coverage partial)", "other": "{count} files observed (coverage partial)" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "A number of files in a folder that the scan did not read completely, so there may be more.",
+      "deferred": true
+    },
+    "ObservedPartial": {
+      "text": "{count} observed (coverage partial)",
+      "args": { "count": "number" },
+      "role": "label",
+      "note": "A number of files in a folder that the scan did not read completely, so there may be more. Stands in the column \"Files\" and after \"File paths: \".",
+      "deferred": true
+    },
+    "FilesExcluded": {
+      "text": "files Excluded",
+      "role": "label",
+      "note": "One part of a row's description: the row's files were left out by the scan's rules, so there is no number of files.",
+      "deferred": true
+    },
+    "FilesNotCounted": {
+      "text": "files Not counted",
+      "role": "label",
+      "note": "One part of a row's description: the row is a link or a special entry, so it has no number of files.",
+      "deferred": true
+    },
+    "Excluded": {
+      "text": "Excluded",
+      "role": "label",
+      "note": "Stands in place of an amount: the scan's rules left the entry out.",
+      "deferred": true
+    },
+    "ExcludedByPolicy": {
+      "text": "Excluded by policy",
+      "role": "label",
+      "note": "State of a row: the scan's rules left the entry out.",
+      "deferred": true
+    },
+    "AliasContext": {
+      "text": "Alias context",
+      "role": "label",
+      "note": "State of a row: another name of a file that matches the filter. The row is shown only to explain where the shared amount is counted.",
+      "deferred": true
+    },
+    "LinkNotFollowed": {
+      "text": "Link not followed",
+      "role": "label",
+      "note": "State of a row: a symbolic link or junction. The scan did not follow it to its target.",
+      "deferred": true
+    },
+    "SpecialEntryNotTraversed": {
+      "text": "Special entry not traversed",
+      "role": "label",
+      "note": "State of a row: a device, a socket or a pipe. The scan did not go into it.",
+      "deferred": true
+    },
+    "IdentityUnverified": {
+      "text": "Identity unverified",
+      "role": "label",
+      "note": "State of a row: FileCat could not verify whether some of its files are the same file under several names.",
+      "deferred": true
+    },
+    "Partial": {
+      "text": "Partial",
+      "role": "label",
+      "note": "State of a row: some of what it contains was not measured.",
+      "deferred": true
+    },
+    "SharedLinks": {
+      "text": "Shared links",
+      "role": "label",
+      "note": "State of a row: its file has further names (hard links) elsewhere in the analysis, and its amount is counted at another row.",
+      "deferred": true
+    },
+    "Group": {
+      "text": "Group",
+      "role": "label",
+      "note": "State of a row that stands for several entries and is no file or folder itself.",
+      "deferred": true
+    },
+    "Observed": {
+      "text": "Observed",
+      "role": "label",
+      "note": "State of a row: the scan read and measured it without a problem.",
+      "deferred": true
+    },
+    "ContextNotMatch": {
+      "text": "Context — not a match",
+      "role": "label",
+      "note": "Stands in place of an amount: the row does not match the filter and is shown only as context for rows that do.",
+      "deferred": true
+    },
+    "NotMatch": {
+      "text": "Not a match",
+      "role": "label",
+      "note": "Stands in place of a file size: the row does not match the filter and is shown only as context for rows that do.",
+      "deferred": true
+    },
+    "NotCounted": {
+      "text": "Not counted",
+      "role": "label",
+      "note": "Stands in place of a number of files: a link or a special entry is not counted.",
+      "deferred": true
+    },
+    "NotMeasured": {
+      "text": "Not measured",
+      "role": "label",
+      "note": "Stands in place of an amount: a link or a special entry is not measured.",
+      "deferred": true
+    },
+    "SharedAtAncestor": {
+      "text": "Shared at ancestor",
+      "role": "label",
+      "note": "Stands in place of an amount: the file has several names, and its amount is counted once at a folder above that contains all of them.",
+      "deferred": true
+    },
+    "Unknown": {
+      "text": "Unknown",
+      "role": "label",
+      "note": "Stands in place of an amount or a date that the scan could not read.",
+      "deferred": true
+    },
+    "Unverified": {
+      "text": "unverified",
+      "role": "label",
+      "note": "Follows an amount after a dot, for example \"1.5 GiB · unverified\": FileCat could not verify whether some of the files are the same file under several names.",
+      "deferred": true
+    },
+    "KnownAmount": {
+      "text": "{amount} known",
+      "args": { "amount": "msg" },
+      "role": "label",
+      "note": "{amount}: a size or a number. \"Known\": this much was measured; a part of the entry could not be measured.",
+      "deferred": true
+    },
+    "KnownAmountPartial": {
+      "text": "{amount} known (partial)",
+      "args": { "amount": "msg" },
+      "role": "label",
+      "note": "{amount}: a size. This much was measured; a part could not be measured. Stands after a colon.",
+      "deferred": true
+    },
+    "AmountOfReferences": {
+      "text": "{amount} (references)",
+      "args": { "amount": "msg" },
+      "role": "label",
+      "note": "{amount}: a size, or \"Unknown\". It adds up all paths that match, so a file with two names counts twice.",
+      "deferred": true
+    },
+    "KnownAmountOfReferences": {
+      "text": "{amount} known (references)",
+      "args": { "amount": "msg" },
+      "role": "label",
+      "note": "{amount}: a size. This much was measured; a part could not be measured. It adds up all paths that match, so a file with two names counts twice.",
+      "deferred": true
+    },
+    "AmountCountedOnceHere": {
+      "text": "{amount} counted once here",
+      "args": { "amount": "msg" },
+      "role": "label",
+      "note": "{amount}: a size. The files have several names; their amount is counted once, at this row.",
+      "deferred": true
+    },
+    "FileSizeAcrossPaths": {
+      "text": { "one": "File size across {count} matching path", "other": "File size across {count} matching paths" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorLabel",
+      "note": "Label of a size, which follows after a colon. It adds up all paths that match the filter, so a file with two names counts twice.",
+      "deferred": true
+    },
+    "FilePaths": {
+      "text": "File paths",
+      "role": "inspectorLabel",
+      "note": "Label of the number of file paths, which follows after a colon.",
+      "deferred": true
+    },
+    "FolderContentsNotRead": {
+      "text": "Folder contents were not read. Its size is unknown.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "SomeFolderContentsNotObserved": {
+      "text": "Some folder contents were not observed.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "SharedHierarchyExplanation": {
+      "text": "When several names refer to one file, the chart counts its measured amount once at their common parent in this analysis. Removing one name can leave the file reachable through its other names.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "AliasContextExplanation": {
+      "text": "Nonmatching hard-link alias context. It explains the shared charge location and contributes no extra matches, logical bytes or files to this filtered view. Mark matching files excludes this context entry.",
+      "role": "inspectorValue",
+      "note": "Explains a row that is another name (hard link) of a file that matches the filter. \"Charge location\": the row at which the shared amount is counted. \"Mark matching files\" is a button of the window.",
+      "deferred": true
+    },
+    "LinkExplanation": {
+      "text": "Navigation link. Its target was not followed or measured. It contributes no file size, allocation or regular-file count to this analysis.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "SpecialEntryExplanation": {
+      "text": "Special entry. The scan did not traverse it or open it for content. It contributes no file size, allocation or regular-file count to this analysis.",
+      "role": "inspectorValue",
+      "note": "A special entry is a device, a socket or a pipe.",
+      "deferred": true
+    },
+    "NoMeasurementsYet": {
+      "text": "No measurements yet",
+      "role": "status",
+      "note": "Stands in place of the summary line while no result of a scan is shown.",
+      "deferred": true
+    },
+    "NoCombinedSizeOnDisk": {
+      "text": "No combined size on disk: the locations measure allocation differently",
+      "role": "status",
+      "deferred": true
+    },
+    "SomeSizesUnknown": {
+      "text": "some sizes unknown",
+      "role": "label",
+      "note": "One part of a summary line whose parts are separated by dots: some files could not be measured.",
+      "deferred": true
+    },
+    "LeftOutUnverified": {
+      "text": "{size} left out: identity not verified",
+      "args": { "size": "msg" },
+      "role": "label",
+      "note": "One part of a summary line whose parts are separated by dots. {size}: a size. These files are not counted, because FileCat could not verify whether they are the same file under several names.",
+      "deferred": true
+    },
+    "FromUnverifiedFiles": {
+      "text": "{size} from files whose identity is not verified",
+      "args": { "size": "msg" },
+      "role": "label",
+      "note": "One part of a summary line whose parts are separated by dots. {size}: a size. FileCat could not verify whether these files are the same file under several names.",
+      "deferred": true
+    },
+    "LocalTime": {
+      "text": "{time} ({offset})",
+      "args": { "time": { "type": "dateTime", "style": "regionalMinutes" }, "offset": { "type": "code", "example": "+02:00" } },
+      "role": "label",
+      "note": "A time in the computer's time zone. {offset}: the difference of the time zone from UTC.",
+      "deferred": true
+    },
+    "LocalInterval": {
+      "text": "{start} – {end} ({offset})",
+      "args": {
+        "start": { "type": "dateTime", "style": "regionalMinutes" },
+        "end": { "type": "dateTime", "style": "regionalMinutes" },
+        "offset": { "type": "code", "example": "+02:00" }
+      },
+      "role": "label",
+      "note": "From when until when a scan ran, in the computer's time zone. {offset}: the difference of the time zone from UTC.",
+      "deferred": true
+    },
+    "LocalIntervalSameDay": {
+      "text": "{start} – {end} ({offset})",
+      "args": {
+        "start": { "type": "dateTime", "style": "regionalMinutes" },
+        "end": { "type": "time", "style": "regionalMinutes" },
+        "offset": { "type": "code", "example": "+02:00" }
+      },
+      "role": "label",
+      "note": "From when until when a scan ran on one day, in the computer's time zone. {end} holds the time only. {offset}: the difference of the time zone from UTC.",
+      "deferred": true
+    },
+    "AccountingGroup": {
+      "text": "Accounting group",
+      "role": "label",
+      "note": "Stands in place of a path: the chosen row stands for several entries and has no path of its own."
+    },
+    "ChooseEntryWithPath": {
+      "text": "Choose a captured entry with a literal path.",
+      "role": "error"
+    },
+    "BoundaryFolderExclusion": {
+      "text": "This folder and its contents were skipped under the captured folder exclusion rules.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "BoundaryPrivateState": {
+      "text": "The scan excluded FileCat’s private analysis state.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "BoundaryFilesystem": {
+      "text": "The scan stopped at this filesystem boundary.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "BoundaryCloudFolder": {
+      "text": "The scan recorded this cloud directory as a boundary and skipped its contents.",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "FastNtfsProgress": {
+      "text": "Fast NTFS · {phase} · {paths} · {issues}. Coverage is partial.",
+      "args": {
+        "phase": { "type": "msg", "example": "Scanning" },
+        "paths": { "type": "msg", "example": "12,345 observed paths" },
+        "issues": { "type": "msg", "example": "3 issues" }
+      },
+      "role": "status",
+      "note": "Status line of the scan that reads an NTFS volume's file table directly. {phase}: what it does; {paths} and {issues}: finished counts.",
+      "deferred": true
+    },
+    "FastNtfsHelperPaused": {
+      "text": { "one": "Fast NTFS helper paused · {count} discovery record.", "other": "Fast NTFS helper paused · {count} discovery records." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "The helper is the elevated program that reads an NTFS volume's file table. Discovery records: what it has read so far.",
+      "deferred": true
+    },
+    "ReadingApprovedNtfsMetadata": {
+      "text": {
+        "one": "Reading approved NTFS metadata · {count} discovery record.",
+        "other": "Reading approved NTFS metadata · {count} discovery records."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "\"Approved\": the user allowed the elevated helper to read the volume's file table. Discovery records: what it has read so far.",
+      "deferred": true
+    },
+    "LowMemoryMode": {
+      "text": "low-memory mode: the scan stops with partial results if memory runs out",
+      "role": "label",
+      "note": "Last part of a status line whose parts are separated by dots.",
+      "deferred": true
+    },
+    "SourceCleanupReported": {
+      "text": {
+        "one": "Source cleanup reported {count} failure; close was not retried.",
+        "other": "Source cleanup reported {count} failures; close was not retried."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "After a scan FileCat closes the folders that it had opened; some could not be closed.",
+      "deferred": true
+    },
+    "ScanReadSoFar": {
+      "text": "Read so far: {entries} ({paths}), {size} allocated, in {elapsed}.",
+      "args": {
+        "entries": { "type": "msg", "example": "12 files, 3 folders" },
+        "paths": { "type": "msg", "example": "15 paths" },
+        "size": { "type": "msg", "example": "1.5 GiB" },
+        "elapsed": { "type": "code", "example": "1:02:03" }
+      },
+      "role": "status",
+      "note": "Progress of a running scan. {entries}: a list of counts; {paths}: a count; {size}: a size; {elapsed}: the running time as minutes and seconds or hours, minutes and seconds.",
+      "deferred": true
+    },
+    "ScanRead": {
+      "text": "Read: {entries} ({paths}), {size} allocated, in {elapsed}.",
+      "args": {
+        "entries": { "type": "msg", "example": "12 files, 3 folders" },
+        "paths": { "type": "msg", "example": "15 paths" },
+        "size": { "type": "msg", "example": "1.5 GiB" },
+        "elapsed": { "type": "code", "example": "1:02:03" }
+      },
+      "role": "status",
+      "note": "Result of a scan that no longer runs. {entries}: a list of counts; {paths}: a count; {size}: a size; {elapsed}: the running time as minutes and seconds or hours, minutes and seconds.",
+      "deferred": true
+    },
+    "ShareOfUsedSpace": {
+      "text": "{percent} of the used space of the scanned volumes.",
+      "args": { "percent": "percent" },
+      "role": "status",
+      "note": "Follows the counts of a scan: how much of what the drives hold it has read.",
+      "deferred": true
+    },
+    "FilterNotApplied": {
+      "text": "Filter not applied. {reason}",
+      "args": { "reason": "msg" },
+      "role": "status",
+      "note": "{reason}: a finished sentence that says what is wrong with the filter."
+    },
+    "ViewNotApplied": {
+      "text": "View not applied. {reason}",
+      "args": { "reason": "msg" },
+      "role": "status",
+      "note": "{reason}: a finished sentence that says why the view could not be changed."
+    },
+    "ScopeCouldNotBeDisplayed": {
+      "text": "This scope could not be displayed: {reason}",
+      "args": { "reason": "msg" },
+      "role": "status",
+      "note": "The scope is the folder or group that the window should show. {reason}: a finished sentence."
+    },
+    "ViewingCapturedLocation": {
+      "text": "Viewing captured location: {name}.",
+      "args": { "name": { "type": "name", "max": 120 } },
+      "role": "status",
+      "note": "{name}: the folder or group that the window shows now. \"Captured\": as the scan recorded it."
+    },
+    "CapturedPathTooLong": {
+      "text": "The captured path exceeds the clipboard limit. The inventory retains its raw names.",
+      "role": "error"
+    },
+    "FullCapturedPathUnavailable": {
+      "text": "The full captured path is unavailable.",
+      "role": "error"
+    },
+    "NoLocationRecorded": {
+      "text": "No location was recorded for this entry.",
+      "role": "error"
+    },
+    "RawNameHasNoClipboardPath": {
+      "text": "Raw name has no lossless clipboard path.",
+      "role": "error",
+      "note": "The entry's name holds bytes or characters that no text can hold, so its path cannot be copied without a change."
+    },
+    "ChooseLocations": {
+      "text": "Choose locations. Standard analysis reads metadata, not file contents.",
+      "role": "status"
+    },
+    "ObservationView": {
+      "text": "Observation view. Current filesystem actions require an explicit live source binding.",
+      "role": "status",
+      "note": "The window shows recorded figures, without access to the scanned folders. \"Live source binding\": the user chooses the folders on this computer that the figures belong to."
+    },
+    "MemoryAnalysis": {
+      "text": "Memory analysis. Current filesystem actions require a fresh live source binding.",
+      "role": "status",
+      "note": "The window shows figures that are only in memory. \"Live source binding\": the user chooses the folders on this computer that the figures belong to."
+    },
+    "SecureScratchUnavailable": {
+      "text": "Secure scratch is unavailable. This analysis uses bounded memory.",
+      "role": "status",
+      "note": "\"Secure scratch\": a private temporary file of FileCat. Without it the analysis keeps its data in a limited amount of memory.",
+      "deferred": true
+    },
+    "ContinuityUnknown": {
+      "text": "Host/profile continuity is unknown. Comparison uses recorded paths.",
+      "role": "status",
+      "note": "FileCat cannot tell whether the recorded figures come from this computer and this user profile.",
+      "deferred": true
+    },
+    "DisplaysBoundedPreview": {
+      "text": "This view displays the bounded preview.",
+      "role": "status",
+      "note": "\"Bounded preview\": a part of the result that fits into a limited amount of memory.",
+      "deferred": true
+    },
+    "AnalysisUsesBoundedMemory": {
+      "text": "This analysis uses bounded memory. It stops with partial results if the memory limit is reached.",
+      "role": "status",
+      "deferred": true
+    },
+    "FastNtfsState": {
+      "text": {
+        "failed": "Fast NTFS scan could not finish. Standard analysis is available in a new tab.",
+        "declined": "Fast NTFS authorization was declined. Use standard analysis or request fresh approval in a new tab.",
+        "stopped": "Fast NTFS scan stopped. Standard analysis is available in a new tab.",
+        "waitingForAuthorization": "Waiting for Fast NTFS authorization. You can stop the scan.",
+        "pausing": "Waiting for the Fast NTFS helper to confirm it has paused."
+      },
+      "args": {
+        "state": {
+          "type": "enum",
+          "of": "FileCat.App.ViewModels.FastNtfsScanState",
+          "members": ["failed", "declined", "stopped", "waitingForAuthorization", "pausing"]
+        }
+      },
+      "select": "state",
+      "role": "status",
+      "note": "Status line of the scan that reads an NTFS volume's file table directly through an elevated helper program.",
+      "deferred": true,
+      "safety": true
+    },
+    "NotReadPrivateBoundary": {
+      "text": "Not read because a private-state boundary could not be verified: {locations}. Other verified locations remain available.",
+      "args": { "locations": { "type": "msg", "example": "Projects [root-1]" } },
+      "role": "status",
+      "note": "\"Private-state boundary\": the edge of FileCat's own private files, which an analysis must not read. {locations}: a list of locations.",
+      "deferred": true
+    },
+    "LocationWithId": {
+      "text": "{name} [{id}]",
+      "args": { "name": { "type": "name", "max": 120 }, "id": { "type": "code", "example": "root-1" } },
+      "role": "label",
+      "note": "A scanned location and the identifier that the analysis gave it, which keeps locations of the same name apart.",
+      "deferred": true
+    },
+    "AnalysisCouldNotStart": {
+      "text": "Analysis could not start: {reason}",
+      "args": { "reason": "msg" },
+      "role": "status",
+      "note": "{reason}: a finished sentence.",
+      "deferred": true
+    },
+    "StandardAnalysisAvailable": {
+      "text": "Standard analysis is available.",
+      "role": "status",
+      "note": "Follows a message that the Fast NTFS scan could not start.",
+      "deferred": true
+    },
+    "HandlesCouldNotBeClosed": {
+      "text": "Analysis handles could not be closed: {reason} Keep these observations and restart FileCat.",
+      "args": { "reason": "msg" },
+      "role": "status",
+      "note": "\"Handles\": the folders and files that the analysis keeps open. {reason}: a finished sentence.",
+      "safety": true
+    },
+    "MarkedMatchingPaths": {
+      "text": {
+        "one": "Marked {count} matching file path from captured revision {revision}. Existing marks are retained; future entries are not selected.",
+        "other": "Marked {count} matching file paths from captured revision {revision}. Existing marks are retained; future entries are not selected."
+      },
+      "args": { "count": "count", "revision": "number" },
+      "plural": "count",
+      "role": "status",
+      "note": "{revision}: the running number of the recorded result."
+    },
+    "SavedAnalysisStatus": {
+      "text": "Saved {name}.",
+      "args": { "name": { "type": "name", "max": 240 } },
+      "role": "status",
+      "note": "{name}: the file name under which the analysis was saved.",
+      "deferred": true
+    },
+    "SavedPartialAnalysis": {
+      "text": "Saved {name} · partial observations.",
+      "args": { "name": { "type": "name", "max": 240 } },
+      "role": "status",
+      "note": "{name}: the file name under which the analysis was saved. \"Partial observations\": the scan did not read everything."
+    },
+    "RecordedResultFailure": {
+      "text": {
+        "scratchBudget": "The private scratch budget was reached before the recorded result was ready.",
+        "freeSpaceReserve": "Private scratch reached its free-space reserve before the recorded result was ready.",
+        "other": "The recorded result could not be prepared."
+      },
+      "args": {
+        "cause": {
+          "type": "enum",
+          "of": "FileCat.App.ViewModels.RecordedResultFailureCause",
+          "members": ["scratchBudget", "freeSpaceReserve", "other"]
+        }
+      },
+      "select": "cause",
+      "role": "status",
+      "note": "\"Private scratch\": a temporary file of FileCat; its size is limited, and it leaves some space on the drive free.",
+      "deferred": true
+    },
+    "BoundedPreviewRemains": {
+      "text": "The bounded preview remains available.",
+      "role": "status",
+      "note": "Follows a message that the recorded result could not be prepared. \"Bounded preview\": the part of the result that the window shows.",
+      "deferred": true
+    },
+    "TryNarrowerScan": {
+      "text": "Try a narrower scan to record more of the selected scope.",
+      "role": "status",
+      "note": "Follows a message that the recorded result could not be prepared.",
+      "deferred": true
+    },
+    "RescanProgress": {
+      "text": "Rescan: {phase} · {paths} · {issues}. Previous observations remain displayed.",
+      "args": {
+        "phase": { "type": "msg", "example": "Scanning" },
+        "paths": { "type": "msg", "example": "12,345 observed paths" },
+        "issues": { "type": "msg", "example": "3 issues" }
+      },
+      "role": "status",
+      "note": "Progress of a repeated scan. {phase}: what it does; {paths} and {issues}: finished counts."
+    },
+    "RescanResult": {
+      "text": "Rescan: {phase}. The previous result, marks and review basket remain in the earlier tab.",
+      "args": { "phase": { "type": "msg", "example": "Finished" } },
+      "role": "status",
+      "note": "{phase}: how the repeated scan ended, \"Finished\", \"Stopped\" or \"Failed\".",
+      "deferred": true
+    },
+    "AnotherRescanUnavailable": {
+      "text": "Source closure could not be confirmed; another rescan is unavailable.",
+      "role": "status",
+      "note": "\"Source closure\": FileCat closes the folders that it had opened for the scan.",
+      "deferred": true
+    },
+    "FocusedEntryNotVerified": {
+      "text": "The previous focused entry could not be verified in this epoch.",
+      "role": "status",
+      "note": "\"Epoch\": one scan of the same locations; a repeated scan begins a new one.",
+      "deferred": true
+    },
+    "RescanUnavailable": {
+      "text": "Rescan unavailable: {reason} Previous observations were kept.",
+      "args": { "reason": "msg" },
+      "role": "status",
+      "note": "{reason}: a finished sentence."
+    },
+    "MarkedRows": {
+      "text": "Marked rows: {count}. Existing marks outside this range are retained.",
+      "args": { "count": "number" },
+      "role": "status",
+      "deferred": true
+    },
+    "AccountingGroupsNotExpanded": {
+      "text": "Accounting groups not expanded: {count}. Use Mark current members to include their observed files.",
+      "args": { "count": "number" },
+      "role": "status",
+      "note": "An accounting group is a row that stands for several entries. \"Mark current members\" is a button of the window.",
+      "deferred": true,
+      "quotes": ["App.DiskUsageWindow2.MarkCurrentMembers"]
+    },
+    "FolderEntriesNotShown": {
+      "text": "This folder's entries could not be shown: {reason}",
+      "args": { "reason": "msg" },
+      "role": "status",
+      "note": "{reason}: a finished sentence."
+    },
+    "SmallItemsWithin": {
+      "text": "{items} within {parent} using the final observed ranking",
+      "args": { "items": { "type": "name", "max": 120, "example": "Other small items" }, "parent": { "type": "name", "max": 120 } },
+      "role": "label",
+      "note": "Names what a selection covers. {items}: the group of small entries that a chart draws as one; {parent}: the folder that holds them.",
+      "deferred": true
+    },
+    "AfterScanCompletes": {
+      "text": "After the scan completes: matching files in {scope}. The displayed query and scope were captured. Review is required before marks change.",
+      "args": { "scope": "msg" },
+      "role": "status",
+      "note": "{scope}: a folder or group.",
+      "deferred": true
+    },
+    "PreparingCapturedMatches": {
+      "text": "Preparing captured matches for review… Current marks and the review basket remain unchanged.",
+      "role": "status",
+      "deferred": true
+    },
+    "CapturedMatchesReady": {
+      "text": {
+        "one": "{count} captured matching file path ready for review in {scope} · final revision {revision}. No marks or basket entries were added.",
+        "other": "{count} captured matching file paths ready for review in {scope} · final revision {revision}. No marks or basket entries were added."
+      },
+      "args": { "count": "count", "scope": "msg", "revision": "number" },
+      "plural": "count",
+      "role": "status",
+      "note": "{scope}: a folder or group; {revision}: the running number of the recorded result.",
+      "deferred": true
+    },
+    "CapturedMatchesReadyPartial": {
+      "text": {
+        "one": "{count} captured matching file path ready for review in {scope} · final revision {revision} · partial results; unread locations remain unknown. No marks or basket entries were added.",
+        "other": "{count} captured matching file paths ready for review in {scope} · final revision {revision} · partial results; unread locations remain unknown. No marks or basket entries were added."
+      },
+      "args": { "count": "count", "scope": "msg", "revision": "number" },
+      "plural": "count",
+      "role": "status",
+      "note": "{scope}: a folder or group; {revision}: the running number of the recorded result.",
+      "deferred": true
+    },
+    "DeferredSelectionUnavailable": {
+      "text": "Deferred selection unavailable. {reason} Current marks and the review basket are unchanged.",
+      "args": { "reason": "msg" },
+      "role": "status",
+      "note": "\"Deferred selection\": files that are to be marked after the scan. {reason}: a finished sentence.",
+      "deferred": true
+    },
+    "RecordedMatchesReady": {
+      "text": {
+        "one": "{count} recorded matching file path ready for review in {scope}. After review, open the matches as marks in a new recorded-result tab. This preview's marks and review basket stay unchanged.",
+        "other": "{count} recorded matching file paths ready for review in {scope}. After review, open the matches as marks in a new recorded-result tab. This preview's marks and review basket stay unchanged."
+      },
+      "args": { "count": "count", "scope": "msg" },
+      "plural": "count",
+      "role": "status",
+      "note": "{scope}: a folder or group.",
+      "deferred": true
+    },
+    "OpenedReviewedMatches": {
+      "text": {
+        "one": "Opened {count} reviewed matching file path as marks in another recorded-result tab. This preview's marks and review basket were kept.",
+        "other": "Opened {count} reviewed matching file paths as marks in another recorded-result tab. This preview's marks and review basket were kept."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "deferred": true
+    },
+    "AddedReviewedMatches": {
+      "text": {
+        "one": "Added {count} reviewed matching file path from final revision {revision}. The review basket is unchanged.",
+        "other": "Added {count} reviewed matching file paths from final revision {revision}. The review basket is unchanged."
+      },
+      "args": { "count": "count", "revision": "number" },
+      "plural": "count",
+      "role": "status",
+      "note": "{revision}: the running number of the recorded result.",
+      "deferred": true
+    },
+    "QueryPanelFilter": {
+      "text": "captured panel filter",
+      "role": "label",
+      "note": "One part of a line that says what a selection was filtered by; the parts are separated by dots. The panel filter is the quick search of a file panel, as it was when the analysis began.",
+      "deferred": true
+    },
+    "QueryLocation": {
+      "text": "captured location {id}",
+      "args": { "id": { "type": "code", "example": "root-1" } },
+      "role": "label",
+      "note": "One part of a line that says what a selection was filtered by. {id}: the identifier of one scanned location.",
+      "deferred": true
+    },
+    "QueryCaseSensitive": {
+      "text": "case sensitive",
+      "role": "label",
+      "note": "One part of a line that says what a selection was filtered by.",
+      "deferred": true
+    },
+    "QueryUncertainResults": {
+      "text": "uncertain results",
+      "role": "label",
+      "note": "One part of a line that says what a selection was filtered by: entries whose match could not be decided are included.",
+      "deferred": true
+    },
+    "ChartName": {
+      "text": { "treemap": "Treemap", "sunburst": "Sunburst", "table": "Table" },
+      "args": { "chart": { "type": "enum", "of": "FileCat.Core.Analysis.AnalysisComparisonChartMode", "members": ["treemap", "sunburst", "table"] } },
+      "select": "chart",
+      "role": "choice",
+      "note": "The view of the Disk usage window: a chart of nested rectangles, a chart of nested rings, or the plain table. Also the name of the chart in the heading of a saved picture.",
+      "deferred": true
+    },
+    "OtherSmallItems": {
+      "text": "Other small items",
+      "role": "label",
+      "note": "Name of a tile, a segment or a row of the Disk usage window that stands for all entries that are too small to be shown apart.",
+      "deferred": true
+    },
+    "ComparedSideName": {
+      "text": { "previous": "Previous", "current": "Current" },
+      "args": { "side": { "type": "enum", "of": "FileCat.App.ViewModels.ComparedCapture", "members": ["previous", "current"] } },
+      "select": "side",
+      "role": "label",
+      "note": "Which of two compared analyses the shown figures come from: the earlier or the later one. One part of a line whose parts are separated by dots.",
+      "deferred": true
+    },
+    "RecordedAmounts": {
+      "text": { "previous": "Previous recorded amounts", "current": "Current recorded amounts" },
+      "args": { "side": { "type": "enum", "of": "FileCat.App.ViewModels.ComparedCapture", "members": ["previous", "current"] } },
+      "select": "side",
+      "role": "label",
+      "note": "Which of two compared analyses a chart shows the amounts of: the earlier or the later one. First part of a line whose parts are separated by dots.",
+      "deferred": true
+    },
+    "UseStandardAnalysisHere": {
+      "text": "Use standard analysis here.",
+      "role": "status",
+      "note": "Follows a sentence that says why the Fast NTFS scan cannot be used. \"Standard analysis\" is the ordinary kind of scan.",
+      "deferred": true
+    },
+    "FastNtfsReadsWholeVolume": {
+      "text": "Fast NTFS reads the whole volume. Use standard analysis to apply folder exclusions.",
+      "role": "error",
+      "note": "\"Fast NTFS\" is a kind of scan that reads the volume's file table with administrator rights; \"standard analysis\" is the ordinary kind."
+    },
+    "CheckingNtfsHelper": {
+      "text": "Checking the installed read-only NTFS helper…",
+      "role": "status",
+      "note": "The helper is a part of FileCat that runs with administrator rights and reads the volume's file table.",
+      "deferred": true
+    },
+    "OpenNewLiveAnalysis": {
+      "text": "Open a new live analysis to choose a scan.",
+      "role": "error"
+    },
+    "FastNtfsRequiresNtfsVolume": {
+      "text": "Fast NTFS scan requires Windows and a local NTFS volume.",
+      "role": "error",
+      "quotes": ["App.DiskUsageWindow.FastNtfsScan"]
+    },
+    "FastNtfsRequiresInstalledEdition": {
+      "text": "Fast NTFS scan requires the installed Windows edition.",
+      "role": "error",
+      "note": "FileCat runs here as the portable edition, which needs no installation and cannot start this kind of scan.",
+      "quotes": ["App.DiskUsageWindow.FastNtfsScan"]
+    },
+    "NtfsHelperNotVerified": {
+      "text": "The installed read-only NTFS helper could not be verified.",
+      "role": "error",
+      "note": "The helper is a part of FileCat that runs with administrator rights. FileCat did not start it.",
+      "safety": true
+    },
+    "SavedComparisonAs": {
+      "text": "Saved {name}. Both captured inventories and the applied view are private; no source is connected.",
+      "args": { "name": { "type": "name", "max": 240 } },
+      "role": "status",
+      "note": "{name}: the saved comparison. \"Private\": only FileCat's own folder holds them.",
+      "deferred": true
+    },
+    "ChooseAtMostLocations": {
+      "text": {
+        "one": "Choose at most {count} location. Remove some before starting.",
+        "other": "Choose at most {count} locations. Remove some before starting."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "error"
+    },
+    "ChosenItemChangedTypeResolvesTo": {
+      "text": "The chosen item changed type or resolves to a network location. Choose a current local item again.",
+      "role": "error"
+    },
+    "AdoptOnlyCompletedBoundedMemoryAcquisition": {
+      "text": "Adopt only a completed bounded-memory acquisition here.",
+      "role": "error"
+    },
+    "ViewingCapturedResultRescanAllOpens": {
+      "text": "Viewing the captured result. Rescan all opens refreshed observations in another tab.",
+      "role": "status",
+      "quotes": ["App.DiskUsageWindow2.RescanAll"]
+    },
+    "BoundedMemory": {
+      "text": "Bounded memory",
+      "role": "title",
+      "note": "Heading of a warning about a new scan: it keeps its facts in a limited amount of memory instead of FileCat's private temporary file.",
+      "deferred": true
+    },
+    "SomeLocationsLeftOut": {
+      "text": "Some locations left out",
+      "role": "title",
+      "deferred": true,
+      "note": "Heading of a warning about a new scan: folders that the scan did not read are named below it."
+    },
+    "EnterLocationToScanChooseFolders": {
+      "text": "Enter a location to scan, or choose folders or files.",
+      "role": "error"
+    },
+    "LocationBlankEnterItRemoveIt": {
+      "text": "A location is blank. Enter it, or remove it before starting.",
+      "role": "error"
+    },
+    "AnalysisHandlesCouldNotClosedClose": {
+      "text": "Analysis handles could not be closed. Close this analysis before starting another.",
+      "role": "status"
+    },
+    "ChooseNewAnalysisToStartAnother": {
+      "text": "Choose New analysis to start another scan. This view and its selections keep their existing observations.",
+      "role": "status",
+      "quotes": ["App.DiskUsageWindow2.NewAnalysis"]
+    },
+    "FastNtfsScanNeedsOneWhole": {
+      "text": "Fast NTFS scan needs one whole local NTFS volume. Enter a drive root such as C:\\ or its volume GUID. Use standard analysis for files and folders.",
+      "role": "status",
+      "note": "\"C:\\\" and \"GUID\" stay as they are; a volume GUID is an address such as \"\\\\?\\Volume{…}\\\". \"Standard analysis\" is the ordinary kind of scan.",
+      "quotes": ["App.DiskUsageWindow.FastNtfsScan"]
+    },
+    "BindingSelectedLocations": {
+      "text": "Binding the selected locations…",
+      "role": "status"
+    },
+    "LocationBindingStoppedBecauseDeviceNot": {
+      "text": "Location binding stopped because the device is not responding. Its native request remains owned until it returns.",
+      "role": "status"
+    },
+    "PrivateIndexRetainsRecordedPathsLive": {
+      "text": "A private index retains recorded paths. The live preview is bounded.",
+      "role": "notification"
+    },
+    "FastNtfsScanCanceledStandardAnalysis": {
+      "text": "Fast NTFS scan canceled. Standard analysis is available.",
+      "role": "status",
+      "safety": true
+    },
+    "CurrentSourceReviewCanceled": {
+      "text": "Current source review canceled.",
+      "role": "status"
+    },
+    "ReviewResolvedLocationsShownAboveThen": {
+      "text": "Review the resolved locations shown above, then choose Start analysis again to use those captured targets.",
+      "role": "status",
+      "quotes": ["App.DiskUsageWindow2.StartAnalysis"]
+    },
+    "ScanningMetadataKnownResultsSoFar": {
+      "text": "Scanning metadata. Known results so far; allocation can share physical blocks.",
+      "role": "status"
+    },
+    "WaitingAuthorizationToReadApprovedNtfs": {
+      "text": "Waiting for authorization to read the approved NTFS volume. You can stop the scan.",
+      "role": "status",
+      "safety": true
+    },
+    "LocationBindingStoppedNoNewScan": {
+      "text": "Location binding stopped. No new scan was started.",
+      "role": "status"
+    },
+    "PreparedSourceRequiresItsOwningScheduler": {
+      "text": "A prepared source requires its owning I/O scheduler.",
+      "role": "error"
+    },
+    "ThisTabAlreadyShowsComparison": {
+      "text": "This tab already shows a comparison.",
+      "role": "error"
+    },
+    "WaitUntilFirstResultsShown": {
+      "text": "Wait until the first results are shown.",
+      "role": "error"
+    },
+    "ChooseComparisonFirst": {
+      "text": "Choose a comparison first.",
+      "role": "error"
+    },
+    "ComparisonMetricChangeAlreadyRunning": {
+      "text": "A comparison metric change is already running.",
+      "role": "error"
+    },
+    "WaitAvailableComparisonBeforeApplyingQuery": {
+      "text": "Wait for an available comparison before applying a query.",
+      "role": "error"
+    },
+    "ChooseComparisonBeforeApplyingComparisonQuery": {
+      "text": "Choose a comparison before applying a comparison query.",
+      "role": "error"
+    },
+    "ChoosePublishedInventoryWithPrivateProfile": {
+      "text": "Choose a published inventory with private profile storage before comparing.",
+      "role": "error"
+    },
+    "SelectedComparisonEntryDoesNotMatch": {
+      "text": "The selected comparison entry does not match its filename.",
+      "role": "error"
+    },
+    "TheseComparisonInputsAlreadyBeingUsed": {
+      "text": "These comparison inputs are already being used.",
+      "role": "error"
+    },
+    "OfflineComparisonSourceFilesNotConnected": {
+      "text": "Offline comparison. Source files are not connected; differences are metadata observations.",
+      "role": "status"
+    },
+    "PrivateComparisonStorageUnavailable": {
+      "text": "Private comparison storage is unavailable.",
+      "role": "error"
+    },
+    "WaitRequestedComparisonMetricBeforeSaving": {
+      "text": "Wait for the requested comparison metric before saving its display settings.",
+      "role": "error"
+    },
+    "WaitAvailableCapturedComparisonBeforeExporting": {
+      "text": "Wait for an available captured comparison before exporting.",
+      "role": "error"
+    },
+    "WaitAvailableComparisonPrivateProfileStorage": {
+      "text": "Wait for an available comparison and private profile storage before saving.",
+      "role": "error"
+    },
+    "PrivateComparisonStorageUnavailableAlreadySaving": {
+      "text": "Private comparison storage is unavailable or already saving.",
+      "role": "error"
+    },
+    "SavingBothCapturedInputsAppliedComparison": {
+      "text": "Saving both captured inputs and the applied comparison view…",
+      "role": "status"
+    },
+    "ComparisonNamePublishedButDurabilityUncertain": {
+      "text": "The comparison name was published, but durability is uncertain. Keep the file and inspect it before retrying.",
+      "role": "status",
+      "safety": true
+    },
+    "ComparisonSaveCanceledNoSuccessfulSave": {
+      "text": "Comparison save canceled. No successful save is claimed.",
+      "role": "status",
+      "safety": true
+    },
+    "ComparisonNotSavedExistingFilesPreserved": {
+      "text": "Comparison was not saved. Existing files are preserved; choose another name or retry.",
+      "role": "status",
+      "safety": true
+    },
+    "ImportedComparisonOfflineObservationsSources": {
+      "text": "Imported comparison · offline observations. Sources are disconnected; differences are unverified metadata observations.",
+      "role": "status"
+    },
+    "SavedOfflineComparisonSourcesDisconnected": {
+      "text": "Saved offline comparison. Sources are disconnected; differences are metadata observations.",
+      "role": "status"
+    },
+    "SavedComparisonFocusDoesNotIdentify": {
+      "text": "Saved comparison focus does not identify one accounting row.",
+      "role": "error"
+    },
+    "SavedComparisonChartScopeUnavailableIts": {
+      "text": "Saved comparison chart scope is unavailable in its captured input.",
+      "role": "error"
+    },
+    "ReviewedPathAbsentFromItsCaptured": {
+      "text": "The reviewed path is absent from its captured revision.",
+      "role": "error"
+    },
+    "ThisAnalysisClosed": {
+      "text": "This analysis is closed.",
+      "role": "error"
+    },
+    "CapturedStorageCleanupUnconfirmed": {
+      "text": "Captured storage cleanup is unconfirmed.",
+      "role": "error"
+    },
+    "AvailableWhileThisAnalysisScanningPaused": {
+      "text": "Available while this analysis is scanning or paused. Captured inventories have no future scan results.",
+      "role": "error"
+    },
+    "WaitDisplayedObservationRevision": {
+      "text": "Wait for a displayed observation revision.",
+      "role": "error"
+    },
+    "DeferredSelectionCanceledCurrentMarksReview": {
+      "text": "Deferred selection canceled. Current marks and the review basket are unchanged.",
+      "role": "status",
+      "deferred": true
+    },
+    "ScanSessionEpochChangedRequestNew": {
+      "text": "The scan session or epoch changed. Request a new deferred selection.",
+      "role": "error"
+    },
+    "ScanDidNotCompleteNoDeferred": {
+      "text": "The scan did not complete. No deferred matches were selected; inspect the partial results explicitly.",
+      "role": "error"
+    },
+    "CompletedLiveObservationHasInvalidPath": {
+      "text": "The completed live observation has invalid path ordering.",
+      "role": "error"
+    },
+    "RequestedCapturedScopeAbsentFromFinal": {
+      "text": "The requested captured scope is absent from the final revision. Choose a scope and capture its current matches.",
+      "role": "error"
+    },
+    "PreparingAllRecordedMatchesReviewPreviews": {
+      "text": "Preparing all recorded matches for review. The preview's marks and review basket remain unchanged.",
+      "role": "status",
+      "deferred": true
+    },
+    "CompletedRecordedResultUnavailable": {
+      "text": "The completed recorded result is unavailable.",
+      "role": "error"
+    },
+    "NoCompletedRecordedMatchesReadyReview": {
+      "text": "No completed recorded matches are ready for review.",
+      "role": "error"
+    },
+    "ThisDeferredReviewCanceledReplaced": {
+      "text": "This deferred review was canceled or replaced.",
+      "role": "error"
+    },
+    "NoCompletedDeferredSelectionReadyReview": {
+      "text": "No completed deferred selection is ready for review.",
+      "role": "error"
+    },
+    "ThisDeferredReviewCanceledReplacedAlready": {
+      "text": "This deferred review was canceled, replaced or already applied. No marks were added.",
+      "role": "error"
+    },
+    "CurrentObservationDomainChangedNoDeferred": {
+      "text": "The current observation domain changed. No deferred marks were added.",
+      "role": "error"
+    },
+    "CapturedStorageCleanupUnconfirmedMatchingFile": {
+      "text": "Captured storage cleanup is unconfirmed. Matching-file capture is unavailable.",
+      "role": "status"
+    },
+    "CapturingMatchingFilesThisDisplayedScope": {
+      "text": "Capturing matching files in this displayed scope and revision…",
+      "role": "status"
+    },
+    "CapturedMatchesBelongToAnotherSession": {
+      "text": "The captured matches belong to another session or epoch. No matches were added.",
+      "role": "error"
+    },
+    "MatchingFileCaptureCanceledNoCaptured": {
+      "text": "Matching-file capture canceled. No captured matches were added.",
+      "role": "status"
+    },
+    "ThisWindowHasNoFileCatProfile": {
+      "text": "This window has no FileCat profile to keep analyses in.",
+      "role": "error"
+    },
+    "FileCatStoppingItsStorageWork": {
+      "text": "FileCat is stopping its storage work.",
+      "role": "error"
+    },
+    "ThisProfilesPrivateAnalysisStorageCould": {
+      "text": "This profile's private analysis storage could not be prepared, so this result stays in memory only.",
+      "role": "error",
+      "safety": true
+    },
+    "ClosingSourceCouldNotConfirmedKeep": {
+      "text": "Closing a source could not be confirmed. Keep these observations and restart FileCat.",
+      "role": "error",
+      "safety": true
+    },
+    "SaveThisAnalysisRunning": {
+      "text": "A save of this analysis is running.",
+      "role": "error"
+    },
+    "ThisWindowHasNoFileCatProfileTo": {
+      "text": "This window has no FileCat profile to export from.",
+      "role": "error"
+    },
+    "TheseObservationsNoLongerHaveConfirmed": {
+      "text": "These observations no longer have a confirmed saved copy. Save a new copy to keep them.",
+      "role": "status",
+      "safety": true
+    },
+    "WaitPublishedAnalysisRevisionBeforeSaving": {
+      "text": "Wait for a published analysis revision before saving.",
+      "role": "error"
+    },
+    "WaitPublishedReportView": {
+      "text": "Wait for a published report view.",
+      "role": "error"
+    },
+    "PrivateInventoryStorageUnavailableAlreadySaving": {
+      "text": "Private inventory storage is unavailable or already saving.",
+      "role": "error"
+    },
+    "DisplayedRevisionHasChangedCaptureIt": {
+      "text": "The displayed revision has changed. Capture it again before saving its view settings.",
+      "role": "error"
+    },
+    "SavingCapturedInventoryRevisionLiveScan": {
+      "text": "Saving the captured inventory revision. The live scan can continue.",
+      "role": "status"
+    },
+    "InventoryNamePublishedButDurabilityUncertain": {
+      "text": "The inventory name was published, but durability is uncertain. Keep the file and inspect it before retrying.",
+      "role": "status",
+      "safety": true
+    },
+    "InventorySavedButIndexingIncompleteKeep": {
+      "text": "The inventory was saved, but indexing is incomplete. Keep it and open it by filename.",
+      "role": "status",
+      "safety": true
+    },
+    "InventorySaveCanceledNoSuccessfulSave": {
+      "text": "Inventory save canceled. No successful save is claimed.",
+      "role": "status",
+      "safety": true
+    },
+    "InventorySaveFailedExistingDestinationPreserved": {
+      "text": "Inventory save failed. The existing destination is preserved; no successful save is claimed.",
+      "role": "status",
+      "safety": true
+    },
+    "PrivateInventoryStorageUnavailable": {
+      "text": "Private inventory storage is unavailable.",
+      "role": "error"
+    },
+    "SelectedCatalogEntryDoesNotMatch": {
+      "text": "The selected catalog entry does not match the reviewed filename.",
+      "role": "error"
+    },
+    "SavedLocationAbsentShowingAllCaptured": {
+      "text": "The saved location is absent. Showing all captured locations.",
+      "role": "status",
+      "deferred": true
+    },
+    "SavedFolderAbsentUnavailableShowingCaptured": {
+      "text": "The saved folder is absent or unavailable. Showing the captured top level.",
+      "role": "status",
+      "deferred": true
+    },
+    "SavedDisplayScopeUnavailableShowingCaptured": {
+      "text": "The saved display scope is unavailable. Showing the captured top level.",
+      "role": "status",
+      "deferred": true
+    },
+    "SavedFilterCannotRestoredOpenInventory": {
+      "text": "The saved filter cannot be restored. Open the inventory by filename to use default view settings.",
+      "role": "error"
+    },
+    "SavedGroupAbsentFromTheseMatching": {
+      "text": "The saved group is absent from these matching observations. Showing all groups.",
+      "role": "status",
+      "deferred": true
+    },
+    "SavedSmallItemPageAbsentShowing": {
+      "text": "The saved small-item page is absent. Showing its captured folder or group.",
+      "role": "status",
+      "deferred": true
+    },
+    "InventoryWorkStoppedBecauseDeviceNot": {
+      "text": "Inventory work stopped because the device is not responding. Its outstanding request remains owned until it returns.",
+      "role": "status"
+    },
+    "PrivateProfileContinuityCouldNotLoaded": {
+      "text": "Private profile continuity could not be loaded or created. Existing state was preserved. Metadata analysis can continue with recorded-path comparison.",
+      "role": "notification",
+      "safety": true
+    },
+    "HostContextUnavailableComparisonCanUse": {
+      "text": "Host context is unavailable. Comparison can use recorded paths; host/profile identity continuity is unknown.",
+      "role": "notification"
+    },
+    "LivePreviewBoundedSubsetMarksSelection": {
+      "text": "Live preview of a bounded subset. Marks and selection apply to this displayed revision. Open the recorded result after scanning to explore every recorded entry.",
+      "role": "status",
+      "deferred": true
+    },
+    "ThisViewHasNoPendingFull": {
+      "text": "This view has no pending full recorded result.",
+      "role": "error"
+    },
+    "DeferredSelectionCanceledReplacedNoReviewed": {
+      "text": "The deferred selection was canceled or replaced. No reviewed matches were opened.",
+      "role": "error"
+    },
+    "ReviewCancelPendingAfterScanSelection": {
+      "text": "Review or cancel the pending after-scan selection first. This keeps its captured matches with the recorded scan.",
+      "role": "error"
+    },
+    "SourceCleanupCouldNotConfirmedPreserve": {
+      "text": "Source cleanup could not be confirmed. Preserve this result before restarting FileCat.",
+      "role": "error",
+      "safety": true
+    },
+    "WaitScanItsSourceHandlesTo": {
+      "text": "Wait for the scan and its source handles to finish closing.",
+      "role": "error"
+    },
+    "FinishCurrentViewUpdateChartInteraction": {
+      "text": "Finish the current view update or chart interaction first.",
+      "role": "error"
+    },
+    "WaitPreviewRevisionToDisplayed": {
+      "text": "Wait for the preview revision to be displayed.",
+      "role": "error"
+    },
+    "FullRecordedResultUnavailable": {
+      "text": "The full recorded result is unavailable.",
+      "role": "error"
+    },
+    "RecordedResultOpenedAnotherTabThis": {
+      "text": "The recorded result opened in another tab. This captured preview, its marks and review basket were kept.",
+      "role": "status"
+    },
+    "CapturedPreviewItsDisplayedSubsetReview": {
+      "text": "Captured preview. Its displayed subset and review references remain unchanged; the full recorded result has its own tab.",
+      "role": "status",
+      "deferred": true
+    },
+    "DisplayedRevisionPrivateStorageChangedCapture": {
+      "text": "The displayed revision or private storage changed. Capture the view again before saving.",
+      "role": "error"
+    },
+    "OnlyAnalysisStartedThisWindowCan": {
+      "text": "Only an analysis started in this window can rescan its captured locations. Choose New analysis for offline observations.",
+      "role": "error",
+      "quotes": ["App.DiskUsageWindow2.NewAnalysis"]
+    },
+    "ThisResultAlreadyHasNewerObservation": {
+      "text": "This result already has a newer observation epoch. Rescan from its newer tab.",
+      "role": "error"
+    },
+    "WaitCurrentScanItsSourceHandles": {
+      "text": "Wait for the current scan and its source handles to finish closing.",
+      "role": "error"
+    },
+    "SourceClosureCouldNotConfirmedKeep": {
+      "text": "Source closure could not be confirmed. Keep this result and restart FileCat before another scan.",
+      "role": "error",
+      "safety": true
+    },
+    "WaitCapturedResultToDisplayed": {
+      "text": "Wait for the captured result to be displayed.",
+      "role": "error"
+    },
+    "RescanBindingStoppedBecauseDeviceNot": {
+      "text": "Rescan binding stopped because the device is not responding. Waiting for its owned native request.",
+      "role": "status"
+    },
+    "RevalidatingCapturedLocationsThisResultIts": {
+      "text": "Revalidating the captured locations. This result and its selections remain available.",
+      "role": "status"
+    },
+    "RescanningMetadataPreviousResultStaysThis": {
+      "text": "Rescanning metadata. The previous result stays in this tab; refreshed observations open in a new tab.",
+      "role": "status"
+    },
+    "RefreshedViewCouldNotPrepared": {
+      "text": "The refreshed view could not be prepared.",
+      "role": "error"
+    },
+    "RescanFinishedRefreshedObservationsOpenNew": {
+      "text": "Rescan finished. Refreshed observations open in a new tab; this result and its selections were kept.",
+      "role": "status"
+    },
+    "RescanBindingStoppedPreviousObservations": {
+      "text": "Rescan binding stopped. The previous observations and selections were kept.",
+      "role": "status"
+    },
+    "RescanHandlesCouldNotClosedKeep": {
+      "text": "Rescan handles could not be closed. Keep these observations and restart FileCat.",
+      "role": "status",
+      "safety": true
+    },
+    "StoppingLocationBindingWaitingItsNative": {
+      "text": "Stopping location binding. Waiting for its native request to return…",
+      "role": "status"
+    },
+    "NewResultsAvailableCurrentInteractionKeeps": {
+      "text": "New results available. The current interaction keeps its original targets.",
+      "role": "status"
+    },
+    "SelectedEntryAbsentFromThisCaptured": {
+      "text": "The selected entry is absent from this captured revision. Showing the captured top level.",
+      "role": "status",
+      "deferred": true
+    },
+    "ShowingEntryItsCapturedFolderLive": {
+      "text": "Showing the entry in its captured folder. The live location was not opened.",
+      "role": "status"
+    },
+    "ThatCapturedLocationNoLongerPresent": {
+      "text": "That captured location is no longer present in this revision.",
+      "role": "status"
+    },
+    "InvalidObservationAncestry": {
+      "text": "Invalid observation ancestry.",
+      "role": "error",
+      "note": "The recorded folders of an analysis do not form a tree: a folder that should hold an entry is missing or comes twice."
+    },
+    "ChartWithTable": {
+      "text": { "table": "Table", "treemap": "Treemap + table", "sunburst": "Sunburst + table" },
+      "args": { "chart": { "type": "enum", "of": "FileCat.Core.Analysis.AnalysisComparisonChartMode", "members": ["table", "treemap", "sunburst"] } },
+      "select": "chart",
+      "role": "choice",
+      "note": "An entry of the list that chooses how a comparison of two analyses is shown: as a table alone, or as a chart above the table."
+    }
+  }
+}

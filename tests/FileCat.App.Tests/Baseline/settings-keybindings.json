@@ -1,0 +1,76 @@
+{
+  "SchemaVersion": 1,
+  "AnalysisPreferences": {
+    "RollingHistory": {
+      "Enabled": false,
+      "MaximumEntries": 10,
+      "MaximumAgeDays": 30,
+      "MaximumBytes": 1073741824
+    },
+    "AlwaysShowOptions": false
+  },
+  "Theme": "System",
+  "ThemeAnimations": true,
+  "ShowHidden": true,
+  "NaturalSort": true,
+  "DirectoriesFirst": true,
+  "ConfirmRecycle": true,
+  "SizeFolderOnSpace": true,
+  "SizeFolderOnSlowLocations": false,
+  "ShowFunctionKeyBar": true,
+  "ShowCommandLine": true,
+  "ShowToolbar": true,
+  "ClassicToolbar": false,
+  "CompactPlaces": true,
+  "PinnedPlaces": [],
+  "OperationsDrawerHeight": 300,
+  "ShowDriveButtons": true,
+  "ShowTabsAlways": true,
+  "FontFamily": "",
+  "Appearance": {
+    "SchemaVersion": 1,
+    "PresetOverrides": {},
+    "NamedThemes": [],
+    "HighlightRules": [],
+    "ListFontFamily": "",
+    "ContentFontFamily": ""
+  },
+  "FontSize": 13,
+  "ContentFontSize": 13,
+  "RowDensity": "Compact",
+  "DateFormat": "Culture",
+  "SizeFormat": "Auto",
+  "Terminal": {
+    "Shell": "auto",
+    "Defaults": 1
+  },
+  "UserCommands": [],
+  "SavedFilters": [],
+  "FileListRules": [],
+  "SavedSearches": [],
+  "SearchIgnoredFolders": [],
+  "SearchLogOnErrors": false,
+  "RemoteProfiles": [],
+  "Associations": [],
+  "KeyBindings": {
+    "app.settings": [
+      "Ctrl\u002BAlt\u002BPgDn"
+    ]
+  },
+  "ColumnProfiles": [],
+  "KeepAwakeDuringJobs": false,
+  "CheckForUpdates": true,
+  "DiagnosticMode": false,
+  "RecentlyClosedTabs": 25,
+  "HistorySize": 200,
+  "ContentCacheMiB": 64,
+  "DefaultVerify": "Native",
+  "QuickSearchMatchAnywhere": false,
+  "QuickSearchHidesNonmatchingItems": false,
+  "SingleInstance": true,
+  "ViewerEncoding": "Auto",
+  "ViewerWrap": true,
+  "VerifyAutomaticallyUpToMiB": 256,
+  "ShellPictures": true,
+  "ShellPicturesOnNetworkAndRemovable": false
+}

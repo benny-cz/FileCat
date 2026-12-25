@@ -11,6 +11,7 @@ using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 using Location = FileCat.Core.Resources.Location;
@@ -139,13 +140,13 @@ public sealed class OperationCenterTests
             var center = new OperationCenterViewModel(services.Jobs);
             for (int i = 0; i < 8; i++)
             {
-                var completed = new Job(new JobRequest { Kind = JobKind.Copy }, $"Finished {i}", "local", [], []);
+                var completed = new Job(new JobRequest { Kind = JobKind.Copy }, LocalizedText.Rendered($"Finished {i}"), "local", [], []);
                 completed.SetState(JobState.Failed);
                 center.Jobs.Add(new JobViewModel(completed));
             }
             var retained = center.Jobs[0];
             center.Selected = retained;
-            var running = new Job(new JobRequest { Kind = JobKind.Copy }, "Current copy", "local", [], []);
+            var running = new Job(new JobRequest { Kind = JobKind.Copy }, LocalizedText.Rendered("Current copy"), "local", [], []);
             running.SetState(JobState.Running);
             center.Jobs.Insert(0, new JobViewModel(running));
 
@@ -415,6 +416,31 @@ public sealed class OperationCenterTests
     /// summary already counted the job as finished (it reads the job's state), so "Clear finished" was offered, and
     /// clearing went by the row's state, which still said running: the job stayed, and so did the offer.
     /// </summary>
+    /// <summary>RC rehearsal 2026-12-18 (Ubuntu 24.04): a reviewed plan of one copy step read "copy 2; 1 steps".</summary>
+    [Fact]
+    public void A_reviewed_plan_of_one_step_says_step()
+    {
+        string root = Directory.CreateTempSubdirectory("fc-sync-wording-").FullName;
+        try
+        {
+            var providers = new ProviderRegistry();
+            providers.Register(new LocalFileSystemProvider());
+            var jobs = new JobManager(new PortableFileOperations(), providers, Path.Combine(root, "journal")) { MaxConcurrent = 0 };
+            string from = Directory.CreateDirectory(Path.Combine(root, "from")).FullName;
+            string to = Directory.CreateDirectory(Path.Combine(root, "to")).FullName;
+            File.WriteAllText(Path.Combine(from, "a.txt"), "a");
+            var group = jobs.SubmitSyncGroup([new JobRequest
+            {
+                Kind = JobKind.Copy, Sources = [ItemRef.ForFileSystemPath(Path.Combine(from, "a.txt"), EntryKind.File)],
+                Destination = Location.FileSystem(to), Mode = QueueMode.Queue,
+            }], from, to, LocalizedText.Foreign("copy 1"));
+            var reviewed = new SyncGroupViewModel(group).Reviewed;
+            Assert.EndsWith(": copy 1; 1 step", reviewed);
+            group.Stop();
+        }
+        finally { try { Directory.Delete(root, true); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+    }
+
     [AvaloniaFact]
     public async Task Clear_finished_removes_a_job_whose_row_has_not_caught_up_yet()
     {

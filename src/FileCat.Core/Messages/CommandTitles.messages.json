@@ -1,0 +1,1393 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "CommandTitles",
+  "messages": {
+    "View": {
+      "text": "View",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File.",
+      "max": 80,
+      "deferred": true
+    },
+    "ViewAlternate": {
+      "text": "View as hex / alternate viewer",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File.",
+      "max": 80,
+      "deferred": true
+    },
+    "Edit": {
+      "text": "Edit",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File.",
+      "max": 80,
+      "deferred": true
+    },
+    "EditNew": {
+      "text": "Edit new file…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File.",
+      "max": 80,
+      "deferred": true
+    },
+    "Copy": {
+      "text": "Copy…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File. What it does: Copies the marked items (or the one under the cursor) to the target panel's folder, or to a place you choose.",
+      "max": 80,
+      "deferred": true
+    },
+    "Duplicate": {
+      "text": "Duplicate here…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File.",
+      "max": 80,
+      "deferred": true
+    },
+    "Move": {
+      "text": "Move / rename…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File. What it does: Moves the marked items (or the one under the cursor) to the target panel's folder, or renames them.",
+      "max": 80,
+      "deferred": true
+    },
+    "Rename": {
+      "text": "Rename in place",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File. What it does: Renames the item under the cursor right in the list.",
+      "max": 80,
+      "deferred": true
+    },
+    "MakeDirectory": {
+      "text": "Create folder…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File. What it does: Creates a new folder in this panel's folder.",
+      "max": 80,
+      "deferred": true
+    },
+    "Delete": {
+      "text": "Delete…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File.",
+      "max": 80,
+      "deferred": true
+    },
+    "DeletePermanent": {
+      "text": "Delete permanently…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File.",
+      "max": 80,
+      "deferred": true
+    },
+    "Open": {
+      "text": "Open",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File.",
+      "max": 80,
+      "deferred": true
+    },
+    "OpenWithSystem": {
+      "text": "Open with system application",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File.",
+      "max": 80,
+      "deferred": true
+    },
+    "OpenWith": {
+      "text": "Open with…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File.",
+      "max": 80,
+      "deferred": true
+    },
+    "Properties": {
+      "text": "Properties",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File. What it does: Shows the properties of the marked item (or the one under the cursor); with several marked, it asks you to select one.",
+      "max": 80,
+      "deferred": true
+    },
+    "PermissionsOwnership": {
+      "text": "Permissions and ownership…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File. What it does: Inspect ownership and configured access on the selected filesystem objects.",
+      "max": 80,
+      "deferred": true
+    },
+    "HiddenData": {
+      "text": {
+        "windows": "Streams and attributes",
+        "macOS": "Extended attributes and resource fork",
+        "linux": "Extended attributes"
+      },
+      "args": {
+        "system": { "type": "enum", "of": "FileCat.Core.Localization.HostSystem", "members": ["windows", "macOS", "linux"] }
+      },
+      "select": "system",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File. What it does: Lists supplementary-data names, categories and available lengths.",
+      "max": 80,
+      "deferred": true
+    },
+    "FileRecord": {
+      "text": "File-system details…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File. What it does: Shows metadata for the focused file or folder.",
+      "max": 80,
+      "deferred": true
+    },
+    "ContextMenu": {
+      "text": "Context menu",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File.",
+      "max": 80,
+      "deferred": true
+    },
+    "Reveal": {
+      "text": {
+        "windows": "Reveal in Explorer",
+        "macOS": "Reveal in file manager",
+        "linux": "Reveal in file manager"
+      },
+      "args": {
+        "system": { "type": "enum", "of": "FileCat.Core.Localization.HostSystem", "members": ["windows", "macOS", "linux"] }
+      },
+      "select": "system",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File.",
+      "max": 80,
+      "deferred": true
+    },
+    "Checksum": {
+      "text": "Calculate checksums…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File.",
+      "max": 80,
+      "deferred": true
+    },
+    "VerifyChecksums": {
+      "text": "Verify checksums and signatures",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File.",
+      "max": 80,
+      "deferred": true
+    },
+    "Pack": {
+      "text": "Pack into archive…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File. What it does: Packs the marked items (or the one under the cursor) into a new archive, or adds them to an existing one.",
+      "max": 80,
+      "deferred": true
+    },
+    "Unpack": {
+      "text": "Unpack…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File. What it does: Unpacks the archive under the cursor, or the marked archives.",
+      "max": 80,
+      "deferred": true
+    },
+    "TestArchive": {
+      "text": "Test archive integrity",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File. What it does: Checks the selected ZIP or CAB archives, or the archive that is open: every file is decoded and checked against the checksums the archive stores; where a cabinet stores none, Test says so.",
+      "max": 80,
+      "deferred": true
+    },
+    "EditSessions": {
+      "text": "Edit sessions…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File.",
+      "max": 80,
+      "deferred": true
+    },
+    "Undo": {
+      "text": "Undo last operation…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File.",
+      "max": 80,
+      "deferred": true
+    },
+    "Attributes": {
+      "text": "Change attributes and times…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File.",
+      "max": 80,
+      "deferred": true
+    },
+    "StorageAttributes": {
+      "text": "NTFS compression…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File. What it does: Changes NTFS compression in place for the captured selected items: main file data or folder defaults.",
+      "max": 80,
+      "deferred": true
+    },
+    "EfsProtection": {
+      "text": "EFS protection…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File. What it does: Reviews the selected files and folders before changing Windows EFS protection.",
+      "max": 80,
+      "deferred": true
+    },
+    "EfsFileBackup": {
+      "text": "Back up EFS key…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File.",
+      "max": 80,
+      "deferred": true
+    },
+    "CreateLink": {
+      "text": "Create link…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File.",
+      "max": 80,
+      "deferred": true
+    },
+    "BulkRename": {
+      "text": "Bulk rename…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File.",
+      "max": 80,
+      "deferred": true
+    },
+    "ApplyCommand": {
+      "text": "Run a command for each item…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File.",
+      "max": 80,
+      "deferred": true
+    },
+    "AddToWorkingSet": {
+      "text": "Add to working set…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File.",
+      "max": 80,
+      "deferred": true
+    },
+    "RemoveFromSet": {
+      "text": "Remove from set (keeps the items)",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File.",
+      "max": 80,
+      "deferred": true
+    },
+    "MarkToggleDown": {
+      "text": "Mark and move down",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Mark.",
+      "max": 80,
+      "deferred": true
+    },
+    "MarkToggle": {
+      "text": "Mark and move down, sizing folders",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Mark.",
+      "max": 80,
+      "deferred": true
+    },
+    "CountFolderSizes": {
+      "text": "Count folder sizes",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Mark. What it does: Counts the sizes of the marked folders (or of the folder under the cursor) in the background; the status line adds them up.",
+      "max": 80,
+      "deferred": true
+    },
+    "MarkSelectMask": {
+      "text": "Select by mask…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Mark. What it does: Marks the items whose names match a mask, such as *.txt.",
+      "max": 80,
+      "deferred": true
+    },
+    "MarkUnselectMask": {
+      "text": "Unselect by mask…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Mark. What it does: Unmarks the items whose names match a mask, such as *.txt.",
+      "max": 80,
+      "deferred": true
+    },
+    "MarkInvert": {
+      "text": "Invert selection (files)",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Mark. What it does: Marks the files that are not marked, and unmarks those that are.",
+      "max": 80,
+      "deferred": true
+    },
+    "MarkInvertAll": {
+      "text": "Invert selection (files and folders)",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Mark.",
+      "max": 80,
+      "deferred": true
+    },
+    "MarkAll": {
+      "text": "Select all",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Mark. What it does: Marks every item in the list.",
+      "max": 80,
+      "deferred": true
+    },
+    "MarkAllComplete": {
+      "text": "Select all once the listing is complete",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Mark.",
+      "max": 80,
+      "deferred": true
+    },
+    "MarkNone": {
+      "text": "Unselect all",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Mark.",
+      "max": 80,
+      "deferred": true
+    },
+    "MarkSameExt": {
+      "text": "Select same extension",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Mark.",
+      "max": 80,
+      "deferred": true
+    },
+    "UnmarkSameExt": {
+      "text": "Unselect same extension",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Mark.",
+      "max": 80,
+      "deferred": true
+    },
+    "MarkSameName": {
+      "text": "Select same name",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Mark.",
+      "max": 80,
+      "deferred": true
+    },
+    "UnmarkSameName": {
+      "text": "Unselect same name",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Mark.",
+      "max": 80,
+      "deferred": true
+    },
+    "MarkRestore": {
+      "text": "Restore previous selection",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Mark.",
+      "max": 80,
+      "deferred": true
+    },
+    "ReviewMarks": {
+      "text": "Review marked items…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Mark. What it does: Reviews every marked item in accessible pages, including marks hidden by filtering or outside the visible rows.",
+      "max": 80,
+      "deferred": true
+    },
+    "UnmarkHidden": {
+      "text": "Unmark items hidden by the filter",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Mark.",
+      "max": 80,
+      "deferred": true
+    },
+    "Parent": {
+      "text": "Go to parent",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Navigate.",
+      "max": 80,
+      "deferred": true
+    },
+    "Enter": {
+      "text": "Enter folder or archive",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Navigate.",
+      "max": 80,
+      "deferred": true
+    },
+    "Root": {
+      "text": "Go to root",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Navigate. What it does: Goes to the top of this drive or location.",
+      "max": 80,
+      "deferred": true
+    },
+    "Back": {
+      "text": "Back",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Navigate. What it does: Goes back to the folder this tab showed before.",
+      "max": 80,
+      "deferred": true
+    },
+    "Forward": {
+      "text": "Forward",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Navigate. What it does: Goes forward again after going back.",
+      "max": 80,
+      "deferred": true
+    },
+    "GoTo": {
+      "text": "Go to path…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Navigate.",
+      "max": 80,
+      "deferred": true
+    },
+    "AncestorMenu": {
+      "text": "Browse path ancestors…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Navigate.",
+      "max": 80,
+      "deferred": true
+    },
+    "Refresh": {
+      "text": "Reread",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Navigate. What it does: Reads the folder again, with whatever changed in it.",
+      "max": 80,
+      "deferred": true
+    },
+    "LocationMenuSource": {
+      "text": "Change source location…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Navigate. What it does: Drives, places, bookmarks, and servers for the source panel (the one you work in); a drive letter opens that drive at once.",
+      "max": 80,
+      "deferred": true
+    },
+    "LocationMenuTarget": {
+      "text": "Change target location…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Navigate.",
+      "max": 80,
+      "deferred": true
+    },
+    "FindFolder": {
+      "text": "Find folder…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Navigate.",
+      "max": 80,
+      "deferred": true
+    },
+    "FileHistory": {
+      "text": "File history…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Navigate.",
+      "max": 80,
+      "deferred": true
+    },
+    "FolderHistory": {
+      "text": "Folder history…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Navigate.",
+      "max": 80,
+      "deferred": true
+    },
+    "Bookmarks": {
+      "text": "Bookmarks…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Navigate.",
+      "max": 80,
+      "deferred": true
+    },
+    "BookmarkSet": {
+      "text": "Set bookmark {number} to this location",
+      "args": {
+        "number": { "type": "number", "style": "plain" }
+      },
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Navigate. The number is from 0 to 9.",
+      "max": 80,
+      "deferred": true
+    },
+    "BookmarkGo": {
+      "text": "Go to bookmark {number}",
+      "args": {
+        "number": { "type": "number", "style": "plain" }
+      },
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Navigate. The number is from 0 to 9.",
+      "max": 80,
+      "deferred": true
+    },
+    "BookmarkTarget": {
+      "text": "Open bookmark {number} in the target panel",
+      "args": {
+        "number": { "type": "number", "style": "plain" }
+      },
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Navigate. The number is from 0 to 9.",
+      "max": 80,
+      "deferred": true
+    },
+    "ToggleHidden": {
+      "text": "Show hidden files and folders",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Navigate.",
+      "max": 80,
+      "deferred": true
+    },
+    "Home": {
+      "text": "Go to home folder",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Navigate.",
+      "max": 80,
+      "deferred": true
+    },
+    "WorkingSets": {
+      "text": "Working sets",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Navigate.",
+      "max": 80,
+      "deferred": true
+    },
+    "SwitchPanel": {
+      "text": "Switch to target panel",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Panels.",
+      "max": 80,
+      "deferred": true
+    },
+    "SwitchPanelBack": {
+      "text": "Switch to previous panel",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Panels.",
+      "max": 80,
+      "deferred": true
+    },
+    "SwapPanels": {
+      "text": "Swap source and target locations",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Panels.",
+      "max": 80,
+      "deferred": true
+    },
+    "OpenInTarget": {
+      "text": "Open focused folder in target panel",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Panels.",
+      "max": 80,
+      "deferred": true
+    },
+    "TargetToSource": {
+      "text": "Set target panel to this location",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Panels.",
+      "max": 80,
+      "deferred": true
+    },
+    "QuickView": {
+      "text": "Quick view in target panel",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Panels.",
+      "max": 80,
+      "deferred": true
+    },
+    "AddPanel": {
+      "text": "Add panel to the right",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Panels.",
+      "max": 80,
+      "deferred": true
+    },
+    "AddPanelBelow": {
+      "text": "Add panel below",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Panels.",
+      "max": 80,
+      "deferred": true
+    },
+    "ClosePanel": {
+      "text": "Close panel",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Panels.",
+      "max": 80,
+      "deferred": true
+    },
+    "FocusPanelPicker": {
+      "text": "Focus panel…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Panels.",
+      "max": 80,
+      "deferred": true
+    },
+    "ChooseTarget": {
+      "text": "Choose target panel…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Panels.",
+      "max": 80,
+      "deferred": true
+    },
+    "MaximizePanel": {
+      "text": "Maximize or restore panel",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Panels.",
+      "max": 80,
+      "deferred": true
+    },
+    "PanelMoveLeft": {
+      "text": "Move panel left",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Panels.",
+      "max": 80,
+      "deferred": true
+    },
+    "PanelMoveRight": {
+      "text": "Move panel right",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Panels.",
+      "max": 80,
+      "deferred": true
+    },
+    "PanelMoveUp": {
+      "text": "Move panel up",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Panels.",
+      "max": 80,
+      "deferred": true
+    },
+    "PanelMoveDown": {
+      "text": "Move panel down",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Panels.",
+      "max": 80,
+      "deferred": true
+    },
+    "PanelSwapPlaces": {
+      "text": "Swap places with the target panel",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Panels.",
+      "max": 80,
+      "deferred": true
+    },
+    "RotatePanels": {
+      "text": "Turn panels side by side or stacked",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Panels.",
+      "max": 80,
+      "deferred": true
+    },
+    "EqualizePanels": {
+      "text": "Equalize panel sizes",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Panels.",
+      "max": 80,
+      "deferred": true
+    },
+    "ResizePanel": {
+      "text": "Resize panel boundary…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Panels.",
+      "max": 80,
+      "deferred": true
+    },
+    "NewTab": {
+      "text": "New tab",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Tabs. What it does: Opens another tab in this panel, at the same folder.",
+      "max": 80,
+      "deferred": true
+    },
+    "CloseTab": {
+      "text": "Close tab",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Tabs.",
+      "max": 80,
+      "deferred": true
+    },
+    "NextTab": {
+      "text": "Next tab",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Tabs.",
+      "max": 80,
+      "deferred": true
+    },
+    "PreviousTab": {
+      "text": "Previous tab",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Tabs.",
+      "max": 80,
+      "deferred": true
+    },
+    "MoveTabLeft": {
+      "text": "Move tab left",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Tabs. What it does: Moves the active tab one place left.",
+      "max": 80,
+      "deferred": true
+    },
+    "MoveTabRight": {
+      "text": "Move tab right",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Tabs. What it does: Moves the active tab one place right.",
+      "max": 80,
+      "deferred": true
+    },
+    "ReopenTab": {
+      "text": "Reopen closed tab",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Tabs.",
+      "max": 80,
+      "deferred": true
+    },
+    "TabList": {
+      "text": "Tab list…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Tabs.",
+      "max": 80,
+      "deferred": true
+    },
+    "DuplicateTab": {
+      "text": "Duplicate tab",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Tabs.",
+      "max": 80,
+      "deferred": true
+    },
+    "RenameTab": {
+      "text": "Rename tab…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Tabs.",
+      "max": 80,
+      "deferred": true
+    },
+    "CopyTabToTarget": {
+      "text": "Copy tab to target panel",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Tabs.",
+      "max": 80,
+      "deferred": true
+    },
+    "LockTab": {
+      "text": "Lock tab",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Tabs.",
+      "max": 80,
+      "deferred": true
+    },
+    "OpenInNewTab": {
+      "text": "Open focused folder in new tab",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Tabs.",
+      "max": 80,
+      "deferred": true
+    },
+    "OpenInNewTargetTab": {
+      "text": "Open focused folder in new target tab",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Tabs.",
+      "max": 80,
+      "deferred": true
+    },
+    "SortName": {
+      "text": "Sort by name",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is View.",
+      "max": 80,
+      "deferred": true
+    },
+    "ToggleToolbar": {
+      "text": "Show the toolbar",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is View. What it does: Shows or hides this toolbar; Settings → Appearance has it too.",
+      "max": 80,
+      "deferred": true
+    },
+    "ToggleDriveButtons": {
+      "text": "Show the place buttons",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is View.",
+      "max": 80,
+      "deferred": true
+    },
+    "SortExtension": {
+      "text": "Sort by extension",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is View.",
+      "max": 80,
+      "deferred": true
+    },
+    "SortTime": {
+      "text": "Sort by time",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is View.",
+      "max": 80,
+      "deferred": true
+    },
+    "SortSize": {
+      "text": "Sort by size",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is View.",
+      "max": 80,
+      "deferred": true
+    },
+    "SortNone": {
+      "text": "Unsorted",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is View.",
+      "max": 80,
+      "deferred": true
+    },
+    "ColumnProfile": {
+      "text": "Column profile {number}",
+      "args": {
+        "number": { "type": "number", "style": "plain" }
+      },
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is View. The number is from 0 to 9.",
+      "max": 80,
+      "deferred": true
+    },
+    "QuickFilter": {
+      "text": "Quick filter…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is View.",
+      "max": 80,
+      "deferred": true
+    },
+    "FocusPanelFilter": {
+      "text": "Edit active panel filter",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is View.",
+      "max": 80,
+      "deferred": true
+    },
+    "FlatView": {
+      "text": "Flat view (all files below this folder)",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is View.",
+      "max": 80,
+      "deferred": true
+    },
+    "AnalyzeFolder": {
+      "text": "Analyze folder…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is View. What it does: Reads one column (versions, picture sizes, link targets, owners, where files came from) for items in the folder, then sorts by it.",
+      "max": 80,
+      "deferred": true
+    },
+    "PictureView": {
+      "text": "Show or hide pictures",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is View.",
+      "max": 80,
+      "deferred": true
+    },
+    "FindFiles": {
+      "text": "Find files…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Commands. What it does: Searches local folders by name, content, size, and date, or searches within a result set.",
+      "max": 80,
+      "deferred": true
+    },
+    "FindRun": {
+      "text": "Search with current criteria",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Find.",
+      "max": 80,
+      "deferred": true
+    },
+    "FindIntersect": {
+      "text": "Keep only items found again",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Find.",
+      "max": 80,
+      "deferred": true
+    },
+    "FindSubtract": {
+      "text": "Remove items found again",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Find.",
+      "max": 80,
+      "deferred": true
+    },
+    "FindAppend": {
+      "text": "Add new finds",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Find. What it does: In Find criteria or results: add new matches to this result list.",
+      "max": 80,
+      "deferred": true
+    },
+    "FindAdvanced": {
+      "text": "Advanced criteria",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Find. What it does: In Find: edit size, date, attribute and other advanced criteria.",
+      "max": 80,
+      "deferred": true
+    },
+    "FindHideSelected": {
+      "text": "Hide selected result items",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Find.",
+      "max": 80,
+      "deferred": true
+    },
+    "FindOpen": {
+      "text": "Open focused result",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Find. What it does: In Find results: open the focused item.",
+      "max": 80,
+      "deferred": true
+    },
+    "FindShowInPanel": {
+      "text": "Show focused result in panel",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Find.",
+      "max": 80,
+      "deferred": true
+    },
+    "FindStopOrClose": {
+      "text": "Stop search or close Find",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Find.",
+      "max": 80,
+      "deferred": true
+    },
+    "FindSkipCurrent": {
+      "text": "Skip current search folder",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Find.",
+      "max": 80,
+      "deferred": true
+    },
+    "DiskSpaceFilter": {
+      "text": "Filter analysis observations",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Disk usage.",
+      "max": 80,
+      "deferred": true
+    },
+    "DiskSpaceMark": {
+      "text": "Toggle analysis mark",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Disk usage.",
+      "max": 80,
+      "deferred": true
+    },
+    "DiskSpaceEnter": {
+      "text": "Inspect file or drill into analysis folder/group",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Disk usage.",
+      "max": 80,
+      "deferred": true
+    },
+    "DiskSpaceParent": {
+      "text": "Parent analysis scope",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Disk usage.",
+      "max": 80,
+      "deferred": true
+    },
+    "DiskSpaceBack": {
+      "text": "Previous analysis scope",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Disk usage.",
+      "max": 80,
+      "deferred": true
+    },
+    "DiskSpaceForward": {
+      "text": "Next analysis scope",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Disk usage.",
+      "max": 80,
+      "deferred": true
+    },
+    "DiskSpacePreview": {
+      "text": "Preview analysis file",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Disk usage.",
+      "max": 80,
+      "deferred": true
+    },
+    "DiskSpaceCopy": {
+      "text": "Review analysis copy…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Disk usage.",
+      "max": 80,
+      "deferred": true
+    },
+    "DiskSpaceMove": {
+      "text": "Review analysis move…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Disk usage.",
+      "max": 80,
+      "deferred": true
+    },
+    "DiskSpaceReview": {
+      "text": "Review analysis deletion…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Disk usage.",
+      "max": 80,
+      "deferred": true
+    },
+    "DiskSpaceClose": {
+      "text": "Close current analysis tab",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Disk usage.",
+      "max": 80,
+      "deferred": true
+    },
+    "DiskSpaceReviewCancel": {
+      "text": "Cancel analysis review / Keep files",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Disk usage.",
+      "max": 80,
+      "deferred": true
+    },
+    "RegistryExport": {
+      "text": "Export Registry selection to .reg…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File.",
+      "max": 80,
+      "deferred": true
+    },
+    "RegistryImport": {
+      "text": "Import .reg into selected Registry scope…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File.",
+      "max": 80,
+      "deferred": true
+    },
+    "RegistryWritable": {
+      "text": "Open writable Registry location…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File.",
+      "max": 80,
+      "deferred": true
+    },
+    "RegistryView": {
+      "text": "Switch Registry view (default, 64-bit, 32-bit)…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File.",
+      "max": 80,
+      "deferred": true
+    },
+    "RegistrySaveData": {
+      "text": "Save Registry value data to a file…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File.",
+      "max": 80,
+      "deferred": true
+    },
+    "RegistryLoadData": {
+      "text": "Load Registry value data from a file…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File.",
+      "max": 80,
+      "deferred": true
+    },
+    "HexEdit": {
+      "text": "Edit file bytes in hex…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File.",
+      "max": 80,
+      "deferred": true
+    },
+    "HexRecovery": {
+      "text": "Recover interrupted hex save…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is File.",
+      "max": 80,
+      "deferred": true
+    },
+    "CompareDirectories": {
+      "text": "Compare directories…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Commands. What it does: Marks what differs between the two panels' folders; Include subfolders lists every difference below and can synchronize.",
+      "max": 80,
+      "deferred": true
+    },
+    "CompareFiles": {
+      "text": "Compare files…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Commands. What it does: Two marked files, one marked in each panel, or the file under the cursor and the file of the same name in the other panel.",
+      "max": 80,
+      "deferred": true
+    },
+    "DiskSpace": {
+      "text": "Disk usage…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Commands. What it does: Choose locations and inspect their disk usage by folder and file.",
+      "max": 80,
+      "deferred": true
+    },
+    "FindDeleted": {
+      "text": "Recover deleted files…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Commands.",
+      "max": 80,
+      "deferred": true
+    },
+    "ChangeJournal": {
+      "text": "Change journal of this drive",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Commands.",
+      "max": 80,
+      "deferred": true
+    },
+    "OpenAdministratorWindow": {
+      "text": "Open FileCat as administrator…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Commands.",
+      "max": 80,
+      "deferred": true
+    },
+    "CommandLineFocus": {
+      "text": "Focus command line",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Commands.",
+      "max": 80,
+      "deferred": true
+    },
+    "CommandHistory": {
+      "text": "Command history…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Commands.",
+      "max": 80,
+      "deferred": true
+    },
+    "InsertName": {
+      "text": "Insert focused name into command line",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Commands.",
+      "max": 80,
+      "deferred": true
+    },
+    "InsertPath": {
+      "text": "Insert focused path into command line",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Commands.",
+      "max": 80,
+      "deferred": true
+    },
+    "OpenTerminal": {
+      "text": "Open terminal here",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Commands. What it does: Opens a terminal in this panel's folder.",
+      "max": 80,
+      "deferred": true
+    },
+    "CopyToClipboard": {
+      "text": "Copy items to clipboard",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Commands.",
+      "max": 80,
+      "deferred": true
+    },
+    "CutToClipboard": {
+      "text": "Cut items to clipboard",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Commands.",
+      "max": 80,
+      "deferred": true
+    },
+    "PasteFromClipboard": {
+      "text": "Paste items or go to pasted path",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Commands.",
+      "max": 80,
+      "deferred": true
+    },
+    "CopyNames": {
+      "text": "Copy names",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Commands.",
+      "max": 80,
+      "deferred": true
+    },
+    "CopyPaths": {
+      "text": "Copy full paths",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Commands.",
+      "max": 80,
+      "deferred": true
+    },
+    "CopyUncPaths": {
+      "text": "Copy UNC paths",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Commands.",
+      "max": 80,
+      "deferred": true
+    },
+    "CreateFileList": {
+      "text": "Create file list…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Commands. What it does: List all or selected items, optionally including subfolders; format fields and send the result to a viewer, clipboard, or text file.",
+      "max": 80,
+      "deferred": true
+    },
+    "ConnectNetworkDrive": {
+      "text": "Connect network drive…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Commands.",
+      "max": 80,
+      "deferred": true
+    },
+    "DisconnectNetworkDrive": {
+      "text": "Disconnect network drive…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Commands.",
+      "max": 80,
+      "deferred": true
+    },
+    "SftpConnect": {
+      "text": "Connect to a server (SFTP, FTPS, FTP)…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Commands.",
+      "max": 80,
+      "deferred": true
+    },
+    "SftpDisconnect": {
+      "text": "Disconnect from the server",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Commands.",
+      "max": 80,
+      "deferred": true
+    },
+    "Palette": {
+      "text": "Search commands…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Application.",
+      "max": 80,
+      "deferred": true
+    },
+    "Operations": {
+      "text": "Operations",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Application.",
+      "max": 80,
+      "deferred": true
+    },
+    "RecentNotifications": {
+      "text": "Recent notifications…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Application.",
+      "max": 80,
+      "deferred": true
+    },
+    "UserMenu": {
+      "text": "User commands…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Application.",
+      "max": 80,
+      "deferred": true
+    },
+    "Menu": {
+      "text": "Menu bar",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Application.",
+      "max": 80,
+      "deferred": true
+    },
+    "Settings": {
+      "text": "Settings…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Application. What it does: Appearance, behavior, keys, columns, programs, and more.",
+      "max": 80,
+      "deferred": true
+    },
+    "Language": {
+      "text": "Language…",
+      "role": "commandTitle",
+      "note": "Title of a command in the command list and the command search; its group is Application. It opens Settings at the language of FileCat's windows.",
+      "max": 80,
+      "deferred": true
+    },
+    "Help": {
+      "text": "Keyboard reference",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Application.",
+      "max": 80,
+      "deferred": true
+    },
+    "ChangeShortcut": {
+      "text": "Change shortcut…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Application. What it does: Choose a command, then assign or reset its keyboard shortcut.",
+      "max": 80,
+      "deferred": true
+    },
+    "Exit": {
+      "text": "Exit",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Application.",
+      "max": 80,
+      "deferred": true
+    },
+    "About": {
+      "text": "About FileCat",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Application.",
+      "max": 80,
+      "deferred": true
+    },
+    "CheckUpdates": {
+      "text": "Check for updates…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Application.",
+      "max": 80,
+      "deferred": true
+    },
+    "ClearHistory": {
+      "text": "Clear history…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Application.",
+      "max": 80,
+      "deferred": true
+    },
+    "ViewerWindows": {
+      "text": "Viewer and editor windows…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Application.",
+      "max": 80,
+      "deferred": true
+    },
+    "SaveWorkspace": {
+      "text": "Save workspace as…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Application.",
+      "max": 80,
+      "deferred": true
+    },
+    "LoadWorkspace": {
+      "text": "Open workspace…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Application.",
+      "max": 80,
+      "deferred": true
+    },
+    "RestorePreviousWorkspace": {
+      "text": "Restore previous workspace",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Application.",
+      "max": 80,
+      "deferred": true
+    },
+    "DiagnosticsExport": {
+      "text": "Export diagnostics…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Application.",
+      "max": 80,
+      "deferred": true
+    },
+    "ThemePick": {
+      "text": "Theme…",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Application.",
+      "max": 80,
+      "deferred": true
+    },
+    "ThemeCycle": {
+      "text": "Next theme",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Application.",
+      "max": 80,
+      "deferred": true
+    },
+    "ThemePrevious": {
+      "text": "Previous theme",
+      "role": "commandTitle",
+      "note": "Title of a command in menus, the command list and the command search; its group is Application.",
+      "max": 80,
+      "deferred": true
+    }
+  }
+}

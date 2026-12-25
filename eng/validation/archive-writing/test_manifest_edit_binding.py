@@ -21,13 +21,22 @@ case here does on purpose. What makes an archive a run is the runner that sealed
 machine, and what makes a report the committed check's own is whoever carried it; what this adds is that the report,
 the archive and the route cannot be moved apart or mixed up afterwards.
 
+The archive-write routes beside them are not what these cases are about, but since the CAB listing (WP-X4) the manifest
+reads their evidence too: each runtime's requalification bundle (`.../r2`) and CAB route bundle (`.../cab`), bound to
+per-case receipts, package bytes and each runtime's payload. So the cases carry those as the manifest accepts them,
+written by the CAB checks' own fixture (`eng/validation/cab-archive/cab_route_fixture.py`), and change only the
+edit-storage evidence; the one case that puts the old placeholder under the route IDs shows why a label no longer passes
+there either.
+
 Run by hand, as its sibling is, from the checkout's root (isolated Python keeps the working folder off the path, so
 discovery is what puts this folder on it):
 
     python -I -X utf8 -m unittest discover -s eng/validation/archive-writing -p "test_manifest_edit_binding.py" -v
 
-It builds the manifest tool from the checkout it lives in - the tool refuses to describe a commit its own build does
-not come from - so it needs the .NET SDK and about a minute the first time.
+The tool describes only the commit its own build comes from, and a build that lists CAB routes only as a clean
+candidate built clean, without --allow-dirty. So the cases run it as the CAB checks do: this checkout's build inputs,
+committed under no ref, in a clean clone where the tool is built with its outputs outside it (`cab_route_fixture.Variant`).
+That needs the .NET SDK and about a minute.
 """
 from __future__ import annotations
 
@@ -37,7 +46,6 @@ import io
 import json
 from pathlib import Path
 import shutil
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -45,42 +53,42 @@ import unittest.mock
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-PROJECT = ROOT / 'eng' / 'ArchiveReleaseManifest' / 'ArchiveReleaseManifest.csproj'
-# The three routes this build lists, and the first line each machine's own record opens with. The tool names the ID it
-# refuses, so a changed list fails here by name rather than silently passing.
+# The three routes this build lists, and the first line each machine's own record opens with (its host name a role). The
+# tool names the ID it refuses, so a changed list fails here by name rather than silently passing.
 ROUTES = {
     'AWQ-win-x64-NTFS': 'Microsoft Windows 11 Pro 10.0.26220.0',
-    'AWQ-linux-x64-ext4': 'Linux filecat-ubuntu2404 7.0.0-43-generic #43 SMP x86_64 GNU/Linux',
-    'AWQ-osx-arm64-apfs': 'Darwin Mareks-MacBook-Pro.local 27.0.0 Darwin Kernel Version 27.0.0 arm64',
+    'AWQ-linux-x64-ext4': 'Linux linux-test 7.0.0-43-generic #43 SMP x86_64 GNU/Linux',
+    'AWQ-osx-arm64-apfs': 'Darwin macos-test 27.0.0 Darwin Kernel Version 27.0.0 arm64',
 }
 
 
-def load(name):
-    specification = importlib.util.spec_from_file_location(name, HERE / (name + '.py'))
+def load_route_fixture():
+    specification = importlib.util.spec_from_file_location(
+        'cab_route_fixture', ROOT / 'eng' / 'validation' / 'cab-archive' / 'cab_route_fixture.py')
     module = importlib.util.module_from_spec(specification)
     specification.loader.exec_module(module)
     return module
 
 
-checker = load('check_edit_storage_evidence')
-fixtures = load('test_check_edit_storage_evidence')  # its archive fixtures, so one source makes both sides' evidence
+routes = load_route_fixture()
+checker = routes.checker  # the committed check, as the route fixture loaded it from this folder
+fixtures = routes.fixtures  # its archive fixtures, so one source makes both sides' evidence
 
 
 @unittest.skipIf(shutil.which('dotnet') is None, 'the .NET SDK is not on this machine')
 class ManifestEditBinding(unittest.TestCase):
     tool: Path
+    packages: list = []
+    payloads: list = []
 
     @classmethod
     def setUpClass(cls):
-        built = subprocess.run(['dotnet', 'build', str(PROJECT), '-c', 'Release', '--nologo', '-v', 'q'],
-                               capture_output=True, text=True)
         # A tool that does not build fails every case rather than skipping them: fourteen skips read as a pass with
         # nothing run (the fifty-sixth review). A machine without the SDK skips, above, as it cannot run them at all.
-        if built.returncode != 0:
-            raise RuntimeError('the manifest tool does not build here: ' + (built.stdout or built.stderr)[-400:])
-        cls.tool = PROJECT.parent / 'bin' / 'Release' / 'net10.0' / 'FileCat.ArchiveReleaseManifest.dll'
-        if not cls.tool.is_file():
-            raise RuntimeError('the built tool is not where it was looked for: %s' % cls.tool)
+        clone = routes.Variant('edit-binding', {})
+        cls.addClassCleanup(clone.close)
+        cls.tool, cls.repo, cls.commit, cls.tree = clone.tool, clone.repo, clone.commit, clone.tree
+        cls.inventory = json.loads(routes.INVENTORY.read_text(encoding='utf-8'))
 
     # ---------------------------------------------------------------- the evidence these cases are made of
 
@@ -96,10 +104,13 @@ class ManifestEditBinding(unittest.TestCase):
         return archive, report
 
     def archive_routes(self, directory):
-        """The three archive-write routes' own evidence, which this requirement does not speak about."""
-        full = Path(directory) / 'full-run-evidence.zip'
-        full.write_text('the archive lanes have their own evidence and their own checks', encoding='utf-8')
-        return [(route + '/full', full) for route in ROUTES]
+        """The archive-write routes' own evidence, which this requirement does not speak about: each runtime's
+        requalification and CAB route bundles with their receipts, and the package files those name, as the manifest
+        accepts them."""
+        built = routes.BundleBuilder(Path(directory) / 'archive-routes', self.commit, self.tree, self.inventory,
+                                     tool=self.tool)
+        self.packages, self.payloads = built.packages, built.payloads
+        return list(built.evidence)
 
     def every_route(self, directory):
         """One accepted archive and report per route, each recording that route's own system."""
@@ -107,16 +118,15 @@ class ManifestEditBinding(unittest.TestCase):
                 for route, system in ROUTES.items()}
 
     def manifest(self, evidence, extra=()):
-        """Run the tool over one set of (id, file) evidence: its exit code, what it said, and what it wrote."""
+        """Run the tool over one set of (id, file) evidence and the archive routes' packages and payloads: its exit
+        code, what it said, and what it wrote."""
         with tempfile.TemporaryDirectory() as directory:
-            out = Path(directory) / 'manifest.json'
-            arguments = ['dotnet', str(self.tool), '--repo', str(ROOT), '--out', str(out), '--allow-dirty']
-            for name, path in evidence:
-                arguments += ['--evidence', '%s=%s' % (name, path)]
-            arguments += list(extra)
-            done = subprocess.run(arguments, capture_output=True, text=True)
-            written = json.loads(out.read_text(encoding='utf-8')) if out.is_file() else None
-        return done.returncode, (done.stdout + done.stderr), written
+            return routes.run_manifest(self.tool, self.repo, Path(directory) / 'manifest.json', evidence, self.packages,
+                                       extra, payloads=self.payloads)
+
+    def assertRefusedLine(self, line, said):
+        """The refusal as the tool's whole line, so an ID it names is not taken for a longer one."""
+        self.assertIn('Release manifest refused: ' + line, said.splitlines(), said)
 
     # ---------------------------------------------------------------- what it accepts
 
@@ -127,8 +137,9 @@ class ManifestEditBinding(unittest.TestCase):
                 evidence += [(route + '/edit', archive), (route + '/edit/check', report)]
             code, said, written = self.manifest(evidence)
             self.assertEqual(0, code, said)
-            self.assertIn('3 edit-storage routes listed', said)
-            self.assertEqual(9, len(written['evidence']))
+            self.assertIn('33 archive routes and 3 edit-storage routes listed', said)
+            # Per runtime: its requalification and CAB route bundles, and its edit archive and the check of it.
+            self.assertEqual(12, len(written['evidence']))
 
     # ---------------------------------------------------------------- and what it does not
 
@@ -149,17 +160,18 @@ class ManifestEditBinding(unittest.TestCase):
 
     def test_refuses_evidence_whose_id_only_begins_like_a_route_s(self):
         """An entry counts for a route when it is the route's ID or lies below it, which is a separator apart:
-        `AWQ-win-x64-NTFS-notes` is neither, and taking it for the route's own evidence would satisfy all ten of
-        that route's formats with a note."""
+        `AWQ-win-x64-NTFS/r2-notes` is neither, and taking it for the route's requalification would satisfy all ten
+        of that route's formats with a note."""
         with tempfile.TemporaryDirectory() as directory:
             note = Path(directory) / 'notes.txt'
             note.write_text('a note about the win-x64 route', encoding='utf-8')
-            evidence = [(route + '-notes', note) for route in ROUTES]
+            evidence = [(name + '-notes', note) if name.endswith('/r2') else (name, path)
+                        for name, path in self.archive_routes(directory)]
             for route, (archive, report) in self.every_route(directory).items():
                 evidence += [(route + '/edit', archive), (route + '/edit/check', report)]
             code, said, written = self.manifest(evidence)
             self.assertEqual(2, code, said)
-            self.assertIn('A listed route names evidence this manifest does not carry: AWQ-win-x64-NTFS', said)
+            self.assertRefusedLine('A listed route names evidence this manifest does not carry: AWQ-win-x64-NTFS/r2', said)
             self.assertIsNone(written)
 
     def test_refuses_a_listed_route_that_carries_no_evidence_at_all(self):
@@ -169,9 +181,24 @@ class ManifestEditBinding(unittest.TestCase):
             evidence = []
             for route, (archive, report) in self.every_route(directory).items():
                 evidence += [(route + '/edit', archive), (route + '/edit/check', report)]
-            code, said, written = self.manifest(evidence)  # the three archive-write routes carry nothing
+            code, said, written = self.manifest(evidence)  # the archive-write routes carry nothing
             self.assertEqual(2, code, said)
-            self.assertIn('A listed route names evidence this manifest does not carry: AWQ-win-x64-NTFS', said)
+            self.assertRefusedLine('A listed route names evidence this manifest does not carry: AWQ-win-x64-NTFS/r2', said)
+            self.assertIsNone(written)
+
+    def test_refuses_a_label_under_the_archive_routes_own_ids(self):
+        """What these cases carried for the archive-write routes before CAB was listed: one text file under each route's
+        ID. A listed route's ID now names a bundle the manifest reads, so a label under it is refused by name."""
+        with tempfile.TemporaryDirectory() as directory:
+            label = Path(directory) / 'full-run-evidence.zip'
+            label.write_text('the archive lanes have their own evidence and their own checks', encoding='utf-8')
+            evidence = [(name, label) for name, _ in self.archive_routes(directory)]
+            for route, (archive, report) in self.every_route(directory).items():
+                evidence += [(route + '/edit', archive), (route + '/edit/check', report)]
+            code, said, written = self.manifest(evidence)
+            self.assertEqual(2, code, said)
+            self.assertIn('AWQ-win-x64-NTFS/r2', said)
+            self.assertIn('Invalid evidence JSON', said)
             self.assertIsNone(written)
 
     def test_refuses_a_route_that_carries_an_archive_and_no_check_of_it(self):

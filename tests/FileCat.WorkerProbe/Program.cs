@@ -68,6 +68,12 @@ static int RunProbe(string[] requests, long? cancellationHandle = null)
             return LinuxArchiveProbe.MainExitGuard();
         case "archive-linux-parent":
             return LinuxArchiveProbe.Parent();
+        case "archive-linux-memory-parent":
+            return LinuxArchiveProbe.MemoryParent();
+        case "archive-linux-cpu-parent":
+            return LinuxArchiveProbe.CpuParent();
+        case "archive-linux-authority-parent":
+            return LinuxArchiveProbe.AuthorityParent();
         case "archive-mac-boundary":
             return MacArchiveProbe.Boundary(requests);
         case "archive-mac-memory":
@@ -218,6 +224,18 @@ static int RunProbe(string[] requests, long? cancellationHandle = null)
             Console.Out.Flush();
             Thread.Sleep(Timeout.Infinite); // ignore pipe EOF: parent-death qualification must prove job termination
             return 0;
+
+        case "--verify-trust":
+            {
+                // A Windows trust helper that never answers (CabinetTrustVerifierTests): the ready frame of FileCat.ShellHost's
+                // trust mode (Status.Text, then the length 5 and the UTF-16 code units of "ready"), then nothing until its
+                // job ends it. Standard output stays open, so the parent waits for an answer, not for an end of stream.
+                var output = Console.OpenStandardOutput();
+                output.Write([3, 5, 0, 0, 0, (byte)'r', 0, (byte)'e', 0, (byte)'a', 0, (byte)'d', 0, (byte)'y', 0]);
+                output.Flush();
+                Thread.Sleep(Timeout.Infinite);
+                return 9;
+            }
 
         case "archive-handle":
             {

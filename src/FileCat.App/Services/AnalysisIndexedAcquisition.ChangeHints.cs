@@ -1,6 +1,8 @@
 using System.Globalization;
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Services;
 
@@ -10,7 +12,9 @@ internal sealed partial class AnalysisIndexedAcquisition
     private readonly CancellationTokenSource _changeHintLifetime = new();
     private Task? _changeHintSetup;
 
-    internal string? ReadRuntimeChangeHints()
+    /// <summary>The change hints for the captured locations; with <paramref name="staleOnly"/>, only what needs attention now (M-03:
+    /// which locations may be stale, or that the hints stopped), leaving the standing watch notice to the details.</summary>
+    internal LocalizedText? ReadRuntimeChangeHints(bool staleOnly = false)
     {
         lock (_gate)
         {
@@ -18,9 +22,9 @@ internal sealed partial class AnalysisIndexedAcquisition
                 _runtimeLocations.Length == 0) return null;
 
             _changeHintSetup ??= StartRuntimeChangeHintsAsync(session, _runtimeLocations, _changeHintLifetime.Token);
-            if (!_changeHintSetup.IsCompleted) return "Preparing direct change hints for the captured locations.";
-            if (_changeHintSetup.IsFaulted) return "Live change hints stopped because their source setup did not finish safely.";
-            return _changeHints.Describe();
+            if (!_changeHintSetup.IsCompleted) return staleOnly ? null : DiskUsageServicesMsg.PreparingChangeHintsText;
+            if (_changeHintSetup.IsFaulted) return DiskUsageServicesMsg.ChangeHintsStoppedText;
+            return staleOnly ? _changeHints.DescribeStale() : _changeHints.Describe();
         }
     }
 
@@ -36,7 +40,7 @@ internal sealed partial class AnalysisIndexedAcquisition
                 !int.TryParse(root.Id, NumberStyles.None, CultureInfo.InvariantCulture, out int ordinal) ||
                 ordinal < 1 || ordinal > locations.Count)
             {
-                _changeHints.Record(root.Label, AnalysisRootChangeHints.State.Unmonitored);
+                _changeHints.Record(root.Label, AnalysisRootChangeState.Unmonitored);
                 continue;
             }
 
@@ -57,12 +61,12 @@ internal sealed partial class AnalysisIndexedAcquisition
                             prepared.Root.TraversalBoundary != root.TraversalBoundary || prepared.Root.CanonicalLocator != root.CanonicalLocator ||
                             prepared.Root.SourceIdentity != root.SourceIdentity || prepared.RootEntry.Identity != root.ObservedObjectIdentity)
                         {
-                            _changeHints.Record(root.Label, AnalysisRootChangeHints.State.IdentityMismatch);
+                            _changeHints.Record(root.Label, AnalysisRootChangeState.IdentityMismatch);
                             return false;
                         }
 
                         if (prepared.RootEntry.Cloud == true || !_changeHints.Watch(location, root.Label))
-                            _changeHints.Record(root.Label, AnalysisRootChangeHints.State.Unmonitored);
+                            _changeHints.Record(root.Label, AnalysisRootChangeState.Unmonitored);
                         return true;
                     }
                     finally { AnalysisIo.CloseOnWorker(prepared); }
@@ -72,7 +76,7 @@ internal sealed partial class AnalysisIndexedAcquisition
             catch (Exception error) when (!AnalysisCloseUnconfirmedException.IsPresent(error) &&
                 error is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or InvalidOperationException)
             {
-                _changeHints.Record(root.Label, AnalysisRootChangeHints.State.SourceUnverified);
+                _changeHints.Record(root.Label, AnalysisRootChangeState.SourceUnverified);
             }
         }
     }

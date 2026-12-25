@@ -80,7 +80,7 @@ public sealed class MarkdownTests
         Assert.Equal(rows + 1, Regex.Count(cut, "<tr>"));
         Assert.DoesNotContain("<td>5</td>", cut);
         Assert.Contains("</table></div>\n<p class=\"note\">This table goes on for 2 more rows, more cells than FileCat draws as a page; the Text mode shows them.</p>", cut);
-        Assert.Contains("<p class=\"note\">A table of 2 columns and 1 row is not drawn here: it has more cells than FileCat draws as a page; the Text mode shows it.</p>", cut);
+        Assert.Contains("<p class=\"note\">A table (2 columns, 1 row) is not drawn here: it has more cells than FileCat draws as a page; the Text mode shows it.</p>", cut);
         Assert.EndsWith("<p>after</p>", cut);
     }
 
@@ -262,11 +262,16 @@ public sealed class MarkdownTests
     {
         // Pathological inputs for naive Markdown parsers: deep nesting, unmatched delimiters by the thousand.
         string input = string.Concat(Enumerable.Repeat(c + "a", 50_000)) + "\n" + new string(c, 50_000) + "\n" + string.Concat(Enumerable.Repeat("- ", 2_000)) + "x";
+        // The renderer's own work, on this thread's processor clock. The wall clock timed the runner too: '<' took 10.5 s on
+        // the macOS runner while its Windows VM ran a CI job (pipeline 3179072300); it took 0.07 to 0.23 s there before, and
+        // takes 0.2 s of processor time on a desktop. The budget still catches the pathological: with the mail autolink
+        // pattern unanchored, read on to the end for each '<', '<' took 351 s of processor time.
+        var processor = ThreadProcessorTime.Now();
         var clock = Stopwatch.StartNew();
         string html = Markdown.ToHtml(input);
-        // Shared CI runners can schedule this large pathological parse alongside other suites.
-        // Keep a finite regression bound without failing on a small scheduling delay.
-        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(10), $"{c}: {clock.Elapsed}");
+        var used = ThreadProcessorTime.Now() - processor;
+        TestContext.Current.TestOutputHelper?.WriteLine($"{c}: {used.TotalMilliseconds:F0} ms of processor time, {clock.Elapsed.TotalMilliseconds:F0} ms in all");
+        Assert.True(used < TimeSpan.FromSeconds(5), $"{c}: {used} of processor time, {clock.Elapsed} in all");
         Assert.NotEmpty(html);
     }
 

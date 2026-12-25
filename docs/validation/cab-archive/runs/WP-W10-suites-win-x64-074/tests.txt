@@ -1,0 +1,5 @@
+test FileCat.Core.Tests: *
+test FileCat.App.Tests: *
+test FileCat.Platform.Windows.Tests: *
+test FileCat.Remote.Tests: *
+test FileCat.Rendering.Tests: *

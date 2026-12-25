@@ -1,7 +1,9 @@
 using System.Collections.Immutable;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows;
 
@@ -13,7 +15,7 @@ internal sealed unsafe partial class WindowsStorageTransforms
         CancellationToken ct, bool canInvokeProviderOwner)
     {
         RequireEfsHost(StorageAction.DecryptEfs);
-        if (targets.IsDefaultOrEmpty || targets.Length > 64) throw new ArgumentException("Select between 1 and 64 files for EFS backup.", nameof(targets));
+        if (targets.IsDefaultOrEmpty || targets.Length > 64) throw Fault.Attach(new ArgumentException(Windows2Msg.SelectBetween164FilesEfs, nameof(targets)), Windows2Msg.SelectBetween164FilesEfsText);
         string sid = EfsInvoker();
         var items = ImmutableArray.CreateBuilder<StorageEfsFileBackupItem>(targets.Length);
         var keys = new Dictionary<string, StorageEfsFileBackupKey>(StringComparer.Ordinal);
@@ -31,7 +33,7 @@ internal sealed unsafe partial class WindowsStorageTransforms
                     if (!keys.TryGetValue(key.CertificateSha1, out var option))
                     {
                         if (keys.Count == SelectedBackupKeyLimit)
-                            throw Refuse("efs-backup-key-limit", "The selection has more than 256 EFS certificates for this account. Review fewer files at a time.");
+                            throw Refuse("efs-backup-key-limit", Windows2Msg.SelectionHasMoreThan256EfsText);
                         keys.Add(key.CertificateSha1, observed);
                     }
                     else if (option.CanBackUp && (!observed.CanBackUp || observed.RequiresProviderAccess && !option.RequiresProviderAccess))
@@ -42,7 +44,7 @@ internal sealed unsafe partial class WindowsStorageTransforms
                     hashes.Add(key.CertificateSha1);
                 }
                 if (hashes.Count == 0)
-                    problem = Problem(StorageReasonKind.PermissionOrPolicy, "efs-backup-no-user-key", "The selected file has no EFS certificate association for this Windows account.");
+                    problem = Problem(StorageReasonKind.PermissionOrPolicy, "efs-backup-no-user-key", Windows2Msg.SelectedFileHasNoEfsCertificateText);
             }
             items.Add(new(target, association?.Identity, hashes.ToImmutable(), problem));
         }
@@ -57,7 +59,7 @@ internal sealed unsafe partial class WindowsStorageTransforms
         if (!ReferenceEquals(review.Adapter, adapter) || review.InvokerSid != EfsInvoker() ||
             review.Keys.FirstOrDefault(key => key.CertificateSha1 == certificateSha1) is not { CanBackUp: true } selected ||
             (selected.RequiresProviderAccess && invokeProviderOwner is null))
-            throw Refuse("efs-backup-reviewed-key", "Choose an available certificate from the current selection review for this Windows account.");
+            throw Refuse("efs-backup-reviewed-key", Windows2Msg.ChooseAvailableCertificateFromCurrentSelectionText);
 
         bool allowProviderAccess = selected.RequiresProviderAccess;
         StorageEfsAssociationSnapshot? reviewed = null;
@@ -68,7 +70,7 @@ internal sealed unsafe partial class WindowsStorageTransforms
         }
         if (reviewed is null)
             return new(false, false, [], Problem(StorageReasonKind.IdentityChanged, "efs-backup-association-changed",
-                "None of the originally reviewed files could still be associated with the selected key. Inspect the selection again."));
+                Windows2Msg.NoneOriginallyReviewedFilesCouldStillText));
 
         var backup = _efsKeys.BackUpAssociatedCertificate(reviewed, certificateSha1, ownerWindow, explicitlyRequested: true, ct,
             invokeWizard, allowProviderAccess ? invokeProviderOwner : null);
@@ -89,7 +91,7 @@ internal sealed unsafe partial class WindowsStorageTransforms
         catch (OperationCanceledException)
         {
             return new(true, false, covered.ToImmutable(), Problem(StorageReasonKind.Unknown, "efs-backup-coverage-stopped",
-                "Windows reported that the export completed. The remaining selected files could not be checked before stopping."));
+                Windows2Msg.WindowsReportedThatExportCompletedRemainingText));
         }
     }
 
@@ -107,14 +109,14 @@ internal sealed unsafe partial class WindowsStorageTransforms
         StorageTarget target, string sid, StorageObjectIdentity? expected, CancellationToken ct)
     {
         if (target.Source.Kind != EntryKind.File)
-            return (null, Problem(StorageReasonKind.FileCatBoundary, "efs-backup-file-only", "Select individual encrypted files to review their EFS keys."));
+            return (null, Problem(StorageReasonKind.FileCatBoundary, "efs-backup-file-only", Windows2Msg.SelectIndividualEncryptedFilesToReviewText));
         if (StoragePaths.Capture([target.Source])[0] != target)
-            return (null, Problem(StorageReasonKind.FileCatBoundary, "target-spelling", "The EFS target does not match its captured original path."));
+            return (null, Problem(StorageReasonKind.FileCatBoundary, "target-spelling", Windows2Msg.EfsTargetDoesNotMatchItsText));
         try
         {
             using var path = Walk(target.Path, reviewLeaf: false, ct);
             if (expected is { } reviewed && reviewed != path.LeafFacts.Identity)
-                throw Changed("efs-backup-identity-changed", "The selected file no longer names the originally reviewed object.");
+                throw Changed("efs-backup-identity-changed", Windows2Msg.SelectedFileNoLongerNamesOriginallyText);
             using var windows = ProtectedWindowsPath(ct);
             RequireEncryptedFile(ct);
             PromoteEfsGuards(path, target.Path, ct);
@@ -134,17 +136,17 @@ internal sealed unsafe partial class WindowsStorageTransforms
                 var current = Inspect(path, windows.LeafFacts.Identity, token, compressionPolicy: false).Basic;
                 if (current.Ineligible is { } reason) throw new StorageInspectionException(reason);
                 if (current.IsDirectory || current.Efs != StorageObservationState.Enabled)
-                    throw Refuse("efs-backup-encrypted-file", "The held item is no longer known to be an EFS-encrypted file.");
+                    throw Refuse("efs-backup-encrypted-file", Windows2Msg.HeldItemNoLongerKnownToText);
             }
         }
         catch (StorageInspectionException error) { return (null, error.Problem); }
         catch (UnauthorizedAccessException)
         {
-            return (null, Problem(StorageReasonKind.PermissionOrPolicy, "efs-backup-access", "The selected file or its certificate evidence could not be accessed under this Windows account."));
+            return (null, Problem(StorageReasonKind.PermissionOrPolicy, "efs-backup-access", Windows2Msg.SelectedFileItsCertificateEvidenceCouldText));
         }
         catch (IOException)
         {
-            return (null, Problem(StorageReasonKind.Unknown, "efs-backup-unreadable", "The selected file's certificate evidence could not be checked."));
+            return (null, Problem(StorageReasonKind.Unknown, "efs-backup-unreadable", Windows2Msg.SelectedFilesCertificateEvidenceCouldNotText));
         }
     }
 }

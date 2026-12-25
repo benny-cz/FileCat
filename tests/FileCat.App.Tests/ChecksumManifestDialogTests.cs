@@ -43,7 +43,7 @@ public sealed class ChecksumManifestDialogTests
             var job = Assert.Single(services.Jobs.Jobs);
             for (int i = 0; i < 250 && !job.State.IsFinished(); i++) await Task.Delay(20, ct);
             Assert.Equal(JobState.CompletedWithIssues, job.State);
-            Assert.Equal("1 match, 1 do not match", job.Summary);
+            Assert.Equal("1 matches, 1 does not match", job.Summary);
 
             // Its results open: the failure first, then the match.
             for (int i = 0; i < 250 && !window.GetVisualDescendants().OfType<TextBlock>().Any(t => t.Text == "1 of 2 files failed"); i++) await Task.Delay(20, ct);

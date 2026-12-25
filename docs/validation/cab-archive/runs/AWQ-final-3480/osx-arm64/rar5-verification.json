@@ -1,0 +1,39 @@
+{
+  "passes": [
+    "rar5-evidence.tar.gz"
+  ],
+  "targets": 3,
+  "skipped": [],
+  "cpu_hours": 4.659,
+  "calls": 107897523,
+  "failures": 0,
+  "machines": [
+    [
+      "Darwin macos-test 27.2.0 Darwin Kernel Version 27.2.0: Wed Oct 14 23:46:57 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T8103 arm64",
+      "ProductName:\t\tmacOS"
+    ]
+  ],
+  "rows": [
+    {
+      "pass": "rar5-evidence.tar.gz",
+      "target": "rar5-password",
+      "calls": 26093,
+      "cpu_seconds": 5520.6,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "rar5-evidence.tar.gz",
+      "target": "rar5-strict",
+      "calls": 107850803,
+      "cpu_seconds": 5557.5,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "rar5-evidence.tar.gz",
+      "target": "rar5-writer",
+      "calls": 20627,
+      "cpu_seconds": 5692.7,
+      "oracle_skipped": 0
+    }
+  ]
+}

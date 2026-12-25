@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Platform.Windows.Elevation;
 using Microsoft.Win32.SafeHandles;
@@ -200,7 +201,7 @@ public sealed partial class WindowsStorageTraversalTests
                 Assert.True(cursor.MoveNext()); using var child = cursor.Current;
                 // An already-satisfied directory acquired only listing rights and shares writes, with no duplicate enumeration open.
                 using var writer = NtFile.OpenOrThrow(null, @"\??\" + folder, NtFile.WriteData | NtFile.ReadAttributes | NtFile.Synchronize,
-                    NtFile.ShareAll, NtFile.Open, NtFile.DirectoryFile | NtFile.OpenReparsePoint, "Probe the no-op listing sharing");
+                    NtFile.ShareAll, NtFile.Open, NtFile.DirectoryFile | NtFile.OpenReparsePoint, LocalizedText.Rendered("Probe the no-op listing sharing"));
             }
             using (var traversal = adapter.OpenReviewedRoot(removeOwner.Leases[0], StorageAction.RemoveCompression, TestContext.Current.CancellationToken))
             {
@@ -393,7 +394,7 @@ public sealed partial class WindowsStorageTraversalTests
         try
         {
             using (var directory = NtFile.OpenOrThrow(null, @"\??\" + root, NtFile.WriteAttributes | NtFile.ReadAttributes | NtFile.Synchronize,
-                NtFile.ShareAll, NtFile.Open, NtFile.DirectoryFile | NtFile.OpenReparsePoint, "Set the disposable directory case flag"))
+                NtFile.ShareAll, NtFile.Open, NtFile.DirectoryFile | NtFile.OpenReparsePoint, LocalizedText.Rendered("Set the disposable directory case flag")))
             {
                 uint mode = 1;
                 Assert.True(SetInfo(directory, 23, &mode, 4), "Set case flag: " + Marshal.GetLastPInvokeError());
@@ -401,7 +402,7 @@ public sealed partial class WindowsStorageTraversalTests
                 {
                     int status = NtFile.TryOpen(directory, name, NtFile.WriteData | NtFile.ReadAttributes | NtFile.Synchronize,
                         NtFile.ShareAll, NtFile.Create, NtFile.NonDirectoryFile | NtFile.OpenReparsePoint, out var created, caseSensitive: true);
-                    using (created) Assert.True(status >= 0, NtFile.Error(status, "Create case sibling").Message);
+                    using (created) Assert.True(status >= 0, NtFile.Error(status, LocalizedText.Rendered("Create case sibling")).Message);
                 }
             }
             var adapter = new WindowsStorageTransforms(qualifyNativeArm64: arm64);

@@ -1,0 +1,2486 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Terminal",
+  "area": "Viewers",
+  "messages": {
+    "CompareWorksTwoLocalFoldersLeave": {
+      "text": "Compare works on two local folders; leave the archive first.",
+      "role": "status",
+      "deferred": true
+    },
+    "OpenTwoOrdinaryLocalFoldersTo": {
+      "text": "Open two ordinary local folders to compare them.",
+      "role": "status",
+      "deferred": true
+    },
+    "CompareNeedsTwoCompleteListingsWithout": {
+      "text": "Compare needs two complete listings without read errors. Refresh both panels ({ctrlR}) first.",
+      "args": { "ctrlR": { "type": "key", "chord": "Ctrl+R" } },
+      "role": "status",
+      "deferred": true
+    },
+    "PanelsStillListingCompareAgainWhen": {
+      "text": "The panels are still listing; compare again when both are complete.",
+      "role": "status",
+      "deferred": true
+    },
+    "CompareFailedDetail": {
+      "text": "Compare failed: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "Comparing two files failed. {detail}: a sentence that says why.",
+      "deferred": true
+    },
+    "CompareStoppedMarksUnchanged": {
+      "text": "Compare stopped; marks unchanged.",
+      "role": "status",
+      "deferred": true
+    },
+    "PanelChangedWhileComparingMarksUnchanged": {
+      "text": "A panel changed while comparing; marks unchanged. Compare again.",
+      "role": "status",
+      "deferred": true
+    },
+    "CompareCanceled": {
+      "text": "Compare canceled.",
+      "role": "status",
+      "note": "The person has stopped the comparison of two files.",
+      "deferred": true
+    },
+    "SubfoldersReviewEveryDifferenceOpens": {
+      "text": "Subfolders: a review of every difference opens; synchronizing it is a separate, explicit step. Links are not followed. Nothing is written by comparing.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "NamesAlwaysPairFoldersCompareBy": {
+      "text": "Names always pair; folders compare by presence. What differs, or exists on one side only, is marked in both panels and the previous marks are cleared. Nothing is written.",
+      "role": "status",
+      "deferred": true
+    },
+    "EnterCompareUpDownFieldSpace": {
+      "text": "{enter} Compare  {up}/{down} Field  {space} Toggle  {esc} Back",
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "space": { "type": "key", "chord": "Space" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "cells": 59,
+      "deferred": true
+    },
+    "WaitingBothPanelsToFinishListing": {
+      "text": "Waiting for both panels to finish listing…",
+      "role": "label",
+      "deferred": true
+    },
+    "EscCtrlCStopMarksStayUnchanged": {
+      "text": "{esc}/{ctrlC} Stop (marks stay unchanged)",
+      "args": { "esc": { "type": "key", "chord": "Escape" }, "ctrlC": { "type": "key", "chord": "Ctrl+C" } },
+      "role": "hint",
+      "deferred": true
+    },
+    "OpeningSelectedFiles": {
+      "text": "Opening selected files…",
+      "role": "status",
+      "note": "While two files are compared: the first step.",
+      "deferred": true
+    },
+    "WaitCompleteSourceListingBeforeComparing": {
+      "text": "Wait for a complete source listing before comparing files.",
+      "role": "status",
+      "deferred": true
+    },
+    "MarkExactlyTwoFilesOneHere": {
+      "text": "Mark exactly two files, or one here and one in the other panel.",
+      "role": "status",
+      "deferred": true
+    },
+    "FocusFileMarkTwoFilesCtrlF10": {
+      "text": "Focus a file or mark two files. {ctrlF10} compares folders.",
+      "args": { "ctrlF10": { "type": "key", "chord": "Ctrl+F10" } },
+      "role": "status",
+      "deferred": true
+    },
+    "WaitOtherPanelsCompleteListingBefore": {
+      "text": "Wait for the other panel's complete listing before comparing files.",
+      "role": "status",
+      "deferred": true
+    },
+    "MarkOneFileOtherPanelUnmark": {
+      "text": "Mark one file in the other panel, or unmark it to compare namesakes.",
+      "role": "status",
+      "deferred": true
+    },
+    "NoDistinctFileSelectedOtherPanel": {
+      "text": "No distinct file is selected in the other panel. Mark two files or focus a namesake there.",
+      "role": "status",
+      "deferred": true
+    },
+    "ChooseTwoDistinctFilesToCompare": {
+      "text": "Choose two distinct files to compare.",
+      "role": "status",
+      "deferred": true
+    },
+    "FileComparisonDoesNotFollowLinks": {
+      "text": "File comparison does not follow links. Open their targets explicitly first.",
+      "role": "status",
+      "deferred": true
+    },
+    "OneSelectedFileUnavailableProtectedChoose": {
+      "text": "One selected file is unavailable or protected; choose two readable ordinary files.",
+      "role": "status",
+      "deferred": true
+    },
+    "ThisLocalFileHasNoComplete": {
+      "text": "This local file has no complete path.",
+      "role": "error",
+      "deferred": true
+    },
+    "ThisArchiveListingHasNoStable": {
+      "text": "This archive listing has no stable source evidence; extract the member locally to compare it.",
+      "role": "error",
+      "deferred": true
+    },
+    "ArchiveComparisonReadsMembersUpTo": {
+      "text": "Archive comparison reads members up to {size}. Extract this member locally for a larger comparison.",
+      "args": { "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "error",
+      "deferred": true
+    },
+    "OpenOrdinaryFileFromLocalFolder": {
+      "text": "Open an ordinary file from a local folder, connected server, or outer archive to compare it.",
+      "role": "error",
+      "deferred": true
+    },
+    "ArchiveSelectedMemberChangedSinceIts": {
+      "text": "The archive or selected member changed since its panel was listed. Refresh the panel and compare again.",
+      "role": "error",
+      "deferred": true
+    },
+    "SelectedFileChangedSinceItsPanel": {
+      "text": "A selected file changed since its panel was listed. Refresh the panels and compare again.",
+      "role": "error",
+      "deferred": true
+    },
+    "ComparingEveryByte": {
+      "text": "Comparing every byte…",
+      "role": "status",
+      "note": "While two files are compared: the second step.",
+      "deferred": true
+    },
+    "AligningTextLines": {
+      "text": "Aligning text lines…",
+      "role": "status",
+      "note": "While two files are compared: FileCat finds out which lines of the two texts belong together.",
+      "deferred": true
+    },
+    "TextDiffLimitedToSizePer": {
+      "text": "Text diff is limited to {size} per file; hex diff covers the complete files.",
+      "args": { "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "status",
+      "deferred": true
+    },
+    "AtLeastOneFileLooksBinary": {
+      "text": "At least one file looks binary; hex diff covers the complete files.",
+      "role": "status",
+      "deferred": true
+    },
+    "PreparingHexSamples": {
+      "text": "Preparing hex samples…",
+      "role": "status",
+      "note": "While two files are compared: FileCat reads the bytes around the first differences, which it shows as hexadecimal numbers.",
+      "deferred": true
+    },
+    "ComparedFileChangedMovedWhileIt": {
+      "text": "A compared file changed or moved while it was read. Refresh the panels and compare again.",
+      "role": "error",
+      "deferred": true
+    },
+    "ServerDidNotOpenSelectedFile": {
+      "text": "The server did not open the selected file.",
+      "role": "error",
+      "deferred": true
+    },
+    "ArchiveDidNotOpenSelectedMember": {
+      "text": "The archive did not open the selected member.",
+      "role": "error",
+      "deferred": true
+    },
+    "ThisProviderHasNoQualifiedFile": {
+      "text": "This provider has no qualified file comparison reader.",
+      "role": "error",
+      "deferred": true
+    },
+    "ArchiveMembersLengthChangedSinceIt": {
+      "text": "An archive member's length changed since it was listed. Refresh the panel and compare again.",
+      "role": "error",
+      "deferred": true
+    },
+    "ComparedFilesRevisionUnavailable": {
+      "text": "A compared file's revision is unavailable.",
+      "role": "error",
+      "deferred": true
+    },
+    "ServerFileChangedSinceItListed": {
+      "text": "A server file changed since it was listed. Refresh the panel and compare again.",
+      "role": "error",
+      "deferred": true
+    },
+    "ComparedFileEndedWhileItsHex": {
+      "text": "A compared file ended while its hex sample was read.",
+      "role": "error",
+      "deferred": true
+    },
+    "ThisPairHasNoTextView": {
+      "text": "This pair has no text view; the note below says why.",
+      "role": "status",
+      "deferred": true
+    },
+    "PEscBackToDiff": {
+      "text": "{p} or {esc} Back to diff",
+      "args": { "p": { "type": "key", "chord": "P" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "deferred": true
+    },
+    "EscBackCtrlRPanelsRefreshesThem": {
+      "text": "{esc} Back   {ctrlR} in the panels refreshes them",
+      "args": { "esc": { "type": "key", "chord": "Escape" }, "ctrlR": { "type": "key", "chord": "Ctrl+R" } },
+      "role": "hint",
+      "cells": 59,
+      "deferred": true
+    },
+    "ComparingHeldFilesEscCancel": {
+      "text": "Comparing held files…   {esc} Cancel",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "cells": 59,
+      "deferred": true
+    },
+    "NoDifferingByteRuns": {
+      "text": "No differing byte runs.",
+      "role": "label",
+      "deferred": true
+    },
+    "NoDifferingTextLines": {
+      "text": "No differing text lines.",
+      "role": "label",
+      "deferred": true
+    },
+    "TextLinesMatchByteDifferencesVisible": {
+      "text": "Text lines match; byte differences are visible in Hex.",
+      "role": "label",
+      "deferred": true
+    },
+    "LineEndingChange": {
+      "text": "Line-ending change",
+      "role": "label",
+      "note": "On the page that compares two texts: only the characters that end the lines differ at this place.",
+      "deferred": true
+    },
+    "SelectByteThenEToStage": {
+      "text": "Select a byte, then {e} to stage a change in memory.",
+      "args": { "e": { "type": "key", "chord": "E" } },
+      "role": "status",
+      "note": "The hex editor's first message. \"To stage\": to keep the new bytes in memory until they are saved.",
+      "deferred": true
+    },
+    "ChooseDestinationInsideFolder": {
+      "text": "Choose a destination inside a folder.",
+      "role": "error",
+      "deferred": true
+    },
+    "SaveAsNeedsExistingDestinationFolder": {
+      "text": "Save As needs an existing destination folder.",
+      "role": "error",
+      "deferred": true
+    },
+    "FocusOrdinaryLocalFileCompleteListing": {
+      "text": "Focus an ordinary local file in a complete listing to edit its existing bytes.",
+      "role": "status",
+      "deferred": true
+    },
+    "SelectedFileChangedSinceListingRefresh": {
+      "text": "The selected file changed since listing. Refresh the panel and select it again.",
+      "role": "error",
+      "deferred": true
+    },
+    "InterruptedSaveThisExactPathNeeds": {
+      "text": "An interrupted save for this exact path needs review before editing.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "NothingAppliedJournalKept": {
+      "text": "Nothing was applied; the journal is kept.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "OriginalBytesRestoredVerifiedYourStaged": {
+      "text": "Original bytes restored and verified. Your staged edits remain in memory.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "SaveFinishedAllChangedBytesFlushed": {
+      "text": "Save finished; all changed bytes were flushed and read back.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "EnterAbsoluteLocalPathNewCopy": {
+      "text": "Enter an absolute local path for the new copy.",
+      "role": "status",
+      "note": "\"Enter\": type. Said when the path of a new file is not a full path.",
+      "deferred": true
+    },
+    "ThatNameExistsSaveAsCreates": {
+      "text": "That name exists. Save As creates a new file and never replaces an item.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "SaveAsLeftNothingSaved": {
+      "text": "Save As was left; nothing was saved.",
+      "role": "status",
+      "deferred": true
+    },
+    "SavedFlushedReadBackReviewedBytes": {
+      "text": "Saved, flushed and read back the reviewed bytes in the original file.",
+      "role": "status",
+      "deferred": true
+    },
+    "UndidLastStagedEdit": {
+      "text": "Undid the last staged edit.",
+      "role": "status",
+      "deferred": true
+    },
+    "NoStagedEditToUndo": {
+      "text": "No staged edit to undo.",
+      "role": "status",
+      "deferred": true
+    },
+    "RedidStagedEdit": {
+      "text": "Redid the staged edit.",
+      "role": "status",
+      "deferred": true
+    },
+    "NoStagedEditToRedo": {
+      "text": "No staged edit to redo.",
+      "role": "status",
+      "deferred": true
+    },
+    "NoChangedBytesToSave": {
+      "text": "No changed bytes to save.",
+      "role": "status",
+      "deferred": true
+    },
+    "EditExtendsPastOriginalEndThis": {
+      "text": "The edit extends past the original end; this editor never changes file length.",
+      "role": "status",
+      "deferred": true
+    },
+    "ReviewOriginalReplacementBytesBeforeStaging": {
+      "text": "Review the original and replacement bytes before staging this change.",
+      "role": "status",
+      "deferred": true
+    },
+    "Enter1To8BytesAs": {
+      "text": "Enter 1 to 8 bytes as two hex digits each, with optional spaces.",
+      "role": "status",
+      "note": "\"Enter\": type. Said when what was typed is not one to eight bytes.",
+      "deferred": true
+    },
+    "HexActionEnded": {
+      "text": "Hex action ended.",
+      "role": "status",
+      "note": "The hex editor has finished a step.",
+      "deferred": true
+    },
+    "LoadingHeldFileBytes": {
+      "text": "Loading held file bytes…",
+      "role": "label",
+      "deferred": true
+    },
+    "EnterReviewBytesEscBack": {
+      "text": "{enter} Review bytes  {esc} Back",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Keys under the field for the new values of bytes. \"Review\": see the old and the new bytes beside each other first.",
+      "cells": 59,
+      "deferred": true
+    },
+    "ThisStagesBytesMemorySSeparately": {
+      "fit": [
+        "This stages bytes in memory; {s} separately reviews writing the original file.",
+        "Stages bytes in memory; {s} reviews the write separately."
+      ],
+      "args": { "s": { "type": "key", "chord": "S" } },
+      "role": "status",
+      "note": "On the page that asks before new bytes are kept in memory. \"To stage\": to keep the new bytes in memory until they are saved.",
+      "safety": true,
+      "deferred": true
+    },
+    "EnterStageTheseExactBytesEsc": {
+      "text": "{enter} Stage these exact bytes  {esc} Edit input",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "cells": 59,
+      "deferred": true
+    },
+    "EnterGoEscBack": {
+      "text": "{enter} Go  {esc} Back",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Keys under the field for a position in the file.",
+      "cells": 59,
+      "deferred": true
+    },
+    "EnterReviewNewFileEscBack": {
+      "text": "{enter} Review new file  {esc} Back",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "cells": 59,
+      "deferred": true
+    },
+    "WritingCheckingThisStepCannotCanceled": {
+      "text": "Writing and checking; this step cannot be canceled midway.",
+      "role": "label",
+      "safety": true,
+      "deferred": true
+    },
+    "WaitingJournaledActionToFinish": {
+      "text": "Waiting for the journaled action to finish…",
+      "role": "label",
+      "safety": true,
+      "deferred": true
+    },
+    "InterruptedPlaceSaveOriginalMayHold": {
+      "fit": [
+        "Interrupted in-place save; the original may hold a mix of old and new ranges.",
+        "Interrupted in-place save: old and new ranges may mix."
+      ],
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "EscLeaveRetainJournal": {
+      "text": "{esc} Leave and retain journal",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "safety": true,
+      "deferred": true
+    },
+    "FFinishSaveBRollBack": {
+      "fit": ["{f} Finish save  {b} Roll back bytes  {esc} Leave and retain journal", "{f} Finish  {b} Roll back  {esc} Leave with journal"],
+      "args": { "f": { "type": "key", "chord": "F" }, "b": { "type": "key", "chord": "B" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "DDiscardLeaveKEscKeep": {
+      "text": "{d} Discard and leave  {k} or {esc} Keep editing",
+      "args": { "d": { "type": "key", "chord": "D" }, "k": { "type": "key", "chord": "K" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "DLeaveEditorKEscKeep": {
+      "text": "{d} Leave editor  {k} or {esc} Keep editing",
+      "args": { "d": { "type": "key", "chord": "D" }, "k": { "type": "key", "chord": "K" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "ArrowsHjklMovePgUpPgDnPage": {
+      "fit": [
+        "{key:Arrows}/{key:HJKL} Move  {pgUp}/{pgDn} Page  {g} Go to  {e} Edit  {u} Undo  {y} Redo",
+        "{key:Arrows} Move  {pgUp}/{pgDn} Page  {g} Go to  {e} Edit  {u} Undo  {y} Redo"
+      ],
+      "args": {
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "g": { "type": "key", "chord": "G" },
+        "e": { "type": "key", "chord": "E" },
+        "u": { "type": "key", "chord": "U" },
+        "y": { "type": "key", "chord": "Y" }
+      },
+      "role": "hint",
+      "note": "Keys of the hex editor. HJKL: the four letter keys that move as the arrow keys do.",
+      "deferred": true
+    },
+    "SReviewPlaceSaveASave": {
+      "text": "{s} Review in-place save  {a} Save new copy  {esc} Back",
+      "args": { "s": { "type": "key", "chord": "S" }, "a": { "type": "key", "chord": "A" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "cells": 59,
+      "deferred": true
+    },
+    "NewFileNeverReplacesExistingName": {
+      "text": "NEW FILE / never replaces an existing name",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "CheckingDestinationDirectory": {
+      "text": "Checking the destination directory…",
+      "role": "status",
+      "deferred": true
+    },
+    "OriginalItsStagedEditsStayOpen": {
+      "text": "The original and its staged edits stay open after the copy.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ReviewLineReviewOffsetLinesUpDown": {
+      "text": "Review line {line} of {lines}  {up}/{down} {pgUp}/{pgDn} scroll",
+      "args": {
+        "line": { "type": "number", "style": "integer" },
+        "lines": { "type": "number", "style": "integer" },
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" }
+      },
+      "role": "hint",
+      "note": "Under a page that is longer than the screen: which of its lines is the first one shown.",
+      "deferred": true
+    },
+    "CheckingDestinationEscChangePath": {
+      "text": "Checking destination…  {esc} Change path",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "cells": 59,
+      "deferred": true
+    },
+    "EnterCreateExactNewFileEsc": {
+      "text": "{enter} Create exact new file  {esc} Change path",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "EnterSaveExactOriginalEscBack": {
+      "text": "{enter} Save exact original  {esc} Back",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "QuickViewClosedTargetPanelShows": {
+      "text": "Quick view closed; the TARGET panel shows its folder again.",
+      "role": "status",
+      "deferred": true
+    },
+    "QuickViewTakesTargetPanelsPlace": {
+      "text": "Quick view takes the TARGET panel's place, which shows from 80 x 24.",
+      "role": "status",
+      "deferred": true
+    },
+    "QuickView": {
+      "text": "QUICK VIEW",
+      "role": "title",
+      "note": "Title above the panel that shows the content of the file on which the other panel stands.",
+      "deferred": true
+    },
+    "FocusItemActivePanel": {
+      "text": "Focus an item in the ACTIVE panel.",
+      "role": "label",
+      "deferred": true
+    },
+    "QuickViewReadsLocalFilesFolders": {
+      "text": "Quick view reads local files and folders; {f3} views this item.",
+      "args": { "f3": { "type": "key", "chord": "F3" } },
+      "role": "status",
+      "deferred": true
+    },
+    "TargetNotReadYet": {
+      "text": "a target not read yet",
+      "role": "status",
+      "note": "In place of the target of a link, while FileCat does not know it yet.",
+      "deferred": true
+    },
+    "NotReadItemOfflineUnavailableProtected": {
+      "text": "Not read: the item is offline, unavailable or protected.",
+      "role": "status",
+      "deferred": true
+    },
+    "ItemGoneCannotRead": {
+      "text": "The item is gone or cannot be read.",
+      "role": "status",
+      "deferred": true
+    },
+    "FifoSocketDeviceNotRead": {
+      "text": "A FIFO, socket or device: not read.",
+      "role": "status",
+      "deferred": true
+    },
+    "AlreadyInsideArchiveThisSearchStays": {
+      "text": "Already inside an archive; this search stays in the current folder.",
+      "role": "status",
+      "deferred": true
+    },
+    "Find": {
+      "text": "Find",
+      "role": "label",
+      "note": "Title of a search's results when they are shown in a panel.",
+      "deferred": true
+    },
+    "SearchStoppedResultsSoFarStay": {
+      "text": "Search stopped; the results so far stay listed.",
+      "role": "status",
+      "deferred": true
+    },
+    "SearchStoppedAltF7ThenF2Shows": {
+      "text": "Search stopped; {altF7} then {f2} shows its results.",
+      "args": { "altF7": { "type": "key", "chord": "Alt+F7" }, "f2": { "type": "key", "chord": "F2" } },
+      "role": "status",
+      "deferred": true
+    },
+    "WaitFindToFinishPressC": {
+      "text": "Wait for Find to finish or press {c} to keep its partial results before opening a panel.",
+      "args": { "c": { "type": "key", "chord": "C" } },
+      "role": "notification",
+      "deferred": true
+    },
+    "ResultSetPanelProviderUnavailable": {
+      "text": "The result-set panel provider is unavailable.",
+      "role": "notification",
+      "deferred": true
+    },
+    "F3ReadsFilesEnterOpensFolder": {
+      "text": "{f3} reads files; {enter} opens a folder result.",
+      "args": { "f3": { "type": "key", "chord": "F3" }, "enter": { "type": "key", "chord": "Enter" } },
+      "role": "notification",
+      "deferred": true
+    },
+    "ThisResultLinkF3DoesNot": {
+      "text": "This result is a link, and {f3} does not follow links. {enter} shows it in its folder.",
+      "args": { "f3": { "type": "key", "chord": "F3" }, "enter": { "type": "key", "chord": "Enter" } },
+      "role": "notification",
+      "deferred": true
+    },
+    "ThisArchiveMemberProtectedUnsafeIt": {
+      "text": "This archive member is protected or unsafe; it cannot be read here.",
+      "role": "notification",
+      "deferred": true
+    },
+    "ThisMemberCannotReadFromIts": {
+      "text": "This member cannot be read from its archive.",
+      "role": "error",
+      "deferred": true
+    },
+    "ReadingResultFromItsArchive": {
+      "text": "Reading the result from its archive…",
+      "role": "status",
+      "deferred": true
+    },
+    "ResultGone": {
+      "text": "The result's folder, archive or server is no longer available.",
+      "role": "status",
+      "deferred": true
+    },
+    "CurrentArchiveFolderAlreadyInside": {
+      "text": "Current archive folder (already inside)",
+      "role": "label",
+      "deferred": true
+    },
+    "TextEmptyNamesOnlyLinksClosed": {
+      "text": "Text empty: names only. Links closed; archives by name.",
+      "role": "label",
+      "deferred": true
+    },
+    "EveryFolderUnderRootRead": {
+      "text": "Every folder under the root was read.",
+      "role": "label",
+      "deferred": true
+    },
+    "NothingSkippedSoFarSearchStill": {
+      "text": "Nothing skipped so far; the search is still reading.",
+      "role": "label",
+      "deferred": true
+    },
+    "LResultsUpDownPgUpPgDn": {
+      "text": "{l} Results  {up}/{down} {pgUp}/{pgDn} Scroll  {esc} Back",
+      "args": {
+        "l": { "type": "key", "chord": "L" },
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the list of folders and files that a search could not read. \"Results\": back to what was found.",
+      "cells": 59,
+      "deferred": true
+    },
+    "NothingMatched": {
+      "text": "Nothing matched.",
+      "role": "label",
+      "note": "A search has read everything and found nothing.",
+      "deferred": true
+    },
+    "NothingYet": {
+      "text": "Nothing yet.",
+      "role": "label",
+      "note": "A search is still running and has found nothing so far.",
+      "deferred": true
+    },
+    "PPanelEnterGoF3View": {
+      "text": "{p} Panel  {enter} Go  {f3} View  {f5} Copy one  {ctrlShiftW} Collect  {l} Gaps  {f} New  {esc} Back",
+      "args": {
+        "p": { "type": "key", "chord": "P" },
+        "enter": { "type": "key", "chord": "Enter" },
+        "f3": { "type": "key", "chord": "F3" },
+        "f5": { "type": "key", "chord": "F5" },
+        "ctrlShiftW": { "type": "key", "chord": "Ctrl+Shift+W" },
+        "l": { "type": "key", "chord": "L" },
+        "f": { "type": "key", "chord": "F" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "cells": 86,
+      "deferred": true
+    },
+    "EnterGoF3ViewF5Copy": {
+      "text": "{enter} Go  {f3} View  {f5} Copy one  {ctrlShiftW} Collect  {s} Skip  {c}/{ctrlC} Stop  {l} Gaps  {esc} Back",
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "f3": { "type": "key", "chord": "F3" },
+        "f5": { "type": "key", "chord": "F5" },
+        "ctrlShiftW": { "type": "key", "chord": "Ctrl+Shift+W" },
+        "s": { "type": "key", "chord": "S" },
+        "c": { "type": "key", "chord": "C" },
+        "ctrlC": { "type": "key", "chord": "Ctrl+C" },
+        "l": { "type": "key", "chord": "L" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "cells": 93,
+      "deferred": true
+    },
+    "EnterGoF3ViewF5CopyOne": {
+      "fit": [
+        "{enter} Go  {f3} View  {f5} Copy one  {ctrlShiftW} Collect",
+        "{enter} Go  {f3} View  {f5} Copy one",
+        "{enter} Go  {f3} View  {f5} Copy"
+      ],
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "f3": { "type": "key", "chord": "F3" },
+        "f5": { "type": "key", "chord": "F5" },
+        "ctrlShiftW": { "type": "key", "chord": "Ctrl+Shift+W" }
+      },
+      "role": "hint",
+      "note": "Keys of a search's results, first of two rows. \"Go\": to the item in its folder; \"Collect\": put it into a working set, a collection of references to files.",
+      "cells": 59,
+      "deferred": true
+    },
+    "PPanelLGapsFNew": {
+      "fit": ["{p} Panel  {l} Gaps  {f} New  {esc} Back", "{p} Panel  {f} New  {esc} Back"],
+      "args": {
+        "p": { "type": "key", "chord": "P" },
+        "l": { "type": "key", "chord": "L" },
+        "f": { "type": "key", "chord": "F" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of a search's results, second of two rows. \"Panel\": show the results in a panel; \"Gaps\": the folders and files that could not be read; \"New\": another search.",
+      "cells": 59,
+      "deferred": true
+    },
+    "SSkipCCtrlCStopL": {
+      "fit": ["{s} Skip  {c}/{ctrlC} Stop  {l} Gaps  {esc} Back", "{s} Skip  {c} Stop  {esc} Back"],
+      "args": {
+        "s": { "type": "key", "chord": "S" },
+        "c": { "type": "key", "chord": "C" },
+        "ctrlC": { "type": "key", "chord": "Ctrl+C" },
+        "l": { "type": "key", "chord": "L" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys while a search runs, second of two rows. \"Skip\": leave the folder that is read now; \"Gaps\": the folders and files that could not be read.",
+      "cells": 59,
+      "deferred": true
+    },
+    "ViKeysHGoesUpFolder": {
+      "text": "Vi keys: h goes up a folder; : then checksum opens Checksums.",
+      "role": "status",
+      "note": "Said when H is pressed, which opens the page Checksums while vi's keys are off. The sign : opens a menu of commands, in which one types a part of a command's name: \"checksum\" stands for a part of the name of the command Checksums in your language.",
+      "deferred": true
+    },
+    "ViKeysJKAnswerNothing": {
+      "text": "Vi keys: j and k answer nothing here; {shiftK} and {shiftJ} do.",
+      "args": { "shiftK": { "type": "key", "chord": "Shift+K" }, "shiftJ": { "type": "key", "chord": "Shift+J" } },
+      "role": "label",
+      "deferred": true
+    },
+    "OpenFocusedFolder": {
+      "text": "Open the focused folder",
+      "role": "menuItem",
+      "deferred": true
+    },
+    "GoUpFolder": {
+      "text": "Go up a folder",
+      "role": "menuItem",
+      "deferred": true
+    },
+    "GoToThisItemPanelG": {
+      "text": "Go to this item in the panel ({g} without vi keys)",
+      "args": { "g": { "type": "key", "chord": "G" } },
+      "role": "menuItem",
+      "note": "A command of the disk usage page while vi's keys are on: they use the key {g} for something else.",
+      "deferred": true
+    },
+    "SwitchMeasure": {
+      "text": "Switch the measure",
+      "role": "menuItem",
+      "note": "A command of the page Disk usage: show the space that files take on the disk, or their sizes.",
+      "deferred": true
+    },
+    "OrderByNameAgainReverses": {
+      "text": "Order by name; again reverses",
+      "role": "menuItem",
+      "deferred": true
+    },
+    "OrderBySizeAgainReverses": {
+      "text": "Order by size; again reverses",
+      "role": "menuItem",
+      "deferred": true
+    },
+    "OrderByFileCountAgainReverses": {
+      "text": "Order by file count; again reverses",
+      "role": "menuItem",
+      "deferred": true
+    },
+    "OrderByModificationTimeAgainReverses": {
+      "text": "Order by modification time; again reverses",
+      "role": "menuItem",
+      "deferred": true
+    },
+    "GroupFilesByExtensionTypeAge": {
+      "text": "Group the files by extension, type or age",
+      "role": "menuItem",
+      "deferred": true
+    },
+    "ReviewMovingFocusedItemToBin": {
+      "text": "Review moving the focused item to the bin",
+      "role": "menuItem",
+      "deferred": true
+    },
+    "NextKeptAnalysis": {
+      "text": "The next kept analysis",
+      "role": "menuItem",
+      "deferred": true
+    },
+    "PreviousKeptAnalysis": {
+      "text": "The previous kept analysis",
+      "role": "menuItem",
+      "deferred": true
+    },
+    "ReadFolderShownAgain": {
+      "text": "Read the folder shown again",
+      "role": "menuItem",
+      "deferred": true
+    },
+    "StopScanKeepingWhatItRead": {
+      "text": "Stop the scan, keeping what it read",
+      "role": "menuItem",
+      "deferred": true
+    },
+    "UnreadBoundaryItems": {
+      "text": "Unread and boundary items",
+      "role": "menuItem",
+      "deferred": true
+    },
+    "ExportReport": {
+      "text": "Export a report",
+      "role": "menuItem",
+      "note": "A command of the page Disk usage: save its table as a file.",
+      "deferred": true
+    },
+    "DiscardAnalysis": {
+      "text": "Discard the analysis",
+      "role": "menuItem",
+      "note": "A command of the page Disk usage: forget what has been read.",
+      "safety": true,
+      "deferred": true
+    },
+    "BackToPanelsKeepingAnalysis": {
+      "text": "Back to the panels, keeping the analysis",
+      "role": "menuItem",
+      "deferred": true
+    },
+    "DiskUsageCommands": {
+      "text": "DISK USAGE / COMMANDS",
+      "role": "title",
+      "note": "Title of the menu of commands of the page Disk usage.",
+      "deferred": true
+    },
+    "GoToThisIssuesItemPanel": {
+      "text": "Go to this issue's item in the panel ({g} without vi keys)",
+      "args": { "g": { "type": "key", "chord": "G" } },
+      "role": "menuItem",
+      "note": "A command of the page of a job while vi's keys are on: they use the key {g} for something else. \"Issue\": something that went wrong with one item.",
+      "deferred": true
+    },
+    "ShowRoots": {
+      "text": "Show the roots",
+      "role": "menuItem",
+      "note": "A command of the page of a job. \"Roots\": the files and folders that the job was started with.",
+      "deferred": true
+    },
+    "ShowIssues": {
+      "text": "Show the issues",
+      "role": "menuItem",
+      "note": "A command of the page of a job. \"Issue\": something that went wrong with one item.",
+      "deferred": true
+    },
+    "BackToOperations": {
+      "text": "Back to Operations",
+      "role": "menuItem",
+      "note": "A command of the page of a job. \"Operations\" is the page of all jobs.",
+      "deferred": true
+    },
+    "JobDetailsCommands": {
+      "text": "JOB DETAILS / COMMANDS",
+      "role": "title",
+      "note": "Title of the menu of commands of the page of a job.",
+      "deferred": true
+    },
+    "GoToLineByteOffset": {
+      "text": "Go to a line or byte offset",
+      "role": "menuItem",
+      "deferred": true
+    },
+    "SearchForward": {
+      "text": "Search forward",
+      "role": "menuItem",
+      "note": "A command of the viewer: look for a text from here to the end.",
+      "deferred": true
+    },
+    "SearchBackward": {
+      "text": "Search backward",
+      "role": "menuItem",
+      "note": "A command of the viewer: look for a text from here to the beginning.",
+      "deferred": true
+    },
+    "RepeatSearch": {
+      "text": "Repeat the search",
+      "role": "menuItem",
+      "note": "A command of the viewer: look for the same text again.",
+      "deferred": true
+    },
+    "RepeatSearchOtherWay": {
+      "text": "Repeat the search the other way",
+      "role": "menuItem",
+      "deferred": true
+    },
+    "GoToTop": {
+      "text": "Go to the top",
+      "role": "menuItem",
+      "deferred": true
+    },
+    "GoToEnd": {
+      "text": "Go to the end",
+      "role": "menuItem",
+      "deferred": true
+    },
+    "FollowEndGrowingFile": {
+      "text": "Follow the end of a growing file",
+      "role": "menuItem",
+      "deferred": true
+    },
+    "WrapPanLongLines": {
+      "text": "Wrap or pan long lines",
+      "role": "menuItem",
+      "deferred": true
+    },
+    "ShowHideLineNumbers": {
+      "text": "Show or hide line numbers",
+      "role": "menuItem",
+      "deferred": true
+    },
+    "ChangeTabStops": {
+      "text": "Change the tab stops",
+      "role": "menuItem",
+      "deferred": true
+    },
+    "MarkTabsStopMarkingThem": {
+      "text": "Mark tabs, or stop marking them",
+      "role": "menuItem",
+      "deferred": true
+    },
+    "MinimalViewOneStatusRowBack": {
+      "text": "Minimal view: one status row, or back",
+      "role": "menuItem",
+      "deferred": true
+    },
+    "ChangeTextEncoding": {
+      "text": "Change the text encoding",
+      "role": "menuItem",
+      "deferred": true
+    },
+    "StaticFactsAboutHeldFile": {
+      "text": "Static facts about the held file",
+      "role": "menuItem",
+      "deferred": true
+    },
+    "CheckHeldFileAgain": {
+      "text": "Check the held file again",
+      "role": "menuItem",
+      "deferred": true
+    },
+    "CloseViewer": {
+      "text": "Close the viewer",
+      "role": "menuItem",
+      "note": "A command of the viewer.",
+      "deferred": true
+    },
+    "ByteOffsetTarget": {
+      "text": "Byte offset {target}",
+      "args": { "target": { "type": "number", "style": "hex" } },
+      "role": "status",
+      "note": "The viewer has gone to a place in the file. {target}: its position.",
+      "deferred": true
+    },
+    "ViTerminalKeysjsonTurnsViKeys": {
+      "text": "{value} in terminal-keys.json turns vi keys on",
+      "args": { "value": { "type": "code", "example": "\"vi\"" } },
+      "role": "help",
+      "note": "Help on vi's keys, beside the name of a setting. terminal-keys.json: a file with settings. {value}: what has to stand in it.",
+      "deferred": true
+    },
+    "RowDownUp": {
+      "text": "a row down / up",
+      "role": "help",
+      "note": "In the table of vi's keys in Help: what the keys j and k do.",
+      "deferred": true
+    },
+    "RowDown": {
+      "text": "a row down",
+      "role": "help",
+      "note": "In the table of vi's keys in Help: what a key does.",
+      "deferred": true
+    },
+    "RowUp": {
+      "text": "a row up",
+      "role": "help",
+      "note": "In the table of vi's keys in Help: what a key does.",
+      "deferred": true
+    },
+    "UpFolderOpenItLeftRight": {
+      "text": "up a folder / open it; left / right elsewhere",
+      "role": "help",
+      "note": "In the table of vi's keys in Help: what the keys h and l do in lists of files, and elsewhere.",
+      "deferred": true
+    },
+    "UpFolderLeftElsewhere": {
+      "text": "up a folder; left elsewhere",
+      "role": "help",
+      "note": "In the table of vi's keys in Help: what the key h does in lists of files, and elsewhere.",
+      "deferred": true
+    },
+    "OpenFolderRightElsewhere": {
+      "text": "open a folder; right elsewhere",
+      "role": "help",
+      "note": "In the table of vi's keys in Help: what the key l does in lists of files, and elsewhere.",
+      "deferred": true
+    },
+    "TopEnd": {
+      "text": "the top / the end",
+      "role": "help",
+      "note": "In the table of vi's keys in Help: where the keys g g and G go, the first and the last row.",
+      "deferred": true
+    },
+    "TheTop": {
+      "text": "the top",
+      "role": "help",
+      "note": "In the table of vi's keys in Help: where a key goes, the first row.",
+      "deferred": true
+    },
+    "TheEnd": {
+      "text": "the end",
+      "role": "help",
+      "note": "In the table of vi's keys in Help: where a key goes, the last row.",
+      "deferred": true
+    },
+    "HalfPageDownUp": {
+      "text": "half a page down / up",
+      "role": "help",
+      "note": "In the table of vi's keys in Help: how far two keys go.",
+      "deferred": true
+    },
+    "HalfPageDown": {
+      "text": "half a page down",
+      "role": "help",
+      "note": "In the table of vi's keys in Help: how far a key goes.",
+      "deferred": true
+    },
+    "HalfPageUp": {
+      "text": "half a page up",
+      "role": "help",
+      "note": "In the table of vi's keys in Help: how far a key goes.",
+      "deferred": true
+    },
+    "PageDownUp": {
+      "text": "a page down / up",
+      "role": "help",
+      "note": "In the table of vi's keys in Help: how far two keys go.",
+      "deferred": true
+    },
+    "PageDown": {
+      "text": "a page down",
+      "role": "help",
+      "note": "In the table of vi's keys in Help: how far a key goes.",
+      "deferred": true
+    },
+    "PageUp": {
+      "text": "a page up",
+      "role": "help",
+      "note": "In the table of vi's keys in Help: how far a key goes.",
+      "deferred": true
+    },
+    "FindsNamePanelsAsYouType": {
+      "text": "finds a name on the panels as you type it",
+      "role": "help",
+      "note": "In the table of vi's keys in Help: what the key / does. \"Panels\": the two lists of files.",
+      "deferred": true
+    },
+    "NextPreviousNameFound": {
+      "text": "the next / the previous name found",
+      "role": "help",
+      "note": "In the table of vi's keys in Help: what the keys n and N do.",
+      "deferred": true
+    },
+    "ClosesViewerListHelpDialog": {
+      "text": "closes a viewer, a list, Help or a dialog",
+      "role": "help",
+      "note": "In the table of vi's keys in Help: what the key q does.",
+      "deferred": true
+    },
+    "CommandPalette120ViewerLine120": {
+      "text": "the command palette; :120 in the viewer is line 120",
+      "role": "help",
+      "note": "In the table of vi's keys in Help: what the key : does. \":120\" is what one types to go to line 120.",
+      "deferred": true
+    },
+    "OpensHelpSearchesBackwardViewerHelp": {
+      "text": "opens Help; searches backward in the viewer, Help",
+      "role": "help",
+      "note": "In the table of vi's keys in Help: what the key ? does.",
+      "deferred": true
+    },
+    "ViKeysTerminalKeysjsonSettingsFolder": {
+      "text": "Vi keys are on: terminal-keys.json in the settings folder sets {setting}.",
+      "args": { "setting": { "type": "code", "example": "\"navigation\": \"vi\"" } },
+      "role": "help",
+      "note": "Help on vi's keys. terminal-keys.json: a file with settings. {setting}: what stands in it.",
+      "deferred": true
+    },
+    "ViKeysOffNavigationViTerminal": {
+      "text": "Vi keys are off: {setting} in terminal-keys.json in the settings folder turns them on. Without them the panels gain only ?, which opens Help, as on every list.",
+      "args": { "setting": { "type": "code", "example": "{ \"navigation\": \"vi\" }" } },
+      "role": "help",
+      "note": "Help on vi's keys. terminal-keys.json: a file with settings. {setting}: what has to stand in it. \"Panels\": the two lists of files. The sign ? is a key.",
+      "deferred": true
+    },
+    "CommandLineStaysOpenUnderPanels": {
+      "text": "The command line stays open under the panels, so there letters type, and vi's keys act on the other pages.",
+      "role": "help",
+      "deferred": true
+    },
+    "LettersMatchCharacterTypedGThen": {
+      "text": "Letters match the character typed: g then g goes to the top and G to the end, n finds the next match and N the previous. Where a page takes typed text (a prompt, a field, the palette's filter) every letter is text. h and l go up a folder and open one on the panels and in disk usage, and move left and right in the viewer, Help, a job's details, the Interrupted page and file diff. q closes the viewer, Help, a list or a dialog; a review keeps {esc}.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "help",
+      "note": "Help on vi's keys. The single letters are keys as they are typed: g and G, n and N are different.",
+      "deferred": true
+    },
+    "HelpsKKeyCaptureTakesCapital": {
+      "text": "Help's {k} (Key capture) takes a capital, as k moves up. On a decision j and k answer nothing; {shiftK} and {shiftJ} answer.",
+      "args": {
+        "k": { "type": "key", "chord": "K" },
+        "shiftK": { "type": "key", "chord": "Shift+K" },
+        "shiftJ": { "type": "key", "chord": "Shift+J" }
+      },
+      "role": "help",
+      "note": "Help on vi's keys. In Help, the key {k} opens the page Key capture. \"Decision\": a question that a job asks.",
+      "deferred": true
+    },
+    "MovementsCanRemappedTerminalKeysjsonWith": {
+      "text": "The movements can be remapped in terminal-keys.json, with or without vi keys: {names}, each with its whole list of chords, as the shared commands are: {example}. A letter names its key (J is j, {shiftG} is G); two keys pressed in turn are written with a space. A movement acts only where a page takes no typed text.",
+      "args": {
+        "names": { "type": "msg", "example": "move.up, move.down, move.left" },
+        "example": { "type": "code", "example": "{ \"move.down\": [\"J\", \"Ctrl+N\"], \"move.top\": [\"g g\", \"Home\"] }" },
+        "shiftG": { "type": "code", "example": "Shift+G" }
+      },
+      "role": "help",
+      "note": "Help on vi's keys. terminal-keys.json: a file with settings. {names}: the names that it takes. {example}: what it can hold. {shiftG}: a key as it is written there. \"Chord\": keys that are pressed together.",
+      "deferred": true
+    },
+    "MoreReportLinesOmittedFromThis": {
+      "text": "More report lines omitted from this terminal view.",
+      "role": "status",
+      "deferred": true
+    },
+    "NoStaticFacts": {
+      "text": "No bounded static facts are available for these held bytes.",
+      "role": "status",
+      "deferred": true
+    },
+    "BoundedFileFactsNoExecutionPixel": {
+      "text": "Bounded file facts · no execution or pixel decode",
+      "role": "label",
+      "deferred": true
+    },
+    "ReadingBoundedFactsFromHeldFile": {
+      "text": "Reading bounded facts from the held file…",
+      "role": "label",
+      "deferred": true
+    },
+    "CannotCompareDetail": {
+      "text": "Cannot compare: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "Two files cannot be compared. {detail}: a sentence that says why.",
+      "deferred": true
+    },
+    "DestinationReviewFailedDetail": {
+      "text": "Destination review failed: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "A copy with the changed bytes cannot be saved there. {detail}: a sentence that says why.",
+      "deferred": true
+    },
+    "EnterHexByteOffsetFrom0": {
+      "text": "Enter a hex byte offset from 0 to {last}.",
+      "args": { "last": { "type": "number", "style": "hex" } },
+      "role": "status",
+      "note": "\"Enter\": type. Said when what was typed is no position in the file. {last}: the position of the file's last byte.",
+      "deferred": true
+    },
+    "AtOffset": {
+      "text": "At {offset}.",
+      "args": { "offset": { "type": "number", "style": "hex" } },
+      "role": "status",
+      "note": "The hex editor has gone to a place in the file. {offset}: its position.",
+      "deferred": true
+    },
+    "InvalidOutputPathDetail": {
+      "text": "Invalid output path: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "The path for the copy with the changed bytes cannot be used. {detail}: a sentence that says why.",
+      "deferred": true
+    },
+    "CreatedVerifiedNewEditedCopyAt": {
+      "text": "Created and verified a new edited copy at {destination}.",
+      "args": { "destination": "path" },
+      "role": "status",
+      "deferred": true
+    },
+    "WarningSourceDownloadMarkCouldNot": {
+      "text": "WARNING: The source download mark could not be kept on this copy.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "OriginalStillHasStagedEdits": {
+      "text": "The original still has staged edits.",
+      "role": "status",
+      "deferred": true
+    },
+    "CannotReviewSelectedBytesDetail": {
+      "text": "Cannot review the selected bytes: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "The bytes that are to be changed cannot be read. {detail}: a sentence that says why.",
+      "deferred": true
+    },
+    "LoadingSelectedBytesTheirReviewOpens": {
+      "text": "Loading the selected bytes; their review opens automatically.",
+      "role": "status",
+      "deferred": true
+    },
+    "FoundPath": {
+      "text": "Found {path}",
+      "args": { "path": "msg" },
+      "role": "status",
+      "note": "{path}: the file or folder that a search has found, to which the panel has gone.",
+      "deferred": true
+    },
+    "InsideArchiveFindMatchesMemberNames": {
+      "text": "Inside an archive, Find matches member names only: clear Text to search here.",
+      "role": "status",
+      "deferred": true
+    },
+    "ArchiveSearchMatchesMemberNamesOnly": {
+      "text": "Archive search matches member names only. Clear Text or turn Inside archives off.",
+      "role": "status",
+      "deferred": true
+    },
+    "ViewerCommands": {
+      "text": "VIEWER / COMMANDS",
+      "role": "title",
+      "note": "Title of the menu of commands of the viewer.",
+      "deferred": true
+    },
+    "GoToByteTarget": {
+      "text": "Go to byte {target}",
+      "args": { "target": { "type": "number", "style": "hex" } },
+      "role": "menuItem",
+      "note": "A command of the viewer, made from the number that was typed. {target}: a position in the file.",
+      "deferred": true
+    },
+    "GoToLineCount": {
+      "text": "Go to line {line}",
+      "args": { "line": { "type": "number", "style": "integer" } },
+      "role": "menuItem",
+      "note": "A command of the viewer, made from the number that was typed.",
+      "deferred": true
+    },
+    "SearchSubfolders": {
+      "text": "Search subfolders",
+      "role": "choice",
+      "note": "On the form for finding files: also look in the folders inside the folder.",
+      "deferred": true
+    },
+    "IncludeHiddenItems": {
+      "text": "Include hidden items",
+      "role": "choice",
+      "note": "On the form for finding files: also find hidden files and folders.",
+      "deferred": true
+    },
+    "MatchCase": {
+      "text": "Match case",
+      "role": "choice",
+      "note": "On the form for finding files: capital and small letters must be the same.",
+      "deferred": true
+    },
+    "WholeWords": {
+      "text": "Whole words",
+      "role": "choice",
+      "note": "On the form for finding files: the text must stand as a word of its own.",
+      "deferred": true
+    },
+    "RegularExpression": {
+      "text": "Regular expression",
+      "role": "choice",
+      "note": "On the form for finding files: the text is a regular expression, a pattern.",
+      "deferred": true
+    },
+    "InsideArchivesNamesOnly": {
+      "text": "Inside archives (names only)",
+      "role": "choice",
+      "deferred": true
+    },
+    "FileDiffTitle": {
+      "text": { "hex": "FILE DIFF / HEX", "text": "FILE DIFF / TEXT" },
+      "args": { "view": { "type": "enum", "of": "FileCat.Terminal.DiffView", "members": ["hex", "text"] } },
+      "select": "view",
+      "role": "title",
+      "note": "Title of the page that compares two files, byte by byte or line by line.",
+      "deferred": true
+    },
+    "LeftFileLabel": {
+      "text": "LEFT",
+      "role": "inspectorLabel",
+      "note": "On the page that compares two files, before the path of the first of them. RIGHT stands under it.",
+      "safety": true,
+      "deferred": true
+    },
+    "RightFileLabel": {
+      "text": "RIGHT",
+      "role": "inspectorLabel",
+      "note": "On the page that compares two files, before the path of the second of them. LEFT stands above it.",
+      "safety": true,
+      "deferred": true
+    },
+    "SizeReadSoFar": {
+      "text": "{size} read so far",
+      "args": { "size": { "type": "size", "style": "binary" } },
+      "role": "status",
+      "note": "While two files are compared: how much of them has been read.",
+      "deferred": true
+    },
+    "HexDiffKeys": {
+      "fit": [
+        "{up}/{down}/{j}/{k}/{key:n}/{n} Run   {pgUp}/{pgDn} Lines   {tab} Text/Hex   {p} Paths   {esc} Back",
+        "{up}/{down}/{key:n}/{n} Run  {pgUp}/{pgDn} Lines  {tab} Text/Hex  {p} Paths  {esc} Back",
+        "{up}/{down} Run  {pgUp}/{pgDn} Lines  {tab} Text/Hex  {p} Paths  {esc} Back",
+        "{up}/{down} Run  {pgUp}/{pgDn} Lines  {tab} Mode  {p} Paths  {esc} Back",
+        "{up}/{down} Run  {tab} Mode  {p} Paths  {esc}"
+      ],
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "j": { "type": "key", "chord": "J" },
+        "k": { "type": "key", "chord": "K" },
+        "n": { "type": "key", "chord": "N" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "tab": { "type": "key", "chord": "Tab" },
+        "p": { "type": "key", "chord": "P" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page that compares two files, in its hexadecimal view. \"Run\": the previous or next group of differing bytes. \"Text/Hex\", \"Mode\": the other view. \"Paths\": shows both paths whole.",
+      "deferred": true
+    },
+    "BinaryDiffKeys": {
+      "fit": [
+        "{up}/{down}/{j}/{k}/{key:n}/{n} Run   {pgUp}/{pgDn} Lines   {p} Paths   {esc} Back",
+        "{up}/{down}/{key:n}/{n} Run  {pgUp}/{pgDn} Lines  {p} Paths  {esc} Back",
+        "{up}/{down} Run  {pgUp}/{pgDn} Lines  {p} Paths  {esc} Back",
+        "{up}/{down} Run  {p} Paths  {esc}"
+      ],
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "j": { "type": "key", "chord": "J" },
+        "k": { "type": "key", "chord": "K" },
+        "n": { "type": "key", "chord": "N" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "p": { "type": "key", "chord": "P" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page that compares two files that hold no text. \"Run\": the previous or next group of differing bytes. \"Paths\": shows both paths whole.",
+      "deferred": true
+    },
+    "TextDiffKeys": {
+      "fit": [
+        "{up}/{down}/{j}/{k}/{key:n}/{n} Hunk   {pgUp}/{pgDn} Lines   {tab} Text/Hex   {c} Tabs   {p} Paths   {esc} Back",
+        "{up}/{down}/{key:n}/{n} Hunk  {pgUp}/{pgDn} Lines  {tab} Text/Hex  {c} Tabs  {p} Paths  {esc} Back",
+        "{up}/{down} Hunk  {pgUp}/{pgDn} Lines  {tab} Mode  {c} Tabs  {p} Paths  {esc} Back",
+        "{up}/{down} Hunk  {pgUp}/{pgDn} Lines  {tab} Mode  {p} Paths  {esc} Back",
+        "{up}/{down} Hunk  {tab} Mode  {p} Paths  {esc}"
+      ],
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "j": { "type": "key", "chord": "J" },
+        "k": { "type": "key", "chord": "K" },
+        "n": { "type": "key", "chord": "N" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "tab": { "type": "key", "chord": "Tab" },
+        "c": { "type": "key", "chord": "C" },
+        "p": { "type": "key", "chord": "P" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page that compares two files, in its text view. \"Hunk\": the previous or next group of differing lines. \"Text/Hex\", \"Mode\": the other view. \"Tabs\": makes tab characters visible. \"Paths\": shows both paths whole.",
+      "deferred": true
+    },
+    "PanningTextDiffKeys": {
+      "fit": [
+        "{up}/{down}/{j}/{k}/{key:n}/{n} Hunk   {pgUp}/{pgDn} Lines   {left}/{right} Pan   {tab} Text/Hex   {c} Tabs   {p} Paths   {esc} Back",
+        "{up}/{down}/{key:n}/{n} Hunk  {pgUp}/{pgDn} Lines  {left}/{right} Pan  {tab} Text/Hex  {c} Tabs  {p} Paths  {esc} Back",
+        "{up}/{down} Hunk  {pgUp}/{pgDn} Lines  {left}/{right} Pan  {tab} Text/Hex  {c} Tabs  {p} Paths  {esc} Back",
+        "{up}/{down} Hunk  {pgUp}/{pgDn} Lines  {left}/{right} Pan  {tab} Text/Hex  {p} Paths  {esc} Back"
+      ],
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "j": { "type": "key", "chord": "J" },
+        "k": { "type": "key", "chord": "K" },
+        "n": { "type": "key", "chord": "N" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "left": { "type": "key", "chord": "Left" },
+        "right": { "type": "key", "chord": "Right" },
+        "tab": { "type": "key", "chord": "Tab" },
+        "c": { "type": "key", "chord": "C" },
+        "p": { "type": "key", "chord": "P" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page that compares two files, in its text view, where a line is wider than the screen; where even the last form is too wide, the keys take two rows. \"Hunk\": the previous or next group of differing lines. \"Pan\": moves the text sideways. \"Text/Hex\": the other view. \"Tabs\": makes tab characters visible. \"Paths\": shows both paths whole.",
+      "deferred": true
+    },
+    "PanningDiffMoveKeys": {
+      "fit": [
+        "{up}/{down}/{key:n}/{n} Hunk  {pgUp}/{pgDn} Lines  {left}/{right} Pan",
+        "{up}/{down} Hunk  {pgUp}/{pgDn} Lines  {left}/{right} Pan",
+        "{up}/{down} Hunk  {pgUp}/{pgDn}  {left}/{right}"
+      ],
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "n": { "type": "key", "chord": "N" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "left": { "type": "key", "chord": "Left" },
+        "right": { "type": "key", "chord": "Right" }
+      },
+      "role": "hint",
+      "note": "The first of two rows of keys of the page that compares two files. \"Hunk\": the previous or next group of differing lines. \"Pan\": moves the text sideways.",
+      "deferred": true
+    },
+    "PanningDiffModeKeys": {
+      "fit": ["{tab} Mode  {c} Tabs  {p} Paths  {esc} Back", "{tab} Mode  {p} Paths  {esc} Back", "{tab} Mode  {p} Paths  {esc}"],
+      "args": {
+        "tab": { "type": "key", "chord": "Tab" },
+        "c": { "type": "key", "chord": "C" },
+        "p": { "type": "key", "chord": "P" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "The second of two rows of keys of the page that compares two files. \"Mode\": the hexadecimal view. \"Tabs\": makes tab characters visible. \"Paths\": shows both paths whole.",
+      "deferred": true
+    },
+    "FilesByteIdentical": {
+      "text": "Byte-identical",
+      "role": "status",
+      "note": "Result of comparing two files: they hold the same bytes.",
+      "safety": true,
+      "deferred": true
+    },
+    "BytesDifferInRuns": {
+      "text": { "one": "Bytes differ; {count} hex run", "other": "Bytes differ; {count} hex runs" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Result of comparing two files. \"Hex run\": a group of differing bytes that follow each other, shown in hexadecimal.",
+      "safety": true,
+      "deferred": true
+    },
+    "BytesDifferInMoreRuns": {
+      "fit": {
+        "one": ["Bytes differ; {count} hex run (more runs beyond the {shown} shown)", "Bytes differ; more than {count} hex run"],
+        "other": ["Bytes differ; {count} hex runs (more runs beyond the {shown} shown)", "Bytes differ; more than {count} hex runs"]
+      },
+      "args": { "count": "count", "shown": { "type": "number", "style": "integer" } },
+      "plural": "count",
+      "role": "status",
+      "note": "Result of comparing two files that differ in more places than FileCat lists. \"Hex run\": a group of differing bytes that follow each other. {shown}: the most that FileCat lists.",
+      "safety": true,
+      "deferred": true
+    },
+    "TextAlignmentIncomplete": {
+      "text": "Text alignment incomplete; unaligned regions differ.",
+      "role": "status",
+      "note": "When two texts are compared: FileCat could not find which lines of some parts belong to each other.",
+      "deferred": true
+    },
+    "TextAlignmentHeuristic": {
+      "text": "Text alignment is heuristic; exact bytes are in Hex.",
+      "role": "status",
+      "note": "When two texts are compared: which lines belong to each other is a guess. \"Hex\": the hexadecimal view of the page.",
+      "deferred": true
+    },
+    "TextHunksCounted": {
+      "text": { "one": "{count} text hunk; exact byte comparison is in Hex.", "other": "{count} text hunks; exact byte comparison is in Hex." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "When two texts are compared. \"Hunk\": a group of differing lines. \"Hex\": the hexadecimal view of the page.",
+      "deferred": true
+    },
+    "HunkPosition": {
+      "text": { "run": "RUN {index} / {count}", "hunk": "HUNK {index} / {count}" },
+      "args": {
+        "part": { "type": "enum", "of": "FileCat.Terminal.DiffPart", "members": ["run", "hunk"] },
+        "index": { "type": "number", "style": "integer" },
+        "count": { "type": "number", "style": "integer" }
+      },
+      "select": "part",
+      "role": "status",
+      "note": "On the page that compares two files: which difference is shown. \"Run\": a group of differing bytes. \"Hunk\": a group of differing lines.",
+      "deferred": true
+    },
+    "HunkKindWords": {
+      "text": {
+        "equal": "Equal",
+        "changed": "Changed",
+        "leftOnly": "Left only",
+        "rightOnly": "Right only",
+        "unaligned": "Unaligned; differs, pairing unknown"
+      },
+      "args": {
+        "kind": { "type": "enum", "of": "FileCat.Core.Compare.DiffKind", "members": ["equal", "changed", "leftOnly", "rightOnly", "unaligned"] }
+      },
+      "select": "kind",
+      "role": "status",
+      "note": "What a group of lines is when two texts are compared: the same, changed, only in the first file (left) or only in the second (right).",
+      "safety": true,
+      "deferred": true
+    },
+    "LeftLines": {
+      "text": "L {first}+{count}",
+      "args": { "first": { "type": "number", "style": "integer" }, "count": { "type": "number", "style": "integer" } },
+      "role": "status",
+      "note": "On the page that compares two files: L is the left file; its lines from {first} on, {count} of them. R stands beside it for the right file.",
+      "deferred": true
+    },
+    "RightLines": {
+      "text": "R {first}+{count}",
+      "args": { "first": { "type": "number", "style": "integer" }, "count": { "type": "number", "style": "integer" } },
+      "role": "status",
+      "note": "On the page that compares two files: R is the right file; its lines from {first} on, {count} of them. L stands beside it for the left file.",
+      "deferred": true
+    },
+    "PannedBy": {
+      "text": "pan +{cells}",
+      "args": { "cells": { "type": "number", "style": "integer" } },
+      "role": "status",
+      "note": "On the page that compares two files: how many columns the text was moved to the left.",
+      "deferred": true
+    },
+    "OffsetInFile": {
+      "text": "Offset {offset}",
+      "args": { "offset": { "type": "number", "style": "hex" } },
+      "role": "status",
+      "note": "On the page that compares two files: where a group of differing bytes begins, in hexadecimal.",
+      "deferred": true
+    },
+    "DifferingBytes": {
+      "text": { "one": "{count} differing byte", "other": "{count} differing bytes" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "On the page that compares two files: how long a group of differing bytes is.",
+      "deferred": true
+    },
+    "FirstSizeShown": {
+      "text": "first {size} shown",
+      "args": { "size": { "type": "size", "style": "binary" } },
+      "role": "status",
+      "note": "On the page that compares two files: only the beginning of a long group of differing bytes is shown.",
+      "deferred": true
+    },
+    "SizeShown": {
+      "text": "{size} shown",
+      "args": { "size": { "type": "size", "style": "binary" } },
+      "role": "status",
+      "note": "On the page that compares two files, where \"first 4 KB shown\" has no room: only that much of a long group of differing bytes is shown.",
+      "deferred": true
+    },
+    "OpenTwoLocalFolders": {
+      "text": "Open two ordinary local folders to compare them.",
+      "role": "status",
+      "deferred": true
+    },
+    "BySize": {
+      "text": "size",
+      "role": "label",
+      "note": "An item of a list that says how two folders were compared: \"size, time within 2 s\".",
+      "deferred": true
+    },
+    "ByTimeWithin": {
+      "text": "time within {seconds} s",
+      "args": { "seconds": { "type": "number", "style": "decimal1" } },
+      "role": "label",
+      "note": "An item of a list that says how two folders were compared: \"size, time within 2 s\". The modification times may differ by that many seconds (s).",
+      "deferred": true
+    },
+    "ByContent": {
+      "text": "content",
+      "role": "label",
+      "note": "An item of a list that says how two folders were compared: \"size, content\". The files' content was read.",
+      "deferred": true
+    },
+    "ByNames": {
+      "text": "names",
+      "role": "label",
+      "note": "How two folders were compared, in parentheses: only by the names of the files.",
+      "deferred": true
+    },
+    "CompareFoldersMatch": {
+      "text": "Compare finished: the folders match ({criteria}).",
+      "args": { "criteria": { "type": "msg", "example": "size, time within 2 s" } },
+      "role": "status",
+      "note": "{criteria}: how the folders were compared: size, time, content, or only the names.",
+      "safety": true,
+      "deferred": true
+    },
+    "CompareMarkedDifferences": {
+      "text": { "one": "Compare finished: {count} difference marked: {facts}.", "other": "Compare finished: {count} differences marked: {facts}." },
+      "args": { "count": "count", "facts": { "type": "msg", "example": "3 differ, 1 left only, 2 right only; 12 same (size, time within 2 s)" } },
+      "plural": "count",
+      "role": "status",
+      "note": "Result of comparing two folders: the files that differ are marked in both panels. {facts}: how many differ, are only in the left or only in the right folder, and are the same.",
+      "safety": true,
+      "deferred": true
+    },
+    "CountDiffer": {
+      "text": { "one": "{count} differ", "other": "{count} differ" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "An item of a list behind \"Compare finished: 6 differences marked:\": files with the same name that are not the same.",
+      "safety": true,
+      "deferred": true
+    },
+    "CountLeftOnly": {
+      "text": { "one": "{count} left only", "other": "{count} left only" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "An item of a list behind \"Compare finished: 6 differences marked:\": files that are only in the left folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "CountRightOnly": {
+      "text": { "one": "{count} right only", "other": "{count} right only" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "An item of a list behind \"Compare finished: 6 differences marked:\": files that are only in the right folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "CountSameBy": {
+      "text": { "one": "{count} same ({criteria})", "other": "{count} same ({criteria})" },
+      "args": { "count": "count", "criteria": { "type": "msg", "example": "size, time within 2 s" } },
+      "plural": "count",
+      "role": "status",
+      "note": "A part of the result of comparing two folders: files that are the same. {criteria}: how they were compared.",
+      "safety": true,
+      "deferred": true
+    },
+    "CountUndecided": {
+      "text": { "one": "{count} undecided", "other": "{count} undecided" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A part of the result of comparing two folders: files that could not be compared.",
+      "safety": true,
+      "deferred": true
+    },
+    "CountWithAmbiguousName": {
+      "text": {
+        "one": "{count} with a name that may match another there, also marked",
+        "other": "{count} with a name that may match another there, also marked"
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A part of the result of comparing two folders: files whose names differ only in a way that the other folder may not tell apart, such as capital letters.",
+      "safety": true,
+      "deferred": true
+    },
+    "CompareDirectoriesTitle": {
+      "text": "COMPARE DIRECTORIES",
+      "role": "title",
+      "note": "Title of the form that asks how the folders of the two panels are to be compared.",
+      "deferred": true
+    },
+    "LeftFolderLabel": {
+      "text": "Left",
+      "role": "inspectorLabel",
+      "note": "Before the path of the folder in the left panel, on the form for comparing two folders. \"Right\" stands under it.",
+      "safety": true,
+      "deferred": true
+    },
+    "RightFolderLabel": {
+      "text": "Right",
+      "role": "inspectorLabel",
+      "note": "Before the path of the folder in the right panel, on the form for comparing two folders. \"Left\" stands above it.",
+      "safety": true,
+      "deferred": true
+    },
+    "CompareSizeChoice": {
+      "text": "Size",
+      "role": "choice",
+      "note": "A check box on the form for comparing two folders: whether files with different sizes differ.",
+      "deferred": true
+    },
+    "CompareTimeChoice": {
+      "fit": ["Modification time (at the coarser file system's precision)", "Modification time (coarser file system's precision)"],
+      "role": "choice",
+      "note": "A check box on the form for comparing two folders. File systems store times more or less exactly; the less exact of the two decides.",
+      "deferred": true
+    },
+    "CompareContentChoice": {
+      "text": "Content (reads both files; slower)",
+      "role": "choice",
+      "note": "A check box on the form for comparing two folders.",
+      "deferred": true
+    },
+    "CompareSubfoldersChoice": {
+      "fit": ["Include subfolders: review every difference below and synchronize", "Include subfolders: review all differences, then sync"],
+      "role": "choice",
+      "note": "A check box on the form for comparing two folders. With it a page opens that lists all differences, also those in subfolders.",
+      "deferred": true
+    },
+    "ComparingTitle": {
+      "text": "COMPARING",
+      "role": "title",
+      "note": "Title of the page that is shown while two folders are compared.",
+      "deferred": true
+    },
+    "ComparingFolders": {
+      "text": { "one": "Comparing folders ({count} read): {folder}", "other": "Comparing folders ({count} read): {folder}" },
+      "args": { "count": "count", "folder": { "type": "msg", "example": "docs/2026" } },
+      "plural": "count",
+      "role": "status",
+      "note": "While two folders are compared with everything in them. {count}: how many folders have been read. {folder}: the one that is read now.",
+      "deferred": true
+    },
+    "ReadingPairs": {
+      "text": { "one": "Reading contents: {count} pair so far.", "other": "Reading contents: {count} pairs so far." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "While two folders are compared. \"Pair\": a file of the left folder and the file of the same name in the right one.",
+      "deferred": true
+    },
+    "ComparingListings": {
+      "text": "Comparing the listings.",
+      "role": "status",
+      "note": "While two folders are compared by the names, sizes and times that their lists hold.",
+      "deferred": true
+    },
+    "QuickViewOpened": {
+      "text": "Quick view shows the focused item; {f5} and {f6} still go to the TARGET folder. {q} or {esc} closes it.",
+      "args": {
+        "f5": { "type": "key", "chord": "F5" },
+        "f6": { "type": "key", "chord": "F6" },
+        "q": { "type": "key", "chord": "Q" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "status",
+      "deferred": true
+    },
+    "QuickViewOpenedPlain": {
+      "text": "Quick view shows the focused item; {f5} and {f6} still go to the TARGET folder. {esc} closes it.",
+      "args": { "f5": { "type": "key", "chord": "F5" }, "f6": { "type": "key", "chord": "F6" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "status",
+      "deferred": true
+    },
+    "QuickViewReading": {
+      "text": "Reading…",
+      "role": "status",
+      "note": "In the quick view, while the beginning of a file is read.",
+      "deferred": true
+    },
+    "LinkNotFollowed": {
+      "text": "Link to {target}; not followed.",
+      "args": { "target": { "type": "msg", "example": "“/home/anna/photos”" } },
+      "role": "status",
+      "note": "In the quick view of a link. {target}: the path that the link points to, or that it is not known yet.",
+      "deferred": true
+    },
+    "NotReadDetail": {
+      "text": "Not read: {detail}",
+      "args": { "detail": { "type": "msg", "example": "Access denied." } },
+      "role": "status",
+      "note": "In the quick view: why a file or folder could not be read.",
+      "deferred": true
+    },
+    "NotReadUnknown": {
+      "text": "Not read: unknown",
+      "role": "status",
+      "note": "In the quick view: a file or folder could not be read, and the system gave no reason.",
+      "deferred": true
+    },
+    "FolderIsEmpty": {
+      "text": "Folder, empty",
+      "role": "status",
+      "note": "In the quick view of a folder.",
+      "deferred": true
+    },
+    "FolderHoldsItems": {
+      "text": { "one": "Folder, {count} item: {kinds}", "other": "Folder, {count} items: {kinds}" },
+      "args": { "count": "count", "kinds": { "type": "msg", "example": "2 folders, 5 other items" } },
+      "plural": "count",
+      "role": "status",
+      "note": "In the quick view of a folder: how many items it holds, and of what kind.",
+      "deferred": true
+    },
+    "FolderHoldsAtLeast": {
+      "text": { "one": "Folder, at least {count} item: {kinds}", "other": "Folder, at least {count} items: {kinds}" },
+      "args": { "count": "count", "kinds": { "type": "msg", "example": "2 folders, 5 other items" } },
+      "plural": "count",
+      "role": "status",
+      "note": "In the quick view of a folder with so many items that FileCat stopped counting.",
+      "deferred": true
+    },
+    "OtherItems": {
+      "text": { "one": "{count} other item", "other": "{count} other items" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Behind the number of folders in a folder: \"2 folders, 5 other items\".",
+      "deferred": true
+    },
+    "BinaryFirstBytes": {
+      "text": "{size}, binary: the first bytes in hex",
+      "args": { "size": { "type": "size", "style": "binary" } },
+      "role": "status",
+      "note": "In the quick view of a file that holds no text: its size, and that its first bytes are shown in hexadecimal.",
+      "deferred": true
+    },
+    "SizeOfText": {
+      "text": "{size}, text",
+      "args": { "size": { "type": "size", "style": "binary" } },
+      "role": "status",
+      "note": "In the quick view of a text file: its size.",
+      "deferred": true
+    },
+    "StaticFactsTitle": {
+      "text": "HELD FILE / STATIC FACTS",
+      "role": "title",
+      "note": "Title of a page of the viewer that shows what a program, an image or a film says about itself, without running it. \"Held\": the viewer keeps the file open.",
+      "deferred": true
+    },
+    "StaticFactsKeys": {
+      "fit": [
+        "{up}/{down} {pgUp}/{pgDn} {home}/{end}  {r} Refresh  {i}/{esc} Back",
+        "{up}/{down} {pgUp}/{pgDn} {home}/{end}  {i}/{esc} Back",
+        "{up}/{down} {pgUp}/{pgDn}  {i}/{esc} Back"
+      ],
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "home": { "type": "key", "chord": "Home" },
+        "end": { "type": "key", "chord": "End" },
+        "r": { "type": "key", "chord": "R" },
+        "i": { "type": "key", "chord": "I" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page that shows what a file says about itself.",
+      "deferred": true
+    },
+    "StaticFactsPanningKeys": {
+      "fit": [
+        "{up}/{down} {pgUp}/{pgDn} {home}/{end}  {left}/{right} Pan  {r} Refresh  {i}/{esc} Back",
+        "{up}/{down} {pgUp}/{pgDn} {home}/{end}  {left}/{right} Pan  {i}/{esc} Back",
+        "{up}/{down} {pgUp}/{pgDn}  {left}/{right} Pan  {i}/{esc} Back"
+      ],
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "home": { "type": "key", "chord": "Home" },
+        "end": { "type": "key", "chord": "End" },
+        "left": { "type": "key", "chord": "Left" },
+        "right": { "type": "key", "chord": "Right" },
+        "r": { "type": "key", "chord": "R" },
+        "i": { "type": "key", "chord": "I" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page that shows what a file says about itself, while a table on it is wider than the screen. \"Pan\": moves the table sideways.",
+      "deferred": true
+    },
+    "DegreesWord": {
+      "text": "degrees",
+      "role": "inspectorValue",
+      "note": "Stands for the sign ° on a terminal that cannot show it: \"rotated 90 degrees\". A space stands before it.",
+      "deferred": true
+    },
+    "OpenFolderToSearch": {
+      "text": "Open an ordinary local folder or archive to search in.",
+      "role": "status",
+      "deferred": true
+    },
+    "FindFilesTitle": {
+      "text": "FIND FILES",
+      "role": "title",
+      "note": "Title of the form that asks what files to look for.",
+      "deferred": true
+    },
+    "LookInLabel": {
+      "text": "Look in",
+      "role": "inspectorLabel",
+      "note": "On the form for finding files, before the path of the folder in which FileCat looks.",
+      "deferred": true
+    },
+    "NamesField": {
+      "text": "Names",
+      "role": "inspectorLabel",
+      "note": "A field of the form for finding files: what the files' names look like, such as *.txt.",
+      "deferred": true
+    },
+    "TextField": {
+      "text": "Text",
+      "role": "inspectorLabel",
+      "note": "A field of the form for finding files: a text that the files hold.",
+      "deferred": true
+    },
+    "NamesMasks": {
+      "text": "Names: {masks}",
+      "args": { "masks": { "type": "code", "example": "*.log;*.txt" } },
+      "role": "status",
+      "note": "Under the form for finding files: an example of what can be typed into the field Names. It stands beside \"| excludes\" and \"/regex/ allowed\".",
+      "deferred": true
+    },
+    "BarExcludes": {
+      "text": "{bar} excludes",
+      "args": { "bar": { "type": "code", "example": "|" } },
+      "role": "status",
+      "note": "Under the form for finding files: in the field Names, the names behind the sign {bar} are left out.",
+      "deferred": true
+    },
+    "RegexAllowed": {
+      "text": "{regex} allowed",
+      "args": { "regex": { "type": "code", "example": "/regex/" } },
+      "role": "status",
+      "note": "Under the form for finding files: the field Names also takes a regular expression between slashes.",
+      "deferred": true
+    },
+    "FindFormHelp": {
+      "text": "Names take masks: {masks}, {bar} starts exclusions, {regex}. Empty text finds by name. Archive search reads member names, not contents. Links are never followed. Text search reads each regular file in bounded chunks. {ctrlP} and {ctrlN} recall what each field was given before.",
+      "args": {
+        "masks": { "type": "code", "example": "*.log;*.txt" },
+        "bar": { "type": "code", "example": "|" },
+        "regex": { "type": "code", "example": "/regex/" },
+        "ctrlP": { "type": "key", "chord": "Ctrl+P" },
+        "ctrlN": { "type": "key", "chord": "Ctrl+N" }
+      },
+      "role": "help",
+      "note": "Under the form for finding files. {masks}: an example of patterns for names. {bar}: the sign | that stands before the names to leave out. {regex}: a regular expression stands between slashes. \"Names\" and \"Text\" are the form's two fields.",
+      "deferred": true
+    },
+    "FindFormKeys": {
+      "fit": [
+        "{enter} Find  {up}/{down} Field  {ctrlP}/{n} History  {space} Toggle  {ctrlU} Clear  {esc} Back",
+        "{enter} Find  {up}/{down} Field  {space} Toggle  {ctrlU} Clear  {esc} Back",
+        "{enter} Find {up}/{down} Field {space} Toggle {esc} Back"
+      ],
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "ctrlP": { "type": "key", "chord": "Ctrl+P" },
+        "n": { "type": "key", "chord": "N" },
+        "space": { "type": "key", "chord": "Space" },
+        "ctrlU": { "type": "key", "chord": "Ctrl+U" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the form for finding files. \"History\": Ctrl+P and Ctrl+N bring back what was typed before.",
+      "deferred": true
+    },
+    "FindFormKeysWithResults": {
+      "fit": [
+        "{enter} Find  {up}/{down} Field  {ctrlP}/{n} History  {space} Toggle  {ctrlU} Clear  {f2} Last results  {esc} Back",
+        "{enter} Find  {up}/{down} Field  {space} Toggle  {ctrlU} Clear  {f2} Last results  {esc} Back",
+        "{enter} Find {up}/{down} Field {space} Toggle {f2} Results {esc} Back"
+      ],
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "ctrlP": { "type": "key", "chord": "Ctrl+P" },
+        "n": { "type": "key", "chord": "N" },
+        "space": { "type": "key", "chord": "Space" },
+        "ctrlU": { "type": "key", "chord": "Ctrl+U" },
+        "f2": { "type": "key", "chord": "F2" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the form for finding files after an earlier search. \"History\": Ctrl+P and Ctrl+N bring back what was typed before.",
+      "deferred": true
+    },
+    "FindTitle": {
+      "text": "FIND",
+      "role": "title",
+      "note": "Title of the page of a search's results; what was looked for follows.",
+      "deferred": true
+    },
+    "SearchingFolder": {
+      "text": "Searching {folder}",
+      "args": { "folder": { "type": "msg", "example": "“/home/anna/docs”" } },
+      "role": "status",
+      "note": "While a search runs. {folder}: the folder that is read now.",
+      "deferred": true
+    },
+    "StoppedByKey": {
+      "text": "Stopped by {c}",
+      "args": { "c": { "type": "key", "chord": "C" } },
+      "role": "status",
+      "note": "A search was ended with a key; the results so far are shown.",
+      "deferred": true
+    },
+    "StoppedAtFolderLimit": {
+      "text": "Stopped at the {limit}-folder limit",
+      "args": { "limit": { "type": "number", "style": "integer" } },
+      "role": "status",
+      "note": "A search has read as many folders as FileCat reads at most.",
+      "deferred": true
+    },
+    "StoppedEarlySeeLog": {
+      "text": "Stopped early; {l} shows why",
+      "args": { "l": { "type": "key", "chord": "L" } },
+      "role": "status",
+      "note": "A search ended before it had read everything.",
+      "deferred": true
+    },
+    "SearchDone": {
+      "text": "Done",
+      "role": "status",
+      "note": "A search has read everything. Numbers follow: \"12 found  40 folders read\".",
+      "deferred": true
+    },
+    "CountFound": {
+      "text": { "one": "{count} found", "other": "{count} found" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "On the page of a search's results: how many files and folders fit.",
+      "deferred": true
+    },
+    "FoldersRead": {
+      "text": { "one": "{count} folder read", "other": "{count} folders read" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "On the page of a search's results: how many folders have been read.",
+      "deferred": true
+    },
+    "FilesSearched": {
+      "text": { "one": "{count} file searched", "other": "{count} files searched" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "On the page of a search for a text: how many files have been read.",
+      "deferred": true
+    },
+    "ElapsedSeconds": {
+      "text": "{seconds} s",
+      "args": { "seconds": { "type": "number", "style": "fixed1" } },
+      "role": "status",
+      "note": "On the page of a search's results: how long the search has taken, in seconds (s).",
+      "deferred": true
+    },
+    "NotSearchedListed": {
+      "text": {
+        "one": "{count} not searched (unreadable); {l} lists them. First: {path}",
+        "other": "{count} not searched (unreadable); {l} lists them. First: {path}"
+      },
+      "args": { "count": "count", "l": { "type": "key", "chord": "L" }, "path": { "type": "msg", "example": "“/home/anna/private”" } },
+      "plural": "count",
+      "role": "status",
+      "note": "On the page of a search's results: folders and files that could not be read, and the first of them.",
+      "safety": true,
+      "deferred": true
+    },
+    "NotSearchedShowResults": {
+      "text": {
+        "one": "{count} not searched (unreadable); {l} shows the results. First: {path}",
+        "other": "{count} not searched (unreadable); {l} shows the results. First: {path}"
+      },
+      "args": { "count": "count", "l": { "type": "key", "chord": "L" }, "path": { "type": "msg", "example": "“/home/anna/private”" } },
+      "plural": "count",
+      "role": "status",
+      "note": "On the list of folders and files that a search could not read: how many they are, and the first of them. The key goes back to the results.",
+      "safety": true,
+      "deferred": true
+    },
+    "FindResultsOpened": {
+      "text": {
+        "one": "Find results opened in the panel: {count} reference. Mark local originals; {f5} copies or {f6} moves to TARGET. {f5} review can keep folders.",
+        "other": "Find results opened in the panel: {count} references. Mark local originals; {f5} copies or {f6} moves to TARGET. {f5} review can keep folders."
+      },
+      "args": { "count": "count", "f5": { "type": "key", "chord": "F5" }, "f6": { "type": "key", "chord": "F6" } },
+      "plural": "count",
+      "role": "status",
+      "note": "A panel now shows what a search has found. \"Reference\": the entry stands for a file somewhere else, its original. \"TARGET\": the other panel. The review that F5 opens can keep the folders in which the files were found.",
+      "deferred": true
+    },
+    "PartialFindResultsOpened": {
+      "text": {
+        "one": "Find results opened in the panel: {count} reference (partial). Mark local originals; {f5} copies or {f6} moves to TARGET. {f5} review can keep folders.",
+        "other": "Find results opened in the panel: {count} references (partial). Mark local originals; {f5} copies or {f6} moves to TARGET. {f5} review can keep folders."
+      },
+      "args": { "count": "count", "f5": { "type": "key", "chord": "F5" }, "f6": { "type": "key", "chord": "F6" } },
+      "plural": "count",
+      "role": "status",
+      "note": "A panel now shows what a search has found that did not read everything. \"Reference\": the entry stands for a file somewhere else, its original. \"TARGET\": the other panel. The review that F5 opens can keep the folders in which the files were found.",
+      "safety": true,
+      "deferred": true
+    },
+    "ShowAsText": {
+      "text": "Show as text",
+      "role": "menuItem",
+      "note": "A command of the viewer while it shows a file as hexadecimal numbers: show the file as text instead.",
+      "deferred": true
+    },
+    "ShowAsHex": {
+      "text": "Show as hex",
+      "role": "menuItem",
+      "note": "A command of the viewer while it shows a file as text: show the file as hexadecimal numbers instead.",
+      "deferred": true
+    },
+    "ColonOpensPalette": {
+      "text": ": opens the command palette: the Actions menu on the panels, and their own commands in the viewer, disk usage and a job's details. Type to filter it, {up}/{down} choose, {enter} runs, {esc} closes. It holds what vi's keys take: Checksums ({h}), the panel filter (/), a disk image's deeper search and Go to in disk usage and a job's details ({g}). {ctrlD} and {ctrlU} are half pages here: the hotlist, which the shared Bookmarks command opens on {ctrlD}, opens with ' or from the palette, and Swap panels, on {ctrlU}, is not in the terminal.",
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "enter": { "type": "key", "chord": "Enter" },
+        "esc": { "type": "key", "chord": "Escape" },
+        "h": { "type": "key", "chord": "H" },
+        "g": { "type": "key", "chord": "G" },
+        "ctrlD": { "type": "key", "chord": "Ctrl+D" },
+        "ctrlU": { "type": "key", "chord": "Ctrl+U" }
+      },
+      "role": "help",
+      "note": "Help on vi's keys. The signs : / and ' are keys, as they are typed. \"Checksums\", \"Bookmarks\" and \"Swap panels\" are commands of FileCat.",
+      "deferred": true
+    },
+    "OpeningHexEditor": {
+      "text": "Opening a protected hex editor for {path}…",
+      "args": { "path": "path" },
+      "role": "status",
+      "deferred": true
+    },
+    "HexEditorUnavailable": {
+      "text": "Hex editor unavailable: {reason}",
+      "args": { "reason": { "type": "msg", "example": "The file is in use." } },
+      "role": "error",
+      "note": "The editor that changes single bytes of a file could not be opened. {reason}: a sentence that says why.",
+      "deferred": true
+    },
+    "StagedBytesInMemory": {
+      "text": {
+        "one": "Staged {count} byte in memory at {offset}; {s} reviews the save.",
+        "other": "Staged {count} bytes in memory at {offset}; {s} reviews the save."
+      },
+      "args": { "count": "count", "offset": { "type": "number", "style": "hex" }, "s": { "type": "key", "chord": "S" } },
+      "plural": "count",
+      "role": "status",
+      "note": "\"Staged\": the new bytes wait in memory; the file has not been changed yet. {offset}: a position in the file. {s} opens the page that saves them.",
+      "deferred": true
+    },
+    "JournalCannotBeRead": {
+      "text": "Journal cannot be read yet: {reason}",
+      "args": { "reason": { "type": "msg", "example": "Access is denied." } },
+      "role": "status",
+      "note": "Follows a sentence that says why saving a file was interrupted. \"Journal\": the file from which the save can be finished or undone. {reason}: a sentence that says why.",
+      "safety": true,
+      "deferred": true
+    },
+    "JournalStateNotRead": {
+      "text": "Current journal state could not be read: {reason}",
+      "args": { "reason": { "type": "msg", "example": "Access is denied." } },
+      "role": "status",
+      "note": "Follows a sentence that says why finishing or undoing a save failed. \"Journal\": the file from which the save can be finished or undone. {reason}: a sentence that says why.",
+      "safety": true,
+      "deferred": true
+    },
+    "HexPatchLocalTitle": {
+      "text": "HEX PATCH / LOCAL",
+      "role": "title",
+      "note": "Title of the editor that changes single bytes of a file on this computer.",
+      "deferred": true
+    },
+    "HexSavingTitle": {
+      "text": "SAVING",
+      "role": "title",
+      "note": "Beside the title of the editor that changes single bytes of a file: the file is being saved.",
+      "deferred": true
+    },
+    "HexFixedLengthTitle": {
+      "text": "FIXED LENGTH",
+      "role": "title",
+      "note": "Beside the title of the editor that changes single bytes of a file: the file keeps its length.",
+      "deferred": true
+    },
+    "HexPosition": {
+      "text": "Byte {offset} / {last}",
+      "args": { "offset": { "type": "number", "style": "hex" }, "last": { "type": "number", "style": "hex" } },
+      "role": "status",
+      "note": "Where the cursor is in the hex editor: the position of the byte, and of the file's last byte.",
+      "deferred": true
+    },
+    "HexBytesChanged": {
+      "text": { "one": "{count} changed", "other": "{count} changed" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "In the hex editor, in a list: how many bytes differ from the file's. Example: \"3 changed, 5 touched, staging limit 8 MiB\".",
+      "deferred": true
+    },
+    "HexBytesTouched": {
+      "text": { "one": "{count} touched", "other": "{count} touched" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "In the hex editor, in a list: how many bytes have been typed over, also with the value that they had. Example: \"3 changed, 5 touched, staging limit 8 MiB\".",
+      "deferred": true
+    },
+    "HexStagingLimit": {
+      "text": "staging limit {size}",
+      "args": { "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "label",
+      "note": "In the hex editor, in a list: how many bytes can be changed at most before they are saved. Example: \"3 changed, 5 touched, staging limit 8 MiB\".",
+      "deferred": true
+    },
+    "HexOffsetColumn": {
+      "text": "OFFSET",
+      "role": "column",
+      "note": "In the hex editor, above the positions of the rows in the file.",
+      "cells": 9,
+      "deferred": true
+    },
+    "HexStarStaged": {
+      "text": "* staged",
+      "role": "label",
+      "note": "In the hex editor's heading: the sign * stands behind each byte that has been changed in memory and is not saved yet.",
+      "deferred": true
+    },
+    "NewHexBytesPrompt": {
+      "text": "New hex bytes",
+      "role": "label",
+      "note": "Before the field in which the person types the new values of the bytes, as hexadecimal numbers.",
+      "deferred": true
+    },
+    "HexOffsetPrompt": {
+      "text": "Hex offset",
+      "role": "label",
+      "note": "Before the field in which the person types a position in the file, as a hexadecimal number.",
+      "deferred": true
+    },
+    "NewFilePrompt": {
+      "text": "New file",
+      "role": "label",
+      "note": "Before the field in which the person types the path of a new file, a copy that holds the changes.",
+      "deferred": true
+    },
+    "HexChangeAtOffset": {
+      "text": "At {offset}: {change}",
+      "args": { "offset": { "type": "number", "style": "hex" }, "change": { "type": "msg", "example": "1F 2B → 00 FF" } },
+      "role": "status",
+      "note": "On the page that asks before new bytes are kept in memory. {offset}: a position in the file. {change}: the bytes there, an arrow and the new bytes.",
+      "deferred": true
+    },
+    "JournalUnreadableKeepIt": {
+      "fit": ["The journal could not be read; keep it for a later recovery review.", "The journal could not be read; keep it for recovery."],
+      "role": "status",
+      "note": "On the page of an interrupted save. \"Journal\": the file from which the save can be finished or undone.",
+      "safety": true,
+      "deferred": true
+    },
+    "HexRangesInFile": {
+      "text": "Original {original}; replaced {replaced}; mixed {mixed} ranges.",
+      "args": {
+        "original": { "type": "number", "style": "integer" },
+        "replaced": { "type": "number", "style": "integer" },
+        "mixed": { "type": "number", "style": "integer" }
+      },
+      "role": "status",
+      "note": "On the page of an interrupted save: in how many places the file holds the old bytes, the new bytes, or some of both.",
+      "safety": true,
+      "deferred": true
+    },
+    "DiscardStagedBytes": {
+      "fit": {
+        "one": ["Discard {count} unsaved staged byte? The file stays as it is.", "Discard {count} staged byte? The file stays as it is."],
+        "other": ["Discard {count} unsaved staged bytes? The file stays as it is.", "Discard {count} staged bytes? The file stays as it is."]
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "question",
+      "note": "Asked when the hex editor is left. \"Staged\": the new bytes wait in memory and have not been written to the file.",
+      "safety": true,
+      "deferred": true
+    },
+    "LeaveHexEditor": {
+      "fit": ["Leave this editor? The recovery journal stays for a later review.", "Leave this editor? Its recovery journal stays for review."],
+      "role": "question",
+      "note": "Asked when the hex editor is left after an interrupted save. \"Recovery journal\": the file from which the save can be finished or undone.",
+      "safety": true,
+      "deferred": true
+    },
+    "HexCreateCopyTitle": {
+      "text": "HEX PATCH / CREATE NEW COPY",
+      "role": "title",
+      "note": "Title of the page that shows what is written, before a new file with the changed bytes is created.",
+      "safety": true,
+      "deferred": true
+    },
+    "HexSaveOriginalTitle": {
+      "text": "HEX PATCH / SAVE ORIGINAL",
+      "role": "title",
+      "note": "Title of the page that shows what is written, before the changed bytes are written into the file itself.",
+      "safety": true,
+      "deferred": true
+    },
+    "HexChangedBytes": {
+      "text": { "one": "{count} changed byte", "other": "{count} changed bytes" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "On the page that shows what is written, in a list: \"3 changed bytes, fixed file length 4,096 B\".",
+      "deferred": true
+    },
+    "HexFixedFileLength": {
+      "text": "fixed file length {length} B",
+      "args": { "length": { "type": "number", "style": "integer" } },
+      "role": "label",
+      "note": "On the page that shows what is written, in a list: \"3 changed bytes, fixed file length 4,096 B\". The file keeps its length; B stands for bytes.",
+      "deferred": true
+    },
+    "HexSourceUnchanged": {
+      "text": "SOURCE / unchanged",
+      "role": "label",
+      "note": "On the page that asks before a changed copy of a file is created: the path of the file that is copied follows; it stays as it is.",
+      "safety": true,
+      "deferred": true
+    },
+    "HexOriginalInPlace": {
+      "text": "ORIGINAL / in-place target",
+      "role": "label",
+      "note": "On the page that asks before changed bytes are written into a file: the path of that file follows.",
+      "safety": true,
+      "deferred": true
+    },
+    "HexJournalPrecedesWrite": {
+      "text": "A durable range journal precedes the non-atomic write; an interruption needs Finish or Roll back.",
+      "role": "status",
+      "note": "On the page that asks before changed bytes are written into a file. FileCat first writes a journal, a file from which an interrupted save can be finished or undone; \"Finish\" and \"Roll back\" are the two choices then.",
+      "safety": true,
+      "deferred": true
+    },
+    "HexOthersCanWrite": {
+      "text": "Other programs can write meanwhile. FileCat checks original bytes before saving.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "StagedRunsHeading": {
+      "text": { "one": "STAGED / {count} run", "other": "STAGED / {count} runs" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "On the page that shows what is written: heading of the list of changed places. \"Run\": bytes beside each other.",
+      "deferred": true
+    },
+    "HexRunBytes": {
+      "text": { "one": "{count} byte", "other": "{count} bytes" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "On the page that shows what is written, in a row: how many bytes beside each other are changed at a place.",
+      "deferred": true
+    },
+    "MoreStagedRuns": {
+      "text": { "one": "{count} more staged run.", "other": "{count} more staged runs." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "On the page that shows what is written, under the list of changed places when it is long. \"Run\": bytes beside each other.",
+      "deferred": true
+    }
+  }
+}

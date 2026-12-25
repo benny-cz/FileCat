@@ -1,0 +1,8 @@
+file	line	column	class	kind	sink	text
+src/FileCat.App/Views/CopyDialog.cs	10	21	A-01	literal	Avalonia.Controls.Button.Content	Copy files
+src/FileCat.App/Views/CopyDialog.cs	14	30	A-01	interpolated	Avalonia.Controls.TextBlock.Text	Copied {0} of {1} files
+src/FileCat.App/Views/CopyDialog.cs	15	30	A-01	concatenation	Avalonia.Controls.TextBlock.Text	To {0}
+src/FileCat.App/Views/CopyDialog.cs	16	30	A-01	interpolated	Avalonia.Controls.TextBlock.Text	{0}: {1}
+src/FileCat.App/Views/CopyDialog.cs	20	25	A-01	literal	Avalonia.Controls.TextBlock.Text	First line\nSecond\tline with a \\
+src/FileCat.App/Views/CopyDialog.cs	22	25	A-01	literal	Avalonia.Controls.TextBlock.Text	 Padded title  
+src/FileCat.App/Views/CopyDialog.cs	30	40	P-04	literal	a key	Documents

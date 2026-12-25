@@ -76,7 +76,7 @@ public sealed class HexCompareRangeTests
             await Until(() => Named<TextBox>(window, "Selected source bytes and comparison view").Text!.Contains(HexCompareView.HexText(right.AsSpan(15, 4)), StringComparison.Ordinal));
             hex.Focus();
             window.KeyPress(Key.C, RawInputModifiers.Control, PhysicalKey.C, null);
-            await Until(() => hex.Status.StartsWith("Copied", StringComparison.Ordinal));
+            await Until(() => hex.Status.ToString().StartsWith("Copied", StringComparison.Ordinal));
             Assert.Equal(HexCompareView.HexText(right.AsSpan(15, 4)), await Avalonia.Input.Platform.ClipboardExtensions.TryGetTextAsync(window.Clipboard!));
 
             StartRange(window);

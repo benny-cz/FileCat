@@ -1,7 +1,39 @@
 using System.Buffers.Binary;
 using System.Text;
+using FileCat.Core.Inspect;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Records;
+
+/// <summary>Why the file system wrote a record into the change journal (winioctl.h, USN_REASON_…).</summary>
+internal enum UsnReason : uint
+{
+    DataOverwrite = 0x0000_0001,
+    DataExtend = 0x0000_0002,
+    DataTruncation = 0x0000_0004,
+    NamedDataOverwrite = 0x0000_0010,
+    NamedDataExtend = 0x0000_0020,
+    NamedDataTruncation = 0x0000_0040,
+    FileCreate = 0x0000_0100,
+    FileDelete = 0x0000_0200,
+    EaChange = 0x0000_0400,
+    SecurityChange = 0x0000_0800,
+    RenameOldName = 0x0000_1000,
+    RenameNewName = 0x0000_2000,
+    IndexableChange = 0x0000_4000,
+    BasicInfoChange = 0x0000_8000,
+    HardLinkChange = 0x0001_0000,
+    CompressionChange = 0x0002_0000,
+    EncryptionChange = 0x0004_0000,
+    ObjectIdChange = 0x0008_0000,
+    ReparsePointChange = 0x0010_0000,
+    StreamChange = 0x0020_0000,
+    TransactedChange = 0x0040_0000,
+    IntegrityChange = 0x0080_0000,
+    DesiredStorageClassChange = 0x0100_0000,
+    Close = 0x8000_0000,
+}
 
 /// <summary>
 /// One change-journal record (D-56): what happened to a file, when, and under which name. NTFS writes version 2
@@ -70,78 +102,42 @@ public sealed record UsnRecord(int Version, UInt128 FileId, UInt128 ParentId, lo
 
     public const uint BasicInfoChange = 0x0000_8000, FileCreate = 0x0000_0100, FileDelete = 0x0000_0200, Close = 0x8000_0000;
 
-    private static readonly (uint Flag, string Text)[] ReasonNames =
+    // The order in which things happen to a file.
+    private static readonly UsnReason[] InOrder =
     [
-        (0x0000_0100, "created"),
-        (0x0000_0001, "data overwritten"),
-        (0x0000_0002, "data extended"),
-        (0x0000_0004, "data truncated"),
-        (0x0000_0010, "stream overwritten"),
-        (0x0000_0020, "stream extended"),
-        (0x0000_0040, "stream truncated"),
-        (0x0000_1000, "renamed from"),
-        (0x0000_2000, "renamed to"),
-        (0x0000_8000, "times or attributes set"),
-        (0x0000_0400, "EAs changed"),
-        (0x0000_0800, "security changed"),
-        (0x0000_4000, "indexing changed"),
-        (0x0001_0000, "hard link added or removed"),
-        (0x0002_0000, "compression changed"),
-        (0x0004_0000, "encryption changed"),
-        (0x0008_0000, "object ID changed"),
-        (0x0010_0000, "reparse point changed"),
-        (0x0020_0000, "stream added, removed, or renamed"),
-        (0x0040_0000, "transacted change"),
-        (0x0080_0000, "integrity changed"),
-        (0x0100_0000, "storage class changed"),
-        (0x0000_0200, "deleted"),
-        (0x8000_0000, "closed"),
+        UsnReason.FileCreate, UsnReason.DataOverwrite, UsnReason.DataExtend, UsnReason.DataTruncation,
+        UsnReason.NamedDataOverwrite, UsnReason.NamedDataExtend, UsnReason.NamedDataTruncation,
+        UsnReason.RenameOldName, UsnReason.RenameNewName, UsnReason.BasicInfoChange, UsnReason.EaChange,
+        UsnReason.SecurityChange, UsnReason.IndexableChange, UsnReason.HardLinkChange, UsnReason.CompressionChange,
+        UsnReason.EncryptionChange, UsnReason.ObjectIdChange, UsnReason.ReparsePointChange, UsnReason.StreamChange,
+        UsnReason.TransactedChange, UsnReason.IntegrityChange, UsnReason.DesiredStorageClassChange, UsnReason.FileDelete, UsnReason.Close,
     ];
 
     /// <summary>The reasons in words, in the order things happen ("created, data extended, closed").</summary>
-    public static string ReasonsText(uint reasons)
-    {
-        var parts = new List<string>();
-        uint known = 0;
-        foreach (var (flag, text) in ReasonNames)
-        {
-            known |= flag;
-            if ((reasons & flag) != 0) parts.Add(text);
-        }
-        if ((reasons & ~known) != 0) parts.Add($"0x{reasons & ~known:X8}");
-        return parts.Count == 0 ? "none" : string.Join(", ", parts);
-    }
-
-    private static readonly (uint Flag, string Text)[] ShortNames =
-    [
-        (0x0000_0100, "created"), (0x0000_0001, "overwritten"), (0x0000_0002, "extended"), (0x0000_0004, "truncated"),
-        (0x0000_0010, "stream overwritten"), (0x0000_0020, "stream extended"), (0x0000_0040, "stream truncated"),
-        (0x0000_1000, "renamed from"), (0x0000_2000, "renamed to"), (0x0000_8000, "times or attributes"), (0x0000_0400, "EAs"),
-        (0x0000_0800, "security"), (0x0000_4000, "indexing"), (0x0001_0000, "hard link"), (0x0002_0000, "compression"),
-        (0x0004_0000, "encryption"), (0x0008_0000, "object ID"), (0x0010_0000, "reparse point"), (0x0020_0000, "streams"),
-        (0x0040_0000, "transacted"), (0x0080_0000, "integrity"), (0x0100_0000, "storage class"), (0x0000_0200, "deleted"), (0x8000_0000, "closed"),
-    ];
+    public static LocalizedText ReasonsText(uint reasons) => Words(reasons, RecordsMsg.ReasonInFullText);
 
     /// <summary>The reasons in few words for a list column ("created, extended, closed"); <see cref="ReasonsText"/> says them in full.</summary>
-    public static string ReasonsShort(uint reasons)
+    public static LocalizedText ReasonsShort(uint reasons) => Words(reasons, RecordsMsg.ReasonInShortText);
+
+    private static LocalizedText Words(uint reasons, Func<UsnReason, LocalizedText> word)
     {
-        var parts = ShortNames.Where(n => (reasons & n.Flag) != 0).Select(n => n.Text).ToList();
-        uint known = ShortNames.Aggregate(0u, (all, n) => all | n.Flag);
-        if ((reasons & ~known) != 0) parts.Add($"0x{reasons & ~known:X8}");
-        return parts.Count == 0 ? "none" : string.Join(", ", parts);
+        var parts = InOrder.Where(reason => (reasons & (uint)reason) != 0).Select(word).ToList();
+        uint known = InOrder.Aggregate(0u, (all, reason) => all | (uint)reason);
+        if ((reasons & ~known) != 0) parts.Add(ReportValues.Code($"0x{reasons & ~known:X8}"));
+        return parts.Count == 0 ? InspectMsg.NoneText : Fmt.List(parts, ListKind.Plain);
     }
 
     /// <summary>Who made the change, when a program said (source information).</summary>
-    public static string? SourceText(uint source)
+    public static LocalizedText? SourceText(uint source)
     {
         if (source == 0) return null;
-        var parts = new List<string>();
-        if ((source & 1) != 0) parts.Add("data management (storage tiering, deduplication, HSM)");
-        if ((source & 2) != 0) parts.Add("auxiliary data (a system-only stream)");
-        if ((source & 4) != 0) parts.Add("replication (DFS Replication)");
-        if ((source & 8) != 0) parts.Add("client replication (cloud file sync)");
-        if ((source & ~0xFu) != 0) parts.Add($"0x{source & ~0xFu:X}");
-        return string.Join(", ", parts);
+        var parts = new List<LocalizedText>();
+        if ((source & 1) != 0) parts.Add(RecordsMsg.DataManagementSourceText);
+        if ((source & 2) != 0) parts.Add(RecordsMsg.AuxiliaryDataSourceText);
+        if ((source & 4) != 0) parts.Add(RecordsMsg.ReplicationSourceText);
+        if ((source & 8) != 0) parts.Add(RecordsMsg.ClientReplicationSourceText);
+        if ((source & ~0xFu) != 0) parts.Add(ReportValues.Code($"0x{source & ~0xFu:X}"));
+        return Fmt.List(parts, ListKind.Plain);
     }
 }
 

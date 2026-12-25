@@ -26,21 +26,23 @@ public sealed partial class AnalysisRenderingTests
         {
             Button Find(string title) => window.GetVisualDescendants().OfType<Button>()
                 .Single(button => button.IsEffectivelyVisible && button.Content as string == title);
+            // M-09: the setup form keeps its resource limits among the scan's options.
+            ShowSetupOptions(window);
             Find("Resource limits…").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Frame(window);
             var text = window.GetVisualDescendants().OfType<TextBlock>().Where(row => row.IsEffectivelyVisible).Select(row => row.Text).ToArray();
-            Assert.Contains("Disk space resource limits", text);
+            Assert.Contains("Disk usage resource limits", text);
             Assert.Contains(text, row => row?.Contains("partial results", StringComparison.Ordinal) == true);
             Assert.Contains(text, row => row?.Contains("free-space reserve", StringComparison.Ordinal) == true);
             Assert.Contains("This view currently holds no private index reservation.", text);
-            var close = Find("Close limits");
+            var close = Find("Close");
             Assert.True(close.IsDefault && close.IsCancel);
             Assert.True(close.Focus());
             window.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
             window.KeyRelease(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
             Frame(window);
             Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(),
-                button => button.IsEffectivelyVisible && Equals(button.Content, "Close limits"));
+                button => button.IsEffectivelyVisible && Equals(button.Content, "Close"));
             Assert.True(Find("Start analysis").IsEnabled);
             Assert.False(model.IsPreparing);
             Assert.Null(model.Tree);
@@ -85,7 +87,7 @@ public sealed partial class AnalysisRenderingTests
             var rules = OperatingSystem.IsWindows() ? AnalysisNameRules.Windows : AnalysisNameRules.Unix;
             Assert.Contains(AnalysisNames.DisplayPath(fixture.Services.Paths.AnalysisScratchDirectory, rules), text);
             Assert.Contains($"{DiskSpaceViewModel.Bytes((UInt128)bytes)} for this index and its derived data.", text);
-            Click(window, "Close limits");
+            Click(window, "Close");
             Frame(window);
         }
     }

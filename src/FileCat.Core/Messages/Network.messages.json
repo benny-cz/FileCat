@@ -1,0 +1,144 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "Network",
+  "messages": {
+    "SigningCanceled": {
+      "text": "Signing in was canceled.",
+      "role": "error"
+    },
+    "TooManyNamePointers": {
+      "text": "Too many name pointers.",
+      "role": "error"
+    },
+    "MDNSNameExceedsItsParsingBudget": {
+      "text": "The mDNS name exceeds its parsing budget.",
+      "role": "error"
+    },
+    "NameCouldNotStarted": {
+      "text": "{name} could not be started.",
+      "args": { "name": "name" },
+      "role": "error"
+    },
+    "ListingServersSharesNeedsGvfsGvfs": {
+      "text": "Listing a server's shares needs gvfs (the gvfs-backends package) or Samba's smbclient.",
+      "role": "error"
+    },
+    "SmbutilWhichListsMacsViewServers": {
+      "text": "smbutil, which lists a Mac's view of a server's shares, is missing.",
+      "role": "error",
+      "note": "smbutil: a program of macOS, written in lower case."
+    },
+    "ServerWantsUserNamePassword": {
+      "text": "{server} wants a user name and password.",
+      "args": { "server": "name" },
+      "role": "error"
+    },
+    "ServerNotReachableItDoesNot": {
+      "text": "{server} is not reachable, or it does not share files over SMB.",
+      "args": { "server": "name" },
+      "role": "error"
+    },
+    "NoAnswer": {
+      "text": "no answer",
+      "role": "label",
+      "note": "Stands for the message of a program that printed nothing: “The server refused: no answer”."
+    },
+    "ServerListedMoreThanCountSmb": {
+      "text": "The server listed more than {count} SMB shares.",
+      "args": { "count": "count" },
+      "role": "error"
+    },
+    "OpeningShareNeedsGvfsGvfsBackends": {
+      "text": "Opening a share needs gvfs (the gvfs-backends and gvfs-fuse packages); or mount it with mount.cifs and open its folder.",
+      "role": "error"
+    },
+    "ShareOpenButGvfsShowsNo": {
+      "text": "The share is open, but gvfs shows no folder for it: its FUSE part (the gvfs-fuse package) is not running.",
+      "role": "error"
+    },
+    "Share": {
+      "text": "Share",
+      "role": "label",
+      "note": "The kind of an entry in the list of the network: a folder that a server offers."
+    },
+    "Computer": {
+      "text": "Computer",
+      "role": "label",
+      "note": "The kind of an entry in the list of the network: a Windows computer."
+    },
+    "FileServer": {
+      "text": "File server",
+      "role": "label",
+      "note": "The kind of an entry in the list of the network: a computer or a device that offers files."
+    },
+    "Server": {
+      "text": "Server",
+      "role": "label",
+      "note": "The kind of an entry in the list of the network: a server of an unknown kind."
+    },
+    "Network": {
+      "text": "Network",
+      "role": "label",
+      "note": "The name of the place that lists the computers of the local network. A person may type it as a path.",
+      "deferred": true
+    },
+    "ShareOpensWhereSystemMountsIt": {
+      "text": "A share opens where the system mounts it.",
+      "role": "error"
+    },
+    "ServerListsItsSharesOnlyAfter": {
+      "text": "The server lists its shares only after you sign in.",
+      "role": "status"
+    },
+    "ServerListsItsSharesOnlyAfterSigning": {
+      "text": "{server} lists its shares only after signing in: type smb://{server}/share (with the share's name) in the path, and macOS asks for the user name and password.",
+      "args": { "server": "name" },
+      "role": "error"
+    },
+    "NoComputerFileServerAnsweredThis": {
+      "text": "No computer or file server answered on this network. Type smb://server in the path to open one by its name: some devices do not announce themselves.",
+      "role": "error"
+    },
+    "ServerDidNotAcceptUserName": {
+      "text": "{server} did not accept the user name and password.",
+      "args": { "server": "name" },
+      "role": "error"
+    },
+    "ServerNotReachableItHasNo": {
+      "text": "{server} is not reachable, or it has no share “{share}”.",
+      "args": { "server": "name", "share": "name" },
+      "role": "error",
+      "note": "Share: a folder that a server offers on the network."
+    },
+    "MacOSCouldNotMountShareServer": {
+      "text": "macOS could not mount “{share}” on {server} (error {error}).",
+      "args": { "share": "name", "server": "name", "error": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "note": "Share: a folder that a server offers on the network. Mount: to make it appear as a folder of this Mac."
+    },
+    "ReachedBefore": {
+      "text": "reached before",
+      "role": "label",
+      "note": "Details of a computer in the list of the network: FileCat connected to it at an earlier time.",
+      "deferred": true
+    },
+    "AnnouncedBy": {
+      "text": "announced by {source}",
+      "args": { "source": { "type": "code", "example": "Bonjour" } },
+      "role": "label",
+      "note": "Details of a computer in the list of the network: how it made itself known. {source}: the name of a protocol, such as Bonjour or WS-Discovery.",
+      "deferred": true
+    },
+    "ToolDidNotAnswer": {
+      "text": "{tool} did not answer within {limit}.",
+      "args": { "tool": { "type": "name", "example": "smbclient" }, "limit": "duration" },
+      "role": "error",
+      "note": "{tool}: the program that FileCat asked about shared folders. {limit}: a time such as 10 s."
+    },
+    "OpenSharesElsewhere": {
+      "text": "FileCat's Flatpak cannot sign in to a server itself. Open the share in your desktop's file manager; it then opens here too.",
+      "role": "error"
+    }
+  }
+}

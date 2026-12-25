@@ -1,8 +1,13 @@
 using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using System.Security.Principal;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows.Shell;
+
+/// <summary>What one access check of the archive worker's token proves: the first must succeed, the others must be refused.</summary>
+internal enum ArchiveTokenControl { ExactPackage, UserOnly, AllPackages }
 
 internal sealed unsafe partial class RestrictedProcess
 {
@@ -13,16 +18,16 @@ internal sealed unsafe partial class RestrictedProcess
     /// the user-only and ALL_APPLICATION_PACKAGES controls must both be denied. API failures refuse startup.
     /// This is an access-control verification, not an inference from the requested creation attributes.
     /// </summary>
-    private static bool VerifyLessPrivilegedAccess(nint token, nint expectedSid, out string refusal)
+    private static bool VerifyLessPrivilegedAccess(nint token, nint expectedSid, out LocalizedText refusal)
     {
-        refusal = "The archive token could not be duplicated for an access check.";
+        refusal = ShellMsg.ArchiveTokenCouldNotDuplicatedAccessText;
         const uint TokenImpersonate = 4;
         const int TokenImpersonation = 2;
         if (!DuplicateTokenEx(token, TOKEN_QUERY | TokenImpersonate, 0, SecurityImpersonation,
                 TokenImpersonation, out nint impersonation)) return false;
         try
         {
-            refusal = "The archive token's user identity could not be read.";
+            refusal = ShellMsg.ArchiveTokensUserIdentityCouldNotText;
             if (!TokenInformation(impersonation, 1, out nint userData, out uint bytes)) return false;
             string user;
             try
@@ -36,13 +41,15 @@ internal sealed unsafe partial class RestrictedProcess
             // Grant both principals for the positive control: AppContainer access is the intersection of the
             // user and package checks. The negative controls remove only the exact-package grant.
             byte* privileges = stackalloc byte[1024];
-            foreach (var (label, packageAce, expected) in new[]
+            // l10n: technical (parts of security descriptors in their text form)
+            foreach (var (control, packageAce, expected) in new[]
             {
-                ("exact-package positive control", $"(A;;0x1;;;{package})", true),
-                ("user-only negative control", "", false),
-                ("ALL_APPLICATION_PACKAGES negative control", "(A;;0x1;;;S-1-15-2-1)", false),
+                (ArchiveTokenControl.ExactPackage, $"(A;;0x1;;;{package})", true),
+                (ArchiveTokenControl.UserOnly, "", false),
+                (ArchiveTokenControl.AllPackages, "(A;;0x1;;;S-1-15-2-1)", false),
             })
             {
+                // l10n: technical (a security descriptor in its text form)
                 var descriptor = new RawSecurityDescriptor($"O:{user}G:{user}D:P(A;;0x1;;;{user}){packageAce}");
                 byte[] security = new byte[descriptor.BinaryLength];
                 descriptor.GetBinaryForm(security, 0);
@@ -54,13 +61,12 @@ internal sealed unsafe partial class RestrictedProcess
                         out uint granted, out bool allowed);
                     if (!ok || privilegeBytes > 1024 || allowed != expected || granted != (expected ? 1u : 0u))
                     {
-                        refusal = $"Archive access check failed its {label} (call={ok}, allowed={allowed}, " +
-                            $"granted={granted}, error={Marshal.GetLastPInvokeError()}).";
+                        refusal = ShellMsg.AccessCheckFailedText(control, ok.ToString(), allowed.ToString(), granted, Marshal.GetLastPInvokeError());
                         return false;
                     }
                 }
             }
-            refusal = "";
+            refusal = LocalizedText.Empty;
             return true;
         }
         finally { CloseHandle(impersonation); }

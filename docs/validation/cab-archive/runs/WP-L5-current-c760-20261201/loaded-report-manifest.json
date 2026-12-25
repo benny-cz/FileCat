@@ -1,0 +1,20 @@
+{
+  "schema": "filecat-cab-lzx-loaded-reports/1",
+  "sourceCommit": "4b0d34bd4eb1e735471edff90e86d4bdbf6021bc",
+  "reports": {
+    "speed-loaded/w15-l2-per-file/report.json": "1ae588e38bbfcd3e8424527b7e71059fbd78a10b7f4805425d3272fbfa6f323c",
+    "speed-loaded/w15-l3-per-file/report.json": "e823e05c43323b5b1ddecdf0f9287097d2ca7190bc4ad1b282bc0ba60b2cb264",
+    "speed-loaded/w21-l2-per-file/report.json": "ab8be1d0a9ecfee3f97871df63da4541db0385307443f1b57a4da2af91a1e2ba",
+    "speed-loaded/w21-l2-solid/report.json": "98c592c14553d78ce163b355a82b4138d8a2cf12392623db1876662a9a40cbf5",
+    "speed-loaded/w21-l3-per-file/report.json": "932da246637dce769a10c252dbfbf527191eba5ae370260bd562bd1df2267789",
+    "speed-loaded/w21-l3-solid/report.json": "e20eab4a46e46708eace029663dcc285e0577d7363377dc28ec2d1582ad88243",
+    "synthetic-loaded/w15-l2-abc/report.json": "3d37df65d30f1afb0a46e2bcbb4585aaeb801c964bc25e01f5d88b728d61f632",
+    "synthetic-loaded/w15-l2-zero/report.json": "35fd6958ff900df2a90bd2c47637eda7db0e20a22498ea0bb30e781d5fd6ab76",
+    "synthetic-loaded/w15-l3-abc/report.json": "799ed91c5060ae86407209c28a3cf9b112a08c6cefc32a7ec4ddb5787aab4a89",
+    "synthetic-loaded/w15-l3-zero/report.json": "efdf381f8afec5767d7a6a96964cf55111ee7695c69a047f2a6a65371be4f7ea",
+    "synthetic-loaded/w21-l2-abc/report.json": "854197b798d3867a7ae503aea361ef276e3ef142f63fbf074ab28c28be393a34",
+    "synthetic-loaded/w21-l2-zero/report.json": "ebd094d7143212f936bd35d4234ff2143310fbde9e2c20a02e30eb7e5407d115",
+    "synthetic-loaded/w21-l3-abc/report.json": "1c65182cef328bfc3a61b75d6e8cbd78145a08f9c6fa32ea0c62c1a6e9b75ca5",
+    "synthetic-loaded/w21-l3-zero/report.json": "3af78c92b82ce4f9645a3f217b30cb8c79b97bcb679a1c381fdc182a41c38189"
+  }
+}

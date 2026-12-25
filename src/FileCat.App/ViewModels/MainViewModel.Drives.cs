@@ -1,6 +1,8 @@
 using FileCat.App.Services;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Resources;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.ViewModels;
 
@@ -32,9 +34,8 @@ public sealed partial class MainViewModel
             moved++;
         }
         if (moved == 0) return;
-        string names = string.Join(", ", change.Removed.Select(r => r.Length > 1 ? r.TrimEnd('\\', '/') : r));
-        Notify($"{(change.Removed.Count == 1 ? "Drive " + names + " was" : "Drives " + names + " were")} removed: " +
-               $"{Formatters.Plural(moved, "tab", "tabs")} that showed {(change.Removed.Count == 1 ? "it" : "them")} now {(moved == 1 ? "shows" : "show")} {Services.Providers.Display(thisPc)}.");
+        var names = Fmt.ListOfNames(change.Removed.Select(r => r.Length > 1 ? r.TrimEnd('\\', '/') : r), ListKind.Plain);
+        Notify(DrivesMsg.DrivesRemovedText(Count.OneOrMany(change.Removed.Count), names, moved, ComputerProvider.PlaceName));
     }
 
     /// <summary>The drives the panels' place buttons show (D-52), in This PC's order; replaced whole when drives change.</summary>
@@ -54,7 +55,7 @@ public sealed partial class MainViewModel
     {
         if (Services.SettingsReadOnly)
         {
-            Notify("Place pins cannot be saved while Settings is read-only.", true);
+            Notify(DrivesMsg.PinsNotSavedText, true);
             return false;
         }
         var keys = Services.Settings.PinnedPlaces ??= [];
@@ -65,7 +66,7 @@ public sealed partial class MainViewModel
         {
             if (keys.Count >= PlaceBarPolicy.MaximumPins)
             {
-                Notify($"Pin up to {PlaceBarPolicy.MaximumPins} places. Unpin one before adding another.", true);
+                Notify(DrivesMsg.TooManyPinsText(PlaceBarPolicy.MaximumPins), true);
                 return false;
             }
             keys.Add(key);
@@ -79,7 +80,7 @@ public sealed partial class MainViewModel
     {
         if (Services.SettingsReadOnly)
         {
-            Notify("Place pins cannot be changed while Settings is read-only.", true);
+            Notify(DrivesMsg.PinsNotChangedText, true);
             return false;
         }
         if (Services.Settings.PinnedPlaces is not { Count: > 0 } pins) return true;

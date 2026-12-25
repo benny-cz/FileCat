@@ -60,7 +60,7 @@ public sealed class ColumnHeaderMenuTests
             window.UpdateLayout();
             var card = Assert.Single(window.GetVisualDescendants().OfType<DialogCard>());
             var tabs = Assert.Single(card.GetVisualDescendants().OfType<TabControl>());
-            Assert.Equal(SettingsDialog.ColumnsPage, Assert.IsType<TabItem>(tabs.SelectedItem).Header);
+            Assert.Equal(SettingsPage.Columns, Assert.IsType<TabItem>(tabs.SelectedItem).Tag);
             var profiles = card.GetVisualDescendants().OfType<ListBox>()
                 .Single(box => AutomationProperties.GetName(box) == "Column profiles");
             Assert.Equal(2, profiles.SelectedIndex);
@@ -147,7 +147,7 @@ public sealed class ColumnHeaderMenuTests
             Dispatcher.UIThread.RunJobs();
             Assert.True(vm.Dialogs.IsOpen);
             // Refused at once: nothing is stacked to wait on.
-            Assert.True(vm.ShowSettingsAsync(SettingsDialog.ColumnsPage, 1).IsCompletedSuccessfully);
+            Assert.True(vm.ShowSettingsAsync(SettingsPage.Columns, 1).IsCompletedSuccessfully);
             window.UpdateLayout();
             Assert.Single(window.GetVisualDescendants().OfType<DialogCard>());
             window.GetVisualDescendants().OfType<DialogCard>().Single().GetVisualDescendants().OfType<Button>()
@@ -173,7 +173,7 @@ public sealed class ColumnHeaderMenuTests
             window.Show();
             Dispatcher.UIThread.RunJobs();
             Assert.True(services.SettingsReadOnly);
-            var showing = vm.ShowSettingsAsync(SettingsDialog.ColumnsPage, 2);
+            var showing = vm.ShowSettingsAsync(SettingsPage.Columns, 2);
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
             var card = Assert.Single(window.GetVisualDescendants().OfType<DialogCard>());

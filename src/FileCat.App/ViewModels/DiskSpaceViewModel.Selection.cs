@@ -1,5 +1,8 @@
 using System.Collections.Immutable;
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.ViewModels;
 
@@ -9,7 +12,7 @@ public sealed partial class DiskSpaceViewModel
     private Guid _tableAnchorSession;
     private long _tableAnchorEpoch;
     private string? _tableAnchorScope;
-    private AnalysisOrderedRows? _rangeOrderOwner;
+    private TableTree? _rangeOrderOwner;
     private ImmutableHashSet<ulong>? _rangeBaseline, _rangePublishedMarks;
 
     public void SetTableAnchor(string key)
@@ -19,7 +22,7 @@ public sealed partial class DiskSpaceViewModel
         _rangeOrderOwner = null; _rangeBaseline = _rangePublishedMarks = null;
     }
 
-    private void RebindTableRangeOrder(AnalysisTree tree, AnalysisOrderedRows next)
+    private void RebindTableRangeOrder(AnalysisTree tree, TableTree next)
     {
         if (_rangeOrderOwner is null || !ReferenceEquals(_rangeOrderOwner, _orderedRows) || Tree is not { } before ||
             before.Snapshot.Identity.SessionId != tree.Snapshot.Identity.SessionId || before.Snapshot.Identity.Epoch != tree.Snapshot.Identity.Epoch) return;
@@ -52,14 +55,13 @@ public sealed partial class DiskSpaceViewModel
                 else synthetic++;
         }
         try { Selection.MarkRangeCaptured(baseline, Members()); }
-        catch (InvalidOperationException error) { SetStatus(error.Message); return false; }
+        catch (InvalidOperationException error) { SetStatus(ErrorText.ForPeople(error)); return false; }
         _tableAnchor = rows[anchor].Key; _tableAnchorSession = tree.Snapshot.Identity.SessionId;
         _tableAnchorEpoch = tree.Snapshot.Identity.Epoch; _tableAnchorScope = Selection.Scope;
         // The owner clears its reference array when released; do not retain a separately copied order.
         _rangeOrderOwner = owner; _rangeBaseline = baseline; _rangePublishedMarks = Selection.Marks;
         Selection.SetFocus(target);
-        SetStatus($"Marked rows: {real:N0}. Existing marks outside this range are retained." +
-            (synthetic == 0 ? "" : $" Accounting groups not expanded: {synthetic:N0}. Use Mark current members to include their observed files."));
+        SetStatus(Fmt.Sentences(DiskUsageMsg.MarkedRowsText(real), synthetic == 0 ? null : DiskUsageMsg.AccountingGroupsNotExpandedText(synthetic)));
         return true;
     }
 }

@@ -10,11 +10,15 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
+using FileCat.Core.Metadata;
 using FileCat.Core.Resources;
 using FileCat.Core.Search;
+using FileCat.Core.State;
 
 namespace FileCat.App.Controls;
 
@@ -24,7 +28,7 @@ namespace FileCat.App.Controls;
 /// selection, active panel, and target panel each have a non-color cue (outline, mark bar + bold,
 /// accent header, dashed outline) in addition to color (PI-04).
 /// </summary>
-public sealed partial class FileListControl : Control
+public sealed partial class FileListControl : Control, ILayoutReportText
 {
     public static readonly StyledProperty<TabViewModel?> TabProperty =
         AvaloniaProperty.Register<FileListControl, TabViewModel?>(nameof(Tab));
@@ -66,7 +70,10 @@ public sealed partial class FileListControl : Control
     // Only cells in the most recently drawn viewport. Pointer hover never starts provider or metadata work.
     private readonly Dictionary<(int Row, int Column), RenderedCell> _renderedCells = new();
     private sealed record RenderedCell(int StoreIndex, string Name, EntryKind Kind, string Text, bool Clipped,
-        string? Detail = null, bool NeedsExplanation = false, bool SuppressTooltip = false, bool DetailLines = false);
+        [DisplayText] string? Detail = null, bool NeedsExplanation = false, bool SuppressTooltip = false,
+        IReadOnlyList<TipLine>? Lines = null);
+    // Each text drawn, while the layout report asks for them; otherwise null.
+    private List<LayoutReportedText>? _reported;
     private readonly Dictionary<int, MetadataRowContext> _metadataContexts = [];
     private MetadataRowContext? _focusedMetadataContext;
     private EntryStore? _inspectionStore;
@@ -184,6 +191,9 @@ public sealed partial class FileListControl : Control
     private IBrush _focusBorder = Brushes.Blue, _focusInactive = Brushes.Gray, _grid = Brushes.LightGray, _headerText = Brushes.Black;
     private IBrush _accent = Brushes.Blue, _error = Brushes.Red;
     private IBrush? _columnRules;
+    private PanelHighlightMatcher? _highlightMatcher;
+    private readonly Dictionary<string, HighlightBrushes> _highlightBrushes = new(StringComparer.Ordinal);
+    private sealed record HighlightBrushes(IBrush ActiveName, IBrush InactiveName, IBrush? Background, string? IconColor);
 
     public FileListControl()
     {
@@ -222,7 +232,7 @@ public sealed partial class FileListControl : Control
         VisualChildren.Add(_vbar);
         LogicalChildren.Add(_vbar);
         _hbar = new ScrollBar { Orientation = Avalonia.Layout.Orientation.Horizontal, AllowAutoHide = false, IsVisible = false };
-        AutomationProperties.SetName(_hbar, "Listing columns");
+        AutomationProperties.SetName(_hbar, ControlsMsg.ListingColumns);
         _hbar.PropertyChanged += (_, e) =>
         {
             if (e.Property == RangeBase.ValueProperty && !_updatingHorizontalScrollBar)
@@ -237,7 +247,7 @@ public sealed partial class FileListControl : Control
             Padding = new Thickness(3, 0),
             MinWidth = 80,
         };
-        AutomationProperties.SetName(_renameEditor, "Rename selected item");
+        AutomationProperties.SetName(_renameEditor, ControlsMsg.RenameSelectedItem);
         _renameEditor.KeyDown += OnRenameKeyDown;
         _renameEditor.LostFocus += (_, _) => FinishRename(null, restoreFocus: false);
         _renameEditor.TextChanged += (_, _) => ClearRenameError();
@@ -264,7 +274,16 @@ public sealed partial class FileListControl : Control
             _automationPeer?.QueueUpdate(ListingChange.State);
         }, DispatcherPriority.Background);
         UpdateTypefaces();
+        InputClient = new QuickSearchInputClient(this);
+        AddHandler(TextInputMethodClientRequestedEvent, (_, e) =>
+        {
+            // The editor of a name is inside the list and asks for a client of its own.
+            if (ReferenceEquals(e.Source, this) && !IsRenaming) e.Client = InputClient;
+        });
     }
+
+    /// <summary>What an input method composes for the quick search goes through it.</summary>
+    internal QuickSearchInputClient InputClient { get; }
 
     /// <summary>
     /// Keep the editor visually inline while placing it outside the list's
@@ -273,7 +292,7 @@ public sealed partial class FileListControl : Control
     internal void PlaceRenameEditorIn(Canvas overlay)
     {
         if (IsRenaming || _renameOverlay is not null)
-            throw new InvalidOperationException("The rename editor host cannot change during a rename.");
+            throw Fault.New<InvalidOperationException>(ControlsMsg.RenameEditorHostFixedText);
         VisualChildren.Remove(_renameEditor);
         LogicalChildren.Remove(_renameEditor);
         VisualChildren.Remove(_renameErrorBox);
@@ -572,10 +591,12 @@ public sealed partial class FileListControl : Control
             CancelColumnResize();
             if (change.OldValue is TabViewModel oldTab)
             {
+                InputClient.Cancel(oldTab);
                 oldTab.DetachHistoryViewport(ReadHistoryTopItem);
                 oldTab.Listing.Changed -= OnListingChanged;
                 oldTab.ColumnsChanged -= OnColumnsChanged;
                 oldTab.ExplicitSortRequested -= OnExplicitSortRequested;
+                oldTab.PropertyChanged -= OnTabPropertyChanged;
             }
             if (_identityPanel is not null) _identityPanel.PropertyChanged -= OnPanelIdentityChanged;
             _identityPanel = null;
@@ -599,6 +620,7 @@ public sealed partial class FileListControl : Control
                 }
                 tab.ColumnsChanged += OnColumnsChanged;
                 tab.ExplicitSortRequested += OnExplicitSortRequested;
+                tab.PropertyChanged += OnTabPropertyChanged;
                 _identityPanel = tab.Panel;
                 if (_viewEventsAttached) _identityPanel.PropertyChanged += OnPanelIdentityChanged;
                 _columns = tab.Columns;
@@ -612,6 +634,7 @@ public sealed partial class FileListControl : Control
             }
             _widthOverrides.Clear();
             ClearTextCache();
+            RefreshHighlightRules();
             WithdrawTip();
             _cachedStore = _listing?.Store;
             _topRow = 0;
@@ -637,7 +660,7 @@ public sealed partial class FileListControl : Control
             _topRow = 0;
             _horizontalOffset = 0;
             WithdrawTip();
-            AutomationProperties.SetName(this, PictureMode ? "Pictures, thumbnail grid" : "File list");
+            AutomationProperties.SetName(this, PictureMode ? ControlsMsg.PicturesThumbnailGrid : ControlsMsg.FileList);
             EnsureFocusVisible();
             _automationPeer?.QueueUpdate(ListingChange.Reset);
             InvalidateArrange();
@@ -687,6 +710,15 @@ public sealed partial class FileListControl : Control
     {
         ClearTextCache();
         ResolveBrushes();
+        RefreshHighlightRules();
+        InvalidateVisual();
+    }
+
+    private void OnTabPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs change)
+    {
+        if (change.PropertyName != nameof(TabViewModel.HighlightNameKey)) return;
+        ClearTextCache();
+        RefreshHighlightRules();
         InvalidateVisual();
     }
 
@@ -733,6 +765,7 @@ public sealed partial class FileListControl : Control
         Formatters.DateFormatChanged += OnDateFormatChanged;
         UpdateDateScale(); // the format may have changed while this list was not shown
         ResolveBrushes();
+        RefreshHighlightRules();
         RefreshGitStatuses();
         RestoreVisitViewport();
         _automationPeer?.QueueUpdate(ListingChange.Rows | ListingChange.Focus | ListingChange.Marks);
@@ -857,6 +890,33 @@ public sealed partial class FileListControl : Control
         _headerText = B("FcHeaderText", _text);
         _accent = B("FcActiveAccent", Brushes.Blue);
         _error = B("FcError", Brushes.Red);
+    }
+
+    private void RefreshHighlightRules()
+    {
+        _highlightBrushes.Clear();
+        var rules = ThemeManager.PanelHighlightRules;
+        _highlightMatcher = rules.Count == 0 || ThemeManager.SystemHighContrastActive
+            ? null : new PanelHighlightMatcher(rules, Tab?.HighlightNameKey);
+        if (_highlightMatcher is null) return;
+        var palette = ThemeManager.Current;
+        var window = Color.Parse(palette.Window);
+        var activePanel = ThemeManager.Opaque(Color.Parse(palette.Panel), window);
+        var inactivePanel = ThemeManager.Opaque(Color.Parse(palette.PanelInactive), window);
+        foreach (var rule in rules.Where(rule => rule.Enabled))
+        {
+            Color? fill = rule.BackgroundColor is { } color ? Color.Parse(color) : null;
+            IBrush NameOn(Color panel)
+            {
+                Color surface = fill is { } background ? ThemeManager.Opaque(background, panel) : panel;
+                Color requested = Color.Parse(rule.NameColor);
+                Color shown = ThemeManager.Opaque(requested, surface);
+                return new SolidColorBrush(ThemeManager.Contrast(shown, surface) >= 4.5
+                    ? requested : Color.Parse(ThemeManager.OnColor(surface.ToString())));
+            }
+            _highlightBrushes[rule.Id] = new HighlightBrushes(NameOn(activePanel), NameOn(inactivePanel),
+                fill is { } backgroundColor ? new SolidColorBrush(backgroundColor) : null, rule.IconColor);
+        }
     }
 
     // ---- Listing notifications ------------------------------------------------------------------------------
@@ -1023,7 +1083,7 @@ public sealed partial class FileListControl : Control
                 }, DispatcherPriority.Background);
             }
             catch (OperationCanceledException) { }
-            catch (Exception ex) { FileCat.Core.Diagnostics.AppLog.Warn("Git icon status: " + ex.Message); }
+            catch (Exception ex) { FileCat.Core.Diagnostics.AppLog.Warn("Git icon status: " + Fault.English(ex)); }
             finally
             {
                 Dispatcher.UIThread.Post(() =>
@@ -1221,6 +1281,20 @@ public sealed partial class FileListControl : Control
         if (started != 0) RenderTimed?.Invoke(System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds, GC.GetAllocatedBytesForCurrentThread() - allocated);
     }
 
+    /// <summary>
+    /// The column titles and the empty list's message are FileCat's words; the cells of the visible rows are data. The mark
+    /// of the sorted column is no part of its title.
+    /// </summary>
+    IEnumerable<LayoutReportedText> ILayoutReportText.ReportTexts() => DrawnTexts.Of((dc, texts) =>
+    {
+        _reported = texts;
+        try { RenderCore(dc); }
+        finally { _reported = null; }
+    });
+
+    private void Report(string text, CellText drawn, double x, double y, bool isData) =>
+        _reported?.Add(new LayoutReportedText(text, new Rect(x, y, drawn.Width, drawn.Height), drawn.IsTruncated, isData));
+
     internal static bool IsInCloudRoot(TabViewModel? tab) =>
         OperatingSystem.IsWindows() && tab is { Location: { IsFileSystem: true } location }
         && Core.FileSystem.CloudFiles.RootOf(location.Path, tab.Services.CloudSyncRoots) is not null;
@@ -1297,6 +1371,7 @@ public sealed partial class FileListControl : Control
             using var ft = MakeText(title, _headerText, _typeface, _columnW[i] - 2 * Padding);
             double x = c.RightAlign ? _columnX[i] + _columnW[i] - Padding - ft.Width : _columnX[i] + Padding + (i == 0 ? IconSize + MarkGutter + 4 : 0);
             ft.Draw(dc, new Point(x, (_headerHeight - ft.Height) / 2));
+            Report(c.DisplayHeader, ft, x - _horizontalOffset, (_headerHeight - ft.Height) / 2, isData: false);
             if (i > 0) dc.FillRectangle(_grid, new Rect(_columnX[i], 4, 1, _headerHeight - 8));
         }
     }
@@ -1307,9 +1382,14 @@ public sealed partial class FileListControl : Control
     /// keeps too, its icon being dimmed instead; then hidden, folder, archive, and program colors.
     /// </summary>
     internal IBrush NameBrush(in EntryData e, bool marked, bool cursor) =>
+        NameBrush(e, marked, cursor, _highlightMatcher?.FirstMatch(e));
+
+    private IBrush NameBrush(in EntryData e, bool marked, bool cursor, PanelHighlightRule? rule) =>
         marked ? (cursor ? _focusMarkedText : _markedText)
         : cursor ? _focusText
         : e.Has(EntryFlags.Unavailable) ? _dim
+        : rule is not null && _highlightBrushes.TryGetValue(rule.Id, out var highlight)
+            ? IsActivePanel ? highlight.ActiveName : highlight.InactiveName
         : e.Has(EntryFlags.Encrypted) ? _encrypted
         : e.Has(EntryFlags.Compressed) ? _compressed
         : e.Has(EntryFlags.Hidden) || e.Has(EntryFlags.System) ? _dim
@@ -1334,14 +1414,21 @@ public sealed partial class FileListControl : Control
         bool cursor = focused && active;
         var rowRect = new Rect(0, y, width, _rowHeight);
 
+        var highlight = _highlightMatcher?.FirstMatchWithIndex(e);
+        HighlightBrushes? highlightBrushes = highlight is { } matched && _highlightBrushes.TryGetValue(matched.Rule.Id, out var brushes)
+            ? brushes : null;
+
+        if (!marked && !cursor && highlightBrushes?.Background is { } rowBackground)
+            dc.FillRectangle(rowBackground, rowRect);
         if (marked) dc.FillRectangle(_markedBg, rowRect);
         if (cursor) dc.FillRectangle(_focusBg, rowRect);
         if (marked) dc.FillRectangle(cursor ? _focusMarkedText : _markedText, new Rect(0, y + 1, 3, _rowHeight - 2));
 
-        IBrush textBrush = NameBrush(e, marked, cursor);
-        int style = marked ? (cursor ? 9 : 1) : cursor ? 2 : ReferenceEquals(textBrush, _dim) ? 3 : ReferenceEquals(textBrush, _dir) ? 4
-            : ReferenceEquals(textBrush, _archive) ? 5 : ReferenceEquals(textBrush, _exec) ? 6
-            : ReferenceEquals(textBrush, _compressed) ? 7 : ReferenceEquals(textBrush, _encrypted) ? 8 : 0;
+        IBrush ordinaryBrush = NameBrush(e, marked, cursor, rule: null);
+        IBrush highlightedNameBrush = NameBrush(e, marked, cursor, highlight?.Rule);
+        int ordinaryStyle = marked ? (cursor ? 9 : 1) : cursor ? 2 : ReferenceEquals(ordinaryBrush, _dim) ? 3 : ReferenceEquals(ordinaryBrush, _dir) ? 4
+            : ReferenceEquals(ordinaryBrush, _archive) ? 5 : ReferenceEquals(ordinaryBrush, _exec) ? 6
+            : ReferenceEquals(ordinaryBrush, _compressed) ? 7 : ReferenceEquals(ordinaryBrush, _encrypted) ? 8 : 0;
         var typeface = marked ? _boldTypeface : _typeface;
         MetadataRowContext? metadataContext = null;
         MetadataCellPresentation MetadataCell(string id)
@@ -1360,6 +1447,9 @@ public sealed partial class FileListControl : Control
         for (int i = 0; i < _columns.Length; i++)
         {
             var c = _columns[i];
+            IBrush textBrush = i == 0 ? highlightedNameBrush : ordinaryBrush;
+            int style = i == 0 && !marked && !cursor && highlightBrushes is not null && highlight is { } custom
+                ? 10 + custom.Index : ordinaryStyle;
             double colX = _columnX[i];
             double colW = _columnW[i];
             if (colX + colW < _horizontalOffset || colX > _horizontalOffset + width)
@@ -1379,6 +1469,10 @@ public sealed partial class FileListControl : Control
                 var shellOverlay = _gitStatuses is not { TrackedOnly: false } || git != GitStatusKind.None
                     ? null : icons?.ShellOverlayIcon(e, Tab!.Location, git);
                 var icon = shellOverlay ?? icons?.GetIcon(e, Tab!.Location);
+                if (!marked && !cursor && icon is not null && highlightBrushes?.IconColor is { } iconColor)
+                    icon = icon is DrawingImage && shellOverlay is null
+                        ? icons!.VectorForRule(IconProvider.Classify(e), iconColor)
+                        : icons?.TintForRule(icon, iconColor) ?? icon;
                 if (icon is not null)
                 {
                     var iconRect = new Rect(iconX, y + (_rowHeight - IconSize) / 2, IconSize, IconSize);
@@ -1413,7 +1507,8 @@ public sealed partial class FileListControl : Control
                 using var mft = MakeText(mtext, MetadataBrush(cell, textBrush, marked, cursor), typeface, avail);
                 double mx = c.RightAlign ? colX + colW - Padding - mft.Width : textX;
                 mft.Draw(dc, new Point(mx, y + (_rowHeight - mft.Height) / 2));
-                _renderedCells[(row, i)] = new RenderedCell(storeIndex, e.Name, e.Kind, mtext, mft.IsTruncated, cell.Detail, cell.NeedsExplanation, pending, cell.DetailLines);
+                Report(mtext, mft, mx - _horizontalOffset, y + (_rowHeight - mft.Height) / 2, isData: true);
+                _renderedCells[(row, i)] = new RenderedCell(storeIndex, e.Name, e.Kind, mtext, mft.IsTruncated, cell.Detail, cell.NeedsExplanation, pending, cell.Lines);
                 continue;
             }
             long key = ((long)storeIndex << 16) | ((long)i << 8) | (uint)style;
@@ -1428,6 +1523,7 @@ public sealed partial class FileListControl : Control
             }
             double x = c.RightAlign ? colX + colW - Padding - ft.Width : textX;
             ft.Draw(dc, new Point(x, y + (_rowHeight - ft.Height) / 2));
+            Report(ft.Source, ft, x - _horizontalOffset, y + (_rowHeight - ft.Height) / 2, isData: true);
             _renderedCells[(row, i)] = new RenderedCell(storeIndex, e.Name, e.Kind, ft.Source, ft.IsTruncated);
         }
 
@@ -1447,37 +1543,51 @@ public sealed partial class FileListControl : Control
 
     private void RenderEmptyState(DrawingContext dc, ListingModel listing, int count, double width, double height)
     {
-        int realRows = count - (listing.HasParentRow ? 1 : 0);
+        bool parentShown = listing.HasParentRow && listing.QuickNameFilter is null;
+        int realRows = count - (parentShown ? 1 : 0);
         string? message = null;
         IBrush brush = _muted;
         if (listing.State == ListingState.Failed)
         {
-            message = (listing.Error ?? "This location cannot be listed.") + "\nCtrl+R retries · Backspace goes up";
+            message = Fmt.Lines(Finished(listing.Error) ?? ControlsMsg.LocationCannotBeListedText, ControlsMsg.RetryOrGoUpText());
             brush = _error;
         }
         else if (listing.State == ListingState.Loading && realRows <= 0)
         {
-            if (_showLoadingHint) message = (listing.LoadingProgress ?? "Loading…") + "  (Esc stops)";
+            if (_showLoadingHint) message = Fmt.Gap(Finished(listing.LoadingProgress) ?? ControlsMsg.LoadingListingText, ControlsMsg.EscStopsText());
         }
         else if (realRows <= 0 && listing.State == ListingState.Complete)
         {
-            message = listing.Filter is not null && listing.TotalCount > 0
-                ? $"No items match the filter \"{listing.Filter.Text}\".\nEsc clears the filter."
+            message = listing.QuickNameFilter is not null
+                ? ControlsMsg.NoMatchingItems()
+                : listing.Filter is not null && listing.TotalCount > 0
+                ? ControlsMsg.NoItemsMatchFilter(listing.Filter.Text)
                 : Core.Search.ResultSetProvider.IsWorkingSetList(listing.Location)
-                    ? "No working sets yet.\nF7 creates one; Ctrl+Shift+W adds marked items to a set."
+                    ? ControlsMsg.NoWorkingSets()
                     : listing.Location?.Scheme == Schemes.HiddenData
-                    ? listing.SupplementaryInventory?.Description ?? "Supplementary inventory not inspected."
-                    : "This location is empty.";
+                    ? listing.SupplementaryInventory?.Description.ToString() ?? ControlsMsg.SupplementaryInventoryNotInspected
+                    : ControlsMsg.LocationEmpty;
         }
         if (message is null) return;
-        var ft = new FormattedText(message, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, _typeface, FontSize > 0 ? FontSize : 13, brush)
+        var ft = new FormattedText(message, Loc.Language.Culture, FlowDirection.LeftToRight, _typeface, FontSize > 0 ? FontSize : 13, brush)
         {
             TextAlignment = TextAlignment.Center,
             MaxTextWidth = Math.Max(50, width - 40),
         };
-        double top = _headerHeight + (listing.HasParentRow ? _rowHeight : 0) + 24;
-        dc.DrawText(ft, new Point(20, Math.Min(top, Math.Max(_headerHeight, height / 2 - ft.Height))));
+        double top = Math.Min(_headerHeight + (parentShown ? _rowHeight : 0) + 24, Math.Max(_headerHeight, height / 2 - ft.Height));
+        dc.DrawText(ft, new Point(20, top));
+        _reported?.Add(new LayoutReportedText(message, new Rect(20 + (ft.MaxTextWidth - ft.Width) / 2, top, ft.Width, ft.Height), Trimmed: false, IsData: false));
     }
+
+    /// <summary>What the listing says about itself: a text that its provider or the model has finished.</summary>
+    private static LocalizedText? Finished([DisplayText] string? text) => text is null ? null : LocalizedText.Rendered(text);
+
+    /// <summary>
+    /// What a provider says about its item. Its names are safe already; the marks of the direction that a finished text
+    /// may hold around them are taken off, so that they are not shown as escapes.
+    /// </summary>
+    [DisplayText]
+    private static string ProviderText(string? text) => Formatters.SafeName(TextDirection.StripIsolates(text ?? string.Empty));
 
     /// <summary>Simple-script text becomes a glyph run; anything needing shaping or font fallback is formatted.</summary>
     private CellText MakeText(string s, IBrush brush, Typeface typeface, double maxWidth)
@@ -1495,16 +1605,16 @@ public sealed partial class FileListControl : Control
         ColumnField.Created => e.Kind == EntryKind.Parent ? string.Empty : Formatters.Date(e.Created),
         ColumnField.Attributes => Formatters.Attributes(e, Tab?.Location),
         ColumnField.Folder => Formatters.SafeName(Tab?.GetFolderText(e) ?? string.Empty),
-        ColumnField.Kind => Formatters.SafeName(Tab?.GetKindText(e) ?? string.Empty),
-        ColumnField.Details => Formatters.SafeName(Tab?.GetDetailsText(e) ?? string.Empty),
+        ColumnField.Kind => ProviderText(Tab?.GetKindText(e)),
+        ColumnField.Details => ProviderText(Tab?.GetDetailsText(e)),
         _ => string.Empty,
     };
 
     private string DisplayName(in EntryData e)
     {
-        if (e.Kind == EntryKind.RegistryValue && e.Name.Length == 0) return "(Default)";
+        if (e.Kind == EntryKind.RegistryValue && e.Name.Length == 0) return ControlsMsg.DefaultValueName;
         if (e.Kind == EntryKind.Drive && e.Tag is Core.FileSystem.DriveTag t)
-            return Formatters.SafeName(string.IsNullOrEmpty(t.Label) ? $"{e.Name}  {t.DriveType}" : $"{e.Name}  {t.Label}");
+            return Formatters.SafeName(e.Name) + "  " + (string.IsNullOrEmpty(t.Label) ? t.DriveType : Formatters.SafeName(t.Label));
         bool showExt = !_columns.Any(c => c.Field == ColumnField.Extension);
         var name = e.IsContainer || showExt ? e.Name : NameParts.GetExtension(e.Name).Length > 0 ? NameParts.GetStem(e.Name) : e.Name;
         return Formatters.SafeName(name);
@@ -1581,6 +1691,7 @@ public sealed partial class FileListControl : Control
     protected override void OnLostFocus(FocusChangedEventArgs e)
     {
         base.OnLostFocus(e);
+        InputClient.Cancel(Tab);
         // KeyUp may go to another control/window; never continue its mark/unmark intent on return.
         EndInputGesture();
         _automationPeer?.QueueUpdate(ListingChange.Focus);
@@ -1913,30 +2024,33 @@ public sealed partial class FileListControl : Control
                 p.X + _horizontalOffset < _columnX[0] + MarkGutter + IconSize + 2;
             bool overCell = _columns[col] is { Field: ColumnField.Metadata, MetadataId: "verified" };
             var entry = listing.GetVisible(row);
-            if ((overIcon || overCell) && entry.Kind == EntryKind.File && Tab is { HasSidecars: true } tab)
-                tip = tab.VerificationTip(entry, listing.GetStoreIndex(row));
+            var verified = (overIcon || overCell) && entry.Kind == EntryKind.File && Tab is { HasSidecars: true } tab
+                ? tab.VerificationTip(entry, listing.GetStoreIndex(row)) : null;
+            tip = verified;
             if (overIcon && GitStatusLabel(_gitStatuses?.ForName(entry.Name) ?? GitStatusKind.None,
                     _gitStatuses?.TrackedOnly == true && entry.Kind == EntryKind.Directory) is { } gitLabel)
-                tip = tip is null ? gitLabel : tip + "\n" + gitLabel;
+                tip = verified is null ? gitLabel : Fmt.Lines(verified, gitLabel);
             if (tip is null && _renderedCells.TryGetValue((row, col), out var cell) &&
                 cell.StoreIndex == listing.GetStoreIndex(row) && cell.Name == entry.Name && cell.Kind == entry.Kind &&
                 !cell.SuppressTooltip && cell.Text.Length > 0 && (cell.Clipped || cell.NeedsExplanation))
             {
-                // A field's own explanation lines are laid out by what they say; any other detail stays plain text.
-                if (cell.DetailLines)
+                // A field's own explanation lines are laid out by their kinds; any other detail stays plain text.
+                if (cell.Lines is { } lines)
                 {
-                    var valueTip = new ValueTip(Formatters.SafeName(_columns[col].DisplayHeader), cell.Text,
-                        (cell.Detail ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries));
+                    var valueTip = new ValueTip(_columns[col].DisplayHeader, cell.Text, lines);
                     richTip = valueTip;
                     tip = valueTip.Text;
                 }
-                else tip = CellTip(entry, _columns[col], cell.Text) + (string.IsNullOrEmpty(cell.Detail) ? "" : "\n" + cell.Detail);
+                else tip = Fmt.Lines(CellTip(entry, _columns[col], cell.Text),
+                    string.IsNullOrEmpty(cell.Detail) ? null : LocalizedText.Rendered(cell.Detail));
             }
             if (tip is null && _columns[col].Field is ColumnField.Name or ColumnField.Extension)
                 tip = IdentityTip(entry);
         }
-        if (tip is { Length: > 8192 }) tip = tip[..8192] + "…\nCtrl+Shift+I shows the complete focused row.";
+        // l10n: technical (the longest tooltip; nothing reads its words, and the line end after a cut closes every isolate)
+        if (tip is { Length: > 8192 }) tip = tip[..8192] + "…\n" + ControlsMsg.ShowsCompleteFocusedRow();
         _tipIsHeader = headerHelp;
+        // l10n: same-process (the tooltip on the screen is compared with the new one)
         if (tip == _tip) return;
         _tip = tip;
         ToolTip.SetTip(this, (object?)richTip ?? tip);
@@ -1949,23 +2063,21 @@ public sealed partial class FileListControl : Control
     /// </summary>
     internal RichTip? HeaderTip(ColumnSpec column)
     {
-        string? gesture = Tab?.Services.Keymap.GetGestureText(Core.Commands.CommandIds.FileRecord) is { Length: > 0 } g ? g.Split(',')[0].Trim() : null;
-        var help = ColumnDescriptions.HeaderHelpFor(column, OperatingSystem.IsWindows(), gesture, OperatingSystem.IsLinux());
+        Core.Commands.KeyChord? key = Tab?.Services.Keymap.GetChords(Core.Commands.CommandIds.FileRecord) is [var first, ..] ? first : null;
+        var help = ColumnDescriptions.HeaderHelpFor(column, OperatingSystem.IsWindows(), key, OperatingSystem.IsLinux());
         if (help is null && column.SortField is null) return null;
-        string? sort = column.SortField is null ? null : "Click to sort by it; click again to reverse.";
-        return new RichTip(Formatters.SafeName(column.DisplayHeader), detail: help?.Lead, hints: [.. help?.Hints ?? [], sort], legend: help?.Legend);
+        string? sort = column.SortField is null ? null : ControlsMsg.ClickToSort;
+        return new RichTip(column.DisplayHeader, detail: help?.Lead, hints: [.. help?.Hints ?? [], sort], legend: help?.Legend);
     }
 
-    private static string CellTip(in EntryData entry, ColumnSpec column, string text)
-    {
-        if (column.Field is ColumnField.Name or ColumnField.Extension)
-        {
-            string safe = Formatters.SafeName(entry.Name);
-            return $"Full name: {safe}" + (safe == entry.Name ? string.Empty :
-                "\n" + Formatters.DescribeHiddenNameCharacters(entry.Name));
-        }
-        return $"{Formatters.SafeName(column.DisplayHeader)}: {text}";
-    }
+    private static LocalizedText CellTip(in EntryData entry, ColumnSpec column, [DisplayText] string text) =>
+        column.Field is ColumnField.Name or ColumnField.Extension ? FullName(entry.Name)
+            : Fmt.LabelValue(column.DisplayHeader, LocalizedText.Rendered(text));
+
+    /// <summary>The whole name, and the characters in it that show nothing.</summary>
+    private static LocalizedText FullName(string name) => Fmt.Lines(
+        Fmt.LabelValue(ControlsMsg.FullNameText, LocalizedText.Of(MessageArg.Name(name, ushort.MaxValue))),
+        DisplayNameEscaping.DescribeHiddenNameCharacters(name));
 
     /// <summary>
     /// Withdraws a row's tip, which can describe what its row no longer shows: values read since, rows that moved. A
@@ -2004,17 +2116,18 @@ public sealed partial class FileListControl : Control
         if (entry.Kind == EntryKind.Parent) return null;
         int storeIndex = listing.GetStoreIndex(row);
         string safeName = Formatters.SafeName(entry.Name);
-        var report = new StringBuilder("Focused item: ").AppendLine(safeName);
+        const int limit = 1_048_576;
+        var report = new StringBuilder().AppendLine(Fmt.LabelValue(ControlsMsg.FocusedItemText, LocalizedText.Of(MessageArg.Name(entry.Name, ushort.MaxValue))));
         if (Core.FileSystem.EntryPresentation.Kind(entry, Tab?.Location) is { Length: > 0 } kind)
-            report.Append("Observed kind: ").AppendLine(kind);
+            report.AppendLine(Fmt.LabelValue(ControlsMsg.ObservedKindText, LocalizedText.Rendered(kind)));
         if (Core.FileSystem.EntryPresentation.IsWindowsFileSystem(entry, Tab?.Location))
         {
-            if (entry.NativeReparseTag != 0) report.Append("Observed reparse tag: 0x").AppendLine(entry.NativeReparseTag.ToString("X8"));
+            if (entry.NativeReparseTag != 0) report.AppendLine(ControlsMsg.ObservedReparseTag("0x" + entry.NativeReparseTag.ToString("X8", CultureInfo.InvariantCulture)));
             if (Core.FileSystem.CloudFiles.Observe((FileAttributes)entry.Attributes, IsInCloudRoot(Tab), reparseTag: entry.NativeReparseTag)
                 is { Indicator: not Core.FileSystem.CloudState.None } cloud)
                 report.AppendLine(cloud.Description);
         }
-        report.AppendLine("File-system details: Not inspected; this view uses cached listing facts.");
+        report.AppendLine(ControlsMsg.FileDetailsNotInspected);
         if (safeName != entry.Name) report.AppendLine(Formatters.DescribeHiddenNameCharacters(entry.Name));
         for (int col = 0; col < _columns.Length; col++)
         {
@@ -2033,19 +2146,18 @@ public sealed partial class FileListControl : Control
             else if (_renderedCells.TryGetValue((row, col), out var rendered) &&
                 rendered.StoreIndex == storeIndex && rendered.Name == entry.Name && rendered.Kind == entry.Kind)
                 value = rendered.Text;
-            else if (spec.Field == ColumnField.Metadata) value = "(not yet displayed)";
+            else if (spec.Field == ColumnField.Metadata) value = ControlsMsg.ValueNotYetDisplayed;
             else value = CellString(entry, spec);
             if (value.Length == 0) continue;
             if (detail.Length > 0) value += "\n    " + detail.Replace("\n", "\n    ", StringComparison.Ordinal);
-            report.Append(Formatters.SafeName(spec.DisplayHeader)).Append(": ");
-            if (report.Length + value.Length > 1_048_576)
-            {
-                int remaining = Math.Max(0, 1_048_576 - report.Length);
-                report.Append(value.AsSpan(0, remaining)).AppendLine("…");
-                report.Append("The inspection display is limited to 1 MiB.");
-                break;
-            }
-            report.AppendLine(value);
+            string header = spec.DisplayHeader;
+            int room = limit - report.Length - header.Length - 2;
+            bool cut = value.Length > room;
+            if (cut) value = string.Concat(value.AsSpan(0, Math.Max(0, room)), "…");
+            report.AppendLine(Fmt.LabelValue(spec.DisplayHeader, LocalizedText.Rendered(value)));
+            if (!cut) continue;
+            report.Append(ControlsMsg.InspectionLimited(limit));
+            break;
         }
         return report.ToString();
     }
@@ -2053,9 +2165,7 @@ public sealed partial class FileListControl : Control
     internal static string? IdentityTip(in EntryData entry)
     {
         if (entry.Kind == EntryKind.Parent) return null;
-        string safe = Formatters.SafeName(entry.Name);
-        if (safe == entry.Name) return null;
-        return $"Full name: {safe}\n{Formatters.DescribeHiddenNameCharacters(entry.Name)}";
+        return Formatters.SafeName(entry.Name) == entry.Name ? null : FullName(entry.Name);
     }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
@@ -2224,7 +2334,7 @@ public sealed partial class FileListControl : Control
     internal void ScrollToRow(int row)
     {
         if (AutomationListing is not { } listing || (uint)row >= (uint)listing.VisibleCount)
-            throw new InvalidOperationException("This item is no longer visible. Review marked items to inspect hidden marks.");
+            throw Fault.New<InvalidOperationException>(ControlsMsg.ItemNoLongerVisibleText);
         int cap = VisibleRowCapacity;
         int target = row < _topRow ? (PictureMode ? row / _pictureColumns * _pictureColumns : row)
             : row >= _topRow + cap ? (PictureMode ? (row / _pictureColumns - Math.Max(1, cap / _pictureColumns) + 1) * _pictureColumns : row - cap + 1)
@@ -2249,10 +2359,10 @@ public sealed partial class FileListControl : Control
 
     internal void FocusAutomationItem(int row, bool invoke = false)
     {
-        if (IsRenaming) throw new InvalidOperationException("Finish renaming before opening another item.");
+        if (IsRenaming) throw Fault.New<InvalidOperationException>(ControlsMsg.FinishRenamingFirstText);
         var listing = AutomationListing;
         if (listing is null || (uint)row >= (uint)listing.VisibleCount)
-            throw new InvalidOperationException("This item is no longer visible. Review marked items to inspect hidden marks.");
+            throw Fault.New<InvalidOperationException>(ControlsMsg.ItemNoLongerVisibleText);
         var store = listing.Store;
         int item = listing.GetStoreIndex(row);
         if (IgnoreStaleRenameAutomationFocus(invoke, ReferenceEquals(store, _renameRestoredStore),
@@ -2263,7 +2373,7 @@ public sealed partial class FileListControl : Control
         void CheckOwner()
         {
             if (!ReferenceEquals(listing, AutomationListing) || !ReferenceEquals(store, listing.Store) || !ReferenceEquals(tab, Tab))
-                throw new InvalidOperationException("The listing changed while activating this item. Review the current items again.");
+                throw Fault.New<InvalidOperationException>(ControlsMsg.ListingChangedWhileActivatingText);
         }
         ScrollToRow(row);
         ActivateRequested?.Invoke(this, EventArgs.Empty);
@@ -2271,14 +2381,14 @@ public sealed partial class FileListControl : Control
         Focus();
         CheckOwner();
         int currentRow = listing.GetVisibleIndex(item);
-        if (currentRow < 0) throw new InvalidOperationException("This item became hidden while activating it. Review marked items to inspect hidden marks.");
+        if (currentRow < 0) throw Fault.New<InvalidOperationException>(ControlsMsg.ItemHiddenWhileActivatingText);
         listing.SetFocus(currentRow);
         CheckOwner();
         tab?.OnUserMovedFocus();
         CheckOwner();
         if (invoke)
         {
-            if (listing.FocusedStoreIndex != item) throw new InvalidOperationException("Focus changed while activating this item. Review the current focus before opening it.");
+            if (listing.FocusedStoreIndex != item) throw Fault.New<InvalidOperationException>(ControlsMsg.FocusChangedWhileActivatingText);
             OpenRequested?.Invoke(this, EventArgs.Empty);
         }
     }
@@ -2292,34 +2402,63 @@ public sealed partial class FileListControl : Control
     internal double ColumnRightEdge(int column) => _columnX[column] + _columnW[column] - _horizontalOffset;
     internal double ColumnLeftEdge(int column) => _columnX[column] - _horizontalOffset;
 
+    [DisplayText]
     internal string DescribeFocus()
     {
-        if (AutomationListing is not { } listing) return "No location loaded";
+        if (AutomationListing is not { } listing) return ControlsMsg.NoLocationLoaded;
         if (!listing.TryGetFocused(out _)) return DescribeListingState();
         return DescribeItem(listing.FocusedStoreIndex);
     }
 
     internal string DescribeListName()
     {
-        if (Tab is not { } tab) return "File list, no location loaded";
+        if (Tab is not { } tab) return ControlsMsg.FileListWithoutLocation;
         var panel = tab.Panel;
-        var role = panel.IsActive ? "source" : panel.IsTarget ? "target" : "panel";
-        return $"Panel {panel.Number}, {role}, {(PictureMode ? "pictures grid, " : string.Empty)}{Formatters.SafeName(tab.DisplayPath)}";
+        var role = panel.IsActive ? PanelRole.Source : panel.IsTarget ? PanelRole.Target : PanelRole.None;
+        var path = PathValue.Shown(tab.DisplayPath);
+        return PictureMode ? ControlsMsg.PanelPicturesName(role, panel.Number, path) : ControlsMsg.PanelListName(role, panel.Number, path);
     }
 
-    internal string DescribeListingState()
+    internal string DescribeListingState() => ListingStateText();
+
+    private LocalizedText ListingStateText()
     {
-        if (AutomationListing is not { } listing) return "No location loaded";
-        if (listing.State == ListingState.Failed) return "Not available. " + Formatters.SafeName(listing.Error ?? "The location could not be read.") + " Use Refresh to try again or edit Location.";
-        if (listing.State == ListingState.Loading) return "Loading. " + Formatters.SafeName(listing.LoadingProgress ?? "Items are still arriving.") + " Escape stops listing.";
-        if (listing.IsPartial) return "Listing incomplete. " + Formatters.SafeName(listing.Issues.LastOrDefault() ?? "Only part of this location is shown.") + " Use Refresh to try again.";
-        if (listing.IsRefreshing) return "Refreshing. " + Formatters.SafeName(listing.LoadingProgress ?? "Current items remain available.");
-        if (listing.LastRefreshError is { } error) return "Refresh failed. " + Formatters.SafeName(ListingModel.DescribeError(error)) + " Previously listed items are shown. Use Refresh to try again.";
-        if (listing.VisibleCount <= (listing.HasParentRow ? 1 : 0))
-            return listing.Filter is not null ? "No items match the filter. Clear the filter to show other items."
-                : !listing.ShowHidden && listing.TotalCount > 0 ? "All items are hidden. Enable Show hidden items to display them."
-                : "Empty location.";
-        return $"{listing.VisibleCount:N0} visible rows, {listing.TotalCount:N0} items.";
+        if (AutomationListing is not { } listing) return ControlsMsg.NoLocationLoadedText;
+        if (listing.State == ListingState.Failed)
+            return Fmt.Sentences(ControlsMsg.ListNotAvailableText, Finished(listing.Error) ?? ControlsMsg.LocationNotReadText, ControlsMsg.RefreshOrEditLocationText);
+        if (listing.State == ListingState.Loading)
+            return Fmt.Sentences(ControlsMsg.ListLoadingText, Finished(listing.LoadingProgress) ?? ControlsMsg.ItemsStillArrivingText, ControlsMsg.EscapeStopsListingText());
+        if (listing.IsPartial)
+            return Fmt.Sentences(ControlsMsg.ListingIncompleteText, listing.Issues.LastOrDefault() ?? ControlsMsg.OnlyPartShownText, ControlsMsg.UseRefreshToTryAgainText);
+        if (listing.IsRefreshing)
+            return Fmt.Sentences(ControlsMsg.ListRefreshingText, Finished(listing.LoadingProgress) ?? ControlsMsg.CurrentItemsRemainText);
+        if (listing.LastRefreshError is { } error)
+            return Fmt.Sentences(ControlsMsg.RefreshFailedText, ListingModel.DescribeError(error), ControlsMsg.PreviousItemsShownText);
+        bool parentShown = listing.HasParentRow && listing.QuickNameFilter is null;
+        var status = listing.VisibleCount > (parentShown ? 1 : 0)
+            ? ControlsMsg.VisibleRowsOfItemsText(listing.VisibleCount, ControlsMsg.ItemCountText(listing.TotalCount))
+            : listing.QuickNameFilter is not null ? ControlsMsg.ListNoMatchingItemsText()
+            : listing.Filter is not null ? ControlsMsg.ListNoItemsMatchFilterText
+            : !listing.ShowHidden && listing.TotalCount > 0 ? ControlsMsg.AllItemsHiddenText
+            : ControlsMsg.ListEmptyText;
+        return listing.Issues.Count == 0 && listing.Notes.Count > 0 ? WithListingNotes(status, listing.Notes) : status;
+    }
+
+    private static LocalizedText WithListingNotes(LocalizedText status, IReadOnlyList<LocalizedText> notes)
+    {
+        const int limit = 1024, maxNotes = 4;
+        var shown = new List<LocalizedText>(maxNotes + 1);
+        int added = 0;
+        for (int i = 0; i < Math.Min(maxNotes, notes.Count); i++)
+        {
+            int more = notes.Count - i - 1;
+            int remainder = more == 0 ? 0 : 1 + Core.Archives.Cab.CabTexts.MoreNotes(more).ToString().Length;
+            if (added + 1 + notes[i].ToString().Length + remainder > limit) break;
+            shown.Add(notes[i]);
+            added += 1 + notes[i].ToString().Length;
+        }
+        if (shown.Count < notes.Count) shown.Add(Core.Archives.Cab.CabTexts.MoreNotes(notes.Count - shown.Count));
+        return Fmt.Sentences([status, .. shown]);
     }
 
     internal string DescribeListHelp()
@@ -2327,101 +2466,108 @@ public sealed partial class FileListControl : Control
         if (AutomationListing is not { } listing) return DescribeListingState();
         // Tab status already maintains and caches complete mark statistics; this read performs no provider I/O.
         var marks = listing.GetMarkStats();
-        string selection = marks.Count == 0 ? "No marked items. Commands use the focused item."
-            : $"{marks.Count:N0} marked items, {marks.HiddenByFilter:N0} hidden by filtering or Show hidden items.";
-        string filter = listing.Filter is { } mask ? " Filter: " + Formatters.SafeName(mask.Text) + "." : " No filter.";
-        return DescribeListingState() + " " + selection + filter + $" Sort: {listing.Sort.Field}, {(listing.Sort.Descending ? "descending" : "ascending")}. " +
-            "The Review marked items command opens the complete selection, including hidden and offscreen marks. " +
-            (PictureMode ? "Arrow keys move among picture tiles; thumbnails load for visible supported pictures only. "
-                : "Up and Down move focus. ") +
-            "Shift with movement marks or unmarks; Insert toggles the focused mark." +
-            (_hbar.IsVisible ? " Left and Right scroll the columns; Shift with the wheel also scrolls columns." : string.Empty);
+        var field = listing.Sort.Field.DisplayName();
+        return Fmt.Sentences(ListingStateText(),
+            marks.Count == 0 ? ControlsMsg.NoMarkedItemsText : ControlsMsg.MarkedItemsWithHiddenText(marks.Count, marks.HiddenByFilter),
+            listing.Filter is { } mask ? ControlsMsg.ListFilterText(mask.Text) : listing.QuickNameFilter is null ? ControlsMsg.NoFilterText : null,
+            // The optional quick-search filter hides rows too; "No filter" alone told a screen-reader user nothing was hidden.
+            listing.QuickNameFilter is null ? null : ControlsMsg.QuickSearchShowsMatchesText(),
+            listing.Sort.Descending ? ControlsMsg.SortedDescendingText(field) : ControlsMsg.SortedAscendingText(field),
+            ControlsMsg.ReviewMarkedItemsHelpText,
+            PictureMode ? ControlsMsg.PictureTilesHelpText : ControlsMsg.UpDownMoveFocusText(),
+            ControlsMsg.ShiftMarksInsertTogglesText(),
+            _hbar.IsVisible ? ControlsMsg.LeftRightScrollColumnsText() : null);
     }
 
-    internal static string ItemKind(in EntryData e) => e.Kind switch
+    internal static AutomationRowKind RowKind(in EntryData e) => e.Kind switch
     {
-        EntryKind.Parent => "parent navigation",
-        EntryKind.Directory when e.Tag is IDisplayDetails { KindText.Length: > 0 } details => Formatters.SafeName(details.KindText),
-        EntryKind.Directory => "folder",
-        EntryKind.Drive => "drive",
-        EntryKind.Server => "server",
-        EntryKind.Share => "share",
-        EntryKind.RegistryKey => "Registry key",
-        EntryKind.RegistryValue => "Registry value",
-        _ => e.Tag is IDisplayDetails details && details.KindText.Length > 0 ? Formatters.SafeName(details.KindText) : "file",
+        EntryKind.Parent => AutomationRowKind.ParentNavigation,
+        EntryKind.Drive => AutomationRowKind.Drive,
+        EntryKind.Server => AutomationRowKind.Server,
+        EntryKind.Share => AutomationRowKind.Share,
+        EntryKind.RegistryKey => AutomationRowKind.RegistryKey,
+        EntryKind.RegistryValue => AutomationRowKind.RegistryValue,
+        _ when e.Tag is IDisplayDetails { KindText.Length: > 0 } => AutomationRowKind.ProviderItem,
+        EntryKind.Directory => AutomationRowKind.Folder,
+        _ => AutomationRowKind.File,
     };
 
-    internal static string ItemName(in EntryData e) => e.Kind == EntryKind.Parent ? "Go to parent location" :
-        e.Kind == EntryKind.RegistryValue && e.Name.Length == 0 ? "(Default)" : Formatters.SafeName(e.Name);
+    [DisplayText]
+    internal static string ItemKind(in EntryData e) => RowKind(e) is var kind && kind == AutomationRowKind.ProviderItem
+        ? ProviderText(((IDisplayDetails)e.Tag!).KindText) : kind.DisplayName();
+
+    [DisplayText]
+    internal static string ItemName(in EntryData e) => e.Kind == EntryKind.Parent ? ControlsMsg.GoToParentLocation :
+        e.Kind == EntryKind.RegistryValue && e.Name.Length == 0 ? ControlsMsg.DefaultValueName : Formatters.SafeName(e.Name);
 
     /// <summary>Cached original identity for result sets; never resolves an item or asks a provider to read it.</summary>
-    internal static string ItemLocation(TabViewModel tab, in EntryData e)
+    internal static LocalizedText ItemLocation(TabViewModel tab, in EntryData e)
     {
-        if (e.Tag is not ResultTag result) return Formatters.SafeName(tab.DisplayPath);
+        static LocalizedText Place(string path) => LocalizedText.Of(MessageArg.Path(PathValue.Shown(path), ushort.MaxValue));
+        if (e.Tag is not ResultTag result) return Place(tab.DisplayPath);
         var parent = result.Parent;
-        string location = Formatters.SafeName(result.Folder is { Length: > 0 } folder ? folder :
+        var location = Place(result.Folder is { Length: > 0 } folder ? folder :
             parent.IsFileSystem ? parent.Path : parent.ToString());
         // ToString omits session qualifiers. Equal paths can belong to distinct remote profiles,
         // Registry views or nested archive owners; retaining these qualifiers prevents false identity.
         for (var owner = parent; owner is not null; owner = owner.Container)
             if (owner.Session is { Length: > 0 } session)
-                location += $" ({Formatters.SafeName(owner.Scheme)} view: {Formatters.SafeName(session)})";
-        if (result.Ordinal > 0) location += $", archive occurrence {(long)result.Ordinal + 1:N0}";
-        return location;
+                location = ControlsMsg.LocationInViewText(location, owner.Scheme, session);
+        return result.Ordinal > 0 ? Fmt.List([location, ControlsMsg.ArchiveOccurrenceText((long)result.Ordinal + 1)], ListKind.Plain) : location;
     }
 
-    internal static string ItemWarnings(in EntryData e, Core.Resources.Location? location = null, bool inCloudRoot = false)
+    /// <summary>What else is to be known about an item before it is opened, as a list; empty when there is nothing.</summary>
+    internal static LocalizedText ItemWarnings(in EntryData e, Core.Resources.Location? location = null, bool inCloudRoot = false)
     {
-        string details = string.Empty;
-        if (Formatters.DescribeHiddenNameCharacters(e.Name) is { } hidden) details += ", " + hidden;
-        if (e.Has(EntryFlags.Offline)) details += ", cloud placeholder or offline; opening may download content";
-        if (e.Has(EntryFlags.Unavailable)) details += ", unavailable";
-        if (e.Has(EntryFlags.Protected)) details += ", protected content";
+        var warnings = new List<LocalizedText>();
+        if (DisplayNameEscaping.DescribeHiddenNameCharacters(e.Name) is { } hidden) warnings.Add(hidden);
+        if (e.Has(EntryFlags.Offline)) warnings.Add(ControlsMsg.ContentMayDownloadText);
+        if (e.Has(EntryFlags.Unavailable)) warnings.Add(ControlsMsg.ItemUnavailableText);
+        if (e.Has(EntryFlags.Protected)) warnings.Add(ControlsMsg.ProtectedContentText);
         if (Core.FileSystem.EntryPresentation.Kind(e, location) is { Length: > 0 } kind && e.Tag is not IDisplayDetails)
-            details += ", " + kind;
+            warnings.Add(LocalizedText.Rendered(kind));
         if (e.Kind is EntryKind.File or EntryKind.Directory && Core.FileSystem.EntryPresentation.IsWindowsFileSystem(e, location) &&
             Core.FileSystem.CloudFiles.Observe((FileAttributes)e.Attributes, inCloudRoot, reparseTag: e.NativeReparseTag)
                 is { Indicator: not Core.FileSystem.CloudState.None } cloud)
-            details += ", " + cloud.Description;
-        if (e.Tag is IDisplayDetails display && display.DetailsText.Length > 0) details += ", " + Formatters.SafeName(display.DetailsText);
-        return details;
+            warnings.Add(cloud.Description);
+        if (e.Tag is IDisplayDetails display && display.DetailsText.Length > 0) warnings.Add(LocalizedText.Rendered(ProviderText(display.DetailsText)));
+        return Fmt.List(warnings, ListKind.Plain);
     }
 
-    internal static string? GitStatusLabel(GitStatusKind status, bool trackedOnlyDirectory = false) => status switch
+    /// <summary>
+    /// What Git says about an item, or null. An unknown state (I647: its comparison needed a filter automatic Git does not
+    /// run) puts no mark on the row; the tip and the description say so.
+    /// </summary>
+    internal static LocalizedText? GitStatusLabel(GitStatusKind status, bool trackedOnlyDirectory = false) => status switch
     {
-        GitStatusKind.Clean when trackedOnlyDirectory => "Git tracked files clean",
-        GitStatusKind.Clean => "Git clean",
-        GitStatusKind.Untracked => "Git untracked",
-        GitStatusKind.Added => "Git added",
-        GitStatusKind.Modified => "Git changed",
-        GitStatusKind.Conflict => "Git conflict",
-        // I647: its comparison needed a filter automatic Git does not run. No mark; the tip and description say so.
-        GitStatusKind.Unknown => "Git state unknown",
-        _ => null,
+        GitStatusKind.None => null,
+        GitStatusKind.Clean when trackedOnlyDirectory => ControlsMsg.GitTrackedFilesCleanText,
+        _ => ControlsMsg.GitStatusNameText(status),
     };
 
     /// <summary>The item's spoken details. A row's own description omits the name its accessible name already says.</summary>
     internal string DescribeItem(int storeIndex, bool includeName = true)
     {
-        if (AutomationListing is not { } listing || (uint)storeIndex >= (uint)listing.Store.Count) return "Item no longer available";
+        if (AutomationListing is not { } listing || (uint)storeIndex >= (uint)listing.Store.Count) return ControlsMsg.ItemNoLongerAvailable;
         var e = listing.Store[storeIndex];
         int row = listing.GetVisibleIndex(storeIndex);
-        var kind = ItemKind(e);
-        var details = e.IsContainer ? string.Empty : ", " + Formatters.SizeWithUnit(e.Size);
-        if (e.Modified > 0 && e.Kind != EntryKind.Parent) details += ", modified " + Formatters.Date(e);
-        // Parent navigation can never be marked, so its mark state is not described.
-        var marked = e.Kind == EntryKind.Parent ? string.Empty : listing.IsMarked(storeIndex) ? ", marked" : ", not marked";
-        var git = GitStatusLabel(_gitStatuses?.ForName(e.Name) ?? GitStatusKind.None,
-            _gitStatuses?.TrackedOnly == true && e.Kind == EntryKind.Directory) is { } gitLabel
-            ? ", " + gitLabel : string.Empty;
-        details += ItemWarnings(e, Tab?.Location, IsInCloudRoot(Tab));
-        if (Tab is { } owner && e.Tag is ResultTag) details += ", location: " + ItemLocation(owner, e);
+        var facts = new List<LocalizedText>();
+        if (includeName) facts.Add(e.Kind == EntryKind.Parent || e.Name.Length == 0 ? LocalizedText.Rendered(ItemName(e)) : LocalizedText.Of(MessageArg.Name(e.Name, ushort.MaxValue)));
+        facts.Add(LocalizedText.Rendered(ItemKind(e)));
+        if (!e.IsContainer) facts.Add(LocalizedText.Of(MessageArg.Size(e.Size)));
+        if (e.Modified > 0 && e.Kind != EntryKind.Parent) facts.Add(ControlsMsg.ModifiedAtText(LocalizedText.Rendered(Formatters.Date(e))));
+        facts.Add(ItemWarnings(e, Tab?.Location, IsInCloudRoot(Tab)));
+        if (Tab is { } owner && e.Tag is ResultTag) facts.Add(ControlsMsg.ItemLocationFactText(ItemLocation(owner, e)));
         // Inspection may only read cached verification; asking an offscreen peer must not start file reads.
         if (Tab is { HasSidecars: true, Location.IsFileSystem: true } tab && e.Kind == EntryKind.File &&
-            tab.Services.Metadata.Peek("verified", Path.Join(tab.Location.Path, e.Name), e).Value is Core.Verification.VerificationResult verification && verification.Text.Length > 0)
-            details += ", verification: " + Formatters.SafeName(verification.Text);
-        string position = row < 0 ? "hidden by filtering or Show hidden items" : $"{row + 1} of {listing.VisibleCount}";
-        string description = $"{kind}{details}{marked}{git}, {position}";
-        return includeName ? $"{ItemName(e)}, {description}" : description;
+            tab.Services.Metadata.Peek("verified", Path.Join(tab.Location.Path, e.Name), e).Value is Core.Verification.VerificationResult { Text.IsEmpty: false } verification)
+            facts.Add(ControlsMsg.ItemVerificationText(verification.Text));
+        // Parent navigation can never be marked, so its mark state is not described.
+        if (e.Kind != EntryKind.Parent) facts.Add(listing.IsMarked(storeIndex) ? ControlsMsg.ItemMarkedText : ControlsMsg.ItemNotMarkedText);
+        if (GitStatusLabel(_gitStatuses?.ForName(e.Name) ?? GitStatusKind.None,
+                _gitStatuses?.TrackedOnly == true && e.Kind == EntryKind.Directory) is { } git)
+            facts.Add(git);
+        facts.Add(row < 0 ? ControlsMsg.HiddenByFilteringText : ControlsMsg.RowPositionText(row + 1, listing.VisibleCount));
+        return Fmt.List(facts.Where(fact => !fact.IsEmpty), ListKind.Plain);
     }
 }

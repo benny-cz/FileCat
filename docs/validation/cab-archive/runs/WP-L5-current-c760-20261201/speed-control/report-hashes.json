@@ -1,0 +1,8 @@
+{
+  "schema": "filecat-cab-lzx-speed-control/1",
+  "reports": {
+    "current-before": "074ee23683179f29c9ad89c3524e6e7c4f743bf190f8b367621c824552856315",
+    "source105": "c3808a597cfd5bda0f955225f9cbe5a84bcbcdf399cf09386f88787a825c36f0",
+    "current-after": "35e81f43ef0fbc53f00dc50f541c61e2deb5737fef5eb72a650768c5feb92674"
+  }
+}

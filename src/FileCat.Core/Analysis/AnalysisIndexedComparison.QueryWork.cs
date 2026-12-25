@@ -1,4 +1,6 @@
 using System.Buffers.Binary;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -84,7 +86,7 @@ internal sealed partial class AnalysisIndexedComparison
                         else
                         {
                             if (_facts.Count >= AnalysisLimits.Components || cost > AnalysisLimits.PendingBytes / 4 - factBytes)
-                                throw new IOException("The comparison allocation-predicate buffer limit was reached. Keep the applied view and narrow the query.");
+                                throw Fault.New<IOException>(AnalysisMsg.ComparisonAllocationPredicateBufferLimitReachedText);
                             _facts.Add(fact.ComponentId, fact); factBytes += cost;
                         }
                         yield return new(null, cost);
@@ -125,7 +127,7 @@ internal sealed partial class AnalysisIndexedComparison
             for (int at = 0; at < path.Length; at++) BinaryPrimitives.WriteUInt16BigEndian(key.AsSpan(at * 2), path[at]);
             BinaryPrimitives.WriteUInt64BigEndian(key.AsSpan(key.Length - 8), row.Id); _pathKey = key;
         }
-        private static IOException PathLimit() => new("A displayed comparison path exceeds the bounded exact ordering key. Keep the applied view or choose another order; paths were not truncated for ranking.");
+        private static IOException PathLimit() => Fault.New<IOException>(AnalysisMsg.DisplayedComparisonPathExceedsBoundedExactText);
         private static byte[] NumericKey(AnalysisIndexedComparisonRow row, AnalysisComparisonOrder order)
         {
             byte[] key;
@@ -144,6 +146,7 @@ internal sealed partial class AnalysisIndexedComparison
             }
             BinaryPrimitives.WriteUInt64BigEndian(key.AsSpan(key.Length - 8), row.Id); return key;
         }
+        [return: Technical]
         private static string Change(AnalysisChange change) => change switch
         {
             AnalysisChange.MetadataChanged => "metadata-changed", AnalysisChange.NoObservedMetadataChange => "unchanged",

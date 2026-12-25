@@ -1,13 +1,14 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.HiddenData;
 
 public static class HiddenSearch
 {
+    [Technical]
     public static string ScopeId => OperatingSystem.IsWindows() ? "windows-ads-v1" : OperatingSystem.IsMacOS() ? "darwin-ordinary-xattrs-v1" : "linux-visible-xattrs-v1";
-    public static string Label => OperatingSystem.IsWindows() ? "Carries alternate data streams besides its download mark"
-        : OperatingSystem.IsMacOS() ? "Carries ordinary-view attributes or resource forks besides its download mark"
-        : "Carries attributes visible to this user besides its download mark";
-    public static string Help => OperatingSystem.IsWindows() ? "Examines named alternate data streams only. Extended attributes (EAs) are excluded; no EA-value query is issued. A match can be managed metadata and does not grant a value or deletion action. Incomplete inventories are reported as unexamined."
-        : "Examines bounded names and lengths visible to this user, without reading values. A match can be managed metadata and does not grant a value or deletion action. Incomplete inventories are reported as unexamined. macOS uses the ordinary API view; compression backing is not inventoried.";
+    public static LocalizedText Label => HiddenDataMsg.SearchLabelText(Loc.Host);
+    public static LocalizedText Help => HiddenDataMsg.SearchHelpText(Loc.Host);
     public static bool Includes(HiddenKind kind) => OperatingSystem.IsWindows() ? kind == HiddenKind.Stream
         : OperatingSystem.IsMacOS() ? kind is HiddenKind.Attribute or HiddenKind.ResourceFork : kind == HiddenKind.Attribute;
 

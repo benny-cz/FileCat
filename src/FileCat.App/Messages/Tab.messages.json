@@ -1,0 +1,763 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Tab",
+  "messages": {
+    "SortUnsorted": {
+      "text": "Sort files: Unsorted",
+      "role": "accessibleName",
+      "note": "Name of the button that says how a panel’s files are sorted and offers other orders."
+    },
+    "SortAscending": {
+      "text": "Sort files: {field}, ascending",
+      "args": { "field": { "type": "msg", "example": "Name" } },
+      "role": "accessibleName",
+      "note": "Name of the button that says how a panel’s files are sorted and offers other orders. {field}: the title of a column."
+    },
+    "SortDescending": {
+      "text": "Sort files: {field}, descending",
+      "args": { "field": { "type": "msg", "example": "Name" } },
+      "role": "accessibleName",
+      "note": "Name of the button that says how a panel’s files are sorted and offers other orders. {field}: the title of a column."
+    },
+    "Unlocked": {
+      "text": "Unlocked tab",
+      "role": "tooltip",
+      "note": "Says that another folder may be opened in this tab. A tab can also have a navigation lock or a root lock.",
+      "deferred": true
+    },
+    "RootLock": {
+      "text": "Root lock: revisiting returns to {path}",
+      "args": { "path": { "type": "path", "max": 32000, "example": "C:\\Projects" } },
+      "role": "tooltip",
+      "note": "A tab with a root lock may show other folders, and shows {path} again when it is opened anew.",
+      "deferred": true
+    },
+    "RootLockSaved": {
+      "text": "Root lock: revisiting returns to the saved root",
+      "role": "tooltip",
+      "note": "A tab with a root lock may show other folders, and shows the folder that was saved with it when it is opened anew.",
+      "deferred": true
+    },
+    "NavigationLock": {
+      "text": "Navigation lock: opening another location creates a new tab",
+      "role": "tooltip",
+      "deferred": true
+    },
+    "RegistryWatchStopped": {
+      "text": "Registry notifications stopped. Reread this key to check for changes.",
+      "role": "status",
+      "note": "Windows no longer tells FileCat about changes in the Registry key that is shown."
+    },
+    "FolderGone": {
+      "text": "“{name}” is no longer there: another program deleted or moved it. This is the nearest folder that still exists.",
+      "args": { "name": { "type": "name", "example": "Reports" } },
+      "role": "status"
+    },
+    "ArchiveFolderGone": {
+      "text": "“{name}” is no longer in this archive. This is the nearest folder that still exists.",
+      "args": { "name": { "type": "name", "example": "Reports" } },
+      "role": "status",
+      "ref": "CAB-N-09"
+    },
+    "ConnectingTo": {
+      "text": "Connecting to {place}…",
+      "args": { "place": { "type": "path", "example": "sftp://server.example/data" } },
+      "role": "status",
+      "note": "{place}: the address of a server."
+    },
+    "Opening": {
+      "text": "Opening {place}…",
+      "args": { "place": { "type": "path", "example": "C:\\Data\\backup.zip" } },
+      "role": "status",
+      "note": "{place}: a path or an address."
+    },
+    "CannotOpen": {
+      "text": "{place} could not be opened: {detail}",
+      "args": { "place": { "type": "path", "example": "C:\\Data" }, "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "status",
+      "note": "{place}: a path or an address. {detail}: one or more whole sentences that say what went wrong."
+    },
+    "LinkRefusesListing": {
+      "text": "“{name}” is a link that refuses to be listed itself, as Windows' compatibility junctions do. This is the folder it leads to.",
+      "args": { "name": { "type": "name", "example": "Documents and Settings" } },
+      "role": "status",
+      "note": "Windows’ compatibility junctions are links with the names that folders had in older versions of Windows."
+    },
+    "NotConnectedCanceled": {
+      "text": "Not connected: canceled.",
+      "role": "status",
+      "note": "The person stopped the connection to a server."
+    },
+    "NotConnected": {
+      "text": "Not connected: {detail}",
+      "args": { "detail": { "type": "msg", "example": "The server did not answer." } },
+      "role": "status",
+      "note": "{detail}: one or more whole sentences that say why there is no connection to the server."
+    },
+    "WorkingSetsBanner": {
+      "text": "Working sets · {open} opens a set · {create} creates · {rename} renames · {delete} deletes a set, never the items it refers to",
+      "args": {
+        "open": { "type": "key", "chord": "Enter" },
+        "create": { "type": "command", "id": "file.mkdir" },
+        "rename": { "type": "command", "id": "file.rename" },
+        "delete": { "type": "command", "id": "file.delete" }
+      },
+      "role": "status",
+      "note": "Stands above the list of working sets: collections of references to files in several places. The keys come first, then what they do.",
+      "safety": true
+    },
+    "WorkingSetBanner": {
+      "text": "Working set: references to items in other places · {add} from another panel adds · {remove} removes from the set (never deletes) · {delete} deletes the originals",
+      "args": {
+        "add": { "type": "command", "id": "file.copy" },
+        "remove": { "type": "command", "id": "file.removeFromSet" },
+        "delete": { "type": "command", "id": "file.delete" }
+      },
+      "role": "status",
+      "note": "Stands above the items of a working set: a collection of references to files in several places. The keys come first, then what they do. The originals are the files themselves.",
+      "safety": true
+    },
+    "LocationTypeUnavailable": {
+      "text": "This type of location is unavailable here.",
+      "role": "status",
+      "note": "The history of a tab leads to a place that this FileCat cannot show, for example the Windows Registry on Linux."
+    },
+    "LinkNotListed": {
+      "text": "“{link}” could not be listed. This is the folder it leads to.",
+      "args": { "link": { "type": "path", "example": "C:\\Documents and Settings" } },
+      "role": "status",
+      "note": "{link}: the path of a link to a folder."
+    },
+    "PlaceGone": {
+      "text": "“{place}” is no longer there. This is the nearest folder that still exists.",
+      "args": { "place": { "type": "path", "example": "C:\\Data\\Reports" } },
+      "role": "status"
+    },
+    "Loading": {
+      "text": "loading…",
+      "role": "label",
+      "note": "Part of the line under a list of files, between dots: the list is still being read.",
+      "deferred": true
+    },
+    "Refreshing": {
+      "text": "refreshing…",
+      "role": "label",
+      "note": "Part of the line under a list of files, between dots: the list is being read again.",
+      "deferred": true
+    },
+    "ChangingOften": {
+      "text": "changing often, shown every {interval}",
+      "args": { "interval": { "type": "duration", "example": "5" } },
+      "role": "label",
+      "note": "Part of the line under a list of files, between dots: the folder changes so often that FileCat shows its changes only now and then.",
+      "deferred": true
+    },
+    "FilterShows": {
+      "text": "filter “{text}” shows {count}",
+      "args": { "text": { "type": "text", "example": "*.txt" }, "count": "number" },
+      "role": "label",
+      "note": "Part of the line under a list of files, between dots. {count}: how many items the filter lets through.",
+      "deferred": true
+    },
+    "HiddenNotShown": {
+      "text": { "one": "{count} hidden or system item not shown", "other": "{count} hidden or system items not shown" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Part of the line under a list of files, between dots: items with the attribute hidden or system are not in the list.",
+      "deferred": true
+    },
+    "FreeSpaceStillChecked": {
+      "text": "Free space still being checked…",
+      "role": "status",
+      "note": "Beside the file mask of a panel: the free space of its drive."
+    },
+    "FreeSpaceChecked": {
+      "text": "Checking free space…",
+      "role": "status",
+      "note": "Beside the file mask of a panel: the free space of its drive."
+    },
+    "FreeSpaceUnavailable": {
+      "text": "Free space unavailable",
+      "role": "status",
+      "note": "Beside the file mask of a panel: the free space of its drive cannot be found out."
+    },
+    "FreeSpaceOld": {
+      "text": "Free space needs refresh",
+      "role": "status",
+      "note": "Beside the file mask of a panel: the free space that was read is too old to be shown."
+    },
+    "Listed": {
+      "text": {
+        "folders": { "one": "{count} folder", "other": "{count} folders" },
+        "files": { "one": "{count} file", "other": "{count} files" },
+        "keys": { "one": "{count} key", "other": "{count} keys" },
+        "values": { "one": "{count} value", "other": "{count} values" },
+        "items": { "one": "{count} item", "other": "{count} items" },
+        "computers": { "one": "{count} computer or server", "other": "{count} computers and servers" },
+        "shares": { "one": "{count} share", "other": "{count} shares" },
+        "changes": { "one": "{count} change", "other": "{count} changes" },
+        "streamsAndAttributes": { "one": "{count} stream or attribute", "other": "{count} streams and attributes" },
+        "attributes": { "one": "{count} attribute", "other": "{count} attributes" },
+        "workingSets": { "one": "{count} working set", "other": "{count} working sets" }
+      },
+      "args": {
+        "kind": {
+          "type": "enum",
+          "of": "FileCat.App.ViewModels.ListedKind",
+          "members": [
+            "folders",
+            "files",
+            "keys",
+            "values",
+            "items",
+            "computers",
+            "shares",
+            "changes",
+            "streamsAndAttributes",
+            "attributes",
+            "workingSets"
+          ]
+        },
+        "count": "count"
+      },
+      "plural": "count",
+      "select": "kind",
+      "role": "label",
+      "note": "What a panel lists; begins the line under the list, alone or in a list such as “1 folder, 2 files”. Keys and values are those of the Windows Registry, shares are the folders that a server offers, streams and attributes are data beside a file’s content.",
+      "deferred": true
+    },
+    "MarkedOf": {
+      "text": {
+        "folders": { "one": "Marked {marked} of {count} folder", "other": "Marked {marked} of {count} folders" },
+        "files": { "one": "Marked {marked} of {count} file", "other": "Marked {marked} of {count} files" },
+        "keys": { "one": "Marked {marked} of {count} key", "other": "Marked {marked} of {count} keys" },
+        "values": { "one": "Marked {marked} of {count} value", "other": "Marked {marked} of {count} values" },
+        "items": { "one": "Marked {marked} of {count} item", "other": "Marked {marked} of {count} items" },
+        "computers": { "one": "Marked {marked} of {count} computer or server", "other": "Marked {marked} of {count} computers and servers" },
+        "shares": { "one": "Marked {marked} of {count} share", "other": "Marked {marked} of {count} shares" },
+        "changes": { "one": "Marked {marked} of {count} change", "other": "Marked {marked} of {count} changes" },
+        "streamsAndAttributes": {
+          "one": "Marked {marked} of {count} stream or attribute",
+          "other": "Marked {marked} of {count} streams and attributes"
+        },
+        "attributes": { "one": "Marked {marked} of {count} attribute", "other": "Marked {marked} of {count} attributes" },
+        "workingSets": { "one": "Marked {marked} of {count} working set", "other": "Marked {marked} of {count} working sets" }
+      },
+      "args": {
+        "kind": {
+          "type": "enum",
+          "of": "FileCat.App.ViewModels.ListedKind",
+          "members": [
+            "folders",
+            "files",
+            "keys",
+            "values",
+            "items",
+            "computers",
+            "shares",
+            "changes",
+            "streamsAndAttributes",
+            "attributes",
+            "workingSets"
+          ]
+        },
+        "marked": "number",
+        "count": "count"
+      },
+      "plural": "count",
+      "select": "kind",
+      "role": "label",
+      "note": "Begins the line under a list while something in it is marked: how many are marked, out of how many. May be followed by “, 2 of 3 files”.",
+      "deferred": true
+    },
+    "AlsoMarkedOf": {
+      "text": {
+        "files": { "one": "{marked} of {count} file", "other": "{marked} of {count} files" },
+        "values": { "one": "{marked} of {count} value", "other": "{marked} of {count} values" }
+      },
+      "args": {
+        "kind": { "type": "enum", "of": "FileCat.App.ViewModels.ListedKind", "members": ["files", "values"] },
+        "marked": "number",
+        "count": "count"
+      },
+      "plural": "count",
+      "select": "kind",
+      "role": "label",
+      "note": "Goes on after “Marked 1 of 2 folders, ” in the line under a list. Values are those of the Windows Registry.",
+      "deferred": true
+    },
+    "NotAvailable": {
+      "text": "Not available",
+      "role": "label",
+      "note": "Begins the line under a list of files: the place could not be read.",
+      "deferred": true
+    },
+    "ListingIncomplete": {
+      "text": "listing incomplete",
+      "role": "label",
+      "note": "Part of the line under a list of files, between dots: reading the place failed before its end.",
+      "deferred": true
+    },
+    "AtLeast": {
+      "text": "at least {size}",
+      "args": { "size": "size" },
+      "role": "label",
+      "note": "Part of the line under a list of files, between dots: the size of the marked items; more may come, because some folders could not be read completely.",
+      "deferred": true
+    },
+    "SizeSoFar": {
+      "text": {
+        "whole": { "one": "{size} so far, counting {count} folder…", "other": "{size} so far, counting {count} folders…" },
+        "atLeast": { "one": "at least {size} so far, counting {count} folder…", "other": "at least {size} so far, counting {count} folders…" }
+      },
+      "args": {
+        "certainty": { "type": "enum", "of": "FileCat.App.ViewModels.SizeCertainty", "members": ["whole", "atLeast"] },
+        "size": "size",
+        "count": "count"
+      },
+      "plural": "count",
+      "select": "certainty",
+      "role": "label",
+      "note": "Part of the line under a list of files, between dots: the size of the marked items, while FileCat adds up the sizes of folders. “At least” when some folders could not be read completely.",
+      "deferred": true
+    },
+    "CountingFolders": {
+      "text": { "one": "counting {count} folder…", "other": "counting {count} folders…" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Part of the line under a list of files, between dots: FileCat adds up the sizes of the marked folders.",
+      "deferred": true
+    },
+    "SizeWithoutFolders": {
+      "text": {
+        "whole": { "one": "{size}, not counting {count} folder", "other": "{size}, not counting {count} folders" },
+        "atLeast": { "one": "at least {size}, not counting {count} folder", "other": "at least {size}, not counting {count} folders" }
+      },
+      "args": {
+        "certainty": { "type": "enum", "of": "FileCat.App.ViewModels.SizeCertainty", "members": ["whole", "atLeast"] },
+        "size": "size",
+        "count": "count"
+      },
+      "plural": "count",
+      "select": "certainty",
+      "role": "label",
+      "note": "Part of the line under a list of files, between dots: the size of the marked items; the sizes of some folders are not known. “At least” when some folders could not be read completely.",
+      "deferred": true
+    },
+    "SizesNotCounted": {
+      "text": { "one": "size not counted", "many": "sizes not counted" },
+      "args": { "folders": { "type": "enum", "of": "FileCat.Core.Localization.OneOrMany", "members": ["one", "many"] } },
+      "select": "folders",
+      "role": "label",
+      "note": "Part of the line under a list of files, between dots: the size of the one marked folder, or of the marked folders, is not known.",
+      "deferred": true
+    },
+    "LowerBound": {
+      "text": { "one": "lower bound ({count} folder partially counted)", "other": "lower bound ({count} folders partially counted)" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Part of the line under a list of files, between dots: the real size is at least the one shown, because folders could not be read completely.",
+      "deferred": true
+    },
+    "HiddenByFilter": {
+      "text": { "one": "{count} of them hidden by the filter", "other": "{count} of them hidden by the filter" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Part of the line under a list of files, between dots: marked items that a filter keeps out of the list.",
+      "deferred": true
+    },
+    "InventoryNotInspected": {
+      "text": "Inventory pending / not inspected",
+      "role": "label",
+      "note": "Under the list of a file’s hidden data (streams and attributes): they were not read yet."
+    },
+    "DriveNotReady": {
+      "text": "not ready",
+      "role": "label",
+      "note": "Part of the line under the list of drives, between dots: the drive holds no disk.",
+      "deferred": true
+    },
+    "DriveSpace": {
+      "text": "{free} free of {total}, {used} used",
+      "args": { "free": "size", "total": "size", "used": "percent" },
+      "role": "label",
+      "note": "Part of the line under the list of drives, between dots, such as “189 GB free of 952 GB, 80% used”.",
+      "deferred": true
+    },
+    "NoMatchingItems": {
+      "text": "No matching items",
+      "role": "label",
+      "note": "Beside the text that a person types to find a name in the list, while the list shows only the names that match."
+    },
+    "NoNameMatches": {
+      "text": "no name matches",
+      "role": "label",
+      "note": "Beside the text that a person types to find a name in the list, while the list shows all names."
+    },
+    "QuickSearchShown": {
+      "text": "{shown} of {total} shown",
+      "args": { "shown": "number", "total": "number" },
+      "role": "label",
+      "note": "Beside the text that a person types to find a name in the list: how many items are left in it.",
+      "deferred": true
+    },
+    "MarksHidden": {
+      "text": { "one": "{count} mark hidden", "other": "{count} marks hidden" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Beside the text that a person types to find a name in the list, after “3 of 20 shown”: marked items that are not in the list now.",
+      "deferred": true
+    },
+    "QuickSearchFailed": {
+      "text": "Quick search could not finish: {detail}",
+      "args": { "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "status",
+      "note": "{detail}: one or more whole sentences that say what went wrong."
+    },
+    "InventoryPending": {
+      "text": "Inventory pending; values not read.",
+      "role": "status",
+      "note": "Above the list of a file’s hidden data (streams and attributes): the list is still being read; it holds names and sizes, no contents."
+    },
+    "InventoryUnavailable": {
+      "text": "Inventory unavailable; no empty-inventory claim.",
+      "role": "status",
+      "note": "Above the list of a file’s hidden data (streams and attributes): the list could not be read, so FileCat does not say that there is none."
+    },
+    "InventoryObserved": {
+      "text": "Observed {time}",
+      "args": { "time": "time" },
+      "role": "label",
+      "note": "Follows what is known about a file’s hidden data, after a dot: when it was read.",
+      "deferred": true
+    },
+    "InventoryRefreshing": {
+      "text": "Previous observation; refreshing…",
+      "role": "label",
+      "note": "Follows what is known about a file’s hidden data, after a dot: this is what was read before, and it is being read again.",
+      "deferred": true
+    },
+    "NotCheckedElevated": {
+      "text": { "administrator": "not checked (elevated)", "root": "not checked (root)" },
+      "args": { "account": { "type": "enum", "of": "FileCat.Core.State.ElevatedAccount", "members": ["administrator", "root"] } },
+      "select": "account",
+      "role": "label",
+      "note": "In the column Verified, in place of a result. Elevated: FileCat runs with an administrator’s rights (Windows); root: it runs as the user root (Linux and macOS).",
+      "deferred": true,
+      "safety": true
+    },
+    "ElevatedChecksNothing": {
+      "text": {
+        "administrator": "FileCat runs as administrator and checks no file by itself.",
+        "root": "FileCat runs as root and checks no file by itself."
+      },
+      "args": { "account": { "type": "enum", "of": "FileCat.Core.State.ElevatedAccount", "members": ["administrator", "root"] } },
+      "select": "account",
+      "role": "status",
+      "note": "A check compares a file with its checksum or signature.",
+      "deferred": true,
+      "safety": true
+    },
+    "VerifyChecksNow": {
+      "text": "File → Verify checks this file now.",
+      "role": "status",
+      "note": "“File → Verify” is an entry of the menu File. It compares the file with its checksum or signature.",
+      "quotes": ["App.MainMenu.File"],
+      "deferred": true
+    },
+    "CheckedAt": {
+      "text": "Checked {time}; File → Verify checksums and signatures reads it again.",
+      "args": { "time": { "type": "dateTime", "style": "regionalMinutes" } },
+      "role": "tooltip",
+      "note": "“File → Verify checksums and signatures” is an entry of the menu File.",
+      "deferred": true,
+      "quotes": ["Core.CommandTitles.VerifyChecksums", "App.MainMenu.File"]
+    },
+    "ChecksumTally": {
+      "text": {
+        "failed": { "one": "{count} failed", "other": "{count} failed" },
+        "unsure": { "one": "{count} unsure", "other": "{count} unsure" },
+        "verified": { "one": "{count} verified", "other": "{count} verified" },
+        "previouslyChecked": { "one": "{count} previously checked", "other": "{count} previously checked" },
+        "notChecked": { "one": "{count} not checked", "other": "{count} not checked" }
+      },
+      "args": {
+        "state": {
+          "type": "enum",
+          "of": "FileCat.App.ViewModels.ChecksumStanding",
+          "members": ["failed", "unsure", "verified", "previouslyChecked", "notChecked"]
+        },
+        "count": "count"
+      },
+      "plural": "count",
+      "select": "state",
+      "role": "label",
+      "note": "Files counted by what their checksums and signatures say; an item of the list in “checksums: 1 failed, 2 verified”.",
+      "deferred": true
+    },
+    "Checksums": {
+      "text": "checksums: {tallies}",
+      "args": { "tallies": { "type": "msg", "example": "1 failed, 2 verified" } },
+      "role": "label",
+      "note": "Part of the line under a list of files, between dots. {tallies}: a list such as “1 failed, 2 verified”.",
+      "deferred": true
+    },
+    "NotRead": {
+      "text": "(not read yet: bring the row into view and scroll the column into view, or use View → Analyze folder)",
+      "role": "label",
+      "note": "Stands in place of a value in a report about a file. “View → Analyze folder” is an entry of the menu View.",
+      "deferred": true,
+      "quotes": ["App.Workspaces.AnalyzeFolder", "App.MainMenu.View"]
+    },
+    "NoValue": {
+      "text": "(none)",
+      "role": "label",
+      "note": "Stands in place of a value in a report about a file: the file has none."
+    },
+    "LastKnown": {
+      "text": "{value} (last known)",
+      "args": { "value": { "type": "msg", "example": "42" } },
+      "role": "label",
+      "note": "A cell of a column: {value} was read before and could not be read again.",
+      "deferred": true
+    },
+    "NoAccess": {
+      "text": "no access",
+      "role": "label",
+      "note": "In place of a value in a cell of a column: the system does not let FileCat read it."
+    },
+    "ReadError": {
+      "text": "error",
+      "role": "label",
+      "note": "In place of a value in a cell of a column: reading it failed."
+    },
+    "BeingReadAgain": {
+      "text": "Being read again; this is the value read before.",
+      "role": "status"
+    },
+    "BeingRead": {
+      "text": "Being read.",
+      "role": "status",
+      "note": "Explains a cell of a column that is still empty: its value is being read."
+    },
+    "NotHere": {
+      "text": "Not available for items in this location: this column reads files on disk.",
+      "role": "status",
+      "note": "Explains a cell of a column that has no value."
+    },
+    "NotHereShort": {
+      "text": "(not available for items in this location)",
+      "role": "label",
+      "note": "Stands in place of a value in a report about a file."
+    },
+    "PartialOrder": {
+      "text": "Sorted by {field} using the results read so far; unavailable values sort last within their folder/file partition. Choose View → Analyze folder to analyze the listed items.",
+      "args": { "field": { "type": "msg", "example": "Owner" } },
+      "role": "status",
+      "note": "{field}: the title of a column. Folders and files are sorted apart, each in a partition of its own. “View → Analyze folder” is an entry of the menu View.",
+      "quotes": ["App.Workspaces.AnalyzeFolder", "App.MainMenu.View"]
+    },
+    "NoNameHere": {
+      "text": {
+        "owners": { "one": "{count} owner has no name here.", "other": "{count} owners have no name here." },
+        "groups": { "one": "{count} group has no name here.", "other": "{count} groups have no name here." }
+      },
+      "args": { "column": { "type": "enum", "of": "FileCat.App.ViewModels.PrincipalColumn", "members": ["owners", "groups"] }, "count": "count" },
+      "plural": "count",
+      "select": "column",
+      "role": "status",
+      "note": "The system knows only the number (ID) of the owner or the group of a file.",
+      "deferred": true
+    },
+    "LookupsUnavailable": {
+      "text": { "one": "{count} name lookup is unavailable.", "other": "{count} name lookups are unavailable." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A name lookup asks the system for the name of the owner or the group of a file.",
+      "deferred": true
+    },
+    "LookupsPending": {
+      "text": { "one": "{count} name lookup is pending.", "other": "{count} name lookups are pending." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A name lookup asks the system for the name of the owner or the group of a file.",
+      "deferred": true
+    },
+    "NoCachedName": {
+      "text": {
+        "owners": { "one": "{count} owner has no cached name.", "other": "{count} owners have no cached name." },
+        "groups": { "one": "{count} group has no cached name.", "other": "{count} groups have no cached name." }
+      },
+      "args": { "column": { "type": "enum", "of": "FileCat.App.ViewModels.PrincipalColumn", "members": ["owners", "groups"] }, "count": "count" },
+      "plural": "count",
+      "select": "column",
+      "role": "status",
+      "note": "FileCat did not ask the system for the name of the owner or the group of a file and does not know it from before.",
+      "deferred": true
+    },
+    "OrderedById": {
+      "text": { "owners": "These owners are ordered by ID until you sort again.", "groups": "These groups are ordered by ID until you sort again." },
+      "args": { "column": { "type": "enum", "of": "FileCat.App.ViewModels.PrincipalColumn", "members": ["owners", "groups"] } },
+      "select": "column",
+      "role": "status",
+      "note": "Follows sentences that say how many owners or groups of files have no name. ID: the number by which the system knows them.",
+      "deferred": true
+    },
+    "AnalysisRead": {
+      "text": { "one": "Read {field} for {count} item: {results}.", "other": "Read {field} for {count} items: {results}." },
+      "args": {
+        "field": { "type": "msg", "example": "Owner" },
+        "count": "count",
+        "results": { "type": "msg", "example": "115 current values, 1 without a value" }
+      },
+      "plural": "count",
+      "role": "status",
+      "note": "{field}: the title of a column. {results}: a list of counts.",
+      "deferred": true
+    },
+    "ReadResult": {
+      "text": {
+        "current": { "one": "{count} current value", "other": "{count} current values" },
+        "lastKnown": { "one": "{count} last-known value", "other": "{count} last-known values" },
+        "absent": { "one": "{count} without a value", "other": "{count} without a value" },
+        "gone": { "one": "{count} gone", "other": "{count} gone" },
+        "denied": { "one": "{count} with no access", "other": "{count} with no access" },
+        "placeholder": { "one": "{count} placeholder not read", "other": "{count} placeholders not read" },
+        "unsupported": { "one": "{count} unsupported", "other": "{count} unsupported" },
+        "failed": { "one": "{count} failed", "other": "{count} failed" }
+      },
+      "args": {
+        "result": {
+          "type": "enum",
+          "of": "FileCat.App.ViewModels.ReadResultKind",
+          "members": ["current", "lastKnown", "absent", "gone", "denied", "placeholder", "unsupported", "failed"]
+        },
+        "count": "count"
+      },
+      "plural": "count",
+      "select": "result",
+      "role": "label",
+      "note": "An item of the list in “Read Owner for 121 items: 115 current values, 1 without a value.” It counts files. Placeholders are files whose content is only in the cloud.",
+      "deferred": true
+    },
+    "OrderKeepsAll": {
+      "text": { "one": "The order retains the result of {count} item.", "other": "The order retains all {count} items' results." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "The order in which the files are sorted takes into account what was read for each of them.",
+      "deferred": true
+    },
+    "OrderKeepsSome": {
+      "text": { "one": "The order retains {kept} of {count} item's results.", "other": "The order retains {kept} of {count} items' results." },
+      "args": { "kept": "number", "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "The order in which the files are sorted takes into account what was read for {kept} of them; there was no memory for the others.",
+      "deferred": true
+    },
+    "LimitReached": {
+      "text": { "rows": "Row limit reached.", "characters": "Character limit reached.", "sharedMemory": "Shared-memory limit reached." },
+      "args": { "limit": { "type": "enum", "of": "FileCat.App.ViewModels.OrderLimit", "members": ["rows", "characters", "sharedMemory"] } },
+      "select": "limit",
+      "role": "status",
+      "note": "Why the order of the files does not take all results into account.",
+      "deferred": true
+    },
+    "ValueNotKept": {
+      "text": "Unsupported value or sort key could not be retained.",
+      "role": "status",
+      "deferred": true
+    },
+    "UnretainedLast": {
+      "text": "Unretained items have unknown keys and sort last within their folder/file partition.",
+      "role": "status",
+      "note": "Folders and files are sorted apart, each in a partition of its own. The key is the value by which an item is sorted.",
+      "deferred": true
+    },
+    "UnavailableLast": {
+      "text": "Unavailable values sort last within their folder/file partition.",
+      "role": "status",
+      "note": "Folders and files are sorted apart, each in a partition of its own.",
+      "deferred": true
+    },
+    "AddColumn": {
+      "text": "Add this column in Settings → Columns to see its values.",
+      "role": "status",
+      "deferred": true
+    },
+    "AnalyzingPreparing": {
+      "text": "Analyzing {field}: preparing… ({escape} cancels)",
+      "args": { "field": { "type": "msg", "example": "Owner" }, "escape": { "type": "key", "chord": "Escape" } },
+      "role": "status",
+      "note": "{field}: the title of a column."
+    },
+    "AnalyzingProgress": {
+      "text": "Analyzing {field}: {completed} of {total}… ({escape} cancels)",
+      "args": {
+        "field": { "type": "msg", "example": "Owner" },
+        "completed": "number",
+        "total": "number",
+        "escape": { "type": "key", "chord": "Escape" }
+      },
+      "role": "status",
+      "note": "{field}: the title of a column. The numbers count files."
+    },
+    "AnalyzingNames": {
+      "text": "Analyzing {field}: looking up names… ({escape} sorts now)",
+      "args": { "field": { "type": "msg", "example": "Owner" }, "escape": { "type": "key", "chord": "Escape" } },
+      "role": "status",
+      "note": "{field}: the title of a column. FileCat asks the system for the names of the files’ owners; the key ends the waiting and sorts."
+    },
+    "AnalyzingSorting": {
+      "text": "Analyzing {field}: sorting… ({escape} cancels)",
+      "args": { "field": { "type": "msg", "example": "Owner" }, "escape": { "type": "key", "chord": "Escape" } },
+      "role": "status",
+      "note": "{field}: the title of a column."
+    },
+    "StoppedByMetadata": {
+      "text": "Analysis stopped because metadata changed; the order remains partial.",
+      "role": "status"
+    },
+    "StoppedByListing": {
+      "text": "Analysis stopped because the listing changed; the order remains partial.",
+      "role": "status"
+    },
+    "Canceled": {
+      "text": {
+        "one": "Analysis canceled after {completed} of {count} considered item; the order remains partial. No retained success snapshot is published.",
+        "other": "Analysis canceled after {completed} of {count} considered items; the order remains partial. No retained success snapshot is published."
+      },
+      "args": { "completed": "number", "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A snapshot is a copy of the results, kept for sorting. Only a complete analysis publishes one."
+    },
+    "CanceledEarly": {
+      "text": {
+        "one": "Analysis canceled after {completed} of {count} listed row; the considered-item count was not ready. The order remains partial. No retained success snapshot is published.",
+        "other": "Analysis canceled after {completed} of {count} listed rows; the considered-item count was not ready. The order remains partial. No retained success snapshot is published."
+      },
+      "args": { "completed": "number", "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A snapshot is a copy of the results, kept for sorting. Only a complete analysis publishes one. The considered items are the rows without the one that leads to the parent folder."
+    },
+    "IncompleteInventories": {
+      "text": { "one": "{count} inventory has incomplete category coverage.", "other": "{count} inventories have incomplete category coverage." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "An inventory is the list of a file’s hidden data; FileCat could not read every kind of hidden data.",
+      "deferred": true
+    }
+  }
+}

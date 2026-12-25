@@ -2,7 +2,9 @@ using System.Buffers.Binary;
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Inspect;
+using FileCat.Core.Localization;
 using FileCat.Core.Records;
+using FileCat.Tests;
 
 namespace FileCat.Core.Tests;
 
@@ -19,7 +21,7 @@ public sealed partial class UnixFileRecordTests
     private static InspectionReport Read(string path) => new UnixFileRecords().Read(path, TestContext.Current.CancellationToken);
 
     private static InspectionSection Section(InspectionReport report, string title) =>
-        report.Sections.Single(s => s.Title == title || s.Title.StartsWith(title + " (", StringComparison.Ordinal));
+        report.Sections.Single(s => s.Title == title || s.Title.ToString().StartsWith(title + " (", StringComparison.Ordinal));
 
     private static string Field(InspectionSection section, string name) => section.Fields.Single(f => f.Name == name).Value;
 
@@ -39,12 +41,12 @@ public sealed partial class UnixFileRecordTests
         var born = now.AddDays(-1);
         Assert.Empty(TimestampChecks.CheckUnix(born, born, born, born, false, false, now));
         // Set into the future of the moment it was set at: later than the status change.
-        Assert.Contains(TimestampChecks.CheckUnix(born, now.AddHours(5), now, now, false, false, now), f => f.Strong && f.Text.Contains("status change time", StringComparison.Ordinal));
+        Assert.Contains(TimestampChecks.CheckUnix(born, now.AddHours(5), now, now, false, false, now), f => f.Strong && f.Text.ToString().Contains("status change time", StringComparison.Ordinal));
         // Copied with its times (cp -p): earlier than its birth, and a whole second; a note, not a warning.
         var copied = TimestampChecks.CheckUnix(born, new DateTime(2019, 5, 1, 12, 0, 0, DateTimeKind.Utc), born, born, true, false, now);
         Assert.All(copied, f => Assert.False(f.Strong));
-        Assert.Contains(copied, f => f.Text.Contains("earlier than its birth", StringComparison.Ordinal));
-        Assert.Contains(copied, f => f.Text.Contains("whole second", StringComparison.Ordinal));
+        Assert.Contains(copied, f => f.Text.ToString().Contains("earlier than its birth", StringComparison.Ordinal));
+        Assert.Contains(copied, f => f.Text.ToString().Contains("whole second", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -62,12 +64,12 @@ public sealed partial class UnixFileRecordTests
             var report = Read(file);
             var item = Section(report, "Item");
             Assert.Equal("file", Field(item, "Kind"));
-            Assert.Contains(item.Fields, f => f.Name is "Inode" or "File ID (inode)");
+            Assert.Contains(item.Fields, f => f.Name.ToString() is "Inode" or "File ID (inode)");
             var times = Section(report, "Times");
             Assert.Equal("2019-05-01 12:00:00.000000000 UTC", Field(times, "Modified"));
             Assert.Contains(times.Fields, f => f.Name == "Status changed");
             // Copied-in times read as such: earlier than its birth (where the system keeps births), and a whole second.
-            Assert.Contains(Section(report, "Timestamp checks").Lines, l => l.Contains("whole second", StringComparison.Ordinal) || l.Contains("earlier than its birth", StringComparison.Ordinal));
+            Assert.Contains(Section(report, "Timestamp checks").Lines, l => l.ToString().Contains("whole second", StringComparison.Ordinal) || l.ToString().Contains("earlier than its birth", StringComparison.Ordinal));
             var security = Section(report, "Security");
             Assert.Equal("-rw-r--r-- (644)", Field(security, "Mode"));
             Assert.StartsWith(UnixPermissions.UserName(UnixPermissions.CurrentUserId), Field(security, "Owner"), StringComparison.Ordinal);
@@ -93,15 +95,15 @@ public sealed partial class UnixFileRecordTests
             string file = Path.Combine(dir, "shared.txt");
             File.WriteAllText(file, "x");
             File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.OtherRead | UnixFileMode.OtherWrite);
-            Assert.Contains(Read(file).Warnings, w => w.StartsWith("Permissions: Other-user write bit is set.", StringComparison.Ordinal));
+            Assert.Contains(Read(file).Warnings, w => w.ToString().StartsWith("Permissions: Other-user write bit is set.", StringComparison.Ordinal));
 
             string open = Directory.CreateDirectory(Path.Combine(dir, "open")).FullName;
             File.SetUnixFileMode(open, (UnixFileMode)0x1FF);
-            Assert.Contains(Read(open).Warnings, w => w.Contains("without the sticky bit", StringComparison.Ordinal));
+            Assert.Contains(Read(open).Warnings, w => w.ToString().Contains("without the sticky bit", StringComparison.Ordinal));
             File.SetUnixFileMode(open, (UnixFileMode)0x3FF);
             var sticky = Read(open);
             Assert.Empty(sticky.Warnings);
-            Assert.Contains(Section(sticky, "Security").Lines, l => l.Contains("sticky bit", StringComparison.Ordinal));
+            Assert.Contains(Section(sticky, "Security").Lines, l => l.ToString().Contains("sticky bit", StringComparison.Ordinal));
             Assert.Equal("drwxrwxrwt (1777)", Field(Section(sticky, "Security"), "Mode"));
 
             // Character devices are world-writable by design (/dev/null, /dev/tty): nothing to warn about.
@@ -142,7 +144,7 @@ public sealed partial class UnixFileRecordTests
                 return;
             }
             var table = Section(Read(file), "Security").Children.Single(c => c.Title == "ACL (POSIX)").Table!;
-            Assert.Equal(["Entry", "Who", "Rights", "For"], table.Columns);
+            Assert.Equal(["Entry", "Who", "Rights", "For"], table.Columns.Shown());
             Assert.Contains(table.Rows, r => r[0] == "user" && r[1] == UnixPermissions.UserName(me) && r[2] == "read");
             Assert.Contains(table.Rows, r => r[0] == "other" && r[2] == "none");
         }

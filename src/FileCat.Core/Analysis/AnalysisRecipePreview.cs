@@ -1,9 +1,11 @@
 using System.Collections.Immutable;
 using System.Diagnostics;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
-public sealed record AnalysisRecipeCandidate(ulong PathId, string RootId, string DisplayName,
+public sealed record AnalysisRecipeCandidate(ulong PathId, string RootId, LocalizedText DisplayName,
     AnalysisMeasurement RecordedBytes, AnalysisRecipeFinding Finding)
 {
     public ulong? RecordedFilePaths { get; init; }
@@ -13,7 +15,7 @@ public sealed record AnalysisRecipePreview(SessionIdentity Identity, AnalysisRec
     AnalysisMetric Metric, NamespaceCoverage Coverage, UInt128? MinimumBytes, int? MinimumAgeDays, ulong Candidates, ulong Unknown,
     ulong Excluded, ImmutableArray<AnalysisRecipeCandidate> Rows)
 {
-    public string? CoverageNote { get; init; }
+    public LocalizedText? CoverageNote { get; init; }
     internal bool SupportsStaging => Definition.Recipe is AnalysisMetadataRecipe.LargestFiles or AnalysisMetadataRecipe.OldLargeFiles
         or AnalysisMetadataRecipe.DownloadsInstallers or AnalysisMetadataRecipe.GeneratedBuildOutput or AnalysisMetadataRecipe.ApplicationCache
         or AnalysisMetadataRecipe.CustomFilter or AnalysisMetadataRecipe.AllocationDifference;
@@ -38,7 +40,7 @@ internal sealed partial class AnalysisRecipePreviews
         _definition = _rules.Definition;
         _rootIds = request.RootIds;
         if (!Enum.IsDefined(metric) || request.Recipe == AnalysisMetadataRecipe.LargestFiles && metric == AnalysisMetric.Files)
-            throw new ArgumentException("Choose a byte measure for this preview.", nameof(metric));
+            throw Fault.Attach(new ArgumentException(AnalysisMsg.ChooseByteMeasureThisPreview, nameof(metric)), AnalysisMsg.ChooseByteMeasureThisPreviewText);
         Metric = request.Recipe is AnalysisMetadataRecipe.LargestFiles or AnalysisMetadataRecipe.LargestFolders ? metric : AnalysisMetric.FileSize;
     }
 
@@ -81,7 +83,7 @@ internal sealed partial class AnalysisRecipePreviews
     {
         var priority = (known, order, ulong.MaxValue - node.Id);
         if (!AdmitRow(priority)) return;
-        Enqueue(new(node.Id, node.RootId, AnalysisNames.DisplayName(node, 256), measurement, finding), priority);
+        Enqueue(new(node.Id, node.RootId, AnalysisNames.Value(AnalysisNames.DisplayName(node, 256)), measurement, finding), priority);
     }
 
     private bool AdmitRow((bool Known, UInt128 Bytes, ulong ReversePathId) priority)
@@ -202,12 +204,13 @@ public sealed partial class AnalysisDatasetLease
         }).ConfigureAwait(false);
     }
 
+    [Technical]
     private static readonly ImmutableArray<string> RecipeNameEncodings = ["utf8", "utf16le", "unix-bytes"];
 
     private static AnalysisObject ReadRequiredObservedObject(AnalysisIndexedGraphReader reader, string id, CancellationToken token)
     {
         var range = reader.Find(AnalysisIndexedGraphRevision.ObjectIds, AnalysisGraphKeys.Text(id), cancellation: token);
-        if (range.Count != 1) throw new InvalidDataException("The recorded object index is ambiguous.");
+        if (range.Count != 1) throw Fault.New<InvalidDataException>(AnalysisMsg.RecordedObjectIndexAmbiguousText);
         return reader.ReadObject(reader.ReadIndex(AnalysisIndexedGraphRevision.ObjectIds, range.First, token).Value, token);
     }
 
@@ -222,7 +225,7 @@ public sealed partial class AnalysisDatasetLease
     {
         var range = reader.Find(AnalysisIndexedGraphRevision.FactOwners, AnalysisGraphKeys.FactOwner(id, null), cancellation: token);
         var maximum = Math.Min(range.Count, AnalysisLimits.Components);
-        if (maximum != range.Count) throw new InvalidDataException("Too many recorded storage components.");
+        if (maximum != range.Count) throw Fault.New<InvalidDataException>(AnalysisMsg.TooManyRecordedStorageComponentsText);
         var facts = new List<StorageFact>((int)maximum);
         long factBytes = 0;
         for (ulong i = 0; i < maximum; i++)

@@ -1,5 +1,6 @@
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 // Test-only actual process-crash checkpoints; never an application worker route.
 internal static class ArchiveStageCrash
@@ -10,7 +11,7 @@ internal static class ArchiveStageCrash
         using var store = ArchiveCrashNativeStore.Open(root, windowsAssembly);
         var reservation = store.Reserve(Guid.NewGuid(), ArchiveArtifactKind.Stage, 1024);
         using (var journal = JobJournal.Create(Path.Combine(root, "journals"), new Job(new JobRequest { Kind = JobKind.ArchiveUpdate,
-            Archive = new(Path.Combine(root, "result.tar"), null, [], Profile: new(ArchiveWriteFormat.Tar)) }, "owned crash reservation", "owned", [], [])))
+            Archive = new(Path.Combine(root, "result.tar"), null, [], Profile: new(ArchiveWriteFormat.Tar)) }, LocalizedText.Rendered("owned crash reservation"), "owned", [], [])))
         {
             var reserved = new ArchiveTransactionFacts(reservation.Nonce, 1, new(ArchiveWriteFormat.Tar), ArchiveTransactionPhase.Reserved,
                 Path.Combine(root, "result.tar"), reservation.ParentIdentity, null, reservation.Path, null, stageMaximumLength: 1024);

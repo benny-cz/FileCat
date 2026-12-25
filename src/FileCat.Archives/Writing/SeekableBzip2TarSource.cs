@@ -22,7 +22,7 @@ internal sealed class SeekableBzip2TarSource : Stream
     private void Live() { ObjectDisposedException.ThrowIf(disposed, this); ct.ThrowIfCancellationRequested(); if (failed) throw Changed(); }
     private void Reset()
     {
-        if (passes == 2) throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, "The TAR.BZ2 replay exceeded its fixed pass budget.");
+        if (passes == 2) throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, WritingMsg.Tarbz2ReplayExceededItsFixedPassText);
         decoder?.Dispose(); source.Position = 0; decoder = new(source, ct); passes++;
         if (decoder.BlockSize != blockSize) { decoder.Dispose(); throw Changed(); }
         position = 0; ended = false;
@@ -59,5 +59,5 @@ internal sealed class SeekableBzip2TarSource : Stream
     public override long Length { get { Live(); return length; } } public override long Position { get { Live(); return position; } set => Seek(value, SeekOrigin.Begin); }
     public override void Flush() => throw new NotSupportedException(); public override void SetLength(long n) => throw new NotSupportedException();
     public override void Write(byte[] b, int o, int c) => throw new NotSupportedException();
-    private static ArchiveWriteException Changed() => new(ArchiveWriteReason.SourceChanged, "The decoded TAR length, BZip2 block size or replay differs from its reviewed catalog.");
+    private static ArchiveWriteException Changed() => new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.DecodedTarLengthBZip2BlockSizeText);
 }

@@ -1,8 +1,11 @@
 using System.Buffers.Binary;
 using System.Globalization;
 using Avalonia.Input.Platform;
+using FileCat.App.Messages;
 using FileCat.App.Views;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
 using FileCat.Core.Records;
 using FileCat.Core.Resources;
@@ -17,11 +20,11 @@ public sealed partial class MainViewModel
     {
         if (FocusedFileSystemPath() is not { } path)
         {
-            Notify("File-system records belong to files and folders on disk.", true);
+            Notify(FileRecordMsg.OnDiskOnlyText, true);
             return;
         }
         if (!ShowFileRecordForPath(path))
-            Notify("FileCat does not read file-system records on this system.", true);
+            Notify(FileRecordMsg.NotReadHereText, true);
     }
 
     /// <summary>
@@ -48,21 +51,21 @@ public sealed partial class MainViewModel
         {
             OpenHiddenDataForPath(path, newWorkspaceTab: true);
             destination = _view;
-        } : null, OpenTargetAsync, compression, PermissionsUnavailable, OpenPermissionsAsync);
-        string? PermissionsUnavailable(FileDetailsSnapshot? snapshot)
+        } : null, OpenTargetAsync, compression, PermissionsUnavailable, OpenPermissionsAsync, Services.Jobs);
+        LocalizedText? PermissionsUnavailable(FileDetailsSnapshot? snapshot)
         {
-            if (Services.Permissions is NoPermissionService) return "A permissions reader is unavailable on this platform.";
+            if (Services.Permissions is NoPermissionService) return FileRecordMsg.NoPermissionsReaderText;
             if (_view?.TopLevel is not Avalonia.Controls.Window { IsVisible: true } || Services.Io.IsStopped)
-                return "The owning workspace is unavailable.";
+                return FileRecordMsg.WorkspaceUnavailableText;
             return snapshot is not null && PermissionRecordIdentity(snapshot) is not null ? null
-                : "A known ordinary file or directory identity is required. Refresh these details first.";
+                : FileRecordMsg.IdentityRequiredText;
         }
         async Task OpenPermissionsAsync(FileDetailsSnapshot captured, Func<bool> current, CancellationToken ct)
         {
-            if (PermissionsUnavailable(captured) is { } unavailable) throw new NotSupportedException(unavailable);
+            if (PermissionsUnavailable(captured) is { } unavailable) throw Fault.New<NotSupportedException>(unavailable);
             if (_view.TopLevel is not Avalonia.Controls.Window main || _dialogs.IsOpen)
-                throw new NotSupportedException("Close the active workspace dialog before opening permissions.");
-            var identity = PermissionRecordIdentity(captured) ?? throw new NotSupportedException("The original object identity is unavailable.");
+                throw Fault.New<NotSupportedException>(FileRecordMsg.CloseDialogFirstText);
+            var identity = PermissionRecordIdentity(captured) ?? throw Fault.New<NotSupportedException>(FileRecordMsg.OriginalIdentityUnavailableText);
             var kind = captured.Kind == FileObjectKind.Directory ? PermissionObjectKind.Directory : PermissionObjectKind.File;
             var original = new PermissionSubject(subject, path, path, LocalPermissionAuthority, kind, PermissionLinkPolicy.NoFollow,
                 ExpectedObject: identity);
@@ -70,9 +73,9 @@ public sealed partial class MainViewModel
                 token => InspectLocalPermissions(original, PermissionReadSections, token), ct);
             ct.ThrowIfCancellationRequested();
             if (!current() || !main.IsVisible || _view.TopLevel != main || _dialogs.IsOpen)
-                throw new NotSupportedException("The original details or the owning workspace changed during inspection.");
+                throw Fault.New<NotSupportedException>(FileRecordMsg.ChangedDuringInspectionText);
             if (inspection.Snapshot.Binding is null)
-                throw new NotSupportedException(inspection.Snapshot.BindingProblem ?? "The original object could not be verified.");
+                throw Fault.New<NotSupportedException>(inspection.Snapshot.BindingProblem ?? FileRecordMsg.OriginalNotVerifiedText);
             destination = _view;
             var clipboard = _view.Clipboard;
             main.Activate();
@@ -82,9 +85,9 @@ public sealed partial class MainViewModel
         async Task<FileDetailsTargetCheck> OpenTargetAsync(string targetPath, CancellationToken ct)
         {
             if (_view?.TopLevel is not Avalonia.Controls.Window { IsVisible: true } main || Services.Io.IsStopped)
-                throw new NotSupportedException("The main workspace is unavailable.");
+                throw Fault.New<NotSupportedException>(FileRecordMsg.MainWorkspaceUnavailableText);
 
-            const string source = "Explicit target metadata check";
+            var source = FileRecordMsg.TargetCheckSourceText;
             string? resolvedPath = null;
             FileDetailsSnapshot summary;
             Location target;
@@ -100,9 +103,9 @@ public sealed partial class MainViewModel
                 summary = (await targetReader.ReadAsync(FileDetailsTier.Summary, ct)).Summary;
                 ct.ThrowIfCancellationRequested();
                 if (!FileDetailsTargets.IsOrdinaryNavigationTarget(summary, OperatingSystem.IsWindows()))
-                    throw new NotSupportedException("The target could not be confirmed as an ordinary file or folder.");
+                    throw Fault.New<NotSupportedException>(FileRecordMsg.TargetNotOrdinaryText);
                 if (requiresDirectory && summary.Kind != FileObjectKind.Directory)
-                    throw new NotSupportedException("The stored target requires a directory.");
+                    throw Fault.New<NotSupportedException>(FileRecordMsg.TargetNeedsDirectoryText);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
             {
@@ -113,11 +116,11 @@ public sealed partial class MainViewModel
                     NotSupportedException => FactState.Unsupported,
                     _ => FactState.Failed,
                 };
-                return new(resolvedPath, DateTimeOffset.UtcNow, ObservedFact<FileObjectKind>.Unavailable(state, FactScope.Entry, source, ex.Message));
+                return new(resolvedPath, DateTimeOffset.UtcNow, ObservedFact<FileObjectKind>.Unavailable(state, FactScope.Entry, source, ErrorText.ForPeople(ex)));
             }
 
             if (!main.IsVisible || _view?.TopLevel != main || Workspace.ActivePanel is not { } panel)
-                throw new NotSupportedException("The main workspace is unavailable.");
+                throw Fault.New<NotSupportedException>(FileRecordMsg.MainWorkspaceUnavailableText);
             var location = summary.Kind == FileObjectKind.Directory ? target : Location.FileSystem(Path.GetDirectoryName(targetPath) ?? targetPath);
             panel.OpenTab(location, summary.Kind == FileObjectKind.File ? Path.GetFileName(targetPath) : null);
             destination = _view;
@@ -141,7 +144,7 @@ public sealed partial class MainViewModel
     {
         if (snapshot.Kind is not (FileObjectKind.File or FileObjectKind.Directory) || snapshot.Identity.State != FactState.Known ||
             snapshot.Identity.Value is not { } id) return null;
-        if (OperatingSystem.IsWindows() && snapshot.Identity.Source == "FileIdInfo" &&
+        if (OperatingSystem.IsWindows() && id.WindowsFileId &&
             ulong.TryParse(id.Device, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out ulong serial) &&
             UInt128.TryParse(id.Object, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out UInt128 fileId))
         {
@@ -157,12 +160,12 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>Why the main window cannot host a compression review for a details report now, or null when it can.</summary>
-    private string? DetailsCompressionUnavailable()
+    private LocalizedText? DetailsCompressionUnavailable()
     {
-        if (Services.Io.IsStopped) return "FileCat is closing.";
-        if (Services.Jobs.CompressionUnavailable is { } problem) return problem.Message;
-        if (_view?.TopLevel is not Avalonia.Controls.Window { IsVisible: true }) return "The main window is unavailable.";
-        if (_dialogs.IsOpen) return "Close the dialog in the main window first.";
+        if (Services.Io.IsStopped) return FileRecordMsg.ClosingText;
+        if (Services.Jobs.CompressionUnavailable is { } problem) return problem.Text;
+        if (_view?.TopLevel is not Avalonia.Controls.Window { IsVisible: true }) return FileRecordMsg.MainWindowUnavailableText;
+        if (_dialogs.IsOpen) return FileRecordMsg.CloseMainDialogFirstText;
         return null;
     }
 
@@ -181,7 +184,7 @@ public sealed partial class MainViewModel
         if (_view.TopLevel is not Avalonia.Controls.Window main) return false;
         if (Path.GetDirectoryName(path) is not { Length: > 0 } parent)
         {
-            Notify("NTFS compression is reviewed for files and folders, not a whole drive.", true);
+            Notify(FileRecordMsg.NotForDrivesText, true);
             return false;
         }
         var item = new ItemRef(Location.FileSystem(parent), Path.GetFileName(path), directory ? EntryKind.Directory : EntryKind.File);
@@ -211,7 +214,7 @@ public sealed partial class MainViewModel
         catch (OperationCanceledException) { return false; }
         catch (Exception error) when (error is ArgumentException or IOException or UnauthorizedAccessException or NotSupportedException)
         {
-            Notify("Could not prepare NTFS compression. " + error.Message, true);
+            Notify(Fmt.Sentences(FileRecordMsg.CompressionNotPreparedText, ErrorText.ForPeople(error)), true);
             return false;
         }
     }

@@ -69,13 +69,13 @@ public sealed class QuickViewLifetimeTests(ITestOutputHelper output)
             old = Load(pane);
             await WaitFor(() => Volatile.Read(ref opened) == 1);
             await WaitFor(() => pane.GetVisualDescendants().OfType<TextBlock>()
-                .Any(t => t.IsVisible && t.Text?.Contains("Loading preview of \"a.txt\"", StringComparison.Ordinal) == true));
+                .Any(t => t.IsVisible && t.Text?.Contains("Loading preview of “a.txt”", StringComparison.Ordinal) == true));
             Assert.Contains(pane.GetVisualDescendants().OfType<Button>(), b => b.IsVisible && b.Content as string == "Cancel preview");
             Assert.True(tab.Listing.FocusName("b.txt"));
             await Load(pane);
             Assert.True(ShowsText(pane));
             Assert.DoesNotContain(pane.GetVisualDescendants().OfType<TextBlock>(), t =>
-                t.IsVisible && t.Text?.Contains("Loading preview of \"a.txt\"", StringComparison.Ordinal) == true);
+                t.IsVisible && t.Text?.Contains("Loading preview of “a.txt”", StringComparison.Ordinal) == true);
             gate.Set();
             await old;
             Assert.True(ShowsText(pane), string.Join(" | ", Labels(pane)));

@@ -1,0 +1,149 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="7aaff512-197e-4efd-b301-b12f8c907bf4" name="@macos-test 2026-11-29 09:38:56" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-11-29T09:38:56.6087220+01:00" queuing="2026-11-29T09:38:56.6087230+01:00" start="2026-11-29T09:38:52.6863190+01:00" finish="2026-11-29T09:38:56.6634970+01:00" />
+  <TestSettings name="default" id="05ef8841-631e-41b5-90be-b70bbfcfef7c">
+    <Deployment runDeploymentRoot="_macos-test_2026-11-29_09_38_56" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="448ea0f4-216e-4d23-a1ff-f0bbb7ff466b" testId="0edf4628-f72a-7524-d683-b9b478f6b0e8" testName="FileCat.Core.Tests.CabMszipCodecEncoderTests.Levels_and_boundary_frame_sizes_round_trip(level: 1)" computerName="macos-test" duration="00:00:00.0075038" startTime="2026-11-29T09:38:56.5650930+01:00" endTime="2026-11-29T09:38:56.5726620+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="448ea0f4-216e-4d23-a1ff-f0bbb7ff466b" />
+    <UnitTestResult executionId="eef2b844-c055-4108-8c70-d062a3ff0ee1" testId="ee1a3e27-6668-42f5-7049-47dcf2614ee8" testName="FileCat.Core.Tests.CabArchiveWriterTests.The_stage_is_written_once_in_order_plus_one_header_and_folder_rewrite" computerName="macos-test" duration="00:00:00.0274158" startTime="2026-11-29T09:38:56.5356450+01:00" endTime="2026-11-29T09:38:56.5667770+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="eef2b844-c055-4108-8c70-d062a3ff0ee1" />
+    <UnitTestResult executionId="6e372bec-295b-4957-89d3-8fc991330873" testId="2403eea0-7261-d395-a4ba-5e80d35b0a21" testName="FileCat.Core.Tests.CabMszipCodecEncoderTests.Five_incompressible_frames_stay_within_32775_bytes_and_use_the_stored_fallback" computerName="macos-test" duration="00:00:00.0023203" startTime="2026-11-29T09:38:56.5777220+01:00" endTime="2026-11-29T09:38:56.5800700+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="6e372bec-295b-4957-89d3-8fc991330873" />
+    <UnitTestResult executionId="451837b0-c585-433f-93ea-3c62e867a948" testId="2dc3cba3-7671-ea5a-654e-361c746da648" testName="FileCat.Core.Tests.CabArchiveWriterTests.Created_stored_and_MSZIP_cabinets_have_standard_layout_and_pass_strict_catalog(mszip: True)" computerName="macos-test" duration="00:00:00.0129807" startTime="2026-11-29T09:38:56.6028830+01:00" endTime="2026-11-29T09:38:56.6158960+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="451837b0-c585-433f-93ea-3c62e867a948" />
+    <UnitTestResult executionId="b26af847-e5c2-4e12-ac78-f0440560e62e" testId="6e66e732-0446-44f3-7448-eb5687f497c8" testName="FileCat.Core.Tests.CabFdiAcceptanceTests.Windows_extracts_the_MSZIP_worst_case_block" computerName="macos-test" duration="00:00:00.0010000" startTime="2026-11-29T09:38:56.5356360+01:00" endTime="2026-11-29T09:38:56.5547030+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="NotExecuted" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b26af847-e5c2-4e12-ac78-f0440560e62e">
+      <Output>
+        <ErrorInfo>
+          <Message>The pinned Windows CAB extractor control requires FILECAT_CAB_FDI=1.</Message>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="b4d9b059-adf0-42f5-a057-00727506b42c" testId="0db469f5-4120-2931-1c97-7809b006a5ba" testName="FileCat.Core.Tests.CabArchiveWriterTests.Raw_records_keep_reserves_and_an_encoded_block_requires_zero_data_reserve" computerName="macos-test" duration="00:00:00.0050194" startTime="2026-11-29T09:38:56.5975280+01:00" endTime="2026-11-29T09:38:56.6025770+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b4d9b059-adf0-42f5-a057-00727506b42c" />
+    <UnitTestResult executionId="eab7ee5f-8db8-4eee-8152-b0d4421cfd43" testId="7de6db08-d4b1-fcd4-8a7a-ad5f440d06d7" testName="FileCat.Core.Tests.CabConstantsTests.Constants_have_the_planned_values" computerName="macos-test" duration="00:00:00.0174076" startTime="2026-11-29T09:38:56.5356640+01:00" endTime="2026-11-29T09:38:56.5571430+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="eab7ee5f-8db8-4eee-8152-b0d4421cfd43" />
+    <UnitTestResult executionId="4612ad79-e68a-4a88-ad44-c80eb3ea122e" testId="e962f3e0-2d2c-7c48-9b36-83ccd2d25ee1" testName="FileCat.Core.Tests.CabMszipCodecEncoderTests.Each_frame_is_deflated_on_its_own_and_starts_with_CK" computerName="macos-test" duration="00:00:00.0010765" startTime="2026-11-29T09:38:56.5763420+01:00" endTime="2026-11-29T09:38:56.5774420+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="4612ad79-e68a-4a88-ad44-c80eb3ea122e" />
+    <UnitTestResult executionId="0f6bf8eb-24aa-4e5d-aad7-04a98b73a5bd" testId="9ed1ea6f-34ec-ff6b-a37f-43742c14b174" testName="FileCat.Core.Tests.CabMszipCodecEncoderTests.Level_three_is_no_larger_than_level_one_on_text" computerName="macos-test" duration="00:00:00.0249401" startTime="2026-11-29T09:38:56.5356750+01:00" endTime="2026-11-29T09:38:56.5643610+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0f6bf8eb-24aa-4e5d-aad7-04a98b73a5bd" />
+    <UnitTestResult executionId="8c4f7ba4-8154-415a-8405-af02ec59232c" testId="8a0de937-c055-6144-6f00-367f2cb14cde" testName="FileCat.Core.Tests.CabArchiveWriterTests.The_reserve_flag_with_three_zero_sizes_is_kept" computerName="macos-test" duration="00:00:00.0004734" startTime="2026-11-29T09:38:56.5923300+01:00" endTime="2026-11-29T09:38:56.5928220+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8c4f7ba4-8154-415a-8405-af02ec59232c" />
+    <UnitTestResult executionId="7112960d-f10f-49bd-9740-660a7ffa581e" testId="9295aea8-2a8e-6aaf-fdab-09e9d5bb61ff" testName="FileCat.Core.Tests.CabMszipCodecEncoderTests.Levels_and_boundary_frame_sizes_round_trip(level: 3)" computerName="macos-test" duration="00:00:00.0009797" startTime="2026-11-29T09:38:56.5728840+01:00" endTime="2026-11-29T09:38:56.5738890+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="7112960d-f10f-49bd-9740-660a7ffa581e" />
+    <UnitTestResult executionId="b7611f53-20ab-49c9-aa6d-a7126d8a134a" testId="fb7436be-db9b-09cb-33a4-06bbbf6446e7" testName="FileCat.Core.Tests.CabArchiveWriterTests.Created_stored_and_MSZIP_cabinets_have_standard_layout_and_pass_strict_catalog(mszip: False)" computerName="macos-test" duration="00:00:00.0006477" startTime="2026-11-29T09:38:56.6165150+01:00" endTime="2026-11-29T09:38:56.6171840+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="b7611f53-20ab-49c9-aa6d-a7126d8a134a" />
+    <UnitTestResult executionId="941ebf90-8c36-4ebc-9171-4c5117208b41" testId="f83231a9-d4d3-64f9-6b28-efbe70789ce0" testName="FileCat.Core.Tests.CabArchiveWriterTests.Empty_cabinet_and_one_folder_of_empty_files_have_exact_offsets" computerName="macos-test" duration="00:00:00.0014818" startTime="2026-11-29T09:38:56.5958700+01:00" endTime="2026-11-29T09:38:56.5973680+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="941ebf90-8c36-4ebc-9171-4c5117208b41" />
+    <UnitTestResult executionId="8e5bbfe2-ee55-4bde-b6de-8567b818d3ab" testId="dbfca275-cb30-0e58-8686-8328c79f7a5f" testName="FileCat.Core.Tests.CabArchiveWriterTests.EndFolder_requires_the_planned_count_and_plain_size" computerName="macos-test" duration="00:00:00.0003180" startTime="2026-11-29T09:38:56.6173660+01:00" endTime="2026-11-29T09:38:56.6176980+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="8e5bbfe2-ee55-4bde-b6de-8567b818d3ab" />
+    <UnitTestResult executionId="d85daf9f-8212-454d-bc06-452908108c64" testId="05a2cb5a-1004-68f5-dad1-eb77c784138a" testName="FileCat.Core.Tests.CabArchiveWriterTests.Complete_refuses_a_cabinet_above_the_format_maximum" computerName="macos-test" duration="00:00:00.0017271" startTime="2026-11-29T09:38:56.6177890+01:00" endTime="2026-11-29T09:38:56.6195350+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="d85daf9f-8212-454d-bc06-452908108c64" />
+    <UnitTestResult executionId="bb606eaf-a35f-4d23-ab2b-12b8a9e4996e" testId="2ae868ad-7bc7-4e12-4865-b37318e2256e" testName="FileCat.Core.Tests.CabMszipCodecEncoderTests.Levels_and_boundary_frame_sizes_round_trip(level: 2)" computerName="macos-test" duration="00:00:00.0004967" startTime="2026-11-29T09:38:56.5740250+01:00" endTime="2026-11-29T09:38:56.5745390+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="bb606eaf-a35f-4d23-ab2b-12b8a9e4996e" />
+    <UnitTestResult executionId="0a994905-2ebb-40db-ad3e-d3d23305980d" testId="4a53bd91-103c-6eb2-07c9-17bbf65831a4" testName="FileCat.Core.Tests.CabArchiveWriterTests.Every_encoded_block_carries_its_computed_checksum_even_when_zero" computerName="macos-test" duration="00:00:00.0026985" startTime="2026-11-29T09:38:56.5929610+01:00" endTime="2026-11-29T09:38:56.5956820+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="0a994905-2ebb-40db-ad3e-d3d23305980d" />
+    <UnitTestResult executionId="16114421-dd07-4bf5-a123-74633544e351" testId="c33f9816-6f69-b9c7-561f-1db384f735a1" testName="FileCat.Core.Tests.CabArchiveWriterTests.An_empty_folder_takes_the_offset_of_the_next_folder" computerName="macos-test" duration="00:00:00.0250185" startTime="2026-11-29T09:38:56.5669860+01:00" endTime="2026-11-29T09:38:56.5920430+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="16114421-dd07-4bf5-a123-74633544e351" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="FileCat.Core.Tests.CabArchiveWriterTests.Empty_cabinet_and_one_folder_of_empty_files_have_exact_offsets" storage="{mac-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="f83231a9-d4d3-64f9-6b28-efbe70789ce0">
+      <Execution id="941ebf90-8c36-4ebc-9171-4c5117208b41" />
+      <TestMethod codeBase="{mac-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabArchiveWriterTests" name="Empty_cabinet_and_one_folder_of_empty_files_have_exact_offsets" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabConstantsTests.Constants_have_the_planned_values" storage="{mac-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="7de6db08-d4b1-fcd4-8a7a-ad5f440d06d7">
+      <Execution id="eab7ee5f-8db8-4eee-8152-b0d4421cfd43" />
+      <TestMethod codeBase="{mac-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabConstantsTests" name="Constants_have_the_planned_values" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabMszipCodecEncoderTests.Levels_and_boundary_frame_sizes_round_trip(level: 1)" storage="{mac-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="0edf4628-f72a-7524-d683-b9b478f6b0e8">
+      <Execution id="448ea0f4-216e-4d23-a1ff-f0bbb7ff466b" />
+      <TestMethod codeBase="{mac-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabMszipCodecEncoderTests" name="Levels_and_boundary_frame_sizes_round_trip" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabMszipCodecEncoderTests.Five_incompressible_frames_stay_within_32775_bytes_and_use_the_stored_fallback" storage="{mac-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="2403eea0-7261-d395-a4ba-5e80d35b0a21">
+      <Execution id="6e372bec-295b-4957-89d3-8fc991330873" />
+      <TestMethod codeBase="{mac-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabMszipCodecEncoderTests" name="Five_incompressible_frames_stay_within_32775_bytes_and_use_the_stored_fallback" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabFdiAcceptanceTests.Windows_extracts_the_MSZIP_worst_case_block" storage="{mac-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="6e66e732-0446-44f3-7448-eb5687f497c8">
+      <Execution id="b26af847-e5c2-4e12-ac78-f0440560e62e" />
+      <TestMethod codeBase="{mac-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabFdiAcceptanceTests" name="Windows_extracts_the_MSZIP_worst_case_block" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabArchiveWriterTests.Created_stored_and_MSZIP_cabinets_have_standard_layout_and_pass_strict_catalog(mszip: True)" storage="{mac-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="2dc3cba3-7671-ea5a-654e-361c746da648">
+      <Execution id="451837b0-c585-433f-93ea-3c62e867a948" />
+      <TestMethod codeBase="{mac-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabArchiveWriterTests" name="Created_stored_and_MSZIP_cabinets_have_standard_layout_and_pass_strict_catalog" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabMszipCodecEncoderTests.Level_three_is_no_larger_than_level_one_on_text" storage="{mac-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="9ed1ea6f-34ec-ff6b-a37f-43742c14b174">
+      <Execution id="0f6bf8eb-24aa-4e5d-aad7-04a98b73a5bd" />
+      <TestMethod codeBase="{mac-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabMszipCodecEncoderTests" name="Level_three_is_no_larger_than_level_one_on_text" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabArchiveWriterTests.EndFolder_requires_the_planned_count_and_plain_size" storage="{mac-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="dbfca275-cb30-0e58-8686-8328c79f7a5f">
+      <Execution id="8e5bbfe2-ee55-4bde-b6de-8567b818d3ab" />
+      <TestMethod codeBase="{mac-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabArchiveWriterTests" name="EndFolder_requires_the_planned_count_and_plain_size" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabArchiveWriterTests.Raw_records_keep_reserves_and_an_encoded_block_requires_zero_data_reserve" storage="{mac-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="0db469f5-4120-2931-1c97-7809b006a5ba">
+      <Execution id="b4d9b059-adf0-42f5-a057-00727506b42c" />
+      <TestMethod codeBase="{mac-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabArchiveWriterTests" name="Raw_records_keep_reserves_and_an_encoded_block_requires_zero_data_reserve" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabArchiveWriterTests.The_stage_is_written_once_in_order_plus_one_header_and_folder_rewrite" storage="{mac-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="ee1a3e27-6668-42f5-7049-47dcf2614ee8">
+      <Execution id="eef2b844-c055-4108-8c70-d062a3ff0ee1" />
+      <TestMethod codeBase="{mac-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabArchiveWriterTests" name="The_stage_is_written_once_in_order_plus_one_header_and_folder_rewrite" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabMszipCodecEncoderTests.Levels_and_boundary_frame_sizes_round_trip(level: 2)" storage="{mac-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="2ae868ad-7bc7-4e12-4865-b37318e2256e">
+      <Execution id="bb606eaf-a35f-4d23-ab2b-12b8a9e4996e" />
+      <TestMethod codeBase="{mac-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabMszipCodecEncoderTests" name="Levels_and_boundary_frame_sizes_round_trip" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabMszipCodecEncoderTests.Levels_and_boundary_frame_sizes_round_trip(level: 3)" storage="{mac-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="9295aea8-2a8e-6aaf-fdab-09e9d5bb61ff">
+      <Execution id="7112960d-f10f-49bd-9740-660a7ffa581e" />
+      <TestMethod codeBase="{mac-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabMszipCodecEncoderTests" name="Levels_and_boundary_frame_sizes_round_trip" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabMszipCodecEncoderTests.Each_frame_is_deflated_on_its_own_and_starts_with_CK" storage="{mac-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="e962f3e0-2d2c-7c48-9b36-83ccd2d25ee1">
+      <Execution id="4612ad79-e68a-4a88-ad44-c80eb3ea122e" />
+      <TestMethod codeBase="{mac-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabMszipCodecEncoderTests" name="Each_frame_is_deflated_on_its_own_and_starts_with_CK" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabArchiveWriterTests.Complete_refuses_a_cabinet_above_the_format_maximum" storage="{mac-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="05a2cb5a-1004-68f5-dad1-eb77c784138a">
+      <Execution id="d85daf9f-8212-454d-bc06-452908108c64" />
+      <TestMethod codeBase="{mac-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabArchiveWriterTests" name="Complete_refuses_a_cabinet_above_the_format_maximum" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabArchiveWriterTests.An_empty_folder_takes_the_offset_of_the_next_folder" storage="{mac-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="c33f9816-6f69-b9c7-561f-1db384f735a1">
+      <Execution id="16114421-dd07-4bf5-a123-74633544e351" />
+      <TestMethod codeBase="{mac-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabArchiveWriterTests" name="An_empty_folder_takes_the_offset_of_the_next_folder" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabArchiveWriterTests.Created_stored_and_MSZIP_cabinets_have_standard_layout_and_pass_strict_catalog(mszip: False)" storage="{mac-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="fb7436be-db9b-09cb-33a4-06bbbf6446e7">
+      <Execution id="b7611f53-20ab-49c9-aa6d-a7126d8a134a" />
+      <TestMethod codeBase="{mac-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabArchiveWriterTests" name="Created_stored_and_MSZIP_cabinets_have_standard_layout_and_pass_strict_catalog" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabArchiveWriterTests.Every_encoded_block_carries_its_computed_checksum_even_when_zero" storage="{mac-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="4a53bd91-103c-6eb2-07c9-17bbf65831a4">
+      <Execution id="0a994905-2ebb-40db-ad3e-d3d23305980d" />
+      <TestMethod codeBase="{mac-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabArchiveWriterTests" name="Every_encoded_block_carries_its_computed_checksum_even_when_zero" />
+    </UnitTest>
+    <UnitTest name="FileCat.Core.Tests.CabArchiveWriterTests.The_reserve_flag_with_three_zero_sizes_is_kept" storage="{mac-home}/filecatvalidation/cab-w4-b2ed/src/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="8a0de937-c055-6144-6f00-367f2cb14cde">
+      <Execution id="8c4f7ba4-8154-415a-8405-af02ec59232c" />
+      <TestMethod codeBase="{mac-home}/FileCatValidation/cab-w4-b2ed/src/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.CabArchiveWriterTests" name="The_reserve_flag_with_three_zero_sizes_is_kept" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="0edf4628-f72a-7524-d683-b9b478f6b0e8" executionId="448ea0f4-216e-4d23-a1ff-f0bbb7ff466b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="ee1a3e27-6668-42f5-7049-47dcf2614ee8" executionId="eef2b844-c055-4108-8c70-d062a3ff0ee1" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2403eea0-7261-d395-a4ba-5e80d35b0a21" executionId="6e372bec-295b-4957-89d3-8fc991330873" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2dc3cba3-7671-ea5a-654e-361c746da648" executionId="451837b0-c585-433f-93ea-3c62e867a948" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="6e66e732-0446-44f3-7448-eb5687f497c8" executionId="b26af847-e5c2-4e12-ac78-f0440560e62e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="0db469f5-4120-2931-1c97-7809b006a5ba" executionId="b4d9b059-adf0-42f5-a057-00727506b42c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7de6db08-d4b1-fcd4-8a7a-ad5f440d06d7" executionId="eab7ee5f-8db8-4eee-8152-b0d4421cfd43" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e962f3e0-2d2c-7c48-9b36-83ccd2d25ee1" executionId="4612ad79-e68a-4a88-ad44-c80eb3ea122e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9ed1ea6f-34ec-ff6b-a37f-43742c14b174" executionId="0f6bf8eb-24aa-4e5d-aad7-04a98b73a5bd" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="8a0de937-c055-6144-6f00-367f2cb14cde" executionId="8c4f7ba4-8154-415a-8405-af02ec59232c" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="9295aea8-2a8e-6aaf-fdab-09e9d5bb61ff" executionId="7112960d-f10f-49bd-9740-660a7ffa581e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="fb7436be-db9b-09cb-33a4-06bbbf6446e7" executionId="b7611f53-20ab-49c9-aa6d-a7126d8a134a" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="f83231a9-d4d3-64f9-6b28-efbe70789ce0" executionId="941ebf90-8c36-4ebc-9171-4c5117208b41" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="dbfca275-cb30-0e58-8686-8328c79f7a5f" executionId="8e5bbfe2-ee55-4bde-b6de-8567b818d3ab" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="05a2cb5a-1004-68f5-dad1-eb77c784138a" executionId="d85daf9f-8212-454d-bc06-452908108c64" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="2ae868ad-7bc7-4e12-4865-b37318e2256e" executionId="bb606eaf-a35f-4d23-ab2b-12b8a9e4996e" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="4a53bd91-103c-6eb2-07c9-17bbf65831a4" executionId="0a994905-2ebb-40db-ad3e-d3d23305980d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c33f9816-6f69-b9c7-561f-1db384f735a1" executionId="16114421-dd07-4bf5-a123-74633544e351" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="18" executed="17" passed="17" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.5+1b188a7b0a (64-bit .NET 10.0.1)
+[xUnit.net 00:00:00.69]   Discovering: FileCat.Core.Tests
+[xUnit.net 00:00:03.31]   Discovered:  FileCat.Core.Tests
+[xUnit.net 00:00:03.50]   Starting:    FileCat.Core.Tests
+[xUnit.net 00:00:03.55]       The pinned Windows CAB extractor control requires FILECAT_CAB_FDI=1.
+Test 'FileCat.Core.Tests.CabFdiAcceptanceTests.Windows_extracts_the_MSZIP_worst_case_block' was skipped in the test run.
+[xUnit.net 00:00:03.62]   Finished:    FileCat.Core.Tests (ID = '6bf6122dbd8fa84655a2b3a8d10ca4e43efbbd89ffda905dcd01513d61271471')
+</StdOut>
+    </Output>
+    <RunInfos>
+      <RunInfo computerName="macos-test" outcome="Warning" timestamp="2026-11-29T09:38:56.5580740+01:00">
+        <Text>[xUnit.net 00:00:03.55]     FileCat.Core.Tests.CabFdiAcceptanceTests.Windows_extracts_the_MSZIP_worst_case_block [SKIP]</Text>
+      </RunInfo>
+    </RunInfos>
+  </ResultSummary>
+</TestRun>

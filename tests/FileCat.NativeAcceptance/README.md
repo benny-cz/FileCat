@@ -1,8 +1,11 @@
 # Native Windows acceptance runner
 
+The scripts look for FileCat's English texts. On a machine with another language set `FILECAT_UI_LANGUAGE=en` in the shell
+that starts them; FileCat inherits it.
+
 `win-nvda-owner-inspection.ps1 -AppPath <Git-built FileCat.exe> -NvdaPath <existing signed portable nvda.exe>
--ReportPath <fresh JSON>` is the focused column-ownership GA1 readout check. It requires an idle interactive VMware
-guest and private paths under the current user's FileCatValidation directory. It reads an owned file's real owner
+-ReportPath <fresh JSON>` is the focused column-ownership GA1 readout check. It requires an idle interactive VMware or
+Hyper-V guest and private paths under the current user's FileCatValidation directory. It reads an owned file's real owner
 and a controlled Offline-attribute fixture through the existing Inspect dialog, requiring NVDA's own speech log to
 contain the identity/detail and unavailable reason. It preserves both files' bytes and closes only its own processes.
 Coordinate the shared guest desktop with other workers before running; do not run it on the owner's workstation.
@@ -380,8 +383,10 @@ contain the full restored path, then uses Next report line and requires Orca
 to speak both complete paths from the visible outcome.
 `win-ax-display-scale.ps1 -Percent 150|200|100 -ReportPath <guest-local.json>`
 selects a Windows display scale through the Settings accessibility control.
-It refuses a noninteractive session, a non-VMware host or a report outside
-`FileCatValidation`. Run `win-ax-undo-mixed-report.ps1` in a new process at
+It refuses a noninteractive session, a report outside `FileCatValidation` and
+any host but the VMware guest, the Windows on Arm guest under UTM or a Hyper-V
+VM (manufacturer Microsoft Corporation and model Virtual Machine; a Surface PC
+is refused). Run `win-ax-undo-mixed-report.ps1` in a new process at
 each scale and require its measured DPI of 144 or 192. Restore the original
 100% scale afterward and verify 96 DPI from a fresh process; the scale
 setter's own process can retain its old DPI value.
@@ -1102,8 +1107,9 @@ SIGNED_PORTABLE_NVDA_EXE -ReportPath FRESH_JSON` checks a separate 900 × 650
 native Windows Move and unused Undo. It hears the Clear finished history
 consequences and Keep history choice through NVDA, then requires Undo,
 Open report and exact moved bytes to remain after Keep. It admits only a
-signed NVDA and a Git app under the VM's `FileCatValidation` folder, and
-closes only its owned processes. The `e7b448b7` receipt accepts this exact
+signed NVDA and a Git-built or release app under the VM's `FileCatValidation`
+folder; a release build's commit comes from `FileCat.exe`'s product version.
+It closes only its owned processes. The `e7b448b7` receipt accepts this exact
 route; active inverse lifetime is covered by the separate action above.
 `linux-atspi-clear-history.py` is a separate, currently diagnostic Ubuntu
 200% Orca route for the unused Undo consequence and Keep history retention.
@@ -1463,17 +1469,32 @@ Down three times, Up, Home and End, tabs to the target panel and back, opens
 Create folder with F7, closes it with Escape, copies the focused file with
 Ctrl+C twice, opens Quick filter with Ctrl+S, types the unclosed mask `/a`,
 presses Enter and closes it with Escape, opens the viewer with F3 and its
-search with F7, types `char` and Enter, leaves with Escape twice, opens Copy
-with F5, empties its destination, cancels it with Escape, and switches away and
-back; every step
+search with F7, types `char` and Enter, then `aaa` and Enter, leaves with
+Escape twice, opens Copy with F5, empties its destination, cancels it with
+Escape, and switches away and back; every step
 must name the expected file, parent row or field, each copy must be heard once
 as "Copied 1 item to the clipboard." (the first notice after startup, then a
 repeated one), the mask's message must be heard as `/` is typed and again
 when Enter is refused, the viewer search must speak "1 match" alone, without
-its searching and counting states, the empty destination must be heard as
-"Destination: Enter a destination folder.", and the fixture bytes must be
-unchanged. `-RecordAll` keeps a complete transcript after an
+its searching and counting states, a miss must be heard as
+`“aaa” was not found in this file.` (the viewer searches around the file),
+the empty destination as "Enter a destination folder.", and the fixture bytes
+must be unchanged. `-RecordAll` keeps a complete transcript after an
 unmet expectation, which documents a pre-fix build.
+
+`win-nvda-copy-review.ps1 -AppPath <FileCat.exe> -ReportPath <report.json> -NvdaPath <nvda.exe> [-RecordAll]`
+hears 1.2.0's copy surfaces (the destination panel choice and the keyboard-only
+Operations drawer) with the framework of `win-nvda-speech.ps1`: the same signed
+portable NVDA, test-owned configuration, debug log and switch window, and keys
+sent only while UI Automation confirms focus in the tested process. F5 on an
+owned `alpha.txt` must be heard as Copy with its destination field ("Into
+folder"), and Tab must reach two destination choices, each named by its panel,
+the first heard as the current destination. Escape cancels; a second F5 and
+Enter copy onto an existing `alpha.txt` in the target, and "Review decision"
+must be heard while the copy waits. Enter must open the review with Skip
+focused and the conflict described ("already exists"), and Skip must leave the
+existing file's bytes unchanged. `-RecordAll` keeps a complete transcript after
+an unmet expectation.
 
 `win-nvda-hex-search.ps1 -AppPath <FileCat.exe> -RunnerPath <FileCat.NativeAcceptance.exe> -NvdaPath <nvda.exe> -ReportPath <fresh-report.json>`
 adds actual NVDA speech acceptance to `hex-editor-search-native`. Run it in

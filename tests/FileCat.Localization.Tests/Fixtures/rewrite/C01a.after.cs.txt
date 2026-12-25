@@ -1,0 +1,21 @@
+using Avalonia.Controls;
+using FileCat.App.Messages;
+
+namespace FileCat.App.Rules;
+
+static class C01a
+{
+    internal static string TrailingData => C01aMsg.TrailingData;
+    private static string s_choose => C01aMsg.Choose;
+    private static string[] s_kinds => [C01aMsg.AllFiles, C01aMsg.TextFiles];
+
+    static void Show(TextBlock block, string confirmText = "Copy all files")
+    {
+        string hint = C01aMsg.ThisCannotUndone;
+        block.Text = confirmText;
+        block.Text = hint;
+        block.Text = TrailingData;
+        block.Text = s_choose;
+        block.Text = s_kinds[0];
+    }
+}

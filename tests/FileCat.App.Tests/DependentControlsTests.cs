@@ -2,11 +2,13 @@ using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FileCat.App.Controls;
 using FileCat.App.Views;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
 
 namespace FileCat.App.Tests;
@@ -160,7 +162,7 @@ public sealed class DependentControlsTests
     public void The_only_profile_cannot_be_removed_until_another_is_added()
     {
         var set = new ColumnProfileSet(null);
-        set.Replace([("Only", [new ColumnSpec(ColumnField.Name, "Name", 200, Star: true)])]);
+        set.Replace([("Only", [new ColumnSpec(ColumnField.Name, LocalizedText.Rendered("Name"), 200, Star: true)])]);
         var editor = new ColumnProfilesEditor(set);
         var window = new Window { Width = 700, Height = 500, Content = editor.View };
         window.Show();
@@ -201,24 +203,39 @@ public sealed class DependentControlsTests
             var profileName = editor.View.GetVisualDescendants().OfType<TextBox>()
                 .Single(t => AutomationProperties.GetName(t) == "Profile name");
             var newProfile = Action("New profile");
-            while (newProfile.IsEnabled)
+            // Each control that takes the keyboard, with the description a screen reader reads then.
+            var heard = new List<(object? Control, string? Description)>();
+            window.AddHandler(InputElement.GotFocusEvent, (_, e) =>
+                heard.Add((e.Source, e.Source is Control control ? AutomationProperties.GetHelpText(control) : null)), RoutingStrategies.Bubble);
+            foreach (string last in new[] { "New profile", "Duplicate profile" })
             {
-                Assert.True(newProfile.Focus());
-                Assert.True(newProfile.IsFocused);
-                newProfile.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                Assert.True(profileName.IsFocused);
-            }
-            var focused = window.FocusManager?.GetFocusedElement() as Visual;
-            Assert.NotNull(focused);
-            Assert.Same(profileName, focused);
-            Assert.True(Status().IsVisible);
-            Assert.Equal("Maximum profiles reached (10).", Status().Text);
-            Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(Status()));
+                while (newProfile.IsEnabled)
+                {
+                    var action = profileList.ItemCount == ColumnProfileSet.MaxProfiles - 1 ? Action(last) : newProfile;
+                    Assert.True(action.Focus());
+                    Assert.True(action.IsFocused);
+                    Assert.Null(AutomationProperties.GetHelpText(profileName));
+                    heard.Clear();
+                    action.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    Assert.True(profileName.IsFocused);
+                }
+                // O24: the tenth profile's name takes the keyboard at once, and the reason is read with it, not after it,
+                // where the first letter typed would cut it off. It is said once: the note on the page is only seen.
+                Assert.Equal([(profileName, "Maximum profiles reached (10).")], heard);
+                Assert.True(Status().IsVisible);
+                Assert.Equal("Maximum profiles reached (10).", Status().Text);
+                Assert.Equal(AutomationLiveSetting.Off, AutomationProperties.GetLiveSetting(Status()));
+                Assert.False(newProfile.IsEnabled || Action("Duplicate profile").IsEnabled);
 
-            // Once it is available again the note goes.
-            Action("Remove profile").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-            Assert.True(newProfile.IsEnabled);
-            Assert.False(Status().IsVisible);
+                // It belongs to naming that profile: coming back to a name later does not bring it up again.
+                Assert.True(Action("Remove profile").Focus());
+                Assert.Null(AutomationProperties.GetHelpText(profileName));
+
+                // Once it is available again the note goes.
+                Action("Remove profile").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.True(newProfile.IsEnabled);
+                Assert.False(Status().IsVisible);
+            }
 
             // Add, once its column is in the profile, hands the keyboard to the column choice.
             profileList.SelectedIndex = 0;
@@ -232,6 +249,7 @@ public sealed class DependentControlsTests
             Assert.False(add.IsEnabled);
             Assert.True(choice.IsFocused || choice.IsKeyboardFocusWithin);
             Assert.Equal("This column is already in the profile.", Status().Text);
+            Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(Status()));
         }
         finally { window.Close(); }
     }

@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using System.Runtime.ExceptionServices;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -237,7 +239,7 @@ public sealed partial class AnalysisDatasetGrouping
         { if (kind == 0) MemberIndex = index; else if (kind == 1) ChargeIndex = index; else ReferenceIndex = index; }
         internal AnalysisDatasetGroup Group(string key, CancellationToken token)
         {
-            var range = Lookup!.FindRange(Hash(key), token); if (range.Count != 1) throw new KeyNotFoundException("This captured group is absent.");
+            var range = Lookup!.FindRange(Hash(key), token); if (range.Count != 1) throw Fault.New<KeyNotFoundException>(AnalysisMsg.ThisCapturedGroupAbsentText);
             var result = DecodeSummary(Summaries!.Read(Lookup.Read(range.First, token).Value, token)); if (result.Definition.Key != key) throw Invalid(); return result;
         }
         public void Dispose()

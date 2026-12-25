@@ -97,7 +97,7 @@ public sealed class ReparseOperationPolicyTests
         providers.Register(provider);
 
         var result = TreeCompare.Compare(providers, Location.FileSystem(left), Location.FileSystem(right),
-            CompareCriteria.Size | CompareCriteria.Time, TimeSpan.FromSeconds(2), caseInsensitiveNames: false, TestContext.Current.CancellationToken);
+            CompareCriteria.Size | CompareCriteria.Time, TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
 
         Assert.True(result.Complete);
         var byPath = result.Entries.ToDictionary(e => e.RelativePath, StringComparer.Ordinal);
@@ -121,7 +121,7 @@ public sealed class ReparseOperationPolicyTests
 
         foreach (var mode in new[] { SyncMode.Update, SyncMode.Mirror })
         {
-            var plan = SyncPlanner.Propose(result, sourceIsLeft: true, mode, targetIgnoresCase: false);
+            var plan = SyncPlanner.Propose(result, sourceIsLeft: true, mode);
             var links = plan.Where(item => item.Entry.Left is { } e && e.IsContainer).ToArray();
             Assert.Equal(Names(corpus, link: true), links.Select(i => i.Entry.RelativePath).Order(StringComparer.Ordinal));
             Assert.All(links, item =>
@@ -147,7 +147,7 @@ public sealed class ReparseOperationPolicyTests
         providers.Register(provider);
 
         var result = await TreeCompare.CompareAsync(providers, Location.FileSystem(left), Location.FileSystem(right),
-            CompareCriteria.Size | CompareCriteria.Time, TimeSpan.FromSeconds(2), caseInsensitiveNames: false,
+            CompareCriteria.Size | CompareCriteria.Time, TimeSpan.FromSeconds(2),
             TestContext.Current.CancellationToken, reviewRemovals: false);
 
         foreach (var entry in corpus)
@@ -162,7 +162,7 @@ public sealed class ReparseOperationPolicyTests
             else
             {
                 Assert.True(only.Contents is { Files: 1, Folders: 0, Bytes: 1 }, entry.Name);
-                Assert.StartsWith("Holds ", only.Detail);
+                Assert.StartsWith("Holds: ", only.Detail);
             }
         }
         // Neither group is listed through the provider: one-sided contents use the bounded folder reader.
@@ -178,7 +178,7 @@ public sealed class ReparseOperationPolicyTests
             [.. corpus.Select(e => new TreeDiffEntry(e.Name, TreeDiffKind.RightOnly, null, e) { RemovalReview = review })],
             Complete: true, FoldersVisited: 1);
 
-        var mirror = SyncPlanner.Propose(comparison, sourceIsLeft: true, SyncMode.Mirror, targetIgnoresCase: false);
+        var mirror = SyncPlanner.Propose(comparison, sourceIsLeft: true, SyncMode.Mirror);
         Assert.Equal(corpus.Length, mirror.Count);
         foreach (var item in mirror)
         {
@@ -188,7 +188,7 @@ public sealed class ReparseOperationPolicyTests
             Assert.Equal(link ? "Only in the target: Mirror removes it with all it holds"
                 : "Only in the target, but the comparison did not read all it holds: Mirror leaves it", item.Reason);
         }
-        Assert.All(SyncPlanner.Propose(comparison, sourceIsLeft: true, SyncMode.Update, targetIgnoresCase: false),
+        Assert.All(SyncPlanner.Propose(comparison, sourceIsLeft: true, SyncMode.Update),
             item => Assert.Equal("Only in the target: Update keeps it", item.Reason));
     }
 

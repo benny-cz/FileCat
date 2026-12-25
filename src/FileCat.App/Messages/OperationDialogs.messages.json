@@ -1,0 +1,2442 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "OperationDialogs",
+  "messages": {
+    "TransferTitle": {
+      "text": { "copy": "Copy", "move": "Move" },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.Jobs.JobKind", "members": ["copy", "move"] } },
+      "select": "kind",
+      "role": "title",
+      "note": "Title of the dialog that copies or moves the chosen items."
+    },
+    "NewTransferTitle": {
+      "text": { "copy": "Review a new copy", "move": "Review a new move" },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.Jobs.JobKind", "members": ["copy", "move"] } },
+      "select": "kind",
+      "role": "title",
+      "note": "Title of the dialog for a transfer that takes the place of an interrupted one. \"copy\" and \"move\" are nouns here."
+    },
+    "TransferItems": {
+      "text": { "copy": "Copy: {items}", "move": "Move: {items}" },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.Jobs.JobKind", "members": ["copy", "move"] }, "items": "msg" },
+      "select": "kind",
+      "role": "label",
+      "note": "First line of the dialog that copies or moves several items; {items} counts them (\"3 files and 2 folders (1.5 GB)\")."
+    },
+    "TransferCount": {
+      "text": {
+        "copy": { "one": "Copy {count} item", "other": "Copy {count} items" },
+        "move": { "one": "Move {count} item", "other": "Move {count} items" }
+      },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.Jobs.JobKind", "members": ["copy", "move"] }, "count": "count" },
+      "plural": "count",
+      "select": "kind",
+      "role": "label",
+      "note": "First line of the dialog that copies or moves, when the number of items follows the choices below it."
+    },
+    "TransferFolder": {
+      "text": { "copy": "Copy the folder “{name}”", "move": "Move the folder “{name}”" },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.Jobs.JobKind", "members": ["copy", "move"] }, "name": { "type": "name", "max": 400 } },
+      "select": "kind",
+      "role": "label",
+      "note": "First line of the dialog that copies or moves one folder."
+    },
+    "TransferFile": {
+      "text": { "copy": "Copy “{name}”", "move": "Move “{name}”" },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.Jobs.JobKind", "members": ["copy", "move"] }, "name": { "type": "name", "max": 400 } },
+      "select": "kind",
+      "role": "label",
+      "note": "First line of the dialog that copies or moves one file whose size is not known."
+    },
+    "TransferFileWithSize": {
+      "text": { "copy": "Copy “{name}” ({size})", "move": "Move “{name}” ({size})" },
+      "args": {
+        "kind": { "type": "enum", "of": "FileCat.Core.Jobs.JobKind", "members": ["copy", "move"] },
+        "name": { "type": "name", "max": 400 },
+        "size": "size"
+      },
+      "select": "kind",
+      "role": "label",
+      "note": "First line of the dialog that copies or moves one file."
+    },
+    "QuotedName": {
+      "text": "“{name}”",
+      "args": { "name": { "type": "name", "max": 400 } },
+      "role": "label",
+      "note": "One of the names in the list under the first line of the dialogs that copy, move or delete.",
+      "deferred": true
+    },
+    "To": {
+      "text": "To:",
+      "role": "label",
+      "note": "Label of the box with the destination folder of a copy or move."
+    },
+    "ToTarget": {
+      "text": "To ({target}):",
+      "args": { "target": "msg" },
+      "role": "label",
+      "note": "Label of the box with the destination folder. {target} says whose folder it is: \"panel 2\", \"Target panel 2\", \"drop target\" or \"Custom path\".",
+      "safety": true
+    },
+    "NoTargetPanel": {
+      "text": { "copy": "There is no target panel. Type the folder to copy to.", "move": "There is no target panel. Type the folder to move to." },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.Jobs.JobKind", "members": ["copy", "move"] } },
+      "select": "kind",
+      "role": "error",
+      "note": "Below the empty destination box."
+    },
+    "DestinationName": {
+      "text": "Destination",
+      "role": "accessibleName",
+      "note": "Name of the box with the destination folder for a screen reader."
+    },
+    "ChooseWhenAmbiguous": {
+      "text": "Choose when ambiguous",
+      "role": "choice",
+      "note": "How the typed destination is read, first of three choices: FileCat asks when the text could mean a folder or a new name."
+    },
+    "IntoFolder": {
+      "text": "Into folder",
+      "role": "choice",
+      "note": "How the typed destination is read, second of three choices: the text is a folder that gets the items. The opposite is \"Use exact name\"."
+    },
+    "UseExactName": {
+      "text": "Use exact name",
+      "role": "choice",
+      "note": "How the typed destination is read, last of three choices: the last part of the text is the new name of the item. The opposite is \"Into folder\"."
+    },
+    "LiteralPath": {
+      "text": "Literal local path",
+      "role": "choice",
+      "note": "What kind of path was typed, first of three choices: every character of it is taken as it stands."
+    },
+    "ExpandPath": {
+      "text": "Expand ~ and variables",
+      "role": "choice",
+      "note": "What kind of path was typed, second of three choices: \"~\" and environment variables in it are replaced by what they stand for."
+    },
+    "ProviderPath": {
+      "text": "Provider path",
+      "role": "choice",
+      "note": "What kind of path was typed, last of three choices: an address on a server or in an archive."
+    },
+    "PreviousPaths": {
+      "text": "Previous paths",
+      "role": "button",
+      "note": "Shows the page before in the list that says which source gets which destination. The other button is \"Next paths\"."
+    },
+    "NextPaths": {
+      "text": "Next paths",
+      "role": "button",
+      "note": "Shows the page after in the list that says which source gets which destination. The other button is \"Previous paths\"."
+    },
+    "InterpretationLabel": {
+      "text": "Destination interpretation",
+      "role": "label",
+      "note": "Before the list with \"Choose when ambiguous\", \"Into folder\" and \"Use exact name\"."
+    },
+    "SyntaxLabel": {
+      "text": "Path syntax",
+      "role": "label",
+      "note": "Before the list with \"Literal local path\", \"Expand ~ and variables\" and \"Provider path\"."
+    },
+    "AskEachTime": {
+      "text": "Ask each time",
+      "role": "choice",
+      "note": "What happens to a destination item that exists already: FileCat asks for each.",
+      "safety": true
+    },
+    "SkipExisting": {
+      "text": "Skip existing",
+      "role": "choice",
+      "note": "What happens to a destination item that exists already: it stays, and the source is not copied.",
+      "safety": true
+    },
+    "Replace": {
+      "text": "Replace",
+      "role": "choice",
+      "note": "What happens to a destination item that exists already: the incoming item takes its place.",
+      "safety": true
+    },
+    "ReplaceIfNewer": {
+      "text": "Replace if the incoming item is newer",
+      "role": "choice",
+      "note": "What happens to a destination item that exists already: the incoming item takes its place when it was modified later, else it is skipped.",
+      "safety": true
+    },
+    "KeepBothRenameCopy": {
+      "text": "Keep both: rename the copy",
+      "role": "choice",
+      "note": "What happens to a destination item that exists already: it stays, and the copy gets another name.",
+      "safety": true
+    },
+    "KeepBothRenameExisting": {
+      "text": "Keep both: rename the existing item",
+      "role": "choice",
+      "note": "What happens to a destination item that exists already: it gets another name, and the copy gets its name.",
+      "safety": true
+    },
+    "VerifyFast": {
+      "text": "Size and metadata (fast)",
+      "role": "choice",
+      "note": "How a copy is checked: only its size and its metadata are compared. The other choice is \"Read back and compare content\"."
+    },
+    "VerifyContent": {
+      "text": "Read back and compare content",
+      "role": "choice",
+      "note": "How a copy is checked: it is read again and compared byte by byte. The other choice is \"Size and metadata (fast)\"."
+    },
+    "FilterPlaceholder": {
+      "text": "all files (mask, for example *.cs;*.axaml|*Test*)",
+      "role": "placeholderText",
+      "note": "In the empty box after \"Only files matching:\". The example stays as it is: masks for file names, and after \"|\" the ones to leave out."
+    },
+    "UnlimitedPlaceholder": {
+      "text": "unlimited",
+      "role": "placeholderText",
+      "note": "In the empty box after \"Speed limit (MB/s):\"."
+    },
+    "FlatNamesRequired": {
+      "text": "Flat target names (required for this reviewed result move)",
+      "role": "choice",
+      "note": "A check box that is always on when results of a search are moved: every item goes directly into the destination."
+    },
+    "Flatten": {
+      "text": "Flatten: put all items directly into the destination (instead of keeping their folders)",
+      "role": "choice",
+      "note": "A check box for a copy of results of a search, which lie in different folders."
+    },
+    "IfExistsLabel": {
+      "text": "If an item already exists:",
+      "role": "label",
+      "note": "Before the list that begins with \"Ask each time\"."
+    },
+    "VerificationLabel": {
+      "text": "Verification:",
+      "role": "label",
+      "note": "Before the list with \"Size and metadata (fast)\" and \"Read back and compare content\"."
+    },
+    "OnlyMatchingLabel": {
+      "text": "Only files matching:",
+      "role": "label",
+      "note": "Before the box for a mask of file names."
+    },
+    "SpeedLimitLabel": {
+      "text": "Speed limit (MB/s):",
+      "role": "label",
+      "note": "Before the box for the most megabytes a second."
+    },
+    "RemoteReplacement": {
+      "text": "Another app can change this remote file after FileCat's final check. If you choose \"Replace\", that newer change could be lost. Choose \"Keep both: rename the copy\" to keep this destination.",
+      "role": "dialogBody",
+      "note": "Warning beside the choice what happens to a file on a server that exists already.",
+      "safety": true,
+      "quotes": ["App.OperationDialogs.Replace", "App.OperationDialogs.KeepBothRenameCopy"]
+    },
+    "Options": {
+      "text": "Options",
+      "role": "label",
+      "note": "Heading of the part of the dialog that opens and closes and holds what happens to existing items, the verification, the filter and the speed limit."
+    },
+    "StartHint": {
+      "text": "{enter} starts now · Queue waits for other operations on the same drive · the destination is fixed once started",
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "hint",
+      "note": "Last line of the dialog that copies or moves.",
+      "quotes": ["App.OperationDialogs.Queue"]
+    },
+    "Queue": {
+      "text": "Queue",
+      "role": "button",
+      "note": "Puts the copy, move or storage change into the line of waiting operations. The other button starts it at once."
+    },
+    "PreparingIdentities": {
+      "text": "Preparing source identities… {prepared}/{total}",
+      "args": { "prepared": "number", "total": "number" },
+      "role": "status",
+      "note": "Below the destination box while FileCat reads which items the copy is about."
+    },
+    "MappingMerges": {
+      "text": "{source} → {destination} (merge reviewed folder)",
+      "args": { "source": { "type": "path", "max": 32000 }, "destination": { "type": "path", "max": 32000 } },
+      "role": "label",
+      "note": "A row of the list that says which source gets which destination: the destination folder exists, and the source goes into it.",
+      "deferred": true
+    },
+    "MappingExists": {
+      "text": "{source} → {destination} (exists)",
+      "args": { "source": { "type": "path", "max": 32000 }, "destination": { "type": "path", "max": 32000 } },
+      "role": "label",
+      "note": "A row of the list that says which source gets which destination: something has this name already.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReviewOptions": {
+      "text": { "copy": "Review the copy options.", "move": "Review the move options." },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.Jobs.JobKind", "members": ["copy", "move"] } },
+      "select": "kind",
+      "role": "status",
+      "note": "Below the destination box when the filter or the speed limit cannot be read."
+    },
+    "ExactNameIn": {
+      "text": "Use exact name “{name}” in {folder}",
+      "args": { "name": { "type": "name", "max": 400 }, "folder": { "type": "path", "max": 32000 } },
+      "role": "status",
+      "note": "What the typed destination means: the item gets this name in this folder.",
+      "deferred": true
+    },
+    "CreateFolderUnder": {
+      "text": "Create folder {folder} under {existing}",
+      "args": { "folder": { "type": "path", "max": 32000 }, "existing": { "type": "path", "max": 32000 } },
+      "role": "status",
+      "note": "What the typed destination means: this folder is made first. {existing} is the nearest folder above it that exists.",
+      "deferred": true
+    },
+    "IntoFolderAt": {
+      "text": "Into folder {folder}",
+      "args": { "folder": { "type": "path", "max": 32000 } },
+      "role": "status",
+      "note": "What the typed destination means: the items go into this folder.",
+      "deferred": true
+    },
+    "LeavingInPlace": {
+      "text": { "one": "Leaving {count} already present source in place", "other": "Leaving {count} already present sources in place" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Part of the row that says what the typed destination means: so many items are in the destination already and are not copied.",
+      "deferred": true
+    },
+    "UseExistingFolders": {
+      "text": { "one": "Use {count} reviewed existing folder", "other": "Use {count} reviewed existing folders" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Part of the row that says what the typed destination means: so many folders of the destination get the items.",
+      "deferred": true
+    },
+    "CreateNewFolders": {
+      "text": { "one": "Create {count} new destination folder", "other": "Create {count} new destination folders" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Part of the row that says what the typed destination means: so many folders are made.",
+      "deferred": true
+    },
+    "NoMarkedItemsVisible": {
+      "text": "No marked items are visible.",
+      "role": "error",
+      "note": "Below the destination box, when the filter hides every marked item and hidden ones are left out."
+    },
+    "CannotCheckDestination": {
+      "text": "Cannot check the destination: {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "Below the destination box."
+    },
+    "DestinationProblem": {
+      "text": "Destination: {problem}",
+      "args": { "problem": "msg" },
+      "role": "error",
+      "note": "Below the destination box: why the typed text cannot be a destination."
+    },
+    "CheckingDestination": {
+      "text": "Checking destination…",
+      "role": "status",
+      "note": "Below the destination box while FileCat looks at what was typed."
+    },
+    "FilterProblem": {
+      "text": "Filter: {problem}",
+      "args": { "problem": "msg" },
+      "role": "error",
+      "note": "Below the options: why the mask for file names cannot be read."
+    },
+    "DeleteTitle": {
+      "text": "Delete",
+      "role": "title",
+      "note": "Title of the question before items go to the Recycle Bin or the Trash.",
+      "safety": true
+    },
+    "DeletePermanentlyTitle": {
+      "text": "Delete permanently",
+      "role": "title",
+      "note": "Title of the question before items are deleted for good.",
+      "safety": true
+    },
+    "DeletePermanentlyItem": {
+      "text": "Delete “{name}” permanently? This cannot be undone.",
+      "args": { "name": { "type": "name", "max": 400 } },
+      "role": "question",
+      "note": "The question before one item is deleted for good.",
+      "safety": true
+    },
+    "DeletePermanentlyItems": {
+      "text": "Delete permanently: {items}? This cannot be undone.",
+      "args": { "items": "msg" },
+      "role": "question",
+      "note": "The question before several items are deleted for good; {items} counts them (\"3 files and 2 folders (1.5 GB)\").",
+      "safety": true
+    },
+    "MoveItemToBin": {
+      "text": {
+        "recycleBin": "Move “{name}” to the Recycle Bin?",
+        "macTrash": "Move “{name}” to the Trash?",
+        "trash": "Move “{name}” to the Trash?"
+      },
+      "args": {
+        "bin": { "type": "enum", "of": "FileCat.Core.Jobs.BinKind", "members": ["recycleBin", "macTrash", "trash"] },
+        "name": { "type": "name", "max": 400 }
+      },
+      "select": "bin",
+      "role": "question",
+      "note": "The question before one item is deleted so that it can be restored.",
+      "safety": true
+    },
+    "MoveItemsToBin": {
+      "text": {
+        "recycleBin": "Move to the Recycle Bin: {items}?",
+        "macTrash": "Move to the Trash: {items}?",
+        "trash": "Move to the Trash: {items}?"
+      },
+      "args": { "bin": { "type": "enum", "of": "FileCat.Core.Jobs.BinKind", "members": ["recycleBin", "macTrash", "trash"] }, "items": "msg" },
+      "select": "bin",
+      "role": "question",
+      "note": "The question before several items are deleted so that they can be restored; {items} counts them (\"3 files and 2 folders (1.5 GB)\").",
+      "safety": true
+    },
+    "OriginalItemsNotSetEntries": {
+      "text": "These are the original items at their locations, not just entries of the result set. To only drop them from the set, use \"Remove from set\".",
+      "role": "dialogBody",
+      "note": "In the question before items are deleted that were marked in a list of search results. \"Remove from set\" stands for the command \"Remove from set (keeps the items)\": use its first words.",
+      "safety": true
+    },
+    "AlsoDeleteHidden": {
+      "text": {
+        "one": "Also delete {count} marked item currently hidden by the filter",
+        "other": "Also delete {count} marked items currently hidden by the filter"
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "choice",
+      "note": "A check box in the question before items are deleted. It is off at first.",
+      "safety": true
+    },
+    "CannotGoToBin": {
+      "text": {
+        "recycleBin": { "one": "{count} item cannot go to the Recycle Bin:", "other": "{count} items cannot go to the Recycle Bin:" },
+        "macTrash": { "one": "{count} item cannot go to the Trash:", "other": "{count} items cannot go to the Trash:" },
+        "trash": { "one": "{count} item cannot go to the Trash:", "other": "{count} items cannot go to the Trash:" }
+      },
+      "args": { "bin": { "type": "enum", "of": "FileCat.Core.Jobs.BinKind", "members": ["recycleBin", "macTrash", "trash"] }, "count": "count" },
+      "plural": "count",
+      "select": "bin",
+      "role": "label",
+      "note": "Before the list of the items that can only be deleted for good.",
+      "safety": true
+    },
+    "UnrecyclableItem": {
+      "text": "{name} — {reason}",
+      "args": { "name": { "type": "name", "max": 400 }, "reason": "msg" },
+      "role": "label",
+      "note": "A row of the list of items that can only be deleted for good, and why.",
+      "safety": true,
+      "deferred": true
+    },
+    "LeaveUntouched": {
+      "text": "Leave those items untouched",
+      "role": "choice",
+      "note": "What happens to the items that cannot go to the Recycle Bin or the Trash: nothing. The other choice deletes them for good.",
+      "safety": true
+    },
+    "DeleteThosePermanently": {
+      "text": "Delete those items permanently",
+      "role": "choice",
+      "note": "What happens to the items that cannot go to the Recycle Bin or the Trash: they are deleted for good. The other choice leaves them.",
+      "safety": true
+    },
+    "WindowsAccount": {
+      "text": "Windows account {name} ({sid})",
+      "args": { "name": { "type": "name", "max": 400 }, "sid": "code" },
+      "role": "label",
+      "note": "In the review of an encryption key: whose key it is. {sid} is the account's security identifier.",
+      "safety": true
+    },
+    "EfsCertificateName": {
+      "text": "Reviewed EFS certificate",
+      "role": "accessibleName",
+      "note": "Name of the list of encryption certificates for a screen reader. EFS is the file encryption of Windows.",
+      "safety": true
+    },
+    "EfsKeepBackupReachable": {
+      "text": "Keep the backup somewhere you can access without this Windows account or EFS key, and keep its password separately.",
+      "role": "dialogBody",
+      "note": "In the review of an encryption key before files are encrypted.",
+      "safety": true
+    },
+    "EfsUseExistingArrangement": {
+      "text": "Use an existing recovery arrangement if you have a backup or an organization or hardware recovery arrangement for this key.",
+      "role": "dialogBody",
+      "note": "In the review of an encryption key before files are encrypted. It explains the button \"Use existing recovery\".",
+      "safety": true
+    },
+    "EfsWindowsChoosesKey": {
+      "text": "Windows chooses the key for each file. A key change can require another recovery review after the current file is encrypted.",
+      "role": "dialogBody",
+      "note": "In the review of an encryption key before files are encrypted.",
+      "safety": true
+    },
+    "AccessEfsKey": {
+      "text": "Access EFS key…",
+      "role": "button",
+      "note": "Lets Windows ask for what opens the chosen encryption key. The other buttons are \"Back up EFS key…\", \"Use existing recovery\" and \"Cancel operation\".",
+      "safety": true
+    },
+    "BackUpEfsKey": {
+      "text": "Back up EFS key…",
+      "role": "button",
+      "note": "Opens the wizard of Windows that saves the chosen encryption key. The other buttons are \"Access EFS key…\", \"Use existing recovery\" and \"Cancel operation\".",
+      "safety": true
+    },
+    "UseExistingRecovery": {
+      "text": "Use existing recovery",
+      "role": "button",
+      "note": "Says that a way to recover the files exists already, so that no backup of the key is made now.",
+      "safety": true
+    },
+    "WindowsMayAskForKey": {
+      "text": "Windows may ask for credentials to access this key. Verify access before choosing how to recover it.",
+      "role": "status",
+      "note": "Below the list of encryption certificates, for a key that Windows has not opened yet.",
+      "safety": true
+    },
+    "OpenFromVisibleWindow": {
+      "text": "Open this review from a visible FileCat window to request access to this key.",
+      "role": "status",
+      "note": "Below the list of encryption certificates, when FileCat has no window in which Windows could ask.",
+      "safety": true
+    },
+    "CancelOperation": {
+      "text": "Cancel operation",
+      "role": "button",
+      "note": "Answers a question of a running operation: the whole operation ends. The other buttons continue it.",
+      "safety": true
+    },
+    "ExistsThere": {
+      "text": "“{name}” already exists there.",
+      "args": { "name": { "type": "name", "max": 400 } },
+      "role": "question",
+      "note": "An operation asks what to do with a name that is taken. The line above names the operation and its destination folder: \"there\" is that folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "ExistsIn": {
+      "text": "“{name}” already exists in {folder}.",
+      "args": { "name": { "type": "name", "max": 400 }, "folder": { "type": "path", "max": 32000 } },
+      "role": "question",
+      "note": "An operation asks what to do with a name that is taken.",
+      "safety": true,
+      "deferred": true
+    },
+    "IncomingColumn": {
+      "text": "Incoming",
+      "role": "column",
+      "note": "Heading over the size, the time and the attributes of the item that is being copied or moved. The other column is \"Existing\".",
+      "safety": true
+    },
+    "ExistingColumn": {
+      "text": "Existing",
+      "role": "column",
+      "note": "Heading over the size, the time and the attributes of the item that is in the destination already. The other column is \"Incoming\".",
+      "safety": true
+    },
+    "SizeRow": {
+      "text": "Size",
+      "role": "label",
+      "note": "Before the sizes of the incoming and the existing item."
+    },
+    "ModifiedRow": {
+      "text": "Modified",
+      "role": "label",
+      "note": "Before the times when the incoming and the existing item were changed last."
+    },
+    "AttributesRow": {
+      "text": "Attributes",
+      "role": "label",
+      "note": "Before \"read-only\", \"hidden\", \"system\" and \"link\" of the incoming and the existing item."
+    },
+    "FolderInPlaceOfSize": {
+      "text": "folder",
+      "role": "label",
+      "note": "Stands where the size of a file would be, when the incoming or the existing item is a folder."
+    },
+    "NewerTime": {
+      "text": "{time} (newer)",
+      "args": { "time": "msg" },
+      "role": "label",
+      "note": "When the incoming or the existing item was changed last, for the one of the two that was changed later.",
+      "safety": true,
+      "deferred": true
+    },
+    "UnknownTime": {
+      "text": "unknown",
+      "role": "label",
+      "note": "Stands where the time of the last change would be.",
+      "deferred": true
+    },
+    "FileAndFolder": {
+      "text": "A file and a folder cannot replace each other.",
+      "role": "dialogBody",
+      "note": "Warning under the comparison of an incoming and an existing item with the same name.",
+      "safety": true,
+      "deferred": true
+    },
+    "NamesOfSameItem": {
+      "text": "Both names refer to the same item.",
+      "role": "dialogBody",
+      "note": "Warning when an item gets a name that it has already, in other letters or on another path.",
+      "safety": true,
+      "deferred": true
+    },
+    "SameItemOnlyRenamed": {
+      "text": "Source and destination are the same item: only a renamed copy is possible.",
+      "role": "dialogBody",
+      "note": "Warning when an item is copied onto itself.",
+      "safety": true,
+      "deferred": true
+    },
+    "ExistingKeptAs": {
+      "text": "The existing item will be kept in this folder as “{name}”.",
+      "args": { "name": { "type": "name", "max": 400 } },
+      "role": "dialogBody",
+      "note": "What happens to the existing item when the incoming one takes its name.",
+      "safety": true
+    },
+    "IncomingCopyName": {
+      "text": "Keep both: incoming copy name",
+      "role": "label",
+      "note": "Before the name that the copy gets when both items are kept.",
+      "safety": true,
+      "quotes": ["App.OperationDialogs.KeepBoth"]
+    },
+    "ExistingItemName": {
+      "text": "Rename existing: existing item name",
+      "role": "label",
+      "note": "Before the name that the existing item gets when the incoming one takes its name.",
+      "safety": true,
+      "quotes": ["App.OperationDialogs.RenameExisting"]
+    },
+    "EscapedNameHelp": {
+      "text": "Invisible control and bidirectional characters are shown as escape sequences. The proposed filename is unchanged.",
+      "role": "accessibleHelp",
+      "note": "Read with a proposed name that holds characters nobody can see."
+    },
+    "EscapedNameNote": {
+      "text": "Invisible characters are shown as escape sequences in this proposed name.",
+      "role": "label",
+      "note": "Below a proposed name that holds characters nobody can see."
+    },
+    "ViewIncoming": {
+      "text": "View incoming",
+      "role": "button",
+      "note": "Opens the item that is being copied or moved in the viewer. The other button is \"View existing\"."
+    },
+    "ViewExisting": {
+      "text": "View existing",
+      "role": "button",
+      "note": "Opens the item that is in the destination already in the viewer. The other button is \"View incoming\"."
+    },
+    "CompareContent": {
+      "text": "Compare content",
+      "role": "button",
+      "note": "Reads both files and says whether they hold the same."
+    },
+    "ComparisonStopped": {
+      "text": "Comparison stopped.",
+      "role": "status",
+      "note": "Beside the button \"Compare content\", when the operation ended while the files were read."
+    },
+    "SameForOtherConflicts": {
+      "text": "Do the same for other conflicts in this operation",
+      "role": "choice",
+      "note": "A check box: the answer holds for every other name that is taken.",
+      "safety": true
+    },
+    "SpokenFile": {
+      "text": {
+        "incoming": "Incoming: {size}, modified {time}.",
+        "incomingNewer": "Incoming: {size}, modified {time}, newer.",
+        "existing": "Existing: {size}, modified {time}.",
+        "existingNewer": "Existing: {size}, modified {time}, newer."
+      },
+      "args": {
+        "side": { "type": "enum", "of": "FileCat.App.Views.ConflictSide", "members": ["incoming", "incomingNewer", "existing", "existingNewer"] },
+        "size": { "type": "size", "style": "exact" },
+        "time": "msg"
+      },
+      "select": "side",
+      "role": "accessibleHelp",
+      "note": "Read by a screen reader with the first answer to a name that is taken: the incoming or the existing file. \"newer\" stands with the one that was changed later.",
+      "safety": true,
+      "deferred": true
+    },
+    "SpokenFolder": {
+      "text": {
+        "incoming": "Incoming: folder, modified {time}.",
+        "incomingNewer": "Incoming: folder, modified {time}, newer.",
+        "existing": "Existing: folder, modified {time}.",
+        "existingNewer": "Existing: folder, modified {time}, newer."
+      },
+      "args": {
+        "side": { "type": "enum", "of": "FileCat.App.Views.ConflictSide", "members": ["incoming", "incomingNewer", "existing", "existingNewer"] },
+        "time": "msg"
+      },
+      "select": "side",
+      "role": "accessibleHelp",
+      "note": "Read by a screen reader with the first answer to a name that is taken: the incoming or the existing folder. \"newer\" stands with the one that was changed later.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReplaceItem": {
+      "text": "Replace",
+      "role": "button",
+      "note": "Answers an operation that found a name taken: the incoming item takes the place of the existing one, which is lost.",
+      "safety": true
+    },
+    "ReplaceItemIfNewer": {
+      "text": "Replace if newer",
+      "role": "button",
+      "note": "Answers an operation that found a name taken: the incoming item takes the place of the existing one when it was changed later, else it is left out.",
+      "safety": true
+    },
+    "Skip": {
+      "text": "Skip",
+      "role": "button",
+      "note": "Answers a question of a running operation: this item is left out, and the operation goes on.",
+      "safety": true
+    },
+    "KeepBoth": {
+      "text": "Keep both",
+      "role": "button",
+      "note": "Answers an operation that found a name taken: the copy gets another name.",
+      "safety": true
+    },
+    "RenameExisting": {
+      "text": "Rename existing",
+      "role": "button",
+      "note": "Answers an operation that found a name taken: the existing item gets another name, and the incoming one its name.",
+      "safety": true
+    },
+    "SkipSimilar": {
+      "text": "Skip similar problems in this operation automatically",
+      "role": "choice",
+      "note": "A check box in the question of an operation that could not handle an item.",
+      "safety": true
+    },
+    "OneReviewAtEnd": {
+      "text": "FileCat will continue the ordinary operation and offer one review of the access-denied items when it finishes.",
+      "role": "label",
+      "note": "In the question of an operation that has no permission for an item, before the button \"Review denied items as administrator…\".",
+      "safety": true
+    },
+    "RetryAsAdministratorLater": {
+      "text": "To retry as administrator, choose Skip (with the checkbox for similar problems); when the operation ends, use Retry as administrator in the operations pane ({operations}). One approval then covers every skipped item.",
+      "args": { "operations": { "type": "command", "id": "app.operations" } },
+      "role": "label",
+      "note": "In the question of an operation that has no permission for an item.",
+      "safety": true,
+      "quotes": ["App.OperationDialogs.Skip", "App.MainWindow.RetryElevated"]
+    },
+    "Retry": {
+      "text": "Retry",
+      "role": "button",
+      "note": "Answers an operation that could not handle an item: it tries the item again."
+    },
+    "ReviewDeniedItems": {
+      "text": "Review denied items as administrator…",
+      "role": "button",
+      "note": "Answers an operation that has no permission for an item: such items are left out now and tried with more rights at the end.",
+      "safety": true
+    },
+    "SignIn": {
+      "text": "Sign in…",
+      "role": "button",
+      "note": "Answers an operation that a server refused: asks for a name and a password for that server.",
+      "safety": true
+    },
+    "SameForSimilarItems": {
+      "text": "Do the same for similar items in this operation",
+      "role": "choice",
+      "note": "A check box: the answer holds for every item for which the operation would ask the same.",
+      "safety": true
+    },
+    "DeleteAnyway": {
+      "text": "Delete anyway",
+      "role": "button",
+      "note": "Answers a question before a read-only item is deleted.",
+      "safety": true
+    },
+    "CopyKeepOriginal": {
+      "text": "Copy instead (keep the original)",
+      "role": "button",
+      "note": "Answers a question before an item is moved that would lose something: it is copied, and the original stays.",
+      "safety": true
+    },
+    "CopyTargetContent": {
+      "text": "Copy the target's content",
+      "role": "button",
+      "note": "Answers a question about a link that cannot be copied: the file or folder to which it leads is copied.",
+      "safety": true
+    },
+    "CreateJunction": {
+      "text": "Create a junction",
+      "role": "button",
+      "note": "Answers a question about a link that cannot be copied: Windows gets a junction, another kind of link to a folder.",
+      "safety": true
+    },
+    "DifferentSizes": {
+      "text": "Different: sizes differ ({incoming} vs {existing}).",
+      "args": { "incoming": { "type": "size", "style": "exact" }, "existing": { "type": "size", "style": "exact" } },
+      "role": "status",
+      "note": "Beside the button \"Compare content\".",
+      "deferred": true
+    },
+    "IdenticalContent": {
+      "text": "Identical content (SHA-256 of both files matches).",
+      "role": "status",
+      "note": "Beside the button \"Compare content\".",
+      "deferred": true
+    },
+    "DifferentContent": {
+      "text": "Different content (same size, different SHA-256).",
+      "role": "status",
+      "note": "Beside the button \"Compare content\".",
+      "deferred": true
+    },
+    "CouldNotCompare": {
+      "text": "Could not compare: {reason}",
+      "args": { "reason": "msg" },
+      "role": "status",
+      "note": "Beside the button \"Compare content\".",
+      "deferred": true
+    },
+    "ChecksumsTitle": {
+      "text": { "one": "Checksums of {count} file", "other": "Checksums of {count} files" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "title",
+      "note": "Title of the dialog that computes checksums."
+    },
+    "CompatibilityAlgorithm": {
+      "text": "{algorithm} (compatibility)",
+      "args": { "algorithm": "code" },
+      "role": "choice",
+      "note": "A checksum such as MD5 that is offered only because other programs still use it."
+    },
+    "AlgorithmName": {
+      "text": "Checksum algorithm",
+      "role": "accessibleName",
+      "note": "Name of the list with SHA-256, MD5 and others for a screen reader."
+    },
+    "ChecksumsName": {
+      "text": "Checksums",
+      "role": "accessibleName",
+      "note": "Name of the box with the computed checksums for a screen reader."
+    },
+    "SaveManifest": {
+      "text": "Save as manifest…",
+      "role": "button",
+      "note": "Writes the computed checksums into a file that other programs can check too."
+    },
+    "SaveManifestTitle": {
+      "text": "Save as manifest",
+      "role": "title",
+      "note": "Title of the question for the name of a file with checksums."
+    },
+    "PasteChecksum": {
+      "text": "Paste a checksum to compare with, such as the one on the download page",
+      "role": "placeholderText",
+      "note": "In an empty box below the computed checksums."
+    },
+    "CompareWithName": {
+      "text": "Compare with",
+      "role": "accessibleName",
+      "note": "Name of the box for a pasted checksum for a screen reader."
+    },
+    "ChecksumsPurpose": {
+      "text": "Checksums verify integrity; MD5, SHA-1, and CRC-32 are compatibility checks, not proof of origin.",
+      "role": "dialogBody",
+      "note": "First line of the dialog that computes checksums.",
+      "safety": true
+    },
+    "ChecksumDenied": {
+      "text": "Checksum access-denied files as administrator…",
+      "role": "button",
+      "note": "Computes the checksums of the files that need more rights. \"Checksum\" is a verb here.",
+      "safety": true
+    },
+    "NotAChecksum": {
+      "text": "Not a checksum FileCat computes: it takes 8 (CRC-32), 32 (MD5), 40 (SHA-1), 64 (SHA-256), 96 (SHA-384), or 128 (SHA-512) hexadecimal digits. SHA-3 and BLAKE values have the same lengths but are other algorithms.",
+      "role": "status",
+      "note": "Below a pasted text that is no checksum."
+    },
+    "PastedValueWaits": {
+      "text": "A {algorithm} value: compared when the file's {algorithm} is ready…",
+      "args": { "algorithm": "code" },
+      "role": "status",
+      "note": "Below a pasted checksum, while the file is still read."
+    },
+    "PastedValueMatches": {
+      "text": "✓ Matches: the file's {algorithm} is the one pasted.",
+      "args": { "algorithm": "code" },
+      "role": "status",
+      "note": "Below a pasted checksum.",
+      "safety": true,
+      "deferred": true
+    },
+    "PastedValueMatchesFiles": {
+      "text": "✓ Matches: {files}.",
+      "args": { "files": "msg" },
+      "role": "status",
+      "note": "Below a pasted checksum, when several files were read; {files} lists the names of those that have it.",
+      "safety": true,
+      "deferred": true
+    },
+    "IntactNotAuthentic": {
+      "text": "({algorithm} shows the file is intact, not that it is authentic: it can be forged.)",
+      "args": { "algorithm": "code" },
+      "role": "status",
+      "note": "After the sentence that says a pasted checksum matches, for a weak kind of checksum.",
+      "safety": true,
+      "deferred": true
+    },
+    "PastedValueDiffers": {
+      "text": "✗ Does not match: the file's {algorithm} is another value.",
+      "args": { "algorithm": "code" },
+      "role": "status",
+      "note": "Below a pasted checksum.",
+      "safety": true
+    },
+    "PastedValueMatchesNone": {
+      "text": { "one": "✗ Matches none of the {count} files.", "other": "✗ Matches none of the {count} files." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Below a pasted checksum, when several files were read. The count is never 1.",
+      "safety": true
+    },
+    "ChecksumsStopped": {
+      "text": "Error: {reason}",
+      "args": { "reason": "msg" },
+      "role": "status",
+      "note": "Below the checksums that were computed before reading failed."
+    },
+    "ChecksumsAsAdministrator": {
+      "text": "Calculate checksums as administrator",
+      "role": "title",
+      "note": "Title of the review before FileCat asks for more rights to read files.",
+      "safety": true
+    },
+    "ChecksumsAsAdministratorPurpose": {
+      "text": "Read the selected access-denied files using the same checksum algorithm.",
+      "role": "dialogBody",
+      "note": "What FileCat does with more rights.",
+      "safety": true,
+      "deferred": true
+    },
+    "ManifestNameIn": {
+      "text": "File name in {folder}:",
+      "args": { "folder": { "type": "path", "max": 32000 } },
+      "role": "label",
+      "note": "Before the box for the name of a new file with checksums."
+    },
+    "ManifestName": {
+      "text": "checksums",
+      "role": "proposedName",
+      "note": "First part of the name that FileCat proposes for a file with checksums, when the folder has no name. \".sha256\" or another ending follows."
+    },
+    "ReplaceManifestTitle": {
+      "text": "Replace manifest",
+      "role": "title",
+      "note": "Title of the question before a file with checksums is written over.",
+      "safety": true
+    },
+    "ReplaceManifestQuestion": {
+      "text": "“{name}” already exists. Replace it?",
+      "args": { "name": { "type": "name", "max": 400 } },
+      "role": "question",
+      "note": "The question before a file with checksums is written over.",
+      "safety": true
+    },
+    "ManifestSaved": {
+      "text": { "one": "Saved {count} checksum to {name}.", "other": "Saved {count} checksums to {name}." },
+      "args": { "count": "count", "name": "name" },
+      "plural": "count",
+      "role": "notification",
+      "note": "After a file with checksums was written."
+    },
+    "ManifestNotSaved": {
+      "text": "The manifest was not saved: {reason}",
+      "args": { "reason": "msg" },
+      "role": "notification",
+      "note": "After a file with checksums could not be written."
+    },
+    "CurrentDestinationHelp": {
+      "text": "The current destination.",
+      "role": "accessibleHelp",
+      "note": "Read with the button for a panel's folder that is in the destination box now."
+    },
+    "PanelsLabel": {
+      "text": "Panels:",
+      "role": "label",
+      "note": "Before the buttons for the folders of the other panels."
+    },
+    "PanelChoiceName": {
+      "text": "To panel {number}: {folder}",
+      "args": { "number": "ordinal", "folder": { "type": "path", "max": 32000 } },
+      "role": "accessibleName",
+      "note": "Name of the button that puts a panel's folder into the destination box."
+    },
+    "PanelChoiceTip": {
+      "text": "To panel {number}: {folder} ({key})",
+      "args": { "number": "ordinal", "folder": { "type": "path", "max": 32000 }, "key": "key" },
+      "role": "tooltip",
+      "note": "Over the button that puts a panel's folder into the destination box."
+    },
+    "ChoiceRefused": {
+      "text": "({reason})",
+      "args": { "reason": "msg" },
+      "role": "label",
+      "note": "After a panel's folder that cannot be the destination.",
+      "deferred": true
+    },
+    "PanelNumber": {
+      "text": "Panel {number}",
+      "args": { "number": "ordinal" },
+      "role": "label",
+      "note": "Stands in parentheses in the label of the destination box: \"To (Panel 2):\".",
+      "deferred": true
+    },
+    "CustomPath": {
+      "text": "Custom path",
+      "role": "label",
+      "note": "Stands in parentheses in the label of the destination box, \"To (Custom path):\", when its text is the folder of no panel.",
+      "deferred": true
+    },
+    "IssueDetailsTitle": {
+      "text": "Operation issue details",
+      "role": "title",
+      "note": "Title of the dialog about one problem of an operation."
+    },
+    "RequestedAction": {
+      "text": "Requested action",
+      "role": "label",
+      "note": "Before what the operation should have done.",
+      "deferred": true
+    },
+    "CommittedEffect": {
+      "text": "Committed effect",
+      "role": "label",
+      "note": "Before what the operation has really changed.",
+      "safety": true,
+      "deferred": true
+    },
+    "SourceDisposition": {
+      "text": "Source disposition",
+      "role": "label",
+      "note": "Before what became of the source item.",
+      "safety": true,
+      "deferred": true
+    },
+    "TargetDisposition": {
+      "text": "Target disposition",
+      "role": "label",
+      "note": "Before what became of the target item.",
+      "safety": true,
+      "deferred": true
+    },
+    "Certainty": {
+      "text": "Certainty",
+      "role": "label",
+      "note": "Before how sure FileCat is about the effect.",
+      "safety": true,
+      "deferred": true
+    },
+    "SourceLocation": {
+      "text": "Source location",
+      "role": "label",
+      "note": "Before \"Local filesystem\" or \"Non-local provider\".",
+      "safety": true,
+      "deferred": true
+    },
+    "TargetLocation": {
+      "text": "Target location",
+      "role": "label",
+      "note": "Before \"Local filesystem\" or \"Non-local provider\".",
+      "safety": true,
+      "deferred": true
+    },
+    "ErrorClass": {
+      "text": "Error class",
+      "role": "label",
+      "note": "Before a short technical word for the kind of error, such as \"access\".",
+      "deferred": true
+    },
+    "EffectNotEstablished": {
+      "text": "Not established by this issue; inspect the outcome and reason.",
+      "role": "label",
+      "note": "Stands where the effect of an operation would be.",
+      "safety": true,
+      "deferred": true
+    },
+    "NotEstablished": {
+      "text": "Not established by this issue.",
+      "role": "label",
+      "note": "Stands where a fact about a problem would be.",
+      "safety": true,
+      "deferred": true
+    },
+    "NotEstablishedHere": {
+      "text": "Not established by this issue",
+      "role": "label",
+      "note": "Stands after \"Source location\" or \"Target location\".",
+      "safety": true,
+      "deferred": true
+    },
+    "NoFurtherCertainty": {
+      "text": "No further certainty is claimed by this issue.",
+      "role": "label",
+      "note": "Stands after \"Certainty\".",
+      "safety": true,
+      "deferred": true
+    },
+    "LocalFilesystem": {
+      "text": "Local filesystem",
+      "role": "label",
+      "note": "Stands after \"Source location\" and \"Target location\": the item is on a disk or a share of this computer.",
+      "deferred": true
+    },
+    "OtherProvider": {
+      "text": "Non-local provider",
+      "role": "label",
+      "note": "Stands after \"Source location\" and \"Target location\": the item is on a server or in an archive.",
+      "deferred": true
+    },
+    "SourcePathEscaped": {
+      "text": "Source path (hidden characters escaped):",
+      "role": "label",
+      "note": "Before the box with the path of the source item, in which characters nobody can see are written out.",
+      "safety": true
+    },
+    "TargetPathEscaped": {
+      "text": "Target path (hidden characters escaped):",
+      "role": "label",
+      "note": "Before the box with the path of the target item, in which characters nobody can see are written out.",
+      "safety": true
+    },
+    "IssuePathEscaped": {
+      "text": "Issue path (hidden characters escaped):",
+      "role": "label",
+      "note": "Before the box with the path that the problem is about, in which characters nobody can see are written out."
+    },
+    "ReasonEscaped": {
+      "text": "Reason (hidden characters escaped):",
+      "role": "label",
+      "note": "Before the box with the reason of the problem, in which characters nobody can see are written out."
+    },
+    "CopySourcePath": {
+      "text": "Copy exact source path",
+      "role": "button",
+      "note": "Copies the path of the source item as it is, with the characters nobody can see.",
+      "safety": true
+    },
+    "CopyTargetPath": {
+      "text": "Copy exact target path",
+      "role": "button",
+      "note": "Copies the path of the target item as it is, with the characters nobody can see.",
+      "safety": true
+    },
+    "CopyIssuePath": {
+      "text": "Copy exact issue path",
+      "role": "button",
+      "note": "Copies the path that the problem is about as it is, with the characters nobody can see."
+    },
+    "CopyReason": {
+      "text": "Copy exact reason",
+      "role": "button",
+      "note": "Copies the reason of the problem as it is, with the characters nobody can see."
+    },
+    "SourcePathCopied": {
+      "text": "Source path copied exactly.",
+      "role": "notification",
+      "note": "After the button \"Copy exact source path\"."
+    },
+    "TargetPathCopied": {
+      "text": "Target path copied exactly.",
+      "role": "notification",
+      "note": "After the button \"Copy exact target path\"."
+    },
+    "IssuePathCopied": {
+      "text": "Issue path copied exactly.",
+      "role": "notification",
+      "note": "After the button \"Copy exact issue path\"."
+    },
+    "ReasonCopied": {
+      "text": "Reason copied exactly.",
+      "role": "notification",
+      "note": "After the button \"Copy exact reason\"."
+    },
+    "SourcePathBox": {
+      "text": "Source path with hidden characters escaped",
+      "role": "accessibleName",
+      "note": "Name of the box with the path of the source item for a screen reader.",
+      "safety": true
+    },
+    "TargetPathBox": {
+      "text": "Target path with hidden characters escaped",
+      "role": "accessibleName",
+      "note": "Name of the box with the path of the target item for a screen reader.",
+      "safety": true
+    },
+    "IssuePathBox": {
+      "text": "Issue path with hidden characters escaped",
+      "role": "accessibleName",
+      "note": "Name of the box with the path that the problem is about for a screen reader."
+    },
+    "ReasonBox": {
+      "text": "Reason with hidden characters escaped",
+      "role": "accessibleName",
+      "note": "Name of the box with the reason of the problem for a screen reader."
+    },
+    "ClipboardNotAvailable": {
+      "text": "The clipboard is not available.",
+      "role": "notification"
+    },
+    "TextNotCopied": {
+      "text": "The text could not be copied: {reason}",
+      "args": { "reason": "msg" },
+      "role": "notification",
+      "note": "After a button that copies a path or a reason."
+    },
+    "RevealLocally": {
+      "text": "Reveal locally",
+      "role": "button",
+      "note": "Shows the item in the file manager of the system."
+    },
+    "LocalItemGone": {
+      "text": "That local item is no longer available. Copy its exact path to inspect it elsewhere.",
+      "role": "notification"
+    },
+    "LocalItemNotRevealed": {
+      "text": "The local item could not be revealed: {reason}",
+      "args": { "reason": "msg" },
+      "role": "notification",
+      "note": "After the button \"Reveal locally\"."
+    },
+    "RemoveHistoryTitle": {
+      "text": "Remove operation history",
+      "role": "title",
+      "note": "Title of the question before finished operations are removed from the list.",
+      "safety": true
+    },
+    "RemoveHistoryQuestion": {
+      "text": {
+        "one": "Remove {count} finished operation from this session's history?",
+        "other": "Remove {count} finished operations from this session's history?"
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "question",
+      "note": "The question before finished operations are removed from the list.",
+      "safety": true
+    },
+    "ClearingRemoves": {
+      "text": {
+        "one": "Clearing history removes {count} unused Undo record and the selected operation reports; it does not change files.",
+        "other": "Clearing history removes {count} unused Undo records and the selected operation reports; it does not change files."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "accessibleHelp",
+      "note": "Read by a screen reader with the list of finished operations and with the button \"Keep history\".",
+      "safety": true,
+      "deferred": true
+    },
+    "RunningUndoContinues": {
+      "text": "Already running Undo work continues.",
+      "role": "accessibleHelp",
+      "note": "Read by a screen reader after the sentence about what clearing the history removes.",
+      "safety": true,
+      "deferred": true
+    },
+    "KeepingPreserves": {
+      "text": "Keep history preserves the available Undo and reports.",
+      "role": "accessibleHelp",
+      "note": "Read by a screen reader after the sentence about what clearing the history removes. \"Keep history\" is a button.",
+      "safety": true,
+      "deferred": true,
+      "quotes": ["App.OperationDialogs.KeepHistory"]
+    },
+    "ImportantEffects": {
+      "text": "Important effects",
+      "role": "label",
+      "note": "Heading over what an action will change.",
+      "safety": true
+    },
+    "UnusedUndoRemoved": {
+      "text": {
+        "one": "Unused Undo: {count} eligible record removed if approved",
+        "other": "Unused Undo: {count} eligible records removed if approved"
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "One of the effects of removing finished operations from the list.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReportsLeave": {
+      "text": "Reports: selected operation reports leave this session's history if approved",
+      "role": "label",
+      "note": "One of the effects of removing finished operations from the list.",
+      "safety": true,
+      "deferred": true
+    },
+    "FileChangesNone": {
+      "text": "File changes: none",
+      "role": "label",
+      "note": "One of the effects of removing finished operations from the list.",
+      "safety": true,
+      "deferred": true
+    },
+    "ActiveUndoContinues": {
+      "text": "Active Undo: already admitted inverse work continues independently",
+      "role": "label",
+      "note": "One of the effects of removing finished operations from the list: an Undo that runs is not stopped.",
+      "safety": true,
+      "deferred": true
+    },
+    "UnusedUndoRecords": {
+      "text": { "one": "{count} unused Undo record", "other": "{count} unused Undo records" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "First part of a line about what is removed; the second part counts the operations with retained results or problems.",
+      "safety": true,
+      "deferred": true
+    },
+    "OperationsWithReports": {
+      "text": { "one": "{count} operation with retained results or problems", "other": "{count} operations with retained results or problems" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Second part of a line about what is removed.",
+      "safety": true,
+      "deferred": true
+    },
+    "RemovedWithRows": {
+      "text": "{summary}. Removing these rows also removes their reports and unused Undo steps. It does not change files.",
+      "args": { "summary": "msg" },
+      "role": "dialogBody",
+      "note": "{summary} counts the unused Undo records and the operations with results or problems: \"2 unused Undo records; 1 operation with retained results or problems\".",
+      "safety": true
+    },
+    "UndoRunsOn": {
+      "text": {
+        "one": "{count} Undo attempt is being reviewed or run. Removing the original row does not cancel active Undo work; its result remains in Operations.",
+        "other": "{count} Undo attempts are being reviewed or run. Removing the original row does not cancel active Undo work; its result remains in Operations."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "In the question before finished operations are removed from the list.",
+      "safety": true
+    },
+    "HistoryLimit": {
+      "text": {
+        "one": "History is kept only for this session. FileCat is configured to keep {count} finished operation; older records retire as new work is submitted. Copy or save a report you need before clearing it or closing FileCat.",
+        "other": "History is kept only for this session. FileCat is configured to keep {count} finished operations; older records retire as new work is submitted. Copy or save a report you need before clearing it or closing FileCat."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "In the question before finished operations are removed from the list.",
+      "safety": true
+    },
+    "RowsToRemoveName": {
+      "text": "Finished operations and records to remove",
+      "role": "accessibleName",
+      "note": "Name of the list of finished operations for a screen reader.",
+      "safety": true
+    },
+    "KeepHistory": {
+      "text": "Keep history",
+      "role": "button",
+      "note": "Closes the question and removes nothing.",
+      "safety": true
+    },
+    "UnusedUndoAvailable": {
+      "text": "unused Undo available",
+      "role": "label",
+      "note": "After the name of a finished operation: it can still be undone.",
+      "safety": true,
+      "deferred": true
+    },
+    "UndoInProgress": {
+      "text": "Undo in progress",
+      "role": "label",
+      "note": "After the name of a finished operation: it is being undone.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReportOrProblems": {
+      "text": "report or problem details",
+      "role": "label",
+      "note": "After the name of a finished operation: it has a report or problems to read.",
+      "safety": true,
+      "deferred": true
+    },
+    "Finished": {
+      "text": "finished",
+      "role": "label",
+      "note": "After the name of a finished operation that has nothing more to say.",
+      "deferred": true
+    },
+    "HistoryRow": {
+      "text": "{title} — {state}",
+      "args": { "title": "msg", "state": "msg" },
+      "role": "label",
+      "note": "A row of the list of finished operations; {state} is \"finished\" or a list such as \"unused Undo available; report or problem details\".",
+      "deferred": true
+    },
+    "UndoSteps": {
+      "text": {
+        "one": "{count} recorded inverse action. Changed files and occupied original names are kept and reported; nothing is overwritten to make Undo succeed. Moving a folder back moves its current contents; no recursive unchanged-content snapshot is promised. Created empty items are removed only while their individual safety checks still pass. This is one attempt. Completed, kept, failed, and unattempted actions remain in its report; they are not automatically retried.",
+        "other": "{count} recorded inverse actions. Changed files and occupied original names are kept and reported; nothing is overwritten to make Undo succeed. Moving a folder back moves its current contents; no recursive unchanged-content snapshot is promised. Created empty items are removed only while their individual safety checks still pass. This is one attempt. Completed, kept, failed, and unattempted actions remain in its report; they are not automatically retried."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "In the review before an operation is undone. An inverse action takes one step of the operation back.",
+      "safety": true
+    },
+    "MostRecentUndoable": {
+      "text": "This is the most recent undoable operation. More recent finished operations are not covered by this Undo.",
+      "role": "dialogBody",
+      "note": "In the review before an operation is undone, when a later one exists that cannot be undone.",
+      "safety": true
+    },
+    "UndoReportLimit": {
+      "text": {
+        "one": "The complete report is kept in Operations for this session, within its history limit of {count} finished operation. Use Copy all in the report before clearing its operation or closing FileCat.",
+        "other": "The complete report is kept in Operations for this session, within its history limit of {count} finished operations. Use Copy all in the report before clearing its operation or closing FileCat."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "In the review before an operation is undone.",
+      "safety": true
+    },
+    "UndoActionsName": {
+      "text": "Recorded Undo actions, with full affected paths",
+      "role": "accessibleName",
+      "note": "Name of the list of steps for a screen reader.",
+      "safety": true
+    },
+    "OtherEffectsRemain": {
+      "text": {
+        "one": "Undo reverses only the actions above. {count} other recorded effect has no inverse; overwritten destination contents cannot be restored.",
+        "other": "Undo reverses only the actions above. {count} other recorded effects have no inverse; overwritten destination contents cannot be restored."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "In the review before an operation is undone, over the list of what stays.",
+      "safety": true
+    },
+    "IrreversibleEffect": {
+      "text": "{path}: {reason}",
+      "args": { "path": { "type": "path", "max": 32000 }, "reason": "msg" },
+      "role": "label",
+      "note": "A row of the list of what Undo cannot take back.",
+      "safety": true
+    },
+    "IrreversibleName": {
+      "text": "Effects that Undo cannot reverse",
+      "role": "accessibleName",
+      "note": "Name of the list of what stays for a screen reader.",
+      "safety": true
+    },
+    "IrreversibleListed": {
+      "text": {
+        "one": "The first {shown} irreversible effects are listed; {count} additional effect is counted.",
+        "other": "The first {shown} irreversible effects are listed; {count} additional effects are counted."
+      },
+      "args": { "shown": "number", "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "Under the list of what Undo cannot take back, which does not show every effect.",
+      "safety": true
+    },
+    "ReviewUndoTitle": {
+      "text": "Review Undo",
+      "role": "title",
+      "note": "Title of the review before an operation is undone.",
+      "safety": true
+    },
+    "ReviewRecentUndoTitle": {
+      "text": "Review most recent undoable operation",
+      "role": "title",
+      "note": "Title of the review before the last operation that can be undone is undone.",
+      "safety": true
+    },
+    "RunInverseActions": {
+      "text": "Run these inverse actions",
+      "role": "button",
+      "note": "Starts to undo the operation.",
+      "safety": true
+    },
+    "StorageChangeTitle": {
+      "text": { "ntfsCompression": "NTFS compression…", "efsProtection": "Windows file encryption (EFS)…" },
+      "args": { "feature": { "type": "enum", "of": "FileCat.Core.FileSystem.StorageFeature", "members": ["ntfsCompression", "efsProtection"] } },
+      "select": "feature",
+      "role": "title",
+      "note": "Title of the dialog that compresses or encrypts files in place. EFS is the file encryption of Windows.",
+      "safety": true
+    },
+    "CapturedSelectionInvalid": {
+      "text": "The captured selection is invalid.",
+      "role": "error"
+    },
+    "HiddenMarksDoNotMatch": {
+      "text": "Hidden-mark facts must match the immutable capture.",
+      "role": "error"
+    },
+    "SelectionReviewTooLarge": {
+      "text": "The complete selection review exceeds its {limit} metadata bound. Select fewer items.",
+      "args": { "limit": { "type": "size", "style": "binaryWhole" } },
+      "role": "error",
+      "note": "The list of the selected items is too long to be shown whole."
+    },
+    "SelectedItemsCount": {
+      "text": { "one": "{count} selected item.", "other": "{count} selected items." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "First sentence of a review before files are compressed or encrypted.",
+      "safety": true,
+      "deferred": true
+    },
+    "HiddenItemsIncluded": {
+      "text": { "one": "Includes {count} marked item hidden by the filter.", "other": "Includes {count} marked items hidden by the filter." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Second sentence of a review before files are compressed or encrypted. It follows \"3 selected items.\"",
+      "safety": true,
+      "deferred": true
+    },
+    "HiddenMarksIncluded": {
+      "text": { "one": "Includes {count} hidden mark.", "other": "Includes {count} hidden marks." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Second sentence of the review of encryption keys: so many of the selected items are hidden by the filter. It follows \"3 selected items.\"",
+      "safety": true,
+      "deferred": true
+    },
+    "SelectionCannotUse": {
+      "text": {
+        "ntfsCompression": "Some selected items cannot use NTFS compression. Cancel and change the selection. The original locations below are captured; no selected item was inspected or changed.",
+        "efsProtection": "Some selected items cannot use EFS protection. Cancel and change the selection. The original locations below are captured; no selected item was inspected or changed."
+      },
+      "args": { "feature": { "type": "enum", "of": "FileCat.Core.FileSystem.StorageFeature", "members": ["ntfsCompression", "efsProtection"] } },
+      "select": "feature",
+      "role": "dialogBody",
+      "note": "Shown instead of the review, when an item of the selection cannot be compressed or encrypted.",
+      "safety": true
+    },
+    "SelectedItemsHeader": {
+      "text": "Selected items ({count})",
+      "args": { "count": "number" },
+      "role": "label",
+      "note": "Heading of the part of the dialog that opens and closes and holds the list of the selected items."
+    },
+    "AllSelectedName": {
+      "text": { "one": "All {count} selected item, including hidden marks", "other": "All {count} selected items, including hidden marks" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "accessibleName",
+      "note": "Name of the part of the dialog that holds the list of the selected items, for a screen reader."
+    },
+    "FindSelected": {
+      "text": "Find a selected name or original location",
+      "role": "placeholderText",
+      "note": "In the empty box above the list of the selected items."
+    },
+    "SearchSelectedName": {
+      "text": "Search selected items by name or original location",
+      "role": "accessibleName",
+      "note": "Name of the box above the list of the selected items, for a screen reader."
+    },
+    "SelectedListName": {
+      "text": "Selected items and original locations, select text to copy",
+      "role": "accessibleName",
+      "note": "Name of the box with the list of the selected items, for a screen reader."
+    },
+    "NoSelectedMatch": {
+      "text": "No selected items match this search.",
+      "role": "status",
+      "note": "In the list of the selected items."
+    },
+    "FactName": {
+      "text": "Name",
+      "role": "label",
+      "note": "Before the name of a selected item.",
+      "deferred": true
+    },
+    "FactOriginalLocation": {
+      "text": "Original location",
+      "role": "label",
+      "note": "Before the path of a selected item: where the original lies, not where it was found.",
+      "deferred": true
+    },
+    "FactCapturedLocator": {
+      "text": "Captured locator",
+      "role": "label",
+      "note": "Before a technical address of the folder of a selected item, as FileCat stores it.",
+      "deferred": true
+    },
+    "FactProvider": {
+      "text": "Provider",
+      "role": "label",
+      "note": "Before \"Local filesystem\" or a word such as \"sftp\": what holds the selected item.",
+      "deferred": true
+    },
+    "FactHiddenMark": {
+      "text": "Hidden mark",
+      "role": "label",
+      "note": "Before \"Yes\" or \"No\": whether the filter hides the selected item in the file list. Also alone after the path of such an item.",
+      "deferred": true
+    },
+    "FactFeature": {
+      "text": { "ntfsCompression": "Compression", "efsProtection": "EFS" },
+      "args": { "feature": { "type": "enum", "of": "FileCat.Core.FileSystem.StorageFeature", "members": ["ntfsCompression", "efsProtection"] } },
+      "select": "feature",
+      "role": "label",
+      "note": "Before \"Enabled\", \"Disabled\", \"Unknown\", \"Unsupported\" or \"Not inspected\".",
+      "deferred": true
+    },
+    "FactEligibility": {
+      "text": "Eligibility",
+      "role": "label",
+      "note": "Before the reason why a selected item can or cannot be changed.",
+      "deferred": true
+    },
+    "Yes": {
+      "text": "Yes",
+      "role": "label",
+      "note": "After \"Hidden mark:\".",
+      "deferred": true
+    },
+    "No": {
+      "text": "No",
+      "role": "label",
+      "note": "After \"Hidden mark:\".",
+      "deferred": true
+    },
+    "NotInspected": {
+      "text": "Not inspected",
+      "role": "label",
+      "note": "Stands where a fact about a selected item would be.",
+      "deferred": true
+    },
+    "NotInspectedOtherIneligible": {
+      "text": "Not inspected because another selected item is ineligible. Nothing in this selection can be submitted.",
+      "role": "label",
+      "note": "After \"Eligibility:\".",
+      "safety": true,
+      "deferred": true
+    },
+    "ChooseAction": {
+      "text": "Choose action",
+      "role": "button",
+      "note": "The button that starts the change, while no action is chosen yet."
+    },
+    "ChooseActionLabel": {
+      "text": "Choose action",
+      "role": "label",
+      "note": "Before the choices \"Compress\" and \"Remove compression\", or \"Encrypt with EFS\" and \"Decrypt\"."
+    },
+    "StorageActionChoice": {
+      "text": { "compress": "Compress", "removeCompression": "Remove compression", "encryptEfs": "Encrypt with EFS", "decryptEfs": "Decrypt" },
+      "args": {
+        "action": {
+          "type": "enum",
+          "of": "FileCat.Core.FileSystem.StorageAction",
+          "members": ["compress", "removeCompression", "encryptEfs", "decryptEfs"]
+        }
+      },
+      "select": "action",
+      "role": "choice",
+      "note": "What is done with the selected files and folders. Also the text of the button that starts it.",
+      "safety": true
+    },
+    "ScopeFolderOnly": {
+      "text": "This folder only",
+      "role": "choice",
+      "note": "How far the change goes: only the one folder, not what it holds. The other choice is \"This folder and its existing contents\".",
+      "safety": true
+    },
+    "ScopeFolderAndContents": {
+      "text": "This folder and its existing contents",
+      "role": "choice",
+      "note": "How far the change goes. The other choice is \"This folder only\".",
+      "safety": true
+    },
+    "ScopeSelectedOnly": {
+      "text": "Selected items only",
+      "role": "choice",
+      "note": "How far the change goes: only the selected files and folders, not what the folders hold. The other choice is \"Selected folders and their existing contents\".",
+      "safety": true,
+      "deferred": true
+    },
+    "ScopeSelectedAndContents": {
+      "text": "Selected folders and their existing contents",
+      "role": "choice",
+      "note": "How far the change goes. The other choice is \"Selected items only\".",
+      "safety": true,
+      "deferred": true
+    },
+    "RetryInspection": {
+      "text": "Retry inspection",
+      "role": "button",
+      "note": "Looks at the selected items again."
+    },
+    "RetryInspectionName": {
+      "text": "Retry inspection of the original selected items",
+      "role": "accessibleName",
+      "note": "Name of the button \"Retry inspection\" for a screen reader."
+    },
+    "CancelAndShowOperation": {
+      "text": "Cancel preparation and show operation",
+      "role": "button",
+      "note": "Closes the review and shows the operation that the review has to wait for.",
+      "safety": true
+    },
+    "CancelAndShowOperationName": {
+      "text": "Cancel preparation and show the blocking operation",
+      "role": "accessibleName",
+      "note": "Name of the button \"Cancel preparation and show operation\" for a screen reader.",
+      "safety": true
+    },
+    "ItemAndLocation": {
+      "text": "Item and its location",
+      "role": "label",
+      "note": "Heading of the part of the dialog that opens and closes and holds the one item."
+    },
+    "ItemAndLocationName": {
+      "text": "The item and its original location",
+      "role": "accessibleName",
+      "note": "Name of the part of the dialog that holds the one item, for a screen reader."
+    },
+    "OnlyDetailsItem": {
+      "text": "The item File-system details was opened for, and nothing else: no marks or selection are included.",
+      "role": "label",
+      "note": "First sentence of a review that was opened from the window \"File-system details\" of one item.",
+      "safety": true
+    },
+    "CurrentStateNote": {
+      "text": "Current state of selected items. Folder contents have not been inspected.",
+      "role": "label",
+      "note": "Below the numbers of selected items that are compressed or encrypted.",
+      "safety": true
+    },
+    "MainDataOnly": {
+      "text": "Changes the main file data or folder default. Alternate data streams keep their own compression settings.",
+      "role": "dialogBody",
+      "note": "What the compression of NTFS changes. Alternate data streams are further contents of a file beside its main data.",
+      "safety": true
+    },
+    "StorageChangesRunSeparately": {
+      "text": "Storage changes run separately from other tracked file operations. Later queued operations may wait while this change is queued, paused, or waiting for your decision.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "StateCounts": {
+      "text": { "ntfsCompression": "Compression: {counts}.", "efsProtection": "EFS: {counts}." },
+      "args": {
+        "feature": { "type": "enum", "of": "FileCat.Core.FileSystem.StorageFeature", "members": ["ntfsCompression", "efsProtection"] },
+        "counts": "msg"
+      },
+      "select": "feature",
+      "role": "status",
+      "note": "How many of the selected items are compressed or encrypted: \"Compression: 1 enabled, 2 disabled, 0 unknown or unreadable, 0 unsupported.\"",
+      "safety": true
+    },
+    "EnabledCount": {
+      "text": { "one": "{count} enabled", "other": "{count} enabled" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Part of a list that counts selected items; \"enabled\" means that they are compressed or encrypted.",
+      "safety": true,
+      "deferred": true
+    },
+    "DisabledCount": {
+      "text": { "one": "{count} disabled", "other": "{count} disabled" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Part of a list that counts selected items; \"disabled\" means that they are not compressed or not encrypted.",
+      "safety": true,
+      "deferred": true
+    },
+    "UnknownCount": {
+      "text": { "one": "{count} unknown or unreadable", "other": "{count} unknown or unreadable" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Part of a list that counts selected items: FileCat could not find out whether they are compressed or encrypted.",
+      "safety": true,
+      "deferred": true
+    },
+    "UnsupportedCount": {
+      "text": { "one": "{count} unsupported", "other": "{count} unsupported" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "Part of a list that counts selected items that cannot be compressed or encrypted.",
+      "safety": true,
+      "deferred": true
+    },
+    "ObservedState": {
+      "text": { "enabled": "Enabled", "disabled": "Disabled", "unknown": "Unknown", "unsupported": "Unsupported" },
+      "args": {
+        "state": {
+          "type": "enum",
+          "of": "FileCat.Core.FileSystem.StorageObservationState",
+          "members": ["enabled", "disabled", "unknown", "unsupported"]
+        }
+      },
+      "select": "state",
+      "role": "label",
+      "note": "After \"Compression:\" or \"EFS:\" of a selected item.",
+      "safety": true,
+      "deferred": true
+    },
+    "StorageActionHelp": {
+      "text": {
+        "compress": "NTFS compression may reduce disk space used. Results depend on the file and performance may change.",
+        "removeCompression": "Removing compression can require additional free space.",
+        "encryptEfs": "EFS uses Windows encryption keys. Losing access to the private key or a usable recovery path can make these files unreadable. Programs that can use your key can read them. Names stay visible. Earlier plaintext copies and free-space remnants may still be readable.",
+        "decryptEfs": "Decrypting files removes EFS protection. Other protections, such as permissions, still apply."
+      },
+      "args": {
+        "action": {
+          "type": "enum",
+          "of": "FileCat.Core.FileSystem.StorageAction",
+          "members": ["compress", "removeCompression", "encryptEfs", "decryptEfs"]
+        }
+      },
+      "select": "action",
+      "role": "dialogBody",
+      "note": "What the chosen action does. \"Plaintext copies\" are copies that are not encrypted.",
+      "safety": true,
+      "deferred": true
+    },
+    "ChooseExplicitAction": {
+      "text": "Choose an explicit action for every selected item.",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "EditorsReplaceFiles": {
+      "text": "Some editors replace files when saving. A replacement can lose EFS protection in an unencrypted folder. To protect newly created replacements, review the parent folder separately.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "ScopeHelp": {
+      "text": {
+        "selectedItems": "Changes the selected folder's default for newly created content. Existing files and subfolders are not converted.",
+        "existingDescendants": "Includes hidden items. Links and unsupported items are left unchanged and reported. Files added or moved while this runs may be missed."
+      },
+      "args": { "scope": { "type": "enum", "of": "FileCat.Core.FileSystem.StorageScope", "members": ["selectedItems", "existingDescendants"] } },
+      "select": "scope",
+      "role": "dialogBody",
+      "note": "What the chosen scope means: \"Selected items only\", or \"Selected folders and their existing contents\".",
+      "safety": true
+    },
+    "ChooseActionToInspect": {
+      "text": "Choose an action to inspect the original selected items.",
+      "role": "status",
+      "deferred": true
+    },
+    "CheckingSelected": {
+      "text": "Checking selected items: {checked} of {total}…",
+      "args": { "checked": "ordinal", "total": "number" },
+      "role": "status",
+      "note": "While FileCat looks at the selected items.",
+      "deferred": true
+    },
+    "WaitingForStorage": {
+      "text": "Waiting for a storage inspection resource. Another storage check or review may be using this resource.",
+      "role": "status",
+      "deferred": true
+    },
+    "WaitingForOperation": {
+      "text": "Waiting for the storage resource owned by “{title}”. Cancel this preparation to show that operation.",
+      "args": { "title": { "type": "msg", "example": "Compress “report.txt”" } },
+      "role": "status",
+      "note": "{title} is the title of a running operation, which the review has to wait for."
+    },
+    "SomeCannotUseAction": {
+      "text": "Some selected items cannot use this action. Review Selected items below, retry inspection, or cancel and change the selection.",
+      "role": "status",
+      "note": "\"Selected items\" is the heading of the part below that opens and closes.",
+      "safety": true,
+      "deferred": true
+    },
+    "ChooseActionToContinue": {
+      "text": "Choose an action to continue.",
+      "role": "status",
+      "deferred": true
+    },
+    "InspectionPassed": {
+      "text": "Every selected item passed inspection for this action.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "CannotInspect": {
+      "text": "Cannot inspect selected items: {reason}",
+      "args": { "reason": "msg" },
+      "role": "status",
+      "note": "In the review before files are compressed or encrypted."
+    },
+    "BindingChanged": {
+      "text": "Original binding changed; close and select again.",
+      "role": "label",
+      "note": "After \"Eligibility:\": the item is not the one any more that was selected.",
+      "safety": true,
+      "deferred": true
+    },
+    "InspectionPending": {
+      "text": "Inspection pending",
+      "role": "label",
+      "note": "After \"Eligibility:\": FileCat has not looked at the item yet.",
+      "deferred": true
+    },
+    "InspectionComplete": {
+      "text": "Inspection complete",
+      "role": "label",
+      "note": "After \"Eligibility:\": FileCat has looked at the item and found no reason against the change.",
+      "deferred": true
+    },
+    "EfsPathDisclosure": {
+      "text": "Windows applies EFS through a file path. FileCat holds the reviewed items and blocks competing renames and deletions. Another program can still convert a held item into a link during the Windows call. Windows could then change a different item before FileCat detects it. Close tools that may change these items’ links or storage backing before proceeding.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "EfsPathConsent": {
+      "text": "I accept this concurrent link-change limitation for the displayed EFS scope.",
+      "role": "choice",
+      "note": "A check box that must be on before files are encrypted or decrypted. It means the risk that the text above explains.",
+      "safety": true
+    },
+    "EfsStreamConsent": {
+      "text": "I allow Windows to remove compression from all data streams of each item it encrypts in this scope, including streams added during the operation. Removing compression may use more disk space.",
+      "role": "choice",
+      "note": "A check box that must be on before files are encrypted.",
+      "safety": true
+    },
+    "DecryptFilesConsent": {
+      "text": "I understand the selected files will lose EFS protection. Other protections, such as permissions, still apply.",
+      "role": "choice",
+      "note": "First sentence of a check box that must be on before files are decrypted.",
+      "safety": true,
+      "deferred": true
+    },
+    "DecryptFoldersConsent": {
+      "text": {
+        "selectedItems": "I understand the selected folders will lose their encryption default for future files. Existing contents stay unchanged.",
+        "existingDescendants": "I understand this removes folder encryption defaults and EFS protection from processed files inside them."
+      },
+      "args": { "scope": { "type": "enum", "of": "FileCat.Core.FileSystem.StorageScope", "members": ["selectedItems", "existingDescendants"] } },
+      "select": "scope",
+      "role": "choice",
+      "note": "Sentence of a check box that must be on before folders are decrypted. It may follow \"I understand the selected files will lose EFS protection…\".",
+      "safety": true,
+      "deferred": true
+    },
+    "EffectCompression": {
+      "text": "Changes main data or folder defaults. Alternate data streams keep their compression settings.",
+      "role": "accessibleHelp",
+      "note": "Read with the button that starts the change.",
+      "safety": true,
+      "deferred": true
+    },
+    "EffectEncrypt": {
+      "text": "Encrypts files or sets folder encryption defaults. Windows may remove compression from all data streams.",
+      "role": "accessibleHelp",
+      "note": "Read with the button that starts the change.",
+      "safety": true,
+      "deferred": true
+    },
+    "EffectDecrypt": {
+      "text": "Removes EFS protection from files or removes folder encryption defaults.",
+      "role": "accessibleHelp",
+      "note": "Read with the button that starts the change.",
+      "safety": true,
+      "deferred": true
+    },
+    "EffectNoEfsAction": {
+      "text": "Choose an EFS action to inspect this selection.",
+      "role": "accessibleHelp",
+      "note": "Read with the button that starts the change, while no action is chosen yet.",
+      "deferred": true
+    },
+    "ScopeAndEffect": {
+      "text": "{scope}. {effect}",
+      "args": {
+        "scope": { "type": "msg", "example": "Selected items only" },
+        "effect": { "type": "msg", "example": "Removes EFS protection from files or removes folder encryption defaults." }
+      },
+      "role": "accessibleHelp",
+      "note": "Read with the button that starts the change: how far it goes and what it does.",
+      "safety": true
+    },
+    "WindowsAccountId": {
+      "text": "Windows account {sid}",
+      "args": { "sid": "code" },
+      "role": "label",
+      "note": "In the review of encryption keys: whose keys they are. {sid} is the account's security identifier.",
+      "safety": true
+    },
+    "KeepEachBackupReachable": {
+      "text": "Keep each backup somewhere you can access without this Windows account or EFS key. Keep its password separately.",
+      "role": "dialogBody",
+      "note": "In the review of encryption keys before one is saved.",
+      "safety": true
+    },
+    "OpenWizardFromVisibleWindow": {
+      "text": "Open the Windows backup wizard from a visible FileCat window.",
+      "role": "dialogBody",
+      "note": "In the review of encryption keys, when FileCat has no window over which Windows could open its wizard.",
+      "safety": true
+    },
+    "EfsFilesName": {
+      "text": "Selected items, original locations and EFS certificate associations",
+      "role": "accessibleName",
+      "note": "Name of the box that says which file uses which encryption key, for a screen reader."
+    },
+    "ExportCompleted": {
+      "text": "Export completed",
+      "role": "choice",
+      "note": "After an encryption certificate in a list: Windows has saved its key.",
+      "safety": true,
+      "deferred": true
+    },
+    "ChooseCertificate": {
+      "text": "Choose a certificate",
+      "role": "placeholderText",
+      "note": "In a list of encryption certificates while none is chosen."
+    },
+    "FileCertificateName": {
+      "text": "Selected file EFS certificate",
+      "role": "accessibleName",
+      "note": "Name of the list of encryption certificates that the selected files use, for a screen reader."
+    },
+    "NoFileCertificate": {
+      "text": "No EFS certificate for this account was found on the selected files.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ChooseKeyToExport": {
+      "text": "Choose the key to export. Files can use different EFS keys.",
+      "role": "status",
+      "deferred": true
+    },
+    "KeyExportCompleted": {
+      "text": {
+        "one": "Windows reported private-key export completed. {covered} of the {count} selected item still matched this key when checked.",
+        "other": "Windows reported private-key export completed. {covered} of the {count} selected items still matched this key when checked."
+      },
+      "args": { "covered": "number", "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "{covered} is how many of the selected files use the key that Windows has saved.",
+      "safety": true,
+      "deferred": true
+    },
+    "KeyExportCanceled": {
+      "text": "Windows canceled this key export.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "WindowsMayAskBeforeWizard": {
+      "text": "Windows may ask for credentials to access this key before opening the backup wizard.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "WindowsWillAskWhere": {
+      "text": "Windows will ask where to save the backup and how to protect it.",
+      "role": "status",
+      "deferred": true
+    },
+    "AssociatedKeys": {
+      "text": "Associated keys for this account ({count})",
+      "args": { "count": "number" },
+      "role": "label",
+      "note": "Below the path of a selected file: how many of the account's encryption keys open it.",
+      "deferred": true
+    },
+    "KeyMatched": {
+      "text": "Matched the exported key when checked",
+      "role": "label",
+      "note": "Below the path of a selected file: it uses the key that Windows has saved.",
+      "safety": true,
+      "deferred": true
+    },
+    "KeyAssociated": {
+      "text": "Associated with the selected key in this review",
+      "role": "label",
+      "note": "Below the path of a selected file: it uses the key that is chosen above.",
+      "deferred": true
+    },
+    "KeyDiffers": {
+      "text": "Uses a different key",
+      "role": "label",
+      "note": "Below the path of a selected file: it does not use the key that is chosen above.",
+      "safety": true,
+      "deferred": true
+    },
+    "AccessAndBackUpKey": {
+      "text": "Access and back up selected key…",
+      "role": "button",
+      "note": "Lets Windows ask for what opens the chosen encryption key, then opens the wizard of Windows that saves it.",
+      "safety": true
+    },
+    "BackUpSelectedKey": {
+      "text": "Back up selected key…",
+      "role": "button",
+      "note": "Opens the wizard of Windows that saves the chosen encryption key.",
+      "safety": true
+    },
+    "BackUpEfsKeyTitle": {
+      "text": "Back up EFS key…",
+      "role": "title",
+      "note": "Title of the review of the encryption keys that the selected files use.",
+      "safety": true
+    },
+    "Done": {
+      "text": "Done",
+      "role": "button",
+      "note": "Closes the review of the encryption keys."
+    },
+    "MarkedOnPageName": {
+      "text": "Marked items on this page",
+      "role": "accessibleName",
+      "note": "Name of a list for a screen reader."
+    },
+    "MarkedOnPageHelp": {
+      "text": "Every item in this review is marked. Next page includes further marks, including those hidden in the file list.",
+      "role": "accessibleHelp",
+      "note": "Read with the list of the marked items. \"Next page\" is a button.",
+      "quotes": ["App.OperationDialogs.NextPage"]
+    },
+    "ReviewedItemDetails": {
+      "text": "Full details of the reviewed item",
+      "role": "accessibleName",
+      "note": "Name of the box below the list of the marked items, for a screen reader."
+    },
+    "PreviousPage": {
+      "text": "Previous page",
+      "role": "button",
+      "note": "Shows the marked items before these. The other button is \"Next page\"."
+    },
+    "NextPage": {
+      "text": "Next page",
+      "role": "button",
+      "note": "Shows the marked items after these. The other button is \"Previous page\"."
+    },
+    "PreviousPageName": {
+      "text": "Previous page of marked items",
+      "role": "accessibleName",
+      "note": "Name of the button \"Previous page\" for a screen reader."
+    },
+    "NextPageName": {
+      "text": "Next page of marked items",
+      "role": "accessibleName",
+      "note": "Name of the button \"Next page\" for a screen reader."
+    },
+    "ReviewMarkedTitle": {
+      "text": "Review marked items",
+      "role": "title",
+      "note": "Title of the dialog that lists the marked items."
+    },
+    "ListingChanged": {
+      "text": "The listing changed. Close and reopen Review marked items to review its current selection.",
+      "role": "status",
+      "quotes": ["App.OperationDialogs.ReviewMarkedTitle"]
+    },
+    "MarksChangedRestarted": {
+      "text": "Selection changed; review restarted at the first page.",
+      "role": "status",
+      "deferred": true
+    },
+    "NoMarkedItems": {
+      "text": "No marked items. Commands use the focused item; it is not marked.",
+      "role": "status",
+      "deferred": true
+    },
+    "MarkedItemsPage": {
+      "text": "Marked items {first}–{last} of {total}.",
+      "args": { "first": "ordinal", "last": "ordinal", "total": "ordinal" },
+      "role": "status",
+      "note": "Above the list of the marked items, which shows 64 of them at a time.",
+      "deferred": true
+    },
+    "MarksHiddenInList": {
+      "text": { "one": "{count} mark is hidden in the file list.", "other": "{count} marks are hidden in the file list." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "After \"Marked items 1–64 of 200.\": so many of the marked items are hidden by the filter.",
+      "deferred": true
+    },
+    "HiddenInList": {
+      "text": "hidden in file list",
+      "role": "label",
+      "note": "Part of the line about a marked item: \"report.txt, file, hidden in file list\".",
+      "deferred": true
+    },
+    "AtLocation": {
+      "text": "location: {place}",
+      "args": { "place": "msg" },
+      "role": "label",
+      "note": "Part of the line about a marked item: \"report.txt, file, location: C:\\Work\".",
+      "deferred": true
+    },
+    "LocationFact": {
+      "text": "Location: {place}",
+      "args": { "place": "msg" },
+      "role": "label",
+      "note": "In the details of a marked item.",
+      "deferred": true
+    },
+    "SizeFact": {
+      "text": "Size: {size}",
+      "args": { "size": "size" },
+      "role": "label",
+      "note": "In the details of a marked item.",
+      "deferred": true
+    },
+    "ModifiedFact": {
+      "text": "Modified: {time}",
+      "args": { "time": "msg" },
+      "role": "label",
+      "note": "In the details of a marked item: when it was changed last.",
+      "deferred": true
+    },
+    "AllRenames": {
+      "text": "All ({count})",
+      "args": { "count": "number" },
+      "role": "choice",
+      "note": "Which rows of the preview of new names are shown. The other choices are \"Problems (2)\" and \"Changed (5)\"."
+    },
+    "ProblemRenames": {
+      "text": "Problems ({count})",
+      "args": { "count": "number" },
+      "role": "choice",
+      "note": "Which rows of the preview of new names are shown. Also the button that shows them."
+    },
+    "ChangedRenames": {
+      "text": "Changed ({count})",
+      "args": { "count": "number" },
+      "role": "choice",
+      "note": "Which rows of the preview of new names are shown: those that get another name."
+    },
+    "PreviewFilterName": {
+      "text": "Preview filter",
+      "role": "accessibleName",
+      "note": "Name of the list with \"All\", \"Problems\" and \"Changed\" for a screen reader."
+    },
+    "SearchRenames": {
+      "text": "Search names or paths",
+      "role": "placeholderText",
+      "note": "In the empty box above the preview of new names."
+    },
+    "SearchRenamesName": {
+      "text": "Search rename preview",
+      "role": "accessibleName",
+      "note": "Name of the box above the preview of new names for a screen reader."
+    },
+    "ShowProblemsName": {
+      "text": "Show blocking rename problems",
+      "role": "accessibleName",
+      "note": "Name of the button \"Problems (2)\" for a screen reader."
+    },
+    "NextProblem": {
+      "text": "Next problem",
+      "role": "button",
+      "note": "Goes to the next row of the preview of new names that cannot be renamed."
+    },
+    "RenameListName": {
+      "text": "Preview of new names",
+      "role": "accessibleName",
+      "note": "Name of the list with old and new names for a screen reader."
+    },
+    "RenameListHelp": {
+      "text": "Every selected item is available here. Filter to problems or changed names, search paths, or use Previous and Next mapping to inspect every full path above.",
+      "role": "accessibleHelp",
+      "note": "Read with the list with old and new names. \"Previous\" and \"Next\" are buttons.",
+      "quotes": ["App.OperationDialogs.PreviousMapping"]
+    },
+    "PreviousMapping": {
+      "text": "Previous",
+      "role": "button",
+      "note": "Goes to the row before in the preview of new names."
+    },
+    "NextMapping": {
+      "text": "Next",
+      "role": "button",
+      "note": "Goes to the row after in the preview of new names."
+    },
+    "NoMappingsShown": {
+      "text": "No mappings shown",
+      "role": "status",
+      "note": "Beside \"Previous\" and \"Next\": the preview of new names has no rows yet. A mapping is an old name with its new one."
+    },
+    "PreviousMappingName": {
+      "text": "Previous rename mapping",
+      "role": "accessibleName",
+      "note": "Name of the button \"Previous\" for a screen reader."
+    },
+    "NextMappingName": {
+      "text": "Next rename mapping",
+      "role": "accessibleName",
+      "note": "Name of the button \"Next\" for a screen reader."
+    },
+    "RenameDetailsName": {
+      "text": "Full old and new paths of selected rename",
+      "role": "accessibleName",
+      "note": "Name of the box with the old and the new path for a screen reader."
+    },
+    "NoMappingsMatch": {
+      "text": "No rename mappings match the current preview filter.",
+      "role": "status"
+    },
+    "MappingPosition": {
+      "text": "{index} of {total} shown",
+      "args": { "index": "ordinal", "total": "number" },
+      "role": "status",
+      "note": "Beside \"Previous\" and \"Next\": which of the shown rows of the preview is chosen. The old and the new path follow.",
+      "deferred": true
+    },
+    "PreviousMappingHelp": {
+      "text": "Previous mapping: {mapping}",
+      "args": { "mapping": "msg" },
+      "role": "accessibleHelp",
+      "note": "Read with the button \"Previous\": the old and the new path to which it goes."
+    },
+    "NextMappingHelp": {
+      "text": "Next mapping: {mapping}",
+      "args": { "mapping": "msg" },
+      "role": "accessibleHelp",
+      "note": "Read with the button \"Next\": the old and the new path to which it goes."
+    },
+    "NoPreviousMapping": {
+      "text": "No previous mapping.",
+      "role": "accessibleHelp",
+      "note": "Read with the button \"Previous\" when the first row is chosen."
+    },
+    "NoNextMapping": {
+      "text": "No next mapping.",
+      "role": "accessibleHelp",
+      "note": "Read with the button \"Next\" when the last row is chosen."
+    },
+    "RenameRow": {
+      "text": "{number}. {from} → {to}",
+      "args": { "number": "ordinal", "from": { "type": "name", "max": 400 }, "to": { "type": "name", "max": 400 } },
+      "role": "label",
+      "note": "A row of the preview of new names.",
+      "deferred": true
+    },
+    "RenameFrom": {
+      "text": "From: {path}",
+      "args": { "path": { "type": "path", "max": 32000 } },
+      "role": "label",
+      "note": "The old path of a renamed item.",
+      "deferred": true
+    },
+    "RenameTo": {
+      "text": "To: {path}",
+      "args": { "path": { "type": "path", "max": 32000 } },
+      "role": "label",
+      "note": "The new path of a renamed item.",
+      "deferred": true
+    },
+    "RenameProblem": {
+      "text": "Problem: {problem}",
+      "args": { "problem": "msg" },
+      "role": "label",
+      "note": "Why an item cannot get its new name.",
+      "deferred": true
+    },
+    "RenameWarning": {
+      "text": "⚠ {problem}",
+      "args": { "problem": "msg" },
+      "role": "label",
+      "note": "Below a row of the preview of new names: why the item cannot get its new name."
+    },
+    "StartTransfer": {
+      "text": { "copy": "Copy", "move": "Move" },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.Jobs.JobKind", "members": ["copy", "move"] } },
+      "select": "kind",
+      "role": "button",
+      "note": "Starts to copy or move at once. The other button is \"Queue\"."
+    },
+    "ReadOnlyAttribute": {
+      "text": "read-only",
+      "role": "label",
+      "note": "After \"Attributes\" of the incoming or the existing item, in a list such as \"read-only, hidden\".",
+      "safety": true,
+      "deferred": true
+    },
+    "HiddenAttribute": {
+      "text": "hidden",
+      "role": "label",
+      "note": "After \"Attributes\" of the incoming or the existing item, in a list such as \"read-only, hidden\".",
+      "deferred": true
+    },
+    "SystemAttribute": {
+      "text": "system",
+      "role": "label",
+      "note": "After \"Attributes\" of the incoming or the existing item: a file of the operating system. In a list such as \"hidden, system\".",
+      "deferred": true
+    },
+    "LinkAttribute": {
+      "text": "link",
+      "role": "label",
+      "note": "After \"Attributes\" of the incoming or the existing item: it leads to another file or folder. In a list such as \"read-only, link\".",
+      "safety": true,
+      "deferred": true
+    },
+    "AccessAndBackUpKeyName": {
+      "text": "Allow Windows to request key access and then back up the selected certificate and private key",
+      "role": "accessibleName",
+      "note": "Name of the button \"Access and back up selected key…\" for a screen reader.",
+      "safety": true
+    },
+    "BackUpSelectedKeyName": {
+      "text": "Back up the selected EFS certificate and private key",
+      "role": "accessibleName",
+      "note": "Name of the button \"Back up selected key…\" for a screen reader.",
+      "safety": true
+    }
+  }
+}

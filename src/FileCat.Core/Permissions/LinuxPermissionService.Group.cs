@@ -2,6 +2,9 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 using Microsoft.Win32.SafeHandles;
 
@@ -23,8 +26,9 @@ internal sealed record LinuxGroupAuthority(string UserId, string GroupId, string
 
 internal sealed unsafe partial class LinuxPermissionService
 {
+    [Technical]
     private const string CapabilitiesAttribute = "security.capability";
-    private const string CapabilitiesSource = "Linux security.capability on the retained object";
+    [Technical] private const string CapabilitiesSource = "Linux security.capability on the retained object";
     private const ushort RegularModeBits = 0x1ff, GroupExecute = 0x8, SetUserId = 0x800;
 
     internal static LinuxGroupAuthority ReadGroupAuthority(CancellationToken ct)
@@ -34,14 +38,14 @@ internal sealed unsafe partial class LinuxPermissionService
             using var proc = OpenOwnProc(out string pid, ct);
             return ReadGroupAuthority(proc, pid);
         }
-        catch (ReadFailure failure) { throw new IOException(failure.Message, failure); }
+        catch (ReadFailure failure) { throw Fault.New<IOException>(ErrorText.ForPeople(failure), failure); }
     }
 
     private static LinuxGroupAuthority ReadGroupAuthority(SafeFileHandle proc, string pid)
     {
         var current = ReadAccessCredentials(proc, pid);
         if (current.EffectiveUid == "0" || current.EffectiveUid != current.FileSystemUid || current.EffectiveGid != current.FileSystemGid)
-            throw new UnauthorizedAccessException("This group edit requires an ordinary user with matching effective and filesystem IDs.");
+            throw Fault.New<UnauthorizedAccessException>(PermissionsMsg.ThisGroupEditRequiresOrdinaryUserText);
         return new(current.EffectiveUid, current.EffectiveGid, current.Groups,
             ulong.Parse(current.Capabilities, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture));
     }
@@ -49,18 +53,18 @@ internal sealed unsafe partial class LinuxPermissionService
     internal static PermissionChangePlan PreviewGroupChange(PermissionSnapshot original, PermissionDraft draft, LinuxGroupAuthority authority)
     {
         RequireUnprotected(original);
-        if (!IsWritableObject(original)) throw new NotSupportedException("Group changes require a retained file or directory on a qualified writable Linux filesystem.");
-        if (original.Owner.Value?.Id != authority.UserId) throw new UnauthorizedAccessException("The original object is not owned by this FileCat user.");
+        if (!IsWritableObject(original)) throw Fault.New<NotSupportedException>(PermissionsMsg.GroupChangesRequireRetainedFileDirectoryText);
+        if (original.Owner.Value?.Id != authority.UserId) throw Fault.New<UnauthorizedAccessException>(PermissionsMsg.OriginalObjectNotOwnedByThisText);
         if (draft.Scope != PermissionScope.Objects || draft.Changes.IsDefaultOrEmpty || draft.Changes.Length > 2 ||
             draft.Changes.Count(change => change is AssignPermissionPrincipal { IsOwner: false }) != 1 ||
             draft.Changes.Any(change => change is not (AssignPermissionPrincipal { IsOwner: false } or
                 ChangePermissionMode { Bits: <= PermissionBits, TouchedBits: <= PermissionBits })))
-            throw new NotSupportedException("Review one group assignment and an optional mode change for this object.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.ReviewOneGroupAssignmentOptionalModeText);
         var assignment = draft.Changes.OfType<AssignPermissionPrincipal>().Single();
         if (!TryGroupId(assignment.Principal, original.Subject.Authority.Id, out uint newGroup) || !authority.Includes(newGroup))
-            throw new UnauthorizedAccessException("Choose a group in FileCat's ordinary credential.");
+            throw Fault.New<UnauthorizedAccessException>(PermissionsMsg.ChooseGroupFileCatsOrdinaryCredentialText);
         if (original.Group.Value is not { } oldPrincipal || !TryGroupId(oldPrincipal, original.Subject.Authority.Id, out uint oldGroup))
-            throw new NotSupportedException("The original group could not be verified.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.OriginalGroupCouldNotVerifiedText);
         ValidateKnownAcl(original);
         _ = RequireRevision(original, GroupChangeSections(original));
 
@@ -91,7 +95,7 @@ internal sealed unsafe partial class LinuxPermissionService
                 Group = beforeGroup.Group with { Value = assignment.Principal },
                 Mode = beforeGroup.Mode with { Value = groupMode },
                 FileCapabilities = fileCapabilities
-            }, "fchownat (held descriptor)");
+            }, NativeCallText.Of("fchownat", NativeCallTarget.HeldDescriptor));
             setIdConsent |= mode is not null && (mode.TouchedBits & mode.Bits & SetIdBits) != 0;
         }
         if (mode is not null)
@@ -106,10 +110,10 @@ internal sealed unsafe partial class LinuxPermissionService
             if (change.TouchedBits == 0) return;
             var updated = ForecastMode(expected, change, acceptSetIdClear: true, out ushort bits, authority.CanKeepSetGroupId(group));
             if (updated.Mode.Value != expected.Mode.Value)
-                AddStage(new ChangePermissionMode(bits, PermissionBits), updated, "fchmodat2 (held descriptor)");
+                AddStage(new ChangePermissionMode(bits, PermissionBits), updated, NativeCallText.Of("fchmodat2", NativeCallTarget.HeldDescriptor));
         }
 
-        void AddStage(PermissionDelta change, PermissionSnapshot updated, string nativeCall)
+        void AddStage(PermissionDelta change, PermissionSnapshot updated, LocalizedText nativeCall)
         {
             setIdConsent |= (expected.Mode.Value!.Value & SetIdBits & ~updated.Mode.Value!.Value) != 0;
             stages.Add(new(change, updated, nativeCall));
@@ -124,14 +128,14 @@ internal sealed unsafe partial class LinuxPermissionService
         ItemRef source, PermissionDraft draft, LinuxGroupAuthority authority, bool acceptSetIdClear, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        if (ReviewedPermissionOperation.ProcessRefusal() is { } refusal) throw new UnauthorizedAccessException(refusal);
+        if (ReviewedPermissionOperation.ProcessRefusal() is { } refusal) throw Fault.New<UnauthorizedAccessException>(refusal);
         var original = inspection.Snapshot;
         if (original.Subject.RawLocator != source.FileSystemPath)
-            throw new NotSupportedException("This group change requires the original inspected object.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.ThisGroupChangeRequiresOriginalInspectedText);
         var plan = PreviewGroupChange(original, draft, authority);
         if (plan.NeedsSetIdConsent && !acceptSetIdClear)
-            throw new InvalidOperationException("Accept the reviewed set-ID effects before applying the group change.");
-        if (plan.Stages.IsEmpty) throw new InvalidOperationException("The requested group and mode already match.");
+            throw Fault.New<InvalidOperationException>(PermissionsMsg.AcceptReviewedSetIdEffectsBeforeApplyingText);
+        if (plan.Stages.IsEmpty) throw Fault.New<InvalidOperationException>(PermissionsMsg.RequestedGroupModeAlreadyMatchText);
         var sections = GroupChangeSections(original);
         var startingRevision = RequireRevision(original, sections);
         var before = startingRevision;
@@ -173,13 +177,13 @@ internal sealed unsafe partial class LinuxPermissionService
                     NoAttribute => new(PermissionReadStatus.Absent, CapabilitiesSource, now),
                     0 when length is 12 or 20 or 24 => new(PermissionReadStatus.Present, CapabilitiesSource, now,
                         new(ImmutableArray.Create(bytes[..(int)length]))),
-                    0 or Range => new(PermissionReadStatus.Incomplete, CapabilitiesSource, now, Reason: "The file capability size is unrecognized."),
-                    _ => new(ErrorStatus(error), CapabilitiesSource, now, Reason: "The kernel did not return file capabilities.", NativeError: error)
+                    0 or Range => new(PermissionReadStatus.Incomplete, CapabilitiesSource, now, Reason: PermissionsMsg.FileCapabilitySizeUnrecognizedText),
+                    _ => new(ErrorStatus(error), CapabilitiesSource, now, Reason: PermissionsMsg.KernelDidNotReturnFileCapabilitiesText, NativeError: error)
                 };
             });
             return observation;
         }
-        catch (ReadFailure failure) { return new(failure.Status, CapabilitiesSource, now, Reason: failure.Message, NativeError: failure.Error); }
+        catch (ReadFailure failure) { return new(failure.Status, CapabilitiesSource, now, Reason: ErrorText.ForPeople(failure), NativeError: failure.Error); }
     }
 
     [LibraryImport("libc", EntryPoint = "fchownat", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]

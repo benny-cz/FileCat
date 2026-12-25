@@ -1,0 +1,85 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "Every",
+  "messages": {
+    "AskReplace": {
+      "text": "_Replace…",
+      "role": "button",
+      "note": "The button that replaces the existing file.",
+      "mnemonics": ["dialog.ConflictDialog", "dialog.ReviewDialog"]
+    },
+    "ReplacingMoves": {
+      "text": {
+        "recycleBin": {
+          "one": "If you choose Replace, {count} item moves to the Recycle Bin after {delay}.",
+          "other": "If you choose Replace, {count} items move to the Recycle Bin after {delay}."
+        },
+        "trash": {
+          "one": "If you choose Replace, {count} item moves to the Trash after {delay}.",
+          "other": "If you choose Replace, {count} items move to the Trash after {delay}."
+        }
+      },
+      "args": {
+        "bin": { "type": "enum", "of": "FileCat.Core.Jobs.BinKind", "members": ["recycleBin", "trash"] },
+        "count": "count",
+        "delay": "duration"
+      },
+      "plural": "count",
+      "select": "bin",
+      "role": "question",
+      "note": "Asked before an existing file is replaced.",
+      "max": 200,
+      "safety": true,
+      "deferred": true,
+      "ref": "CAB-RO-01",
+      "quotes": ["Core.Every.AskReplace"]
+    },
+    "StayOrGoBack": {
+      "fit": ["{enter} Stay here   {clear} Clear   {esc} Back to where it was", "{enter} Stay  {clear} Clear  {esc} Back"],
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "clear": { "type": "key", "chord": "Ctrl+U" },
+        "esc": { "type": "key", "chords": ["Escape", "F10"] }
+      },
+      "role": "hint",
+      "cells": 59
+    },
+    "ComparedSources": {
+      "text": "{left} ↔ {right}",
+      "args": { "left": { "type": "path", "style": "quoted", "max": 60, "example": "C:\\Work" }, "right": "path" },
+      "role": "report",
+      "note": "The two compared folders, the left one first.",
+      "sides": true,
+      "english": true
+    },
+    "EveryValue": {
+      "text": "{name} {text} {code} {msg} {number} {ordinal} {size} {rate} {percent} {timeLeft} {date} {time} {dateTime} {command} {phrase}",
+      "args": {
+        "name": { "type": "name", "max": 40 },
+        "text": "text",
+        "code": { "type": "code", "example": "0x80070005" },
+        "msg": "msg",
+        "number": { "type": "number", "style": "decimal1" },
+        "ordinal": "ordinal",
+        "size": { "type": "size", "style": "exact" },
+        "rate": "rate",
+        "percent": "percent",
+        "timeLeft": "timeLeft",
+        "date": "date",
+        "time": "time",
+        "dateTime": { "type": "dateTime", "style": "columnSeconds" },
+        "command": { "type": "command", "id": "file.copy" },
+        "phrase": { "type": "key", "example": "Ctrl+C" }
+      },
+      "role": "label",
+      "note": "One placeholder of each type that no other message of this file has."
+    },
+    "Finished": {
+      "text": "Finished: {items}.",
+      "args": { "items": { "type": "msg", "phrase": "counted", "example": "3 files" } },
+      "role": "status",
+      "note": "The placeholder holds a count with its noun."
+    }
+  }
+}

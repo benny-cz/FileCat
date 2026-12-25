@@ -1,0 +1,35 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "OpenWith",
+  "messages": {
+    "NotOnThisSystem": {
+      "text": "Application selection is unavailable on this system.",
+      "role": "error"
+    },
+    "UsualProcess": {
+      "text": { "administrator": "Reopen it without elevation.", "root": "Start it as your usual user." },
+      "args": { "account": { "type": "enum", "of": "FileCat.Core.State.ElevatedAccount", "members": ["administrator", "root"] } },
+      "select": "account",
+      "role": "error",
+      "note": "Why a program cannot be chosen now: FileCat runs with an administrator’s rights (administrator: Windows; root: Linux and macOS). “It” is FileCat.",
+      "safety": true
+    },
+    "FocusLocalFile": {
+      "text": "Focus a local file to choose an application.",
+      "role": "error",
+      "note": "To focus a file is to put the cursor on it."
+    },
+    "ChooserFailed": {
+      "text": "Could not open the Windows application chooser for “{name}”.",
+      "args": { "name": { "type": "name", "example": "report.txt" } },
+      "role": "notification"
+    },
+    "CannotOpen": {
+      "text": "Could not open “{name}”: {detail}",
+      "args": { "name": { "type": "name", "example": "report.txt" }, "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences that say what went wrong."
+    }
+  }
+}

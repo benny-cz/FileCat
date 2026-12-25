@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FileCat source catalog",
+  "description": "The English messages of one area of one component. An editor uses this file; the build checks a catalog with the localization tool, whose rules are in docs/design/localization/CATALOG_FORMAT.md §4 to §8.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["component", "area", "messages"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "component": { "description": "The component's full name, as its folder has it.", "type": "string", "pattern": "^FileCat(\\.[A-Z][A-Za-z0-9]*)+$" },
+    "area": { "description": "The file's name without .messages.json.", "type": "string", "pattern": "^[A-Z][A-Za-z0-9]{0,39}$" },
+    "messages": {
+      "type": "object",
+      "maxProperties": 1500,
+      "propertyNames": { "pattern": "^[A-Z][A-Za-z0-9]{0,47}$" },
+      "additionalProperties": { "$ref": "#/$defs/message" }
+    }
+  },
+  "$defs": {
+    "message": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role"],
+      "oneOf": [{ "required": ["text"] }, { "required": ["fit"] }],
+      "properties": {
+        "text": { "description": "The English text; for a selector or a plural message an object with one text per member or category.", "$ref": "#/$defs/texts" },
+        "fit": { "description": "Instead of text: the same text in decreasing widths, widest first.", "$ref": "#/$defs/steps" },
+        "args": {
+          "description": "The type of each placeholder of the text.",
+          "type": "object",
+          "maxProperties": 16,
+          "propertyNames": { "pattern": "^[a-z][A-Za-z0-9]{0,23}$" },
+          "additionalProperties": { "$ref": "#/$defs/placeholder" }
+        },
+        "plural": { "description": "The count placeholder that selects the plural category.", "type": "string" },
+        "select": { "description": "The enum placeholder that selects the text.", "type": "string" },
+        "role": { "description": "What the text is in the interface.", "$ref": "#/$defs/role" },
+        "note": { "description": "What a translator needs to know: where it shows, what a placeholder holds, what a word refers to.", "type": "string", "maxLength": 400 },
+        "max": { "description": "The most characters, with every placeholder at its longest.", "type": "integer", "minimum": 1 },
+        "cells": { "description": "The most terminal cells, with every placeholder at its longest.", "type": "integer", "minimum": 1 },
+        "safety": { "description": "A destructive confirmation, a warning about elevation or permissions, or one about recovery or overwriting.", "const": true },
+        "mnemonics": {
+          "description": "The access-key group or groups of the text; texts of one group need distinct access keys.",
+          "oneOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" }, "minItems": 1 }]
+        },
+        "deferred": { "description": "The generated class also gets the accessor that returns a LocalizedText. The roles error and notification have it anyway.", "const": true },
+        "ref": { "description": "The ID that a design document uses for this text.", "type": "string" },
+        "english": { "description": "The text is shown in English in every language.", "const": true },
+        "sides": { "description": "The text names two things in the order of their places on the screen, joined by ↔.", "const": true },
+        "quotes": { "description": "The IDs of the messages whose texts this one repeats as names.", "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "texts": {
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "object", "minProperties": 1, "additionalProperties": { "$ref": "#/$defs/texts" } }
+      ]
+    },
+    "steps": {
+      "oneOf": [
+        { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 2, "maxItems": 12 },
+        { "type": "object", "minProperties": 1, "additionalProperties": { "$ref": "#/$defs/steps" } }
+      ]
+    },
+    "role": {
+      "enum": [
+        "button", "menuHeader", "menuItem", "commandTitle", "commandDescription", "keywords", "keyBar", "title", "label",
+        "column", "choice", "placeholderText", "tooltip", "status", "notification", "dialogBody", "question", "error",
+        "report", "inspectorLabel", "inspectorValue", "accessibleName", "accessibleHelp", "announcement", "help", "hint",
+        "typedWord", "proposedName", "consoleHelp", "installer", "native", "system"
+      ]
+    },
+    "type": {
+      "enum": [
+        "name", "path", "text", "code", "msg", "count", "number", "ordinal", "size", "rate", "percent", "duration",
+        "timeLeft", "date", "time", "dateTime", "key", "command", "enum"
+      ]
+    },
+    "placeholder": {
+      "description": "A type, or a type with its options.",
+      "oneOf": [
+        { "$ref": "#/$defs/type" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": {
+            "type": { "$ref": "#/$defs/type" },
+            "example": { "description": "What translators see, and what the length rules measure with where it is longer than the type's own sample.", "type": "string" },
+            "max": { "description": "For name, path and text: the characters that the value is shortened to.", "type": "integer", "minimum": 1, "maximum": 65535 },
+            "style": {
+              "description": "How the value is written (docs/design/localization/FORMATTING.md §15).",
+              "enum": [
+                "quoted", "invariant", "integer", "decimal1", "decimal2", "fixed1", "fixed2", "plain", "twoDigits", "hex",
+                "unit", "compact", "exact", "binary", "binaryWhole", "average", "default", "padded", "long", "regional",
+                "column", "regionalMinutes", "columnSeconds", "columnMinutes"
+              ]
+            },
+            "phrase": { "description": "For msg: the value is a finished phrase, such as a count with its noun.", "const": "counted" },
+            "chord": { "description": "For key: the key that the text always shows.", "type": "string" },
+            "chords": { "description": "For key: the alternatives for one action.", "type": "array", "items": { "type": "string" }, "minItems": 2, "maxItems": 4 },
+            "id": { "description": "For command: the command's ID.", "type": "string" },
+            "of": { "description": "For enum: the C# enum's full name.", "type": "string" },
+            "members": {
+              "description": "For enum: the members that the message has a text for, each with its first letter in lower case.",
+              "type": "array", "items": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]*$" }, "minItems": 1, "uniqueItems": true
+            }
+          }
+        }
+      ]
+    }
+  }
+}

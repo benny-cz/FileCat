@@ -133,7 +133,8 @@ internal sealed partial class HarnessApp
             WriteReport("indexed-deferred-failed");
         }
 
-        Button? Button(string text) => _window!.GetVisualDescendants().OfType<Button>().SingleOrDefault(button => button.IsEffectivelyVisible && Equals(button.Content, text));
+        // M-13: "Select all after scan completes" is a Mark… menu command, reached through the menu the window shows.
+        Button? Button(string text) => FindAnalysisButton(_window!, text);
         Task<double> TogglePauseAsync(Button button, string caption, int? index) => MeasureNativeButtonFeedbackAsync(button, index,
             () => button.IsEffectivelyVisible && button.Bounds.Width > 0 && button.Bounds.Height > 0 && Equals(button.Content, caption),
             "the visible " + caption + " button", token);

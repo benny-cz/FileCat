@@ -1,3 +1,5 @@
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Archives;
 
 /// <summary>One reviewed native directory, with no payload or read-stream grant. Not a recursive tree snapshot.</summary>
@@ -22,7 +24,7 @@ internal sealed record ArchiveDirectoryObservation
         ArchiveWritePolicy.ValidateDigest(metadataDigest);
         if (removalMetadataDigest is not null) ArchiveWritePolicy.ValidateDigest(removalMetadataDigest);
         if (origin.State == ArchiveOriginState.Unavailable || (mode & ~0x1ff) != 0)
-            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "The folder's metadata or origin could not be captured.");
+            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, ArchivesMsg.FoldersMetadataOriginCouldNotCapturedText);
         Version = new(identity, 0, ArchiveOriginEvidenceRecord.EmptySha256);
         ParentIdentity = parentIdentity; LeafName = leafName; MetadataDigest = metadataDigest;
         Origin = origin; Modified = modified; Mode = mode;

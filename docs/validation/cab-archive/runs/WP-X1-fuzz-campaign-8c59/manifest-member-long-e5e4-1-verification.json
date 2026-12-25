@@ -1,0 +1,16 @@
+{
+  "image": "cab-fuzz-candidate-e5e4",
+  "run": "manifest-member-long-e5e4-1",
+  "target": "manifest-member",
+  "family": "shared",
+  "cpu_seconds": 10661.943677,
+  "executions": 228462810,
+  "accepted": 2614081,
+  "refused": 225848729,
+  "oracle_skipped": 0,
+  "methods": 46,
+  "seeds": 10,
+  "slow_units": 0,
+  "reach": {},
+  "transport_sha256": "b6e798bc11a64297c2d5b9b38fb11bf9c97b732a4a2c778e255ce23c95093de7"
+}

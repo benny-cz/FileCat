@@ -28,6 +28,14 @@
     <Compile Include="..\LiveUsbGuard.cs" Link="LiveUsbGuard.cs" />
     <Compile Include="..\FileCat.NativeAcceptance\WindowsEfsBackupWizardDriver.cs" Link="WindowsEfsBackupWizardDriver.cs" />
     <Compile Include="..\TestCleanup.cs" Link="TestCleanup.cs" />
+    <Compile Include="..\TestUserFolders.cs" Link="TestUserFolders.cs" />
+    <Compile Include="..\ComponentCatalogs.cs" Link="ComponentCatalogs.cs" />
+    <Compile Include="..\CabUiText.cs" Link="CabUiText.cs" />
+    <Compile Include="..\Shared\InspectionTexts.cs" Link="Shared\InspectionTexts.cs" />
+    <Compile Include="..\Shared\CatalogForTests.cs" Link="Shared\CatalogForTests.cs" />
+    <Compile Include="..\FileCat.Core.Tests\CabTestBuilder.cs" Link="CabTestBuilder.cs" />
+    <Compile Include="..\FileCat.Core.Tests\CabSignedFixture.cs" Link="CabSignedFixture.cs" />
+    <Compile Include="..\FileCat.Core.Tests\LzxTestStream.cs" Link="LzxTestStream.cs" />
     <Compile Include="..\ArchiveEditDirectoryCases.cs" Link="ArchiveEditDirectoryCases.cs" />
     <Compile Include="..\ArchiveEditStorageCases.cs" Link="ArchiveEditStorageCases.cs" />
     <Compile Include="..\ArchiveEditCreationCases.cs" Link="ArchiveEditCreationCases.cs" />
@@ -50,6 +58,7 @@
     <Compile Include="..\ArchiveRar5NativeCases.cs" Link="ArchiveRar5NativeCases.cs" />
     <Compile Include="..\ArchiveSevenZipNativeCases.cs" Link="ArchiveSevenZipNativeCases.cs" />
     <Compile Include="..\ArchiveNativeJobCases.cs" Link="ArchiveNativeJobCases.cs" />
+    <Compile Include="..\CabNativeJobCases.cs" Link="CabNativeJobCases.cs" />
     <Compile Include="..\ArchiveCreationPublicationCases.cs" Link="ArchiveCreationPublicationCases.cs" />
     <Compile Include="..\ArchiveSidecarCrashAssertions.cs" Link="ArchiveSidecarCrashAssertions.cs" />
     <Compile Include="..\ArchiveCreationCrashAssertions.cs" Link="ArchiveCreationCrashAssertions.cs" />

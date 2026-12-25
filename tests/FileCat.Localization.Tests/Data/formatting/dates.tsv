@@ -1,0 +1,83 @@
+# FORMATTING.md §7, for 21 December 2026, 14:05:09. regional: regional format, type, style, text. column: the date format setting, type, style, text (the
+# regional format is de-DE). names: language, date format setting, text. cases: language, the text for "d. MMMM yyyy", the text for "MMMM yyyy".
+regional	de-DE	dateTime	regional	21.12.2026 14:05:09
+regional	de-DE	dateTime	regionalMinutes	21.12.2026 14:05
+regional	de-DE	date	regional	21.12.2026
+regional	de-DE	time	regional	14:05:09
+regional	de-DE	time	regionalMinutes	14:05
+regional	cs-CZ	dateTime	regional	21.12.2026 14:05:09
+regional	cs-CZ	dateTime	regionalMinutes	21.12.2026 14:05
+regional	cs-CZ	date	regional	21.12.2026
+regional	cs-CZ	time	regional	14:05:09
+regional	cs-CZ	time	regionalMinutes	14:05
+regional	fr-FR	dateTime	regional	21/12/2026 14:05:09
+regional	fr-FR	dateTime	regionalMinutes	21/12/2026 14:05
+regional	fr-FR	date	regional	21/12/2026
+regional	fr-FR	time	regional	14:05:09
+regional	fr-FR	time	regionalMinutes	14:05
+regional	en-GB	dateTime	regional	21/12/2026 14:05:09
+regional	en-GB	dateTime	regionalMinutes	21/12/2026 14:05
+regional	en-GB	date	regional	21/12/2026
+regional	en-GB	time	regional	14:05:09
+regional	en-GB	time	regionalMinutes	14:05
+regional	sv-SE	dateTime	regional	2026-12-21 14:05:09
+regional	sv-SE	dateTime	regionalMinutes	2026-12-21 14:05
+regional	sv-SE	date	regional	2026-12-21
+regional	sv-SE	time	regional	14:05:09
+regional	sv-SE	time	regionalMinutes	14:05
+regional	invariant	dateTime	regional	12/21/2026 14:05:09
+regional	invariant	dateTime	regionalMinutes	12/21/2026 14:05
+regional	invariant	date	regional	12/21/2026
+regional	invariant	time	regional	14:05:09
+regional	invariant	time	regionalMinutes	14:05
+column	Culture	dateTime	column	21.12.2026 14:05:09
+column	Culture	dateTime	columnSeconds	21.12.2026 14:05:09
+column	Culture	dateTime	columnMinutes	21.12.2026 14:05
+column	Culture	date	column	21.12.2026
+column	yyyy-MM-dd HH:mm	dateTime	column	2026-12-21 14:05
+column	yyyy-MM-dd HH:mm	dateTime	columnSeconds	2026-12-21 14:05:09
+column	yyyy-MM-dd HH:mm	dateTime	columnMinutes	2026-12-21 14:05
+column	yyyy-MM-dd HH:mm	date	column	2026-12-21
+column	d. M. yyyy H:mm:ss	dateTime	column	21. 12. 2026 14:05:09
+column	d. M. yyyy H:mm:ss	dateTime	columnSeconds	21. 12. 2026 14:05:09
+column	d. M. yyyy H:mm:ss	dateTime	columnMinutes	21. 12. 2026 14:05
+column	d. M. yyyy H:mm:ss	date	column	21. 12. 2026
+column	yyyy-MM-ddTHH:mm:ss.fff	dateTime	column	2026-12-21T14:05:09.000
+column	yyyy-MM-ddTHH:mm:ss.fff	dateTime	columnSeconds	2026-12-21T14:05:09.000
+column	yyyy-MM-ddTHH:mm:ss.fff	dateTime	columnMinutes	2026-12-21T14:05
+column	yyyy-MM-ddTHH:mm:ss.fff	date	column	2026-12-21
+column	MM/dd/yy, HH.mm.ss	dateTime	column	12/21/26, 14.05.09
+column	MM/dd/yy, HH.mm.ss	dateTime	columnSeconds	12/21/26, 14.05.09
+column	MM/dd/yy, HH.mm.ss	dateTime	columnMinutes	12/21/26, 14.05
+column	MM/dd/yy, HH.mm.ss	date	column	12/21/26
+column	yyyy	dateTime	column	2026
+column	yyyy	dateTime	columnSeconds	2026
+column	yyyy	dateTime	columnMinutes	2026
+column	yyyy	date	column	2026
+column	HH:mm	dateTime	column	14:05
+column	HH:mm	dateTime	columnSeconds	14:05:09
+column	HH:mm	dateTime	columnMinutes	14:05
+column	HH:mm	date	column	12/21/2026
+column	ss	dateTime	column	09
+column	ss	dateTime	columnSeconds	09
+column	ss	dateTime	columnMinutes	12/21/2026 14:05
+column	ss	date	column	12/21/2026
+names	en	dd. MMMM yyyy	21. December 2026
+names	de	dd. MMMM yyyy	21. Dezember 2026
+names	fr	dd. MMMM yyyy	21. décembre 2026
+names	es	dd. MMMM yyyy	21. diciembre 2026
+names	pt-BR	dd. MMMM yyyy	21. dezembro 2026
+names	cs	dd. MMMM yyyy	21. prosince 2026
+names	sk	dd. MMMM yyyy	21. decembra 2026
+names	pl	dd. MMMM yyyy	21. grudnia 2026
+names	uk	dd. MMMM yyyy	21. грудня 2026
+names	ru	dd. MMMM yyyy	21. декабря 2026
+names	he	dd. MMMM yyyy	21. דצמבר 2026
+names	zh-Hans	dd. MMMM yyyy	21. 十二月 2026
+names	de	dddd	Montag
+names	fr	dddd d MMMM	lundi 21 décembre
+names	en	ddd d MMM	Mon 21 Dec
+cases	cs	21. prosince 2026	prosinec 2026
+cases	pl	21. grudnia 2026	grudzień 2026
+cases	ru	21. декабря 2026	декабрь 2026
+cases	uk	21. грудня 2026	грудень 2026

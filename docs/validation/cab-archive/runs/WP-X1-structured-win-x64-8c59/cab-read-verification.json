@@ -1,0 +1,149 @@
+{
+  "passes": [
+    "cab-read-evidence.tar.gz",
+    "cab-read-pass2-evidence.tar.gz"
+  ],
+  "targets": 9,
+  "skipped": [],
+  "cpu_hours": 5.116,
+  "calls": 122269446,
+  "failures": 0,
+  "machines": [
+    [
+      "Microsoft Windows NT 10.0.26320.0",
+      "processors=24"
+    ],
+    [
+      "Microsoft Windows NT 10.0.26320.0",
+      "processors=24"
+    ]
+  ],
+  "rows": [
+    {
+      "pass": "cab-read-evidence.tar.gz",
+      "target": "authenticode-signature",
+      "calls": 23840129,
+      "cpu_seconds": 1332.7,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-read-evidence.tar.gz",
+      "target": "cab-header",
+      "calls": 45489801,
+      "cpu_seconds": 1365.7,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-read-evidence.tar.gz",
+      "target": "cab-inspector",
+      "calls": 4038565,
+      "cpu_seconds": 1145.4,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-read-evidence.tar.gz",
+      "target": "cab-lzx-decoder",
+      "calls": 121090,
+      "cpu_seconds": 1213.9,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-read-evidence.tar.gz",
+      "target": "cab-lzx-tokens",
+      "calls": 5425273,
+      "cpu_seconds": 1314.2,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-read-evidence.tar.gz",
+      "target": "cab-mszip-decoder",
+      "calls": 549388,
+      "cpu_seconds": 1382.6,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-read-evidence.tar.gz",
+      "target": "cab-reader",
+      "calls": 84380,
+      "cpu_seconds": 1212.3,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-read-evidence.tar.gz",
+      "target": "cab-set",
+      "calls": 537331,
+      "cpu_seconds": 1644.6,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-read-evidence.tar.gz",
+      "target": "cab-test",
+      "calls": 168297,
+      "cpu_seconds": 1430.7,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-read-pass2-evidence.tar.gz",
+      "target": "authenticode-signature",
+      "calls": 13033516,
+      "cpu_seconds": 662.4,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-read-pass2-evidence.tar.gz",
+      "target": "cab-header",
+      "calls": 21740091,
+      "cpu_seconds": 672.2,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-read-pass2-evidence.tar.gz",
+      "target": "cab-inspector",
+      "calls": 3582739,
+      "cpu_seconds": 828.1,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-read-pass2-evidence.tar.gz",
+      "target": "cab-lzx-decoder",
+      "calls": 73791,
+      "cpu_seconds": 716.7,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-read-pass2-evidence.tar.gz",
+      "target": "cab-lzx-tokens",
+      "calls": 2957312,
+      "cpu_seconds": 682.2,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-read-pass2-evidence.tar.gz",
+      "target": "cab-mszip-decoder",
+      "calls": 246137,
+      "cpu_seconds": 634.8,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-read-pass2-evidence.tar.gz",
+      "target": "cab-reader",
+      "calls": 55934,
+      "cpu_seconds": 679.0,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-read-pass2-evidence.tar.gz",
+      "target": "cab-set",
+      "calls": 234641,
+      "cpu_seconds": 723.6,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-read-pass2-evidence.tar.gz",
+      "target": "cab-test",
+      "calls": 91031,
+      "cpu_seconds": 774.8,
+      "oracle_skipped": 0
+    }
+  ]
+}

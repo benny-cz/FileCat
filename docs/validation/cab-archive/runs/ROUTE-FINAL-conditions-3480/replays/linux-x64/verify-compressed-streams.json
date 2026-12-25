@@ -1,0 +1,42 @@
+{
+  "replay": "replay-3480-linux-x64-compressed-streams.tar.gz",
+  "image": "cab-fuzz-candidate-e5e4",
+  "targets": 4,
+  "skipped": [],
+  "files": 15940,
+  "failures": 0,
+  "rows": [
+    {
+      "target": "bzip2-strict",
+      "files": 1502,
+      "accepted": 4,
+      "refused": 1498,
+      "rid": "linux-x64",
+      "cpu_seconds": 5.9
+    },
+    {
+      "target": "gzip-strict",
+      "files": 1999,
+      "accepted": 2,
+      "refused": 1997,
+      "rid": "linux-x64",
+      "cpu_seconds": 3.3
+    },
+    {
+      "target": "standalone-streams",
+      "files": 10457,
+      "accepted": 8367,
+      "refused": 2090,
+      "rid": "linux-x64",
+      "cpu_seconds": 200.1
+    },
+    {
+      "target": "zstd-strict",
+      "files": 1982,
+      "accepted": 170,
+      "refused": 1812,
+      "rid": "linux-x64",
+      "cpu_seconds": 0.7
+    }
+  ]
+}

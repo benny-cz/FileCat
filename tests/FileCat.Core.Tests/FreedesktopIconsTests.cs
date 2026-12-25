@@ -11,7 +11,7 @@ public sealed class FreedesktopIconsTests
     private static extern int MakeFifo(string path, uint mode);
 
     [Fact]
-    public void A_stalled_theme_setting_helper_does_not_hold_icon_detection()
+    public async Task A_stalled_theme_setting_helper_does_not_hold_icon_detection()
     {
         if (OperatingSystem.IsWindows()) Assert.Skip("The freedesktop theme helper is a Unix desktop command.");
         string root = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "filecat-theme-helper-" + Guid.NewGuid().ToString("N"))).FullName;
@@ -19,17 +19,32 @@ public sealed class FreedesktopIconsTests
         string pidFile = Path.Combine(root, "pid");
         try
         {
-            // Leave a wide gap between the stalled helper and the assertion deadline. CI can
-            // suspend this test process for seconds after the 500 ms kill has already worked.
-            File.WriteAllText(helper, "#!/bin/sh\nprintf '%s\\n' \"$$\" > '" + pidFile + "'\nexec /bin/sleep 15\n");
+            // Leave a wide gap between the stalled helper and the bounds below. CI can suspend
+            // this test process for seconds after the 500 ms kill has already worked.
+            File.WriteAllText(helper, "#!/bin/sh\nprintf '%s\\n' \"$$\" > '" + pidFile + "'\nexec /bin/sleep 60\n");
             File.SetUnixFileMode(helper, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
             bool reachedControl = false;
             for (int attempt = 0; attempt < 10; attempt++)
             {
                 File.Delete(pidFile);
-                var clock = Stopwatch.StartNew();
-                Assert.Null(FreedesktopIcons.QueryGsettings(helper, "org.gnome.desktop.interface", "icon-theme", 500));
-                Assert.True(clock.Elapsed < TimeSpan.FromSeconds(10), $"Theme detection waited {clock.Elapsed} for a stalled helper.");
+                long begun = Stopwatch.GetTimestamp();
+                Assert.Null(FreedesktopIcons.QueryGsettings(helper, "org.gnome.desktop.interface", "icon-theme", 500, out var times, out var stopped));
+                // FileCat's own phases are bounded by its own stamps: the wait ends at its deadline, not when the
+                // helper would, and the call hands a stalled helper to its stop instead of waiting for it. Starting it
+                // is .NET's and the host's: once, in the full parallel Linux run of a loaded GitLab runner, the whole
+                // call took 10.8 s while 104 other tests ran and no start in a separate probe process took 7 ms. That
+                // part is reported, not bounded. So is the stop: .NET finds the helper's descendants by reading every
+                // process in /proc, which once took 9 s on a loaded runner (R3-9).
+                if (times.Started == 0) continue; // the start failed, for example ETXTBSY from a concurrent fork
+                Assert.True(times.WaitEnded != 0, "The wait for the helper ended in an error.");
+                TimeSpan wait = Stopwatch.GetElapsedTime(times.Started, times.WaitEnded);
+                TimeSpan release = Stopwatch.GetElapsedTime(times.WaitEnded, times.Stopped);
+                var minute = Task.Delay(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
+                Assert.True(await Task.WhenAny(stopped, minute) == stopped, "A stalled helper was not stopped within a minute.");
+                string phases = $"start {Stopwatch.GetElapsedTime(begun, times.Started)}, wait {wait}, release {release}, " +
+                    $"kill and reap {Stopwatch.GetElapsedTime(times.Stopped)}";
+                Assert.True(wait < TimeSpan.FromSeconds(5), "Theme detection waited for a stalled helper: " + phases);
+                Assert.True(release < TimeSpan.FromSeconds(5), "Stopping a stalled helper held theme detection: " + phases);
                 // A loaded host can kill the new shell before it is scheduled to write its PID.
                 // Retry only that missing startup control; every attempt keeps the short deadline,
                 // and a started control must still prove that its process was actually reaped.

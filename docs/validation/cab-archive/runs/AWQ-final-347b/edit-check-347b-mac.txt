@@ -1,0 +1,6 @@
+edit-r35-mac-evidence.tar.gz: edit-storage evidence, 1345 passed, 46 skipped, no failure, FILECAT_EDIT_NATIVE_REQUIRED=1 in force, macos, sha256 8f45e1167acd383e859f6db8e7cfdb9160fda48f7c03328106de80b80c19bff4
+    FileCat.App.Tests-Edit: 717 of 730 passed, 13 skipped
+    FileCat.Core.Tests-Edit-NativeEditStorage: 628 of 661 passed, 33 skipped
+    pin Legacy_and_native_roots_keep_their_own_sessions_and_revisions: FileCat.Core.Tests.UnixEditStorageTests.Legacy_and_native_roots_keep_their_own_sessions_and_revisions Passed
+    pin Ordinary_startup_composes_native_storage_where_listed_and_the_legacy_store_elsewhere: FileCat.App.Tests.EditStoreCompositionTests.Ordinary_startup_composes_native_storage_where_listed_and_the_legacy_store_elsewhere Passed
+    pin This_build_lists_native_edit_storage_on_the_owner_s_routes_only: FileCat.Core.Tests.NativeEditStorageTests.This_build_lists_native_edit_storage_on_the_owner_s_routes_only Passed

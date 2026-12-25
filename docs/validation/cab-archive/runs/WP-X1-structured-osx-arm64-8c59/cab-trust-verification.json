@@ -1,0 +1,25 @@
+{
+  "passes": [
+    "cab-trust-evidence.tar.gz"
+  ],
+  "targets": 1,
+  "skipped": [],
+  "cpu_hours": 4.561,
+  "calls": 26633322933,
+  "failures": 0,
+  "machines": [
+    [
+      "Darwin macos-test 27.2.0 Darwin Kernel Version 27.2.0: Wed Oct 14 23:46:57 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T8103 arm64",
+      "ProductName:\t\tmacOS"
+    ]
+  ],
+  "rows": [
+    {
+      "pass": "cab-trust-evidence.tar.gz",
+      "target": "cab-trust-answer",
+      "calls": 26633322933,
+      "cpu_seconds": 16420.3,
+      "oracle_skipped": 0
+    }
+  ]
+}

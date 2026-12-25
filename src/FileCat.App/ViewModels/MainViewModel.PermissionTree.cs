@@ -1,8 +1,11 @@
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.Views;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
 using FileCat.Core.Resources;
 using FileCat.Core.Threading;
@@ -15,15 +18,15 @@ public sealed partial class MainViewModel
     {
         var snapshot = item.Snapshot;
         var source = item.Source!;
-        var exact = new CheckBox { Content = "Allow execute on regular files that have no execute bit" };
+        var exact = new CheckBox { Content = PermissionTreeMsg.AllowExecute };
         var options = new StackPanel { Spacing = 8 };
-        options.Children.Add(Wrapped($"Use the default ACL of {Formatters.SafeName(snapshot.Subject.DisplayPath)} as the template."));
-        options.Children.Add(Wrapped("The reset replaces access rules on captured descendants. By default, regular files without execute stay non-executable."));
+        options.Children.Add(Wrapped(PermissionTreeMsg.UseDefaultAcl(PathValue.Shown(snapshot.Subject.DisplayPath))));
+        options.Children.Add(Wrapped(PermissionTreeMsg.ResetEffect));
         options.Children.Add(exact);
         var behavior = new DialogBehavior { DismissOnBackdrop = false, ConfirmOnListItemEnter = false, PreferredSize = new Avalonia.Size(760, 665),
             SizeKey = "permissions.reset-tree" };
-        if (await dialogs.ShowCustomAsync("Reset descendant access ACLs", options,
-                [new("Cancel", "cancel", IsCancel: true), new("Capture reset review", "review", IsDefault: true)],
+        if (await dialogs.ShowCustomAsync(PermissionTreeMsg.ResetTitle, options,
+                [new(DialogContractsMsg.Cancel, "cancel", IsCancel: true), new(PermissionTreeMsg.CaptureResetReview, "review", IsDefault: true)],
                 resizable: true, behavior: behavior) is not "review" || Services.Io.IsStopped) return;
 
         var subject = snapshot.Subject with { ExpectedIdentity = snapshot.Binding!.Identity };
@@ -38,49 +41,48 @@ public sealed partial class MainViewModel
             cancellation.ThrowIfCancellationRequested();
             var rows = prepared.Rows.Where(row => row.Changed).ToArray();
             var preview = new StackPanel { Spacing = 8 };
-            foreach (string text in PermissionOperationReport.TreeScopeLines(operation.Tree!.Summary, operation.Scope, subject.DisplayPath))
+            foreach (var text in PermissionOperationReport.TreeScopeLines(operation.Tree!.Summary, operation.Scope, subject.DisplayPath))
                 preview.Children.Add(Wrapped(text));
-            preview.Children.Add(Wrapped($"{Formatters.Plural(rows.Length, "access ACL change", "access ACL changes")} among " +
-                $"{Formatters.Plural(prepared.Rows.Length, "captured descendant", "captured descendants")}. Later arrivals are outside this review."));
+            preview.Children.Add(Wrapped(PermissionTreeMsg.AccessAclChanges(rows.Length, prepared.Rows.Length)));
             byte templateMask = PosixAccessDraft.Mask(prepared.Template);
             var template = new ListBox { MaxHeight = 108, ItemsSource = prepared.Template.Select(row =>
-                $"{PosixAccessEditor.PrincipalLabel(row)} · {PosixAccessEditor.DescribeRights(row, templateMask)}").ToArray() };
-            AutomationProperties.SetName(template, "Captured default ACL template");
+                Fmt.Parts(EntryLabel(row), EntryRights(row, templateMask)).ToString()).ToArray() };
+            AutomationProperties.SetName(template, PermissionTreeMsg.CapturedTemplate);
             preview.Children.Add(template);
-            preview.Children.Add(Wrapped("Removing a named rule can change which other entries apply. Check the configured and effective rights for each descendant."));
+            preview.Children.Add(Wrapped(PermissionTreeMsg.RemovingNamedRule));
             if (rows.Any(row => row.Subject.Kind == PermissionObjectKind.File && row.LinkCount > 1))
-                preview.Children.Add(Wrapped("Changes to a hard-linked file also affect its other names, including names outside this tree."));
+                preview.Children.Add(Wrapped(PermissionTreeMsg.HardLinksAlsoChange));
             var targets = new ListBox { MaxHeight = 170, ItemsSource = rows,
                 ItemTemplate = new FuncDataTemplate<PermissionTreeRow>((row, _) => Wrapped(Formatters.SafeName(row?.Subject.DisplayPath ?? string.Empty))) };
             var rights = new ListBox { MaxHeight = 170 };
-            AutomationProperties.SetName(targets, "Descendants whose access ACL will change");
-            AutomationProperties.SetName(rights, "Access ACL changes for the selected descendant");
+            AutomationProperties.SetName(targets, PermissionTreeMsg.DescendantsThatChange);
+            AutomationProperties.SetName(rights, PermissionTreeMsg.ChangesOfDescendant);
             targets.SelectionChanged += (_, _) => rights.ItemsSource = targets.SelectedItem is PermissionTreeRow row
-                ? DescribePermissionDiff(row.Before, row.After, row.ResetBefore, row.ResetAfter) : [];
+                ? DescribePermissionDiff(row.Before, row.After, row.ResetBefore, row.ResetAfter).Select(line => line.ToString()).ToArray() : [];
             preview.Children.Add(targets);
             preview.Children.Add(rights);
             if (rows.Length > 0) targets.SelectedIndex = 0;
 
-            var allowAccess = new CheckBox { Content = "Approve the reviewed rule replacements and any access they grant", IsVisible = rows.Length > 0 };
-            var acceptSetId = new CheckBox { Content = "Accept clearing the reviewed set-ID bits",
+            var allowAccess = new CheckBox { Content = PermissionTreeMsg.ApproveReplacements, IsVisible = rows.Length > 0 };
+            var acceptSetId = new CheckBox { Content = PermissionsMsg.AcceptSetIdClear,
                 IsVisible = rows.Any(row => (row.Before & 0xc00 & ~row.After) != 0) };
             preview.Children.Add(allowAccess);
             preview.Children.Add(acceptSetId);
-            var confirmed = await dialogs.ShowCustomAsync("Review descendant access ACL reset", preview,
-                [new("Cancel", "cancel", IsCancel: true), new("Reset captured access ACLs", "reset", IsDanger: true)
+            var confirmed = await dialogs.ShowCustomAsync(PermissionTreeMsg.ReviewResetTitle, preview,
+                [new(DialogContractsMsg.Cancel, "cancel", IsCancel: true), new(PermissionTreeMsg.ResetCaptured, "reset", IsDanger: true)
                     { IsAvailable = () => rows.Length > 0 && allowAccess.IsChecked == true && (!acceptSetId.IsVisible || acceptSetId.IsChecked == true) }],
                 resizable: true, behavior: behavior with { SizeKey = "permissions.reset-tree-review" });
             if (confirmed is not "reset") return;
             cancellation.ThrowIfCancellationRequested();
             if (origin is not null && !origin.HasOriginalMarks)
-                throw new PermissionBindingConflictException("The original selection changed. Capture a new review.");
+                throw new PermissionBindingConflictException(PermissionTreeMsg.SelectionChangedCaptureText);
             Services.Jobs.SubmitPermissions(operation);
-            Notify("Captured ACL reset queued. Follow progress in Operations.");
+            Notify(PermissionTreeMsg.ResetQueuedText);
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException or InvalidOperationException or ArgumentException)
         {
-            if (!cancellation.IsCancellationRequested) await dialogs.AlertAsync("ACL reset review unavailable", Formatters.SafeName(error.Message));
+            if (!cancellation.IsCancellationRequested) await dialogs.AlertAsync(PermissionTreeMsg.ResetUnavailableTitle, ErrorText.ForPeople(error));
         }
     }
 
@@ -96,7 +98,7 @@ public sealed partial class MainViewModel
     {
         LinuxPermissionService linux => linux.PrepareModeTree(roots, change, exactExecute, acceptSetIdClear: true, ct, retainedInspections),
         DarwinPermissionService darwin => darwin.PrepareModeTree(roots, change, exactExecute, acceptSetIdClear: true, ct, retainedInspections),
-        _ => throw new NotSupportedException("The selected filesystem has no reviewed tree writer.")
+        _ => throw Fault.New<NotSupportedException>(PermissionTreeMsg.NoTreeWriterText)
     };
 
     private async Task ShowReviewedModeTreeAsync(IDialogService dialogs, InspectedPermission item, PermissionSelection? origin)
@@ -106,16 +108,16 @@ public sealed partial class MainViewModel
         var original = snapshot.Mode.Value!.Value;
         var editor = new UnixPermissionModeEditor(bit => (original & (ushort)bit) != 0,
             snapshot.Access.Value?.Acl is PosixAcl acl && acl.Entries.Any(row => row.Tag == PosixAclTag.Mask));
-        var exact = new CheckBox { Content = "Set requested execute bits on regular files that have no execute bit" };
+        var exact = new CheckBox { Content = PermissionsMsg.ExactExecute };
         var draft = new StackPanel { Spacing = 8 };
         draft.Children.Add(Wrapped(Formatters.SafeName(snapshot.Subject.DisplayPath)));
         draft.Children.Add(editor);
-        draft.Children.Add(Wrapped("By default, new execute bits reach directories and descendant files that already have an execute bit."));
+        draft.Children.Add(Wrapped(PermissionTreeMsg.ExecuteBitsReach));
         draft.Children.Add(exact);
         var behavior = new DialogBehavior { DismissOnBackdrop = false, ConfirmOnListItemEnter = false, PreferredSize = new Avalonia.Size(760, 640),
             SizeKey = "permissions.mode-tree" };
-        var choice = await dialogs.ShowCustomAsync("Change mode in a folder tree", draft,
-            [new("Cancel", "cancel", IsCancel: true), new("Capture review", "review", IsDefault: true)
+        var choice = await dialogs.ShowCustomAsync(PermissionTreeMsg.ModeTreeTitle, draft,
+            [new(DialogContractsMsg.Cancel, "cancel", IsCancel: true), new(PermissionTreeMsg.CaptureReview, "review", IsDefault: true)
                 { IsAvailable = () => editor.TryGetChange(out var candidate) && candidate.TouchedBits != 0 }],
             initialFocus: FirstField(draft), resizable: true, behavior: behavior);
         if (choice is not "review" || !editor.TryGetChange(out var change) || change.TouchedBits == 0 || Services.Io.IsStopped) return;
@@ -133,14 +135,14 @@ public sealed partial class MainViewModel
             if (!await ConfirmModeTreeAsync(dialogs, prepared)) return;
             cancellation.ThrowIfCancellationRequested();
             if (origin is not null && !origin.HasOriginalMarks)
-                throw new PermissionBindingConflictException("The original selection changed. Capture a new review.");
+                throw new PermissionBindingConflictException(PermissionTreeMsg.SelectionChangedCaptureText);
             Services.Jobs.SubmitPermissions(operation);
-            Notify("Captured mode changes queued. Follow progress in Operations.");
+            Notify(PermissionTreeMsg.ModeQueuedText);
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException or InvalidOperationException or ArgumentException)
         {
-            if (!cancellation.IsCancellationRequested) await dialogs.AlertAsync("Folder tree review unavailable", Formatters.SafeName(error.Message));
+            if (!cancellation.IsCancellationRequested) await dialogs.AlertAsync(PermissionTreeMsg.TreeUnavailableTitle, ErrorText.ForPeople(error));
         }
     }
 
@@ -182,15 +184,14 @@ public sealed partial class MainViewModel
         var rows = prepared.Rows.Select((row, index) => (Row: row, Item: operation.Targets[index].Source))
             .Where(entry => entry.Row.Changed).ToArray();
         var preview = new StackPanel { Spacing = 8 };
-        foreach (string text in PermissionOperationReport.TreeScopeLines(operation.Tree!.Summary)) preview.Children.Add(Wrapped(text));
+        foreach (var text in PermissionOperationReport.TreeScopeLines(operation.Tree!.Summary)) preview.Children.Add(Wrapped(text));
         if (operation.Targets.Any(target => target.Binding?.DarwinRoute == DarwinBindingRoute.ParentRelative))
             preview.Children.Add(Wrapped(DarwinPermissionService.ParentRelativeReviewNotice));
         if (operation.Targets.Any(target => target.Binding?.DarwinRoute == DarwinBindingRoute.Descriptor))
             preview.Children.Add(Wrapped(DarwinPermissionService.HeldDescriptorReviewNotice));
-        preview.Children.Add(Wrapped($"{Formatters.Plural(rows.Length, "mode change", "mode changes")} among " +
-            $"{Formatters.Plural(prepared.Rows.Length, "captured object", "captured objects")}. Later arrivals are outside this review."));
+        preview.Children.Add(Wrapped(PermissionTreeMsg.ModeChangesCaptured(rows.Length, prepared.Rows.Length)));
         if (rows.Any(entry => !entry.Item.IsContainer && entry.Row.LinkCount > 1))
-            preview.Children.Add(Wrapped("Changing a hard-linked file changes its mode through every name, including names outside this tree."));
+            preview.Children.Add(Wrapped(PermissionTreeMsg.HardLinkMode));
 
         var changes = new ListBox
         {
@@ -199,9 +200,9 @@ public sealed partial class MainViewModel
                 DarwinBindingRoute.None) { DisplayPath = entry.Row.Subject.DisplayPath }).ToArray(),
             ItemTemplate = new FuncDataTemplate<ModeChangePreview>((row, _) => Wrapped(row?.ToString() ?? string.Empty))
         };
-        AutomationProperties.SetName(changes, "Captured mode changes");
+        AutomationProperties.SetName(changes, PermissionTreeMsg.CapturedModeChanges);
         var rights = new ListBox { MaxHeight = 125, IsVisible = false };
-        AutomationProperties.SetName(rights, "Affected ACL entries and effective rights");
+        AutomationProperties.SetName(rights, PermissionsMsg.AffectedEntries);
         changes.SelectionChanged += (_, _) =>
         {
             var affected = (changes.SelectedItem as ModeChangePreview)?.AffectedMaskEntries() ?? [];
@@ -214,12 +215,12 @@ public sealed partial class MainViewModel
             preview.Children.Add(rights);
             changes.SelectedIndex = 0;
         }
-        var accept = new CheckBox { Content = "Accept clearing the reviewed set-ID bits",
+        var accept = new CheckBox { Content = PermissionsMsg.AcceptSetIdClear,
             IsVisible = rows.Any(entry => (entry.Row.Before & 0xc00 & ~entry.Row.After) != 0) };
         preview.Children.Add(accept);
 
-        return await dialogs.ShowCustomAsync("Review captured mode changes", preview,
-            [new("Cancel", "cancel", IsCancel: true), new("Apply to captured objects", "apply")
+        return await dialogs.ShowCustomAsync(PermissionTreeMsg.ReviewModeTitle, preview,
+            [new(DialogContractsMsg.Cancel, "cancel", IsCancel: true), new(PermissionTreeMsg.ApplyToCaptured, "apply")
                 { IsAvailable = () => rows.Length > 0 && (!accept.IsVisible || accept.IsChecked == true) }], resizable: true,
             behavior: new DialogBehavior { DismissOnBackdrop = false, ConfirmOnListItemEnter = false, PreferredSize = new Avalonia.Size(760, 640),
                 SizeKey = "permissions.mode-tree-review" }) is "apply";

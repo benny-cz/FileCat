@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
 using FileCat.Core.State;
+using FileCat.Remote.Messages;
 using Renci.SshNet;
 using Renci.SshNet.Sftp;
 
@@ -9,7 +11,10 @@ namespace FileCat.Remote.Sftp;
 internal sealed record SftpPermissionPathEvidence(string Path, string StartDirectory, RemoteSecurityAttributes StartAttributes,
     ImmutableArray<RemoteSecurityAttributes> Ancestors, RemoteSecurityAttributes Leaf);
 
-internal sealed class SftpPermissionPathConflictException(string message, Exception? inner = null) : IOException(message, inner);
+internal sealed class SftpPermissionPathConflictException(string message, Exception? inner) : IOException(message, inner)
+{
+    public SftpPermissionPathConflictException(string message) : this(message, null) { }
+}
 
 /// <summary>Owns one authenticated lease and the observed path through review and pre-dispatch revalidation.</summary>
 internal sealed class SftpPermissionPathReview : IDisposable
@@ -31,22 +36,22 @@ internal sealed class SftpPermissionPathReview : IDisposable
     {
         _lease = lease;
         _channel = lease.Channel as SshNetChannel
-            ?? throw new RefusedOperationException("This connection has no exact-path SFTP permissions adapter.");
+            ?? throw Fault.New<RefusedOperationException>(SftpMsg.NoPermissionsAdapterText);
         _profile = profile;
         _currentProfile = currentProfile;
         _reconnect = reconnect;
         _kind = subject.Kind;
         if (SftpServerQualification.Refusal(_channel.ServerVersion, _channel.SecurityExtensions()) is { } refusal)
-            throw new RefusedOperationException(refusal);
+            throw Fault.New<RefusedOperationException>(refusal);
         Authority = _channel.CaptureAuthority(profile, lease.Generation);
         if (subject.Authority.Generation != Authority.Generation)
-            throw new SftpPermissionPathConflictException("The selected SFTP session changed. Inspect the item again.");
+            throw Fault.New<SftpPermissionPathConflictException>(SftpMsg.SessionChangedInspectAgainText);
         VerifyAuthority();
         Evidence = Observe(_channel, path, cancellation);
         VerifyAuthority();
         if (subject.ListedSize is long size && (ulong)size != Evidence.Leaf.Size ||
             subject.ListedModifiedUtcTicks is long modified && modified != Evidence.Leaf.ModifiedUtc!.Value.Ticks)
-            throw new SftpPermissionPathConflictException("The current SFTP attributes differ from the selected listing.");
+            throw Fault.New<SftpPermissionPathConflictException>(SftpMsg.AttributesDifferFromListingText);
     }
 
     internal SftpServerAuthority Authority { get; }
@@ -58,7 +63,7 @@ internal sealed class SftpPermissionPathReview : IDisposable
     internal void Revalidate(CancellationToken cancellation)
     {
         if (ReadReviewedLeaf(cancellation) != Evidence.Leaf)
-            throw new SftpPermissionPathConflictException("The SFTP object changed after review.");
+            throw Fault.New<SftpPermissionPathConflictException>(SftpMsg.ObjectChangedAfterReviewText);
     }
 
     internal RemoteSecurityAttributes ReadReviewedLeaf(CancellationToken cancellation)
@@ -69,7 +74,7 @@ internal sealed class SftpPermissionPathReview : IDisposable
         try { current = Observe(_channel, Evidence.Path, cancellation); }
         catch (RemoteDisconnectedException) { _lease.Broken = true; throw; }
         catch (Exception error) when (error is FileNotFoundException or RefusedOperationException or UnauthorizedAccessException)
-        { throw new SftpPermissionPathConflictException("The reviewed SFTP path can no longer be corroborated.", error); }
+        { throw Fault.New<SftpPermissionPathConflictException>(SftpMsg.PathNotCorroboratedText, error); }
         VerifyAuthority();
         return CorroboratePath(current);
     }
@@ -79,7 +84,7 @@ internal sealed class SftpPermissionPathReview : IDisposable
         if (Evidence.StartDirectory != current.StartDirectory ||
             Evidence.StartDirectory != Evidence.Path && Evidence.StartAttributes != current.StartAttributes ||
             !Evidence.Ancestors.SequenceEqual(current.Ancestors))
-            throw new SftpPermissionPathConflictException("The SFTP object or an ancestor changed after review.");
+            throw Fault.New<SftpPermissionPathConflictException>(SftpMsg.ObjectOrAncestorChangedText);
         return current.Leaf;
     }
 
@@ -87,11 +92,11 @@ internal sealed class SftpPermissionPathReview : IDisposable
 
     internal StatusCode? Write(SftpSecurityChange change, bool mode)
     {
-        if (_lostReply) throw new SftpPermissionPathConflictException("Review the observed SFTP state before dispatching another change.");
+        if (_lostReply) throw Fault.New<SftpPermissionPathConflictException>(SftpMsg.ReviewObservedStateText);
         try { VerifyAuthority(); }
         catch (RemoteDisconnectedException error)
-        { throw new SftpPermissionPathConflictException("The SFTP connection was lost before dispatch.", error); }
-        if (mode && ModeWritesRefused) throw new SftpPermissionPathConflictException("The server has refused mode changes in this session.");
+        { throw Fault.New<SftpPermissionPathConflictException>(SftpMsg.ConnectionLostBeforeDispatchText, error); }
+        if (mode && ModeWritesRefused) throw Fault.New<SftpPermissionPathConflictException>(SftpMsg.ModeChangesRefusedText);
         try { return _channel.WriteReviewedSecurity(Evidence.Path, change); }
         catch (RemoteDisconnectedException) { RetireWriteLease(); throw; }
     }
@@ -109,17 +114,17 @@ internal sealed class SftpPermissionPathReview : IDisposable
         {
             _recoveryAttempted = true;
             if (!ProfileIsCurrent())
-                throw new SftpPermissionPathConflictException("The SFTP profile changed after dispatch.");
+                throw Fault.New<SftpPermissionPathConflictException>(SftpMsg.ProfileChangedAfterDispatchText);
             _recoveryLease = _reconnect(timeout.Token);
         }
         var recovery = _recoveryLease;
         if (recovery is null || recovery.Channel is not SshNetChannel channel)
-            throw new SftpPermissionPathConflictException("The original SFTP authority could not be re-observed.");
+            throw Fault.New<SftpPermissionPathConflictException>(SftpMsg.AuthorityNotObservedAgainText);
         try
         {
             VerifyAuthority(recovery, channel);
             if (SftpServerQualification.Refusal(channel.ServerVersion, channel.SecurityExtensions()) is not null)
-                throw new SftpPermissionPathConflictException("The SFTP subsystem changed after dispatch.");
+                throw Fault.New<SftpPermissionPathConflictException>(SftpMsg.SubsystemChangedAfterDispatchText);
             var observed = Observe(channel, Evidence.Path, timeout.Token);
             VerifyAuthority(recovery, channel);
             return CorroboratePath(observed);
@@ -146,15 +151,15 @@ internal sealed class SftpPermissionPathReview : IDisposable
     private void VerifyAuthority(SftpLease lease, SshNetChannel channel)
     {
         if (!lease.IsCurrent || !ProfileIsCurrent())
-            throw new SftpPermissionPathConflictException("The authenticated SFTP connection changed after the review started.");
+            throw Fault.New<SftpPermissionPathConflictException>(SftpMsg.ConnectionChangedAfterReviewText);
         if (!SshNetChannel.Wrap(() => channel.IsConnected))
-            throw new RemoteDisconnectedException("The authenticated SFTP connection was lost.");
+            throw Fault.New<RemoteDisconnectedException>(SftpMsg.AuthenticatedConnectionLostText);
         SftpServerAuthority current;
         try { current = channel.CaptureAuthority(_profile, lease.Generation); }
         catch (IOException error)
-        { throw new SftpPermissionPathConflictException("The authenticated SFTP profile changed after the review started.", error); }
+        { throw Fault.New<SftpPermissionPathConflictException>(SftpMsg.ProfileChangedAfterReviewText, error); }
         if (current != Authority)
-            throw new SftpPermissionPathConflictException("The authenticated SFTP profile changed after the review started.");
+            throw Fault.New<SftpPermissionPathConflictException>(SftpMsg.ProfileChangedAfterReviewText);
     }
 
     public void Dispose()
@@ -170,7 +175,7 @@ internal sealed class SftpPermissionPathReview : IDisposable
         CancellationToken cancellation)
     {
         if (user == "root")
-            throw new RefusedOperationException("The root login is inspection-only for SFTP permissions.");
+            throw Fault.New<RefusedOperationException>(SftpMsg.RootLoginInspectionOnlyText);
         try
         {
             SftpClient.ValidateSecurityPath(path);
@@ -178,11 +183,11 @@ internal sealed class SftpPermissionPathReview : IDisposable
         }
         catch (ArgumentException)
         {
-            throw new RefusedOperationException("The selected SFTP path or the start directory cannot be addressed exactly.");
+            throw Fault.New<RefusedOperationException>(SftpMsg.PathNotAddressedExactlyText);
         }
         if (path == "/" || path.Count(ch => ch == '/') > PermissionSnapshots.MaxPathDepth ||
             kind is not (PermissionObjectKind.File or PermissionObjectKind.Directory))
-            throw new RefusedOperationException("SFTP permission review requires an ordinary leaf and bounded ancestry.");
+            throw Fault.New<RefusedOperationException>(SftpMsg.ReviewNeedsOrdinaryLeafText);
 
         var ancestors = ImmutableArray.CreateBuilder<RemoteSecurityAttributes>();
         RemoteSecurityAttributes? start = null;
@@ -194,18 +199,18 @@ internal sealed class SftpPermissionPathReview : IDisposable
         if ((leaf.Flags & 0xfu) != 0xfu || (leaf.Permissions & ~0xfffu) != expectedType ||
             leaf.UserId is not uint owner || owner is 0 or uint.MaxValue ||
             leaf.GroupId is not uint group || group == uint.MaxValue || leaf.Size is null || leaf.ModifiedUtc is null)
-            throw new RefusedOperationException("The SFTP leaf needs an ordinary type and complete non-root permission attributes.");
+            throw Fault.New<RefusedOperationException>(SftpMsg.LeafNeedsCompleteAttributesText);
         if (ancestors.Any(ancestor => ancestor.UserId != 0 && ancestor.UserId != owner))
-            throw new RefusedOperationException("An SFTP ancestor is owned by another server account.");
+            throw Fault.New<RefusedOperationException>(SftpMsg.AncestorOwnedByAnotherAccountText);
         var startAttributes = start ?? (startDirectory == path ? leaf : Read(startDirectory));
         if ((startAttributes.Flags & 0x6u) != 0x6u || (startAttributes.Permissions & ~0xfffu) != 0x4000 || startAttributes.UserId != owner)
-            throw new RefusedOperationException("The SFTP leaf owner differs from the account's start-directory owner.");
+            throw Fault.New<RefusedOperationException>(SftpMsg.LeafOwnerDiffersFromStartText);
         SftpAccountNames? names;
         // A server that offers the account lookup but refuses the request (sftp-server -P) corroborates nothing either.
         try { names = lookup(owner, group, cancellation); }
         catch (Exception error) when (error is UnauthorizedAccessException or Renci.SshNet.Common.SftpException) { names = null; }
         if (names?.User != user)
-            throw new RefusedOperationException("The server could not corroborate the leaf owner as the signed-in account.");
+            throw Fault.New<RefusedOperationException>(SftpMsg.LeafOwnerNotCorroboratedText);
         return new(path, startDirectory, startAttributes, ancestors.ToImmutable(), leaf);
 
         RemoteSecurityAttributes Read(string exactPath)
@@ -213,7 +218,7 @@ internal sealed class SftpPermissionPathReview : IDisposable
             cancellation.ThrowIfCancellationRequested();
             var observed = lstat(exactPath, cancellation);
             if (observed.Observation != RemoteSecurityObservation.ExactLStat)
-                throw new RefusedOperationException("The server path lacks an exact LSTAT observation.");
+                throw Fault.New<RefusedOperationException>(SftpMsg.PathWithoutExactObservationText);
             return observed;
         }
 
@@ -222,9 +227,9 @@ internal sealed class SftpPermissionPathReview : IDisposable
             var observed = Read(ancestor);
             if ((observed.Flags & 0x6u) != 0x6u || (observed.Permissions & ~0xfffu) != 0x4000 ||
                 observed.UserId is null or uint.MaxValue)
-                throw new RefusedOperationException("An SFTP ancestor is not an observed ordinary directory with an owner.");
+                throw Fault.New<RefusedOperationException>(SftpMsg.AncestorNotOrdinaryDirectoryText);
             if ((observed.Permissions & 0x12u) != 0)
-                throw new RefusedOperationException("An SFTP ancestor permits group or other users to write.");
+                throw Fault.New<RefusedOperationException>(SftpMsg.AncestorWritableByOthersText);
             ancestors.Add(observed);
             if (ancestor == startDirectory) start = observed;
         }

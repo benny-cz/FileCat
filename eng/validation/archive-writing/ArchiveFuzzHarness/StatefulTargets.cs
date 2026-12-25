@@ -38,7 +38,8 @@ static class MemberKeys
                 case 0: edits.Add(new(ArchiveChangeKind.Delete, key)); break;
                 case 1:
                     byte[] payload = reader.Bytes(reader.Byte()); int id = inputs.Count + 1; payloads[id] = payload;
-                    inputs.Add(new(id, payload.Length, WorkerFixtures.Sha(payload), DateTimeOffset.FromUnixTimeSeconds(1700000500)));
+                    inputs.Add(new(id, payload.Length, WorkerFixtures.Sha(payload), ArchiveTimestamp.FromUnixSeconds(1700000500),
+                        dosAttributes: FuzzInputAttributes.FromByte(kind)));
                     edits.Add(new(ArchiveChangeKind.Replace, key, inputId: id)); break;
                 default: edits.Add(new(ArchiveChangeKind.Rename, key, "renamed-" + i + (type == ArchiveMemberType.Directory ? "/" : ""))); break;
             }
@@ -101,7 +102,8 @@ static class RepeatedCancellation
                     {
                         byte[] payload = Enumerable.Range(0, 5000).Select(i => (byte)(i ^ index)).ToArray();
                         var invocation = ArchiveTransformWire.Prepare(ArchiveTarTransformPlan.Create(WorkerFixtures.Assessment(index),
-                            [new(1, payload.Length, WorkerFixtures.Sha(payload), DateTimeOffset.FromUnixTimeSeconds(1700000600))], [],
+                            [new(1, payload.Length, WorkerFixtures.Sha(payload), ArchiveTimestamp.FromUnixSeconds(1700000600),
+                                dosAttributes: FuzzInputAttributes.FromByte(operation))], [],
                             [new("repeat/added.bin", ArchiveMemberType.File, 1)], CancellationToken.None));
                         using var stage = new MemoryStream();
                         new ArchiveTransformClient((nonce, _) => InProcessWorker.Transform(nonce, ArchiveWorkerProtocol.SecretVersion), WorkerFixtures.Queue,

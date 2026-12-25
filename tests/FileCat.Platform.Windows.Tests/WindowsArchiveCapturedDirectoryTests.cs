@@ -1,4 +1,5 @@
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Archives;
 
 namespace FileCat.Platform.Windows.Tests;
@@ -145,7 +146,7 @@ public sealed partial class WindowsArchiveStorageTests
         Directory.CreateDirectory(fixture.PathOf("folder"));
         using var directory = WindowsArchiveDirectory.Open(fixture.Root); using var captured = new ArchiveCapturedInputs();
         using var held = FileCat.Platform.Windows.Elevation.NtFile.OpenOrThrow(directory.Handle, "folder",
-            0x80 | 0x100 | 0x100000, 7, 1, 1 | 0x200000, "Set owned folder timestamp fixture");
+            0x80 | 0x100 | 0x100000, 7, 1, 1 | 0x200000, LocalizedText.Rendered("Set owned folder timestamp fixture"));
         var original = FileCat.Platform.Windows.Elevation.NtFile.GetBasic(held); var changed = original;
         changed.LastWriteTime = long.MaxValue;
         try

@@ -1,6 +1,9 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows;
 using FileCat.Platform.Windows.Shell;
+using FileCat.ShellHost.Messages;
 
 namespace FileCat.ShellHost;
 
@@ -10,24 +13,24 @@ internal static unsafe partial class ShellImages
     private const int SIIGBF_ICONONLY = 0x04, SIIGBF_THUMBNAILONLY = 0x08;
     private static readonly Guid IID_IShellItemImageFactory = new("bcc18b79-ba16-442f-80c4-8a59c30c463b");
 
-    public static ShellImage? Get(string path, ShellImageKind kind, int size, out string? problem)
+    public static ShellImage? Get(string path, ShellImageKind kind, int size, out LocalizedText? problem)
     {
         problem = null;
         if (!Path.IsPathFullyQualified(path) || path.Contains('\0'))
         {
-            problem = "Not a full path.";
+            problem = ShellHostMsg.NotFullPathText;
             return null;
         }
         using var lease = WindowsIcons.IsLocal(path) ? LocalIconFileLease.TryOpen(path) : null;
         if (WindowsIcons.IsLocal(path) && lease is null)
         {
-            problem = "The local picture path contains a link or cannot be held.";
+            problem = ShellHostMsg.PicturePathNotHeldText;
             return null;
         }
         int hr = SHCreateItemFromParsingName(path, 0, IID_IShellItemImageFactory, out var factoryPtr);
         if (hr < 0 || factoryPtr == 0)
         {
-            problem = $"The Shell does not know this item (0x{hr:X8}).";
+            problem = ShellHostMsg.ItemUnknownToShellText("0x" + hr.ToString("X8", CultureInfo.InvariantCulture));
             return null;
         }
         return Draw(factoryPtr, size, kind == ShellImageKind.Thumbnail ? SIIGBF_THUMBNAILONLY : SIIGBF_ICONONLY, out problem);
@@ -38,7 +41,7 @@ internal static unsafe partial class ShellImages
     /// in a folder that does not exist (<see cref="WindowsIcons.TypeProbe"/>): a simple ID list stands for it, so nothing
     /// is opened, and the Shell draws the icon at the size asked for.
     /// </summary>
-    public static ShellImage? GetTypeIcon(string extension, int size, out string? problem)
+    public static ShellImage? GetTypeIcon(string extension, int size, out LocalizedText? problem)
     {
         if (ShellPreviewPolicy.TypeIconRefusal(extension) is { } refusal)
         {
@@ -48,7 +51,7 @@ internal static unsafe partial class ShellImages
         nint pidl = SHSimpleIDListFromPath(WindowsIcons.TypeProbe("file" + extension));
         if (pidl == 0)
         {
-            problem = "The Shell could not name the type.";
+            problem = ShellHostMsg.TypeNotNamedText;
             return null;
         }
         try
@@ -56,7 +59,7 @@ internal static unsafe partial class ShellImages
             int hr = SHCreateItemFromIDList(pidl, IID_IShellItemImageFactory, out var factoryPtr);
             if (hr < 0 || factoryPtr == 0)
             {
-                problem = $"The Shell does not know this type (0x{hr:X8}).";
+                problem = ShellHostMsg.TypeUnknownToShellText("0x" + hr.ToString("X8", CultureInfo.InvariantCulture));
                 return null;
             }
             return Draw(factoryPtr, size, SIIGBF_ICONONLY, out problem);
@@ -68,7 +71,7 @@ internal static unsafe partial class ShellImages
     }
 
     /// <summary>The factory's picture at the size, then the factory released; null when it has none (an ordinary answer).</summary>
-    private static ShellImage? Draw(nint factoryPtr, int size, int flags, out string? problem)
+    private static ShellImage? Draw(nint factoryPtr, int size, int flags, out LocalizedText? problem)
     {
         problem = null;
         nint bitmap = 0;
@@ -96,12 +99,12 @@ internal static unsafe partial class ShellImages
     }
 
     /// <summary>An icon from a resource file ("index|file"), premultiplied like every answer of the helper.</summary>
-    public static ShellImage? GetResource(string request, int size, out string? problem)
+    public static ShellImage? GetResource(string request, int size, out LocalizedText? problem)
     {
         problem = null;
         if (IconResourceRequest.Parse(request) is not { } location || !Path.IsPathFullyQualified(location.File) || location.File.Contains('\0'))
         {
-            problem = "Not an icon location.";
+            problem = ShellHostMsg.NotIconLocationText;
             return null;
         }
         if (!WindowsIcons.TryExtract(location, size, out int w, out int h, out var bgra)) return null;
@@ -109,7 +112,7 @@ internal static unsafe partial class ShellImages
         return new ShellImage(w, h, bgra);
     }
 
-    public static ShellImage? GetOverlayIcon(string path, int size, out string? problem)
+    public static ShellImage? GetOverlayIcon(string path, int size, out LocalizedText? problem)
     {
         problem = null;
         using var lease = LocalIconFileLease.TryOpen(path);
@@ -119,19 +122,19 @@ internal static unsafe partial class ShellImages
         return new ShellImage(width, height, bgra);
     }
 
-    private static ShellImage? Pixels(nint bitmap, out string? problem)
+    private static ShellImage? Pixels(nint bitmap, out LocalizedText? problem)
     {
         problem = null;
         BITMAP bm;
         if (GetObjectW(bitmap, sizeof(BITMAP), &bm) == 0 || bm.bmWidth <= 0 || bm.bmHeight == 0)
         {
-            problem = "The handler returned an unreadable picture.";
+            problem = ShellHostMsg.PictureUnreadableText;
             return null;
         }
         int w = bm.bmWidth, h = Math.Abs(bm.bmHeight);
         if (w > ShellHostProtocol.MaxPixels || h > ShellHostProtocol.MaxPixels)
         {
-            problem = "The handler returned an oversized picture.";
+            problem = ShellHostMsg.PictureOversizedText;
             return null;
         }
         var pixels = new byte[w * h * 4];
@@ -143,7 +146,7 @@ internal static unsafe partial class ShellImages
             {
                 if (GetDIBits(dc, bitmap, 0, (uint)h, p, &header, 0) == 0)
                 {
-                    problem = "The picture's pixels could not be read.";
+                    problem = ShellHostMsg.PixelsNotReadText;
                     return null;
                 }
             }

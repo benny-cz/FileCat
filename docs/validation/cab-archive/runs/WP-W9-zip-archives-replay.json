@@ -1,0 +1,1 @@
+{"target":"zip-archives","files":12,"bytes":1361,"corpus_sha256":"7834CC1E4DBE343B77C3CA5ADBB1016A60B83068DE6011FBB9A40E95D468D47B","accepted":7,"refused":5,"failures":[],"live_bytes_after":843256,"committed_bytes_after":5578752,"reach":{},"generation_bytes_after":[0,0,451200,1806448,8184],"os":"win-x64","elapsed_wall_seconds":0.2183244,"process_cpu_seconds":0.234375}

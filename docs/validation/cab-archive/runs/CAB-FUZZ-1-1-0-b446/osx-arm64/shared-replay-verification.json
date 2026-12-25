@@ -1,0 +1,18 @@
+{
+  "replay": "replay-b446-osx-arm64-shared.tar.gz",
+  "image": "cab-fuzz-candidate-b446",
+  "targets": 1,
+  "skipped": [],
+  "files": 1386,
+  "failures": 0,
+  "rows": [
+    {
+      "target": "publication-races",
+      "files": 1386,
+      "accepted": 689,
+      "refused": 697,
+      "rid": "osx-arm64",
+      "cpu_seconds": 242.7
+    }
+  ]
+}

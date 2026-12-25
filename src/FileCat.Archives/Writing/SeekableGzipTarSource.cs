@@ -23,7 +23,7 @@ internal sealed class SeekableGzipTarSource : Stream
     private void Live() { ObjectDisposedException.ThrowIf(disposed, this); ct.ThrowIfCancellationRequested(); if (failed) throw Changed(); }
     private void Reset()
     {
-        if (passes == 2) throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, "The TAR.GZ replay exceeded its fixed pass budget.");
+        if (passes == 2) throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, WritingMsg.TargzReplayExceededItsFixedPassText);
         decoder?.Dispose(); source.Position = 0; decoder = new(source, ct); passes++;
         if (decoder.OperatingSystem != operatingSystem || decoder.ExtraFlags != extraFlags) { decoder.Dispose(); throw Changed(); }
         position = 0; ended = false;
@@ -69,5 +69,5 @@ internal sealed class SeekableGzipTarSource : Stream
     public override void Flush() => throw new NotSupportedException();
     public override void SetLength(long n) => throw new NotSupportedException();
     public override void Write(byte[] b, int o, int c) => throw new NotSupportedException();
-    private static ArchiveWriteException Changed() => new(ArchiveWriteReason.SourceChanged, "The decompressed TAR length, wrapper or replay state differs from its reviewed catalog.");
+    private static ArchiveWriteException Changed() => new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.DecompressedTarLengthWrapperReplayStateText);
 }

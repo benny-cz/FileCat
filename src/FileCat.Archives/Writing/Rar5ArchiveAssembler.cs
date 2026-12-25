@@ -217,7 +217,7 @@ internal static class Rar5ArchiveAssembler
             var end = new Rar5AssemblyRecord(buffer); end.VarInt(0);
             Rar5WireHeaderWriter.Record(sink, end.BytesWritten, 5, null, 0, encryption, ct, features.EndHeaderFlags);
             if (stage.Position != sink.BytesWritten || stage.Length != sink.BytesWritten)
-                throw new ArchiveWriteException(ArchiveWriteReason.VerificationFailed, "The RAR stage extent disagrees with its complete assembly.");
+                throw new ArchiveWriteException(ArchiveWriteReason.VerificationFailed, WritingMsg.RarStageExtentDisagreesWithItsText);
             return new(new(profile, output, features.Encode()), sink.BytesWritten);
         }
         finally { CryptographicOperations.ZeroMemory(buffer); }
@@ -240,8 +240,8 @@ internal static class Rar5ArchiveAssembler
         else body.UInt64(checked((ulong)((time.Seconds + 11644473600) * 10000000 + time.Nanoseconds / 100)));
     }
     private static void Fraction(ref Rar5AssemblyRecord body, ArchiveTimestamp? value) { if (value is { } time) body.UInt32((uint)time.Nanoseconds); }
-    internal static ArchiveWriteException Invalid() => new(ArchiveWriteReason.UnsupportedFeature, "The RAR assembly metadata, payload references or namespace cannot be preserved.");
-    private static ArchiveWriteException Changed() => new(ArchiveWriteReason.SourceChanged, "The reviewed RAR payload changed during assembly.");
+    internal static ArchiveWriteException Invalid() => new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, WritingMsg.RarAssemblyMetadataPayloadReferencesNamespaceText);
+    private static ArchiveWriteException Changed() => new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.ReviewedRarPayloadChangedDuringAssemblyText);
     private sealed class BlakeSource(Stream source, bool enabled) : Stream
     {
         private readonly Blake2sp? hash = enabled ? new() : null;
@@ -260,7 +260,7 @@ internal static class Rar5ArchiveAssembler
         internal long BytesWritten;
         public override void Write(ReadOnlySpan<byte> bytes)
         {
-            ct.ThrowIfCancellationRequested(); if (bytes.Length > ArchiveWritePolicy.MaxPhysicalBytes - BytesWritten) throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, "The RAR stage exceeds its physical-byte budget.");
+            ct.ThrowIfCancellationRequested(); if (bytes.Length > ArchiveWritePolicy.MaxPhysicalBytes - BytesWritten) throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, WritingMsg.RarStageExceedsItsPhysicalByteText);
             while (!bytes.IsEmpty) { ct.ThrowIfCancellationRequested(); int n = Math.Min(bytes.Length, ArchiveIoAuthority.MaximumReadBytes); source.Write(bytes[..n]); BytesWritten += n; bytes = bytes[n..]; }
         }
         public override void Write(byte[] bytes, int offset, int count) => Write(bytes.AsSpan(offset, count));
@@ -277,7 +277,7 @@ internal ref struct Rar5AssemblyRecord(byte[] buffer)
     internal int Length { get; private set; }
     internal ReadOnlySpan<byte> BytesWritten => bytes[..Length];
     private Span<byte> Take(int length)
-    { if (length < 0 || length > bytes.Length - Length) throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, "The RAR header exceeds its metadata budget."); var result = bytes.Slice(Length, length); Length += length; return result; }
+    { if (length < 0 || length > bytes.Length - Length) throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, WritingMsg.RarHeaderExceedsItsMetadataBudgetText); var result = bytes.Slice(Length, length); Length += length; return result; }
     internal void Byte(byte value) => Take(1)[0] = value;
     internal void Bytes(ReadOnlySpan<byte> value) => value.CopyTo(Take(value.Length));
     internal void VarInt(ulong value) => Length += Rar5WireHeaderWriter.VarInt(bytes[Length..], value);

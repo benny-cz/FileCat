@@ -1,0 +1,42 @@
+{
+  "schema": "filecat-cab-evidence/1",
+  "caseId": "package-appimage-refusal",
+  "rid": "linux-x64",
+  "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+  "result": "passed",
+  "routeOutcome": "refused",
+  "packageKind": "appimage",
+  "packageSha256": "aafeea912f896f4e5931ed235c8456b24c9c85d84f90adb9004f2a8dfcba8e57",
+  "workerSha256": "4c3eadbeb841ed05b783d5e99cef523658b9189a898965e1179629ac03207927",
+  "extractionInventory": {
+    "packageSha256": "aafeea912f896f4e5931ed235c8456b24c9c85d84f90adb9004f2a8dfcba8e57",
+    "workerFile": "FileCat",
+    "workerSha256": "4c3eadbeb841ed05b783d5e99cef523658b9189a898965e1179629ac03207927",
+    "verification": "passed",
+    "workerPath": "usr/lib/filecat/FileCat",
+    "method": "squashfs image at offset 944632 after the runtime ELF, member hashed (7-Zip 24.01)"
+  },
+  "refusal": "CAB writing from a mounted AppImage is refused (mounted AppImage refusal case passed)",
+  "sources": [
+    {
+      "file": "FileCat-1.0.0-dev-x86_64.AppImage",
+      "sha256": "aafeea912f896f4e5931ed235c8456b24c9c85d84f90adb9004f2a8dfcba8e57"
+    },
+    {
+      "file": "FileCat",
+      "sha256": "4c3eadbeb841ed05b783d5e99cef523658b9189a898965e1179629ac03207927"
+    },
+    {
+      "file": "linux-appimage-refusal-8c59.trx",
+      "sha256": "d6f397a17871e65bb77e782dd664d91db4b1bc50e0a420c9f818be2568231deb"
+    },
+    {
+      "file": "linux-package-route-8c59.json",
+      "sha256": "8aea5245274973f891c408dd363d6c877d206009edc1cb41eb105600720ee053"
+    },
+    {
+      "file": "sbom-1.0.0-dev-linux-x64-appimage.spdx.json",
+      "sha256": "c5e53d2446314bcee026c6234d5f3306295cd17ef4fda479ee2efc0b85b25b83"
+    }
+  ]
+}

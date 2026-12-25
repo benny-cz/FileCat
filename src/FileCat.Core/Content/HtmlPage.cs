@@ -1,6 +1,8 @@
 using System.Text;
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 using Microsoft.Win32.SafeHandles;
 
@@ -21,6 +23,7 @@ public sealed class HtmlPage
     private static extern int OpenUnixReadOnly(string path, int flags);
 
     /// <summary>A reserved name (RFC 2606): no such site exists.</summary>
+    [Technical]
     public const string Host = "filecat-page.example";
 
     /// <summary>The largest page, or file beside it, that is served.</summary>
@@ -70,6 +73,7 @@ public sealed class HtmlPage
     /// <summary>Whether the files beside the page are served (it is a file on disk).</summary>
     public bool ServesFolder => _folder is not null;
 
+    [Technical]
     public string Address => $"https://{Host}/{Uri.EscapeDataString(Name)}";
 
     /// <summary>Whether this is a rendered local Markdown link, including one whose target must be refused.</summary>
@@ -91,6 +95,7 @@ public sealed class HtmlPage
         if (_folder is null || _ct.IsCancellationRequested || !IsLinkedMarkdownRequest(address)) return false;
         var uri = new Uri(address);
 
+        // l10n: technical (the page's own link to a file, which the page view reads)
         const string marker = "filecat-open=";
         string query = uri.GetComponents(UriComponents.Query, UriFormat.UriEscaped);
         if (!query.StartsWith(marker, StringComparison.Ordinal) || query.Contains('&')) return false;
@@ -259,9 +264,9 @@ public sealed class HtmlPage
                 FileSystemInfo entry = (File.GetAttributes(current) & FileAttributes.Directory) != 0
                     ? new DirectoryInfo(current) : new FileInfo(current);
                 if (entry.LinkTarget is null) continue;
-                if (links == 40) throw new IOException("The page resource has too many symbolic links.");
+                if (links == 40) throw Fault.New<IOException>(ContentMsg.PageResourceHasTooManySymbolicText);
                 string target = entry.ResolveLinkTarget(returnFinalTarget: false)?.FullName
-                    ?? throw new IOException("The page resource link cannot be resolved.");
+                    ?? throw Fault.New<IOException>(ContentMsg.PageResourceLinkCannotResolvedText);
                 PathUtil.RefuseAmbiguousUnixName(target);
                 path = Path.GetFullPath(Path.Combine(new[] { target }.Concat(parts[(i + 1)..]).ToArray()));
                 followed = true;
@@ -269,10 +274,11 @@ public sealed class HtmlPage
             }
             if (!followed) return current;
         }
-        throw new IOException("The page resource link cannot be resolved.");
+        throw Fault.New<IOException>(ContentMsg.PageResourceLinkCannotResolvedText);
     }
 
     /// <summary>The Markdown file as a page: its text decoded as the viewer decodes it, drawn, and served as HTML.</summary>
+    [return: Technical]
     private (byte[], string)? Render()
     {
         if (Read(_source, "text/markdown") is not { } file) return null;
@@ -282,7 +288,7 @@ public sealed class HtmlPage
         return (Encoding.UTF8.GetBytes(Markdown.ToPageCancellable(text, Name, _ct, _folder is not null)), "text/html");
     }
 
-    private (byte[], string)? Read(IContentSource source, string mime)
+    private (byte[], string)? Read(IContentSource source, [Technical] string mime)
     {
         try
         {
@@ -309,6 +315,7 @@ public sealed class HtmlPage
     }
 
     /// <summary>The type a browser expects for a file, by its extension.</summary>
+    [return: Technical]
     public static string MimeType(string name) => Path.GetExtension(name).ToLowerInvariant() switch
     {
         ".htm" or ".html" or ".shtml" => "text/html",

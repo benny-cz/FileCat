@@ -1,0 +1,15 @@
+using Avalonia.Controls;
+using FileCat.App.Messages;
+
+namespace FileCat.App.Rules;
+
+static class C14
+{
+    static string Verb(bool isMove) => isMove ? C14Msg.MoveFiles : C14Msg.CopyFiles;
+
+    static void Show(TextBlock block, bool isMove, string detail)
+    {
+        block.Text = $"FileCat cannot {Verb(isMove).ToLowerInvariant()} now.";
+        block.Text = C14Msg.CopyStoppedText(detail.TrimEnd('.'));
+    }
+}

@@ -17,6 +17,7 @@ using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.App.Views;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Selection;
 using Location = FileCat.Core.Resources.Location;
@@ -28,6 +29,36 @@ public sealed class InterruptedTransferIntentUiTests
     private static string ReviewText(TextBlock block) => block.Inlines is { Count: > 0 } inlines
         ? string.Concat(inlines.OfType<Run>().Select(run => run.Text))
         : block.Text ?? string.Empty;
+
+    [AvaloniaFact]
+    public async Task Assigned_continuation_blocks_a_second_desktop_transfer_cleanup_and_closure()
+    {
+        using var f = await Fixture.Open();
+        string source = Path.Combine(f.Source, "assigned.txt");
+        File.WriteAllText(source, "source bytes");
+        var request = new JobRequest { Kind = JobKind.Copy,
+            Sources = [ItemRef.ForFileSystemPath(source, EntryKind.File)],
+            Destination = Location.FileSystem(f.Destination) };
+        using (JobJournal.Create(f.Services.Paths.JournalDirectory,
+            new Job(request, LocalizedText.Rendered("Assigned copy"), "test", [], []))) { }
+        var old = Assert.Single(JournalRecovery.Scan(f.Services.Paths.JournalDirectory));
+        Guid child;
+        using (var reservation = Assert.IsType<JournalRecovery.ContinuationClaim>(JournalRecovery.TryReserveContinuation(old)))
+            child = reservation.ChildId;
+        var reserved = Assert.Single(JournalRecovery.Scan(f.Services.Paths.JournalDirectory));
+        var row = new InterruptedJobViewModel(reserved);
+        Assert.False(row.CanRunAgain);
+        Assert.False(row.CanReviewNewTransfer);
+        Assert.False(row.CanCleanup);
+        Assert.False(row.CanMarkReviewed);
+        Assert.Contains(child.ToString("N"), row.Details);
+        Assert.False(await f.Vm.ReviewNewInterruptedTransferAsync(reserved));
+        Assert.False(await f.Vm.CleanupInterruptedAsync(reserved));
+        Assert.False(await f.Vm.MarkInterruptedReviewedAsync(reserved));
+        Assert.Empty(f.Services.Jobs.Jobs);
+        Assert.Empty(Directory.GetFiles(f.Destination));
+        Assert.True(JournalRecovery.IsInterrupted(reserved));
+    }
 
     [Theory]
     [InlineData(true)]
@@ -47,7 +78,7 @@ public sealed class InterruptedTransferIntentUiTests
                 ? Location.FileSystem(root)
                 : new Location(Schemes.Sftp, "/owned/destination", session: "test-profile");
             var request = new JobRequest { Kind = JobKind.Copy, Sources = [source], Destination = destination };
-            using (JobJournal.Create(root, new Job(request, "Remote copy", "test", [], []))) { }
+            using (JobJournal.Create(root, new Job(request, LocalizedText.Rendered("Remote copy"), "test", [], []))) { }
             var interrupted = Assert.Single(JournalRecovery.Scan(root));
             Assert.False(interrupted.CanContinueTransfer);
             Assert.Contains("provider", interrupted.TransferIntentProblem, StringComparison.OrdinalIgnoreCase);
@@ -74,7 +105,7 @@ public sealed class InterruptedTransferIntentUiTests
         var request = new JobRequest { Kind = JobKind.Copy,
             Sources = [ItemRef.ForFileSystemPath(source, EntryKind.File)], Destination = destination };
         using (var journal = JobJournal.Create(f.Services.Paths.JournalDirectory,
-            new Job(request, "Remote upload", "test", [], [])))
+            new Job(request, LocalizedText.Rendered("Remote upload"), "test", [], [])))
             journal.Intent("upload", source, "/owned/destination/slow.bin");
         var interrupted = Assert.Single(JournalRecovery.Scan(f.Services.Paths.JournalDirectory));
         string expectedStagePrefix = ".fc-" + Path.GetFileNameWithoutExtension(interrupted.JournalPath)[^8..] + "-";
@@ -101,7 +132,7 @@ public sealed class InterruptedTransferIntentUiTests
             run.FontWeight == FontWeight.SemiBold && run.Foreground is not null);
         Assert.Contains(targetRuns, run => run.Text == "slow.bin" &&
             run.FontWeight == FontWeight.Bold && run.Foreground is not null);
-        Assert.True(JournalRecovery.IsInterrupted(interrupted));
+        Assert.False(JournalRecovery.IsInterrupted(interrupted)); // The reviewed cleanup owns its exclusive journal claim.
         f.Click("Keep remote upload for review");
         Assert.False(await cleanup);
         Assert.True(JournalRecovery.IsInterrupted(interrupted));

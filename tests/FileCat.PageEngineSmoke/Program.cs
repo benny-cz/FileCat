@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using FileCat.App.Controls;
 using FileCat.Core.Content;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 // The page engine against a test page: its title (a script would change it), the file beside it served, the file
@@ -30,7 +31,7 @@ try
         </body></html>
         """);
     MacPageEngine.StartApplication();
-    var engine = MacPageEngine.Create(Path.Combine(root, "data"), out string? unavailable);
+    var engine = MacPageEngine.Create(Path.Combine(root, "data"), out LocalizedText? unavailable);
     if (engine is null)
     {
         Console.WriteLine("FAIL: " + unavailable);
@@ -38,7 +39,7 @@ try
     }
     engine.ShowInWindow();
     bool? loaded = null;
-    string? reason = null;
+    LocalizedText? reason = null;
     engine.Loaded += (ok, why) => (loaded, reason) = (ok, why);
     engine.Show(new HtmlPage(new FileContentSource(Path.Combine(site, "index.html")), "index.html"));
     var clock = Stopwatch.StartNew();
@@ -173,7 +174,7 @@ try
             string file = Path.Combine(site, $"{side}{round}.html"), title = $"{side} {round}";
             File.WriteAllText(file, $"<!doctype html><html><head><meta charset=\"utf-8\"><title>{title}</title></head><body><p>{side}</p></body></html>");
             loaded = null;
-            void OnLoaded(bool ok, string? why) => (loaded, reason) = (ok, why);
+            void OnLoaded(bool ok, LocalizedText? why) => (loaded, reason) = (ok, why);
             cycle.Loaded += OnLoaded;
             cycle.Show(new HtmlPage(new FileContentSource(file), Path.GetFileName(file)));
             clock.Restart();

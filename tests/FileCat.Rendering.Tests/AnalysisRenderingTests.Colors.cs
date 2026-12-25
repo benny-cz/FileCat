@@ -20,17 +20,22 @@ public sealed partial class AnalysisRenderingTests
     [AvaloniaFact]
     public void EveryChartCategoryHasAaTextAndVisibleBoundariesAcrossAllProductThemes()
     {
+        // H-02: fills are full strength, so no single outline color can stand 3:1 off every fill and the panel at once.
+        // The tile's edge stands off its fill, and the tile off the panel through its edge or its fill; focus and mark
+        // rings stand off the panel and are lined with the edge, so each ring has a tone 3:1 against each neighbor.
+        // Folder tints are drawn too and keep the same rules.
         foreach (var theme in ThemePalette.All)
         foreach (var dimension in Enum.GetValues<AnalysisColorDimension>())
-        foreach (var category in AnalysisChartColors.Legend(dimension))
+        foreach (var (key, paint) in AnalysisChartColors.Legend(dimension).Select(category => (category.Key, AnalysisChartPalette.For(category.Key, theme)))
+            .Concat(AnalysisClassification.Families.Select(family => ("tint:" + family, AnalysisChartPalette.Tint(family, theme)))))
         {
-            var paint = AnalysisChartPalette.For(category.Key, theme); var panel = AnalysisChartPalette.Panel(theme);
-            Assert.True(ThemeManager.Contrast(paint.Text, paint.Fill) >= 4.5, theme.Name + "/" + category.Key);
-            foreach (var outline in new[] { paint.Border, paint.Focus, paint.Mark })
-            {
-                Assert.True(ThemeManager.Contrast(outline, paint.Fill) >= 3, theme.Name + "/" + category.Key + "/fill");
-                Assert.True(ThemeManager.Contrast(outline, panel) >= 3, theme.Name + "/" + category.Key + "/panel");
-            }
+            var panel = AnalysisChartPalette.Panel(theme);
+            Assert.True(ThemeManager.Contrast(paint.Text, paint.Fill) >= 4.5, theme.Name + "/" + key);
+            Assert.True(ThemeManager.Contrast(paint.Text, paint.Chip) >= 4.5, theme.Name + "/" + key + "/chip");
+            Assert.True(ThemeManager.Contrast(paint.Border, paint.Fill) >= 3, theme.Name + "/" + key + "/edge");
+            Assert.True(Math.Max(ThemeManager.Contrast(paint.Border, panel), ThemeManager.Contrast(paint.Fill, panel)) >= 3, theme.Name + "/" + key + "/panel");
+            foreach (var ring in new[] { paint.Focus, paint.Mark })
+                Assert.True(ThemeManager.Contrast(ring, panel) >= 3, theme.Name + "/" + key + "/ring");
         }
     }
     [AvaloniaFact]
@@ -47,7 +52,7 @@ public sealed partial class AnalysisRenderingTests
         try
         {
             var tree = model.Tree!; var color = ColorSelector(window); Assert.Equal(3, color.ItemCount);
-            var mode = window.GetVisualDescendants().OfType<ComboBox>().Single(combo => AutomationLabel(combo) == "Chart view");
+            var mode = window.GetVisualDescendants().OfType<FileCat.App.Controls.DiskSpace.AnalysisViewSwitch>().Single(view => AutomationLabel(view) == "Chart view");
             string output = Path.Combine(AppContext.BaseDirectory, "analysis-renders"); Directory.CreateDirectory(output);
             foreach (var theme in ThemePalette.All)
             foreach (var dimension in new[] { AnalysisColorDimension.FileType, AnalysisColorDimension.HierarchyDepth, AnalysisColorDimension.ModifiedAge })
@@ -60,13 +65,9 @@ public sealed partial class AnalysisRenderingTests
                     Assert.Equal(dimension, model.ColorDimension);
                     var legend = window.GetVisualDescendants().OfType<AnalysisColorLegend>().Single();
                     Assert.True(legend.IsVisible); Assert.Contains(AnalysisChartColors.Title(dimension), AutomationLabel(legend));
-                    if (!legend.IsExpanded)
-                    {
-                        Assert.DoesNotContain(legend.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible && text.Text == "Shared files");
-                        legend.IsExpanded = true;
-                        Frame(window);
-                    }
-                    Assert.Contains(legend.GetVisualDescendants().OfType<TextBlock>(), text => text.Text?.StartsWith("Colors: ", StringComparison.Ordinal) == true && text.IsEffectivelyVisible);
+                    // M-01: the legend is a strip of named swatches, all shown at once beside the color choice.
+                    Assert.StartsWith("Colors: ", AutomationLabel(legend));
+                    Assert.Contains(legend.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible && text.Text == AnalysisChartColors.Legend(dimension)[0].Label);
                     var labels = legend.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text).ToArray();
                     foreach (var category in AnalysisChartColors.Legend(dimension)) Assert.Contains(category.Label, labels);
                     var chart = window.GetVisualDescendants().OfType<AnalysisChartControl>().Single(c => c.IsVisible);
@@ -80,9 +81,6 @@ public sealed partial class AnalysisRenderingTests
                 }
             }
             var shownLegend = window.GetVisualDescendants().OfType<AnalysisColorLegend>().Single();
-            shownLegend.IsExpanded = false; Frame(window);
-            Assert.DoesNotContain(shownLegend.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "Shared files" && text.IsEffectivelyVisible);
-            shownLegend.IsExpanded = true; Frame(window);
             Assert.Contains(shownLegend.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "Shared files" && text.IsEffectivelyVisible);
             mode.SelectedIndex = 2; Frame(window); Assert.False(shownLegend.IsVisible);
         }
@@ -144,5 +142,30 @@ public sealed partial class AnalysisRenderingTests
             Assert.DoesNotContain("File-type family: Code", text);
         }
         finally { window.Close(); }
+    }
+
+    // Review round 2, L7: by modification age, the legend shows beside the color choice the capture time the ages count from,
+    // and the color choice's help says how they are counted.
+    [AvaloniaFact]
+    public async Task TheAgeLegendShowsTheCaptureTimeItsAgesCountFrom()
+    {
+        using var styles = new ProductStyles();
+        using var model = new DiskSpaceViewModel(Fixture()); await model.RebuildAsync(true);
+        var window = new DiskSpaceWindow { Width = 1180, Height = 780 };
+        try
+        {
+            window.AddSession(model); window.Show(); Frame(window);
+            await Until(() => model.Selection.Scope == "n:1");
+            var selector = window.GetVisualDescendants().OfType<ComboBox>().Single(combo => AutomationLabel(combo) == "Chart color dimension");
+            Assert.Contains("days of 24 hours", AutomationProperties.GetHelpText(selector));
+            selector.SelectedIndex = (int)AnalysisColorDimension.ModifiedAge; Frame(window); Frame(window);
+            var legend = window.GetVisualDescendants().OfType<AnalysisColorLegend>().Single(control => control.IsEffectivelyVisible);
+            string captured = model.Tree!.ObservedUtc.ToUniversalTime().ToString("yyyy-MM-dd HH:mm 'UTC'", System.Globalization.CultureInfo.InvariantCulture);
+            Assert.Contains(legend.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible && text.Text == "Ages from " + captured);
+            // Other colors count no ages, so they show no capture time.
+            selector.SelectedIndex = (int)AnalysisColorDimension.FileType; Frame(window);
+            Assert.DoesNotContain(legend.GetVisualDescendants().OfType<TextBlock>(), text => text.Text?.StartsWith("Ages from", StringComparison.Ordinal) == true);
+        }
+        finally { window.ForceClose(); await window.WaitForIndexedCloseAsync(); }
     }
 }

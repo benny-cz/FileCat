@@ -1,4 +1,5 @@
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 
 namespace FileCat.Core.Verification;
 
@@ -64,8 +65,11 @@ public enum VerifiedOutcome
 /// </summary>
 /// <param name="Path">The file; null for a checksum line that names no file FileCat may read.</param>
 /// <param name="Name">What to call it: as the checksum file lists it, or its name in the folder that was checked.</param>
-public sealed record VerifiedFile(string? Path, string Name, VerifiedOutcome Outcome, string Text)
+public sealed record VerifiedFile(string? Path, string Name, VerifiedOutcome Outcome, LocalizedText Text)
 {
+    /// <summary>What <see cref="Text"/> says beside the outcome; code decides by this and not by the text.</summary>
+    public VerificationFindingKind FindingKind { get; init; }
+
     /// <summary>A good signature by a key the user trusts vouches for it: authentic, not only intact.</summary>
     public bool Authentic { get; init; }
 
@@ -76,7 +80,7 @@ public sealed record VerifiedFile(string? Path, string Name, VerifiedOutcome Out
     public IReadOnlyList<SignatureCheck> Signatures { get; init; } = [];
 
     /// <summary>Why it was not checked, or what a match does not show (MD5 is forgeable; an unsigned checksum proves no origin).</summary>
-    public IReadOnlyList<string> Notes { get; init; } = [];
+    public IReadOnlyList<LocalizedText> Notes { get; init; } = [];
 
     /// <summary>A checksum file's line that names no file (it is no checksum line, or names a path FileCat refuses): a line, not a file.</summary>
     public bool IsLine { get; init; }
@@ -92,8 +96,8 @@ public sealed class VerificationReport(string folder)
 {
     public const int MaxListed = 10_000;
     private const int MaxNotes = 64;
-    /// <summary>The longest name kept (its end: the file's own name), and the longest note: a checksum line can name a path of thousands of characters.</summary>
-    private const int MaxName = 260, MaxNote = 512;
+    /// <summary>The longest name kept (its end: the file's own name): a checksum line can name a path of thousands of characters.</summary>
+    private const int MaxName = 260;
 
     /// <summary>
     /// The order the files are shown in, every outcome once: what failed or could not be read first, then what nothing vouches
@@ -105,7 +109,7 @@ public sealed class VerificationReport(string folder)
     // Listed files, one list per outcome, each in the order checked.
     private readonly List<VerifiedFile>[] _listed = [.. Enum.GetValues<VerifiedOutcome>().Select(_ => new List<VerifiedFile>())];
     private int _listedCount;
-    private readonly List<string> _notes = [];
+    private readonly List<LocalizedText> _notes = [];
     private readonly int[] _counts = new int[Enum.GetValues<VerifiedOutcome>().Length];
     private int _authentic, _lines;
     private bool _complete;
@@ -178,7 +182,7 @@ public sealed class VerificationReport(string folder)
                 all._lines += report._lines;
                 all._complete &= report._complete;
                 foreach (var outcome in Shown) files.AddRange(report._listed[(int)outcome]);
-                foreach (string note in report._notes) all.Note(note);
+                foreach (var note in report._notes) all.Note(note);
             }
         }
         var merged = new List<VerifiedFile>(files.Count);
@@ -256,9 +260,8 @@ public sealed class VerificationReport(string folder)
     }
 
     /// <summary>Something about the check as a whole (a checksum file that could not be read, its signature), said once.</summary>
-    internal void Note(string note)
+    internal void Note(LocalizedText note)
     {
-        note = Cut(note, MaxNote);
         lock (_lock)
         {
             if (_notes.Count < MaxNotes && !_notes.Contains(note)) _notes.Add(note);
@@ -277,7 +280,7 @@ public sealed class VerificationReport(string folder)
         }
     }
 
-    public IReadOnlyList<string> Notes
+    public IReadOnlyList<LocalizedText> Notes
     {
         get
         {
@@ -348,27 +351,12 @@ public sealed class VerificationReport(string folder)
             Notes = result.Checksums.Count + result.Signatures.Count == 0 ? result.Details : result.Notes,
         };
 
-    /// <summary>The entry with a name and notes of bounded length (a long name keeps its end: the file's own name).</summary>
-    private static VerifiedFile Bounded(VerifiedFile file)
-    {
-        bool longName = file.Name.Length > MaxName, longText = file.Text.Length > MaxNote, longNotes = file.Notes.Any(n => n.Length > MaxNote);
-        if (!longName && !longText && !longNotes) return file;
-        return file with
-        {
-            Name = longName ? CutStart(file.Name, MaxName) : file.Name,
-            Text = Cut(file.Text, MaxNote),
-            Notes = longNotes ? [.. file.Notes.Select(n => Cut(n, MaxNote))] : file.Notes,
-        };
-    }
-
-    /// <summary>At most <paramref name="max"/> characters, the end cut off (never half a surrogate pair).</summary>
-    internal static string Cut(string text, int max)
-    {
-        if (text.Length <= max) return text;
-        int keep = max - 1;
-        if (char.IsHighSurrogate(text[keep - 1])) keep--;
-        return text[..keep] + "…";
-    }
+    /// <summary>
+    /// The entry with a name of bounded length (a long one keeps its end: the file's own name). Its text and notes are
+    /// messages, which shorten what they hold.
+    /// </summary>
+    private static VerifiedFile Bounded(VerifiedFile file) =>
+        file.Name.Length > MaxName ? file with { Name = CutStart(file.Name, MaxName) } : file;
 
     /// <summary>At most <paramref name="max"/> characters, the start cut off (never half a surrogate pair).</summary>
     private static string CutStart(string text, int max)

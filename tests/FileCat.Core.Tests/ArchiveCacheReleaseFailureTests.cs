@@ -7,6 +7,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using FileCat.Archives;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -155,9 +156,9 @@ public sealed class ArchiveCacheReleaseFailureTests(ITestOutputHelper output)
     {
         private bool closed;
         public int Closes { get; private set; }
-        public string Format => inner.Format;
+        public LocalizedText Format => inner.Format;
         public bool SharesCursor => inner.SharesCursor;
-        public IEnumerable<FileCat.Archives.MemberInfo> List(Action<string> warn, CancellationToken ct) => inner.List(warn, ct);
+        public IEnumerable<FileCat.Archives.MemberInfo> List(Action<LocalizedText> warn, CancellationToken ct) => inner.List(warn, ct);
         public Stream Open(int index, CancellationToken ct) => inner.Open(index, ct);
         // The assertion below requires the injected throw site even in optimized builds.
         [MethodImpl(MethodImplOptions.NoInlining)]

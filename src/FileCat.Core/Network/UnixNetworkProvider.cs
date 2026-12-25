@@ -1,3 +1,5 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 using FileCat.Core.Threading;
 
@@ -6,17 +8,9 @@ namespace FileCat.Core.Network;
 /// <summary>A computer, file server, or share in a Network listing on Linux and macOS.</summary>
 public sealed record UnixNetworkTag(NetworkHost? Host, SmbShare? Share) : IDisplayDetails
 {
-    public string KindText => Share is not null ? "Share" : Host?.Source switch
-    {
-        "WS-Discovery" => "Computer",
-        "Bonjour" => "File server",
-        _ => "Server",
-    };
+    public string KindText => Share is not null ? NetworkMsg.Share : Host is null ? NetworkMsg.Server : Host.KindText;
 
-    public string DetailsText => Share is not null
-        ? Share.Comment ?? ""
-        : string.Join(" · ", new[] { Host?.Detail, Host?.Address?.ToString(), Host?.Source == "known" ? "reached before" : "announced by " + Host?.Source }
-            .Where(s => !string.IsNullOrEmpty(s)));
+    public string DetailsText => Share is not null ? Share.Comment ?? "" : Host is null ? "" : Host.DetailsText;
 }
 
 /// <summary>
@@ -45,11 +39,11 @@ public sealed class UnixNetworkProvider : ResourceProvider
     /// <summary>Credentials given for a server in this session, used again for its other shares.</summary>
     private readonly Dictionary<string, NetworkCredentials> _given = new(StringComparer.OrdinalIgnoreCase);
 
-    public override string GetDisplayPath(Location location) => location.Path.Length == 0 ? "Network" : location.Path;
+    public override string GetDisplayPath(Location location) => location.Path.Length == 0 ? NetworkMsg.Network : location.Path;
 
     public override string GetDisplayName(Location location) => Parse(location.Path) switch
     {
-        (null, _) => "Network",
+        (null, _) => NetworkMsg.Network,
         ({ } server, null) => server,
         (_, { } share) => share,
     };
@@ -68,6 +62,7 @@ public sealed class UnixNetworkProvider : ResourceProvider
         (_, { } share) => share,
     };
 
+    [return: Technical]
     public override string GetDeviceKey(Location location) => "net:" + (Parse(location.Path).Server ?? "");
 
     public override LocationCapabilities GetCapabilities(Location location) => LocationCapabilities.Enumerate;
@@ -76,7 +71,7 @@ public sealed class UnixNetworkProvider : ResourceProvider
     {
         location = null;
         string t = text.Trim();
-        if (t.Equals("Network", StringComparison.OrdinalIgnoreCase) || t.Equals("network:", StringComparison.OrdinalIgnoreCase))
+        if (CatalogNames.Matches(t, NetworkMsg.NetworkText) || t.Equals("network:", StringComparison.OrdinalIgnoreCase))
         {
             location = Root;
             return true;
@@ -106,7 +101,7 @@ public sealed class UnixNetworkProvider : ResourceProvider
             await EnumerateNetworkAsync(sink, ct).ConfigureAwait(false);
             return;
         }
-        if (share is not null) throw new InvalidOperationException("A share opens where the system mounts it.");
+        if (share is not null) throw Fault.New<InvalidOperationException>(NetworkMsg.ShareOpensWhereSystemMountsItText);
         IReadOnlyList<SmbShare> shares;
         try
         {
@@ -117,14 +112,14 @@ public sealed class UnixNetworkProvider : ResourceProvider
             NetworkCredentials? answer;
             // The listing now waits for the person's answer, not for the server (I684).
             using (DeviceIoScheduler.AwaitingUser())
-                answer = await SignIn(server, null, "The server lists its shares only after you sign in.").ConfigureAwait(false);
-            var credentials = answer ?? throw new OperationCanceledException("Signing in was canceled.");
+                answer = await SignIn(server, null, NetworkMsg.ServerListsItsSharesOnlyAfter).ConfigureAwait(false);
+            var credentials = answer ?? throw Fault.New<OperationCanceledException>(NetworkMsg.SigningCanceledText);
             shares = await SmbTools.ListSharesAsync(server, credentials, ct).ConfigureAwait(false);
             lock (_given) _given[server] = credentials;
         }
         catch (SmbSignInRequiredException) when (OperatingSystem.IsMacOS())
         {
-            throw new SmbSignInRequiredException($"{server} lists its shares only after signing in: type smb://{server}/share (with the share's name) in the path, and macOS asks for the user name and password.");
+            throw Fault.New<SmbSignInRequiredException>(NetworkMsg.ServerListsItsSharesOnlyAfterSigningText(server));
         }
         foreach (var s in shares)
         {
@@ -155,7 +150,7 @@ public sealed class UnixNetworkProvider : ResourceProvider
             if (NetworkDiscovery.IsHostName(server)) Add(new NetworkHost(server, server, null, "known"));
         await NetworkDiscovery.DiscoverAsync(Add, DiscoveryWait, ct).ConfigureAwait(false);
         if (listed.Count == 0)
-            sink.ReportIssue("No computer or file server answered on this network. Type smb://server in the path to open one by its name: some devices do not announce themselves.");
+            sink.ReportIssue(NetworkMsg.NoComputerFileServerAnsweredThisText);
     }
 
     public override Location? GetChildLocation(Location parent, in EntryData entry) => entry.Tag switch
@@ -191,7 +186,7 @@ public sealed class UnixNetworkProvider : ResourceProvider
             NetworkCredentials? answer;
             using (DeviceIoScheduler.AwaitingUser())
                 answer = await SignIn(server, share, ex.Message).ConfigureAwait(false);
-            var credentials = answer ?? throw new OperationCanceledException("Signing in was canceled.");
+            var credentials = answer ?? throw Fault.New<OperationCanceledException>(NetworkMsg.SigningCanceledText);
             string folder = await SmbTools.MountWithGvfsAsync(server, share, credentials, ct).ConfigureAwait(false);
             lock (_given) _given[server] = credentials;
             return folder;

@@ -97,7 +97,7 @@ public sealed class BoundDeleteTreeTests
             Assert.NotEqual(JobState.Completed, job.State);
             Assert.Equal("new child", File.ReadAllText(Path.Combine(child, "new.txt")));
             Assert.Equal("old child", File.ReadAllText(Path.Combine(retired, "old.txt")));
-            Assert.Contains(job.Issues, issue => issue.Message.Contains("identity changed", StringComparison.Ordinal));
+            Assert.Contains(job.Issues, issue => issue.Message.ToString().Contains("identity changed", StringComparison.Ordinal));
         }
         finally
         {
@@ -137,7 +137,7 @@ public sealed class BoundDeleteTreeTests
             Assert.True((File.GetAttributes(child) & FileAttributes.ReparsePoint) != 0);
             Assert.True(Directory.Exists(outside + "-held"));
             Assert.NotEqual(JobState.Completed, job.State);
-            Assert.Contains(job.Issues, issue => issue.Message.Contains("became a link", StringComparison.Ordinal));
+            Assert.Contains(job.Issues, issue => issue.Message.ToString().Contains("became a link", StringComparison.Ordinal));
         }
         finally
         {
@@ -195,7 +195,7 @@ public sealed class BoundDeleteTreeTests
             Assert.Equal("kept", File.ReadAllText(readOnly));
             Assert.True((File.GetAttributes(readOnly) & FileAttributes.ReadOnly) != 0);
             Assert.NotEqual(JobState.Completed, job.State);
-            Assert.DoesNotContain(job.Issues, issue => issue.Message.Contains("not empty", StringComparison.OrdinalIgnoreCase));
+            Assert.DoesNotContain(job.Issues, issue => issue.Message.ToString().Contains("not empty", StringComparison.OrdinalIgnoreCase));
         }
         finally
         {

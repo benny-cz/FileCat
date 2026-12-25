@@ -50,15 +50,37 @@ public sealed class TemporarySweepTests : IDisposable
         Assert.Equal(services.Shell.IsElevated, TemporaryLinkFixture.Exists(drag));
     }
 
+    [AvaloniaFact]
+    public async Task Owned_startup_sweep_defers_stale_deletion_until_the_account_owner_is_free()
+    {
+        Assert.SkipWhen(ProcessAuthority.IsElevatedOrRoot, "Ordinary-account startup cleanup is disabled for elevated FileCat.");
+        var paths = AppPaths.Resolve(overrideRoot: _links.Dir("owned-state"));
+        string stale = _links.Dir(paths.TempDirectory, "drag", "20260101-000000-0123abcd");
+        _links.Stale(stale, "copy.txt");
+        using var peer = new AccountMutationCoordinator(paths.SettingsDirectory);
+        using var owner = new AccountMutationCoordinator(paths.SettingsDirectory);
+        using (var held = peer.TryAcquire())
+        {
+            Assert.NotNull(held);
+            using var refused = AppServices.CreateForPathsWithMutationOwner(paths, owner);
+            await refused.StartupSweep;
+            Assert.True(TemporaryLinkFixture.Exists(stale));
+        }
+        using var admitted = AppServices.CreateForPathsWithMutationOwner(paths, owner);
+        await admitted.StartupSweep;
+        Assert.False(TemporaryLinkFixture.Exists(stale));
+    }
+
     [Fact]
     public void Without_a_data_folder_the_page_view_of_Windows_and_macOS_starts_no_engine_and_says_why()
     {
         // An elevated or root viewer gives the page view no data folder: WebView2's would be the ordinary account's.
         Assert.SkipWhen(OperatingSystem.IsLinux(), "WebKitGTK keeps nothing on disk, so Linux needs no data folder.");
 
-        Assert.Null(PageEngines.Create(new PlatformHandle(0, "HWND"), dataFolder: null, out string? unavailable));
+        Assert.Null(PageEngines.Create(new PlatformHandle(0, "HWND"), dataFolder: null, out var unavailable));
 
-        Assert.Equal(PageEngines.NoDataFolder, unavailable);
+        Assert.Equal("Web pages are not drawn while FileCat runs as administrator or root: the page view would keep its data in the ordinary account's folder, " +
+            "which that account's programs can change. Open the page in an ordinary FileCat window to see it drawn.", unavailable?.ToString());
     }
 
     [Fact]

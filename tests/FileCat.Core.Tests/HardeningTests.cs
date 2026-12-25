@@ -3,6 +3,7 @@ using System.IO.Compression;
 using System.Text;
 using FileCat.Core.Archives;
 using FileCat.Core.Content;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Selection;
 
@@ -89,7 +90,7 @@ public sealed class HardeningTests : IDisposable
             foreach (var e in entries) list.Add(e);
         }
 
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 
     private string ZipWith(string name, byte[] content)

@@ -3,6 +3,9 @@ using System.Runtime.ExceptionServices;
 using System.Runtime.InteropServices;
 using System.Text;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.Permissions;
@@ -11,7 +14,7 @@ internal sealed unsafe partial class LinuxPermissionService(bool qualifyDefaultW
     bool qualifyGroupWrites = false, bool qualifyModeTrees = false, bool qualifyAclResets = false,
     bool qualifyAdditionalFileSystems = false, bool qualifyProtectionWrites = false, bool qualifyMountProjections = false) : IPermissionService
 {
-    private const string Source = "Linux statx", AclSource = "Linux POSIX ACL xattr";
+    [Technical] private const string Source = "Linux statx", AclSource = "Linux POSIX ACL xattr";
     private const int AtEmptyPath = 0x1000, AtNoAutomount = 0x800, AtStatxDontSync = 0x4000, OPath = 0x200000;
     private const uint Type = 1, Mode = 2, Links = 4, Uid = 8, Gid = 16, ModifyTime = 0x40, ChangeTime = 0x80,
         Inode = 0x100, Size = 0x200, MountId = 0x1000;
@@ -55,13 +58,13 @@ internal sealed unsafe partial class LinuxPermissionService(bool qualifyDefaultW
         bool fromMountedServer = subject.Authority.Kind == PermissionAuthorityKind.MountedServer;
         if (!OperatingSystem.IsLinux() || RuntimeInformation.ProcessArchitecture != Architecture.X64 ||
             !(PermissionSnapshots.IsLocal(subject) || allowProjection && fromMountedServer && PermissionSnapshots.IsFileSystemSubject(subject)))
-            return PermissionSnapshots.Unavailable(subject, sections, PermissionReadStatus.Unsupported, "This reader requires a supported Linux x64 filesystem.");
+            return PermissionSnapshots.Unavailable(subject, sections, PermissionReadStatus.Unsupported, PermissionsMsg.ThisReaderRequiresSupportedLinuxX64Text);
         string path = subject.RawLocator;
         if (!IsExactPath(path))
-            return PermissionSnapshots.Unavailable(subject, sections, PermissionReadStatus.Unsupported, "The original path cannot be bound without normalizing its name.");
+            return PermissionSnapshots.Unavailable(subject, sections, PermissionReadStatus.Unsupported, PermissionsMsg.OriginalPathCannotBoundWithoutNormalizingText);
         string[] names = path == "/" ? [] : path[1..].TrimEnd('/').Split('/');
         if (names.Length > PermissionSnapshots.MaxPathDepth || names.Any(n => n is "" or "." or ".."))
-            return PermissionSnapshots.Unavailable(subject, sections, PermissionReadStatus.Incomplete, "The original path exceeds the binding limits or contains ambiguous components.");
+            return PermissionSnapshots.Unavailable(subject, sections, PermissionReadStatus.Incomplete, PermissionsMsg.OriginalPathExceedsBindingLimitsContainsText);
 
         SafeFileHandle? file = null;
         Mount? mount = null;
@@ -72,7 +75,7 @@ internal sealed unsafe partial class LinuxPermissionService(bool qualifyDefaultW
             file = Walk(names, mounts, qualifyAdditionalFileSystems, cancellationToken, out var ancestry, out mount, treeParent, allowProjection);
             Stamp stamp = ancestry[^1];
             if (treeEntry is { } reviewed && reviewed != stamp)
-                throw new ReadFailure(PermissionReadStatus.Stale, "The captured directory entry changed during review.");
+                throw new ReadFailure(PermissionReadStatus.Stale, PermissionsMsg.CapturedDirectoryEntryChangedDuringReviewText);
             PermissionObjectKind kind = stamp.FileKind == FileType ? PermissionObjectKind.File
                 : mount.Path == path.TrimEnd('/') || path == "/" ? PermissionObjectKind.VolumeRoot : PermissionObjectKind.Directory;
             var projection = mount.Projection is { } observed ? ProjectionForPath(observed, mount.FileSystem, mount.Path, path) : null;
@@ -81,13 +84,13 @@ internal sealed unsafe partial class LinuxPermissionService(bool qualifyDefaultW
                 ? new PermissionAuthority(PermissionAuthorityKind.MountedServer,
                     projection.ConnectionKey ?? projection.Source ?? $"{mount.FileSystem} at {mount.Path}", checked((long)mountInstance)) : null;
             if (fromMountedServer && projectionAuthority != subject.Authority)
-                throw new ReadFailure(PermissionReadStatus.Stale, "The original server share or mount instance changed.");
+                throw new ReadFailure(PermissionReadStatus.Stale, PermissionsMsg.OriginalServerShareMountInstanceChangedText);
             var identity = new PermissionIdentity(new FileIdentity(stamp.Device, $"{stamp.Inode:X16}0000000000000000"),
                 mountInstance.ToString(CultureInfo.InvariantCulture), kind, subject.Authority);
             if (!PermissionSnapshots.Matches(subject, identity))
-                throw new ReadFailure(PermissionReadStatus.Stale, "The original type, mount or object identity changed.");
+                throw new ReadFailure(PermissionReadStatus.Stale, PermissionsMsg.OriginalTypeMountObjectIdentityChangedText);
             if (!PermissionSnapshots.MatchesListing(subject, stamp.Size, stamp.ModifiedUtcTicks))
-                throw new ReadFailure(PermissionReadStatus.Stale, "The file differs from the original listing observation. Refresh the listing and select it again.");
+                throw new ReadFailure(PermissionReadStatus.Stale, PermissionsMsg.FileDiffersFromOriginalListingObservationText);
 
             if (projectionAuthority is not null)
             {
@@ -104,7 +107,7 @@ internal sealed unsafe partial class LinuxPermissionService(bool qualifyDefaultW
                 treeParent, allowProjection);
             if (currentMount != mount || !ancestry.Select(s => s.Identity).SequenceEqual(refreshed.Select(s => s.Identity)) || refreshed[^1] != stamp ||
                 projection is not null && ReadProjectedMountInstance(current, refreshed[^1]) != mountInstance)
-                throw new ReadFailure(PermissionReadStatus.Stale, "The original namespace or security metadata changed during inspection.");
+                throw new ReadFailure(PermissionReadStatus.Stale, PermissionsMsg.OriginalNamespaceSecurityMetadataChangedDuringText);
             cancellationToken.ThrowIfCancellationRequested();
             snapshot = PermissionSnapshots.WithCapabilities(snapshot, sections);
             if (projection is not null) return new PermissionInspection(snapshot);
@@ -120,13 +123,13 @@ internal sealed unsafe partial class LinuxPermissionService(bool qualifyDefaultW
             if ((ex.MountedClient || fromMountedServer || mount?.Projection?.IsServerProjection == true) &&
                 ex.Error is 5 or 100 or 101 or 104 or 107 or 110 or 111 or 112 or 113)
                 return PermissionSnapshots.Unavailable(subject, sections, ex.Status,
-                    $"The mounted client could not retrieve permission metadata. {ex.Message}", Source, ex.Error);
-            return PermissionSnapshots.Unavailable(subject, sections, ex.Status, ex.Message, Source, ex.Error);
+                    PermissionsMsg.MountedClientCouldNotRetrievePermissionText(ErrorText.ForPeople(ex)), Source, ex.Error);
+            return PermissionSnapshots.Unavailable(subject, sections, ex.Status, ErrorText.ForPeople(ex), Source, ex.Error);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or EntryPointNotFoundException or DllNotFoundException)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            return PermissionSnapshots.Unavailable(subject, sections, PermissionReadStatus.Failed, ex.Message, Source);
+            return PermissionSnapshots.Unavailable(subject, sections, PermissionReadStatus.Failed, ErrorText.ForPeople(ex), Source);
         }
         finally { file?.Dispose(); }
     }
@@ -144,7 +147,7 @@ internal sealed unsafe partial class LinuxPermissionService(bool qualifyDefaultW
             snapshot = snapshot with { Group = Principal(stamp, Gid, stamp.Group, PrincipalKind.UnixGroup, subject.Authority.Id, now) };
         if ((sections & PermissionSections.Mode) != 0)
             snapshot = snapshot with { Mode = (stamp.Valid & Mode) != 0 ? new(PermissionReadStatus.Present, Source, now, (ushort)(stamp.Mode & 0xfff))
-                : new(PermissionReadStatus.Incomplete, Source, now, Reason: "statx did not return permission bits.") };
+                : new(PermissionReadStatus.Incomplete, Source, now, Reason: PermissionsMsg.StatxDidNotReturnPermissionBitsText) };
         if ((sections & PermissionSections.Times) != 0 && stamp.ModifiedUtcTicks is { } modified)
             snapshot = snapshot with { Times = new(PermissionReadStatus.Present, Source, now, new(new DateTimeOffset(modified, TimeSpan.Zero), null)) };
 
@@ -153,7 +156,7 @@ internal sealed unsafe partial class LinuxPermissionService(bool qualifyDefaultW
         if (binding.PosixAclDisabled)
         {
             var disabled = new PermissionObservation<PermissionAclValue>(PermissionReadStatus.Unsupported, "Linux mountinfo", now,
-                Reason: "This Btrfs filesystem has POSIX ACLs disabled (noacl). Mode bits govern discretionary access.");
+                Reason: PermissionsMsg.ThisBtrfsFilesystemHasPosixACLsText);
             if (readAccess) snapshot = snapshot with { Access = disabled };
             if (readDefaults) snapshot = snapshot with { Defaults = disabled };
         }
@@ -181,7 +184,7 @@ internal sealed unsafe partial class LinuxPermissionService(bool qualifyDefaultW
         DateTimeOffset now, string source = Source) =>
         (stamp.Valid & mask) != 0 && id != uint.MaxValue
             ? new(PermissionReadStatus.Present, source, now, new Principal(kind, id.ToString(CultureInfo.InvariantCulture), authority))
-            : new(PermissionReadStatus.Incomplete, source, now, Reason: "statx did not return a representable principal.");
+            : new(PermissionReadStatus.Incomplete, source, now, Reason: PermissionsMsg.StatxDidNotReturnRepresentablePrincipalText);
 
     private static SafeFileHandle Walk(string[] names, Dictionary<ulong, Mount> mounts, bool additionalFileSystems, CancellationToken ct, out Stamp[] ancestry,
         out Mount mount, Stamp[]? treeParent = null, bool allowProjection = false)
@@ -193,7 +196,7 @@ internal sealed unsafe partial class LinuxPermissionService(bool qualifyDefaultW
             string path = "/";
             ancestry[0] = ReadStamp(current);
             if (treeParent is not null && (treeParent.Length != names.Length || treeParent[0].Identity != ancestry[0].Identity))
-                throw new ReadFailure(PermissionReadStatus.Stale, "The captured tree ancestry changed.");
+                throw new ReadFailure(PermissionReadStatus.Stale, PermissionsMsg.CapturedTreeAncestryChangedText);
             mount = AdmitMount(current, ancestry[0], mounts, path, additionalFileSystems, allowProjection, ancestor: names.Length != 0);
             bool crossedProjection = !SupportsMount(mount.FileSystem, additionalFileSystems);
             for (int i = 0; i < names.Length; i++)
@@ -203,30 +206,30 @@ internal sealed unsafe partial class LinuxPermissionService(bool qualifyDefaultW
                 path += names[i];
                 bool ancestor = i < names.Length - 1;
                 if (mounts.Values.Any(candidate => candidate.Path == path && !CanEnterMount(candidate, additionalFileSystems, allowProjection, ancestor)))
-                    throw new ReadFailure(PermissionReadStatus.Unsupported, "This path crosses a filesystem outside the qualified Linux permissions route.");
+                    throw new ReadFailure(PermissionReadStatus.Unsupported, PermissionsMsg.ThisPathCrossesFilesystemOutsideQualifiedText);
                 var parent = current;
                 current = treeParent is not null && i == names.Length - 1
-                    ? OpenSameMountChild(parent, names[i], PinFlags, "Open the captured tree entry")
+                    ? OpenSameMountChild(parent, names[i], PinFlags, PermissionStep.OpenTreeEntry)
                     : OpenHandle(parent, names[i], PinFlags);
                 parent.Dispose();
                 bool cached = mount.Projection is not null ||
                     allowProjection && mounts.Values.Any(candidate => candidate.Path == path && candidate.Projection is not null);
                 Stamp facts = ReadStamp(current, cached: cached);
                 if (treeParent is not null && i + 1 < treeParent.Length && treeParent[i + 1].Identity != facts.Identity)
-                    throw new ReadFailure(PermissionReadStatus.Stale, "The captured tree ancestry changed.");
+                    throw new ReadFailure(PermissionReadStatus.Stale, PermissionsMsg.CapturedTreeAncestryChangedText);
                 if (facts.FileKind != DirectoryType && (i != names.Length - 1 || facts.FileKind != FileType))
-                    throw new ReadFailure(PermissionReadStatus.Unsupported, "A path component is a link or a special file.");
+                    throw new ReadFailure(PermissionReadStatus.Unsupported, PermissionsMsg.PathComponentLinkSpecialFileText);
                 if (facts.Mount != mount.Id)
                 {
                     mount = AdmitMount(current, facts, mounts, path, additionalFileSystems, allowProjection, ancestor);
                     crossedProjection |= !SupportsMount(mount.FileSystem, additionalFileSystems);
                 }
                 else if (facts.Device != mount.Device)
-                    throw new ReadFailure(PermissionReadStatus.Unsupported, "The held object crosses a filesystem or Btrfs subvolume boundary.");
+                    throw new ReadFailure(PermissionReadStatus.Unsupported, PermissionsMsg.HeldObjectCrossesFilesystemBtrfsSubvolumeText);
                 ancestry[i + 1] = facts;
             }
             if (crossedProjection && mount.Projection is null)
-                throw new ReadFailure(PermissionReadStatus.Unsupported, "This path crosses a mount that has no qualified binding for permission changes.");
+                throw new ReadFailure(PermissionReadStatus.Unsupported, PermissionsMsg.ThisPathCrossesMountThatHasText);
             SafeFileHandle result = current;
             current = null;
             return result;
@@ -238,9 +241,9 @@ internal sealed unsafe partial class LinuxPermissionService(bool qualifyDefaultW
         bool allowProjection = false, bool ancestor = false)
     {
         if (!mounts.TryGetValue(stamp.Mount, out var mount) || mount.Path != path || mount.FileSystem != "btrfs" && stamp.Device != mount.Device)
-            throw new ReadFailure(PermissionReadStatus.Stale, "The mounted filesystem did not match the held path and device.");
+            throw new ReadFailure(PermissionReadStatus.Stale, PermissionsMsg.MountedFilesystemDidNotMatchHeldText);
         if (!CanEnterMount(mount, additionalFileSystems, allowProjection, ancestor))
-            throw new ReadFailure(PermissionReadStatus.Unsupported, "The mounted filesystem is outside the qualified Linux permissions route.");
+            throw new ReadFailure(PermissionReadStatus.Unsupported, PermissionsMsg.MountedFilesystemOutsideQualifiedLinuxText);
         ulong flags = VerifiedMountFlags(handle, mount.FileSystem, mountedClient: mount.Projection?.IsServerProjection == true);
         // For Btrfs, mountinfo names the superblock device. statx on the mount root gives its subvolume device.
         return mount with { Device = stamp.Device, ReadOnly = mount.ReadOnly || (flags & 1) != 0 };
@@ -266,12 +269,12 @@ internal sealed unsafe partial class LinuxPermissionService(bool qualifyDefaultW
         };
         byte* filesystem = stackalloc byte[256];
         if (magic == 0)
-            throw new ReadFailure(PermissionReadStatus.Unsupported, "This mount has no verified Linux filesystem magic.");
+            throw new ReadFailure(PermissionReadStatus.Unsupported, PermissionsMsg.ThisMountHasNoVerifiedLinuxText);
         if (FStatFs(handle, filesystem) != 0)
-            throw Failure("Read held filesystem identity", Marshal.GetLastPInvokeError(), mountedClient);
+            throw Failure(PermissionStep.ReadFileSystemIdentity, Marshal.GetLastPInvokeError(), mountedClient);
         long actual = *(long*)filesystem;
         if (actual != magic && !(fileSystem is "cifs" or "smb3" && actual == 0xfe534d42))
-            throw new ReadFailure(PermissionReadStatus.Stale, "The held filesystem did not corroborate its mount entry.");
+            throw new ReadFailure(PermissionReadStatus.Stale, PermissionsMsg.HeldFilesystemDidNotCorroborateItsText);
         return *(ulong*)(filesystem + 80);
     }
 
@@ -284,13 +287,13 @@ internal sealed unsafe partial class LinuxPermissionService(bool qualifyDefaultW
         {
             byte* bytes = stackalloc byte[256];
             if (FStatFs(proc, bytes) != 0 || *(long*)bytes != 0x9fa0)
-                throw new ReadFailure(PermissionReadStatus.Unsupported, "A verified procfs mount is required for this reader.");
+                throw new ReadFailure(PermissionReadStatus.Unsupported, PermissionsMsg.VerifiedProcfsMountRequiredThisReaderText);
             pid = GetPid().ToString(CultureInfo.InvariantCulture);
             Span<byte> name = stackalloc byte[32];
             nint length;
             fixed (byte* output = name) length = ReadLinkAt(proc, "self", output, (nuint)name.Length);
             if (length != pid.Length || !name[..(int)length].SequenceEqual(Encoding.ASCII.GetBytes(pid)))
-                throw new ReadFailure(PermissionReadStatus.Unsupported, "Procfs does not represent this process's PID namespace.");
+                throw new ReadFailure(PermissionReadStatus.Unsupported, PermissionsMsg.ProcfsDoesNotRepresentThisProcesssText);
             return proc;
         }
         catch { proc.Dispose(); throw; }
@@ -309,7 +312,7 @@ internal sealed unsafe partial class LinuxPermissionService(bool qualifyDefaultW
             if (read == 0) break;
             count += read;
             if (count > PermissionSnapshots.MaxSectionBytes)
-                throw new ReadFailure(PermissionReadStatus.Incomplete, "The mount table exceeds the inspection byte limit.");
+                throw new ReadFailure(PermissionReadStatus.Incomplete, PermissionsMsg.MountTableExceedsInspectionByteLimitText);
             if (count == contents.Length) Array.Resize(ref contents, Math.Min(contents.Length * 2, PermissionSnapshots.MaxSectionBytes + 1));
         }
         var mounts = new Dictionary<ulong, Mount>();
@@ -319,10 +322,10 @@ internal sealed unsafe partial class LinuxPermissionService(bool qualifyDefaultW
             string[] fields = line.Split(' ');
             int separator = Array.IndexOf(fields, "-");
             if (separator < 6 || separator + 3 >= fields.Length || !ulong.TryParse(fields[0], NumberStyles.None, CultureInfo.InvariantCulture, out ulong id))
-                throw new ReadFailure(PermissionReadStatus.Failed, "Procfs returned an invalid mount table entry.");
+                throw new ReadFailure(PermissionReadStatus.Failed, PermissionsMsg.ProcfsReturnedInvalidMountTableEntryText);
             string[] device = fields[2].Split(':');
             if (device.Length != 2 || !uint.TryParse(device[0], out uint major) || !uint.TryParse(device[1], out uint minor))
-                throw new ReadFailure(PermissionReadStatus.Failed, "Procfs returned an invalid mount device number.");
+                throw new ReadFailure(PermissionReadStatus.Failed, PermissionsMsg.ProcfsReturnedInvalidMountDeviceNumberText);
             string path = DecodeMountField(fields[4]);
             string fileSystem = fields[separator + 1];
             string options = fields[separator + 3];
@@ -330,7 +333,7 @@ internal sealed unsafe partial class LinuxPermissionService(bool qualifyDefaultW
             var projection = ObserveMountProjection(fileSystem, DecodeMountField(fields[separator + 2]), DecodeMountField(fields[3]), options);
             bool readOnly = fields[5].Split(',').Contains("ro") || options.Split(',').Contains("ro");
             if (!mounts.TryAdd(id, new(id, ((ulong)major << 32) | minor, path, fileSystem, readOnly, aclDisabled, projection)))
-                throw new ReadFailure(PermissionReadStatus.Failed, "Procfs returned a duplicate mount identifier.");
+                throw new ReadFailure(PermissionReadStatus.Failed, PermissionsMsg.ProcfsReturnedDuplicateMountIdentifierText);
         }
         return mounts;
 
@@ -352,7 +355,7 @@ internal sealed unsafe partial class LinuxPermissionService(bool qualifyDefaultW
         }
         catch (ReadFailure ex)
         {
-            var failure = new PermissionObservation<PermissionAclValue>(ex.Status, AclSource, DateTimeOffset.UtcNow, Reason: ex.Message, NativeError: ex.Error);
+            var failure = new PermissionObservation<PermissionAclValue>(ex.Status, AclSource, DateTimeOffset.UtcNow, Reason: ErrorText.ForPeople(ex), NativeError: ex.Error);
             if (access) accessResult = failure;
             if (defaults) defaultResult = failure;
         }
@@ -370,10 +373,10 @@ internal sealed unsafe partial class LinuxPermissionService(bool qualifyDefaultW
                 using var process = OpenProcChild(proc, pid, DirectoryPinFlags);
                 using var directory = OpenProcChild(process, "fd", DirectoryPinFlags);
                 if (Unshare(0x200 /* CLONE_FS */) != 0 || Fchdir(directory) != 0)
-                    throw new ReadFailure(PermissionReadStatus.Unsupported, "Could not isolate the metadata worker's descriptor directory.", Marshal.GetLastPInvokeError());
+                    throw new ReadFailure(PermissionReadStatus.Unsupported, PermissionsMsg.CouldNotIsolateMetadataWorkersDescriptorText, Marshal.GetLastPInvokeError());
                 string entry = pin.DangerousGetHandle().ToInt64().ToString(CultureInfo.InvariantCulture);
                 if (ReadStamp(directory, entry).Identity != expected.Identity)
-                    throw new ReadFailure(PermissionReadStatus.Stale, "The procfs entry did not resolve to the held object.");
+                    throw new ReadFailure(PermissionReadStatus.Stale, PermissionsMsg.ProcfsEntryDidNotResolveToText);
                 use(entry);
             }
             catch (Exception ex) { unexpected = ExceptionDispatchInfo.Capture(ex); }
@@ -399,33 +402,33 @@ internal sealed unsafe partial class LinuxPermissionService(bool qualifyDefaultW
         ct.ThrowIfCancellationRequested();
         if (error != 0)
             return new(error == NoAttribute ? PermissionReadStatus.Absent : error == Range ? PermissionReadStatus.Incomplete : ErrorStatus(error),
-                AclSource, now, Reason: error == NoAttribute ? null : "The kernel did not return the ACL attribute.", NativeError: error);
+                AclSource, now, Reason: error == NoAttribute ? null : PermissionsMsg.KernelDidNotReturnAclAttributeText, NativeError: error);
         try
         {
             var acl = LinuxPermissionAcl.Decode(bytes.AsSpan(0, (int)length), authority);
             return new(PermissionReadStatus.Present, AclSource, now, new PermissionAclValue(acl),
-                Reason: acl is OpaquePermissionAcl ? "This ACL format is opaque." : null);
+                Reason: acl is OpaquePermissionAcl ? PermissionsMsg.ThisAclFormatOpaqueText : null);
         }
-        catch (InvalidDataException ex) { return new(PermissionReadStatus.Failed, AclSource, now, Reason: ex.Message); }
-        catch (OverflowException ex) { return new(PermissionReadStatus.Incomplete, AclSource, now, Reason: ex.Message); }
+        catch (InvalidDataException ex) { return new(PermissionReadStatus.Failed, AclSource, now, Reason: ErrorText.ForPeople(ex)); }
+        catch (OverflowException ex) { return new(PermissionReadStatus.Incomplete, AclSource, now, Reason: ErrorText.ForPeople(ex)); }
     }
 
-    private static SafeFileHandle OpenHandle(SafeFileHandle? parent, string name, int flags)
+    private static SafeFileHandle OpenHandle(SafeFileHandle? parent, [Technical] string name, int flags)
     {
         int fd = parent is null ? Open(name, flags) : OpenAt(parent, name, flags);
-        if (fd < 0) throw Failure("Open the original entry", Marshal.GetLastPInvokeError());
+        if (fd < 0) throw Failure(PermissionStep.OpenOriginalEntry, Marshal.GetLastPInvokeError());
         return new(fd, ownsHandle: true);
     }
 
-    private static SafeFileHandle OpenProcChild(SafeFileHandle directory, string name, int flags) =>
-        OpenSameMountChild(directory, name, flags, "Open an entry on the verified procfs mount");
+    private static SafeFileHandle OpenProcChild(SafeFileHandle directory, [Technical] string name, int flags) =>
+        OpenSameMountChild(directory, name, flags, PermissionStep.OpenProcfsEntry);
 
-    private static SafeFileHandle OpenSameMountChild(SafeFileHandle directory, string name, int flags, string action)
+    private static SafeFileHandle OpenSameMountChild(SafeFileHandle directory, [Technical] string name, int flags, PermissionStep step)
     {
         // Refuse mounts and links before traversing into the child.
         var how = new OpenHow { Flags = (uint)flags, Resolve = 1 | 4 }; // RESOLVE_NO_XDEV | RESOLVE_NO_SYMLINKS
         long fd = OpenAt2(437, directory, name, &how, (nuint)sizeof(OpenHow));
-        if (fd < 0) throw Failure(action, Marshal.GetLastPInvokeError());
+        if (fd < 0) throw Failure(step, Marshal.GetLastPInvokeError());
         return new((nint)fd, ownsHandle: true);
     }
 
@@ -435,12 +438,12 @@ internal sealed unsafe partial class LinuxPermissionService(bool qualifyDefaultW
         new Span<byte>(bytes, 256).Clear();
         int flags = (name.Length == 0 ? AtEmptyPath : AtNoAutomount) | (cached ? AtStatxDontSync : 0);
         if (Statx(handle, name, flags, Fields, bytes) != 0)
-            throw Failure("Read held file identity", Marshal.GetLastPInvokeError());
+            throw Failure(PermissionStep.ReadFileIdentity, Marshal.GetLastPInvokeError());
         uint mask = *(uint*)bytes & Fields;
         if ((mask & IdentityFields) != IdentityFields || *(ulong*)(bytes + 144) == 0)
-            throw new ReadFailure(PermissionReadStatus.Incomplete, "statx did not establish the type, inode and mount identity.");
+            throw new ReadFailure(PermissionReadStatus.Incomplete, PermissionsMsg.StatxDidNotEstablishTypeInodeText);
         if ((*(ulong*)(bytes + 8) & 0x1000 /* STATX_ATTR_AUTOMOUNT */) != 0)
-            throw new ReadFailure(PermissionReadStatus.Unsupported, "An automount trigger cannot be inspected in this route.");
+            throw new ReadFailure(PermissionReadStatus.Unsupported, PermissionsMsg.AutomountTriggerCannotInspectedThisRouteText);
         ulong device = ((ulong)*(uint*)(bytes + 136) << 32) | *(uint*)(bytes + 140);
         ulong length = *(ulong*)(bytes + 40);
         long? modified = null;
@@ -463,12 +466,19 @@ internal sealed unsafe partial class LinuxPermissionService(bool qualifyDefaultW
         _ => PermissionReadStatus.Failed
     };
 
-    private static ReadFailure Failure(string action, int error, bool mountedClient = false) =>
-        new(ErrorStatus(error), $"{action} failed (errno {error}).", error) { MountedClient = mountedClient };
-    private sealed class ReadFailure(PermissionReadStatus status, string message, int? error = null) : Exception(message)
+    private static ReadFailure Failure(PermissionStep step, int error, bool mountedClient = false) =>
+        new(ErrorStatus(error), PermissionsMsg.StepFailedText(step, error), error) { MountedClient = mountedClient };
+
+    private sealed class ReadFailure : Exception
     {
-        internal PermissionReadStatus Status { get; } = status;
-        internal int? Error { get; } = error;
+        internal ReadFailure(PermissionReadStatus status, LocalizedText text, int? error = null) : base(text.ToString())
+        {
+            (Status, Error) = (status, error);
+            Fault.Attach(this, text);
+        }
+
+        internal PermissionReadStatus Status { get; }
+        internal int? Error { get; }
         internal bool MountedClient { get; init; }
     }
 
@@ -488,19 +498,19 @@ internal sealed unsafe partial class LinuxPermissionService(bool qualifyDefaultW
     }
 
     [LibraryImport("libc", EntryPoint = "open", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
-    private static partial int Open(string name, int flags);
+    private static partial int Open([Technical] string name, int flags);
     [LibraryImport("libc", EntryPoint = "openat", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
-    private static partial int OpenAt(SafeFileHandle parent, string name, int flags);
+    private static partial int OpenAt(SafeFileHandle parent, [Technical] string name, int flags);
     [LibraryImport("libc", EntryPoint = "syscall", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
-    private static partial long OpenAt2(long syscall, SafeFileHandle directory, string name, OpenHow* how, nuint length);
+    private static partial long OpenAt2(long syscall, SafeFileHandle directory, [Technical] string name, OpenHow* how, nuint length);
     [LibraryImport("libc", EntryPoint = "statx", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
-    private static partial int Statx(SafeFileHandle directory, string name, int flags, uint mask, byte* bytes);
+    private static partial int Statx(SafeFileHandle directory, [Technical] string name, int flags, uint mask, byte* bytes);
     [LibraryImport("libc", EntryPoint = "fstatfs", SetLastError = true)]
     private static partial int FStatFs(SafeFileHandle handle, byte* buffer);
     [LibraryImport("libc", EntryPoint = "syncfs", SetLastError = true)]
     private static partial int SyncFs(SafeFileHandle handle);
     [LibraryImport("libc", EntryPoint = "readlinkat", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]
-    private static partial nint ReadLinkAt(SafeFileHandle handle, string name, byte* buffer, nuint length);
+    private static partial nint ReadLinkAt(SafeFileHandle handle, [Technical] string name, byte* buffer, nuint length);
     [LibraryImport("libc", EntryPoint = "getpid")]
     private static partial int GetPid();
     [LibraryImport("libc", EntryPoint = "unshare", SetLastError = true)]

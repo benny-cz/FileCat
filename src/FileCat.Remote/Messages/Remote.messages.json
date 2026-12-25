@@ -1,0 +1,67 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Remote",
+  "area": "Remote",
+  "messages": {
+    "ListingLimitExceeded": {
+      "text": {
+        "one": "This remote folder exceeds FileCat's listing limit of {entries} entry or {size} of names. Nothing from the incomplete listing was shown.",
+        "other": "This remote folder exceeds FileCat's listing limit of {entries} entries or {size} of names. Nothing from the incomplete listing was shown."
+      },
+      "args": { "entries": "count", "size": { "type": "size", "style": "binaryWhole" } },
+      "plural": "entries",
+      "role": "error",
+      "note": "“Of names”: all names in the folder together take up more than {size}."
+    },
+    "JobListingLimitExceeded": {
+      "text": {
+        "one": "This remote folder holds more than FileCat lists for a job ({entries} entry or {size} of names). Nothing was done on the strength of the incomplete listing.",
+        "other": "This remote folder holds more than FileCat lists for a job ({entries} entries or {size} of names). Nothing was done on the strength of the incomplete listing."
+      },
+      "args": { "entries": "count", "size": { "type": "size", "style": "binaryWhole" } },
+      "plural": "entries",
+      "role": "error",
+      "note": "A job: copying, moving, renaming or deleting. “Of names”: all names in the folder together take up more than {size}.",
+      "safety": true
+    },
+    "TrustFileNeedsAbsolutePath": {
+      "text": "A trust file needs an absolute path.",
+      "role": "error",
+      "note": "A trust file: where FileCat keeps the keys or certificates of servers that a person trusts."
+    },
+    "TrustFileExceedsLineBudget": {
+      "text": "The trust file exceeds its line budget.",
+      "role": "error",
+      "note": "A trust file: where FileCat keeps the keys or certificates of servers that a person trusts. It has more lines than FileCat writes."
+    },
+    "TrustFileExceedsInputBudget": {
+      "text": "The trust file exceeds its input budget.",
+      "role": "error",
+      "note": "A trust file: where FileCat keeps the keys or certificates of servers that a person trusts. It is larger than FileCat writes."
+    },
+    "CredentialsNotAccepted": {
+      "text": "{server} did not accept the credentials: {detail}",
+      "args": { "server": { "type": "name", "max": 255, "example": "anna@example.org" }, "detail": "msg" },
+      "role": "error",
+      "note": "{server}: the server's name, with the account in front of it. {detail}: what the server or the system says, usually in English."
+    },
+    "CouldNotConnect": {
+      "text": "Could not connect to {server}: {detail}",
+      "args": { "server": { "type": "name", "max": 255, "example": "anna@example.org" }, "detail": "msg" },
+      "role": "error",
+      "note": "{server}: the server's name, with the account in front of it. {detail}: what the system says, often in another language."
+    },
+    "ConnectionLost": {
+      "text": "The connection to the server was lost: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "{detail}: what the system says, often in another language."
+    },
+    "FieldNotReported": {
+      "text": "The server did not report this field.",
+      "role": "status",
+      "note": "Why the inspector of permissions shows no value beside a field, such as the owner.",
+      "deferred": true
+    }
+  }
+}

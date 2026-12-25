@@ -4,6 +4,7 @@ using FileCat.Archives;
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -36,7 +37,7 @@ public sealed class ArchiveFormatTests : IDisposable
             foreach (var e in entries) list.Add(e);
         }
 
-        public void ReportIssue(string message) => issues?.Add(message);
+        public void ReportIssue(LocalizedText message) => issues?.Add(message);
     }
 
     private static List<EntryData> List(ResourceProvider provider, Location location, List<string>? issues = null)
@@ -188,7 +189,7 @@ public sealed class ArchiveFormatTests : IDisposable
         Assert.False(File.Exists(Path.Combine(dest, "link")) || File.Exists(Path.Combine(dest, "evil.txt")));
         Assert.False(File.Exists(Path.Combine(_dir.Path, "evil.txt")) || File.Exists(Path.Combine(_dir.Path, "escape.txt")));
         Assert.Equal(JobState.CompletedWithIssues, job.State);
-        Assert.Contains(job.Issues, i => i.Message.Contains("Links inside archives"));
+        Assert.Contains(job.Issues, i => i.Message.ToString().Contains("Links inside archives"));
     }
 
     [Fact]
@@ -446,6 +447,26 @@ public sealed class ArchiveFormatTests : IDisposable
     }
 
     [Fact]
+    public void A_cabinet_is_known_by_its_suffix_and_by_its_signature()
+    {
+        Assert.Equal(ArchiveKind.Cab, ArchiveFormats.ByName("x.cab"));
+        Assert.Equal(ArchiveKind.Cab, ArchiveFormats.ByName("x.CAB"));
+        foreach (string name in new[] { ".cab", "x.wixlib", "x.devicemetadata-ms" })
+            Assert.Null(ArchiveFormats.ByName(name));
+        byte[] header = new byte[26];
+        "MSCF"u8.CopyTo(header);
+        header[24] = 3;
+        header[25] = 1;
+        Assert.Equal(ArchiveKind.Cab, ArchiveFormats.BySignature(new MemoryStream(header)));
+        Assert.Null(ArchiveFormats.BySignature(new MemoryStream(header[..25])));
+        header[24] = 2;
+        Assert.Null(ArchiveFormats.BySignature(new MemoryStream(header)));
+        "ISc("u8.CopyTo(header);
+        header[24] = 3;
+        Assert.Null(ArchiveFormats.BySignature(new MemoryStream(header)));
+    }
+
+    [Fact]
     public void Damaged_archives_of_every_format_report_damage_never_other_errors()
     {
         var iso = Path.Combine(_dir.Path, "seed.iso");
@@ -454,11 +475,13 @@ public sealed class ArchiveFormatTests : IDisposable
         builder.Build(iso);
         var tar = Path.Combine(_dir.Path, "seed.tar");
         using (var file = File.Create(tar)) WriteTar(file);
-        var seeds = new[] { "Rar5.rar", "Rar.rar", "Rar5.solid.rar", "7Zip.LZMA2.7z", "7Zip.solid.7z", "Tar.tar.xz", "Tar.tar.zst" }
+        var seeds = new[] { "Rar5.rar", "Rar.rar", "Rar5.solid.rar", "7Zip.LZMA2.7z", "7Zip.solid.7z", "Tar.tar.xz", "Tar.tar.zst",
+                "FileCat.Cab.Mszip.cab", "FileCat.Cab.Lzx18.cab" }
             .Select(f => (Name: f, Bytes: File.ReadAllBytes(Path.Combine(Fixtures, f))))
             .Append(("seed.iso", File.ReadAllBytes(iso))).Append(("seed.tar", File.ReadAllBytes(tar))).ToList();
         var (_, archives, _) = Providers();
         var rng = new Random(77);
+        byte[] cabinetProbe = new byte[4096];
         int n = 0;
         foreach (var (name, seed) in seeds)
         {
@@ -479,7 +502,12 @@ public sealed class ArchiveFormatTests : IDisposable
                             if (e.Kind == EntryKind.Directory) pending.Push(folder.WithPath(folder.Path.Length == 0 ? e.Name : folder.Path + "/" + e.Name));
                             else
                             {
-                                try { using var content = archives.OpenContent(archives.GetItemRef(folder, e)); }
+                                try
+                                {
+                                    using var content = archives.OpenContent(archives.GetItemRef(folder, e));
+                                    if (name.EndsWith(".cab", StringComparison.Ordinal) && content is not null)
+                                        _ = content.Read(0, cabinetProbe);
+                                }
                                 catch (Exception ex) when (ex is IOException or InvalidDataException) { }
                             }
                         }

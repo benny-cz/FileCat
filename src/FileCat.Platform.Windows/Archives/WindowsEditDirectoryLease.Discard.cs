@@ -1,5 +1,7 @@
 using FileCat.Core.Archives;
 using FileCat.Core.Edit;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 using FileCat.Platform.Windows.Shell;
 using static FileCat.Platform.Windows.Elevation.NtFile;
 
@@ -13,14 +15,14 @@ internal sealed partial class WindowsEditDirectoryLease
         lock(Gate)
         {
             RequireOpen();Leaf(name);ReviewCore(ct);
-            if(!isPrivate)throw new UnauthorizedAccessException("Discard requires a private native edit namespace.");
+            if(!isPrivate)throw Fault.New<UnauthorizedAccessException>(ArchivesMsg.DiscardRequiresPrivateNativeEditNamespaceText);
             var child=OpenOrThrow(directory,name,GenericRead|Delete|0x20000|Synchronize,ShareRead|ShareWrite,Open,
-                DirectoryFile|OpenReparsePoint,"Pin reviewed edit directory for discard");
+                DirectoryFile|OpenReparsePoint,ArchivesMsg.PinReviewedEditDirectoryDiscardText);
             var result=new WindowsEditDirectoryLease(System.IO.Path.Combine(Path,name),child,owner,true,parent:this,leaf:name,
                 removal:RemovalAuthority.DiscardReviewed);
             try
             {
-                if(expected is not null&&result.Identity!=expected)throw new IOException("The reviewed edit directory was replaced. Its files are kept.");
+                if(expected is not null&&result.Identity!=expected)throw Fault.New<IOException>(ArchivesMsg.ReviewedEditDirectoryReplacedItsFilesText);
                 ReviewCore(ct);return result;
             }
             catch{result.Dispose();throw;}
@@ -31,15 +33,15 @@ internal sealed partial class WindowsEditDirectoryLease
         lock(Gate)
         {
             RequireOpen();Leaf(name);ReviewCore(ct);
-            if(!isPrivate)throw new UnauthorizedAccessException("Discard requires a private native edit namespace.");
+            if(!isPrivate)throw Fault.New<UnauthorizedAccessException>(ArchivesMsg.DiscardRequiresPrivateNativeEditNamespaceText);
             var handle=OpenOrThrow(directory,name,GenericRead|Delete|0x20000|Synchronize,ShareRead,Open,
-                NonDirectoryFile|OpenReparsePoint,"Pin reviewed edit file for discard");
+                NonDirectoryFile|OpenReparsePoint,ArchivesMsg.PinReviewedEditFileDiscardText);
             try
             {
                 WindowsArchiveNative.Regular(handle,EditSessionStore.MaxMemberBytes,true,false);
                 WindowsArchiveNative.RequirePrivateEditSecurity(handle,owner,false);
                 if(expected is not null&&ProtectedHexFile.Identity(handle).ToString()!=expected)
-                    throw new IOException("The reviewed edit file was replaced. Its files are kept.");
+                    throw Fault.New<IOException>(ArchivesMsg.ReviewedEditFileReplacedItsFilesText);
                 ReviewCore(ct);return new FileStream(handle,FileAccess.Read);
             }
             catch{handle.Dispose();throw;}
@@ -50,7 +52,7 @@ internal sealed partial class WindowsEditDirectoryLease
         lock(Gate)
         {
             if(!ObserveSnapshot(file,name,ct,expected.Version.Length,working).Matches(expected))
-                throw new IOException("The reviewed edit file changed. Its files are kept.");
+                throw Fault.New<IOException>(ArchivesMsg.ReviewedEditFileChangedItsFilesText);
             WindowsArchiveNative.RequireSnapshotStreams(file.SafeFileHandle,expected.Version.Length,expected.Origin);
         }
     }

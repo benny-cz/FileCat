@@ -2,6 +2,8 @@ using System.Runtime.ExceptionServices;
 using System.Security.Cryptography;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.Archives;
@@ -11,12 +13,12 @@ internal interface ILegacyZipBackupRestorer
     bool TryRestoreLegacyZipBackup(string backup, string archive, string originalIdentity);
     LegacyZipRollbackResult RollbackLegacyZip(string archive, string backup, string stage,
         LegacyZipRollbackFile published, LegacyZipRollbackFile original);
-    string? CleanupLegacyZipBackup(string archive, string backup, LegacyZipRollbackFile published, LegacyZipRollbackFile original);
-    string? CleanupLegacyZipStage(string stage, string identity, ArchiveObjectVersion? verified, string? origin);
+    LocalizedText? CleanupLegacyZipBackup(string archive, string backup, LegacyZipRollbackFile published, LegacyZipRollbackFile original);
+    LocalizedText? CleanupLegacyZipStage(string stage, string identity, ArchiveObjectVersion? verified, string? origin);
 }
 
 internal sealed record LegacyZipRollbackFile(ArchiveObjectVersion Version, string? Origin, bool Encrypted);
-internal sealed record LegacyZipRollbackResult(bool Restored, bool RebuildRetained, string? Reason = null);
+internal sealed record LegacyZipRollbackResult(bool Restored, bool RebuildRetained, LocalizedText? Reason = null);
 
 internal interface ILegacyZipInPlacePublisher
 {
@@ -26,7 +28,7 @@ internal interface ILegacyZipInPlacePublisher
         Action checkpoint);
 }
 
-internal sealed record LegacyZipInPlaceResult(bool Published, string? ReviewReason = null, Exception? Failure = null);
+internal sealed record LegacyZipInPlaceResult(bool Published, LocalizedText? ReviewReason = null, Exception? Failure = null);
 
 /// <summary>
 /// Legacy ZIP publication and metadata handling, with recovery recorded before replacement.
@@ -71,7 +73,7 @@ internal sealed class LegacyZipPublicationTransaction : IDisposable
     private readonly ArchiveMoveSources? move;
 
     public bool Published => published;
-    internal string PreparedSha256 => Convert.ToHexString(intendedPublishedDigest ?? throw new InvalidOperationException("No prepared archive digest."));
+    internal string PreparedSha256 => Convert.ToHexString(intendedPublishedDigest ?? throw Fault.New<InvalidOperationException>(ArchivesMsg.NoPreparedArchiveDigestText));
     internal string? RequiredOrigin => requiredOrigin;
 
     public LegacyZipPublicationTransaction(Job job, IFileSystemOperations fs, JobJournal journal, ArchivePlan plan,
@@ -79,7 +81,7 @@ internal sealed class LegacyZipPublicationTransaction : IDisposable
     {
         if (plan.Profile is not null)
             throw new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable,
-                "A new archive profile cannot use the legacy ZIP publication protocol.");
+                ArchivesMsg.NewArchiveProfileCannotUseLegacyText);
         Job = job; Fs = fs; Journal = journal; this.plan = plan; this.archive = archive; this.folder = folder;
         this.move = move;
         this.replaceFile = replaceFile;
@@ -123,21 +125,21 @@ internal sealed class LegacyZipPublicationTransaction : IDisposable
     private void RequireCreatedStage(string? identity)
     {
         if (createdStageIdentity is not null && !string.Equals(identity, createdStageIdentity, StringComparison.Ordinal))
-            throw new IOException("Another file now has the rebuilt ZIP's temporary name; the original archive was kept.");
+            throw Fault.New<IOException>(ArchivesMsg.AnotherFileNowHasRebuiltZIPsText);
     }
 
-    private void RequireClearPath(string path, string refusal)
+    private void RequireClearPath(string path, LocalizedText refusal)
     {
         if (OperatingSystem.IsWindows()) ArchiveOuterEfs.RequireClear(File.GetAttributes(path), refusal);
     }
 
     public void CaptureOpenedSource(ArchiveMutationReadStream source)
     {
-        if (!updating || openedSourceDigest is not null || prepared) throw new InvalidOperationException("Invalid ZIP source capture phase.");
+        if (!updating || openedSourceDigest is not null || prepared) throw Fault.New<InvalidOperationException>(ArchivesMsg.InvalidZipSourceCapturePhaseText);
         openedSourceIdentity = Fs.GetOpenedFileIdentity(source.Handle);
         openedSourceDigest = DigestOpened(source);
         if (!string.Equals(Convert.ToHexString(openedSourceDigest), plan.Baseline!.Sha256Hex, StringComparison.Ordinal))
-            throw new IOException("The archive changed after it was opened, so this change was not applied. Open it again and repeat the change.");
+            throw Fault.New<IOException>(ArchivesMsg.ArchiveChangedAfterItOpenedSoText);
         originalPin = inPlacePublisher?.PinLegacyZipForPublication(source.Handle);
     }
 
@@ -154,9 +156,9 @@ internal sealed class LegacyZipPublicationTransaction : IDisposable
 
     public void Prepare()
     {
-        if (prepared || updating && openedSourceDigest is null) throw new InvalidOperationException("Invalid ZIP publication preparation phase.");
+        if (prepared || updating && openedSourceDigest is null) throw Fault.New<InvalidOperationException>(ArchivesMsg.InvalidZipPublicationPreparationPhaseText);
         if (updating && !plan.Baseline!.MatchesForMutation(archive, Job.Checkpoint))
-            throw new IOException("The archive changed while it was being rebuilt; the original was kept.");
+            throw Fault.New<IOException>(ArchivesMsg.ArchiveChangedWhileItBeingRebuiltText);
         mark = updating ? Fs.ReadOriginMark(archive) : null;
         if (updating)
         {
@@ -166,13 +168,13 @@ internal sealed class LegacyZipPublicationTransaction : IDisposable
         requiredOrigin = move?.RequiredOrigin(mark) ?? mark;
         if (requiredOrigin is not null &&
             (!Fs.WriteOriginMark(temp, requiredOrigin) || !string.Equals(Fs.ReadOriginMark(temp), requiredOrigin, StringComparison.Ordinal)))
-            throw new IOException("The rebuilt archive could not keep its downloaded-from-the-internet mark; the original was kept.");
+            throw Fault.New<IOException>(ArchivesMsg.RebuiltArchiveCouldNotKeepItsText);
         prepared = true;
     }
 
     public void Publish(Action onCommitted)
     {
-        if (!prepared || attempted) throw new InvalidOperationException("Invalid ZIP publication phase.");
+        if (!prepared || attempted) throw Fault.New<InvalidOperationException>(ArchivesMsg.InvalidZipPublicationPhaseText);
         attempted = true;
         if (updating)
         {
@@ -180,7 +182,7 @@ internal sealed class LegacyZipPublicationTransaction : IDisposable
             {
                 using var current = OpenStageRead();
                 if (!DigestOpened(current).AsSpan().SequenceEqual(intendedPublishedDigest))
-                    throw new IOException("The rebuilt ZIP changed after verification; the original archive was kept.");
+                    throw Fault.New<IOException>(ArchivesMsg.RebuiltZipChangedAfterVerificationOriginalText);
             }
             backup = Path.Combine(folder, ".filecat-zip-" + Guid.NewGuid().ToString("N") + ".bak");
             Journal.ReplacementRecovery(step, backup);
@@ -188,7 +190,7 @@ internal sealed class LegacyZipPublicationTransaction : IDisposable
             RequireClearPath(temp, ArchiveOuterEfs.UpdateStageUnavailable);
             RequireClearPath(archive, ArchiveOuterEfs.UpdateUnavailable);
             if (OperatingSystem.IsWindows() && openedSourceIdentity is not null && Fs.GetFileIdentity(archive) != openedSourceIdentity)
-                throw new IOException("A different file now has the archive name. The ZIP update was stopped before replacement.");
+                throw Fault.New<IOException>(ArchivesMsg.DifferentFileNowHasArchiveNameText);
             if (TryPublishInPlace(backup, onCommitted)) return;
             // ReplaceFile keeps the original's security, attributes, and creation time on the rebuilt file.
             // Keep the actual original even when it was unmarked at the earlier read. Another
@@ -208,18 +210,18 @@ internal sealed class LegacyZipPublicationTransaction : IDisposable
                 // Unix rename and Windows ReplaceFile both publish the replacement's identity.
                 if (intendedPublishedIdentity is not null &&
                     !string.Equals(publishedIdentity, intendedPublishedIdentity, StringComparison.Ordinal))
-                    throw new IOException("The published archive pathname changed immediately after replacement.");
+                    throw Fault.New<IOException>(ArchivesMsg.PublishedArchivePathnameChangedImmediatelyAfterText);
                 RequireClearPath(archive, ArchiveOuterEfs.UpdateOutputUnavailable);
                 // The backup is the pathname's actual file at replacement time. It may differ
                 // from the opened source even when a late check of path metadata passed.
                 replacedOriginalIdentity = Fs.GetFileIdentity(backup!);
                 if (OperatingSystem.IsWindows() && openedSourceIdentity is not null && replacedOriginalIdentity != openedSourceIdentity)
-                    throw new IOException("The retained ZIP is a different file from the archive reviewed for update.");
+                    throw Fault.New<IOException>(ArchivesMsg.RetainedZipDifferentFileFromArchiveText);
                 using (var original = new ArchiveMutationReadStream(backup!, ArchiveOuterEfs.UpdateUnavailable))
                 {
                     if (OperatingSystem.IsWindows() && replacedOriginalIdentity is not null &&
                         Fs.GetOpenedFileIdentity(original.Handle) != replacedOriginalIdentity)
-                        throw new IOException("The retained ZIP's name changed before its bytes were verified.");
+                        throw Fault.New<IOException>(ArchivesMsg.RetainedZIPsNameChangedBeforeItsText);
                     replacedOriginalLength = original.Length;
                     replacedOriginalDigest = DigestOpened(original, checkCancellation: false);
                 }
@@ -229,19 +231,19 @@ internal sealed class LegacyZipPublicationTransaction : IDisposable
                 if (encryptedBackup)
                     integrityError = new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable, ArchiveOuterEfs.UpdateUnavailable);
                 else if (!openedSourceDigest!.AsSpan().SequenceEqual(replacedOriginalDigest))
-                    integrityError = new IOException("The archive source changed during the update.");
+                    integrityError = Fault.New<IOException>(ArchivesMsg.ArchiveSourceChangedDuringUpdateText);
                 else if (!string.Equals(replacedOriginalMark, mark, StringComparison.Ordinal))
-                    integrityError = new IOException("The original archive's download mark changed during the update.");
+                    integrityError = Fault.New<IOException>(ArchivesMsg.OriginalArchivesDownloadMarkChangedDuringText);
                 else if (requiredOrigin is not null && !string.Equals(Fs.ReadOriginMark(archive), requiredOrigin, StringComparison.Ordinal))
-                    integrityError = new IOException("The replacement archive lost its downloaded-from-the-internet mark.");
+                    integrityError = Fault.New<IOException>(ArchivesMsg.ReplacementArchiveLostItsDownloadedFromText);
                 RequireClearPath(archive, ArchiveOuterEfs.UpdateOutputUnavailable);
                 if (OperatingSystem.IsWindows() && integrityError is null)
                 {
                     using var current = new ArchiveMutationReadStream(archive, ArchiveOuterEfs.UpdateOutputUnavailable);
                     if (intendedPublishedIdentity is not null && Fs.GetOpenedFileIdentity(current.Handle) != intendedPublishedIdentity)
-                        throw new IOException("The published archive pathname changed before the output was verified.");
+                        throw Fault.New<IOException>(ArchivesMsg.PublishedArchivePathnameChangedBeforeOutputText);
                     if (!DigestOpened(current, checkCancellation: false).AsSpan().SequenceEqual(intendedPublishedDigest))
-                        integrityError = new IOException("The published ZIP differs from the verified rebuild.");
+                        integrityError = Fault.New<IOException>(ArchivesMsg.PublishedZipDiffersFromVerifiedRebuildText);
                 }
             }
             catch (Exception ex) { integrityError = ex; }
@@ -251,8 +253,8 @@ internal sealed class LegacyZipPublicationTransaction : IDisposable
                 bool rebuildRetained = false;
                 try
                 {
-                    if (integrityError is ArchiveWriteException { Message: ArchiveOuterEfs.UpdateOutputUnavailable })
-                        throw new IOException("Automatic restoration would remove a ZIP observed with EFS protection.");
+                    if (LocalizedText.Of(integrityError) == ArchiveOuterEfs.UpdateOutputUnavailable)
+                        throw Fault.New<IOException>(ArchivesMsg.AutomaticRestorationWouldRemoveZipObservedText);
                     if (OperatingSystem.IsWindows())
                         rebuildRetained = RollbackWindowsZip(publishedIdentity, encryptedBackup);
                     else
@@ -262,20 +264,19 @@ internal sealed class LegacyZipPublicationTransaction : IDisposable
                 catch (Exception ex) { restoreError = ex; }
                 if (restoreError is not null)
                 {
-                    string guidance = integrityError.Message + " " + restoreError.Message +
-                        $" Inspect the archive at {archive}, the possible backup at {backup}, and the temporary ZIP at {temp}.";
-                    RetainForRecovery(archive, guidance);
-                    throw new IOException("The archive changed and restoration could not be verified.",
+                    RetainForRecovery(archive, Fmt.Sentences(ErrorText.ForPeople(integrityError), ErrorText.ForPeople(restoreError),
+                        ArchivesMsg.InspectArchiveBackupAndTemporaryZipText(PathValue.Local(archive), PathValue.Local(backup!), PathValue.Local(temp))));
+                    throw Fault.New<IOException>(ArchivesMsg.ArchiveChangedRestorationCouldNotVerifiedText,
                         new AggregateException(integrityError, restoreError));
                 }
                 if (rebuildRetained)
-                    RetainForRecovery(temp, $"FileCat restored the original archive. The rebuilt ZIP was kept for review at {temp}.");
+                    RetainForRecovery(temp, ArchivesMsg.OriginalRestoredRebuiltZipKeptText(PathValue.Local(temp)));
                 else stageCreated = false;
                 published = false;
                 if (encryptedBackup)
                     throw new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable,
-                        "The original archive became EFS-encrypted during the update. FileCat restored the encrypted original.", integrityError);
-                throw new IOException("The archive source or download mark changed; the original was restored.", integrityError);
+                        ArchivesMsg.OriginalArchiveBecameEfsEncryptedDuringText, integrityError);
+                throw Fault.New<IOException>(ArchivesMsg.ArchiveSourceDownloadMarkChangedOriginalText, integrityError);
             }
         }
         bool nativeCleanup = backup is not null && Fs is ILegacyZipBackupRestorer;
@@ -299,18 +300,20 @@ internal sealed class LegacyZipPublicationTransaction : IDisposable
         if (result.Failure is { } error)
         {
             if (result.ReviewReason is { } review)
-                RetainForRecovery(archive, $"{review} Inspect {archive}, the possible snapshot at {backup} and the rebuilt ZIP at {temp}.");
+                RetainForRecovery(archive, Fmt.Sentences(review, ArchivesMsg.InspectArchiveSnapshotAndRebuiltZipText(
+                    PathValue.Local(archive), PathValue.Local(backup), PathValue.Local(temp))));
             ExceptionDispatchInfo.Capture(error).Throw();
         }
 
-        if (!result.Published) throw new InvalidOperationException("The ZIP publication returned no outcome.");
+        if (!result.Published) throw Fault.New<InvalidOperationException>(ArchivesMsg.ZipPublicationReturnedNoOutcomeText);
         published = true;
         if (result.ReviewReason is { } reason)
         {
             recoveryRequired = true;
             Journal.RequireRecovery();
             Issue(IssueSeverity.Warning, archive,
-                $"The ZIP update was published. {reason} Inspect the ZIP recovery paths at {backup} and {temp}.", StepOutcome.Committed, "security");
+                Fmt.Sentences(ArchivesMsg.ZipUpdatePublishedText, reason,
+                    ArchivesMsg.InspectZipRecoveryPathsText(PathValue.Local(backup), PathValue.Local(temp))), StepOutcome.Committed, "security");
         }
         else Journal.Done(step, StepOutcome.Committed);
         onCommitted();
@@ -322,14 +325,14 @@ internal sealed class LegacyZipPublicationTransaction : IDisposable
         if (Fs is not ILegacyZipBackupRestorer native || intendedPublishedIdentity is null || publishedIdentity != intendedPublishedIdentity ||
             openedSourceIdentity is null || replacedOriginalIdentity != openedSourceIdentity ||
             replacedOriginalDigest is null || !originalMarkReadable)
-            throw new IOException("The exact Windows ZIP publication and original backup could not both be verified.");
+            throw Fault.New<IOException>(ArchivesMsg.ExactWindowsZipPublicationOriginalBackupText);
         var original = new LegacyZipRollbackFile(new(openedSourceIdentity, replacedOriginalLength,
             Convert.ToHexString(replacedOriginalDigest)), replacedOriginalMark, encryptedBackup);
         var rebuild = new LegacyZipRollbackFile(new(intendedPublishedIdentity, intendedPublishedLength, PreparedSha256),
             requiredOrigin, Encrypted: false);
         var result = native.RollbackLegacyZip(archive, backup!, temp, rebuild, original);
         if (!result.Restored)
-            throw new IOException(result.Reason ?? "Windows could not return the reviewed original ZIP to its name.");
+            throw Fault.New<IOException>(result.Reason ?? ArchivesMsg.WindowsCouldNotReturnReviewedOriginalText);
         return result.RebuildRetained;
     }
 
@@ -338,28 +341,28 @@ internal sealed class LegacyZipPublicationTransaction : IDisposable
         // A different inode can carry identical ZIP bytes and a different origin mark.
         if (publishedIdentity is not null && !string.Equals(Fs.GetFileIdentity(archive), publishedIdentity, StringComparison.Ordinal) ||
             intendedPublishedIdentity is not null && !string.Equals(publishedIdentity, intendedPublishedIdentity, StringComparison.Ordinal))
-            throw new IOException("The published archive pathname changed before restoration.");
+            throw Fault.New<IOException>(ArchivesMsg.PublishedArchivePathnameChangedBeforeRestorationText);
         // A newly added or changed mark belongs to a concurrent change. Restoring a missing mark from the backup is allowed.
         if (Fs.ReadOriginMark(archive) is { } currentMark && !string.Equals(currentMark, requiredOrigin, StringComparison.Ordinal))
-            throw new IOException("The published archive's download mark changed before restoration.");
+            throw Fault.New<IOException>(ArchivesMsg.PublishedArchivesDownloadMarkChangedBeforeText);
         if (!DigestClearFile(archive, ArchiveOuterEfs.UpdateOutputUnavailable).AsSpan().SequenceEqual(intendedPublishedDigest))
-            throw new IOException("The published archive pathname changed before restoration.");
+            throw Fault.New<IOException>(ArchivesMsg.PublishedArchivePathnameChangedBeforeRestorationText);
         if (replacedOriginalDigest is null || !originalMarkReadable)
-            throw new IOException("The original archive backup could not be verified before restoration.");
+            throw Fault.New<IOException>(ArchivesMsg.BackupNotVerifiedBeforeRestorationText);
         if (replacedOriginalIdentity is not null && !string.Equals(Fs.GetFileIdentity(backup!), replacedOriginalIdentity, StringComparison.Ordinal))
-            throw new IOException("The original archive backup pathname changed before restoration.");
+            throw Fault.New<IOException>(ArchivesMsg.BackupPathnameChangedBeforeRestorationText);
         File.Move(backup!, archive, overwrite: true);
         if (!DigestClearFile(archive, ArchiveOuterEfs.UpdateUnavailable).AsSpan().SequenceEqual(replacedOriginalDigest) ||
             !string.Equals(Fs.ReadOriginMark(archive), replacedOriginalMark, StringComparison.Ordinal))
-            throw new IOException("The archive's bytes or protection could not be verified after restoration.");
+            throw Fault.New<IOException>(ArchivesMsg.ArchivesBytesProtectionCouldNotVerifiedText);
     }
 
     private void CleanupWindowsZipBackup(ILegacyZipBackupRestorer native, string backup)
     {
-        string? reason;
+        LocalizedText? reason;
         if (openedSourceIdentity is null || replacedOriginalIdentity != openedSourceIdentity || intendedPublishedIdentity is null ||
             replacedOriginalDigest is null || !originalMarkReadable)
-            reason = "The published ZIP and the original backup could not both be bound to reviewed files.";
+            reason = ArchivesMsg.PublishedZipOriginalBackupCouldNotText;
         else
         {
             var original = new LegacyZipRollbackFile(new(openedSourceIdentity, replacedOriginalLength,
@@ -372,7 +375,7 @@ internal sealed class LegacyZipPublicationTransaction : IDisposable
 
         recoveryRequired = true;
         Journal.RequireRecovery();
-        Issue(IssueSeverity.Warning, backup, $"The rebuilt ZIP was published. FileCat could not confirm cleanup of the original backup. Review {backup}. {reason}",
+        Issue(IssueSeverity.Warning, backup, Fmt.Sentences(ArchivesMsg.RebuiltZipPublishedBackupUnconfirmedText(PathValue.Local(backup)), reason),
             StepOutcome.Committed, "security");
     }
 
@@ -382,27 +385,28 @@ internal sealed class LegacyZipPublicationTransaction : IDisposable
         try
         {
             if (replacedOriginalIdentity is not null && !string.Equals(Fs.GetFileIdentity(backup), replacedOriginalIdentity, StringComparison.Ordinal))
-                throw new IOException("The original archive backup pathname changed before cleanup.");
+                throw Fault.New<IOException>(ArchivesMsg.BackupPathnameChangedBeforeCleanupText);
             if (replacedOriginalDigest is null ||
                 !DigestClearFile(backup, ArchiveOuterEfs.UpdateUnavailable).AsSpan().SequenceEqual(replacedOriginalDigest) ||
                 !originalMarkReadable || !string.Equals(Fs.ReadOriginMark(backup), replacedOriginalMark, StringComparison.Ordinal))
-                throw new IOException("The original archive backup bytes or download mark changed before cleanup.");
+                throw Fault.New<IOException>(ArchivesMsg.BackupBytesChangedBeforeCleanupText);
             RequireClearPath(backup, ArchiveOuterEfs.UpdateUnavailable);
             // Recheck after moving to a fresh name. A concurrent replacement must be kept, wherever the move put it.
+            // l10n: technical (a private file name)
             string cleanupPath = backup + ".held-" + Guid.NewGuid().ToString("N") + ".bak";
             File.Move(backup, cleanupPath);
             retainedBackup = cleanupPath;
             if (replacedOriginalIdentity is not null && !string.Equals(Fs.GetFileIdentity(cleanupPath), replacedOriginalIdentity, StringComparison.Ordinal))
-                throw new IOException("The original archive backup pathname changed during cleanup.");
+                throw Fault.New<IOException>(ArchivesMsg.BackupPathnameChangedDuringCleanupText);
             if (!DigestClearFile(cleanupPath, ArchiveOuterEfs.UpdateUnavailable).AsSpan().SequenceEqual(replacedOriginalDigest) ||
                 !string.Equals(Fs.ReadOriginMark(cleanupPath), replacedOriginalMark, StringComparison.Ordinal))
-                throw new IOException("The original archive backup bytes or download mark changed during cleanup.");
+                throw Fault.New<IOException>(ArchivesMsg.BackupBytesChangedDuringCleanupText);
             RequireClearPath(cleanupPath, ArchiveOuterEfs.UpdateUnavailable);
             File.Delete(cleanupPath);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Issue(IssueSeverity.Warning, retainedBackup, "The original archive backup was kept at " + retainedBackup + ": " + ex.Message,
+            Issue(IssueSeverity.Warning, retainedBackup, ArchivesMsg.OriginalBackupKeptText(PathValue.Local(retainedBackup), ErrorText.ForPeople(ex)),
                 StepOutcome.Committed);
         }
     }
@@ -419,11 +423,11 @@ internal sealed class LegacyZipPublicationTransaction : IDisposable
             if (!ReplacementMayBePartial(error, recoveryPath)) throw;
             bool restored = openedSourceIdentity is { } identity && Fs is ILegacyZipBackupRestorer native &&
                 native.TryRestoreLegacyZipBackup(recoveryPath, archive, identity);
-            string guidance = restored
-                ? $"The ZIP replacement failed. FileCat returned the original file to {archive}. The rebuilt ZIP remains for review at {temp}."
-                : $"The ZIP replacement failed after it may have moved the original. Inspect {archive}, the possible original backup at {recoveryPath}, and the rebuilt ZIP at {temp}.";
+            var guidance = restored
+                ? ArchivesMsg.ReplacementFailedOriginalReturnedText(PathValue.Local(archive), PathValue.Local(temp))
+                : ArchivesMsg.ReplacementFailedMayHaveMovedOriginalText(PathValue.Local(archive), PathValue.Local(recoveryPath), PathValue.Local(temp));
             RetainForRecovery(archive, guidance);
-            throw new IOException(guidance, error);
+            throw Fault.New<IOException>(guidance, error);
         }
     }
 
@@ -443,7 +447,7 @@ internal sealed class LegacyZipPublicationTransaction : IDisposable
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return true; }
     }
 
-    private void RetainForRecovery(string path, string guidance)
+    private void RetainForRecovery(string path, LocalizedText guidance)
     {
         recoveryRequired = true;
         Journal.RequireRecovery();
@@ -454,9 +458,9 @@ internal sealed class LegacyZipPublicationTransaction : IDisposable
     public void RecordFailure(Exception error)
     {
         if (recoveryRequired) return;
-        if (error is ArchiveWriteException { Message: ArchiveOuterEfs.UpdateStageUnavailable })
-            RetainForRecovery(temp, error.Message + " The temporary ZIP was kept for review at " + temp + ".");
-        else failureMessage = error.Message;
+        if (LocalizedText.Of(error) is { } refusal && refusal == ArchiveOuterEfs.UpdateStageUnavailable)
+            RetainForRecovery(temp, Fmt.Sentences(refusal, ArchivesMsg.TemporaryZipKeptForReviewText(PathValue.Local(temp))));
+        else failureMessage = Fault.English(error);
     }
 
     public void CleanupUnpublishedStage()
@@ -467,7 +471,7 @@ internal sealed class LegacyZipPublicationTransaction : IDisposable
             if (!stageCreated) return;
             if (updating && Fs is ILegacyZipBackupRestorer native)
             {
-                string? reason = "The original temporary ZIP identity is unavailable.";
+                LocalizedText? reason = ArchivesMsg.OriginalTemporaryZipIdentityUnavailableText;
                 if (createdStageIdentity is { } identity)
                 {
                     ArchiveObjectVersion? verified = intendedPublishedDigest is not null
@@ -475,7 +479,7 @@ internal sealed class LegacyZipPublicationTransaction : IDisposable
                     reason = native.CleanupLegacyZipStage(temp, identity, verified, requiredOrigin);
                 }
                 if (reason is not null)
-                    RetainForRecovery(temp, $"FileCat could not confirm cleanup of the temporary ZIP at {temp}. {reason}");
+                    RetainForRecovery(temp, Fmt.Sentences(ArchivesMsg.TemporaryZipCleanupUnconfirmedText(PathValue.Local(temp)), reason));
                 return;
             }
             if (!File.Exists(temp)) return;
@@ -485,7 +489,7 @@ internal sealed class LegacyZipPublicationTransaction : IDisposable
                 RequireClearPath(temp, ArchiveOuterEfs.UpdateStageUnavailable);
                 if (createdStageIdentity is not null && Fs.DeleteClearOwnedFile(temp, createdStageIdentity) is { } bound)
                 {
-                    if (!bound.Deleted) throw new IOException(bound.Reason ?? "The temporary file could not be safely removed.");
+                    if (!bound.Deleted) throw Fault.New<IOException>(bound.Reason ?? ArchivesMsg.TemporaryFileCouldNotSafelyRemovedText);
                     return;
                 }
             }
@@ -493,7 +497,7 @@ internal sealed class LegacyZipPublicationTransaction : IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Issue(IssueSeverity.Warning, temp, "The temporary ZIP was kept at " + temp + ": " + ex.Message, StepOutcome.Failed);
+            Issue(IssueSeverity.Warning, temp, ArchivesMsg.TemporaryZipKeptText(PathValue.Local(temp), ErrorText.ForPeople(ex)), StepOutcome.Failed);
         }
         finally
         {
@@ -501,10 +505,10 @@ internal sealed class LegacyZipPublicationTransaction : IDisposable
         }
     }
 
-    private void Issue(IssueSeverity severity, string path, string message, StepOutcome outcome, string? cause = null) =>
+    private void Issue(IssueSeverity severity, string path, LocalizedText message, StepOutcome outcome, [Technical] string? cause = null) =>
         Job.AddIssue(new JobIssue(severity, path, message, outcome) { Cause = cause });
 
-    private byte[] DigestClearFile(string path, string efsRefusal)
+    private byte[] DigestClearFile(string path, LocalizedText efsRefusal)
     {
         using var stream = new ArchiveMutationReadStream(path, efsRefusal);
         return DigestOpened(stream, checkCancellation: false);

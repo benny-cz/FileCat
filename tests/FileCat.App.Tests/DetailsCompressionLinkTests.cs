@@ -12,6 +12,7 @@ using FileCat.Core.FileSystem;
 using FileCat.Core.Inspect;
 using FileCat.Core.Jobs;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Records;
 using Adapter = FileCat.App.Tests.StorageCommandIntegrationTests.Adapter;
 
@@ -39,8 +40,8 @@ public sealed class DetailsCompressionLinkTests
         public FileDetailsSnapshot ReadSummary(string path, CancellationToken ct) => new(path, DateTimeOffset.UtcNow, Guid.NewGuid())
         {
             Kind = Kind ?? (Directory.Exists(path) ? FileObjectKind.Directory : FileObjectKind.File),
-            Identity = ObservedFact<DetailsIdentity>.Known(new("fixture-volume", "fixture-id"), FactScope.Entry, "fixture"),
-            FileSystem = ObservedFact<string>.Known(FileSystem, FactScope.Volume, "fixture"),
+            Identity = ObservedFact<DetailsIdentity>.Known(new("fixture-volume", "fixture-id"), FactScope.Entry, LocalizedText.Rendered("fixture")),
+            FileSystem = ObservedFact<string>.Known(FileSystem, FactScope.Volume, LocalizedText.Rendered("fixture")),
         };
     }
 

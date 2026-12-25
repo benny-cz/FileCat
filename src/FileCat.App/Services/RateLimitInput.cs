@@ -1,4 +1,6 @@
 using System.Globalization;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Services;
 
@@ -10,7 +12,7 @@ internal static class RateLimitInput
     internal static string Format(long bytesPerSecond) => bytesPerSecond <= 0 ? "0"
         : (bytesPerSecond / BytesPerMb).ToString("0.####################", CultureInfo.CurrentCulture);
 
-    internal static bool TryParse(string? text, out long bytesPerSecond, out string? error)
+    internal static bool TryParse(string? text, out long bytesPerSecond, out LocalizedText? error)
     {
         bytesPerSecond = 0;
         error = null;
@@ -18,13 +20,13 @@ internal static class RateLimitInput
             || decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out mb);
         if (!parsed || mb < 0 || mb >= long.MaxValue / BytesPerMb)
         {
-            error = "Speed limit: enter a finite, nonnegative number of MB/s.";
+            error = ServicesMsg.SpeedLimitNotANumberText;
             return false;
         }
         decimal bytes = mb * BytesPerMb;
         if (mb > 0 && bytes < 1)
         {
-            error = "Speed limit: enter 0 for unlimited, or at least 1 byte per second.";
+            error = ServicesMsg.SpeedLimitTooSmallText;
             return false;
         }
         bytesPerSecond = (long)bytes;

@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.State;
 
 namespace FileCat.Core.Jobs;
@@ -20,7 +22,7 @@ public static partial class JournalRecovery
         CancellationToken ct = default)
     {
         ValidateCallPageRequest(path, prefix, afterCall);
-        if (ProcessAuthority.IsElevatedOrRoot) throw new IOException("Storage evidence must be read in the normal user process.");
+        if (ProcessAuthority.IsElevatedOrRoot) throw Fault.New<IOException>(JobsMsg.StorageEvidenceMustReadNormalUserText);
         using var envelope = StorageEvidenceLanes.EnterEnvelope(ct);
         using var charge = envelope.Claim();
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite, 64 * 1024);
@@ -31,8 +33,8 @@ public static partial class JournalRecovery
         StorageEvidenceBackend backend, CancellationToken ct)
     {
         ValidateCallPageRequest(path, prefix, afterCall);
-        using var owner = (backend.OpenHistory ?? throw new IOException("Bound storage history is unavailable."))
-            (Path.GetDirectoryName(path) ?? throw new IOException("Missing storage history directory."), Path.GetFileName(path), ct);
+        using var owner = (backend.OpenHistory ?? throw Fault.New<IOException>(JobsMsg.BoundStorageHistoryUnavailableText))
+            (Path.GetDirectoryName(path) ?? throw Fault.New<IOException>(JobsMsg.MissingStorageHistoryDirectoryText), Path.GetFileName(path), ct);
         return ReadCallPage(owner.Stream, prefix, afterCall, ct);
     }
 
@@ -43,7 +45,7 @@ public static partial class JournalRecovery
             prefix.Sequence is < 1 or > StorageJournalPolicy.RecordLimit || prefix.ByteLength is < 1 or > StorageJournalPolicy.JournalBytes ||
             prefix.Sha256 is not { Length: 64 } || prefix.Sha256.Any(c => !char.IsAsciiHexDigitUpper(c)) ||
             afterCall < 0 || afterCall > StorageJournalPolicy.RecordLimit)
-            throw new ArgumentException("Select a valid durable storage prefix and call-page continuation.");
+            throw Fault.New<ArgumentException>(JobsMsg.SelectValidDurableStoragePrefixCallText);
     }
 
     internal const int StorageCallPageEntries = 64;
@@ -61,16 +63,16 @@ public static partial class JournalRecovery
             {
                 retained = header.EfsConsent is { } consent ? 256 + consent.RootIdentities.Sum(Id) : 0;
                 consentCharged = true;
-                if (retained > StorageCallPageBytes) throw new IOException("The EFS scope consent exceeds the bounded evidence page allowance.");
+                if (retained > StorageCallPageBytes) throw Fault.New<IOException>(JobsMsg.EfsScopeConsentExceedsBoundedEvidenceText);
             }
             if (collector.LastOutcome is not { } outcome || outcome.Call <= settled) return;
             settled = outcome.Call;
             Add(collector.LastIntent!, outcome);
         });
         if (read.Collector.Damaged || read.LimitReached || read.Prefix != prefix)
-            throw new IOException("The captured storage prefix is missing, damaged or changed; no call page was published.");
+            throw Fault.New<IOException>(JobsMsg.CapturedStoragePrefixMissingDamagedChangedNoText);
         if (afterCall > (read.Collector.LastIntent?.Call ?? 0))
-            throw new IOException("This call continuation does not occur in the captured storage prefix.");
+            throw Fault.New<IOException>(JobsMsg.ThisCallContinuationDoesNotOccurText);
         if (read.Collector.Pending is { } pending) Add(pending, null);
         ct.ThrowIfCancellationRequested();
         var header = read.Collector.Header!;
@@ -84,7 +86,7 @@ public static partial class JournalRecovery
                 intent.Desired, outcome?.Disposition, outcome?.NoCallReason, outcome?.Result)
                 { EfsConsentId = intent.EfsConsentId, EfsReviewedKey = intent.EfsReviewedKey };
             long bytes = CallCharge(call);
-            if (bytes > StorageCallPageBytes) throw new IOException("One call exceeds the bounded evidence page allowance.");
+            if (bytes > StorageCallPageBytes) throw Fault.New<IOException>(JobsMsg.OneCallExceedsBoundedEvidencePageText);
             if (calls.Count == StorageCallPageEntries || bytes > StorageCallPageBytes - retained) { more = true; return; }
             calls.Add(call); retained += bytes;
         }

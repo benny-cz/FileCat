@@ -105,7 +105,7 @@ public sealed class ChecksumManifestTests : IDisposable
             $"{Sha256("gone")}  gone.txt", $"{Sha256("x")}  ../outside.txt", ""));
         var job = await VerifyAsync(manifest);
         Assert.Equal(JobState.CompletedWithIssues, job.State);
-        Assert.Equal("2 match, 1 do not match, 1 missing, 1 lines not verified", job.Summary);
+        Assert.Equal("2 match, 1 does not match, 1 missing, 1 line not verified", job.Summary);
         var mismatch = Assert.Single(job.Issues, i => i.Cause == VerifyChecksumsExecutor.MismatchCause);
         Assert.Equal(bad, mismatch.Path);
         Assert.Single(job.Issues, i => i.Cause == VerifyChecksumsExecutor.MissingCause);
@@ -116,7 +116,7 @@ public sealed class ChecksumManifestTests : IDisposable
         var ok = await VerifyAsync(clean);
         Assert.Equal(JobState.Completed, ok.State);
         Assert.Equal("1 verified, all match", ok.Summary);
-        Assert.Contains(ok.Issues, i => i.Severity == IssueSeverity.Info && i.Message.Contains("MD5", StringComparison.Ordinal));
+        Assert.Contains(ok.Issues, i => i.Severity == IssueSeverity.Info && i.Message.ToString().Contains("MD5", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -138,10 +138,10 @@ public sealed class ChecksumManifestTests : IDisposable
         // A line naming what may not be read is named by where it is, says why and what it names, and counts as a line.
         Assert.Null(report.Files[3].Path);
         Assert.True(report.Files[3].IsLine);
-        Assert.Equal(["Not verified: the path leads out of the manifest's folder (\"..\").", "It names: ../outside.txt"], report.Files[3].Notes);
+        Assert.Equal(["Not verified: the path leads out of the manifest's folder (\"..\").", "It names: ../outside.txt"], report.Files[3].Notes.Select(note => note.ToString()));
         Assert.Equal((4, 1), (report.Total, report.Lines));
         // A checksum file nobody signed vouches for no origin: the matching file says so.
-        Assert.Contains(report.Files[2].Notes, n => n.Contains("proves nothing against tampering", StringComparison.Ordinal));
+        Assert.Contains(report.Files[2].Notes, n => n.ToString().Contains("proves nothing against tampering", StringComparison.Ordinal));
         // What it read is counted as read (the operations strip's pace, and the results' "read from disk").
         Assert.Equal(new FileInfo(bad).Length + new FileInfo(Path.Combine(_dir.Path, "good.txt")).Length, job.DataBytesProcessed);
     }
@@ -228,7 +228,7 @@ public sealed class ChecksumManifestTests : IDisposable
         Assert.Equal("1 verified, all match, 2 not here, not looked for", job.Summary);
         var report = job.VerificationReport!;
         Assert.Equal([("desktop.iso", VerifiedOutcome.Good)], report.Files.Select(f => (f.Name, f.Outcome)));
-        Assert.Equal(["SHA256SUMS also lists 2 files that are not here: they were not looked for (the folder was checked, not this checksum file)."], report.Notes);
+        Assert.Equal(["SHA256SUMS also lists 2 files that are not here: they were not looked for (the folder was checked, not this checksum file)."], report.Notes.Select(note => note.ToString()));
         // Chosen, the same checksum file reports them missing.
         Assert.Equal(2, (await VerifyAsync(sums)).VerificationReport!.Count(VerifiedOutcome.Missing));
     }
@@ -248,7 +248,7 @@ public sealed class ChecksumManifestTests : IDisposable
         var job = await VerifyAsync(list);
         var file = Assert.Single(job.VerificationReport!.Files);
         Assert.Equal((VerifiedOutcome.Good, false), (file.Outcome, file.Authentic));
-        Assert.Contains(job.VerificationReport.Notes, n => n.StartsWith("Fedora-CHECKSUM carries its own OpenPGP signature (it is clearsigned), which FileCat does not check", StringComparison.Ordinal));
+        Assert.Contains(job.VerificationReport.Notes, n => n.ToString().StartsWith("Fedora-CHECKSUM carries its own OpenPGP signature (it is clearsigned), which FileCat does not check", StringComparison.Ordinal));
         // Armor anywhere but around a clearsigned list is read as lines (and so reported, not hidden).
         var plain = ChecksumManifests.Parse(list, $"{Sha256("fedora")}  Fedora.iso\n-----BEGIN PGP SIGNATURE-----\n{Sha256("x")}  x.iso\n");
         Assert.False(plain.ClearSigned);

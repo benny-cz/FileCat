@@ -1,0 +1,127 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Layout",
+  "messages": {
+    "OnePanelAddAnother": {
+      "text": "There is only one panel. Panels → Add panel adds another.",
+      "role": "status",
+      "note": "“Panels” is a menu; “Add panel” stands for its commands “Add panel to the right” and “Add panel below”.",
+      "quotes": ["App.MainMenu.Panels"],
+      "deferred": true
+    },
+    "RestoreBeforeResizing": {
+      "text": "Restore the full panel layout with {restore} before resizing a boundary.",
+      "args": { "restore": { "type": "command", "id": "panel.maximize" } },
+      "role": "status",
+      "note": "{restore}: a key, such as F11. A boundary is the line between two panels.",
+      "deferred": true
+    },
+    "StillMeasuringResize": {
+      "text": "The workspace is still measuring. Try resizing after the window appears.",
+      "role": "status",
+      "deferred": true
+    },
+    "Cramped": {
+      "text": "The workspace is cramped. Enlarge the window or hide chrome before resizing a boundary.",
+      "role": "status",
+      "note": "“Chrome”: the toolbar, the row of places and the row of keys, which take room from the panels.",
+      "deferred": true
+    },
+    "OnlyOnePanel": {
+      "text": "There is only one panel.",
+      "role": "status",
+      "deferred": true
+    },
+    "NoTarget": {
+      "text": "This panel has no target panel; {choose} chooses one.",
+      "args": { "choose": { "type": "command", "id": "panel.chooseTarget" } },
+      "role": "status",
+      "note": "{choose}: a key, such as Shift+F12. The target panel is where a copy goes.",
+      "deferred": true,
+      "safety": true
+    },
+    "TradedPlaces": {
+      "text": "Panel {panel} and panel {other} traded places; each kept its tabs and target.",
+      "args": { "panel": "number", "other": "number" },
+      "role": "notification",
+      "note": "Panels have numbers from 1 upward. The target of a panel is the panel where a copy goes.",
+      "safety": true
+    },
+    "NoBoundary": {
+      "text": "No measurable boundary is beside this panel. Restore the layout or enlarge the window, then try again.",
+      "role": "notification"
+    },
+    "AtEdge": {
+      "text": {
+        "left": "Panel {panel} is already at the left edge.",
+        "right": "Panel {panel} is already at the right edge.",
+        "top": "Panel {panel} is already at the top edge.",
+        "bottom": "Panel {panel} is already at the bottom edge."
+      },
+      "args": { "panel": "number", "side": { "type": "enum", "of": "FileCat.Core.State.DockSide", "members": ["left", "right", "top", "bottom"] } },
+      "select": "side",
+      "role": "notification",
+      "note": "The person asked to move a panel, which has no room in that direction."
+    },
+    "Moved": {
+      "text": {
+        "left": "Panel {panel} moved left.",
+        "right": "Panel {panel} moved right.",
+        "top": "Panel {panel} moved up.",
+        "bottom": "Panel {panel} moved down."
+      },
+      "args": { "panel": "number", "side": { "type": "enum", "of": "FileCat.Core.State.DockSide", "members": ["left", "right", "top", "bottom"] } },
+      "select": "side",
+      "role": "notification",
+      "note": "A panel changed its place in the window."
+    },
+    "MovedBeside": {
+      "text": {
+        "left": "Panel {panel} moved left: {neighbors}.",
+        "right": "Panel {panel} moved right: {neighbors}.",
+        "top": "Panel {panel} moved up: {neighbors}.",
+        "bottom": "Panel {panel} moved down: {neighbors}."
+      },
+      "args": {
+        "panel": "number",
+        "neighbors": { "type": "msg", "example": "right of panel 2, above panel 3" },
+        "side": { "type": "enum", "of": "FileCat.Core.State.DockSide", "members": ["left", "right", "top", "bottom"] }
+      },
+      "select": "side",
+      "role": "notification",
+      "note": "{neighbors}: where the panel is now, as a list such as “right of panel 2, above panel 3”."
+    },
+    "Beside": {
+      "text": { "left": "right of panel {panel}", "right": "left of panel {panel}", "top": "below panel {panel}", "bottom": "above panel {panel}" },
+      "args": { "panel": "number", "side": { "type": "enum", "of": "FileCat.Core.State.DockSide", "members": ["left", "right", "top", "bottom"] } },
+      "select": "side",
+      "role": "label",
+      "note": "A part of a list that says where a panel is now. Begins in lower case because it follows a colon.",
+      "deferred": true
+    },
+    "ChoosePanel": {
+      "text": "Choose a panel before adding another.",
+      "role": "status",
+      "deferred": true
+    },
+    "AtMostPanels": {
+      "text": "At most {max} panels fit a usable layout.",
+      "args": { "max": "count" },
+      "role": "status",
+      "deferred": true
+    },
+    "StillMeasuringAdd": {
+      "text": "The workspace is still measuring. Try adding the panel after the window appears.",
+      "role": "status",
+      "deferred": true
+    },
+    "NoRoom": {
+      "text": "There is no room for another panel there: each keeps at least {width} × {height} pixels. Enlarge the window, hide chrome, add it elsewhere, or close a panel. {whole} shows one panel whole.",
+      "args": { "width": "number", "height": "number", "whole": { "type": "command", "id": "panel.maximize" } },
+      "role": "status",
+      "note": "{whole}: a key, such as F11. “Chrome”: the toolbar, the row of places and the row of keys, which take room from the panels.",
+      "deferred": true
+    }
+  }
+}

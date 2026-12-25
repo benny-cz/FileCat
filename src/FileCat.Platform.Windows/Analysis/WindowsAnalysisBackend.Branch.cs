@@ -1,5 +1,7 @@
 using System.Runtime.InteropServices;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows.Analysis;
 
@@ -20,7 +22,7 @@ public sealed unsafe partial class WindowsAnalysisBackend
         Guard();
         AnalysisBranchComponent.Validate(components, windows: true);
         if (RootEntry.Kind != AnalysisKind.Directory || RootEntry.Cloud == true)
-            throw new NotSupportedException("This source cannot verify a branch refresh.");
+            throw Fault.New<NotSupportedException>(AnalysisMsg.ThisSourceCannotVerifyBranchRefreshText);
         ValidateReadScope(RootEntry);
 
         var held = new List<OwnedHandle>();

@@ -1,0 +1,46 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "PermissionLinuxBroker",
+  "messages": {
+    "SystemAsks": {
+      "text": "The system asks for administrator approval to read this item's security metadata.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "AuthorizedTitle": {
+      "text": "Authorized permissions and ownership",
+      "role": "title",
+      "safety": true
+    },
+    "AuthorizedUnavailableTitle": {
+      "text": "Authorized inspection unavailable",
+      "role": "title",
+      "note": "Title of a message: the permissions could not be read with an administrator’s authorization.",
+      "safety": true
+    },
+    "OwnerUidChange": {
+      "text": "Owner UID {before} → {after}",
+      "args": { "before": { "type": "code", "example": "1000" }, "after": { "type": "code", "example": "0" } },
+      "role": "label",
+      "note": "What a change does. The values are numbers of user accounts.",
+      "deferred": true,
+      "safety": true
+    },
+    "GroupGidChange": {
+      "text": "Group GID {before} → {after}",
+      "args": { "before": { "type": "code", "example": "1000" }, "after": { "type": "code", "example": "0" } },
+      "role": "label",
+      "note": "What a change does. The values are numbers of groups.",
+      "deferred": true,
+      "safety": true
+    },
+    "ClearCapabilities": {
+      "text": "Clear file capabilities",
+      "role": "label",
+      "note": "What a change does. Capabilities: rights that a program receives when it runs.",
+      "deferred": true,
+      "safety": true
+    }
+  }
+}

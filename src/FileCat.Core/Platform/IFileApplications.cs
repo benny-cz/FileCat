@@ -1,4 +1,6 @@
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.State;
 
 namespace FileCat.Core.Platform;
@@ -27,7 +29,7 @@ internal abstract class UnixFileApplications : IFileApplications
     public void Launch(string path, FileIdentity expectedFile, string applicationId)
     {
         if (ReadFileIdentity(path) != expectedFile)
-            throw new IOException("The file was replaced. Open the menu again for the current file.");
+            throw Fault.New<IOException>(PlatformMsg.FileReplacedOpenMenuAgainCurrentText);
         LaunchApplication(path, applicationId);
     }
 
@@ -37,9 +39,9 @@ internal abstract class UnixFileApplications : IFileApplications
     private static FileIdentity ReadFileIdentity(string path)
     {
         if (ProcessAuthority.IsElevatedOrRoot)
-            throw new IOException($"Application selection is unavailable while FileCat runs {ProcessAuthority.RunningAs}. {ProcessAuthority.UsualProcessAdvice}.");
+            throw Fault.New<IOException>(PlatformMsg.ApplicationSelectionUnavailableWhileFileCatRunsText(ProcessAuthority.Account));
         if (Path.IsPathFullyQualified(path) && UnixFiles.Stat(path, followLinks: true) is { IsRegular: true } file)
             return file.Identity;
-        throw new IOException("The selected path is no longer available as a regular file.");
+        throw Fault.New<IOException>(PlatformMsg.SelectedPathNoLongerAvailableAsText);
     }
 }

@@ -1,5 +1,7 @@
 using System.Buffers.Binary;
 using System.Text.Json.Nodes;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -7,6 +9,7 @@ namespace FileCat.Core.Archives;
 internal static class ArchiveWriteProfileEncoding
 {
     internal const int LegacyBytes = 16, MaximumBytes = 52;
+    [Technical]
     private static readonly string[] Fields = ["format", "version", "level", "dictionary", "codec", "filter", "modelOrder",
         "modelMemory", "deltaDistance", "header", "encryption", "countPower", "algorithm"];
     internal static int Length(ArchiveWriteProfile profile) => Length(profile.Version);
@@ -20,6 +23,7 @@ internal static class ArchiveWriteProfileEncoding
             if (profile.SevenZip is { } seven)
             { Put(bytes, 4, (int)seven.Codec); Put(bytes, 5, (int)seven.Filter); Put(bytes, 6, seven.ModelOrder); Put(bytes, 7, seven.ModelMemoryBytes);
                 Put(bytes, 8, seven.DeltaDistance); Put(bytes, 9, (int)seven.HeaderCompression); }
+            if (profile.Cab is { } cab) Put(bytes, 4, (int)cab.Method);
             Put(bytes, 10, (int)profile.Encryption.Mode); Put(bytes, 11, profile.Encryption.CountPower); Put(bytes, 12, profile.Rar5?.AlgorithmVersion ?? 0);
         }
         return length;
@@ -47,6 +51,9 @@ internal static class ArchiveWriteProfileEncoding
                     (ArchiveSevenZipHeaderCompression)Value(bytes, 9)), encryption: encryption),
             ArchiveWriteFormat.Rar5 when Value(bytes, 4) == 0 && Value(bytes, 5) == 0 && Value(bytes, 6) == 0 && Value(bytes, 7) == 0 && Value(bytes, 8) == 0 && Value(bytes, 9) == 0 =>
                 new(format, 2, level, dictionary, rar5: new(Value(bytes, 12)), encryption: encryption),
+            ArchiveWriteFormat.Cab when Value(bytes, 5) == 0 && Value(bytes, 6) == 0 && Value(bytes, 7) == 0 && Value(bytes, 8) == 0 &&
+                Value(bytes, 9) == 0 && Value(bytes, 12) == 0 =>
+                new(format, 2, level, dictionary, encryption: encryption, cab: new((ArchiveCabMethod)Value(bytes, 4))),
             _ => throw ArchiveEncryptionOptions.Invalid(),
         };
     }
@@ -58,13 +65,13 @@ internal static class ArchiveWriteProfileEncoding
     }
     internal static ArchiveWriteProfile FromJson(JsonObject profile)
     {
-        if (profile["version"] is not JsonValue version || !version.TryGetValue<int>(out int v)) throw new ArgumentException("Invalid archive profile version.");
+        if (profile["version"] is not JsonValue version || !version.TryGetValue<int>(out int v)) throw Fault.New<ArgumentException>(ArchivesMsg.InvalidArchiveProfileVersionText);
         int length = Length(v);
-        if (profile.Count != length / 4) throw new ArgumentException("Incomplete or unknown archive profile fields.");
+        if (profile.Count != length / 4) throw Fault.New<ArgumentException>(ArchivesMsg.IncompleteUnknownArchiveProfileFieldsText);
         Span<byte> bytes = stackalloc byte[MaximumBytes];
         for (int index = 0; index < length / 4; index++)
         {
-            if (profile[Fields[index]] is not JsonValue value || !value.TryGetValue<int>(out int number)) throw new ArgumentException("Invalid archive profile option.");
+            if (profile[Fields[index]] is not JsonValue value || !value.TryGetValue<int>(out int number)) throw Fault.New<ArgumentException>(ArchivesMsg.InvalidArchiveProfileOptionText);
             BinaryPrimitives.WriteInt32LittleEndian(bytes[(index * 4)..], number);
         }
         return Decode(bytes[..length]);

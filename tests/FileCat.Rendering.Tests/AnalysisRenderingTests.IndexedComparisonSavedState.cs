@@ -26,24 +26,26 @@ public sealed partial class AnalysisRenderingTests
             {
                 cohort = rows.Items.Cast<object>().SingleOrDefault(item => item.ToString()!.Contains("observed paths: 71 → 71", StringComparison.Ordinal));
                 if (cohort is not null) break;
-                var first = rows.Items[0]; Click(window, "Next comparison page"); await UntilComparisonPersistence(() => rows.IsEnabled && !Equals(first, rows.Items[0]));
+                var first = rows.Items[0]; Click(window, "Next comparison page"); await UntilComparisonPersistence(() => !window.ComparisonReading && rows.IsEnabled && !Equals(first, rows.Items[0]));
             }
             Assert.NotNull(cohort); rows.SelectedItem = cohort;
-            await UntilComparisonPersistence(() => rows.IsEnabled && ComparisonControl<ListBox>(window, "Previous observed comparison paths")?.ItemCount == 32);
+            await UntilComparisonPersistence(() => !window.ComparisonReading && rows.IsEnabled && ComparisonControl<ListBox>(window, "Previous observed comparison paths")?.ItemCount == 32);
             var aliases = ComparisonControl<ListBox>(window, "Previous observed comparison paths")!;
             for (int index = 0; index < 2; index++)
             {
                 ulong first = Assert.IsType<AnalysisPathMetadata>(aliases.Items[0]).Id;
                 ComparisonControl<Button>(window, "Previous next observed paths")!.RaiseEvent(new(Button.ClickEvent));
-                await UntilComparisonPersistence(() => aliases.IsEnabled && Assert.IsType<AnalysisPathMetadata>(aliases.Items[0]).Id != first);
+                await UntilComparisonPersistence(() => !window.ComparisonReading && aliases.IsEnabled && Assert.IsType<AnalysisPathMetadata>(aliases.Items[0]).Id != first);
             }
             focused = Assert.IsType<AnalysisPathMetadata>(aliases.Items[3]).Id; aliases.SelectedIndex = 3;
-            await UntilComparisonPersistence(() => rows.IsEnabled && ComparisonControl<TextBox>(window, "Previous comparison details")!.Text!.Contains("\nPath " + focused + "\n", StringComparison.Ordinal));
+            await UntilComparisonPersistence(() => !window.ComparisonReading && rows.IsEnabled && ComparisonControl<TextBox>(window, "Previous comparison details")!.Text!.Contains("\nPath " + focused + "\n", StringComparison.Ordinal));
             Click(window, "Save named comparison…"); await UntilComparisonPersistence(() => ComparisonControl<TextBox>(window, "Comparison filename") is not null);
             ComparisonControl<TextBox>(window, "Comparison filename")!.Text = name; Click(window, "Save new comparison");
-            await UntilComparisonPersistence(() => rows.IsEnabled && ComparisonControl<TextBlock>(window, "Comparison status")!.Text!.StartsWith("Saved ", StringComparison.Ordinal));
+            await UntilComparisonPersistence(() => !window.ComparisonReading && rows.IsEnabled && ComparisonControl<TextBlock>(window, "Comparison status")!.Text!.StartsWith("Saved ", StringComparison.Ordinal));
             Click(window, "Close analysis"); await UntilComparisonPersistence(() => window.SessionCount == 0, () => ComparisonText(window));
-            await window.WaitForIndexedCloseAsync();
+            // L-18: the last tab took the window with it; the saved comparison opens in a new one.
+            await window.WaitForIndexedCloseAsync(); Assert.False(window.IsVisible);
+            window = new DiskSpaceWindow(); window.Show();
             await window.AddSavedIndexedComparisonSessionAsync(profile.Services, name, token); Frame(window);
             aliases = ComparisonControl<ListBox>(window, "Previous observed comparison paths")!;
             Assert.Equal(focused, Assert.IsType<AnalysisPathMetadata>(aliases.SelectedItem).Id);
@@ -54,7 +56,7 @@ public sealed partial class AnalysisRenderingTests
             Assert.True(window.GetVisualDescendants().OfType<Button>().Single(button => button.Content as string == "Copy displayed Previous path").IsEnabled);
             Click(window, "Copy displayed Previous path");
             Assert.Equal(displayedPath[selectedPathLabel.Length..], await ClipboardExtensions.TryGetTextAsync(window.Clipboard!));
-            await UntilComparisonPersistence(() => aliases.IsEnabled);
+            await UntilComparisonPersistence(() => !window.ComparisonReading && aliases.IsEnabled);
             if (removed)
             {
                 // The invalidation signal needs only the saved receipt identity.

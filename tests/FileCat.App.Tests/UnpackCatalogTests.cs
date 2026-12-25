@@ -101,16 +101,15 @@ public sealed class UnpackCatalogTests(ITestOutputHelper output)
         public string Archive { get; } public string Target { get; } public string Before { get; } public TabViewModel Source { get; } public TabViewModel TargetTab { get; }
         public Fixture(string name)
         {
-            (Services, Vm, Window, _root) = AccessibilityTests.OpenMainWindow();
+            (Services, Vm, Window, _root) = AccessibilityTests.OpenMainWindow(
+                nativeWindowsOriginMarks: OperatingSystem.IsWindows());
             if (OperatingSystem.IsWindows())
             {
-                // The headless composition uses PortablePlatform. These owned container jobs
-                // need the same stable file identities as the production Windows application.
+                // The UI review and the extraction job must observe the same native Windows identities.
                 Assert.Empty(Services.Jobs.Jobs);
                 Assert.False(Services.Jobs.HasActiveWork);
-                typeof(JobManager).GetField("_fs", BindingFlags.Instance | BindingFlags.NonPublic)!
-                    .SetValue(Services.Jobs, new FileCat.Platform.Windows.WindowsFileOperations());
-                Assert.IsType<FileCat.Platform.Windows.WindowsFileOperations>(Services.Jobs.FileOperations);
+                var files = Assert.IsType<FileCat.Platform.Windows.WindowsFileOperations>(Services.Platform.FileOperations);
+                Assert.Same(files, Services.Jobs.FileOperations);
             }
             _folder = Directory.CreateDirectory(Path.Join(_root, "archives")).FullName;
             Archive = Path.Join(_folder, name); Target = Path.Join(_root, "approved-output");

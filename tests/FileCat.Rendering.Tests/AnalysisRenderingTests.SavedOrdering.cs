@@ -28,6 +28,7 @@ public sealed partial class AnalysisRenderingTests
         Assert.True(restored.Tree!.Snapshot.Taint.HasFlag(AnalysisTaint.ImportedUnverified));
         using var filenameOnly = await model.OpenSavedAsync(entry.Name); await filenameOnly.RebuildAsync(true);
         Assert.Equal(AnalysisTableSort.ActiveMetric, filenameOnly.Sort); Assert.True(filenameOnly.SortDescending);
-        Assert.Equal(AnalysisTree.RootKey, filenameOnly.Selection.Scope);
+        // M-02: the single captured folder opens on its children.
+        Assert.Equal("n:1", filenameOnly.Selection.Scope);
     }
 }

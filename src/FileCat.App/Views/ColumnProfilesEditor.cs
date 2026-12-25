@@ -5,6 +5,11 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using FileCat.App.Controls;
+using FileCat.App.Messages;
+using FileCat.App.ViewModels;
+using FileCat.Core.Commands;
+using FileCat.Core.Localization;
+using FileCat.Core.State;
 
 namespace FileCat.App.Views;
 
@@ -16,8 +21,27 @@ internal sealed class ColumnProfilesEditor
 {
     private sealed class Profile(string name, List<(string Key, double Width)> columns)
     {
+        /// <summary>The name that settings store; of a built-in profile the one by which FileCat knows it.</summary>
         public string Name { get; set; } = name;
         public List<(string Key, double Width)> Columns { get; } = columns;
+
+        /// <summary>One of FileCat's own when the editor took it over: it has its name in the UI language until somebody types another.</summary>
+        public bool IsBuiltIn { get; set; }
+
+        /// <summary>The name as its box shows it.</summary>
+        public string ShownName => ColumnProfile.DisplayName(Name, IsBuiltIn).ToString();
+    }
+
+    [Technical]
+    private static readonly (string Key, double Width)[] NewColumns = [("name", 0), ("size", 86), ("modified", 128)];
+
+    private enum ListAction
+    {
+        New,
+        Duplicate,
+        Remove,
+        Up,
+        Down,
     }
 
     private readonly ColumnProfileSet _set;
@@ -28,12 +52,15 @@ internal sealed class ColumnProfilesEditor
     private readonly NumericUpDown _width = new() { Minimum = 0, Maximum = 2000, Increment = 10, FormatString = "0", MinWidth = 140 };
     private readonly ComboBox _add = new() { MinWidth = 180, ItemsSource = ColumnProfileSet.Choices.Select(c => c.Title).ToList(), SelectedIndex = 0 };
     private readonly TextBlock _addDescription = new() { Classes = { "muted", "small" }, TextWrapping = TextWrapping.Wrap, IsVisible = false };
-    private readonly Dictionary<string, Button> _profileActions = [];
-    private readonly Dictionary<string, Button> _columnActions = [];
-    private readonly Button _addButton = new() { Content = "Add" };
+    private readonly Dictionary<ListAction, Button> _profileActions = [];
+    private readonly Dictionary<ListAction, Button> _columnActions = [];
+    private readonly Button _addButton = new() { Content = DialogContractsMsg.Add };
     /// <summary>Why the action just used stopped being available, said where the keyboard went instead.</summary>
     private readonly TextBlock _status = new() { Classes = { "muted", "small" }, TextWrapping = TextWrapping.Wrap, IsVisible = false };
+    private LocalizedText? _said;
     private Button? _statusFor;
+    /// <summary>What the editor itself put into the name's box. The box reports that later, as if somebody had typed it.</summary>
+    private string _nameGiven = string.Empty;
     private bool _updating;
     /// <summary>Settings that cannot be saved (read-only): profiles and columns can be looked through, not changed.</summary>
     private readonly bool _readOnly;
@@ -43,25 +70,29 @@ internal sealed class ColumnProfilesEditor
         _set = set;
         _readOnly = readOnly;
         _profiles = Load(set.Profiles);
-        AutomationProperties.SetName(_profileList, "Column profiles");
-        AutomationProperties.SetName(_columnList, "Columns of the selected profile");
-        AutomationProperties.SetName(_name, "Profile name");
-        AutomationProperties.SetName(_width, "Column width in pixels, 0 fills the remaining space");
-        AutomationProperties.SetName(_add, "Column to add");
+        AutomationProperties.SetName(_profileList, SettingsMsg.ProfileListName);
+        AutomationProperties.SetName(_columnList, SettingsMsg.ColumnListName);
+        AutomationProperties.SetName(_name, SettingsMsg.ProfileNameBox);
+        AutomationProperties.SetName(_width, SettingsMsg.ColumnWidthBox);
+        AutomationProperties.SetName(_add, SettingsMsg.ColumnToAdd);
+        // l10n: technical (an automation id, which tests and scripts find the line by)
         AutomationProperties.SetAutomationId(_status, "Column editor action status");
         AutomationProperties.SetLiveSetting(_status, AutomationLiveSetting.Polite);
 
         _profileList.SelectionChanged += (_, _) => { if (!_updating) ShowProfile(); };
         _columnList.SelectionChanged += (_, _) => { if (!_updating) ShowColumn(); };
         _add.SelectionChanged += (_, _) => { UpdateAddDescription(); UpdateActions(); };
+        // l10n: technical (an automation id, which tests and scripts find the line by)
         AutomationProperties.SetAutomationId(_addDescription, "Column description");
         UpdateAddDescription();
         _name.TextChanged += (_, _) =>
         {
-            if (_updating || Selected is not { } p) return;
-            p.Name = _name.Text ?? string.Empty;
+            // l10n: same-process (the box still holds the name that the editor gave it)
+            if (_updating || Selected is not { } p || (_name.Text ?? string.Empty) == _nameGiven) return;
+            (p.Name, p.IsBuiltIn) = (_nameGiven = _name.Text ?? string.Empty, false);
             RefreshProfiles();
         };
+        _name.LostFocus += (_, _) => AutomationProperties.SetHelpText(_name, null);
         _width.ValueChanged += (_, _) =>
         {
             int ci = _columnList.SelectedIndex;
@@ -70,42 +101,44 @@ internal sealed class ColumnProfilesEditor
             RefreshColumns();
         };
 
-        var profileButtons = Buttons(_profileActions, "profile",
-            ("New", () => AddProfile(new Profile("New profile", [("name", 0), ("size", 86), ("modified", 128)]))),
-            ("Duplicate", () => { if (Selected is { } p) AddProfile(new Profile(p.Name + " copy", [.. p.Columns])); }),
-            ("Remove", RemoveProfile),
-            ("Up", () => MoveProfile(-1)),
-            ("Down", () => MoveProfile(1)));
-        var restore = new Button { Content = "Restore defaults" };
+        var profileButtons = Buttons(_profileActions,
+            (ListAction.New, SettingsMsg.NewItem, SettingsMsg.NewProfileButton,
+                () => AddProfile(new Profile(SettingsMsg.NewProfileName, [.. NewColumns]))),
+            (ListAction.Duplicate, SettingsMsg.DuplicateItem, SettingsMsg.DuplicateProfileButton,
+                () => { if (Selected is { } p) AddProfile(new Profile(p.ShownName + " " + SettingsMsg.CopyMark, [.. p.Columns])); }),
+            (ListAction.Remove, DialogContractsMsg.Remove, SettingsMsg.RemoveProfileButton, RemoveProfile),
+            (ListAction.Up, SettingsMsg.MoveUp, SettingsMsg.ProfileUpButton, () => MoveProfile(-1)),
+            (ListAction.Down, SettingsMsg.MoveDown, SettingsMsg.ProfileDownButton, () => MoveProfile(1)));
+        var restore = new Button { Content = SettingsMsg.RestoreDefaults };
         restore.Click += (_, _) =>
         {
             _profiles.Clear();
             _profiles.AddRange(Load(ColumnProfiles.Defaults));
             RefreshProfiles(select: 0);
         };
-        AutomationProperties.SetName(_addButton, "Add column");
+        AutomationProperties.SetName(_addButton, SettingsMsg.AddColumnButton);
         _addButton.Click += (_, _) => AddColumn();
-        var columnButtons = Buttons(_columnActions, "column",
-            ("Remove", RemoveColumn),
-            ("Up", () => MoveColumn(-1)),
-            ("Down", () => MoveColumn(1)));
+        var columnButtons = Buttons(_columnActions,
+            (ListAction.Remove, DialogContractsMsg.Remove, SettingsMsg.RemoveColumnButton, RemoveColumn),
+            (ListAction.Up, SettingsMsg.MoveUp, SettingsMsg.ColumnUpButton, () => MoveColumn(-1)),
+            (ListAction.Down, SettingsMsg.MoveDown, SettingsMsg.ColumnDownButton, () => MoveColumn(1)));
 
         var left = new StackPanel
         {
             Spacing = 6,
-            Children = { Label("Profiles (Alt+0 is the first)"), _profileList, profileButtons, restore, Label("Name"), _name },
+            Children = { Label(SettingsMsg.ProfilesLabel()), _profileList, profileButtons, restore, Label(SettingsMsg.NameField), _name },
         };
         var right = new StackPanel
         {
             Spacing = 6,
             Children =
             {
-                Label("Columns"), _columnList,
+                Label(SettingsMsg.ColumnsLabel), _columnList,
                 DialogLayout.Actions(_add, _addButton),
                 _addDescription,
                 columnButtons,
-                DialogLayout.Actions(Label("Width"), _width, Note("pixels; 0 fills the remaining space")),
-                Note("Dragging a column border in a panel also stores its width here. The Name column is always kept."),
+                DialogLayout.Actions(Label(SettingsMsg.WidthLabel), _width, Note(SettingsMsg.WidthNote)),
+                Note(SettingsMsg.ColumnsNote),
             },
         };
         View = new StackPanel { Spacing = 6, Margin = new Thickness(8), Children = { new DialogColumns(left, right), _status } };
@@ -148,12 +181,21 @@ internal sealed class ColumnProfilesEditor
 
     /// <summary>Stores the edited profiles; tabs pick them up immediately.</summary>
     public void Apply() =>
-        _set.Replace(_profiles.Select((p, i) => (
-            string.IsNullOrWhiteSpace(p.Name) ? $"Profile {i}" : p.Name.Trim(),
-            p.Columns.Select(c => ColumnProfileSet.Create(c.Key, c.Width)).OfType<ColumnSpec>().ToArray())));
+        _set.Replace(_profiles.Select((p, i) =>
+        {
+            ColumnSpec[] columns = [.. p.Columns.Select(c => ColumnProfileSet.Create(c.Key, c.Width)).OfType<ColumnSpec>()];
+            // With other columns a built-in profile becomes the user's, under the name that the user saw here.
+            string name = p.IsBuiltIn && !ColumnProfileSet.IsBuiltIn((p.Name, columns)) ? p.ShownName : p.Name.Trim();
+            // l10n: stored-form (a name made for a profile without one, which nobody saw)
+            string unnamed = $"Profile {i}";
+            return (name.Length == 0 ? unnamed : name, columns);
+        }));
 
     private static List<Profile> Load(IEnumerable<(string Name, ColumnSpec[] Columns)> profiles) =>
-        profiles.Select(p => new Profile(p.Name, p.Columns.Select(c => (ColumnProfileSet.KeyOf(c), c.Star ? 0d : c.Width)).ToList())).ToList();
+        profiles.Select(p => new Profile(p.Name, p.Columns.Select(c => (ColumnProfileSet.KeyOf(c), c.Star ? 0d : c.Width)).ToList())
+        {
+            IsBuiltIn = ColumnProfileSet.IsBuiltIn(p),
+        }).ToList();
 
     private void AddProfile(Profile p)
     {
@@ -211,7 +253,8 @@ internal sealed class ColumnProfilesEditor
     {
         _updating = true;
         int index = select ?? _profileList.SelectedIndex;
-        _profileList.ItemsSource = _profiles.Select((p, i) => $"Alt+{i}   {p.Name}").ToList();
+        _profileList.ItemsSource = _profiles.Select((p, i) =>
+            Fmt.Gap(LocalizedText.Of(MessageArg.Key(new KeyChord("D" + i, KeyMods.Alt))), DialogText.WholeName(p.ShownName)).ToString()).ToList();
         _profileList.SelectedIndex = Math.Clamp(index, 0, _profiles.Count - 1);
         _updating = false;
         if (select is not null) ShowProfile();
@@ -221,7 +264,7 @@ internal sealed class ColumnProfilesEditor
     private void ShowProfile()
     {
         _updating = true;
-        _name.Text = Selected?.Name ?? string.Empty;
+        _name.Text = _nameGiven = Selected?.ShownName ?? string.Empty;
         _updating = false;
         RefreshColumns(select: 0);
         UpdateActions();
@@ -234,8 +277,8 @@ internal sealed class ColumnProfilesEditor
         var p = Selected;
         _columnList.ItemsSource = p?.Columns.Select(c =>
         {
-            var title = ColumnProfileSet.Choices.FirstOrDefault(x => x.Key == c.Key)?.Title ?? c.Key;
-            return $"{title}   —   {(c.Width <= 0 ? "fills" : c.Width.ToString("0") + " px")}";
+            var title = ColumnProfileSet.Choices.FirstOrDefault(x => x.Key == c.Key)?.TitleText ?? LocalizedText.Foreign(c.Key);
+            return c.Width <= 0 ? SettingsMsg.ColumnFills(title) : SettingsMsg.ColumnWidth(title, (long)Math.Round(c.Width));
         }).ToList() ?? [];
         _columnList.SelectedIndex = p is null || p.Columns.Count == 0 ? -1 : Math.Clamp(index, 0, p.Columns.Count - 1);
         _updating = false;
@@ -259,28 +302,29 @@ internal sealed class ColumnProfilesEditor
         int ci = _columnList.SelectedIndex;
         var profile = Selected;
         bool atLimit = _profiles.Count >= ColumnProfileSet.MaxProfiles;
-        ActionState(_profileActions["New"], !atLimit, "Maximum profiles reached (10).", _profileList);
-        ActionState(_profileActions["Duplicate"], profile is not null && !atLimit,
-            atLimit ? "Maximum profiles reached (10)." : "Select a profile to duplicate.", _profileList);
-        ActionState(_profileActions["Remove"], profile is not null && _profiles.Count > 1,
-            _profiles.Count <= 1 ? "At least one profile is required." : "Select a profile to remove.", _profileList);
-        ActionState(_profileActions["Up"], pi > 0, "The first profile cannot move up.", _profileList);
-        ActionState(_profileActions["Down"], pi >= 0 && pi < _profiles.Count - 1,
-            "The last profile cannot move down.", _profileList);
+        var limit = SettingsMsg.MaxProfilesReachedText(ColumnProfileSet.MaxProfiles);
+        ActionState(_profileActions[ListAction.New], !atLimit, limit, _name);
+        ActionState(_profileActions[ListAction.Duplicate], profile is not null && !atLimit,
+            atLimit ? limit : SettingsMsg.SelectProfileToDuplicateText, _name);
+        ActionState(_profileActions[ListAction.Remove], profile is not null && _profiles.Count > 1,
+            _profiles.Count <= 1 ? SettingsMsg.OneProfileRequiredText : SettingsMsg.SelectProfileToRemoveText, _profileList);
+        ActionState(_profileActions[ListAction.Up], pi > 0, SettingsMsg.FirstProfileCannotMoveUpText, _profileList);
+        ActionState(_profileActions[ListAction.Down], pi >= 0 && pi < _profiles.Count - 1,
+            SettingsMsg.LastProfileCannotMoveDownText, _profileList);
 
         bool choiceAvailable = profile is not null && _add.SelectedIndex >= 0 &&
             _add.SelectedIndex < ColumnProfileSet.Choices.Count;
         bool duplicate = choiceAvailable && profile!.Columns.Any(c => c.Key == ColumnProfileSet.Choices[_add.SelectedIndex].Key);
         ActionState(_addButton, choiceAvailable && !duplicate,
-            duplicate ? "This column is already in the profile." : "Choose a profile and column to add.", _add);
+            duplicate ? SettingsMsg.ColumnAlreadyInProfileText : SettingsMsg.ChooseProfileAndColumnText, _add);
         bool selectedColumn = profile is not null && ci >= 0 && ci < profile.Columns.Count;
         bool requiredName = selectedColumn && profile!.Columns[ci].Key == "name";
-        ActionState(_columnActions["Remove"], selectedColumn && !requiredName,
-            requiredName ? "The Name column is required." : "Select a column to remove.", _columnList);
-        ActionState(_columnActions["Up"], selectedColumn && ci > 0,
-            "The first column cannot move up.", _columnList);
-        ActionState(_columnActions["Down"], selectedColumn && ci < profile!.Columns.Count - 1,
-            "The last column cannot move down.", _columnList);
+        ActionState(_columnActions[ListAction.Remove], selectedColumn && !requiredName,
+            requiredName ? SettingsMsg.NameColumnRequiredText : SettingsMsg.SelectColumnToRemoveText, _columnList);
+        ActionState(_columnActions[ListAction.Up], selectedColumn && ci > 0,
+            SettingsMsg.FirstColumnCannotMoveUpText, _columnList);
+        ActionState(_columnActions[ListAction.Down], selectedColumn && ci < profile!.Columns.Count - 1,
+            SettingsMsg.LastColumnCannotMoveDownText, _columnList);
         _name.IsEnabled = profile is not null;
         _width.IsEnabled = selectedColumn && !_readOnly;
     }
@@ -288,18 +332,23 @@ internal sealed class ColumnProfilesEditor
     /// <summary>
     /// An unavailable action says why, on hover and to a screen reader; an available one needs no note. An action that
     /// stops being available while it has the keyboard (New at the limit, Add once its column is in, Up at the top)
-    /// would drop focus out of the dialog: it goes to <paramref name="fallback"/>, the list or box the action works on,
-    /// and the reason is said.
+    /// would drop focus out of the dialog: it goes to <paramref name="fallback"/>, the list or box the action works on or
+    /// leads to, and the reason is said.
     /// </summary>
-    private void ActionState(Button button, bool enabled, string unavailableReason, Control fallback)
+    private void ActionState(Button button, bool enabled, LocalizedText unavailableReason, Control fallback)
     {
         // Read-only settings: every action stays off however the lists are moved through (Settings says why at the top).
-        if (_readOnly) (enabled, unavailableReason) = (false, "These settings are read-only.");
+        if (_readOnly) (enabled, unavailableReason) = (false, SettingsMsg.TheseSettingsReadOnlyText);
         if (!enabled && button.IsEnabled && button.IsFocused)
         {
+            // New and Duplicate lead to naming the profile, where typing cuts a screen reader short. The name's description
+            // holds the reason before the keyboard arrives, so it is read with the name (O24) and the status stays silent.
+            bool naming = ReferenceEquals(fallback, _name);
+            if (naming) AutomationProperties.SetHelpText(_name, unavailableReason);
+            AutomationProperties.SetLiveSetting(_status, naming ? AutomationLiveSetting.Off : AutomationLiveSetting.Polite);
             TakeKeyboard(fallback);
-            bool again = _status.IsVisible && _status.Text == unavailableReason;
-            _status.Text = unavailableReason;
+            bool again = _status.IsVisible && _said == unavailableReason;
+            _status.Text = _said = unavailableReason;
             _status.IsVisible = true;
             if (again) LiveRegions.Repeat(_status);
             _statusFor = button;
@@ -310,7 +359,7 @@ internal sealed class ColumnProfilesEditor
             _statusFor = null;
         }
         button.IsEnabled = enabled;
-        string? help = enabled ? null : unavailableReason;
+        string? help = enabled ? null : unavailableReason.ToString();
         ToolTip.SetTip(button, help);
         ToolTip.SetShowOnDisabled(button, true);
         AutomationProperties.SetHelpText(button, help);
@@ -332,23 +381,23 @@ internal sealed class ColumnProfilesEditor
         target.Focus(NavigationMethod.Tab);
     }
 
-    private static WrapPanel Buttons(Dictionary<string, Button> actions, string noun,
-        params (string Text, Action Click)[] buttons)
+    private static WrapPanel Buttons(Dictionary<ListAction, Button> actions,
+        params (ListAction Action, string Text, string Name, Action Click)[] buttons)
     {
         var panel = DialogLayout.Actions();
-        foreach (var (text, click) in buttons)
+        foreach (var (action, text, name, click) in buttons)
         {
             var b = new Button { Content = text };
-            AutomationProperties.SetName(b, text + " " + noun);
+            AutomationProperties.SetName(b, name);
             b.Click += (_, _) => click();
             panel.Children.Add(b);
-            actions[text] = b;
+            actions[action] = b;
         }
         return panel;
     }
 
-    private static TextBlock Label(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+    private static TextBlock Label([DisplayText] string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
 
-    private static TextBlock Note(string text) =>
+    private static TextBlock Note([DisplayText] string text) =>
         new() { Text = text, Classes = { "muted", "small" }, TextWrapping = TextWrapping.Wrap, MaxWidth = 420, VerticalAlignment = VerticalAlignment.Center };
 }

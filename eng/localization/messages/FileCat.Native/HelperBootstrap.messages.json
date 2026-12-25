@@ -1,0 +1,57 @@
+{
+  "$schema": "../../messages.schema.json",
+  "component": "FileCat.Native",
+  "area": "HelperBootstrap",
+  "messages": {
+    "FileCatAdministratorHelper": {
+      "text": "FileCat — administrator helper",
+      "role": "native",
+      "note": "The title of the message box in which the helper says why it does not run. The helper is the program that carries out an approved operation as administrator."
+    },
+    "AdministratorHelperRunsOnlyFromInstalled": {
+      "text": "The administrator helper runs only from the installed program folder (Program Files). Nothing was run.",
+      "role": "native",
+      "note": "Program Files is the folder of installed programs; Windows shows its name in the language of the system.",
+      "safety": true
+    },
+    "AdministratorHelpersProgramFilesCanChanged": {
+      "text": "The administrator helper's program files can be changed by an ordinary account, contain a link, or could not be verified safely. Reinstall FileCat in an administrator-protected folder. Nothing was run.",
+      "role": "native",
+      "safety": true
+    },
+    "AdministratorHelpersApplicationFilesMissing": {
+      "text": "The administrator helper's application files are missing or outside its protected program folder. Reinstall FileCat. Nothing was run.",
+      "role": "native",
+      "safety": true
+    },
+    "AdministratorHelperCouldNotEstablishSafe": {
+      "text": "The administrator helper could not establish a safe loader environment. Nothing was run.",
+      "role": "native",
+      "note": "The loader is the part of Windows that loads a program's libraries. Its environment is the folders and variables that decide where they come from.",
+      "safety": true
+    },
+    "AdministratorHelpersInstalledNetRuntimeCan": {
+      "text": "The administrator helper's installed .NET runtime can be changed by an ordinary account, contains a link, or could not be verified safely. Repair the Windows .NET runtime installation. Nothing was run.",
+      "role": "native",
+      "safety": true
+    },
+    "AdministratorHelperNeedsProtectedNet10": {
+      "text": "The administrator helper needs a protected .NET 10 installation. Install the Windows .NET runtime or reinstall FileCat. Nothing was run.",
+      "role": "native",
+      "note": "Protected: ordinary accounts cannot change its files.",
+      "safety": true
+    },
+    "AdministratorHelperCouldNotLoadIts": {
+      "text": "The administrator helper could not load its protected .NET host. Nothing was run.",
+      "role": "native",
+      "note": "The .NET host is the library that starts a .NET program.",
+      "safety": true
+    },
+    "AdministratorHelpersNetHostDoesNot": {
+      "text": "The administrator helper's .NET host does not support this build. Nothing was run.",
+      "role": "native",
+      "note": "The .NET host is the library that starts a .NET program. This build is the helper.",
+      "safety": true
+    }
+  }
+}

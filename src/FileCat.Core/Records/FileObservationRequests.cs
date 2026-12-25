@@ -1,3 +1,5 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Records;
@@ -18,7 +20,7 @@ public static class FileObservationRequests
     {
         if (DeviceIoScheduler.IsDeviceWorker)
         {
-            if (!IsAdmittedFor(device)) throw new NotSupportedException("This producer has no observation admission for the original device.");
+            if (!IsAdmittedFor(device)) throw Fault.New<NotSupportedException>(RecordsMsg.NoObservationAdmissionText);
             ct.ThrowIfCancellationRequested();
             // Already admitted synchronous producer; never queue or wait on its own device.
             var current = read(ct);

@@ -3,6 +3,7 @@ using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.App.Views;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using Avalonia.VisualTree;
 
@@ -21,7 +22,7 @@ public sealed class DriveListTests
             lock (Roots) return [.. Roots];
         }
 
-        protected override DriveTag QueryDrive(string root) => new(root, "Test", "Fixed", "NTFS", 1L << 30, 4L << 30, true);
+        protected override DriveTag QueryDrive(string root) => new(root, "Test", DriveKind.Fixed, "NTFS", 1L << 30, 4L << 30, true);
     }
 
     [AvaloniaFact]
@@ -44,7 +45,7 @@ public sealed class DriveListTests
 
             var view = window.GetVisualDescendants().OfType<PanelView>()
                 .First(v => ReferenceEquals(v.DataContext, vm.Workspace.Panels[0]));
-            var place = new Place(drive.Name, null, Location.FileSystem(tag.RootPath), () => null) { Drive = tag };
+            var place = new Place(LocalizedText.Foreign(drive.Name), null, Location.FileSystem(tag.RootPath), () => null) { Drive = tag };
             var menu = view.PlaceMenu(place);
             var actions = Assert.IsAssignableFrom<IEnumerable<Avalonia.Controls.Control>>(menu.ItemsSource)
                 .OfType<Avalonia.Controls.MenuItem>().ToArray();
@@ -87,7 +88,7 @@ public sealed class DriveListTests
             Assert.True(Lists(Name(card)));
             // The status line says what the focused drive is and how full.
             thisPc.Listing.SetFocus(thisPc.Listing.GetVisibleIndex(thisPc.Listing.FindStoreIndex(Name(card))));
-            Assert.Equal($"{Name(card)} Test · NTFS · {Formatters.SizeWithUnit(1L << 30)} free of {Formatters.SizeWithUnit(4L << 30)}, 75% used", thisPc.StatusRight);
+            Assert.Equal($"{Name(card)} Test · NTFS · {Fmt.Size(1L << 30)} free of {Fmt.Size(4L << 30)}, 75% used", thisPc.StatusRight);
 
             // A drive goes while a tab shows a folder on it: that tab shows This PC, and says why.
             onStick.Navigate(Location.FileSystem(inside));

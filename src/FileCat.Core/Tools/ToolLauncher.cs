@@ -1,5 +1,8 @@
 using System.Diagnostics;
 using System.Text;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.State;
 
 namespace FileCat.Core.Tools;
@@ -13,7 +16,7 @@ public sealed class ToolLaunchException : Exception
 /// <summary>Values for tool placeholders; paths are absolute.</summary>
 public sealed record ToolContext(IReadOnlyList<string> Files, string Directory, string? TargetDirectory = null, string? Prompt = null);
 
-public sealed record ToolLaunchResult(IReadOnlyList<string> Invocations, string? Warning);
+public sealed record ToolLaunchResult(IReadOnlyList<string> Invocations, LocalizedText? Warning);
 
 /// <summary>
 /// Launches external programs with structured arguments under Windows' invocation rules (plan §14.2,
@@ -28,6 +31,7 @@ public static class ToolLauncher
 
     /// <summary>Tokens: {file} focused/first file, {files} all files as separate arguments, {listfile} a UTF-8 list,
     /// {dir} current folder, {target} target panel folder, {name} file name, {prompt} runtime prompt text.</summary>
+    [Technical]
     public static IReadOnlyList<string> Placeholders { get; } = ["{file}", "{files}", "{listfile}", "{dir}", "{target}", "{name}", "{prompt}"];
 
     public static ToolDefinition DetectEditor()
@@ -46,6 +50,7 @@ public static class ToolLauncher
             {
                 if (File.Exists(candidate)) return new ToolDefinition { Name = Path.GetFileNameWithoutExtension(candidate), Executable = candidate, Arguments = ["{files}"] };
             }
+            // l10n: technical (a program's own name, which the settings keep)
             return new ToolDefinition { Name = "Notepad", Executable = Path.Combine(Environment.SystemDirectory, "notepad.exe"), Arguments = ["{file}"] };
         }
         return DetectUnixEditor(OperatingSystem.IsMacOS(), Environment.GetEnvironmentVariable("PATH"));
@@ -55,14 +60,16 @@ public static class ToolLauncher
     {
         // macOS's /usr/bin/xed is Xcode's launcher, not the Linux text editor. It can exist without Xcode.app
         // and exit after FileCat has already reported that the new file was created.
+        // l10n: technical (the programs' own names, which the settings keep)
         foreach (var name in mac ? new[] { "code" } : new[] { "code", "gnome-text-editor", "gedit", "kate", "xed" })
         {
             var p = FindOnPath(name, path);
             if (p is not null) return new ToolDefinition { Name = name, Executable = p, Arguments = ["{files}"] };
         }
+        // l10n: technical (the programs' own names, which the settings keep)
         return mac
             ? new ToolDefinition { Name = "TextEdit", Executable = "/usr/bin/open", Arguments = ["-e", "{files}"] }
-            : new ToolDefinition { Name = "xdg-open", Executable = "/usr/bin/xdg-open", Arguments = ["{file}"] };
+            : new ToolDefinition { Name = "xdg-open", Executable = FileCat.Core.Platform.SystemPrograms.Find("xdg-open") ?? "/usr/bin/xdg-open", Arguments = ["{file}"] };
     }
 
     /// <summary>
@@ -70,12 +77,13 @@ public static class ToolLauncher
     /// ("." and the like) would follow FileCat's current directory, where a program could have been planted (release
     /// plan I16): such entries are not searched.
     /// </summary>
-    public static string? FindOnPath(string name, string? path = null)
+    public static string? FindOnPath([Technical] string name, string? path = null)
     {
         foreach (var entry in (path ?? Environment.GetEnvironmentVariable("PATH") ?? string.Empty).Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             string dir = entry.Trim('"');
             if (!Path.IsPathFullyQualified(dir)) continue;
+            // l10n: technical (the ending of a program's file name)
             foreach (var ext in OperatingSystem.IsWindows() ? new[] { ".exe" } : [""])
             {
                 try
@@ -90,15 +98,15 @@ public static class ToolLauncher
     }
 
     /// <summary>Builds (and validates) the invocations without starting a process; list files are written for launch parity.</summary>
-    public static IReadOnlyList<(string Executable, IReadOnlyList<string> Arguments)> Plan(ToolDefinition tool, ToolContext ctx, string tempDirectory, out string? warning)
+    public static IReadOnlyList<(string Executable, IReadOnlyList<string> Arguments)> Plan(ToolDefinition tool, ToolContext ctx, string tempDirectory, out LocalizedText? warning)
         => PlanOwned(tool, ctx, tempDirectory, out warning, out _, preview: false);
 
     /// <summary>Shows the invocation that would be used without starting a process or writing a list file.</summary>
-    public static IReadOnlyList<(string Executable, IReadOnlyList<string> Arguments)> Preview(ToolDefinition tool, ToolContext ctx, string tempDirectory, out string? warning)
+    public static IReadOnlyList<(string Executable, IReadOnlyList<string> Arguments)> Preview(ToolDefinition tool, ToolContext ctx, string tempDirectory, out LocalizedText? warning)
         => PlanOwned(tool, ctx, tempDirectory, out warning, out _, preview: true);
 
     private static IReadOnlyList<(string Executable, IReadOnlyList<string> Arguments)> PlanOwned(
-        ToolDefinition tool, ToolContext ctx, string tempDirectory, out string? warning, out List<string> listFiles, bool preview)
+        ToolDefinition tool, ToolContext ctx, string tempDirectory, out LocalizedText? warning, out List<string> listFiles, bool preview)
     {
         listFiles = [];
         try
@@ -110,7 +118,7 @@ public static class ToolLauncher
             var files = ctx.Files.Select(Path.GetFullPath).ToList();
             foreach (var f in files)
             {
-                if (!Path.IsPathFullyQualified(f)) throw new ToolLaunchException("Tool arguments must be absolute paths.");
+                if (!Path.IsPathFullyQualified(f)) throw Fault.New<ToolLaunchException>(ToolsMsg.ToolArgumentsMustAbsolutePathsText);
             }
             var args = new List<string>();
             var resolved = new List<(bool Files, IReadOnlyList<string> Arguments)>();
@@ -129,7 +137,7 @@ public static class ToolLauncher
                 args.AddRange(values);
             }
             if (isBatch && !tool.ShellMode && args.Any(a => a.IndexOfAny(CmdMetacharacters.ToCharArray()) >= 0))
-                throw new ToolLaunchException($"\"{Path.GetFileName(exe)}\" is a batch file, and cmd.exe would interpret special characters in the arguments (BatBadBut). Point the tool to the real program (for VS Code: Code.exe), or enable shell mode for this tool if you accept that risk.");
+                throw Fault.New<ToolLaunchException>(ToolsMsg.NameBatchFileCmdexeWouldInterpretText(Path.GetFileName(exe)));
             var result = new List<(string, IReadOnlyList<string>)>();
             if (CommandLineLength(exe, args) <= commandLineLimit)
             {
@@ -138,11 +146,11 @@ public static class ToolLauncher
             }
             // Too long for one command line: split per file when the tool takes {files}, else require a list file.
             if (!tool.Arguments.Contains("{files}"))
-                throw new ToolLaunchException("The selection is too long for one command line. Use the {listfile} token for this tool.");
+                throw Fault.New<ToolLaunchException>(ToolsMsg.SelectionTooLongOneCommandLineText);
             List<string> BatchArguments(IReadOnlyList<string> selected) => resolved
                 .SelectMany(part => part.Files ? selected : part.Arguments).ToList();
             if (CommandLineLength(exe, BatchArguments([])) > commandLineLimit)
-                throw new ToolLaunchException("The fixed tool arguments are too long for one command line.");
+                throw Fault.New<ToolLaunchException>(ToolsMsg.FixedToolArgumentsTooLongOneText);
             var batch = new List<string>();
             foreach (var f in files)
             {
@@ -156,12 +164,12 @@ public static class ToolLauncher
                     }
                     candidate = BatchArguments([ProtectOptionLike(f)]);
                     if (CommandLineLength(exe, candidate) > commandLineLimit)
-                        throw new ToolLaunchException("A selected file cannot fit one command line. Use the {listfile} token for this tool.");
+                        throw Fault.New<ToolLaunchException>(ToolsMsg.SelectedFileCannotFitOneCommandText);
                 }
                 batch.Add(ProtectOptionLike(f));
             }
             if (batch.Count > 0) result.Add((exe, BatchArguments(batch)));
-            warning = $"The selection exceeds the Windows command-line limit, so {result.Count} separate invocations were used.";
+            warning = ToolsMsg.SelectionExceedsWindowsCommandLineLimitText(result.Count);
             return result;
         }
         catch
@@ -173,6 +181,8 @@ public static class ToolLauncher
 
     public static ToolLaunchResult Launch(ToolDefinition tool, ToolContext ctx, string tempDirectory)
     {
+        // Every editor, association and tool comes through here; the sandbox's own programs are not the ones they name.
+        if (Platform.FlatpakSandbox.IsActive) throw Fault.New<ToolLaunchException>(Platform.FlatpakSandbox.NoHostPrograms(Platform.HostProgramUse.EditorsAndTools));
         var plan = PlanOwned(tool, ctx, tempDirectory, out var warning, out var listFiles, preview: false);
         var summaries = new List<string>();
         bool started = false;
@@ -193,7 +203,7 @@ public static class ToolLauncher
                 }
                 catch (System.ComponentModel.Win32Exception ex)
                 {
-                    throw new ToolLaunchException($"Could not start \"{tool.Name}\": {ex.Message}");
+                    throw Fault.New<ToolLaunchException>(ToolsMsg.CouldNotStartNameExText(tool.Name, ErrorText.ForPeople(ex)));
                 }
                 summaries.Add(exe + " " + string.Join(" ", args));
             }
@@ -210,15 +220,15 @@ public static class ToolLauncher
     /// <summary>A real program file: a full path that exists, or a bare name found on PATH (never the browsed folder).</summary>
     public static string ResolveExecutable(string exe)
     {
-        if (string.IsNullOrWhiteSpace(exe)) throw new ToolLaunchException("No program is configured for this tool.");
+        if (string.IsNullOrWhiteSpace(exe)) throw Fault.New<ToolLaunchException>(ToolsMsg.NoProgramConfiguredThisToolText);
         var expanded = Environment.ExpandEnvironmentVariables(exe.Trim().Trim('"'));
         if (Path.IsPathFullyQualified(expanded))
         {
-            if (!File.Exists(expanded)) throw new ToolLaunchException($"The program \"{expanded}\" does not exist.");
+            if (!File.Exists(expanded)) throw Fault.New<ToolLaunchException>(ToolsMsg.ProgramExpandedDoesNotExistText(PathValue.Local(expanded)));
             return expanded;
         }
         // Bare names are resolved to a real file on PATH before launch; nothing runs through a shell.
-        return FindOnPath(Path.GetFileNameWithoutExtension(expanded)) ?? throw new ToolLaunchException($"The program \"{exe}\" was not found on PATH.");
+        return FindOnPath(Path.GetFileNameWithoutExtension(expanded)) ?? throw Fault.New<ToolLaunchException>(ToolsMsg.ProgramExeNotFoundPathText(exe));
     }
 
     /// <summary>A file name beginning with '-' could be read as an option; absolute paths never start with '-'.</summary>
@@ -244,7 +254,7 @@ public static class ToolLauncher
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new ToolLaunchException("Could not create the tool's list file: " + ex.Message, ex);
+            throw Fault.New<ToolLaunchException>(ToolsMsg.CouldNotCreateToolsListFileText(ErrorText.ForPeople(ex)), ex);
         }
     }
 

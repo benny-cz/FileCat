@@ -1,6 +1,8 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -10,12 +12,18 @@ public enum ArchiveContentUpdatePhase
     CommittedWithRetainedArtifacts, RolledBackWithRetainedArtifacts, NeedsReview,
 }
 
+public static class ArchiveContentUpdatePhaseText
+{
+    public static LocalizedText DisplayName(this ArchiveContentUpdatePhase phase) => NamesMsg.ArchiveContentUpdatePhaseNameText(phase);
+}
+
 /// <summary>
 /// A distinct same-object Windows NTFS transaction recipe, bound to a completed preparation snapshot.
 /// These facts never describe a stage rename or grant recovery mutation authority. Every outcome retains artifacts.
 /// </summary>
 public sealed class ArchiveContentUpdateFacts
 {
+    [Technical]
     internal const string RecordType = "archive-content-update";
     public const int SchemaVersion = 1;
     public const int MaximumTransitions = 16;
@@ -132,6 +140,7 @@ public sealed class ArchiveContentUpdateFacts
     };
     internal static ArchiveContentUpdateFacts Parse(JsonObject node)
     {
+        // l10n: stored-form (the record's field names)
         string[] keys = ["t", "v", "recipe", "nonce", "sequence", "preparationSequence", "preparationSha256", "phase", "snapshotPath", "snapshotMaximum",
             "originalMetadata", "requiredOrigin", "snapshotIdentity", "creationPolicy", "transactionId", "snapshot", "privateOutput", "privateMetadata", "published"];
         if (node.Count != keys.Length || keys.Any(k => !node.ContainsKey(k)) || Text(node, "t") != RecordType || Number<int>(node, "v") != SchemaVersion ||
@@ -158,5 +167,5 @@ public sealed class ArchiveContentUpdateFacts
     private static string? OptionalText(JsonObject node, string key) => node[key] is null ? null :
         node[key] is JsonValue value && value.TryGetValue<string>(out var text) ? text : throw Invalid();
     private static T Number<T>(JsonObject node, string key) => node[key] is JsonValue value && value.TryGetValue<T>(out var number) ? number : throw Invalid();
-    private static ArgumentException Invalid() => new("Invalid, stale or inconsistent native archive content-update facts.");
+    private static ArgumentException Invalid() => Fault.New<ArgumentException>(ArchivesMsg.InvalidStaleInconsistentNativeArchiveContentText);
 }

@@ -1,0 +1,2915 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    {
+      "path": "docs/validation/cab-archive/CABE_CURRENT_SEED_PARITY_20261130.md",
+      "originalSha256": "a27c8c72a039b0e26b0e64a13a5e4424f745b24fbd463d294395446ae7ff3d54",
+      "redactedSha256": "17086fdac18da5e50ae0c7d96b7cf8d89d2583d918a3534e1ee882ff65dbbc2f",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/CABE_CURRENT_WINDOWS_20261130.md",
+      "originalSha256": "908ae038afe259955211ecf2dca2d80175364d4564c50fd0c17556d026fea87a",
+      "redactedSha256": "a80b71fa986ede30ed891bb47093fb9939e2faa6e42d6275e4ad1d2828579189",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/CABE_EMBEDDED_EDGES_THREE_PLATFORMS_20261130.md",
+      "originalSha256": "dd63f48efc42f43f151865cb5fedd1740caece38cd635d59294ce75c5e367a3a",
+      "redactedSha256": "6458d6cc14b468b56301e30bd56d91b94370fccab275bc9f4af9d0cdea259fc3",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/CABE_EMBEDDED_FUZZ_FAMILY_913_20261201.md",
+      "originalSha256": "cb642005ae33ccace4aaeedf68c4f1f2add26edecc9589d01674cfa01a2b320b",
+      "redactedSha256": "74ae117bb02c91269bca0320a7f5c4587f07152f3235ee8e140f20fdb8542eae",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/CABE_EMBEDDED_THREE_PLATFORMS_20261130.md",
+      "originalSha256": "6f89d2148f4b7327638c346f43b443b04609d0612fa4c2c41b7d29db67eb9736",
+      "redactedSha256": "794e62f739a7b41baac1ac5cb4b0864a048b748e263f91f9ed3209a529a44cb5",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/CABE_HOST_AND_READONLY_THREE_PLATFORMS_20261129.md",
+      "originalSha256": "02132cd2ca99c49dcc4a3621002a5377af7605e1c62a2353d8217423d7de7331",
+      "redactedSha256": "b09cda62fda335790e8805a7b55a48edc09057e8f60780d2477caf2d791b710f",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/CABE_HOST_EDGE_THREE_PLATFORMS_20261129.md",
+      "originalSha256": "99ad9f78b43b5ccf020893b0c036c67d1b5a66f3a854ebecdd92e0fe97434485",
+      "redactedSha256": "60e1adfe6e31bd0d7b5bac0ee5ec4f6bc81a83dd9a212bd06beace7de1590722",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/CABE_HOST_MATRIX_THREE_PLATFORMS_20261129.md",
+      "originalSha256": "fca771054386e3f89e83074758e85fdfc998bb96ed9cb5c90460a2c05bb6f373",
+      "redactedSha256": "deac16255c6f6055f64ed8083b2b6c1e4bc13631ba16689b65a8dd39811361c7",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/CABE_HOST_READER_SHORT_CHAIN_20261130.md",
+      "originalSha256": "9e49252320f3a66d8b560ed0b133a5455b0b3545041dfbf7fdc0112473c2e7ab",
+      "redactedSha256": "1496d3a076e11a6c22a65f89f155f0294b611b88595972ae436996a6ab22b232",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/CABE_IEXPRESS_CURRENT_20261130.md",
+      "originalSha256": "a4be44909d4e70f024deaabda6bda411c6b79809fddca5484eb26b36a24897fd",
+      "redactedSha256": "0c5dfb7ed5396b9012ae148f0f1505921a5fdda2a4cdb8b13d69fffa4dc54e29",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/CABE_READONLY_UI_THREE_PLATFORMS_20261129.md",
+      "originalSha256": "687f00ac804917ae864a5e770895543f10da77bf360eb8d561aa45b8ef952c31",
+      "redactedSha256": "9b0c4d0ac912411eeac1f80c3180f481cb21d38ee083d28a0145fbc4728cb41d",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/CABE_STRUCTURED_MAC_913_20261130.md",
+      "originalSha256": "05f36b5b26dac2349be73692700d40dc9710c9918aee37270b9b9967d8e1377b",
+      "redactedSha256": "d9aff0e88a3bfe25f53b26819986909038bfd9c08cb9a8346564cf8f81225c3f",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/CABE_STRUCTURED_WINDOWS_913_20261130.md",
+      "originalSha256": "0346601def6a36a5544b38a43699187fb8507c8bb005a2850db9db739478e680",
+      "identityRedacted": false,
+      "redactedSha256": "6bb28ab79c107e826a613fae9e487d150e06519e9465c278ddc85c367a8045f7"
+    },
+    {
+      "path": "docs/validation/cab-archive/CABR_DECODER_FUZZ_913_20261201.md",
+      "originalSha256": "a4ca67d7c36bcf40dc7916af4b3577098fad9e6c43c2b258ff6f134e1e8ffd53",
+      "identityRedacted": false,
+      "redactedSha256": "9af181329c608d5c28cc51eb82adfc3c1b17cdc65c899862b7269fb7e6d89a94"
+    },
+    {
+      "path": "docs/validation/cab-archive/CABR_HEADER_FUZZ_913_20261130.md",
+      "originalSha256": "457b6c2576f115680083178d3f97289b495f5eac7b6f6c76aba14602806f1a6c",
+      "identityRedacted": false,
+      "redactedSha256": "0bf31b5dabbfe6fe9726bc497747deefea89177fadcd9e4030da10fdcc0e641e"
+    },
+    {
+      "path": "docs/validation/cab-archive/CABR_INSPECTOR_FUZZ_913_20261201.md",
+      "originalSha256": "465d5d258aee2128ed8bd2d3ed68ddb77967354a034deeac7d9d8e9f9de3b6cf",
+      "identityRedacted": false,
+      "redactedSha256": "82386753a81b6afe83e36bccacecaabd6a282a3cdf58370aa41e8d70665b2a07"
+    },
+    {
+      "path": "docs/validation/cab-archive/CABR_INTEROP_CURRENT_20261201.md",
+      "originalSha256": "513464acb9e45fbe2ad6541734d0d03a5688099243726c5f6810bc7b91eebfb8",
+      "redactedSha256": "0d2245b664c783a225124f4754f79796f695afc6d9363460f07e5e8970d49b24",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/CABR_INTEROP_THREE_PLATFORMS_20261129.md",
+      "originalSha256": "f8d12dc61e9fe77321aae76de33b03a7d954571c9448876caafcb661ee226d72",
+      "redactedSha256": "3668e57ff596763117f0e6a0f470ce7936814c3db1b40b3e53a816f5e325957d",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/CABR_INTEROP_WINDOWS_20261129.md",
+      "originalSha256": "b0306692736fe27fd5479b8f549ed17ab11db34d2962224d41f9c590e7adbe99",
+      "redactedSha256": "b918d38bfe97860e58dfe27dc43ecb45579e44b1f24d629c636a7d18c58a987a",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/CABR_LZX_TOKENS_FUZZ_913_20261201.md",
+      "originalSha256": "ab04da7f4add58572ec5655781496c627df4393b8f59e3d77954264ad0f8acb8",
+      "identityRedacted": false,
+      "redactedSha256": "8cc6400389de9360974a5cdec59069826e86cef607146390b8b3b8ecaa57fd45"
+    },
+    {
+      "path": "docs/validation/cab-archive/CABR_LZX_TOKEN_FUZZ_5175_20261130.md",
+      "originalSha256": "d6aaf0bafd84149efbe5f57624c092bec32c7fdb3c64b8326bc1c9b550817b51",
+      "identityRedacted": false,
+      "redactedSha256": "3d1bf1288c539b58e152bb306dcfff5be77d58f6d2c89eda26ee2f4ae4392847"
+    },
+    {
+      "path": "docs/validation/cab-archive/CABR_ORACLE_REBASE_5A12_20261201.md",
+      "originalSha256": "1700a377c2be83b9157a13eb6e65a8d7bd4814e251a9c5eb7d7c3ed994acf46f",
+      "redactedSha256": "610a642c2fd0af9e66091fcda788f9350fef2c7a05622c1fb9cf77978c4d0cc9",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/CABR_READER_SET_FUZZ_913_20261201.md",
+      "originalSha256": "7fca7d09cbf13e223b6afc2943e9fb1f1a1ea903bbcbdfc6722ccfa619dbe430",
+      "identityRedacted": false,
+      "redactedSha256": "3fad297bbe1b284143ce2b42eff19d37346ec276e5264378d59765b4122f08bd"
+    },
+    {
+      "path": "docs/validation/cab-archive/CABR_SET_FUZZ_5175_20261130.md",
+      "originalSha256": "f1378203deb8ec2ae6904fee7cbb6baf2a7961a77a609136bd37c6b74ab90523",
+      "identityRedacted": false,
+      "redactedSha256": "fa64cea0641007f99253b4551344166e5a68294bbe2b6a446f3e381b3d934aa9"
+    },
+    {
+      "path": "docs/validation/cab-archive/CABR_SIGNATURE_FUZZ_913_20261201.md",
+      "originalSha256": "b7be451ce54398e8fc3b118ba852feea4de393a20e6cf7f1345277d36229e826",
+      "identityRedacted": false,
+      "redactedSha256": "b5e78c050bd509aee7e9658456bf946c75359bf22e73afa632bc912cc4d15356"
+    },
+    {
+      "path": "docs/validation/cab-archive/CABR_STRUCTURED_WINDOWS_913_20261130.md",
+      "originalSha256": "e27866de7724027a89dcaa710e3e97996273030a4ef6ec92ddb3c9738ebe6383",
+      "identityRedacted": false,
+      "redactedSha256": "c8f9acf415a6794fdc42572ea9abb470b8641ac3129ae303fc3faacf1f001fce"
+    },
+    {
+      "path": "docs/validation/cab-archive/CABR_TEST_FUZZ_913_20261201.md",
+      "originalSha256": "8d0bbdc4120d325df9c095c6677f03957b93eef7e1d83d8fe03014769cd1344a",
+      "redactedSha256": "c40040a533e52db24acd82458cb8b6d091baf185b903fdae63726d1f30e49232",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/CABS_LINUX_20261129.md",
+      "originalSha256": "48c1b94f087eff577e71f9c65362f4ca46f90ae375f0b3fc8dd231b6c121423f",
+      "redactedSha256": "b4f29410fe4bb77c3f501b1e883e627c46e2e219617cf4bcfca14b7011b1a8a0",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/CABS_SIGNTOOL_CURRENT_20261130.md",
+      "originalSha256": "3fdfe97da6b19f293e86bbfd332d244c9951003903330dc9fad4c82732cd9646",
+      "redactedSha256": "4c11184f04f2289de6a81b1b582137fd7a2a1ba08b7f81c97265ec03dd794936",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/CABS_STRUCTURED_MAC_20261129.md",
+      "originalSha256": "c9c3bd4b6223f6e678c83617dcc250aac6a4a43f942f4ef55697378a5db95e35",
+      "identityRedacted": false,
+      "redactedSha256": "e69310da08def11edff2902644ece4713285ea16ae4e0478e70b294755f89933"
+    },
+    {
+      "path": "docs/validation/cab-archive/CABS_STRUCTURED_MAC_913_20261130.md",
+      "originalSha256": "b851c7e9715ed56cc956275db9baf204d0bc1fde50ed90a69ca5513582427998",
+      "redactedSha256": "c9ada482de6bb3d24e0898d0d02b7583ca74a9be98a816bf837c6c51d52a6a53",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/CABS_STRUCTURED_MAC_SECOND_20261129.md",
+      "originalSha256": "d896b375a4e0ed749a32be2c5d6c43af3365c23d7e0a5aff5cec7a60158c382a",
+      "identityRedacted": false,
+      "redactedSha256": "1ccc57bbcf79290f9b220dadf2a30067c825a4e85c098def14ba6de881b22a8d"
+    },
+    {
+      "path": "docs/validation/cab-archive/CABS_STRUCTURED_WINDOWS_20261129.md",
+      "originalSha256": "bbf0ff8e92e3c5207cb9b3af9eb77d03b0564da85ee413e98f7fe6dcf82a7b12",
+      "identityRedacted": false,
+      "redactedSha256": "8662a642ee3906a06b8c1c0abf9e69aa622823f5fd3898b449e07aea5f5eca1d"
+    },
+    {
+      "path": "docs/validation/cab-archive/CABS_TRUST_CORPUS_REPLAY_20261130.md",
+      "originalSha256": "eddf79fbb95e264fbb8de07fc39107dccb3e7ede50ae714108dea18c31e3c095",
+      "redactedSha256": "8a86a51c578fb773f99b4bd91af56d57ee9ce3815010ab0a9ed2d01c3cb5a1d7",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/CABS_TRUST_CORPUS_REPLAY_CURRENT_20261130.md",
+      "originalSha256": "5c7ca8b5a96f8bcb5fbbff499e251cded234ae74ae3caa751facfee0f37ea865",
+      "identityRedacted": false,
+      "redactedSha256": "311db485c75e4220c714be13bb08411b377462cbeb3637866f70086a74f638ed"
+    },
+    {
+      "path": "docs/validation/cab-archive/CABS_TRUST_LINUX_FUZZ_20261129.md",
+      "originalSha256": "fdd614b0548ff894179abac779eaf560405db940f306dd1405ec31a7831d005a",
+      "identityRedacted": false,
+      "redactedSha256": "e8f9153e5759f5532e86943c725f03402e4ccb9d60e93e3dd48a10022bcc4d37"
+    },
+    {
+      "path": "docs/validation/cab-archive/CABW10_FULL_SUITES_20261130.md",
+      "originalSha256": "5a73847154cb26791eb78eab03d05507953c815948ca4880405733b8b5830cb5",
+      "redactedSha256": "0bb7660d4c747d1487a186e4b309776d82eb967e6afba394687583e5fef1253e",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/CABW1_W2_LINUX_COMPLETION_20261129.md",
+      "originalSha256": "0412b1d7bf415e2685fd993c200ee78a71b80f7349af558adc847edd1b3f800f",
+      "redactedSha256": "3925484115eb64e60b00b0eeb3946b3fd4a4f1099449b64c88ed5e3e77e1eca2",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/CABW3_ASSESSMENT_THREE_PLATFORMS_20261129.md",
+      "originalSha256": "3a662aa44ad963e64e79e07120ee57c7d24e10f2e4f59b585e135b1fd285a7cd",
+      "redactedSha256": "81172b2439f1c4fe29eae9e017b3bc620a10ef55ad3d97026f2c774e4320a135",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/CABW3_PARENT_THREE_PLATFORMS_20261129.md",
+      "originalSha256": "4bcfba251a635c7ee49ffb85398c6c167adee927e0c1c019b71ce72ce3dd1e4d",
+      "redactedSha256": "6e28254ff5cc20b410479e3cc8a0b77730e911ffaa2d139f124d08d3696a6b66",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/CABW3_STRICT_THREE_PLATFORMS_20261129.md",
+      "originalSha256": "25845c6b46117e1194a6c6a39a78bd442a9910f076e30ce85f144ffe25ce7486",
+      "redactedSha256": "94024a8c846b3864566db1ba2274e85f296792997ee1922bd8408cc0a26da083",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/CABW3_WINDOWS_20261129.md",
+      "originalSha256": "87dc1ed99dbc5e0b33074f1e0d34a1cc02d27756ddc26d4525051cd78d2f98e8",
+      "redactedSha256": "6ab0fd5f1a548e65a255562e98d97e7902ed230e27ff6b8c2097dff7c828f1e1",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/CABW4_THREE_PLATFORMS_20261129.md",
+      "originalSha256": "702ea06f185166ca3d31539190c9468f1bc51ff92bd3006539b75dba9f227501",
+      "redactedSha256": "6dacf349fb4ec1dc2d72b8e12b608946b75beafcd7ae6391e09ed696abfc3840",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/CABW5_PLANNER_THREE_PLATFORMS_20261129.md",
+      "originalSha256": "8bd4a033131ea296745789ca461cb4441101511c8c1e74a755180c913517c806",
+      "redactedSha256": "dde476b5a1b481bc6f063dbca735bb14ca09db5293a83a50636ecff0cae799de",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/CABW6_EMPTY_FOLDERS_THREE_PLATFORMS_20261129.md",
+      "originalSha256": "5a7474c72f3832a68ecae8ec9cef3a578a8b3e630f66a11cb47538006d8417f7",
+      "redactedSha256": "1158ea8f1181d7755c5deb040b9f6e23fc50abc12f839a2169ef006985146843",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/CABW6_MEMORY_THREE_PLATFORMS_20261129.md",
+      "originalSha256": "a919f62b0ce57b68c539af1c793f89c9844479b48a4d8f8ea174ce7d7a600c93",
+      "redactedSha256": "5218b7f7629ec0b031f1fcf1384053ef966b633ffba973bfd30799b0c9ae81e5",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/CABW6_METADATA_AND_LZX_THREE_PLATFORMS_20261129.md",
+      "originalSha256": "3aef3ed93593cd8a31effe6a1fcdb44c96bdc75a9f55d046e84c55c86a6165a7",
+      "redactedSha256": "fd88496fcba3c3df3d308e5018ba81ceefcbd04884fbedfec4aa3c42b1f3b635",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/CABW6_REWRITE_THREE_PLATFORMS_20261129.md",
+      "originalSha256": "18f32ac72685a7aa04430c7a041ff5c49e8b5e82c4342791c6db9122ad28b65a",
+      "redactedSha256": "da24c58b1a332096cac73da30b19182153b10fd35185536cfe6927fc66ea5a8a",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/CABW6_WORKERS_THREE_PLATFORMS_20261129.md",
+      "originalSha256": "8f5b7e9696e33bf7341238051856c136a61bbdf1572c34177634b31896ed362c",
+      "redactedSha256": "217e42bc063721deff045dfd3fa294353244046a460e388518d4b4ded898da16",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/CABW7_NATIVE_SIGNED_EDIT_THREE_PLATFORMS_20261129.md",
+      "originalSha256": "b2365188b9c4f9767c96f243927b3d0db5371a906752e55b6669d6f4bd0069c2",
+      "redactedSha256": "85ba35fdb0adc2795c440007f07016c89fed5ff3ec65e729a5604e8a0b44a3c7",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/CABW8_RECOVERY_THREE_PLATFORMS_20261129.md",
+      "originalSha256": "a4a7d34ff7ee4b27bdd45268ee9e8291ff885410e0b473d32e7621060c1f9c03",
+      "redactedSha256": "3cb921d9fa88203cb9a08a5c8a4d3de7806024787e96c1fa8763128407653276",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/CABW8_UI_AND_SAVE_COPY_THREE_PLATFORMS_20261129.md",
+      "originalSha256": "77bc6f4d81158b58c27150ba6e334aabbd552889f3c7dfbe4b3a2931a8acf68a",
+      "redactedSha256": "23238063894f45cda144e7f86339c22bbbcb9180f4a2797bfecdc2e6e3fd631f",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/CABW9_MSZIP_FUZZ_913_20261130.md",
+      "originalSha256": "680939aa43a40f5a26a0fff30e6a6d7029201f63288a5aa1cf4b4b840250a746",
+      "identityRedacted": false,
+      "redactedSha256": "7a960925a05a6d328da4fc534947cb2a99c15e5f8839ab43619647278ee99b40"
+    },
+    {
+      "path": "docs/validation/cab-archive/CABW_INTEROP_CURRENT_20261201.md",
+      "originalSha256": "ed9906bad4ce4d5016158e190648957fa0ad3e5928bec30a60cd4981e8d12a6c",
+      "redactedSha256": "7a7ea1411e51c445d8aa893c5527a4ba10597b32a629c31e464976d55b5ef04b",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/CABW_INTEROP_FINAL_20261129.md",
+      "originalSha256": "edaf3e59aec1fa4e322c48d98d5979371ac36f3b2175eb5f484a01991db529d1",
+      "redactedSha256": "5bbf5730f01829160b87100ab0cba1f4b49c03cf4facf829fb493b7aea845ddd",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/CABW_INTEROP_FIRST_TUPLE_20261130.md",
+      "originalSha256": "6372d8e58fdb67251f62362164117442e250deab70c60176abadbcdeaef9622a",
+      "redactedSha256": "bf6b0c66810f1090ed708a654a305b79928d098481c7c956e195dfa6312fd07c",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/CABW_STRUCTURED_MAC_60BE_20261130.md",
+      "originalSha256": "93ab89a9e769195b5a02ceee3be1d8c53da9cc364a9cdc87f868309bd2f280ed",
+      "redactedSha256": "379d44a8890397ccca7bc32d01acb715937bdbb7ac992a0961918ee34dca2561",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/CABW_STRUCTURED_WINDOWS_60BE_20261201.md",
+      "originalSha256": "0e43b0cb641530c75ca53200aebf88ba6a75d5e5a0a98217def6bccd20d07f79",
+      "redactedSha256": "5b5406a4f55e1daca5ecdfc091c0bf2d76523a34a930fd93f98fdd466c2cd664",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/CAB_FUZZ_0BE_PLANNER_RESTART_20261130.md",
+      "originalSha256": "ddbdc61c0f730a2b95cb5ea3e45732b7ef9f6a3e20340282f0473bf6f235b584",
+      "redactedSha256": "f23478844cd39b180074ba638e054f923ae26655ec1c2bd829a71cc0a161e45b",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/CAB_FUZZ_5175_PARTIAL_20261130.md",
+      "originalSha256": "20b9a22edc48e3eeaf845fedb80378ce42899b20918fd1824f2a0a530234c5cc",
+      "identityRedacted": false,
+      "redactedSha256": "48d6559cf9c1e36bafc52d7eb235bc579fc292b439e505ed6266ddf99c454d45"
+    },
+    {
+      "path": "docs/validation/cab-archive/CAB_FUZZ_HOST_READER_TIMEOUT_20261130.md",
+      "originalSha256": "cce3ab72e91bd5a7d11741c01266489cfb6946b6dccb9dee930a1e25c93f70e3",
+      "identityRedacted": false,
+      "redactedSha256": "de7c0e60e7cd75427558998a643a0ae4058a2464ea5ba425a26c92d50362cb83"
+    },
+    {
+      "path": "docs/validation/cab-archive/CAB_PACKAGE_ROUTES_20261130.md",
+      "originalSha256": "359b7a25d65cea4dad72509c76225bcd0182cba7f528fb0de9954403fc77069b",
+      "redactedSha256": "8771a09f8c834023a9e53755b34223b0753e43b6f9c0968d0fdb1fe50fd4ae3d",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/CAB_STRUCTURED_MAC_CURRENT_20261130.md",
+      "originalSha256": "a7addf18b6d1dd62bf394057527ecfd3d18d8a92ee250957cc9db34cee1d89f4",
+      "redactedSha256": "54333b5ffb3c10a23bb8151f0fef5fd81b7bd5d1b6f27c92494b3db16cc35892",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/CAB_WINDOWS_SANDBOX_DIAGNOSTIC_20261130.md",
+      "originalSha256": "cc8d05b635863e2ddf0996ac3d4d0cb5cd145c104320f8eec998992047babbdf",
+      "redactedSha256": "03d1dde10579b21b2962a88d1bc1b4973b39fa7eac3145147d9674249c457a52",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/IMPLEMENTATION_STATUS.md",
+      "originalSha256": "0ea03a1fa3f6eafd4433a7e6cea9763d9576a7752e669c63886474c7b9f4b652",
+      "redactedSha256": "9849b163ebd299ed79a15e75aa62afae5ac3424010ed657b14c7767130ffbb7f",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/LZX_CURRENT_SOURCE_MEMORY_20261201.md",
+      "originalSha256": "e39a5ce57beb95c437c9f06b598155e0899a7f565fbd890dfe87e4dee6be82fc",
+      "redactedSha256": "65afa74c08e680be56c9ab17d6e55b8156c1a05fb74b09726fe4720959170dce",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/LZX_CURRENT_SOURCE_SIZE_EXTRACTORS_20261201.md",
+      "originalSha256": "94474cafc8c382505f7904a030b1986ba7748ea2ed312d86d06deeeaedff5a91",
+      "redactedSha256": "4a841ee0609d4310d47e6fdd91ebe35e9273f27d745dcbbf4ce3e4467d814c65",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/LZX_CURRENT_SOURCE_SPEED_LOADED_20261201.md",
+      "originalSha256": "e63a58d8e0f120e8b329b00a5642336cb683499417050aec59f38c721dd6a3d8",
+      "redactedSha256": "cb5e65138324f630eb9c892217e72424e4f7c7d405d2067619159c9c0e17b8cc",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/LZX_DETERMINISM_CURRENT_20261130.md",
+      "originalSha256": "3a7fd421b265f93f2932dcecbbd982dcc81ac3259554898c09e915efefdbe37a",
+      "redactedSha256": "cf9d56b07af3cedc2a20ab41309f08dd288b7741b14c4ed178bfb5f1bf4ed2bd",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/LZX_DETERMINISM_LINUX_20261129.md",
+      "originalSha256": "ba2fd39e3aeeb870097f5d1da33c10d3a6f48586c15474ecb1cf89853ec58018",
+      "redactedSha256": "d198e61b928c0efe01aca34cd7d86ce3447bf620c0699a99d74b00effe4d3eb6",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/LZX_DETERMINISM_OSX_20261129.md",
+      "originalSha256": "2c0a78d4454f8f3de63abfc6c3c4c970ee1611e9a1aea58468f0952c4b9ed3df",
+      "redactedSha256": "a995a766069a7e812d180c72990b293072a35663f2cca18cdce8cf85b0f7e79c",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/LZX_FIRST_TUPLE_CURRENT_20261130.md",
+      "originalSha256": "13ce3e8c2a33ae0811be2f9bad993f137d3f380a78cd3421b17d38f75b375b70",
+      "redactedSha256": "2ed341293d25f871ecc15e5bbbc9b867c4fb2f5f655e7bc4392f7499728620a6",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/LZX_MEASUREMENT_20261129_ARENA.md",
+      "originalSha256": "fcde12813fadd9affd29156c3eea125d60375a72765df337069d87b6090184a2",
+      "redactedSha256": "d1101669dda0da825d41b5cba346d1e65c7d2e6b89f83bea9f1e8e59198f6bab",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/LZX_MEASUREMENT_20261129_ZEROALLOC.md",
+      "originalSha256": "a0dbc2fcb47d781b6ce507e7679843cf84a5aa50eaa27d85e7ac816e50bd07c4",
+      "redactedSha256": "26670e8cbf8071646d49a42cc2ff1f9a105e79b754789c944d26d6abd0037c20",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/LZX_SELECTED_GEOMETRY_20261129.md",
+      "originalSha256": "7b389a6483f47f6d32434320bf64006a4689989ba83e63331c884f0c9cbc8d0d",
+      "redactedSha256": "5fabed5911f487694cb39264bcc8ddf3975db366f63186187b2c4e847561f3eb",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/MAIN_SYNC_20261130.md",
+      "originalSha256": "6cf0d38c7d476e5eb539a38bfc45e76530e32062de67b9e075c78d9d90adbb60",
+      "redactedSha256": "ff94f779d06449820e586849c8d957e1f3bad331e31b4b493b001b1ef6e6e93c",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/WPX1_LEGACY_STRUCTURED_COMPRESSED_20261201.md",
+      "originalSha256": "b32a2f387c3867f5063bf34f5f8a3d34883e00b6082df0d48fbf2cb9a21c1825",
+      "redactedSha256": "568789be6632fa728cfcbb0e49c15c2f9896fe1a84cce961ff88c12827757e23",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/WPX1_LEGACY_STRUCTURED_RAR5_20261201.md",
+      "originalSha256": "748577c22f79993c0497cf06c175c25d600c0a7c8ff5622dc949feff08746b4e",
+      "redactedSha256": "06a38f78057fb4be8f369136d45653ce5826eb00ed5566e6da4a15787d0282ad",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/WPX1_LEGACY_STRUCTURED_SEVENZIP_20261201.md",
+      "originalSha256": "5a493b2e917c274d507ef035eccc91d3c5dfa581148a2347c5223903b968dce8",
+      "redactedSha256": "f085874a03c13d66ea043aa3673f5884eeeb5488c73167d2e59873bce992b832",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/WPX1_LEGACY_STRUCTURED_TAR_20261201.md",
+      "originalSha256": "351d2dc4bfd88be00593951afea68d65254ce1728af0d7029cd1f9546b66d8a5",
+      "redactedSha256": "df066d5fb45c3c42fafadf235761849156b9b3be11d774e829ab14f13a1288ec",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/WPX1_LEGACY_STRUCTURED_ZIP_20261201.md",
+      "originalSha256": "c81f8c832dc25fb18ada0304945375792051b0e099d74f8924c347a9e03c092f",
+      "redactedSha256": "effddf4635d4afb3307f7007d4d9992ba70c4b7d3b2a9356a7d11aa28cf7d51c",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/WPX1_NATIVE_REQUAL_20261130.md",
+      "originalSha256": "eab4bae5f2c4e31f54939a1212e77370650859dd24f116e1ca38d220ea54ef3c",
+      "redactedSha256": "da1f05388869810a46a5d7f93bb9edf7b0a555d13251eb40df60972be9f12ee1",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/WPX1_SEVENZIP_MIXED_AUDIT_20261130.md",
+      "originalSha256": "d244db25f01721c9a3d9db3301b3b70ae99af9cb511322843333e3a73a64fbf7",
+      "redactedSha256": "d36a5246a7d2b9f51047c57d83f755a630ebbb0c880c13787ab3796a10b986cb",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/WPX1_SHARED_STRUCTURED_MAC_60BE_20261130.md",
+      "originalSha256": "685d4fe387cd1f0271cbcbff6031e371196381b44b4adfd107640c4513dd8700",
+      "redactedSha256": "fd734d8f45816b04cdec7e4706d3afbfb5dd978d02615ad7b00a38c3c15da926",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/WPX1_SHARED_STRUCTURED_WINDOWS_60BE_20261201.md",
+      "originalSha256": "6c171b178a26a5cdcf4f324ba5fbe6107c25b41f13f2203efdf8191bd4fa1cd9",
+      "redactedSha256": "4c1865454d66beb965c8e7c2960ca5488f66cd4f4f429a379feb68e65c3eebb1",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/CAB-FUZZ-host-reader-timeout-5175-2/driver.log.gz",
+      "originalSha256": "95b450525afd70bb9011eb7affdabbab58a95545d7d5decef0d0d6f09c88e5be",
+      "identityRedacted": true,
+      "redactedSha256": "7ddaac8f9d0eef4067107b0736ac514ce1658e2199f75c60b1a300eaea4081b4"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/CAB-FUZZ-host-reader-timeout-5175-2/repeat-2s.log",
+      "originalSha256": "a84731b28274a8fbb3f5c298843f5fd10f22f67972654b0e80c604b6e2951484",
+      "identityRedacted": true,
+      "redactedSha256": "0b234098ac3faf39136c3a2ff01ef66d0365337857cdea7ca1b4966fe812640f"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/CAB-FUZZ-host-reader-timeout-5175-2/replay-10s.log",
+      "originalSha256": "a87d0030dbfc8bcaa721b19ba0fe3824929eb91e364bf15765fd1758b66eeba4",
+      "identityRedacted": true,
+      "redactedSha256": "a213963e3603dd6fd8ca8eb1f0577101a1d6b93ce282dc1c5d34239a8ecac739"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/CAB-FUZZ-host-reader-timeout-5175-2/result.json.gz",
+      "originalSha256": "75f41dcc0a287113e5d00d4dd8a9e408deb8df90eca14ff3782f696ccfe46282",
+      "identityRedacted": true,
+      "redactedSha256": "931cc61b4a2ad3f6b72b2a8b61451142a461a08e7b1f0413ad732cd925a151e6"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/CAB-SIGNTOOL-win-x64-24c-20261130/FileCat.Core.Tests.trx",
+      "originalSha256": "db481a7a662ee44928ed90c4a9c50c5603bbd2ebe3c65db243ef4237a9e8baf1",
+      "redactedSha256": "6e6f5a1f4266117f398edb4ec417a48a994db976d096fbf658aef003129f66b0",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/CAB-SIGNTOOL-win-x64-24c-20261130/receipt.json",
+      "originalSha256": "887546dfb08fb9539be4e324e3d62a1a70eb9c64b11eccca6f34a29ee79bf6d5",
+      "redactedSha256": "1088f4febfbb9f47a3367657435391b1e19a5e4d328b12feb4aeb8333d21a727",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/EMB-seed-equivalence-20261130/verification.json",
+      "originalSha256": "611720f7d77368551d0e73f8d74b869fececfae432c6e25b867cf2118bf044e2",
+      "redactedSha256": "93871953ead937e50db9d87c0830efab9d28fe5d1e0aa1f3d0b738a31b14d627",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-EMB-a-three-platforms-546.json",
+      "originalSha256": "8e6c2827321e7ea89acf396d0359f597e0af46526b4f7546a8bb1f8d4a5a7e6f",
+      "redactedSha256": "56732b86924f2de974d46fe02dd1c7c5fac194c7a5b4801224b707a3991ade0d",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-EMB-a-three-platforms-546/cab-e1-core-win-546.trx",
+      "originalSha256": "3680406ead7036d233f474e056fac2c3cbe2e759704ba0a507ba85363a58f642",
+      "redactedSha256": "61f6f3825aff11e2e3be01b2bae5e3fc905825739eb0a132255440899bb198cb",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-EMB-a-three-platforms-546/cab-e2-app-win-546.trx",
+      "originalSha256": "06f37d17c9b6040d703e1a6e1f2b562fb304912a22291d18114a90647968908c",
+      "redactedSha256": "bc37c670ce059c30445ed1ce8a3a5d979447911ed84f8d63b42e20ec94066448",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-EMB-a-three-platforms-546/cab-e2-core-win-546.trx",
+      "originalSha256": "907f135bf69a3099fc2ee627f2b58f809cbd2649f20430a019570c2236a50392",
+      "redactedSha256": "3df17913ba9e290183300bffb16da35a4467dbcc8b37216b07a128f3a919ab76",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-EMB-a-three-platforms-546/e1-core-linux-x64.trx",
+      "originalSha256": "62c49db8ee83ec29591b2bcf8b8383abce2c0fe4125582c46676aa2e07ef1006",
+      "redactedSha256": "4ce1f0238d5368a5a20ba882b6961f7d3cc896ab34e8aef0f7fff8019c98e56f",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-EMB-a-three-platforms-546/e1-core-osx-arm64.trx",
+      "originalSha256": "32362901bad55c93508b1aab1125d4a20237146e68b9442e70e30d9fa950da04",
+      "redactedSha256": "81a6f6835e461ac0544a286e31ac2511e9777aa4cf8656acd1f1bad2aee9a249",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-EMB-a-three-platforms-546/e2-app-linux-x64.trx",
+      "originalSha256": "90c6349531ca36b5e0e5c074f900027d05f2e51608d9e067ef75d35fe63f53ee",
+      "redactedSha256": "2cf21001fac1e0a79ac065b3d3745d2e78381bff02e2fc8f64cb022f35befbc0",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-EMB-a-three-platforms-546/e2-app-osx-arm64.trx",
+      "originalSha256": "8d49fd02cb95745c23a0b0df9b39534de17684bb405aac06acf1dd2edf376f76",
+      "redactedSha256": "cf08e8e8c45e58147e750ae775ecbf21995fa5b445110b81fa79d31214f2046f",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-EMB-a-three-platforms-546/e2-core-linux-x64.trx",
+      "originalSha256": "b42911c6e3e393075d766202d7fd8b430b74c155f9af7750ef531a3a83969cea",
+      "redactedSha256": "2a58288162814a19d6b947bdcd509fe78c81920c674d6899146865446c783141",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-EMB-a-three-platforms-546/e2-core-osx-arm64.trx",
+      "originalSha256": "535d58ea151238f6dbcc90e0054e8bbc402effecfb17d0c86d9df213bad42360",
+      "redactedSha256": "6e6e459595faa4a813154ca5b69cdd35840efbf7e5ab2911acc9a78246108a39",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-EMB-a-three-platforms-54d.json",
+      "originalSha256": "3f6e75f3548175d806606b9230a6e7caf2d846e82e532703198097286be99704",
+      "redactedSha256": "791391900beece9dcd37921932cd97eda1fa9dce83c0c0136a57a1f5a1d3c9d2",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-EMB-a-three-platforms-54d/cab-e1-e2-core-linux-x64-54d.trx",
+      "originalSha256": "de1b31d420c8a5027a43ad87d596234f2943eeda5f0a400938325cf4fd394cd1",
+      "redactedSha256": "1ab8834d4d3ca8f030e00adce49f00f5fb9e16d87e1ac9296a528af41f864f78",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-EMB-a-three-platforms-54d/cab-e1-e2-core-osx-arm64-54d.trx",
+      "originalSha256": "99ec5ac7595c6d1ecebd4df3ceb9dd81585b407a91d41f8bd3b62ab2b66c2950",
+      "redactedSha256": "f01f050692cd54b00b780c9679f32dff18953d9b5029c1fc283e47574fc5493e",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-EMB-a-three-platforms-54d/cab-e1-e2-core-win-54d.trx",
+      "originalSha256": "b08f9e3e7c500ea0c4382c2511586d80eb067a5403f3d40d8e76537c6280578c",
+      "redactedSha256": "cd99fa637fbcd73595a5c79590963df315a959b5e26cfaf9689eea9c43f35de6",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-EMB-a-three-platforms-54d/cab-e2-app-linux-x64-54d.trx",
+      "originalSha256": "5cf234d28e8356909954bfe541172a71eed1bb314259a0bdd42a2f63888c7b1f",
+      "redactedSha256": "ee680c6ea5f61bff16e107f404205d3d5bc1e4260bce2c43ee07b5e93fb8a8ab",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-EMB-a-three-platforms-54d/cab-e2-app-osx-arm64-54d.trx",
+      "originalSha256": "8018daf227d52037cca0514737f0ffb5a2c9d0082c348a55390d657173b02d73",
+      "redactedSha256": "037e94e320ec3a347ad9c307f4ec1ddcfe74f864cc47b1c0406db22b27c4020a",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-EMB-a-three-platforms-54d/cab-e2-app-win-54d.trx",
+      "originalSha256": "004289f4d4a18e4cebd02ba929b82902825971163560c180ead79da35dfd00ee",
+      "redactedSha256": "b4ed290a874636655a6cfe5e975dba82891983b052593b592855e2cc04b97ca6",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-EMB-fuzz-913-20261201/cfb-msi-seed-parity.json",
+      "originalSha256": "84739eefe82057b2b3a8193f72b1729bd1297bfb599f71743f7e14270a7f703b",
+      "identityRedacted": false,
+      "redactedSha256": "d97b5a925ac55fa3f416876c98d8b4f803f2936f224fea911e23057381c62594"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-EMB-fuzz-913-20261201/corpus-verification.json",
+      "originalSha256": "ddd6d82c07aee3daf8ca5fae5a62a196a2b213946efd51a9e40f94563b59e729",
+      "identityRedacted": false,
+      "redactedSha256": "df54e7d8aebe573f59efa33b177c4aaa6577201d31951786e114b2903c1eed5f"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-EMB-fuzz-913-20261201/corpus.tar.gz",
+      "originalSha256": "5f59059b8e0265be28a1ad6fe941fbcbe2b3ab6776fea37f3df89804ab076514",
+      "identityRedacted": true,
+      "redactedSha256": "450a8e6c1b4f1bd7f53f54122cd8247c52368025d322cc8ebcc805e1fb0a6326"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-EMB-fuzz-913-20261201/macos-replay.tar.gz",
+      "originalSha256": "98cf88029b66a34b8c03ea7b0011c8c8e5ad33ea0de1eeaa466f78487c6f2f2a",
+      "identityRedacted": true,
+      "redactedSha256": "4a6e6101dc412aab78a1c5f065aaea3ff54607f66882da9b64d03d8751c91ad5"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-EMB-fuzz-913-20261201/windows-replay-verification.json",
+      "originalSha256": "115c4e3cd45869dc97c7bfc7e0c7af39c6e254a973fac8346eaf686a3256f882",
+      "redactedSha256": "a200d3ed2108f78306bc28ffe3b595976a98c91dc9261114d97fa5e7d4f32c6a",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-EMB-fuzz-913-20261201/windows-replay.tar.gz",
+      "originalSha256": "f906993c409845fbfb64b57f5d52c8765f207835908e514905c97bfd2f6a7565",
+      "identityRedacted": true,
+      "redactedSha256": "90fc7468148c66a95b44ad5187e31d558b786022f7334a6b0aeeae9a6c34bed8"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-EMB-structured-win-913-20261130/pass1.tar.gz",
+      "originalSha256": "5ec4c4add34875a3ebc50d6c64b0a6e72ec32adace9d6cd3da15de31faa99247",
+      "identityRedacted": true,
+      "redactedSha256": "22d964041e49aa5d6d4a74b9c5f85896f6efef9b17f888342e7a672e10d3ed8c"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-EMB-structured-win-913-20261130/pass2.tar.gz",
+      "originalSha256": "354fadc9c2bc625c62430271ccbf570bfabf4c93457154bd10edf65ba49a4169",
+      "identityRedacted": true,
+      "redactedSha256": "168d968ef4899a25d03c4b2f1b866924f948ee1542c03a9384ef68f68aed6e4b"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-EMB-structured-win-913-20261130/seeds.tar.gz",
+      "originalSha256": "71ae0917ead7bf6cc125be2e722351557253671119d0d41f6b4217bad650b87c",
+      "identityRedacted": true,
+      "redactedSha256": "7bc3524cf1434e99ecc0b5f276ea68f71b458c4230762a43b5eff829940d92e7"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-READ-authenticode-signature-fuzz-913-20261201/seed-parity.json",
+      "originalSha256": "3494050dc2b9a33ea853207749ef674c9fb49a4611c863a97e812bf84a7431e5",
+      "identityRedacted": false,
+      "redactedSha256": "4c3c8673d99e3007668181b9b6311ab1cbcf59dbc1ea8d24eb8d50a02c4874fb"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-READ-authenticode-signature-fuzz-913-20261201/seed-semantics.json",
+      "originalSha256": "94290a009a69e4eb38525b1348777c4522cda973e5e64710308662069f96d374",
+      "identityRedacted": false,
+      "redactedSha256": "92963fa92dcc2e1ea1ac6b55d65bffd2d889cc621db5eda0c95502c062691bde"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-READ-cab-inspector-fuzz-913-20261201/seed-parity.json",
+      "originalSha256": "25e2599ec7ecb31718264bcbc963d8c359b97107820c0cfe3e98c4bf4d67dc9b",
+      "identityRedacted": false,
+      "redactedSha256": "1cb89d4989174247dc7b39a5f6e3ca3e7f17f90a762021b2f97f99944d793095"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-READ-cab-inspector-fuzz-913-20261201/seed-semantics.json",
+      "originalSha256": "86485d8b2782f4bf6e690dfb75d5f1cc4dc41e5a835412c979b0943ac5f8e78a",
+      "identityRedacted": false,
+      "redactedSha256": "33eeb7ee996cef6f9bbd65a13c33167c065fe4d477f0cc588670a14855e03ec9"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-READ-cab-lzx-tokens-fuzz-913-20261201/seed-parity.json",
+      "originalSha256": "936cbd32528017e57de213575ee0e7e2f6109ee1bcc499014de5ff8ab21fa819",
+      "identityRedacted": false,
+      "redactedSha256": "3de612d5edea0e12f26cfa97984b3dc05ecda4431adf67012bf005429e576675"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-READ-cab-test-fuzz-913-20261201/seed-parity.json",
+      "originalSha256": "23ba922ab49d02c8a56993522c157fab84e24bc685c33980112c61e5c05eb9a2",
+      "identityRedacted": false,
+      "redactedSha256": "18354a4696512790658d2ac2f9bf2068116d19329560520a9c27401d5582acf1"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-READ-header-fuzz-913-20261130/seed-parity.json",
+      "originalSha256": "24c37e705195383a74fb516de2a15047294f45c1d4729864bb8a70cc3cddfdb0",
+      "identityRedacted": false,
+      "redactedSha256": "bb4be3fd5871ed31b95b605dcd216c8b9da2aefaafaa2b71e30702c6bb5488a4"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-READ-interop-1e2-20261201/linux.json",
+      "originalSha256": "ee6fb9662ff37257a4c3c3a4104d81a09489e3b6aaa227baa430de5ba5fbe883",
+      "redactedSha256": "56f09b9f319665d8a539f6d102774113665e493d97efb470b7746176a128aca2",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-READ-interop-1e2-20261201/macos.json",
+      "originalSha256": "258266c0c66b7f546e353170936993134a20d97d7af5656993f3428e352f0cc0",
+      "redactedSha256": "b907a4fa6a1d59431d89b9e7b5ba761d17c2148d51d86c74f24c2642acac92e5",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-READ-interop-1e2-20261201/windows.json",
+      "originalSha256": "e78e2ea61946e5e804843937ab4a0a215a27167d11f0e158611156b4e19d250e",
+      "redactedSha256": "46c82960c3c84a18eca81e7682e920ed09ad85deedd213e59298743440b4d173",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-READ-lzx-decoder-fuzz-913-20261201/seed-parity.json",
+      "originalSha256": "e71b173defb1592ff8ab19c577d76f63e06663860257f7ea33a7c176d7f74a77",
+      "identityRedacted": false,
+      "redactedSha256": "d32407d525cea6f4a0be7a764d7db3b225c7e19263078c67a8f4fc6f3356b363"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-READ-mszip-fuzz-913-20261201/seed-parity.json",
+      "originalSha256": "1e61f2efce9e6be81d57dafd28fbaa64647fc21b02bfb11af11e7398da78845d",
+      "identityRedacted": false,
+      "redactedSha256": "9fbd50d7af51f194ec5b23708bf87f52cc49d8807988ccc904ed3c4735136147"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-READ-reader-set-fuzz-913-20261201/cab-reader-seed-parity.json",
+      "originalSha256": "1714a4bcbaf8da899c12353fffb90d69e4c73371b73d23dc4e4322f84a6b722b",
+      "identityRedacted": false,
+      "redactedSha256": "21df393bc95406343f683872e04347da1b3b2cb8ffe3fa15bf47a40ef3e79903"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-READ-reader-set-fuzz-913-20261201/cab-set-seed-parity.json",
+      "originalSha256": "88b11d92eeaca194649b417f861fc97feee27ffa9b9604e0daaf9a25fdf27701",
+      "identityRedacted": false,
+      "redactedSha256": "a5e314c23adbed96cc2f01915354b721d8be1cac531706c310a92e8f758ad76a"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-READ-structured-win-913-20261130/pass1.tar.gz",
+      "originalSha256": "30a3b0704fb1e78310a2556f2864d359956928202cc606dc661d0dc56933976e",
+      "identityRedacted": true,
+      "redactedSha256": "f4ac062533c644a70240661388e2f588e89676097047da4e8d77550298efffcd"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-READ-structured-win-913-20261130/pass2.tar.gz",
+      "originalSha256": "8c52501e4e6f536d58ebb0a6db2b5a5ce3db0b0c5cd9ed19cdedaea379c6cd75",
+      "identityRedacted": true,
+      "redactedSha256": "daec15d34f2fcf560cee264db4741d8d6af7f8ee7dd9279eb98324eee4bfee16"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/G-READ-structured-win-913-20261130/seeds.tar.gz",
+      "originalSha256": "6504b7d100b957ff2ab55103e35bae0a4793f0b1428c306161895e1da28be302",
+      "identityRedacted": true,
+      "redactedSha256": "8cdb53dac0a9932bb78dd057fea97b54adb72fc4b8520db267681f55bedbd308"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E1-IEXPRESS-win-x64-027-20261130/FileCat.Core.Tests.trx",
+      "originalSha256": "e8f9fbe347733723ebae42171fd2cc84c7f2da0520cc0f14c33f1856c53ae191",
+      "redactedSha256": "9172c1b1667cc47a258a3bfa8852863d2cbde00be936efb52b7fbbeb1261da8c",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E1-IEXPRESS-win-x64-027-20261130/receipt.json",
+      "originalSha256": "ff64f8109f71f088638b698d0b967f9087200c70d955f0d5e82492a023155e5d",
+      "redactedSha256": "43193f59f06e335b2c4d9a0e8f5d7867ae9dca8ab2fc7caa41e75411c6acc6eb",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E1-osx-arm64-10f-20261130/FileCat.Core.Tests-PeCabinetLocatorTests-CompoundFileReaderTests-MsiCabinetIndexTests-HostBudgetTests.trx",
+      "originalSha256": "b9d0eeede23f2ac4302a663e7c8f008d80021d4ebe1085c4b71a1857962b3db0",
+      "redactedSha256": "ad5813f4f40aa4ea73ba66e9d54d0eeea25f7f1551ff6a791ea570f66168c64b",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E1-osx-arm64-10f-20261130/receipt.json",
+      "originalSha256": "3f2e58c54d241a5631459273659c4e1eac4483d13a66b232085095df37003e10",
+      "redactedSha256": "f6d44046301ee91bbe36553ea625702e3929951710ce18efee3580df3ecf040c",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E1-win-x64-10f-20261130/FileCat.Core.Tests.trx",
+      "originalSha256": "2215559fd6c72b498f167ab7e7c102f007e3a360b11de42425e5b8e86f8ab7aa",
+      "redactedSha256": "dc7dfc8ca97735ae8f6976fa1b1cbc405e34d5a2254636b2784ee50b6ff71d96",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E1-win-x64-10f-20261130/receipt.json",
+      "originalSha256": "8fea5dddca2b95e43f8916066bfed4b27e392792f4a0598b15c2062ef5f5a8b0",
+      "redactedSha256": "a6330314bbc1e6672493a903331ffe47e55c05d2cd7247a79de0e15e06a8f42e",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-app-full-osx-arm64-15c.json",
+      "originalSha256": "8bad09a2b155573a9e23efcc1d804fff248bd504f8db3772168cebc99eb20b23",
+      "redactedSha256": "a20af3cedf5bab6cd52e1c452025fb7cfc433a39c77030e0e5803e373f471d3c",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-app-full-osx-arm64-621.json",
+      "originalSha256": "5ede6a409245e6b769a2e04e36939b4084f0ea5246dca6659607abf48133b4d2",
+      "redactedSha256": "26b58529209633d0b4bb3201b46fed4559b22bd41a55cc2126c95c598e7be707",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-app-full-win-x64-621-defaulttemp.json",
+      "originalSha256": "156efc592ff42bd83aef7d6868a877692780f56ed3a3f9934c56791dbeeaf7c6",
+      "redactedSha256": "127b080e5e9e2bcdc2d60a4b5c5934bce5c7173fc632ee43efa17324d719691b",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-core-full-osx-arm64-913.json",
+      "originalSha256": "7b2f05a8feda0ca6fb88b18fe19092421a4cd2001ca99c54b8afc29f66a4cc60",
+      "redactedSha256": "414d82297516e33fdecc10cf8e8fb1f0a045d93d8a426eace265ac56273824de",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-core-full-win-x64-913.json",
+      "originalSha256": "587476d19b5a373e5da351a876fe8779a5c73cd8f8ca7b0d786b62f213bde0f1",
+      "redactedSha256": "5a917b4795a9cfa920c1ba286d463363e7bd4c98d10c22a96f60cc37a91e3d99",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-host-reader-fuzz-finding-20261130/host-reader-focused-linux.log",
+      "originalSha256": "80a56cc5b718176e59275efe7e1049dcf138f224f80e310f81a0887b2ac499b9",
+      "identityRedacted": true,
+      "redactedSha256": "73b595d35821b15bac4a823ad6434b2c4bd1d705e19f1970c02984738428f692"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-host-reader-fuzz-finding-20261130/host-reader-focused-linux.trx",
+      "originalSha256": "03c860ac198acf60fca52a619032092b8f33023b2fba8e80a1803044296d905c",
+      "redactedSha256": "6e9b9b921dc10abbc897e1309cc1da2a9357e1b4fb5c9caa8dba99ec0c263f09",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-host-reader-fuzz-finding-20261130/host-reader-focused-macos.log",
+      "originalSha256": "519bf94e76cc6f36a5574b21123b7b00cc59234954df07b0ffc106e02c853751",
+      "identityRedacted": true,
+      "redactedSha256": "67a28fc7b80d1ef53657d7bcd1924bf297fe8c84861ea2ac453ac965b69ebd1b"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-host-reader-fuzz-finding-20261130/host-reader-focused-macos.trx",
+      "originalSha256": "078332d905f0956aaa8c2c3318bc2138feffd083e4b35fdb08a5d02a199e5655",
+      "redactedSha256": "8523c91ae0c017903be8d16e5461cb362ec071128f2c552036a3768d73ff539b",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-host-reader-fuzz-finding-20261130/host-reader-focused.trx",
+      "originalSha256": "7d6a083b3810107c6304c03075a0e584396a6f5592d422863945aa4b92f5eaa8",
+      "redactedSha256": "1b0dbbcc0a5caf7cbadb433ea3d7b7a59df8070d9e45833ca89f43650bfb9351",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-linux-x64-298-20261129/FileCat.App.Tests-EmbeddedCabinetUiTests-CabCommandTextTests.Enter_describes_embedded_cabinets_and_has_its_search_words.trx",
+      "originalSha256": "6fb7507cb11256f95df7cc225263e4a5f49fd3dfda2ff08d27183c777e9ab95e",
+      "redactedSha256": "9ccf13889f6ca3da52f16b775871508de1b3ad0ab065f3ea115c7c76282c83d4",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-linux-x64-298-20261129/FileCat.Core.Tests-EmbeddedCabinetHostReaderTests-EmbeddedCabinetWriteRefusalTests.trx",
+      "originalSha256": "f9d9f7336ab3a59974d40674392b82e676ace448c2ae0a908f33cfbf2a7797de",
+      "redactedSha256": "fa26de92e57381b1090df4449dbc858fb1fb449035d6a0cefacbd498f37e3ca0",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-linux-x64-298-20261129/receipt.json",
+      "originalSha256": "bab7dd6e2c409def4add1956a760bda7d55ea85a8e9dd8c47450c90085bd8422",
+      "redactedSha256": "daeea5389f110186901fa5a44219535c6bb5152152f47db97d110fe003d21b87",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-linux-x64-508-20261129/FileCat.App.Tests-EmbeddedCabinetUiTests-CabCommandTextTests.Enter_describes_embedded_cabinets_and_has_its_search_words.trx",
+      "originalSha256": "b34715f95336d31a2123a753e9510bdb50e77729d8abf36969862b6817edff53",
+      "redactedSha256": "696003acb1095dbdbc3a906472e65dd2ed4a9c01d64dc3baf73d1701652881df",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-linux-x64-508-20261129/FileCat.Core.Tests-EmbeddedCabinetHostReaderTests-EmbeddedCabinetWriteRefusalTests.trx",
+      "originalSha256": "2899ef82aac092f2e9d03a3c1837b0ceec532b6f171414576700a3315297db35",
+      "redactedSha256": "08eda4f0990c98025f4b42037594c8efb0ca6ae03d7c6423feb45358fbd1f667",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-linux-x64-508-20261129/receipt.json",
+      "originalSha256": "3128dd45ed8706f57e4eadcf0188cbe834deaa0f5d5c4da1bb50cd6bdf5b56ce",
+      "redactedSha256": "114e188d3fe0f9b91c2f8e9f289dfc26ee58f9f962e5afed2557aa70bceb0fc3",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-linux-x64-acd-20261129/FileCat.App.Tests-EmbeddedCabinetUiTests-CabCommandTextTests.Enter_describes_embedded_cabinets_and_has_its_search_words.trx",
+      "originalSha256": "4feb1afc659eda8e41962fbf6ba5659045ecae459e2632084217fab2f1b9be68",
+      "redactedSha256": "49bd6eeb6fedac5a832641ae6b4507b0ba93706c9f0f67645929d8284b119b5a",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-linux-x64-acd-20261129/FileCat.Core.Tests-EmbeddedCabinetHostReaderTests-EmbeddedCabinetWriteRefusalTests.trx",
+      "originalSha256": "20bd8d333c8814cb256199722566ec74fbe0e660405c5ee776d2440cc029a730",
+      "redactedSha256": "595a056c0604082b1152187104e784101513732e84fe160dc389eb5e76dea229",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-linux-x64-acd-20261129/receipt.json",
+      "originalSha256": "d7a38fec1582621fba65dcc27a9112ad97a80cdb31b173c2705629e3346473cb",
+      "redactedSha256": "ce057db9fa6f66f3db809320e6df23192680cf34ba0fa3ffe24eadd905d25097",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-linux-x64-d6a-20261129/FileCat.App.Tests-EmbeddedCabinetUiTests-CabCommandTextTests.Enter_describes_embedded_cabinets_and_has_its_search_words.trx",
+      "originalSha256": "cc09f16b7a2c88620f74e4d9fb24b996c749c6b3cd04788706cd77e0629cab71",
+      "redactedSha256": "4ecf6a694a0a43546dfec94dfe62edfa15727100fe5ae087e18bf26b81ff2b5d",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-linux-x64-d6a-20261129/FileCat.Core.Tests-EmbeddedCabinetHostReaderTests-EmbeddedCabinetWriteRefusalTests.trx",
+      "originalSha256": "3780cb2687bc1d157d250a908e3df8a0b727e011a9e07f17b843129584fd6dc2",
+      "redactedSha256": "87b947c55a53822869947bbd382b4940ed5582fc04ac1e0b4b49efb9590c5694",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-linux-x64-d6a-20261129/receipt.json",
+      "originalSha256": "8db91abbd5d7af9b586fd3d6f00d7682216f3974558d75841226123b35fc81bc",
+      "redactedSha256": "28a0f8f510ba3faf5df93a4e5d136ea4a4880e6a252331b8845e7f63d2da93ba",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-osx-arm64-10f-20261130/FileCat.App.Tests-EmbeddedCabinetUiTests-CabCommandTextTests.Enter_describes_embedded_cabinets_and_has_its_search_words.trx",
+      "originalSha256": "f9939151d3b988f7967d02a4808d10e75ef0ce75e9225542147cf9b4b5129a5d",
+      "redactedSha256": "fc9f6331414deb7e941433a753f04c5e7cf17ac9d3993aad08ce7dbd1a1fc863",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-osx-arm64-10f-20261130/FileCat.Core.Tests-EmbeddedCabinetHostReaderTests-EmbeddedCabinetWriteRefusalTests.trx",
+      "originalSha256": "43210375c565d79bb36cf991ce7d8164d81d4c9cdd4441dfe93ec43710a54522",
+      "redactedSha256": "55747c7ec3f2ed3117cdc1d95efedad5ac7d9c9a49d124c5a66a1f5825cf6b14",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-osx-arm64-10f-20261130/receipt.json",
+      "originalSha256": "5740636d50b40ab686ab4442d0ba5c6099e46eb5f350bf6889a21f218a917624",
+      "redactedSha256": "688d2a4535a12d6cd8c7bf80c887fa14b315736f3e6517bdd7812befdaca753b",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-osx-arm64-298-20261129/FileCat.App.Tests-EmbeddedCabinetUiTests-CabCommandTextTests.Enter_describes_embedded_cabinets_and_has_its_search_words.trx",
+      "originalSha256": "6cca3b7c87f7d9d6287eb6bf75311fe17d4392118c8f271c32cf232d63ab5f13",
+      "redactedSha256": "9573a2835bd9f4d345bdd5e8052f3c174020d7b0da32502231cd1b3e9b42f2fa",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-osx-arm64-298-20261129/FileCat.Core.Tests-EmbeddedCabinetHostReaderTests-EmbeddedCabinetWriteRefusalTests.trx",
+      "originalSha256": "bab508c03d09fa6d5f14c9657ae674cd1de8cbdf685cefbe1a16a1e83c3725e6",
+      "redactedSha256": "7fd9d4ab6e1fa44dccede8130e6fa58f4dbf6e5a1ef6b1f88be933c70377dafb",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-osx-arm64-298-20261129/receipt.json",
+      "originalSha256": "c6fae463afb956dc765a9d0277a857a343a0c9f6fe1d7859ece22f8b6a83e1b3",
+      "redactedSha256": "a7caf91543e4db6b82c4a9c4d8e921a680250a4e27cd6ff7e1ad7d082eb7128e",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-osx-arm64-508-20261129/FileCat.App.Tests-EmbeddedCabinetUiTests-CabCommandTextTests.Enter_describes_embedded_cabinets_and_has_its_search_words.trx",
+      "originalSha256": "5df025e8f31665c7d931bbcf34fbe9cf1a27891a1a5418d8549271f1e3e82dee",
+      "redactedSha256": "42f4ec4f38078b5368b5a0aff8e454299f1ae90693461c40d158ef565472cfb8",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-osx-arm64-508-20261129/FileCat.Core.Tests-EmbeddedCabinetHostReaderTests-EmbeddedCabinetWriteRefusalTests.trx",
+      "originalSha256": "c876a1ac73668b3cee944b2bf84b6a7934eb1a260d8d096b7ba9f89c062d5cb0",
+      "redactedSha256": "6937193f72dcae7bfc5b83008730e3097018a864128cd1b9960061a7b67afda9",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-osx-arm64-508-20261129/receipt.json",
+      "originalSha256": "458806ab1e60debdef68fb3f8d01a3dbe207e00ab145efda19ae90adba88883e",
+      "redactedSha256": "114c76f24da0b44bbbf5429f37c4e0a085aa61bb55a5438410cab8a60714abd7",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-osx-arm64-acd-20261129/FileCat.App.Tests-EmbeddedCabinetUiTests-CabCommandTextTests.Enter_describes_embedded_cabinets_and_has_its_search_words.trx",
+      "originalSha256": "919c102bdb96de4a5d5f810f3170c4fc9abf33534dc7b0ded6fe690ad6e7c24d",
+      "redactedSha256": "1c5d6a8d8d7b18ddce93f22d712f719ac1244a20de6e2a23cdc6e0fdd909e23e",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-osx-arm64-acd-20261129/FileCat.Core.Tests-EmbeddedCabinetHostReaderTests-EmbeddedCabinetWriteRefusalTests.trx",
+      "originalSha256": "b3593d831cf4cf47a667fbc4216c5a68eabee6bd43ff43bbeaaca5a542e029f6",
+      "redactedSha256": "430960e24caa233da9df7be981b77234792d3b47a43204d1d9599ce28cec7e3c",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-osx-arm64-acd-20261129/receipt.json",
+      "originalSha256": "a96286e01cd361b7e121c2e478da96c0998c5c65800ef09880a3ac099e5e09a1",
+      "redactedSha256": "5d0edb48cb12b37362a7323d421ca42e6dd3c0d6d5eb107f5c618d76ff1cbddd",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-osx-arm64-d6a-20261129/FileCat.App.Tests-EmbeddedCabinetUiTests-CabCommandTextTests.Enter_describes_embedded_cabinets_and_has_its_search_words.trx",
+      "originalSha256": "7192f24c018b5f1787d4388b1f2a41b9df361990a6cd3599a8374add7a4131f4",
+      "redactedSha256": "4fc9247e5aa5687f776782722811952a2da18b11544603449bf554ee6e44ab09",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-osx-arm64-d6a-20261129/FileCat.Core.Tests-EmbeddedCabinetHostReaderTests-EmbeddedCabinetWriteRefusalTests.trx",
+      "originalSha256": "37b259136aac5818b2217c6363c0558524666b19289cec37760ce4f4789ceecb",
+      "redactedSha256": "76fc1349edc2b1ec52642c57471f2253e983764f0ba7299f1d4249ffafdad1d0",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-osx-arm64-d6a-20261129/receipt.json",
+      "originalSha256": "c0fa23f409d2dd32d3d7ecb1497f334295c815ed3b81be390d32de2cdaeca1ca",
+      "redactedSha256": "ff66eba86410cf504d770e9fbec93d8b17493e3ada07a55b937bc21856ed76c0",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-source-overlay-osx-arm64-621.json",
+      "originalSha256": "814971b469e9684e271b5443fa80249c3d306d0804da7c437076a92efa3a053a",
+      "redactedSha256": "38fc3c3c495b343db89d2c8f18b975da0fc07304a61339bd6ce1dc26c783285c",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-structured-mac-913-20261130/seeds.tar.gz",
+      "originalSha256": "71ae0917ead7bf6cc125be2e722351557253671119d0d41f6b4217bad650b87c",
+      "identityRedacted": true,
+      "redactedSha256": "7bc3524cf1434e99ecc0b5f276ea68f71b458c4230762a43b5eff829940d92e7"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-structured-mac-913-20261130/structured-osx-arm64.tar.gz",
+      "originalSha256": "2eff520185f007c6c16043003690e60a352cdce52459c2c4b73f50abdd7171db",
+      "identityRedacted": true,
+      "redactedSha256": "6b5297511c66df9893521559cf475fc67e1902e6ea07a47cb5ab404187fdead4"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-structured-mac-913-20261130/verification.json",
+      "originalSha256": "115c18740a5ab51cab0b940ef4997fa0f81d5eca094aaf8ddd4b6c23d42dfd4d",
+      "redactedSha256": "d0343e93c17d08e53df084989fef5d1a092352b43950038a5362d88384b4edd2",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-win-x64-10f-20261130/FileCat.App.Tests.trx",
+      "originalSha256": "5f1c137110f1b596719e0ddbb2a95e9871a168a0a859e11ac57fc960f237015c",
+      "redactedSha256": "b420f2bf8b5ea65e39997b36b47d0473b45214493803b416bccb02aaa9c45175",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-win-x64-10f-20261130/FileCat.Core.Tests.trx",
+      "originalSha256": "c57538a5930454cd2b45f41c74e5fb4d05529608d52324906688e5c7f2b4eafa",
+      "redactedSha256": "ad0b36210a14cb9628cb70a38e0784097e2302793ba349338a6ea20fdace8297",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-win-x64-10f-20261130/receipt.json",
+      "originalSha256": "3d2dee2fa84b6e629459cabc1252e7220259b8c69f200199d565d06a6cc9bf00",
+      "redactedSha256": "516ae8c0fb44ba0b9fc93741c033580e4569dbdd2eec81fa67dd3dfab9e0a841",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-win-x64-298-20261129/FileCat.App.Tests-EmbeddedCabinetUiTests-CabCommandTextTests.Enter_describes_embedded_cabinets_and_has_its_search_words.trx",
+      "originalSha256": "ea9ed0d01c58c573bf2c84f32cd637da129c96a3fc5d3e74af7e8990020435a3",
+      "redactedSha256": "1ec17f9ec875bbe23b2362df2ac49d452f20d4853c5c761c473761251b7a4d19",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-win-x64-298-20261129/FileCat.Core.Tests-EmbeddedCabinetHostReaderTests-EmbeddedCabinetWriteRefusalTests.trx",
+      "originalSha256": "5f6fb8edff945a9070341732160941c5871f1ab7cda11ebc21da6168c22de396",
+      "redactedSha256": "96eb21a734ef171c679c7a065679ff01c53b39aecce789536a87fcdc7e4645c1",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-win-x64-298-20261129/receipt.json",
+      "originalSha256": "6d8ad62d210da52aeae01103a4b6f8e44289bdbb4d0a5c63ab6e8c2afab699c7",
+      "redactedSha256": "576afca5ca516f55f4c0fb0d59d1ff7059c49697bbbdd06e2993e8820db7bf93",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-win-x64-508-20261129/FileCat.App.Tests-EmbeddedCabinetUiTests-CabCommandTextTests.Enter_describes_embedded_cabinets_and_has_its_search_words.trx",
+      "originalSha256": "480528ec3f8082cb0890d16a6bd0e3da4bd56383425a4d5202448a763d649296",
+      "redactedSha256": "6e2d562f2b0b034ae664d96c773a3a69bbc9f77a33613cde00732e2e0ac32d12",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-win-x64-508-20261129/FileCat.Core.Tests-EmbeddedCabinetHostReaderTests-EmbeddedCabinetWriteRefusalTests.trx",
+      "originalSha256": "80897c01eb2a091755817d4bb9097a466eb74bb25f92a5a6acf9cd1174af9f54",
+      "redactedSha256": "a329d7f4299b8a2f58ed135c92bb657a4c2dddaf7d353e1adff62b08a790bc93",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-win-x64-508-20261129/receipt.json",
+      "originalSha256": "23e9da02eba086aea43e5a823a70a10f4fff28277136fdae9556ed345ad35089",
+      "redactedSha256": "557cab2c80f96030be81a04163fc61a39e98b4cae3af008cf0320f43c89e527a",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-win-x64-acd-20261129/FileCat.App.Tests-EmbeddedCabinetUiTests-CabCommandTextTests.Enter_describes_embedded_cabinets_and_has_its_search_words.trx",
+      "originalSha256": "526d6f882985b02ad910a98cfa894af7e68671256365ab6648001fb2c8545a3b",
+      "redactedSha256": "b2bbb520540ddee47a0e588cdee887d208c3e928e1a5ea86f8f7f852c0ab7acb",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-win-x64-acd-20261129/FileCat.Core.Tests-EmbeddedCabinetHostReaderTests-EmbeddedCabinetWriteRefusalTests.trx",
+      "originalSha256": "b5df65607a9a4ad2c4af93e8b5ed215368a6d6933e74a844e41f6d57ef160cb5",
+      "redactedSha256": "e1fab167737d01e45fd74de53576fac362cf484577cb0b7e769079c628eef30e",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-win-x64-acd-20261129/receipt.json",
+      "originalSha256": "b11f30b846024d48e647bcd23ddf2ff3a9585e7863771376c5531f70711261a4",
+      "redactedSha256": "b3eb6fde759ef0f194852ae847e951e8ed7c81d54468b0314e540635d38fa383",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-win-x64-d6a-20261129/FileCat.App.Tests-EmbeddedCabinetUiTests-CabCommandTextTests.Enter_describes_embedded_cabinets_and_has_its_search_words.trx",
+      "originalSha256": "d73cc128b3e1e7c09b93b887521c7610dd2269b38cc3d3fae61693b03a3792ff",
+      "redactedSha256": "5cb787265d3034872b9cb45760c5ff5323f960d0420244456b3f753a7c751aed",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-win-x64-d6a-20261129/FileCat.Core.Tests-EmbeddedCabinetHostReaderTests-EmbeddedCabinetWriteRefusalTests.trx",
+      "originalSha256": "ba68f4c4412621417d4e85a266df82d85dd05c621620d2afdbc461d6a3962ae6",
+      "redactedSha256": "ef24cd9a0e4b49b7b5e145fc44531eb79401bd2415771dd25ca0b6f02875f010",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-E2-win-x64-d6a-20261129/receipt.json",
+      "originalSha256": "a6c8c036742233c2edec05aeb2899e50322157e80606b34584242e0368ef1a87",
+      "redactedSha256": "ba9fd2ae93e81528282a33f638cc1fde02ece784662ac10778b88ad15eadda46",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-FUZZ-5175-partial-20261130/cab-host-reader-long-5175-1-seed-parity.json",
+      "originalSha256": "bf1a56fd130ea731ac102da175e6622d9c6c58c9440647e0b3903c98c3cb0fbb",
+      "identityRedacted": false,
+      "redactedSha256": "1f2568a4117d3735ed6f5eaa0e67d5fe6ee436220fde044609f7e0dc01b343e3"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-FUZZ-5175-partial-20261130/cab-set-long-5175-1-seed-parity.json",
+      "originalSha256": "d2928e118078a077a9b3f35cc5cf02a3746a6d1bc775aed56641ca0cf3b82c69",
+      "identityRedacted": false,
+      "redactedSha256": "07d84c4e00b493c60d61f8570a366f904c65b6c3f1270e1f49fea26a91c91838"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-FUZZ-5175-partial-20261130/cfb-msi-long-5175-1-seed-parity.json",
+      "originalSha256": "af006ba133a29bc99d814f211f65c503b2a970c88ad72ee732c55f47baf42a02",
+      "identityRedacted": false,
+      "redactedSha256": "2bf5beb058b7135b29d2a29899546d678b6b83d5af94b1c86c5ed680b4369e15"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-FUZZ-5175-partial-20261130/cfb-msi-long-5175-2-seed-parity.json",
+      "originalSha256": "ede798893b517f4c4a87b7b90ae64d0fa85a6572f2b95813660361ce7adfcb88",
+      "identityRedacted": false,
+      "redactedSha256": "6c44914685fbb629e8bdc47e707ece91b1281ef5f4cf32bed2bb22cebc07e1ed"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L1-L3-osx-arm64-7eb.json",
+      "originalSha256": "6b29e091a48da8032cccf01faf9f5ca89e62ca49dd144dcdcb667d61454a8ac3",
+      "redactedSha256": "ec50347d0d8e9a28e5a1e17a97aff590d6c52c9d12229518979db64ce0749c55",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L1-L3-osx-arm64-bf2-overlay.json",
+      "originalSha256": "0b747262ef225a61863066d7054c4052b7df3175ec591169c9c6e0b23536e9af",
+      "redactedSha256": "29cb8784a7010da86a36051a0c68223f99883387b5f702428fedefa8ca9a7e49",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L4-codes-match-osx-arm64-535/lzx-codes-macos.log",
+      "originalSha256": "e2522861afb165fbcc54856c529e8cef0e8706cbffedae0ab22865a013a7a575",
+      "identityRedacted": true,
+      "redactedSha256": "281198983cf4b3a36ff7364c023baa5526809089f086e5dc55e6e87361d66987"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L4-codes-match-osx-arm64-535/lzx-codes-macos.trx",
+      "originalSha256": "cfcc241894f058b49c53e6f4c4881b4d4028712bf3b54c70e265062d69d5f715",
+      "redactedSha256": "386d0343c8634d7ce08a95b5ddf3884a23fe70e72fc1b4b6546183dd897e2c9c",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L4-codes-match-osx-arm64-535/lzx-determinism-macos.log",
+      "originalSha256": "97b2837130d300bdadb04db2b998372b7b121d1817ab8fe64dffa0455b378669",
+      "identityRedacted": true,
+      "redactedSha256": "82973073d929829c5b753b0d5b91b8fcd5760369fb60a6721efd0e1220648f03"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L4-codes-match-osx-arm64-535/lzx-determinism-macos.trx",
+      "originalSha256": "2ef7eb03ea7d4867b7bcf01c4951245d0c94419d980d0e381fe62c1841c22274",
+      "redactedSha256": "1fe6a78c8fd3d6abc09586202a2a3b0b3b0636a159a51a3eafc77f2c6038bdaf",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L4-codes-match-osx-arm64-535/lzx-matchfinder-macos.log",
+      "originalSha256": "7f80462497c842e7a52c76e8906b1c45c7c92dc877de56b64a25205bcdf4138b",
+      "identityRedacted": true,
+      "redactedSha256": "00efbae48514922d365c956f4bf1b35e77c4819ed8e91fff6368d866e6918241"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L4-codes-match-osx-arm64-535/lzx-matchfinder-macos.trx",
+      "originalSha256": "b7273484787ea95385425b72839ff813e3d6ebab10272f6a94482c6be9c961f1",
+      "redactedSha256": "5c3c747a95cefe7868010cd0b883873a3de9b2ab874c77a854ded4f7e42ef378",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L4-codes-match-osx-arm64-535/receipt.json",
+      "originalSha256": "d49a3f350baee8d149412b4941a14f5387a5e5ed49983928ffaa865576a68016",
+      "redactedSha256": "3a8b1ff9e6a0fe554f5ba28ba7f6645d699a57ce8b7e3445939a8bbffa9466b5",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L4-codes-match-osx-arm64-535/run.sh",
+      "originalSha256": "1fc9e2b1d571bffe73ed1dbad2f044f09669a3d93fbe15f6708d692c121f460f",
+      "identityRedacted": true,
+      "redactedSha256": "1208cf49431d8ba3c401ae2d9f9c9bb36fbcd28f5f87a6ccbd02cb37b28a51e7"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L4-codes-osx-arm64-70ea/lzx-codes-macos.log",
+      "originalSha256": "d871f2d165fbba43247069d9a0de0180d221a0168859680ca97a7d6bc44609ed",
+      "identityRedacted": true,
+      "redactedSha256": "1b24f325d6c0d4d418a6cb42b9d8a445fb31e36150b70ac081af16cc4dc6f0c3"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L4-codes-osx-arm64-70ea/lzx-codes-macos.trx",
+      "originalSha256": "2f08fd440144bc0b06361ba9976ee12f3f339f83578dfca0e60244f50d67efbc",
+      "redactedSha256": "e9fe61c5a43cf4e6f6e7c6c0797912bd1b7633b92ab3fcd8c932501b1c60719f",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L4-codes-osx-arm64-70ea/lzx-determinism-macos.log",
+      "originalSha256": "e8e71350fe1d8d77ff2160c52b4ed6f149ae03a07f44cc41c7bec3f902881ec5",
+      "identityRedacted": true,
+      "redactedSha256": "3749a5d46b6544fa8deef718c5aaf5189ec4b735be72a3c67b0c79b918226a80"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L4-codes-osx-arm64-70ea/lzx-determinism-macos.trx",
+      "originalSha256": "e09221f0824020fe3ef4a2aac245a7bf0cddbd2eaec3503a73141d5263a6a1ed",
+      "redactedSha256": "dca294c4112caf3a0a633decb17a05aa7a7e7541cfa4d2b93115abd303718190",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L4-codes-osx-arm64-70ea/receipt.json",
+      "originalSha256": "20c02dfc0de6ddb1e340a2bf9c74a2d90a5dfaa07a74075310dbe4c6bc67ff29",
+      "redactedSha256": "9ffa50cc20a73b896079f34caac77e1cb092925934e17edecedb08f737c4c596",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L4-codes-osx-arm64-70ea/run.sh",
+      "originalSha256": "4c65a109d89d68c0e13e64895683591999e2a6c39934bf453f390493163abe24",
+      "identityRedacted": true,
+      "redactedSha256": "026371b111796cc88493aec194f1f9fee31e88bf05468808b1a35c673e1854be"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L4-core-full-osx-arm64-535.json",
+      "originalSha256": "eaf94b5dde53c2cfafa12f7bd836d2bb5898c35d4b3d106854b053f4b17ae7e7",
+      "redactedSha256": "cb077674e68e207dfdc4d7f438cbeab7383932db1f9ce1f84813f63a6af6ae0b",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L4-core-full-win-x64-535.json",
+      "originalSha256": "802199dbdbb1613da1b36a57216fcae64bb05f0f65a0f86980f81659b67ecdaa",
+      "redactedSha256": "567661243910dd3f3569e0f87e093acc72639470f52a1184f878a29a79338540",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L4-determinism-linux-20261129/cab-lzx-linux-ff598.trx",
+      "originalSha256": "0c9d37337e37c48b3b0476569ab488119e39cb76cfc875168614d0ff7ad6058c",
+      "redactedSha256": "e56f2b5fd50a29bbacf1739d062a0d490ca5b73673f778cbe157aefdbe87cf99",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L4-determinism-linux-x64-c97/lzx-determinism-linux.log",
+      "originalSha256": "efbb28f2e806d72ecfeef365de4f8b2089585c7b8d6237236344ce0beee74aca",
+      "identityRedacted": true,
+      "redactedSha256": "e54d21ebae3e661cb770a38e294b12b6ea87a4a9b5a673e4ef5156fbf40ab7ba"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L4-determinism-linux-x64-c97/lzx-determinism-linux.trx",
+      "originalSha256": "1fc6cd6306cc90357f7491203b33e7cd26dc6ada6e26d0a771b0125a716d231f",
+      "redactedSha256": "4445cf8cef0f3f721e60d73d45954d8cf0ee04a4248eb9031f84f3ad772da290",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L4-determinism-linux-x64-c97/receipt.json",
+      "originalSha256": "a59b1b7982c943c156d002607f57a45f9ff19028f17ec864d65f36fc45c50bee",
+      "redactedSha256": "8fdf0a23468b177653aa66519a5d5a74a9b4e625c0249e8c3ea77b242dd84195",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L4-determinism-osx-20261129/cab-lzx-mac-ff598.trx",
+      "originalSha256": "e93da4e394a2ea958f2d51838fce0e902ec715d712ab3bf0dc231a03ba8a09c9",
+      "redactedSha256": "b521952014e6bf0926057efcaa4846151be76778cb45aec3a7f600d1cc9944be",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L4-determinism-osx-20261129/encoder-test.log",
+      "originalSha256": "bb733f6c2aa51d69366ae5f5cf111e734b3ef0d61e4781a8bbbb49a507a9dd94",
+      "identityRedacted": true,
+      "redactedSha256": "c3a656632faf4a9438f98bb43314f67ce990451a2fbced5100a5aa044ca53c0c"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L4-determinism-osx-20261129/run.sh",
+      "originalSha256": "512e76de8d16b2d6afba7044530c04cf1694c8cf6ea5cbb29454b53cbdd81a0e",
+      "identityRedacted": true,
+      "redactedSha256": "33aeb5185b4ae0fc770b7d2830c71d0bb49f31f79d357c53f2f227a516c7e907"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L4-determinism-win-x64-535/lzx-determinism-windows.log",
+      "originalSha256": "a84149cd27452d7645238499ceb19e2e1936e0319070f7fc1fff183956d99fae",
+      "identityRedacted": true,
+      "redactedSha256": "0eab2b8dc948ce7d3687c7a524bda3952ca60588fd036f43abe84705d2a03cda"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L4-determinism-win-x64-535/lzx-determinism-windows.trx",
+      "originalSha256": "263b40be1ebf7a81c4ad501320d3c03d08ec91fb17a2d710939d4d97fc2d80a0",
+      "redactedSha256": "6189399a49f7ccbb81204fd96e8b20ff63a3750ff2a08b98f3296622aad2962d",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L4-determinism-win-x64-535/receipt.json",
+      "originalSha256": "4d215aed562a4cadabf6459dc6aee3de258b83090ea90ce45dd5e9fbeb50ca9a",
+      "redactedSha256": "423ac96c2cc9f5e767b20ce2b7679ca26ce75c8f37089a5f42b14b12aa2eb627",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L4-full-suites-osx-arm64-535.json",
+      "originalSha256": "ae9a6e45ed33aa3b9a972da481d428e17c0528ba1e0ce03403e92a0559075288",
+      "redactedSha256": "fc0ed588176a328e581838f68d796e61235087d75f0dfc9f43e6b9d5c712d03b",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L4-full-suites-osx-arm64-621.json",
+      "originalSha256": "435cbb2c21caa88687a111bf56b138c01aca65bbd3fa463b96c6f94b7a11abfd",
+      "redactedSha256": "d19f18da0e122ebce899e14a51bab08a89154c6c9f760968bcc2e42c6b71aa73",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L5-arena-20261129/gates.json",
+      "originalSha256": "c47f021a8dbbb899feaac2cd0489487e2eb5a1bc54b5ba1530a3bb7afb5633d4",
+      "redactedSha256": "cc71a59cbe922db87321be96525984c136ed61e20244889a6b63262f8accfb90",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L5-arena-20261129/memory-and-encoder-tests.log",
+      "originalSha256": "9d170d66210bcb742cb4da6ad5507190feb39c6df15ac45af964aabd5c699e05",
+      "identityRedacted": true,
+      "redactedSha256": "9b733e888ec4bcb5ec453c769f93bc0eb3ab9cd16a65dc6b61d8f87eec3fb07c"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L5-arena-20261129/windows-extractors.json",
+      "originalSha256": "1c6d75f8abd3be7941561977ad0fa57899d1b934b560b6d59b6ab83d7f096870",
+      "redactedSha256": "218e72609e2193e712a43e1c5f4749410a3e85c9f2233d802b149b1d7ee8c67e",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L5-current-c760-20261201/gates-loaded.json",
+      "originalSha256": "6f634582d90f1546376ea9b8588a79f36768b85b906788b9038499e828c13cdf",
+      "redactedSha256": "699ccc55ab6aeceffa56ad3fd73aa5b4d940af38e7c11d01e357b0d833d61ef2",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L5-current-c760-20261201/memory-current.log",
+      "originalSha256": "03a3b977839c8d2a97fd09e0a730cfdb7a8dc5b242eb7b8b640e7649eff9552e",
+      "identityRedacted": true,
+      "redactedSha256": "d63003360a5e2cc5ca0fba01edb67b26806970445d1b59221d618f6fb85e8a9c"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L5-current-c760-20261201/memory-current.trx",
+      "originalSha256": "2fcbeb54cf3f6b0769275751d396160af73a9cc8bc6a55dff230038278972c60",
+      "redactedSha256": "67bc592396596cbacfa5ccd818c210301abdc3b79fc25f27e79636a0fc6420d9",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L5-current-c760-20261201/size-extractor-verification.json",
+      "originalSha256": "85f24620517119284c7bf56f269fb323fa02cb4dabbef04b28d65d57c8047ad8",
+      "redactedSha256": "be216937f8484885ca0edf708824e3420e50c8008500235001bda9609dd1455e",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L5-current-c760-20261201/windows-extractors.json",
+      "originalSha256": "f659a625ac3a68b1f54db4e1f52d80a6787bdc3ac2082e0d68686eee87e6175f",
+      "redactedSha256": "14d896ca4b58393b6b33dd43d8bee50344f7739eafd9ed94f54e7aa694df9c3a",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L5-determinism-105/lzx-determinism-linux-105.log",
+      "originalSha256": "17d8ffde0d29ea857ab97676d4145f605bf5735249b69532fc417ac0a9f20b33",
+      "identityRedacted": true,
+      "redactedSha256": "b27038759f5ac8b7bba672d8009eb87bcb24039611037cca5ad2ee73b0f0c828"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L5-determinism-105/lzx-determinism-linux-105.trx",
+      "originalSha256": "9eb5988bb5c297bac051aaf58d1fe6928ac58e6df712b3884944f229c9fa2dce",
+      "redactedSha256": "da4be4fa4ffb99aca4f234fc09ba2185504c9e47869fd0951def04c0a66bed52",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L5-determinism-105/lzx-determinism-macos-105.log",
+      "originalSha256": "c99057a1347ec6d466fe6fedd87264200916acc86f557a5e109aaa1e045778c8",
+      "identityRedacted": true,
+      "redactedSha256": "f711d573c0ca675abdec20ad55e30550e8beed503999e330589b284c5672c308"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L5-determinism-105/lzx-determinism-macos-105.trx",
+      "originalSha256": "087a62786a180b8a102ebbee2e0d76551743d883759dbacf31e185d51a19c0fb",
+      "redactedSha256": "b6bd9c2754e79ce938f3c085fc5c208e6d998c9031ab81754742a88c0b8b06ea",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L5-determinism-105/lzx-determinism-windows-105.log",
+      "originalSha256": "103b51fe5ed769ec7b6704eed1630e4d8f3a2c4c3b1212d48bd350a73f2f3f67",
+      "identityRedacted": true,
+      "redactedSha256": "69f615924f8734c8abe501c71d7d8d4eeda814458fe2b875badb8690e9048e57"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L5-determinism-105/lzx-determinism-windows-105.trx",
+      "originalSha256": "9cdf9c4f0052438b1d26b5e2969dd80032ed783e4c743f9c5cb75869a4f19bad",
+      "redactedSha256": "403b69a5b6a6e9b1bf63c68845cb07b7e9ba699123942883670b80a5ed6bd4b1",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L5-determinism-105/run-linux-105.sh",
+      "originalSha256": "7de260660d8afeb5a83f325c06e7bec00bda685fdece11c71ebe7e0e036c6606",
+      "identityRedacted": true,
+      "redactedSha256": "b27866e5c5411f584a112ba59bb1929bceaa8c2baaf3628defee6ec6c87b4e74"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L5-determinism-105/run-macos-105.sh",
+      "originalSha256": "c59f808c0b4df53fba167de4a3b0c150c0c2a05ab103fb7879fb291767408232",
+      "identityRedacted": true,
+      "redactedSha256": "54c1c75f6943b908f847c16fcbac2060610b79cbf9831dee81c4189f04c786fe"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L5-first-tuple-105-run1/gates.json",
+      "originalSha256": "8d1f66cdd06119f4e5229b58fbf41ae2ce389111891a8e407eb9b4f12428b438",
+      "redactedSha256": "34290879476d7a115f3945823f80f3647fc2ad86f18749df1d22d7207d789c41",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L5-first-tuple-105-run1/memory-105.trx",
+      "originalSha256": "610878f9a921296678fb70fb540be24558ac62664edef622aa4b8209f3de28ff",
+      "redactedSha256": "1f47bc36ef7cb5498272523b7db4d1f5297dc427c9d2b65598451602c586ef09",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L5-first-tuple-105-run1/windows-extractors.json",
+      "originalSha256": "7b361f2d0b4499776fd4c225d49ba8e2c24350961e7d401ffcad86ec21cd8ff0",
+      "redactedSha256": "1a27f54fdc9ac32d2495b13e4b7d59d70fed0522549a6ad62c2f43df0922a07d",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L5-gates.json",
+      "originalSha256": "40e378fc65cc9c86d91e043de7346d0ba7edfc956e1006a61f95e546b9d46af5",
+      "redactedSha256": "acbc3ecc448f64910d8a8dcbeaa8a0f58b8225536eecf16e38c0286a726f4288",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L5-memory-test.log",
+      "originalSha256": "5c751866da0fab9c89d239151c7e22dc35c7ce24117b91eecfe17b43d39cc8f2",
+      "identityRedacted": true,
+      "redactedSha256": "12a01bfbdbbe9e030c60abac1522365911d08256141bc3e38e936e8fff87faaf"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L5-selected-20261129/gates.json",
+      "originalSha256": "8a2448a36190840bb0834449609a828ada54944b1d7146f68a7ba1d623bb006f",
+      "redactedSha256": "cd17bc5b9fe4a5fc19d21006cd1e56fb79882d08d960c6ce942f6ac84e53c5c8",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L5-selected-20261129/memory.log",
+      "originalSha256": "77868b160f611c6b32d629bdb71e15a93ef19e7ccdbda5e5a8a8ddfd7d1a0537",
+      "identityRedacted": true,
+      "redactedSha256": "da07c1bdd75e12e2c759ede833bd1b9e57e9282a053cc605ac51b9a2d972a04f"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L5-selected-20261129/windows-extractors.json",
+      "originalSha256": "3e9b741de084dbb44b81516db18bda02b6740fdaece316ae74db8f8d124c2b28",
+      "redactedSha256": "fd77010445da71361f67effc6a309f30dd650fadfae2f5f7ad754ef6ecf461e1",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L5-windows-extractors.json",
+      "originalSha256": "4be187cebb23905e51933ba4c0250582f7cc62ce4d2aeed29743a8e9b7d47293",
+      "redactedSha256": "f6b93ced1e07f97ac2f70f93622ddb3d95d04d7230a50d17f9dba882b2e3db25",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L5-zeroalloc-20261129/determinism-win-x64.trx",
+      "originalSha256": "0da00b0330e873f9249beb95e4a5c06fa2da24b93933b63f5b1a4dc8390b8aec",
+      "redactedSha256": "fd4d96460e3783c223e190bef0802b33f7f99dd9a5d0f76c90c1c7cf567b077e",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L5-zeroalloc-20261129/encoder-tests.trx",
+      "originalSha256": "4f3356c0c36165d8426afb21a1c5798a2944f4b49c2f4569021219cfe015dbcb",
+      "redactedSha256": "ac6a68a2d44dd4dfba217cbbd0ca170d81ac6b2ab2384b057a0b5562c2bf883b",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L5-zeroalloc-20261129/gates.json",
+      "originalSha256": "94787c392c4593229ba8535fc7028b01ff3d272d5db1db16d0b57631cb405d04",
+      "redactedSha256": "d610d99ccdddff8170869b41908c7bda087fbce0537d7a41cab1cd148c87e873",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-L5-zeroalloc-20261129/windows-extractors.json",
+      "originalSha256": "d51b2ab628156275118565b847c09d90eca23fbf0a6b23b9f0cfca9af9a2508f",
+      "redactedSha256": "0b8fa8ca9c424bec14c402b1b85c2ffc97054a86a0852e45eb3ff52006ba008b",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-R7-interop-win-x64-20261129.json",
+      "originalSha256": "7b009a2f6b9f8a94fada11b709af3ea12d7d569de4906d7c79b19ba46b2ac7a8",
+      "redactedSha256": "bbdd327b19b9f5271994ab9cadce357affe58f34e7f52c19448f72af8e97f4cb",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-R7-lzx-token-fuzz-5175-20261130/seed-parity.json",
+      "originalSha256": "e3fbbd43d5e067199fca5712dd6cad256c11a407a075a425e628411c7329a3a7",
+      "identityRedacted": false,
+      "redactedSha256": "bd00fd6f8f55aa8b7a806bc6ba9f039d0e9ecfcadaebc4d141918d56d7c50788"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-R7-set-fuzz-5175-20261130/seed-parity.json",
+      "originalSha256": "b289bad174559a4ac6bb95d842121cd7853014dc1c103f249cfc3ea8a015956d",
+      "identityRedacted": false,
+      "redactedSha256": "55a8fb12b49f3815d39d6ad51432f54ab0bed01294419d2ddcb04c76c87699e0"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-S1-faults-20261129/FileCat.App.Tests-wp-s1-app.trx",
+      "originalSha256": "9568c48d660ca22e577a6f3e76feca5f81f113d4efd2c7a208005a7e4344e6ab",
+      "redactedSha256": "0c39ca3523719278577ef895335db30d03f6e7bb9dc468a1043e4ea6be99eae5",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-S1-faults-20261129/FileCat.Core.Tests-wp-s1-core.trx",
+      "originalSha256": "db432b8b0344e9f29b445d97dec136082497f76196edd216ef0cf390dec33317",
+      "redactedSha256": "6cd452b767018b5adf21c7b71b745b6851d48ced858c731f6c2ef950ea3ee146",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-S1-faults-20261129/FileCat.Platform.Windows.Tests-wp-s1-win.trx",
+      "originalSha256": "d56f58be5ff21efa6bfd98e941be00ba4b2eed11d14812610a7403ad84b7c8c2",
+      "redactedSha256": "b676d3b19fe2f7d4180e7e8b611dfba1cf7ccfefc1ae0ce91d068add89c334c8",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-S1-faults-20261129/receipt.json",
+      "originalSha256": "b9e0183b2baeb71de35c369ac97a0e8508818b865f03fe021093584facaad314",
+      "redactedSha256": "afd5c707810a1252bf9680f1b743310b863e325cfa049367b6d9eb1eac2bfa00",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-S1-linux-x64-508-20261129/FileCat.App.Tests-CabinetTrustWiringTests.trx",
+      "originalSha256": "95a2efe0fd19a4d868592fe7ca8c09495dd6db12b37d52085e3b6c99ca3f7aa9",
+      "redactedSha256": "a15e414528dd15624ac23a4db82149a40d51ba8dc7a9ee4631ce54738280f50a",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-S1-linux-x64-508-20261129/FileCat.Core.Tests-CabInspectorTrustTests-SignatureTrustAnswerTests.trx",
+      "originalSha256": "c2e4e778e6b1748df704633d0da6300f64fcdff03fbac2bf780317c5f4a1800d",
+      "redactedSha256": "2a14afcebef380cc3344023a6b00cbdf79ea7a3eb97b12cbcc4a37099d5b6500",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-S1-linux-x64-508-20261129/receipt.json",
+      "originalSha256": "71530446996f97b55dc63bb0e5c38463862e3af2c9ead2e80ab1f55c42480032",
+      "redactedSha256": "ba3ccc39faa69df4993812a4c51da18d37d2c1c2ccab024481782895ce686a8f",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-S1-structured-mac-20261129/seeds.tar.gz",
+      "originalSha256": "5ed0b8a4888649fe65dbd5d8ac4f9a309cb8206b10f87e9277dcb1a34cf32cc9",
+      "identityRedacted": true,
+      "redactedSha256": "67218bd264160a98f9c7ab8535bef5f2539aad7e2221569c13fcd50b01217fb2"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-S1-structured-mac-20261129/structured-osx-arm64.tar.gz",
+      "originalSha256": "92b6dbb489371faa9268e7f8c0b6f7c86304d6bd5e1b5a4346d301478ab734d0",
+      "identityRedacted": true,
+      "redactedSha256": "1386cf7e93a6ef08e39951fe79d811f98714a898f0f30789a26439e99538fdba"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-S1-structured-mac-913-20261130/structured-osx-arm64.tar.gz",
+      "originalSha256": "a0bf204dbd9cb2c691c68734d78da8ccda7fb5f7f35374d807499c19c3bc1318",
+      "identityRedacted": true,
+      "redactedSha256": "031640c4831d02fd475f200f4d52b1822ed040da5a8412624818f557caca2986"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-S1-structured-mac-913-20261130/verification.json",
+      "originalSha256": "5b563ccffc42c6c7551964599f755cd97ce356ce314199893cf5bd4584df29b2",
+      "redactedSha256": "9b75bb17af6ff417cfda452164ca77e7f32b10fab17ad99aef7d51d0d9257423",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-S1-structured-mac-second-20261129/seeds.tar.gz",
+      "originalSha256": "70a6238f2ded6ecc92626e87b19d941276752f1b6517ebcf036f636f8ea7b156",
+      "identityRedacted": true,
+      "redactedSha256": "01f28d6eb35432c9422a7a06cda2116fae2e947cd2a679e5b42068796f875db6"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-S1-structured-mac-second-20261129/structured-osx-arm64.tar.gz",
+      "originalSha256": "b6a944fbfab65696a343a63f5ef7a0654a9672a5da5bf8eb7601925c897f7cbc",
+      "identityRedacted": true,
+      "redactedSha256": "e15f82cd18068754bae50ecadd6155f33804b773b6abbfd2886c8a5869534bd1"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-S1-structured-win-20261129/seeds.tar.gz",
+      "originalSha256": "68673adb458457253a34b4fcf31f0341d6f5380a2d8c02b7496e4a11d65117f6",
+      "identityRedacted": true,
+      "redactedSha256": "aee61d15b3c262cdd68136183fbb9ca766933eecc2c1ba6f66824c698e3369e9"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-S1-structured-win-20261129/structured-win-x64.tar.gz",
+      "originalSha256": "841e4e592e96c539c412887973b585bbbe02995491bbbeda1313add48799b32d",
+      "identityRedacted": true,
+      "redactedSha256": "a8cbd8670419b7f5593cad3b26c8170375ea2cdd0e4a0389bc939b4eec3645be"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-S1-trust-fuzz-20261129/seed-parity.json",
+      "originalSha256": "b13916da29ab1a697d11683d75f73d258a99bafca53bf14f883d303abe1e1816",
+      "identityRedacted": false,
+      "redactedSha256": "e7ef790f1abdaaab450dc93a5f4b4dcd367651f779d2b2365cf297cad93bc55e"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-S1-trust-replay-20261130/corpus.tar.gz",
+      "originalSha256": "f17ca15206c612b3a7e6111f2fe772faa5028eeaf91ca1a19cdc61864a7f5a5b",
+      "identityRedacted": true,
+      "redactedSha256": "3fe9967846ceb7aaa587fde58b19cebe813112ca7fbadb684352d809c5a098c9"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-S1-trust-replay-20261130/macos-replay.tar.gz",
+      "originalSha256": "7d0e26cef9798114e099182de9d76655a12a53baa758be866f678fb92bbab7c7",
+      "identityRedacted": true,
+      "redactedSha256": "ad23005a84359382a71254ddcb4f6940fc135e1543255903c17479c9ef21ec12"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-S1-trust-replay-20261130/macos-verification.json",
+      "originalSha256": "5522dd50a28f72832adfa71f692157022b7ff6e979566d25ff92270ae7d94251",
+      "redactedSha256": "a2d155cd9a43e8e87cd9449c588b9c738587f5ea2a716673f018222c70c4fbf5",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-S1-trust-replay-20261130/windows-replay.tar.gz",
+      "originalSha256": "38517887bb5b3ae6816f045de7927a3a9f7a08dd20243caeab6d58188f10b583",
+      "identityRedacted": true,
+      "redactedSha256": "a5ac609a9c4c446c37a83556c0d172b1590f315b1b38d128b95aa15d65a4ddf3"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-S1-trust-replay-20261130/windows-verification.json",
+      "originalSha256": "5505d2ba13001f1912bc221560c98ef55ad2df2f65eb27573ff365690db65c2a",
+      "redactedSha256": "6356478a3fb6839bcb307b443fee1c23610c2859526f572355673c724d23602a",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-S1-trust-replay-5175-20261130/corpus-5175.tar.gz",
+      "originalSha256": "83f0f852b37465d5fbcd035b8bc9ada32f0f3d675f9270e4b70ccc24aa01651b",
+      "identityRedacted": true,
+      "redactedSha256": "ecdc54611af73d269c9da8da1633dc75021a14d3bba5a8c966f6554c9a616f9e"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W1-linux-x64-f00-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "97f81988ef4ccba6cefda3a9683f0436fcd92b5848b5062b29a228dcf3e8bf74",
+      "redactedSha256": "5ff0e54b920a5a001a6aa23b505204cd3b28ad4c2fc0701130814400a8b4db2f",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W1-linux-x64-f00-20261129/receipt.json",
+      "originalSha256": "241b88ef65cc03415da29a36cbd7f99187591fd3fec5b4fe53ea0f6df65f9614",
+      "redactedSha256": "d2eb4de9ab8740d509dd5732a0c00d0c477ec430f454b4317134911860a67939",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W10-core-full-osx-arm64-142-overlay.json",
+      "originalSha256": "51e49ee1b594c10ee8eb214c3e0ac94e6c5b3d34386fa2383e7fb779bc165864",
+      "redactedSha256": "94c3d6ad0dff3a68b5f8d000b70a50a70789f2e8a11ab47e3641f1f86a3b9ff9",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W10-core-full-win-x64-142.json",
+      "originalSha256": "e4fe7a8ed117289f002d9ac1b5637a34ad4986296dc450a57e12139a89909269",
+      "redactedSha256": "4a1b5dda5c68731ea474f17236104c26c86bdcaad2ca6d1588874aafa9535803",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W10-interop-4b0d/cabw-interop.json",
+      "originalSha256": "512c882c8f5a321e8de48d4d58d6f721e181518861d1eaf0d9554f3deca7d38c",
+      "redactedSha256": "1aa6a734aac3438d1ced7357cea79996b15541b02d3410726fbc93506cb60ad6",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W10-interop-4b0d/linux-machine.txt",
+      "originalSha256": "f5662ec5878bc90f1980700d86aa9726bfe419ea3619db7de209ca6ea1450424",
+      "redactedSha256": "750ac651f077bdba07b652cb06c9447880701527d115d003f7aa6652b4ef6bf4",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W10-interop-4b0d/macos-machine.txt",
+      "originalSha256": "03420c95ce81cc533621afe51c190dd9ef259108591390e6825419ed1ca3bbc8",
+      "redactedSha256": "49182e3c01f37f42b82a936fbe636a78de29c3d90886d46adbd4db108fc656b2",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W10-interop-4b0d/windows-cross-linux.json",
+      "originalSha256": "ff2e3c33225ffa20cad611897ba379758f854ac9b2f0a047167572efd2c71c98",
+      "redactedSha256": "3795b6b56096d5cccee1382ddaf90e02e5da0fbe867c64e269b374769f19298f",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W10-interop-4b0d/windows-cross-macos.json",
+      "originalSha256": "59149ea9ca7c8e4b3dbf0a7dfc37d91a6c28b05289994686d6ff8c13c5f2a83d",
+      "redactedSha256": "afa84cfcc272957edaf854a92f51ddef54aabcd76637e2e810f28415266287f0",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W10-interop-4b0d/windows-write.json",
+      "originalSha256": "dfa17a7cc0e37fa859bbbec3d7f9dd76fffb146b26b65e418be0f7b057cbcbf3",
+      "redactedSha256": "454533bcb60cccc70604ad6e26d17db234e44b6bdb3dcfbe7616b80a4ec425f0",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W10-interop-c415/cabw-interop-c415.json",
+      "originalSha256": "449b93514acc72677e0f31708599f8d978cd659c10f4b7402168aad2e80d682d",
+      "redactedSha256": "7ae35ffa57225e0bc0f4101a5d8e8d7068cd0cb3544daec6683a456ff19d5d52",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W10-interop-c415/windows-cross-linux-c415.json",
+      "originalSha256": "8d1e91c5026df9f9d1a59ccf2c1354cbfbe488d6791784826000720e966900a5",
+      "redactedSha256": "e5ad82cc9a7a0258b797d2cc0489e3163d98283f59cc9212790565b8a715e63c",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W10-interop-c415/windows-cross-macos-c415.json",
+      "originalSha256": "c75ed60242142508a6da2ac3d9e4cf057a24a0f3ca03c845f5b07b8a915fe849",
+      "redactedSha256": "5c9bd4fac1ca2483444514fd88d7e16c474f1457aaed3c5a21be08e0702de128",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W10-interop-c415/windows-write-c415.json",
+      "originalSha256": "fd73923e570271c8a331c9b4c840ad16d32be329952ce61e9fde40b5d554d682",
+      "redactedSha256": "02c009c81fc4cde1a1a603f2cc836db0825d6bdd733560d1d0d06fefe0b29155",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W10-matrix-20261129/cabw-interop-final.json",
+      "originalSha256": "ceb12167831055d6e8e2aaa45e0bbaf02ae8b1bc79d319a0f04694301aa7be79",
+      "redactedSha256": "7d37f74d6d695e46e0d7e48863384dd8b30823583d68c6ba5fd1a50ab128c44f",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W10-matrix-20261129/linux-cross-final-clean.json",
+      "originalSha256": "6927d472b2ef404cb757096b288d7428048c06bd55df64f89f3570c1adb99c3e",
+      "redactedSha256": "f1f6811b6c0145f254506497f22f7d659f422f584b38dadc0ba4126d431356a3",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W10-matrix-20261129/macos-cross-final.json",
+      "originalSha256": "c01fb599b2035fd3e1edaa6cb894d74ef66c4da1219ee5b1747189a65c366841",
+      "redactedSha256": "c4480c4a67603b4a881350adb254011bfcd74092d8e85e428a54ac6f1a31a5c6",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W10-matrix-20261129/windows-write-final.json",
+      "originalSha256": "8e4459ae2eb9ab80066373efb53cf1fb1e15f8ad9be0da3a442544393b8ff42c",
+      "redactedSha256": "561044e74cd9a2ae1914cc1a40ad02d1ae5272d54b8e0252f81c8861a2dcbf40",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W10-package-105/compiler.json",
+      "originalSha256": "23a60773b6a8ee12aeea5edec6d888afb9d8eb48b93a1cf7f2b3757518449b16",
+      "redactedSha256": "fc7eb5b5f8b72d8feb218c3884cebd7241b74d34ccecead5c9cd509b1a60de4e",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W10-package-105/installer-win-x64.json",
+      "originalSha256": "78b7b3bd074df718dc5a4d1f35c55d63bc116a45fce834af528827d8f0719051",
+      "redactedSha256": "afa9afe4af3e05fbd648a2dfab9d1b17ffc803ac3a1af03bcb4b4baa69ddd1f0",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W10-package-105/linux-appimage-refusal-105.trx",
+      "originalSha256": "a3929340c0b3d6e45a5fa0a4e17ebf5c90d80288d6b88ba3b389d3baa188f827",
+      "redactedSha256": "0a970503a7b3b093df8ee2ead74326af881f8d01a5861fd66a54676fd6716fe6",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W10-package-105/linux-deb-location-105.trx",
+      "originalSha256": "e796d344c0bb40081f8e394db133ea7b5b3a2eea2623016b37c275841920fff5",
+      "redactedSha256": "3c8246404c3fd985f52603aec729088f70f122c7b5ee32cc8b88740e99cab97d",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W10-package-105/linux-package-route-105.trx",
+      "originalSha256": "16726521eeed77023b9c565549129d8ee74057f937750585ddeff30ebd0bca3d",
+      "redactedSha256": "37dafad869a841fda0b1ceea07fd344da037b416995332cc79b218cd5f437389",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W10-package-105/macos-package-launcher-105.trx",
+      "originalSha256": "c59f8c8e06cf5a82a03267e724513059f5cc3de7d153b89575344c53735a7d07",
+      "redactedSha256": "21a0c4110d8e1f5f4f0ccf37bef3d8d0c6f89c388b4e9529a50b6a30a4f01081",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W10-package-105/macos-package-route-105.trx",
+      "originalSha256": "90dda8b0e51325e8b02e8d4dee67bf98c9d1f1b1bfed5156b559a71e90f47fbc",
+      "redactedSha256": "98ace46b73fcb135cd97ef4fe0a75f0c36c224a390bc0c4dff9b433dd75fc958",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W10-package-105/windows-installer-initial-105.trx",
+      "originalSha256": "cd44855030fe44d8928d3399a276a2ebf4548d2914408ab185a40065666dd333",
+      "redactedSha256": "1e1631bafc60dbff0f1161c8157bb7257d549ddce421a3acd4843a67b0ad8598",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W10-package-105/windows-installer-package-route-105.json",
+      "originalSha256": "85b3c846728252b99f3e492827aad0db91be9de03723f7b5930c8bf76425a59f",
+      "redactedSha256": "246a92a66712936a37a0bdfb6f03695a30882429354e4433f5efa7b27b2fad0e",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W10-package-105/windows-installer-package-route-105.trx",
+      "originalSha256": "533bf362c364e335865cb8423968bc0ba30c55066dbf19d7a5c34ee7b3b7d3f7",
+      "redactedSha256": "45494053b49b5586f2d2a52a1558d4f01c0ed82d88e73d0c3fd483d841331a79",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W10-package-105/windows-installer-warm-105.trx",
+      "originalSha256": "d9d42516e05752f0a16cbfa9584ccf20e1ff68e0e38650a41f7e3a4121ae8a8e",
+      "redactedSha256": "1f00a9b974e7707b0213ea8592bc372915d5712cc3643df61b55093170c3e4c4",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W10-package-105/windows-portable-package-route-105-normal-user.trx",
+      "originalSha256": "e797bfd9f1730126f3bdc0e3de82097a5e5d78dcd2a5dfa1b8d17fb0a679b548",
+      "redactedSha256": "f20e8f4bba12052930024c73c4e5950cc3f60ff34d9e33836301db0038801f73",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W10-remote-full-win-x64-7df.json",
+      "originalSha256": "331daa8ee686eccf2e9f100e934372b8df3c80827067a49738f60ffdcfa03dde",
+      "redactedSha256": "dd42b3f942929394219e91dbb24ebb3f52896b0d2cf29ddf6e78b09fce6bc9ab",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W10-rendering-full-win-x64-142-usertemp.json",
+      "originalSha256": "2f2e3358e9535a026bcaac594f8eaed4ea8c3b864d311a1f2015532b2510cb6b",
+      "redactedSha256": "e61c53b8a1aa9dbd5f9801c83dbdd91e4434b17a600ebcc9ae384cc3abcd1cfb",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W10-windows-sandbox-105/diagnostic.json",
+      "originalSha256": "640a99ec44cffaf0c1fcf20ea5334804d04cb12aa86d2f89d9d7908006c930a0",
+      "redactedSha256": "8a421b7182e761323fa0ea90e2697ddafbb70aedf35a5582633de88971334311",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W10-windows-sandbox-105/route-standard.trx",
+      "originalSha256": "6d0f40211d12be364ba2b7d36317770da4421d12b276d4cd02ca01af3df505fa",
+      "redactedSha256": "9def5777164ccd594a05fd932bdc2b84300fe4f1baf94f825e1bfbfafb9050bd",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W2-linux-x64-e48-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "fdb1e2cf5ebc360c891854fb0c61444bf5716499cf8a2739700175de1e0906a8",
+      "redactedSha256": "16c3f8250dd356ec6ab5b5fad7bba90d6874671b2bab14fe53e6c5a0f789ef06",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W2-linux-x64-e48-20261129/receipt.json",
+      "originalSha256": "85b488bb02730bd414fffada94330b54d5f07fa5f215b436f3c7312ba26c2a7d",
+      "redactedSha256": "a68da523bf9e42f0ca7f7d46b7873f4314c7051d8051027967728ed9f0af3ae9",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W3-L3-win-x64-82ff.json",
+      "originalSha256": "781bbe1b1ee3b76934c04d2093351acaf25b29f9ea17cf618934633ca8673fb6",
+      "redactedSha256": "bc9eba01c02f761123cb8d9be48834f08d60adbd2e4207e6550b0187b35ac90e",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W3-W6-callers-22d-three-platforms.json",
+      "originalSha256": "6ab1b9bfa10f5d8f67cd962389cd22b9523ee791c5b553fad0dfb6bafe718174",
+      "redactedSha256": "96441a8a713619080c89ece81e083da8146abc71648b60088808ac83fddb6320",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W3-linux-x64-142-overlay.json",
+      "originalSha256": "42de9a55d15c507a132261f98f13ca26720fade5727a5192fb087d422a382f85",
+      "redactedSha256": "c66644fbf2177b5d8931fe4bfcaa5aa5491cd4eb58c62d86a1a796f82f8af92c",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W3-linux-x64-29376-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "62a549c432f18d8977e1f3aaaa27d3e508c59fdfd54fcc13ecf06d6c02f579f9",
+      "redactedSha256": "2452ba37280ca102ee6d78ba00c711bfbbd1d9ecf0aae0cef64dbc1cf462776a",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W3-linux-x64-29376-20261129/receipt.json",
+      "originalSha256": "0129fbc52db636da4af550acb1b188dfcc2e4433917d0903ce3356667ab62030",
+      "redactedSha256": "cb4d600bc6b24fb018a870d5cba3ad660077e6718bff0ccb8272debc7b984980",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W3-linux-x64-573ae-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "afaebdb9854a43496cdddb1364e5f9f87193bbc9048495eb420b7d31e1252e3b",
+      "redactedSha256": "da59ec9b4859b17a8611f5a3049f0d2a98c5ffe888915a0fc25795659673646f",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W3-linux-x64-573ae-20261129/receipt.json",
+      "originalSha256": "44696691a0d4cfc41086ca977f458a82ab79c190cea10d8b3cd8e93d7dac7e3d",
+      "redactedSha256": "b18aa1ab1094c88db54174f4f2004b752dfe9b2b578bde78e4dd614c33dd7a47",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W3-linux-x64-7ef13-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "48da9babadcabe2d2572880a4ddbec5228024e6fd5364ab1a6ef785ded46a73a",
+      "redactedSha256": "e8f0f004b46959d16eb1d4f2b12ef789c1f90540f088559070961256d47794cb",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W3-linux-x64-7ef13-20261129/receipt.json",
+      "originalSha256": "96a31e4f1fffb8c0a6e41c036eed2a5d1fae64afecbd7ace050562fc2ddc0511",
+      "redactedSha256": "4b7b9c617fa34d0c967a8472315f9e5bef350714e0d7ef94006dc980b0b23c40",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W3-osx-arm64-142-overlay.json",
+      "originalSha256": "2fd5298051212d9bdaafbc56226dc63509375a8591eae934f0bd2f070aa83edb",
+      "redactedSha256": "dad05744b23d11356bbd180a9180b42dcc6a745ecd61139eff00484e5b5f059e",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W3-osx-arm64-29376-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "82867f0a946f1c56f3e7edd17e79eb650d6b6f721143d0ed2edf7e41d21f4609",
+      "redactedSha256": "0c6e4a8b2ed8c32f127ce7b3b2077d7d2dd35a0c59517feade9c4c6ec96e4632",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W3-osx-arm64-29376-20261129/receipt.json",
+      "originalSha256": "9fb0a343d56f942074f640a5967e5a8eb0a2d9129124822e0008074c502ce8cc",
+      "redactedSha256": "26375aa7418fbb5340d1d0c56ecc37524c1ba6351d24d73bf556830811b7647a",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W3-osx-arm64-573ae-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "9a41f4709ffe969840fa773c64f098e944a8609a86931846d86ecaf72313a4a2",
+      "redactedSha256": "e99551ab3bfa552169570a59796d01e7652c4930f2d1db85761395d29ce9438f",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W3-osx-arm64-573ae-20261129/receipt.json",
+      "originalSha256": "5498ecc6985383e5941bac0d40dd06fe35fd67a7ed0083ce592a369bf03f6224",
+      "redactedSha256": "317ec04bb1eaf93c8e71c557352c56de160b9be62809c614584d8b630fc7b330",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W3-osx-arm64-7eb.json",
+      "originalSha256": "94388f20f3c78e5159184d0344a5e0401587e2a781080b34d5476945781c2e76",
+      "redactedSha256": "f0ebe8d59a54ab50aa23fddbe4b83b579f88a76ae3a2775714079cc48c97d7de",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W3-osx-arm64-7ef13-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "57a2ebf0a96b8b501afcde2077ee5c15a857fce4257d4357d0d83a275b52efeb",
+      "redactedSha256": "c546e87a3f42450cc9532b22f031780b3f720075b9a4012525e3c4d384bdd05e",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W3-osx-arm64-7ef13-20261129/receipt.json",
+      "originalSha256": "33abcaf42d02277c904e6ab021fe069cdaa8284deb4c4e29c7ff91463b855109",
+      "redactedSha256": "9be9a78edabe51c4deac466166cd7d2c16e59750d1c17d59d91f3bf824ce7d81",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W3-osx-arm64-82ff-overlay.json",
+      "originalSha256": "02ccd835226f6b40e548fbbbe1d634a00a40e534ca59bb109f656dc12a390168",
+      "redactedSha256": "e126b0c0ebdb2cf966af39b4ec48f953851141a07e2d731e6f38a047c2fc89e5",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W3-win-x64-142.json",
+      "originalSha256": "c294be990993776e4763bcf87d8ad484654dfe2144b2c4480f66687a4ec29eff",
+      "redactedSha256": "bf0a5de85368174a872115e7531bc7dc62fb3bec201729459e4145c12bc8f3fd",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W3-win-x64-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "c3bcb5fdaa3219524365a6bae023c5e1478daeea17695853c5d169c383e97af9",
+      "redactedSha256": "a036836a77d27c7412b54e94731a84308965b07df0f92046dcd55d69c56cdf7a",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W3-win-x64-20261129/receipt.json",
+      "originalSha256": "e939adeacdebdf5317cb213012b3920f71bb6770c579dc5991b7e288bfb9758c",
+      "redactedSha256": "3b3341d72ef666ff0689fdcc9938189fcad52adaa2488b5843d7514265f3553c",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W3-win-x64-29376-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "2f9d38b99dcfb8f99e71283451f40915c415be22e8d0c3ac7ec9beca0e162bb2",
+      "redactedSha256": "354caabc9044b0fff5b26984da301204bfc4683a4bda7d56843a8ce293ec536b",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W3-win-x64-29376-20261129/receipt.json",
+      "originalSha256": "6b61ad99b301cc0d06ccdba96298e0e3d450e28ab7d97a76fe6c689d1a39954f",
+      "redactedSha256": "8629356756edd93e22047eca8b5da71cc6312463fd65cb28abe4ae0bd5fe74be",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W3-win-x64-573ae-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "1bbae009eaa42087c766c86669489405c40cd8b98a280383f25488314be0d064",
+      "redactedSha256": "f12371e70f41a5f7227506d638f5423c37c262cc1c8ed1cade7f57095427f85e",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W3-win-x64-573ae-20261129/receipt.json",
+      "originalSha256": "fc9ee774a3b34a3b47d07cf77587c567b684e0bd7baa44f6c7ec8cb6a2ecea03",
+      "redactedSha256": "3b90ec547d37e3256338d523b803baf3e2bd0813c959d1ceaa3e5f4b0c08acd5",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W3-win-x64-7eb.json",
+      "originalSha256": "6f463b2b333b9711ffff4b3b38a6582e97f4fc3a92ec602dc1bb1a157b26b74f",
+      "redactedSha256": "8d64d168b1d9bb85ae19a3b0d9c1245a3f3cefeb65379e99e8d37b5da20cec1a",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W3-win-x64-7ef13-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "3570d57374a3d1cfe7a9498eb590a33f3942bcf5159794eba50cf023061ae456",
+      "redactedSha256": "ec6f79ad18864cee351ae610218fcdf6b9d4d974f89d2e5843614eb8408e405b",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W3-win-x64-7ef13-20261129/receipt.json",
+      "originalSha256": "156b422b820c3ce265782e8a0aa46e80c42ff7b637710f135b66bc0feca0e90d",
+      "redactedSha256": "8986eebdf4d630672e8e18532141d2b41a4179d5859739358c01efe6137eb921",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W3-witness-e641-three-platforms.json",
+      "originalSha256": "692bacd5e2f36a05901d2c12083aedccad51980dd15ead75bc99e76e236a791e",
+      "redactedSha256": "e139783afdeb86c575c8d49c203f21190a3d29faaf164a09289c0baf1e71b9ad",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W4-linux-x64-b2ed-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "a0036bc772c378b154b94c396a2369e3724cf7173109b991be0ba73447497d56",
+      "redactedSha256": "4fda0fb49830054dd1f9b7746aca05866a4ff3b9488d72cd8b4acb23640b56f0",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W4-linux-x64-b2ed-20261129/receipt.json",
+      "originalSha256": "1702fbee1073b33ee894f88fc046610745f9ce6e96ab415c8699b388a4954e10",
+      "redactedSha256": "993228c60c2e398ade407cf14cc55a7227a6860f3f91ac03f66327f156740886",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W4-osx-arm64-b2ed-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "5ddd06970ea236589bb4ad7667624c7d8ca37c2078736283ff97b65ae413fb01",
+      "redactedSha256": "3049e649d4db77dd4d53a9fd7717aa315b690b21ffd6d2697cad7eba2acd8bbe",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W4-osx-arm64-b2ed-20261129/receipt.json",
+      "originalSha256": "4f037b3898ee7b856538b281716a20e7be5d2bc6e7ba509320855d63f06d12f3",
+      "redactedSha256": "e5ab406a668716b7651b3446ab92780c23bd641af291e5f056251efb498971f8",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W4-win-x64-b2ed-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "b49f71dd0da8e4d17b20adb9422854a264cd791ec2df518a2132568c77d35d37",
+      "redactedSha256": "eb76e6277048acd560ded779ce42dc33b2e07d153cbbf958a4af9eb8ff788739",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W4-win-x64-b2ed-20261129/receipt.json",
+      "originalSha256": "23461266dbd467ad8518a7688d573c5af2cd4af540d37c6ccca423a22435dd66",
+      "redactedSha256": "4be7998309c22067e86202223ab0455498410c6bdb1149f757fe1a5e0a0e48b4",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W5-captured-directories-661-three-platforms.json",
+      "originalSha256": "3e3eb8312a565a07cabe36fa21d8a95795f2a5e3558e24c59ae09126e11bbbaf",
+      "redactedSha256": "e5c80bff6b8ec842feae7e187db203c770bf7105e4214eab7a1596a78469d69d",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W5-linux-x64-a59aff-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "6e5231d73920c2452420ef0d77bc1e881be2718186a7648eae744c9bdcdd8ead",
+      "redactedSha256": "381165d0a3eb1eed1968a4181b5d74ef58f83591c1a1b8029f26fdcdb53859e3",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W5-linux-x64-a59aff-20261129/receipt.json",
+      "originalSha256": "6297755cfbb4b11935719311cb4fa9a1282444f0bbf6554c69bc22a19ec991d9",
+      "redactedSha256": "41b1bba5bb762cb0dbeaaf6a8d648efce0738e770feb2e5532e4954f5c08bc08",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W5-osx-arm64-a59aff-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "dc3b10b04488500b9f14b24c85b87acf70b76abe1365fb4942d057df3a6f85ff",
+      "redactedSha256": "75a742ae32b006136fa8e6fca1044ceff1035b56a0bd8df4d2d6f268826e5065",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W5-osx-arm64-a59aff-20261129/receipt.json",
+      "originalSha256": "7e27c880a5e65549abf7ee3201db0330280419c073660f7599a70b0addf08580",
+      "redactedSha256": "8f275a8e6a150825fdb98527d70f4922bdeefe04157541abf11d4bb67824d268",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W5-plan-0be-linux-x64.trx",
+      "originalSha256": "52339e625aaf0cff8382211b92f2b70ca1a72777813c20029d6fc6249a1624f7",
+      "redactedSha256": "572ef1af08aa661486172b94e3c404c791369931070f7681c94af0f54959fca0",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W5-win-x64-a59aff-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "1a58d743bcf41475f6e98c2d2ed6560413dfefdcc15666dc0313fa1b240f28f0",
+      "redactedSha256": "eb227d79a2f7319182f512f87c150a70d4b1c1f0287e3aa536df5b6255cc5135",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W5-win-x64-a59aff-20261129/receipt.json",
+      "originalSha256": "a6fdec8441ea8276fae7d24529b9e8b7837b17ff972859936f34a7a78cf67f82",
+      "redactedSha256": "b05dc96d207261b332009675f5d657219689e5aec0a6e3ce2134e363023e6aeb",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W6-linux-x64-4ca528-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "102fbbab298b708efb474753823435de64f78216ebd8f58f963e01dffd3ffb59",
+      "redactedSha256": "86f3c5288ff263c7daa6ae586ede52600d5519bbfb5bbd0bc115399e2840305a",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W6-linux-x64-4ca528-20261129/receipt.json",
+      "originalSha256": "4e17748250986da3b189810c53ce1bd278c346bc74354d78d4a197da7a690066",
+      "redactedSha256": "ef3b452c7267f7fd1f1c5df3e8892c7f5cace650542687977c7d7aa0a5184057",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W6-linux-x64-551e-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "4ce74417d0a725ede9d36b4a7f9281dd55bb3ecf177fba9e334fbbddf3990e73",
+      "redactedSha256": "027b725cfa8dd2fd453708b62075316b325e03b5cf9d179234e94ce65d9059d4",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W6-linux-x64-551e-20261129/receipt.json",
+      "originalSha256": "a414a49c1c1ddd120ba11e37457dca8e2e4c06ff3d096deb61b833270996126c",
+      "redactedSha256": "dd7088552f4245091acd7408f746167d4f7225df469215e5b5acf82e12f06040",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W6-linux-x64-8850-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "c8a7ac41eb69096a93befaec0b311cde7bb0bf41ec3fe58909fc4456596afd71",
+      "redactedSha256": "8d09ecf711c8112d071d87ea75f20b37b2db12ea8d89d16801d96e72729eeaa0",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W6-linux-x64-8850-20261129/receipt.json",
+      "originalSha256": "fcec654a759262e9cc8b63ca847f0f81a6964421b43a2486e16a398c2183c981",
+      "redactedSha256": "b3d2ddf528fa2d5a7fc9f543c1bbcefd9af5d7be45206d2808bfef48686fe78e",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W6-linux-x64-a5cde0-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "2b587be41a4d3822824538b30f565729a7a9a076baafc001894b3ba1838e6227",
+      "redactedSha256": "495abddd8bc3b7735ed9ca24d74c3c1a4e8363387bc000ae10b38e238c34c3da",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W6-linux-x64-a5cde0-20261129/receipt.json",
+      "originalSha256": "e1f4b7785b8aa05d467440c596f6985e198cea801eb8fd1a9bee458b26564f7d",
+      "redactedSha256": "a0c3dcd3795901b7b54aa0b389ffc1dcb6f21132f8c2dac2240c6d7c62756e06",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W6-linux-x64-a72-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "a0f1fecdfe003ed11f9401c1074397f4258fffcb3ead8ccb771b38a427ffd851",
+      "redactedSha256": "bc9a9c5d8baeeec2abe4352827ab882162f98e76d96ca645b7c2fbbf009a9138",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W6-linux-x64-a72-20261129/receipt.json",
+      "originalSha256": "78dba7c20977e7bc3cfd1a4b2f3d6526faa50f061e2107679a610c0ffae38864",
+      "redactedSha256": "86d4d8d2a2bea29541cf8e73e377d8058f17027cac2d2079ea965f2a409fb4cc",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W6-osx-arm64-4ca528-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "aa92e1f3be74054f29e56a55ea66d0abaeab1519bed19c5ce9fbed271e27ded3",
+      "redactedSha256": "80ee3fb8904888f6026fa1a44fb7a154ce7bf59cc1425ea0fb31bfe6561fc411",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W6-osx-arm64-4ca528-20261129/receipt.json",
+      "originalSha256": "45d2a7eeb37ab5b660ac9ec99aa0c3b41ed3153711202081897c51e1dd551845",
+      "redactedSha256": "1b95db348118c02e521d0cfcfb4417c1afcb5d2395d1e8acdf86e2968fcde2c8",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W6-osx-arm64-551e-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "5ca4de8d8daab0b44f786f2ca1498287f12d73519339f9734bad7e9c9ad19f60",
+      "redactedSha256": "aef41e09a7c1710a27d5f9526ea5d97dc8e63350c454c3e8e282067e3b63cd41",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W6-osx-arm64-551e-20261129/receipt.json",
+      "originalSha256": "6d3bcc2cb52ed2bbe3824abbd1b8a85773057d164fa0894459567bb6a3b67af2",
+      "redactedSha256": "ab4d675de2c17ad9064baf54a9d9b9c52ed7a9dfac6b1c6fa71416b63d6b5eba",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W6-osx-arm64-8850-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "7a589b30f6891bca4ca50306f69789726224e24a998cce126a7cf2a83adae042",
+      "redactedSha256": "197499434f5b33b0dfaf1efa64e9d6a26dd214919a0fd43e1172d667efa81f39",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W6-osx-arm64-8850-20261129/receipt.json",
+      "originalSha256": "939a37c8f4df515cfd55c81e32be682bfe150ea44c457bb20d5c0497f5c1d840",
+      "redactedSha256": "b7a00bcbdd2fd65d058ab527b94a7a7d19810adbd565f2437d719fb81015ef06",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W6-osx-arm64-a5cde0-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "8f1e6edf53756fc0bac652c23ca0eeb52574f51402bc0b4aa6e088292ef10e93",
+      "redactedSha256": "5b47a808fce8e3e2e542d9a97a702896936efcf5f7e2cea2701c9b2132bb29a2",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W6-osx-arm64-a5cde0-20261129/receipt.json",
+      "originalSha256": "29e3830f37c050a92512323bae20c8efee22ce07c1cf817edcf9b7e604d15445",
+      "redactedSha256": "a31aa0fe4b6ba6db572eff0dd46dfde0cb608375091de56d36983b4b9e13946b",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W6-osx-arm64-a72-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "079fbc08641820216521ba42efca38ba2deab81abfe77290f9401ca4e9e633df",
+      "redactedSha256": "35850a26387ddec0838edff48423bf1c7ab06aae9a2ab2d32c02ccf8d34a7836",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W6-osx-arm64-a72-20261129/receipt.json",
+      "originalSha256": "ba2fff6acb9c03c1a10ad8651f897c12b99004bc792463e7bf733e2c37799f1a",
+      "redactedSha256": "dfc099287bb2e57130aababff2fb09baa3bce48fe21cfe5076a123e7cdc7c8c1",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W6-win-x64-4ca528-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "2d87a093063bdc25ee7ab5721f47fca61b0c5288f1a178d94aca6cb6180d4d84",
+      "redactedSha256": "10b70a49933cf428e4c1d3eb5c5f40ae618928c3392f531601d307b0c92e4b5b",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W6-win-x64-4ca528-20261129/receipt.json",
+      "originalSha256": "b663ac0c2352b1f3235bb752964b60602002166742d331140eb96812d5d8adc0",
+      "redactedSha256": "57b4191d29d3b4f13a3470994cf9e34492cbd0517908cfb9d7022463e9f1e9e9",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W6-win-x64-551e-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "7780ca0058aad607fcfaf28aa3687004ba7d40e7046869257c5e43ef5108a040",
+      "redactedSha256": "2a7895279719406c7b6738b6d5734a3c30cfb7cd7c3d778a10944655e055ba8b",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W6-win-x64-551e-20261129/receipt.json",
+      "originalSha256": "9319485b4b852702679f6c4a7700e5b44a019c09b72a5f0231b6d9f277de8603",
+      "redactedSha256": "5ef076d99c04f08cac532f7bfb659ec069d3b281ff9ae8beaeeb1af41a9b58cc",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W6-win-x64-8850-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "742bdd45cfcfe730aac86787df7633eae2fd660de3268a357b211cf146c88d41",
+      "redactedSha256": "d76f9568fbd775f2fec20b848ea5e7d2fdcaf96b442c124f9b9a0bdad000ec6a",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W6-win-x64-8850-20261129/receipt.json",
+      "originalSha256": "cb4740d61ab0f971a0c0dbb52d8e75c93e010b34c0f13fbd626ac59ac6ed9f00",
+      "redactedSha256": "12059a51c3d725618f8acba861d50fe54cf3bd3ac4d013e08ed22379a2f147bd",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W6-win-x64-a5cde0-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "eeca58afefa3cd42e9934d1c953fd4b88b1056709de1f0328f3379f344b0d9ef",
+      "redactedSha256": "03f18c4586187a397977a0d4895aeee6c0484bde36627a868a3eb296cd150343",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W6-win-x64-a5cde0-20261129/receipt.json",
+      "originalSha256": "c94b1ebc9e2919a5e688145cee715468cd8a86a674343e60fa5a3ba807557e7d",
+      "redactedSha256": "2b1bb8a604e55defa639d68c6eabab7f4226021b57d1edc84e83bf1d7b5df7b4",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W6-win-x64-a72-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "a767b7384e906c68ecf65b6e2c097af592c9f87813657a0b7c6e6c7d3b5e56f1",
+      "redactedSha256": "da8112efe2c6b8bd610048047d646a341ba94fa507fa5c68adb0023699d57ce7",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W6-win-x64-a72-20261129/receipt.json",
+      "originalSha256": "5d7c0268fafe0eaa5db22465d3a4fd316f26a3c1044e0ad820e6b1fbc24ab88d",
+      "redactedSha256": "548b58aea0cf3717704e20a312e97d355cf0d060508ab2852ea2e7d33a631767",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W7-linux-x64-9ed-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "c249790bb0b746918e3b06fc2c918fd576a04d2d70ef4d5e20bbba2672a0b079",
+      "redactedSha256": "7efa26824f584987c49efb67aec5927a693072b88f8e999a140f22b1bc9147b5",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W7-linux-x64-9ed-20261129/receipt.json",
+      "originalSha256": "1600f494d203d708fd09a01d02cd4ad88aede72ce18d4b374a000776133c24be",
+      "redactedSha256": "e6639d9710d29bfc7ddcde98a0402d4d67aa1ca0f26daaa1ea2e1759e7e88661",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W7-osx-arm64-9ed-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "72170702b88e2a06296d00ac737a6e838313b1af949224d08b474ab624644349",
+      "redactedSha256": "403e2fa01ce809bd8ed0969b1f7f0f578a6ee46fad029993452d5bf865b6a947",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W7-osx-arm64-9ed-20261129/receipt.json",
+      "originalSha256": "d45d60f5d8cce2781419422e05b25632ff3ec82b15fa778f7dde4141f388cd1a",
+      "redactedSha256": "03c1378dd55fe339acebf72268728fb3456559f901227f24b5fe767d7da1df4c",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W7-win-x64-9ed-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "926e099f44c15a2dca112f7c06a583c0b3c31e1d785622929f5c98ded11ac0e1",
+      "redactedSha256": "61c1363034c16154002051f6db2be67adfa18fde671deee467894c5ebb07ad3a",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W7-win-x64-9ed-20261129/FileCat.Platform.Windows.Tests.trx",
+      "originalSha256": "f2da83b5daf49679a391f79a38d7a7a4e952a46dbc636b0baf4e89783967d91c",
+      "redactedSha256": "2e740d3a9c5925ef8f5403d9d54afcfd957f0f90d574eca24ff67227a1c7cca6",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W7-win-x64-9ed-20261129/receipt.json",
+      "originalSha256": "3c104f75dacd6eb5f5a692f1e95dfcc5cb53adb374aad6ac5e95ff76d840cd96",
+      "redactedSha256": "504243c1147c92d988ea15ff88946bd6d30acfa8c031e1f3791401430207beb5",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W8-linux-x64-508-20261129/FileCat.App.Tests-CabCreationDialogTests-CabSignedChangeUiTests-ArchiveDialogViewportTests-CabFolderRecoveryUiTests.trx",
+      "originalSha256": "4f9b7db9c131513f9a5d288a9f2f0cc8a221c4d85f3644822af8f4477d250206",
+      "redactedSha256": "49a882f928f008f3a7035d716c1616c8d3ed9e9ca7a32780b9ce3f6deef8004e",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W8-linux-x64-508-20261129/FileCat.Core.Tests-CabEditSaveCopyTests.trx",
+      "originalSha256": "4a91db36454d09140799d14b0082f0a0f84daac0fadf57751deea6a8ab7e9bb2",
+      "redactedSha256": "70bb416d434e65d689a96247a1f2972c32cedb5dfa764c9a0508a160c016bc87",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W8-linux-x64-508-20261129/receipt.json",
+      "originalSha256": "69fe4351d9e5d913c2c612e7902e4b9b264425f1cc3e19c4de5e50058c1ea6ea",
+      "redactedSha256": "1ac1d6c78b29fd58b24f96451473791525caf4ea141048f955faf388a1f3f6a0",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W8-linux-x64-9ad-20261129/FileCat.App.Tests.trx",
+      "originalSha256": "622776eb87188febe418975cdfca48087ff3fbade58ebd9f134f3062327b2fca",
+      "redactedSha256": "84d1a7b522af08d8dcab1b8915e4773e59f2b5f1233e66a709274fa31794446e",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W8-linux-x64-9ad-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "606bc64a381b5fed0138c43bc5360890f6678f58b43a9f8346aa4b4aac040241",
+      "redactedSha256": "fa6204c64bb795729e92311883bfe48d3eb168ab14db5bc0bc50fffb7ddd8dcf",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W8-linux-x64-9ad-20261129/receipt.json",
+      "originalSha256": "4356c3d5413df28fa228f6c6581795bba0a91f4b84de5ee56d68d4cbf00339ac",
+      "redactedSha256": "6ab7a77c2dcbffede85597523344c7711e6be8276f0f0b5cdc66b626d7fc34a0",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W8-osx-arm64-508-20261129/FileCat.App.Tests-CabCreationDialogTests-CabSignedChangeUiTests-ArchiveDialogViewportTests-CabFolderRecoveryUiTests.trx",
+      "originalSha256": "6d9ef36223a8ffaf7ca9852071e2d156d2648f2771ac41e7b13eceb401401b9b",
+      "redactedSha256": "309092a9b165867146099079f4f01f3bd0416edf450a06f9a53c477872424548",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W8-osx-arm64-508-20261129/FileCat.Core.Tests-CabEditSaveCopyTests.trx",
+      "originalSha256": "779d9c08b59e4951640ba0853c6373c148c820db83509730fef74e0318f8c648",
+      "redactedSha256": "c631df4f41d1716ed80e1fb37e4c0ea6d846c80ff4529d1596303aeaccd307f8",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W8-osx-arm64-508-20261129/receipt.json",
+      "originalSha256": "3e8f2ec10d7661c8a5dfc04e90ab1323637e07dc18ba7844f37af21b5aad76dd",
+      "redactedSha256": "fa02ec4a430ca66426bfa17fea73cf43b1562304499b8a9f1ba816d8cacdd668",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W8-osx-arm64-9ad-20261129/FileCat.App.Tests.trx",
+      "originalSha256": "e7a7d73047f4066b0b0bd0ad460cbfd79f6a26189e31d5910cd1afa6535ef8ff",
+      "redactedSha256": "b5389d08b6b1b14636d9e54e27830ecdd4b942d2ba48683e967812df36e29048",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W8-osx-arm64-9ad-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "caa013a61f0cf4d9c5e53e15a5a36a2469e493a2defa1c4a687ccb1d614a7224",
+      "redactedSha256": "e3e44e7c3d8ad4f6e9050ccfd2a949f831ff7bac2d264803fe2b27f018f39d25",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W8-osx-arm64-9ad-20261129/receipt.json",
+      "originalSha256": "875f14d7346e5add5f7be7b9393ed088bfc9924cc176396df527c363f17c07d3",
+      "redactedSha256": "72fb3b695e1db6ce9c3427826fd31b5a3436dffcf21801fd0fc1b7526bb83159",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W8-win-x64-508-20261129/FileCat.App.Tests-CabCreationDialogTests-CabSignedChangeUiTests-ArchiveDialogViewportTests-CabFolderRecoveryUiTests.trx",
+      "originalSha256": "21e592de385d3c41c28fe3bcc50ac32238dc4a325ed9947ad8daf6cf9f8af342",
+      "redactedSha256": "93bd33e80f6fcfe7ce50a17869da551e943f5f693140763cfecf5b1ea2d0c165",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W8-win-x64-508-20261129/FileCat.Core.Tests-CabEditSaveCopyTests.trx",
+      "originalSha256": "4d057e51a92cadd3f9f37cde5ba2e778d3064613b95d67c884fd6a48be3b005a",
+      "redactedSha256": "6fc41970cfbcd25dab2f456ee1ee311c91b5ae72e6a6e8d1959a702ae0b56017",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W8-win-x64-508-20261129/FileCat.Platform.Windows.Tests-CabEditSaveCopyTests.trx",
+      "originalSha256": "66ee8b1c9b5395f7edf2d025cd8fc3fd1dbe5783a3924f6042a29de7fd5c23bb",
+      "redactedSha256": "c447439e62af292ce86cf19db7f7603f50e5fa9c0e22e178dbb5eb57c8263c3a",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W8-win-x64-508-20261129/receipt.json",
+      "originalSha256": "1673af73c783b8036b66e5e598a3037672f46838b5c65b08d13204c8dd499437",
+      "redactedSha256": "437077902a178c7cd1dc634be799d15a0d6eb7481d920d22af2bd6a42535cbf5",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W8-win-x64-9ad-20261129/FileCat.App.Tests.trx",
+      "originalSha256": "ce5b3cf71c335fe5a75d6850c0594e134d26b9a6b5ce730ce83950ff5597f59f",
+      "redactedSha256": "17fb458baf31cb9a5302ecd57daf68555097f350fda72fe510054f3deb71d808",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W8-win-x64-9ad-20261129/FileCat.Core.Tests.trx",
+      "originalSha256": "6f215b76fccdd722088e272fca08bd8f55fe5a8a5ff6c15b4246216a49a1ef46",
+      "redactedSha256": "a3052177e318cde9eb094e37bf6572ce65c69fd345fe7addf7a10adc8b0fbef5",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W8-win-x64-9ad-20261129/FileCat.Platform.Windows.Tests.trx",
+      "originalSha256": "260c1bde701a3c8c5f709b516eb9a59d04b43e91de001f6ddf5986c4764f5b46",
+      "redactedSha256": "d6a971a46e125fdc3e17be3fc60ebd24d4b394103b6176d38948fadbec558ca8",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W8-win-x64-9ad-20261129/receipt.json",
+      "originalSha256": "b42885b03cd0192a22d7c92faab608c2baf0ed2504a6e8e8fc66b28ed864732b",
+      "redactedSha256": "910cfdbdf604d8ce566fdbb83424c19befbcb5821b837725216c55a832de0b4c",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W9-mszip-fuzz-913-20261130/corpus.tar.gz",
+      "originalSha256": "a2593de96c017fc6e5b231c11dc1c4d30de9d1dbfa7d5632775db7af47fbd405",
+      "identityRedacted": true,
+      "redactedSha256": "d22e5cff721544ee41f780df07defd209d96df1e8317b679bcfa8561f8c30dcf"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W9-mszip-fuzz-913-20261130/mac-replay.tar.gz",
+      "originalSha256": "2fe3d9ef2585a9ec66f9947d3f13e430d5244b43fb0e5ba8cc427bb1a3ece71f",
+      "identityRedacted": true,
+      "redactedSha256": "dcda56a64678ddd8e4e053541a7a08ad4740e9cb469e1b3cbbeb58dccb4cd7c5"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W9-mszip-fuzz-913-20261130/win-replay.tar.gz",
+      "originalSha256": "1bb66ab6b28de0f4017e7b60f30f85b2cbef9cff697d3f5cd9cb95356f75ca0c",
+      "identityRedacted": true,
+      "redactedSha256": "faf6a4763aac5ec2b1f0e43856cc35349b4c6d1ce8b75aa4f4794c429cd48dac"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W9-strict-catalog-17e.json",
+      "originalSha256": "cf509f509b068971281ab40c67bb9422e43645b67fc85cae9d75e776d3456a81",
+      "redactedSha256": "5dbe7225e0c12b1855b48153730590e28c2225964ffb4afe944febb428ae945b",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W9-structured-mac-60be-20261130/seeds.tar.gz",
+      "originalSha256": "b05e59b22f6284be3f0b6d112d7a0de48315e18e8b3685e8005c6004f0f02af3",
+      "identityRedacted": true,
+      "redactedSha256": "8c20425de22dd67e6e18adfd3910be22f8caa989e1962d13d402b43945fc901e"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W9-structured-mac-60be-20261130/structured-osx-arm64.tar.gz",
+      "originalSha256": "c85c40f58d01fa13cde55799ff2fa7a08c6f5144dbbab71d0d057cb63912c6c0",
+      "identityRedacted": true,
+      "redactedSha256": "ed01ead48dbb1cbf1f1f73dbf6db460fe80e803e40bf813f33ec21aaee7248ad"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W9-structured-mac-60be-20261130/verification.json",
+      "originalSha256": "de4f6c3e2d24a9fbc3e2bded04b91b5a3e5a445dbe26e6c84a9920a1d541fd1c",
+      "redactedSha256": "fe74f3a9344dfcc055d5438422ad469ac726ed5c2b3b215237423f4e3a08fb4c",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W9-structured-win-60be-20261201/windows-reports.tar.gz",
+      "originalSha256": "fda132ea5120eddb2f7ae658bcf5323c829272b151671f00d18585c658e9449b",
+      "identityRedacted": true,
+      "redactedSha256": "49109cec10fd7e458749ef709e8f4b1977f55174255eb6e42772bf9340d77b13"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-W9-structured-win-60be-20261201/windows-verification.json",
+      "originalSha256": "3921e4a27020daaa75d18d6d46fdaf2d14a8e4f5132cbf75b82232a8044a9c36",
+      "redactedSha256": "a4ce54a99246c32ca47270e98d8e58fd806dcdbfe17fc2bd62afb8e7adbca98c",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-legacy-fuzz-17e-20261130/corpus-verification.json",
+      "originalSha256": "f006e24618adc650cfd2f02a3b843debfeef404ea5abc1d47b1addaa6a164fc3",
+      "identityRedacted": false,
+      "redactedSha256": "06f78c8f83901b15636db1280c2c340004a661ea9396d4c9f2e7ea02d75bec8f"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-legacy-fuzz-17e-20261130/corpus.tar.gz",
+      "originalSha256": "42b2a2641a0bed519b9b06ca7e209692b8eec542aa2d8f391b247b8a3fd3688d",
+      "identityRedacted": true,
+      "redactedSha256": "3cec0985a298e34c515ea9cb4dfdf42adedd70cb1e3cabe4b3dc0d4a9146f76f"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-legacy-fuzz-17e-20261130/macos-replay.tar.gz",
+      "originalSha256": "5d6d660eef53a718872ee18fa9787ac5d4e0943105e4145cea6861a35e9437b1",
+      "identityRedacted": true,
+      "redactedSha256": "7a2b4fe700c1e7c61f343bfc9b220e07d094125f0a9ea0b37bb8de8d4940c77f"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-legacy-fuzz-17e-20261130/windows-replay-verification.json",
+      "originalSha256": "70ca12c614c85f400cf62570c522af54663ba5b329b44091f80e3eeb5861eb92",
+      "redactedSha256": "c3564d64c279e817cd306f285edf3cef89137388607281197ba8e8e99bfd2f48",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-legacy-fuzz-17e-20261130/windows-replay.tar.gz",
+      "originalSha256": "f0ba7aecdb4887306b0ef0554ba60dbc6a5015bd0229cf623154b6b2c255ecff",
+      "identityRedacted": true,
+      "redactedSha256": "2c28b139f1f41173824530ff96e8760696db15b0bd97339315d20c22f69ff7cf"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-legacy-structured-compressed-20261201/mac-reports.tar.gz",
+      "originalSha256": "ffaaf1af585643d714503d92b09aed6e3cfb4d3ea2ab00d3c60d67bb84695f05",
+      "identityRedacted": true,
+      "redactedSha256": "db932890b93b7e3d92b9f8867d3a8b6baccdc562b777663269fa77cce9c98043"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-legacy-structured-compressed-20261201/mac-verification.json",
+      "originalSha256": "4818aa415a5ed4ee76cf120df31f82b3b06c1cd924fa80196eb96859828ef466",
+      "redactedSha256": "f6782b389ff90a8f268dc81f9872d79ed74f3079808d3edc9e402efbacaf3e56",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-legacy-structured-compressed-20261201/seeds.tar.gz",
+      "originalSha256": "218297e871520127941ad7791e5e788978ba9ab000416d1e82e7fab0b7ed3188",
+      "identityRedacted": true,
+      "redactedSha256": "ea3e48ab8b1642b99da43a7dfed31e31041280db80a404d183dd9bed52f36247"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-legacy-structured-compressed-20261201/windows-combined-verification.json",
+      "originalSha256": "b8c26f7e3ba52aaa7c1da326ba7b94d3a2ea86da8d7785c9f80ac48e123afb0b",
+      "redactedSha256": "c8b8647e9644266c92fd51d87de07c692e3ed30864f4f1696ea8c040a17949c2",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-legacy-structured-compressed-20261201/windows-pass1-reports.tar.gz",
+      "originalSha256": "8c96789bff1962b100caabf7065c2aa7354b913b9258e0af9322b794ae87d26e",
+      "identityRedacted": true,
+      "redactedSha256": "56ce02829789b5e68f10f4376addeb0081204fb2430f4dab217c6ad2f14f2c34"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-legacy-structured-compressed-20261201/windows-pass1-verification-partial.json",
+      "originalSha256": "b33848b9b43bb1d26e6163e6aca9e5870f207c4afdfd786cea82a7d49a1d0473",
+      "redactedSha256": "de3ba65ea373fd41e752758e97e42a49a8f672abced6ba99c72820c70ca49834",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-legacy-structured-compressed-20261201/windows-pass2-reports.tar.gz",
+      "originalSha256": "979bf04f53476dd9f07903c2fb6010a10c940678344c8628f34b61f50c423184",
+      "identityRedacted": true,
+      "redactedSha256": "dc678761ee2f23efb3795f01f611761b66854e9e7c3c2ff93b2592e1fe950ce4"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-legacy-structured-rar5-20261201/mac-reports.tar.gz",
+      "originalSha256": "63fff645c94fd037bb5a177c73d1022cbce858c2bc9f11448741815e54d88f85",
+      "identityRedacted": true,
+      "redactedSha256": "b6fc7911ee0be1ad13fd10cf33acbb7c189e23b5d3d38cf6a1b728f1f551b314"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-legacy-structured-rar5-20261201/mac-verification.json",
+      "originalSha256": "7357bea21952b649cfabc1e6331e9c1b4cda1c049891fe4e07cbf899fe237fc7",
+      "redactedSha256": "0be8b78e7897a0942143fd388fd2b048994cca2349923be4395f46bc7c5b4d40",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-legacy-structured-rar5-20261201/seeds.tar.gz",
+      "originalSha256": "4fb9a1bd3a6487e23e3dca7390206d038b4c85d28b67e88cc38b627d8f84a465",
+      "identityRedacted": true,
+      "redactedSha256": "19d9b312b9d77172c33611b10aa09f2aab20e5c6f2504c43b39f0c2ad7b809e0"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-legacy-structured-rar5-20261201/windows-reports.tar.gz",
+      "originalSha256": "98205e8aace3fa2d40771edf52c271cf42a8323071f1f1d9b8b3f92333644993",
+      "identityRedacted": true,
+      "redactedSha256": "343e081c4a978c54ffdd4177210cbcf1d8574607f66d300afaabd178fca6d92a"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-legacy-structured-rar5-20261201/windows-verification.json",
+      "originalSha256": "3e4c20d5b4ff1cf6e5f89e0a99324a591ba3de386c329d42bb479669abfaa7e7",
+      "redactedSha256": "3b3361f55299f23f1e255713e9e3a20bc1bbc9edf9c8517350971af5721a006a",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-legacy-structured-sevenzip-20261201/mac-reports.tar.gz",
+      "originalSha256": "2244288e109041090c7260c1e9e7e56ce0bfe49d50fbcec49245ca8cc4c68b2d",
+      "identityRedacted": true,
+      "redactedSha256": "0352b3c4acab1bd41cf7453dfe8f9df8886239a3024db5b4c9b14d5b72fc05dc"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-legacy-structured-sevenzip-20261201/mac-verification.json",
+      "originalSha256": "11ad8aac5411780bbce11685597df58b8c7c89b4beb6ae1423f5fda51bdf119c",
+      "redactedSha256": "b057f7dee114fd1fb5e76fb593821c1c2cbd654c98df8b73b11ae24f674349fe",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-legacy-structured-sevenzip-20261201/seeds.tar.gz",
+      "originalSha256": "6a9ca4efadb00b86c873730066c979dbc369cafa19d5a4c47b12ff16841a957c",
+      "identityRedacted": true,
+      "redactedSha256": "8b9f722fc637b35f6843dda39958279c6d94ebf171e4e6cd6eed6b09a3ff2279"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-legacy-structured-sevenzip-20261201/windows-reports.tar.gz",
+      "originalSha256": "ee470d54d259c21de9f99ab3de53471d624ab1ac44f39a8fc41c8133da5cbebd",
+      "identityRedacted": true,
+      "redactedSha256": "38e38418c0106d74d6e0ab14735044e44c6e9064285c94e4f08e1e4cc28fc604"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-legacy-structured-sevenzip-20261201/windows-verification.json",
+      "originalSha256": "411d41ca1d4acaf90e73a1480d4a2a421c00ce451352efbadac3d6b1f513bf49",
+      "redactedSha256": "28697cdef06246af63dbef9043f7ac55a53943ef4655c7d4c3f09b2e5b5599ac",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-legacy-structured-tar-20261201/mac-reports.tar.gz",
+      "originalSha256": "6eac8e4c36cd4b9e126edb9e4d481d8d4ad492bbfe35c8029da0668755ecdf28",
+      "identityRedacted": true,
+      "redactedSha256": "71aeb3c56641f1428182dde1ec463f8b525ab25a0c5b6c5cef26196351ac2e22"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-legacy-structured-tar-20261201/mac-verification.json",
+      "originalSha256": "1914c2f318f2c1284ab34ef05b1097a91909a56bcc1906e77cc2901362271775",
+      "redactedSha256": "bd6dadab4cbddf2df483d3dd3f78cfff631e7d765b796bbd8a3c6c3594ee5925",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-legacy-structured-tar-20261201/seeds.tar.gz",
+      "originalSha256": "814ef00d3103333b331ba43c274358e6c28730cd13ca481c86f6fb72b890bbee",
+      "identityRedacted": true,
+      "redactedSha256": "67534eea4ef58877fd354cdae6c0cc2cd58465e785e9beed853ebb0ddb2166b1"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-legacy-structured-tar-20261201/windows-reports.tar.gz",
+      "originalSha256": "a0801b8b2c74d2aca31309fa444ee429415c1ef4c5589622df6fd08fd816b03f",
+      "identityRedacted": true,
+      "redactedSha256": "91cc6708b55328a0953e1a4949ca6fcf04933666d41caf3a7da3cbd92496a4ff"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-legacy-structured-tar-20261201/windows-verification.json",
+      "originalSha256": "4d7a462a2b8159600ef1f495c1ee4483730b80d76246d9421c09cc6ba46af123",
+      "redactedSha256": "ecae014d2537a884ef5bd9d7d5ad7664babb3bd043032785b4a8ecb0d4ead7b5",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-legacy-structured-zip-20261201/mac-reports.tar.gz",
+      "originalSha256": "e12b7dbd8f25b6327ad8dbfe29234112b68974f064aeddb7ea96dabbb0f7d21f",
+      "identityRedacted": true,
+      "redactedSha256": "60bd7897d670e06c291a701858cb136a1bae04cdef734d3f9d279a6ad18cf201"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-legacy-structured-zip-20261201/mac-verification.json",
+      "originalSha256": "e023b6f61e510b0ba343d4e83aebb1d39015fd9090b800ff63c09b61eb7cbc6d",
+      "redactedSha256": "20f19dbe6f808dee01c9a8057b1a443c37d18fd08a48910eff0ae4c03da4a6f1",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-legacy-structured-zip-20261201/seeds.tar.gz",
+      "originalSha256": "a80464d0c0f31a5a4ffc9ff1a92753baea65a26d101aebaf7b3094f1fcb85d97",
+      "identityRedacted": true,
+      "redactedSha256": "77c2059956cdcb37c276684e6d7404343c937e3005e8d11c24b02d69d138ce82"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-legacy-structured-zip-20261201/windows-reports.tar.gz",
+      "originalSha256": "71b2845b362ab625ae9366fd5efe2261e1c141baec244e691d4a12c463b147dd",
+      "identityRedacted": true,
+      "redactedSha256": "bdc543b5502a4ad192e3c98066416adef7bfef6a819ff57793b3694cba48e8bc"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-legacy-structured-zip-20261201/windows-verification.json",
+      "originalSha256": "c63e4bd816513f6d99a35de990fe8eddd0a16b1d3bb4cace3c5ff5186c57f930",
+      "redactedSha256": "c4b74d309ef89c346f77e229ed4f94c7eb0c683bb382d1f70b12a2f8e0c1f95b",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-main-sync-file-drag-dae.trx",
+      "originalSha256": "60221880abf0ea5ce158009c00276adea6b58692dbbd036f39a350be48495fe2",
+      "redactedSha256": "ee96c96a7ae4770b8f5f5d47ceea6d00b8e1b70d74b8794aa2b39288de3e25c2",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-main-sync-right-drag-0a1.trx",
+      "originalSha256": "9467f8294659e46d3798c8db7169f66ee741a5261f4b2e2ff82aad996dab3844",
+      "redactedSha256": "e45a4a90179df5120e654b234b71195ff5bb2a57934fd7f8110198efcacdc33c",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-main-sync-win-x64-cab-theme.trx",
+      "originalSha256": "875feb4a30834579369b2d0927e622ca459b0149c37c63dca2e0100d878ba2be",
+      "redactedSha256": "3614f45c9d5b5620476a17e5ea639e041709c423b722848560fe662d570b2c6c",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-main-sync-window-placement-65cb.trx",
+      "originalSha256": "3e506dcb58dd42c600bfb2dd7ad0d893f9b6877e6c61be4548cc4c6387a8f1aa",
+      "redactedSha256": "2fe35fb71617e9f9133925f319fa707ded9139176cf5d2f14981ce392cd5efc7",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-native-105/linux-x64-app-ten-formats-105.trx",
+      "originalSha256": "9dcf4783fdb7b32fd7c3ff32e9579387fc71c4031afa897623f6e1155cf0a21b",
+      "redactedSha256": "9a99ca9e3fbd89d53fa0394c0cfd15bafe19c3eab4b3b1d4ae239882d4520da7",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-native-105/linux-x64-core-ten-formats-105.trx",
+      "originalSha256": "103171ee6e0687017f6890aac9054d3a3ced4ee6ac9b74eb0d82e9b107b4635a",
+      "redactedSha256": "6e02fa1be5bba3ac9f1f2c273eb41ed7a05762bae47b4d11c365d0710d4eebd8",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-native-105/linux-x64-linux-package-route-105.trx",
+      "originalSha256": "16726521eeed77023b9c565549129d8ee74057f937750585ddeff30ebd0bca3d",
+      "redactedSha256": "37dafad869a841fda0b1ceea07fd344da037b416995332cc79b218cd5f437389",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-native-105/linux-x64-native-ten-formats-105.json",
+      "originalSha256": "44922abb07635c46a6e5b642efec49a25984c3db040aaa1e02144488da820994",
+      "redactedSha256": "c18032b9f41988adf78ddc9de0c60f213315a43f52074f4a33b9d80ea788b648",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-native-105/osx-arm64-app-ten-formats-105.trx",
+      "originalSha256": "9e9cf0108d9cc0f7d1d18108bbf4008acd0e094156e55552ac578ff026e3a9be",
+      "redactedSha256": "f392cbff8c6e389706bd446546296b6771c2433f7ac60335569c722225814c96",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-native-105/osx-arm64-core-ten-formats-105.trx",
+      "originalSha256": "fffaf77076c7edd5c4a7051e14ab5eae1f25d8fe4b44a41f2d83633421f0efb3",
+      "redactedSha256": "cb3c1d7f12bb41a5ecf95cda56e8c1c64a9fb9cefcf04b312cdef837c2dbd17f",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-native-105/osx-arm64-macos-package-route-105.trx",
+      "originalSha256": "90dda8b0e51325e8b02e8d4dee67bf98c9d1f1b1bfed5156b559a71e90f47fbc",
+      "redactedSha256": "98ace46b73fcb135cd97ef4fe0a75f0c36c224a390bc0c4dff9b433dd75fc958",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-native-105/osx-arm64-native-ten-formats-105.json",
+      "originalSha256": "2b90d3b115210410f022a6759fb09c7441f6b6d65cb9ea01759da14c61c8b71f",
+      "redactedSha256": "e4c8844b128721f4e427544905bf7957538f03ef81528b3bc3484b7eb356e1d5",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-native-105/win-x64-app-ten-formats-windows-105.trx",
+      "originalSha256": "9d3a6215f48b525d9acf2b3dd47d237c9788381173191cd1734a08f170e6edda",
+      "redactedSha256": "e03620f379ccf83ae5f7ebb538f6f5d77adc113675830c7fc4f42fbafd7fdc5b",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-native-105/win-x64-core-ten-formats-windows-105.trx",
+      "originalSha256": "74f61800896bff66db9ec6762671f1823f98471567cbf15f30eede7963239603",
+      "redactedSha256": "cedd816c9a4e4146b33f224f8551636075e1d577606b2f6b9643b4697dee24f5",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-native-105/win-x64-native-ten-formats-105.json",
+      "originalSha256": "c4cdc918729218169d9250bab4a89cb3d61c3046f40aa1b7504013d45a284651",
+      "redactedSha256": "a9959739a534ddb2205ef7999e78ee159f4cd7fa133e8cdc7d4e2d22832ec6a6",
+      "identityRedacted": false
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-native-105/win-x64-windows-installer-package-route-105.trx",
+      "originalSha256": "533bf362c364e335865cb8423968bc0ba30c55066dbf19d7a5c34ee7b3b7d3f7",
+      "redactedSha256": "45494053b49b5586f2d2a52a1558d4f01c0ed82d88e73d0c3fd483d841331a79",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-sevenzip-password-17e.json",
+      "originalSha256": "ceebb2fdbbb3582744a5116a8bf87c1df990a023722620fef3075a94a1d8e2bb",
+      "redactedSha256": "0270e1acf0a5a9c9bfda4f8d101ae8accd114b768a1338ccba11f6507c5caeeb",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-sevenzip-writer-17e.json",
+      "originalSha256": "b29f1ef1f5085fe775d535e8a2a7f1afbe042d413166c6e1028b01cd2a86fb66",
+      "redactedSha256": "421425347e49b4f6a388d598db24f647f9ba5bf7d52a75da37155710336f6a4a",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-structured-mac-60be-20261130/seeds.tar.gz",
+      "originalSha256": "d6774e0eece62e0dd15ed75f4532103421f34dab48ac88657d8838b3750a7e0e",
+      "identityRedacted": true,
+      "redactedSha256": "ca82dcff42eda844dae0bed7dc4f24defc91803e1f62e609a018fbffa315344e"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-structured-mac-60be-20261130/structured-osx-arm64.tar.gz",
+      "originalSha256": "59795440380e509d06eed9c554a0d94de739f14900990c483393ddbb781ddeb6",
+      "identityRedacted": true,
+      "redactedSha256": "016c35655999d4c4cd28c9780ce8de821a96b6e28ea5fe8efeccd8a9d0f55d15"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-structured-mac-60be-20261130/verification.json",
+      "originalSha256": "d3e17376e44af71314477a80562c21fcace595f46d3fd8b5b46d876389e7b09c",
+      "redactedSha256": "f8761abe33ca62b87b31c816b4f5993ae1971137244ef4d508112f8a5a5c62ed",
+      "identityRedacted": true
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-structured-win-60be-20261201/structured-win-x64.tar.gz",
+      "originalSha256": "f00d3a061fc85d3fd548185142746c3ed4687e6f688ddc9a6da6106496d6c801",
+      "identityRedacted": true,
+      "redactedSha256": "37d218dd100899ce1274444b5bfb26bd2ea338d6d194ddc4bd042189111b87f4"
+    },
+    {
+      "path": "docs/validation/cab-archive/runs/WP-X1-structured-win-60be-20261201/verification.json",
+      "originalSha256": "690c37022414702c1726079540a5214ea1cebef68a17c7106e13a2b44d0c924e",
+      "redactedSha256": "f1b71c5c4b4c166387e43a017ed7816d8efa916063ea581df70db4678de7a1c3",
+      "identityRedacted": true
+    }
+  ]
+}

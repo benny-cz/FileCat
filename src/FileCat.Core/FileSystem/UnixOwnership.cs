@@ -2,6 +2,9 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.FileSystem;
@@ -30,22 +33,25 @@ public sealed class UnixOwnership : IOwnership
     internal UnixOwnership(bool mac, IUnixOwnershipNative native, bool validated = true)
     { _mac = mac; _native = native; _validated = validated; }
 
-    public bool IsSupported => _validated;
+    internal static LocalizedText SandboxReason => FileSystemMsg.FlatpakCannotTellOwnersText;
+
+    public bool IsSupported => _validated && !Platform.FlatpakSandbox.IsActive;
     public OwnerRead ReadOwner(string path) => Read(path, group: false);
     public OwnerRead ReadGroup(string path) => Read(path, group: true);
     public PrincipalName LookUp(Principal principal) => _native.LookUp(principal);
 
     private OwnerRead Read(string path, bool group)
     {
-        if (!_validated) return Unsupported("Native ownership validation is pending for this platform.");
+        if (Platform.FlatpakSandbox.IsActive) return Unsupported(SandboxReason);
+        if (!_validated) return Unsupported(FileSystemMsg.NativeOwnershipValidationPendingThisPlatformText);
         try
         {
             if (!_mac) return Map(_native.Stat(path, false), group, false);
             // Only device workers can be retired after a failed thread-policy restoration.
-            if (!DeviceIoScheduler.IsDeviceWorker) return Unsupported("A guarded ownership worker is required on macOS.");
+            if (!DeviceIoScheduler.IsDeviceWorker) return Unsupported(FileSystemMsg.GuardedOwnershipWorkerRequiredMacOSText);
             int previous = _native.GetMaterializationPolicy();
             if (previous < 0 || _native.SetMaterializationPolicy(MacMaterializationPolicy.Off) != 0)
-                return Unsupported("The non-materializing ownership policy could not be established.");
+                return Unsupported(FileSystemMsg.NonMaterializingOwnershipPolicyCouldNotText);
             OwnerRead result;
             bool restored = false;
             try { result = Map(_native.Stat(path, true), group, true); }
@@ -55,30 +61,30 @@ public sealed class UnixOwnership : IOwnership
                 catch (Exception ex) when (ex is EntryPointNotFoundException or DllNotFoundException) { }
                 if (!restored) DeviceIoScheduler.RetireCurrentWorker();
             }
-            return restored ? result : Unsupported("The ownership thread policy could not be restored; its worker was retired.");
+            return restored ? result : Unsupported(FileSystemMsg.OwnershipThreadPolicyCouldNotRestoredText);
         }
         catch (Exception ex) when (ex is EntryPointNotFoundException or DllNotFoundException)
-        { return Unsupported("This system does not provide the required ownership operation."); }
+        { return Unsupported(FileSystemMsg.ThisSystemDoesNotProvideRequiredText); }
     }
 
     internal static OwnerRead Map(UnixOwnershipStat stat, bool group, bool mac)
     {
         if (stat.Error != 0)
         {
-            if (stat.Error is 2 or 20) return new(OwnerReadStatus.Gone, Reason: "No longer there.");
-            if (stat.Error is 1 or 13) return new(OwnerReadStatus.Denied, Reason: "This system did not allow reading this item's ownership.");
-            if (mac && stat.Error == MacMaterializationPolicy.Required) return Unsupported("Ownership was not read because it would require materializing a dataless item or parent folder.");
+            if (stat.Error is 2 or 20) return new(OwnerReadStatus.Gone, Reason: FileSystemMsg.NoLongerThereText);
+            if (stat.Error is 1 or 13) return new(OwnerReadStatus.Denied, Reason: FileSystemMsg.ThisSystemDidNotAllowReadingText);
+            if (mac && stat.Error == MacMaterializationPolicy.Required) return Unsupported(FileSystemMsg.OwnershipNotReadBecauseItWouldText);
             if (mac ? stat.Error is 45 or 78 or 102 : stat.Error is 38 or 95)
-                return Unsupported("This file system does not support the required ownership operation.");
-            return new(OwnerReadStatus.Failed, Reason: new Win32Exception(stat.Error).Message.TrimEnd('.') + ".");
+                return Unsupported(FileSystemMsg.ThisFileSystemDoesNotSupportText);
+            return new(OwnerReadStatus.Failed, Reason: ErrorText.ForPeople(new Win32Exception(stat.Error)));
         }
         if ((stat.Mask & (group ? 0x10u : 0x8u)) == 0)
-            return Unsupported($"The file system did not provide a usable {(group ? "group" : "owner")} ID.");
+            return Unsupported(group ? FileSystemMsg.NoUsableGroupIdText : FileSystemMsg.NoUsableOwnerIdText);
         uint id = group ? stat.Gid : stat.Uid;
         return new(OwnerReadStatus.Ok, new Principal(group ? PrincipalKind.UnixGroup : PrincipalKind.UnixUser, id.ToString(CultureInfo.InvariantCulture)));
     }
 
-    private static OwnerRead Unsupported(string reason) => new(OwnerReadStatus.Unsupported, Reason: reason);
+    private static OwnerRead Unsupported(LocalizedText reason) => new(OwnerReadStatus.Unsupported, Reason: reason);
 }
 
 internal sealed unsafe partial class UnixOwnershipNative : IUnixOwnershipNative
@@ -102,7 +108,7 @@ internal sealed unsafe partial class UnixOwnershipNative : IUnixOwnershipNative
     public PrincipalName LookUp(Principal principal)
     {
         if (principal.Kind is not (PrincipalKind.UnixUser or PrincipalKind.UnixGroup) || principal.Authority.Length != 0)
-            return new(NameStatus.Unavailable, Reason: "This system cannot name that identity namespace.");
+            return new(NameStatus.Unavailable, Reason: FileSystemMsg.ThisSystemCannotNameThatIdentityText);
         uint id = uint.Parse(principal.Id, CultureInfo.InvariantCulture);
         return ResolveName(size =>
         {
@@ -122,10 +128,10 @@ internal sealed unsafe partial class UnixOwnershipNative : IUnixOwnershipNative
                 if (end is < 1 or > 4096) return (5, true, null);
                 return (0, true, Encoding.UTF8.GetString(text[..end]));
             }
-        }, principal.Kind == PrincipalKind.UnixUser ? "User" : "Group");
+        }, principal.Kind == PrincipalKind.UnixUser ? FileSystemMsg.UserText : FileSystemMsg.GroupText);
     }
 
-    internal static PrincipalName ResolveName(Func<int, (int Error, bool Found, string? Name)> read, string type)
+    internal static PrincipalName ResolveName(Func<int, (int Error, bool Found, string? Name)> read, LocalizedText type)
     {
         int interruptions = 0;
         for (int size = 4096; size <= 1 << 20;)
@@ -133,12 +139,12 @@ internal sealed unsafe partial class UnixOwnershipNative : IUnixOwnershipNative
             var answer = read(size);
             if (answer.Error == 0)
                 return answer.Found && !string.IsNullOrEmpty(answer.Name) ? new(NameStatus.Resolved, answer.Name, type)
-                    : !answer.Found ? new(NameStatus.NotFound) : new(NameStatus.Unavailable, Reason: "The account service returned an unusable name.");
+                    : !answer.Found ? new(NameStatus.NotFound) : new(NameStatus.Unavailable, Reason: FileSystemMsg.AccountServiceReturnedUnusableNameText);
             if (answer.Error == 4 && ++interruptions <= 8) continue;
             if (answer.Error == 34) { size *= 4; continue; }
-            return new(NameStatus.Unavailable, Reason: $"Account lookup is unavailable just now (error {answer.Error}).");
+            return new(NameStatus.Unavailable, Reason: FileSystemMsg.AccountLookupUnavailableJustNowErrorText(answer.Error));
         }
-        return new(NameStatus.Unavailable, Reason: "The account lookup exceeded its bounded buffer limit.");
+        return new(NameStatus.Unavailable, Reason: FileSystemMsg.AccountLookupExceededItsBoundedBufferText);
     }
 
     [LibraryImport("libc", EntryPoint = "statx", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]

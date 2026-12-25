@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Globalization;
 using System.Runtime.InteropServices;
 using FileCat.Core.Records;
+using FileCat.Tests;
 
 namespace FileCat.Core.Tests;
 
@@ -10,9 +11,9 @@ public sealed partial class UnixFileDetailsNativeTests
     [Fact]
     public void Zfs_mount_records_preserve_escaped_spaces_and_require_an_unambiguous_case_mode()
     {
-        Assert.Equal(new UnixFileRecords.LinuxZfsMount("pool/a b", "Case insensitive"),
+        Assert.Equal(new UnixFileRecords.LinuxZfsMount("pool/a b", ZfsCaseMode.Insensitive),
             UnixFileRecords.ParseLinuxZfsMount(@"pool/a\040b", "rw,xattr,caseinsensitive"));
-        Assert.Equal(new UnixFileRecords.LinuxZfsMount("pool/outer", "Mixed"),
+        Assert.Equal(new UnixFileRecords.LinuxZfsMount("pool/outer", ZfsCaseMode.Mixed),
             UnixFileRecords.ParseLinuxZfsMount("pool/outer", "rw,casemixed"));
         Assert.Equal(new UnixFileRecords.LinuxZfsMount(null, null),
             UnixFileRecords.ParseLinuxZfsMount(@"pool/a\012b", "ro,casesensitive,caseinsensitive"));
@@ -74,11 +75,11 @@ public sealed partial class UnixFileDetailsNativeTests
             Assert.Equal(ReportContentKind.MetadataOnly, full.ContentKind);
             Assert.Equal(summary.Identity.Value, full.Summary.Identity.Value);
             var dataset = Assert.Single(full.Technical.Sections, section => section.Title == title);
-            Assert.Contains(("Mounted source", expectedSource), dataset.Fields);
-            Assert.Contains(("Mounted case mode", expectedSource == outer ? "Case sensitive" : "Case insensitive"), dataset.Fields);
-            Assert.Contains(("Accounting source", "fstatfs on the held ZFS object"), dataset.Fields);
-            Assert.Contains(("Dataset compression policy", "Not inspected"), dataset.Fields);
-            Assert.Contains(("Dataset encryption and key status", "Not inspected"), dataset.Fields);
+            Assert.Contains(("Mounted source", expectedSource), dataset.Fields.Shown());
+            Assert.Contains(("Mounted case mode", expectedSource == outer ? "Case sensitive" : "Case insensitive"), dataset.Fields.Shown());
+            Assert.Contains(("Accounting source", "fstatfs on the held ZFS object"), dataset.Fields.Shown());
+            Assert.Contains(("Dataset compression policy", "Not inspected"), dataset.Fields.Shown());
+            Assert.Contains(("Dataset encryption and key status", "Not inspected"), dataset.Fields.Shown());
             var total = NumberOfBytes("Filesystem total");
             var free = NumberOfBytes("Filesystem free");
             var available = NumberOfBytes("Available to this user");

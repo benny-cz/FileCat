@@ -1,0 +1,17 @@
+{
+  "schema": "filecat-cab-lzx-speed-report-hashes/1",
+  "reports": [
+    {
+      "file": "repeat-1.json",
+      "sha256": "d80b7a323bf90d5ceeb9cb1e500b9cfad84de5f41bb98235f67cc82163a099d3"
+    },
+    {
+      "file": "repeat-2.json",
+      "sha256": "42c00c33423dd83bb8abbe91259b91e96b4a2e6a853c2c763ff5da934c059ed0"
+    },
+    {
+      "file": "repeat-3.json",
+      "sha256": "54f34ef6f999a5c9b6144d9a25419aa2b2dc681cad1e5d8bd7d0a46de7136748"
+    }
+  ]
+}

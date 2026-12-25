@@ -21,7 +21,7 @@ internal static class Rar5SemanticCatalog
     internal static ArchiveAssessment Assessment(Rar5LogicalCatalog catalog, ArchiveWriteProfile profile, CancellationToken ct)
     {
         if (profile.Version != 2 || profile.Format != ArchiveWriteFormat.Rar5)
-            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "This RAR catalog needs the explicit RAR5 writing profile.");
+            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, WritingMsg.ThisRarCatalogNeedsExplicitRar5Text);
         var mode = catalog.Physical.HiddenNames ? ArchiveEncryptionMode.DataAndNames : catalog.Members.Any(member => member.Physical.Encryption is not null)
             ? ArchiveEncryptionMode.Data : ArchiveEncryptionMode.None;
         if (profile.Encryption.Mode != mode)

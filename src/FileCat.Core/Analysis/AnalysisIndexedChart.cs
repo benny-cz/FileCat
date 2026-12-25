@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -21,7 +23,7 @@ public sealed class AnalysisIndexedChart : IAnalysisChartData
         Dictionary<string, ImmutableArray<AnalysisTreeItem>> children, Dictionary<string, AnalysisChartRemainder> remainders, bool limited)
     { Metric = metric; ObservedUtc = observedUtc; Scope = scope; Items = items.ToImmutableDictionary(); _children = children.ToImmutableDictionary(); Remainders = remainders.ToImmutableDictionary(); DetailLimited = limited; }
     public string ParentOf(string key) => AnalysisTree.Other(key, out _, out string parent) ? parent : Items.GetValueOrDefault(key)?.ParentKey ?? AnalysisTree.RootKey;
-    public string NameOf(string key) => AnalysisTree.Other(key, out _, out _) ? "Other small items" : Items.GetValueOrDefault(key)?.Name ?? "All locations";
+    public string NameOf(string key) => AnalysisTree.Other(key, out _, out _) ? AnalysisMsg.OtherSmallItems : Items.GetValueOrDefault(key)?.Name ?? AnalysisMsg.AllLocations;
     public UInt128 ScopeValue(string key) => Items.GetValueOrDefault(key)?.Value ?? ChildrenOf(key).Aggregate((UInt128)0, (sum, item) => checked(sum + item.Value));
     public ImmutableArray<AnalysisTreeItem> ChildrenOf(string key)
     {
@@ -32,17 +34,17 @@ public sealed class AnalysisIndexedChart : IAnalysisChartData
             // A backend remainder is a bounded leaf until its exact scope is opened.
             if (Items.TryGetValue(key, out var item) && item.Family == "other") return [];
             if (!AnalysisTree.Other(key, out int offset, out string parent)) return [];
-            if (depth >= AnalysisLimits.Depth) throw new InvalidDataException("Display aggregation nesting limit.");
+            if (depth >= AnalysisLimits.Depth) throw Fault.New<InvalidDataException>(AnalysisMsg.DisplayAggregationNestingLimitText);
             skip = checked(skip + offset); key = parent;
         }
     }
     internal static async Task<AnalysisIndexedChart> BuildAsync(AnalysisDatasetHierarchy hierarchy, ulong scope, CancellationToken cancellation)
     {
         var root = scope == 0 ? null : await hierarchy.ReadAsync(scope, cancellation).ConfigureAwait(false);
-        if (root is not null && (root.Path.Kind != AnalysisKind.Directory || !root.IsVisible)) throw new InvalidOperationException("Choose a visible directory for the chart.");
+        if (root is not null && (root.Path.Kind != AnalysisKind.Directory || !root.IsVisible)) throw Fault.New<InvalidOperationException>(AnalysisMsg.ChooseVisibleDirectoryChartText);
         string key = scope == 0 ? AnalysisTree.RootKey : AnalysisTree.Key(scope);
         var totals = root?.Totals ?? hierarchy.Totals; var logical = root?.Logical ?? hierarchy.LogicalTotals;
-        var item = root is not null ? Row(root, hierarchy.Metric) : ScopeItem(key, "", "All locations", totals, logical, hierarchy.Metric,
+        var item = root is not null ? Row(root, hierarchy.Metric) : ScopeItem(key, "", AnalysisMsg.AllLocationsText, totals, logical, hierarchy.Metric,
             hierarchy.HasUnmeasuredEvidence, hierarchy.HasUnmeasuredLogicalEvidence);
         return await BuildGeometryAsync(hierarchy.Metric, hierarchy.Descriptor.Identity.ObservedUtc, scope, 0, item, root?.Path.ParentId ?? 0,
             (id, token) => hierarchy.ReadAsync(id, token),
@@ -51,15 +53,15 @@ public sealed class AnalysisIndexedChart : IAnalysisChartData
     internal static Task<AnalysisIndexedChart> BuildAsync(AnalysisDatasetHierarchy.Subset subset, CancellationToken cancellation)
     {
         string parent = subset.ParentId == 0 ? AnalysisTree.RootKey : AnalysisTree.Key(subset.ParentId);
-        var item = ScopeItem(subset.ScopeKey, parent, "Other small items", subset.Totals, subset.LogicalTotals, subset.Metric,
+        var item = ScopeItem(subset.ScopeKey, parent, AnalysisMsg.OtherSmallItemsText, subset.Totals, subset.LogicalTotals, subset.Metric,
             subset.HasUnmeasuredEvidence, subset.HasUnmeasuredLogicalEvidence);
         return BuildGeometryAsync(subset.Metric, subset.Descriptor.Identity.ObservedUtc, subset.ParentId, subset.Skipped, item, subset.ParentId,
             (id, token) => subset.ReadSnapshotRowAsync(id, token),
             (id, first, token) => first ? subset.ReadGeometryAsync(cancellation: token) : subset.ReadSnapshotGeometryAsync(id, 128, token), cancellation);
     }
-    private static AnalysisTreeItem ScopeItem(string key, string parent, string name, AnalysisTotals totals, AnalysisLogicalTotals logical, AnalysisMetric metric,
+    private static AnalysisTreeItem ScopeItem(string key, string parent, LocalizedText title, AnalysisTotals totals, AnalysisLogicalTotals logical, AnalysisMetric metric,
         bool unknown = false, bool logicalUnknown = false) =>
-        new(key, parent, name, null, AnalysisKind.Directory, true, true, AnalysisGroupedChart.Area(totals, metric), logical.KnownBytes,
+        new(key, parent, title, null, AnalysisKind.Directory, true, true, AnalysisGroupedChart.Area(totals, metric), logical.KnownBytes,
             logical.Files, unknown || totals.Missing.Count != 0 || !totals.CompatibleBasis, false, "folder", [], [])
             { LogicalUnknown = logicalUnknown || logical.UnknownFiles != 0, IdentityUnverified = totals.IdentityUnverified };
 
@@ -73,7 +75,7 @@ public sealed class AnalysisIndexedChart : IAnalysisChartData
         var children = new Dictionary<string, ImmutableArray<AnalysisTreeItem>>(StringComparer.Ordinal);
         var remainders = new Dictionary<string, AnalysisChartRemainder>(StringComparer.Ordinal);
         var queue = new Queue<(ulong Id, string Key, int Depth, int Skipped)>(); bool limited = false; long bytes = 0;
-        if (!Add(root)) throw new IOException("The bounded chart root could not fit.");
+        if (!Add(root)) throw Fault.New<IOException>(AnalysisMsg.BoundedChartRootCouldNotFitText);
         for (int depth = 0; ancestor != 0 && depth < AnalysisLimits.Depth; depth++)
         {
             var row = await readRow(ancestor, cancellation).ConfigureAwait(false);
@@ -99,15 +101,15 @@ public sealed class AnalysisIndexedChart : IAnalysisChartData
                 if (parent.Depth < 3 && item is { Kind: AnalysisKind.Directory, NodeId: { } id }) queue.Enqueue((id, item.Key, parent.Depth + 1, 0));
             }
             if (area > parentItem.Value || logicalBytes > parentItem.LogicalSize || files > parentItem.Files || unverified > parentItem.IdentityUnverified)
-                throw new InvalidDataException("Chart children exceed their captured parent.");
+                throw Fault.New<InvalidDataException>(AnalysisMsg.ChartChildrenExceedTheirCapturedParentText);
             if (area < parentItem.Value)
             {
-                if (used == 0) throw new IOException("The bounded geometry page made no progress. The previous view remains displayed.");
+                if (used == 0) throw Fault.New<IOException>(AnalysisMsg.BoundedGeometryPageMadeNoProgressText);
                 string key = AnalysisTree.OtherKey(parent.Key, used);
-                var item = new AnalysisTreeItem(key, parent.Key, "Other small items", null, AnalysisKind.Special, true, true, parentItem.Value - area,
+                var item = new AnalysisTreeItem(key, parent.Key, AnalysisMsg.OtherSmallItemsText, null, AnalysisKind.Special, true, true, parentItem.Value - area,
                     parentItem.LogicalSize - logicalBytes, parentItem.Files - files, parentItem.Unknown, false, "other", [], [])
                     { IdentityUnverified = parentItem.IdentityUnverified - unverified, LogicalUnknown = parentItem.LogicalUnknown };
-                if (!Add(item)) throw new IOException("The bounded chart remainder could not fit. The previous view remains displayed.");
+                if (!Add(item)) throw Fault.New<IOException>(AnalysisMsg.BoundedChartRemainderCouldNotFitText);
                 rows.Add(item); remainders.Add(key, new(parent.Id, checked((ulong)(parent.Skipped + used))) { GeometryScope = true }); limited = true;
             }
             // Keep the canonical prefix followed by its remainder. Re-sorting that remainder
@@ -118,7 +120,7 @@ public sealed class AnalysisIndexedChart : IAnalysisChartData
 
         bool Add(AnalysisTreeItem item)
         {
-            long cost = 640L + item.Key.Length * 2L + item.ParentKey.Length * 2L + item.Name.Length * 2L + (item.NameEvidence?.Length ?? 0) * 2L;
+            long cost = 640L + item.Key.Length * 2L + item.ParentKey.Length * 2L + item.Name.Length * 2L + (item.NameEvidence?.ToString().Length ?? 0) * 2L;
             if (items.Count >= AnalysisLimits.ChartLeaves || cost > byteLimit - bytes) return false;
             if (items.TryAdd(item.Key, item)) bytes += cost; return true;
         }

@@ -107,7 +107,7 @@ public sealed class BackingSourceTransferTests(ITestOutputHelper output)
                 Assert.Equal(late ? 1 : 0, provider.Opens); Assert.Equal(provider.Opens, provider.Closes);
                 if (route is "read" or "close") Assert.True(provider.Reads > 0);
                 else Assert.Equal(0, provider.Reads);
-                Assert.Contains(job.Issues, i => i.Message.Contains(route == "query-error" ? "owned identity query failed" : "source image or container file", StringComparison.Ordinal));
+                Assert.Contains(job.Issues, i => i.Message.ToString().Contains(route == "query-error" ? "owned identity query failed" : "source image or container file", StringComparison.Ordinal));
                 if (source != target) Assert.Equal(previous, File.ReadAllBytes(target));
             }
         }

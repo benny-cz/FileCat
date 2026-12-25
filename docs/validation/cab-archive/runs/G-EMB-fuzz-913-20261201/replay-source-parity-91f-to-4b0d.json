@@ -1,0 +1,30 @@
+{
+  "testedCommit": "91f97594c8133d3397e3a12f7780af937b690930",
+  "candidateCommit": "4b0d34bd4eb1e735471edff90e86d4bdbf6021bc",
+  "changedPaths": [
+    "docs/release/1.1.0/FILECAT_1_1_RELEASE_BLOCKERS.md",
+    "docs/release/1.1.0/FILECAT_1_1_RELEASE_EVIDENCE_INDEX.md",
+    "docs/release/1.1.0/FILECAT_1_1_RELEASE_EXECUTION_REPORT.md",
+    "docs/release/1.1.0/FILECAT_1_1_RELEASE_ISSUES.md",
+    "docs/release/1.2.0/FILECAT_1_2_RELEASE_BLOCKERS.md",
+    "docs/release/1.2.0/FILECAT_1_2_RELEASE_EVIDENCE_INDEX.md",
+    "docs/release/1.2.0/FILECAT_1_2_RELEASE_EXECUTION_REPORT.md",
+    "docs/release/1.2.0/FILECAT_1_2_RELEASE_ISSUES.md",
+    "docs/validation/cab-archive/IMPLEMENTATION_STATUS.md",
+    "docs/validation/cab-archive/LZX_FIRST_TUPLE_CURRENT_20261130.md",
+    "docs/validation/cab-archive/WPX1_SEVENZIP_MIXED_AUDIT_20261130.md",
+    "docs/validation/cab-archive/runs/WP-X1-legacy-fuzz-17e-20261130/corpus-verification.json",
+    "docs/validation/cab-archive/runs/WP-X1-legacy-fuzz-17e-20261130/corpus.tar.gz",
+    "docs/validation/cab-archive/runs/WP-X1-legacy-fuzz-17e-20261130/macos-replay-verification.json",
+    "docs/validation/cab-archive/runs/WP-X1-legacy-fuzz-17e-20261130/macos-replay.tar.gz",
+    "docs/validation/cab-archive/runs/WP-X1-legacy-fuzz-17e-20261130/sevenzip-mixed-candidate-91f-list.json",
+    "docs/validation/cab-archive/runs/WP-X1-legacy-fuzz-17e-20261130/sevenzip-mixed-candidate-91f-verification.json",
+    "eng/ArchiveReleaseManifest/CabPrelist.cs",
+    "eng/validation/archive-writing/test_verify_collected_corpus.py",
+    "eng/validation/archive-writing/verify_collected_corpus.py",
+    "eng/validation/cab-archive/test_release_register.py"
+  ],
+  "changedBuildInputs": [],
+  "declaredBuildInputs": [],
+  "independentReviewRequired": false
+}

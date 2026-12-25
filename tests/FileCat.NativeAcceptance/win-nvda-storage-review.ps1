@@ -540,7 +540,7 @@ try {
 
         $record.Stage = 'complete the selected-file key export'
         Invoke-KeyWizard $backupName $true
-        Await { Find-Control 'Windows reported private-key export completed. 1 of the 1 selected items still matched this key when checked.' } 'the selected-file coverage result' | Out-Null
+        Await { Find-Control 'Windows reported private-key export completed. 1 of the 1 selected item still matched this key when checked.' } 'the selected-file coverage result' | Out-Null
         Read-ReturnedResult 'selected-file export result' 'Windows reported private-key export completed.'
         $fileDetails = 'Selected items, original locations and EFS certificate associations'
         $files = Find-Control $fileDetails 'Edit'

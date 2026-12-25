@@ -1,6 +1,8 @@
 using System.Globalization;
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Threading;
 using FileCat.Platform.Windows.Analysis;
 
@@ -57,20 +59,21 @@ internal sealed partial class AnalysisIndexedAcquisition
     private sealed record RuntimeBranch(AnalysisSession Session, AnalysisComponentPreset Components, BranchSelection Selection,
         int RootIndex, string Location);
 
-    private async Task<RuntimeBranch> CaptureRuntimeBranchAsync(SessionIdentity expected, ulong path, CancellationToken cancellation, bool includeFile = false)
+    private async Task<RuntimeBranch> CaptureRuntimeBranchAsync(SessionIdentity expected, ulong path, CancellationToken cancellation, bool includeFile = false,
+        bool selectFolder = false)
     {
         AnalysisSession session;
         string[] locations;
         AnalysisComponentPreset components;
         lock (_gate)
         {
-            if (!HasRuntimeBranchContext) throw new InvalidOperationException("Wait for the live analysis and its source cleanup to finish.");
+            if (!HasRuntimeBranchContext) throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.WaitLiveAnalysisItsSourceCleanupText);
             session = _session!;
             locations = (string[])_runtimeLocations.Clone();
             components = _runtimeComponents;
         }
 
-        var selection = await CaptureBranchAsync(session, expected, path, includeFile, cancellation).ConfigureAwait(false);
+        var selection = await CaptureBranchAsync(session, expected, path, includeFile, cancellation, selectFolder).ConfigureAwait(false);
         int index = RuntimeRootIndex(selection.Root, locations.Length);
         return new(session, components, selection, index, locations[index]);
     }
@@ -79,7 +82,7 @@ internal sealed partial class AnalysisIndexedAcquisition
     {
         if (!int.TryParse(root.Id, NumberStyles.None, CultureInfo.InvariantCulture, out int ordinal) ||
             ordinal < 1 || ordinal > count || ordinal.ToString(CultureInfo.InvariantCulture) != root.Id)
-            throw new NotSupportedException("The recorded folder has no verified runtime root.");
+            throw Fault.New<NotSupportedException>(DiskUsageServicesMsg.RecordedFolderHasNoVerifiedRuntimeText);
         return ordinal - 1;
     }
 
@@ -112,7 +115,7 @@ internal sealed partial class AnalysisIndexedAcquisition
                 {
                     WindowsAnalysisBackend windows => (IAnalysisBackend)windows.OpenBranch(selection.Children, token),
                     UnixAnalysisBackend unix => unix.OpenBranch(selection.Children, token),
-                    _ => throw new NotSupportedException("This source has no qualified branch refresh binding.")
+                    _ => throw Fault.New<NotSupportedException>(DiskUsageServicesMsg.ThisSourceHasNoQualifiedBranchText)
                 }, cancellation).ConfigureAwait(false);
                 var retainedParent = parent;
                 parent = null;
@@ -140,15 +143,15 @@ internal sealed partial class AnalysisIndexedAcquisition
         AnalysisPathMetadata? SelectedFile);
 
     private static async Task<BranchSelection> CaptureBranchAsync(AnalysisSession session, SessionIdentity expected, ulong selected,
-        bool includeFile, CancellationToken cancellation)
+        bool includeFile, CancellationToken cancellation, bool selectFolder = false)
     {
         cancellation.ThrowIfCancellationRequested();
-        if (selected == 0) throw new InvalidOperationException("Choose an observed entry in the analysis.");
+        if (selected == 0) throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.ChooseObservedEntryAnalysisText);
 
         if (session.DatasetDescriptor is not null)
         {
             await using var dataset = await session.AcquireDatasetAsync(cancellation).ConfigureAwait(false)
-                ?? throw new InvalidOperationException("The completed recorded analysis is unavailable.");
+                ?? throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.CompletedRecordedAnalysisUnavailableText);
             var descriptor = dataset.Descriptor;
             return await ReadAsync(descriptor.Identity, descriptor.Phase, descriptor.Roots, dataset.ReadPathAsync).ConfigureAwait(false);
         }
@@ -168,7 +171,7 @@ internal sealed partial class AnalysisIndexedAcquisition
                 if (node.Id < id) low = middle + 1;
                 else high = middle - 1;
             }
-            throw new InvalidOperationException("The captured entry is unavailable in the completed analysis.");
+            throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.CapturedEntryUnavailableCompletedAnalysisText);
         }).ConfigureAwait(false);
 
         async Task<BranchSelection> ReadAsync(SessionIdentity actual, AnalysisPhase phase, IReadOnlyList<RootBinding> roots,
@@ -176,26 +179,30 @@ internal sealed partial class AnalysisIndexedAcquisition
         {
             if (phase != AnalysisPhase.Finished || actual.SessionId != expected.SessionId || actual.Epoch != expected.Epoch ||
                 actual.Revision != expected.Revision)
-                throw new InvalidOperationException("Choose an entry in the finished observation revision.");
+                throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.ChooseEntryFinishedObservationRevisionText);
 
             return await ReadBranchSelectionAsync(roots, await read(selected, cancellation).ConfigureAwait(false), includeFile,
-                read, cancellation).ConfigureAwait(false);
+                read, cancellation, selectFolder).ConfigureAwait(false);
         }
     }
 
     private static async Task<BranchSelection> ReadBranchSelectionAsync(IReadOnlyList<RootBinding> roots,
         AnalysisPathMetadata path, bool includeFile, Func<ulong, CancellationToken, Task<AnalysisPathMetadata>> read,
-        CancellationToken cancellation)
+        CancellationToken cancellation, bool selectFolder = false)
     {
+        // The selected file, or with selectFolder a folder (M-05), is verified as a child of the branch's folder.
         AnalysisPathMetadata? selectedFile = null;
-        if (includeFile && path.Kind == AnalysisKind.File)
+        if (includeFile && (path.Kind == AnalysisKind.File || selectFolder && path.Kind == AnalysisKind.Directory))
         {
+            bool file = path.Kind == AnalysisKind.File;
             if (path.ParentId == 0)
-                throw new NotSupportedException("Reveal this file from an analysis of its containing folder.");
+                throw Fault.New<NotSupportedException>(file ? DiskUsageServicesMsg.RevealThisFileFromAnalysisItsText
+                    : DiskUsageServicesMsg.ThisScannedFolderItselfAnalyzeFolderText);
             if (path.ParentId >= path.Id || !path.IncludedByPolicy || path.MetadataState != MeasurementState.Known ||
                 path.Cloud == true || path.ObservedIdentity is null ||
                 path.Times is not { CreatedUtc: not null, CreatedPrecisionTicks: not null })
-                throw new NotSupportedException("The file lacks verified identity and creation-time evidence.");
+                throw Fault.New<NotSupportedException>(file ? DiskUsageServicesMsg.FileLacksVerifiedIdentityCreationTimeText
+                    : DiskUsageServicesMsg.FolderLacksVerifiedIdentityCreationTimeText);
             selectedFile = path.RawName.IsDefaultOrEmpty
                 ? path with { RawName = [.. AnalysisRawNames.Encode(path.NameEncoding, path.Name)] }
                 : path;
@@ -205,7 +212,7 @@ internal sealed partial class AnalysisIndexedAcquisition
         var root = roots.SingleOrDefault(item => item.Id == path.RootId);
         if (root is not { Scheme: "file", Kind: AnalysisKind.Directory, Assurance: IdentityAssurance.Verified,
                 Disposition: AnalysisRootDisposition.Active, ObservedObjectIdentity: not null, SourceIdentity: not null })
-            throw new NotSupportedException("This location has no qualified live folder binding.");
+            throw Fault.New<NotSupportedException>(DiskUsageServicesMsg.ThisLocationHasNoQualifiedLiveText);
 
         var chain = new List<AnalysisBranchComponent>();
         while (true)
@@ -214,7 +221,7 @@ internal sealed partial class AnalysisIndexedAcquisition
             if (path.RootId != root.Id || path.Kind != AnalysisKind.Directory || !path.IncludedByPolicy ||
                 path.MetadataState != MeasurementState.Known || path.Cloud == true || path.ObservedIdentity is null ||
                 path.Times is not { CreatedUtc: { } created, CreatedPrecisionTicks: { } precision })
-                throw new NotSupportedException("This branch lacks verified identity and creation-time evidence.");
+                throw Fault.New<NotSupportedException>(DiskUsageServicesMsg.ThisBranchLacksVerifiedIdentityCreationText);
 
             var component = new AnalysisBranchComponent(path.Name, path.ObservedIdentity, created, precision);
             if (path.ParentId == 0)
@@ -226,10 +233,10 @@ internal sealed partial class AnalysisIndexedAcquisition
             }
 
             if (chain.Count >= AnalysisBranchComponent.MaximumDepth || path.ParentId >= path.Id)
-                throw new NotSupportedException("This branch exceeds the qualified ancestry limit.");
+                throw Fault.New<NotSupportedException>(DiskUsageServicesMsg.ThisBranchExceedsQualifiedAncestryLimitText);
             byte[] textBytes = AnalysisRawNames.Encode(path.NameEncoding, path.Name);
             if (!path.RawName.IsDefaultOrEmpty && !path.RawName.AsSpan().SequenceEqual(textBytes))
-                throw new NotSupportedException("The branch has a raw name that cannot be reopened losslessly.");
+                throw Fault.New<NotSupportedException>(DiskUsageServicesMsg.BranchHasRawNameThatCannotText);
             chain.Add(component);
             path = await read(path.ParentId, cancellation).ConfigureAwait(false);
         }

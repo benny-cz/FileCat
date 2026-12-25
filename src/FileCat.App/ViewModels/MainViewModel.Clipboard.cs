@@ -1,9 +1,11 @@
 using Avalonia.Input.Platform;
 using Avalonia.Platform.Storage;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.Core.Diagnostics;
 using FileCat.Core.Jobs;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Selection;
 using FileCat.Core.Threading;
@@ -26,7 +28,7 @@ public sealed partial class MainViewModel
         catch (Exception ex)
         {
             AppLog.Error("Windows context-menu clipboard action failed", ex);
-            Notify("Could not place the selected files on the clipboard: " + ex.Message, true);
+            Notify(ClipboardMsg.NotPlacedText(ErrorText.ForPeople(ex)), true);
         }
     }
 
@@ -42,7 +44,7 @@ public sealed partial class MainViewModel
             selection.Where((item, index) => !string.Equals(item.FileSystemPath, expectedPaths[index], StringComparison.OrdinalIgnoreCase)).Any()))
         {
             ItemSources.Release(selection);
-            Notify("The selection changed while the Windows menu was open. Copy or Cut it again.", true);
+            Notify(ClipboardMsg.SelectionChangedText, true);
             return;
         }
         long revision = _fileClipboard.BeginWrite();
@@ -54,7 +56,7 @@ public sealed partial class MainViewModel
             {
                 if (item.FileSystemPath is not { } path)
                 {
-                    Notify("The selection includes items outside the file system. Nothing was placed on the clipboard; copy or extract the complete selection to a folder first.", true);
+                    Notify(ClipboardMsg.OutsideFileSystemText, true);
                     return;
                 }
                 paths.Add(path);
@@ -68,7 +70,7 @@ public sealed partial class MainViewModel
                 if (!_fileClipboard.IsLatestWrite(revision)) return;
                 if (storage is null)
                 {
-                    Notify($"“{Formatters.SafeName(paths[i])}” could not be placed on the clipboard. Nothing was copied or cut; the previous clipboard was kept.", true);
+                    Notify(ClipboardMsg.ItemNotPlacedText(PathValue.Local(paths[i])), true);
                     return;
                 }
                 storageItems.Add(storage);
@@ -76,11 +78,9 @@ public sealed partial class MainViewModel
             var canMove = await _fileClipboard.PublishAsync(clipboard, revision, storageItems, paths, cut);
             if (canMove is null) return;
             if (cut && canMove == false)
-                Notify($"Copied {Formatters.Plural(paths.Count, "item", "items")}. This clipboard cannot preserve Cut safely; use Move (F6) to move files.");
+                Notify(ClipboardMsg.CopiedInsteadOfCutText(paths.Count));
             else
-                Notify(cut
-                    ? $"Cut {Formatters.Plural(paths.Count, "item", "items")}. Paste into FileCat to move them; moving through another application's clipboard is not supported."
-                    : $"Copied {Formatters.Plural(paths.Count, "item", "items")} to the clipboard.");
+                Notify(cut ? ClipboardMsg.CutText(paths.Count) : ClipboardMsg.CopiedText(paths.Count));
         }
         finally
         {
@@ -102,16 +102,16 @@ public sealed partial class MainViewModel
         long invocation = ++pending.Revision;
         bool IsAlive() => !tab.Listing.IsDisposed && pending.Revision == invocation;
         FileClipboard.Snapshot snapshot;
-        try { snapshot = await _fileClipboard.ReadAsync(clipboard, Services.Paths.TempDirectory); }
+        try { snapshot = await _fileClipboard.ReadAsync(clipboard, Services.Paths.TempDirectory, Services.Jobs); }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or NotSupportedException or System.Runtime.InteropServices.COMException)
         {
-            if (IsAlive()) Notify(ex.Message, true);
+            if (IsAlive()) Notify(ErrorText.ForPeople(ex), true);
             return;
         }
         using var staging = snapshot.Staging;
         if (!IsAlive())
         {
-            if (tab.Listing.IsDisposed) Notify("Paste was canceled because its destination tab was closed.");
+            if (tab.Listing.IsDisposed) Notify(ClipboardMsg.DestinationTabClosedText);
             return;
         }
 
@@ -119,29 +119,29 @@ public sealed partial class MainViewModel
         {
             if (!destination.IsFileSystem)
             {
-                Notify("Items can be pasted only into a file-system folder.", true);
+                Notify(ClipboardMsg.OnlyIntoFoldersText, true);
                 return;
             }
             var provider = Services.Providers.For(destination);
             if ((provider.GetCapabilities(destination) & LocationCapabilities.TransferTarget) == 0)
             {
-                Notify($"Paste could not start in its original destination: {provider.ExplainUnavailable(destination, LocationCapabilities.TransferTarget)}", true);
+                Notify(ClipboardMsg.CannotPasteThereText(provider.ExplainUnavailable(destination, LocationCapabilities.TransferTarget)), true);
                 return;
             }
             bool exists = await Services.Io.Run(provider.GetDeviceKey(destination), IoPriority.Interactive, _ => Directory.Exists(destination.Path));
             if (!IsAlive())
             {
-                if (tab.Listing.IsDisposed) Notify("Paste was canceled because its destination tab was closed.");
+                if (tab.Listing.IsDisposed) Notify(ClipboardMsg.DestinationTabClosedText);
                 return;
             }
             if (!exists)
             {
-                Notify($"Paste could not start: the original destination “{Formatters.SafeName(Services.Providers.Display(destination))}” is no longer available.", true);
+                Notify(ClipboardMsg.DestinationGoneText(PathValue.Shown(Services.Providers.Display(destination))), true);
                 return;
             }
             if (!await _fileClipboard.IsCurrentAsync(clipboard, snapshot))
             {
-                if (IsAlive()) Notify(new FileClipboard.ChangedException().Message, true);
+                if (IsAlive()) Notify(ServicesMsg.ClipboardChangedWhileReadingText, true);
                 return;
             }
             if (!IsAlive()) return;
@@ -209,7 +209,7 @@ public sealed partial class MainViewModel
                 return;
             }
         }
-        Notify("The clipboard holds no files or location.");
+        Notify(ClipboardMsg.NothingToPasteText);
     }
 
     private void OnClipboardMoveFinished(Job job)
@@ -217,7 +217,7 @@ public sealed partial class MainViewModel
         if (!_clipboardMoves.Remove(job, out var publication)) return;
         _fileClipboard.CompleteMove(publication, job);
         if (publication.State == FileClipboard.MoveState.ReviewRequired)
-            Notify($"Move fully completed {publication.CompletedRoots} of {publication.Paths.Count} cut items. Open Operations (Ctrl+J) to review or retry; select the remaining originals and Cut again to choose a new destination.", true);
+            Notify(ClipboardMsg.CutItemsNeedReviewText(publication.CompletedRoots, publication.Paths.Count), true);
     }
 
     private void OnExternalClipboardCopyFinished(Job job)
@@ -233,6 +233,9 @@ public sealed partial class MainViewModel
 
     private void OnVirtualClipboardCopyFinished(Job job)
     {
-        if (_virtualClipboardCopies.Remove(job, out var staging)) staging.Complete();
+        if (!_virtualClipboardCopies.Remove(job, out var staging)) return;
+        staging.Complete();
+        if (staging.CleanupDeferred)
+            Notify(ClipboardMsg.PrivateCopyRemainsText, true);
     }
 }

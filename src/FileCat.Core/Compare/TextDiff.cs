@@ -1,5 +1,7 @@
 using System.Text;
 using FileCat.Core.Content;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Compare;
@@ -61,7 +63,7 @@ public sealed class TextSide
     {
         long expectedLength = source.Length;
         if (expectedLength > MaxBytes)
-            throw new InvalidDataException($"Text comparison reads files up to {MaxBytes / (1024 * 1024)} MiB; compare larger files as binary.");
+            throw Fault.New<InvalidDataException>(CompareMsg.TextComparisonReadsFilesUpToText(MaxBytes));
         using var buffer = new MemoryStream(expectedLength > 0 ? (int)expectedLength : 64 * 1024);
         var chunk = new byte[1 << 20];
         for (long offset = 0; ;)
@@ -73,15 +75,15 @@ public sealed class TextSide
             if (n <= 0)
             {
                 if (expectedLength >= 0 || n < 0)
-                    throw new IOException("Text comparison content ended before its reported length.");
+                    throw Fault.New<IOException>(CompareMsg.TextComparisonContentEndedBeforeItsText);
                 break;
             }
             buffer.Write(chunk, 0, n);
             offset += n;
-            if (buffer.Length > MaxBytes) throw new InvalidDataException($"Text comparison reads files up to {MaxBytes / (1024 * 1024)} MiB; compare larger files as binary.");
+            if (buffer.Length > MaxBytes) throw Fault.New<InvalidDataException>(CompareMsg.TextComparisonReadsFilesUpToText(MaxBytes));
         }
         if (expectedLength >= 0 && source.Length != expectedLength)
-            throw new IOException("Text comparison content changed length while it was being read.");
+            throw Fault.New<IOException>(CompareMsg.TextComparisonContentChangedLengthWhileText);
         var bytes = buffer.GetBuffer().AsSpan(0, (int)buffer.Length);
         var guess = TextDecoding.Detect(bytes[..Math.Min(bytes.Length, 64 * 1024)]);
         return FromText(guess.Encoding.GetString(bytes[guess.PreambleLength..]), guess);
@@ -96,12 +98,12 @@ public sealed class TextSide
         {
             char c = text[i];
             if (c != '\n' && c != '\r') continue;
-            if (++count > MaxLines) throw new InvalidDataException($"Text comparison has more than {MaxLines:N0} lines; compare as binary.");
+            if (++count > MaxLines) throw Fault.New<InvalidDataException>(CompareMsg.TextComparisonTooManyLinesText(MaxLines));
             if (c == '\r' && i + 1 < text.Length && text[i + 1] == '\n') i++;
             lastStart = i + 1;
         }
         if ((lastStart < text.Length || count == 0) && count >= MaxLines)
-            throw new InvalidDataException($"Text comparison has more than {MaxLines:N0} lines; compare as binary.");
+            throw Fault.New<InvalidDataException>(CompareMsg.TextComparisonTooManyLinesText(MaxLines));
         var lines = new List<string>();
         var terminators = new List<string>();
         int start = 0;
@@ -123,7 +125,7 @@ public sealed class TextSide
             lines.Add(text[start..]);
             terminators.Add("");
         }
-        return new TextSide(lines, terminators, encoding ?? new EncodingGuess(new UTF8Encoding(false), 0, "text", false));
+        return new TextSide(lines, terminators, encoding ?? new EncodingGuess(new UTF8Encoding(false), 0, LocalizedText.Empty, false));
     }
 }
 

@@ -1,0 +1,438 @@
+{
+  "schema": "filecat-archive-release-manifest/1",
+  "application": {
+    "commit": "30400621de919624a56417e77380641d12847c9a",
+    "committed": "2026-12-05T14:34:34\u002B01:00",
+    "cleanCheckout": true,
+    "coreAssembly": "0.1.0-preview\u002B30400621de919624a56417e77380641d12847c9a"
+  },
+  "workerProtocol": {
+    "versions": [
+      1,
+      2
+    ],
+    "headerBytes": 36,
+    "roles": [
+      "archive-assess-v2",
+      "archive-transform-v2",
+      "archive-verify-v2"
+    ]
+  },
+  "profiles": [
+    {
+      "format": "Zip",
+      "profileVersion": 1,
+      "encodedBytes": 16
+    },
+    {
+      "format": "Tar",
+      "profileVersion": 1,
+      "encodedBytes": 16
+    },
+    {
+      "format": "TarGzip",
+      "profileVersion": 1,
+      "encodedBytes": 16
+    },
+    {
+      "format": "TarBzip2",
+      "profileVersion": 1,
+      "encodedBytes": 16
+    },
+    {
+      "format": "TarZstd",
+      "profileVersion": 1,
+      "encodedBytes": 16
+    },
+    {
+      "format": "SevenZip",
+      "profileVersion": 2,
+      "encodedBytes": 52
+    },
+    {
+      "format": "Gzip",
+      "profileVersion": 1,
+      "encodedBytes": 16
+    },
+    {
+      "format": "Bzip2",
+      "profileVersion": 1,
+      "encodedBytes": 16
+    },
+    {
+      "format": "Zstd",
+      "profileVersion": 1,
+      "encodedBytes": 16
+    },
+    {
+      "format": "Rar5",
+      "profileVersion": 2,
+      "encodedBytes": 52
+    },
+    {
+      "format": "Cab",
+      "profileVersion": 2,
+      "encodedBytes": 52
+    }
+  ],
+  "recordSchemas": [
+    {
+      "type": "FileCat.Core.Archives.ArchiveContentCleanupFacts",
+      "version": 1
+    },
+    {
+      "type": "FileCat.Core.Archives.ArchiveContentRecoveryFacts",
+      "version": 2
+    },
+    {
+      "type": "FileCat.Core.Archives.ArchiveContentRestorationFacts",
+      "version": 1
+    },
+    {
+      "type": "FileCat.Core.Archives.ArchiveContentUpdateFacts",
+      "version": 1
+    },
+    {
+      "type": "FileCat.Core.Archives.ArchiveCreationCleanupFacts",
+      "version": 1
+    },
+    {
+      "type": "FileCat.Core.Archives.ArchiveDiscardFacts",
+      "version": 1
+    },
+    {
+      "type": "FileCat.Core.Archives.ArchiveExchangeUpdateFacts",
+      "version": 1
+    },
+    {
+      "type": "FileCat.Core.Archives.ArchiveTransactionFacts",
+      "version": 5
+    },
+    {
+      "type": "FileCat.Core.Edit.EditSessionRecord (current)",
+      "version": 2
+    },
+    {
+      "type": "FileCat.Core.Edit.EditSessionRecord (native storage)",
+      "version": 3
+    }
+  ],
+  "routes": {
+    "archiveWrite": [
+      {
+        "format": "Zip",
+        "rid": "win-x64",
+        "fileSystem": "NTFS",
+        "evidence": "AWQ-win-x64-NTFS"
+      },
+      {
+        "format": "Tar",
+        "rid": "win-x64",
+        "fileSystem": "NTFS",
+        "evidence": "AWQ-win-x64-NTFS"
+      },
+      {
+        "format": "TarGzip",
+        "rid": "win-x64",
+        "fileSystem": "NTFS",
+        "evidence": "AWQ-win-x64-NTFS"
+      },
+      {
+        "format": "TarBzip2",
+        "rid": "win-x64",
+        "fileSystem": "NTFS",
+        "evidence": "AWQ-win-x64-NTFS"
+      },
+      {
+        "format": "TarZstd",
+        "rid": "win-x64",
+        "fileSystem": "NTFS",
+        "evidence": "AWQ-win-x64-NTFS"
+      },
+      {
+        "format": "SevenZip",
+        "rid": "win-x64",
+        "fileSystem": "NTFS",
+        "evidence": "AWQ-win-x64-NTFS"
+      },
+      {
+        "format": "Gzip",
+        "rid": "win-x64",
+        "fileSystem": "NTFS",
+        "evidence": "AWQ-win-x64-NTFS"
+      },
+      {
+        "format": "Bzip2",
+        "rid": "win-x64",
+        "fileSystem": "NTFS",
+        "evidence": "AWQ-win-x64-NTFS"
+      },
+      {
+        "format": "Zstd",
+        "rid": "win-x64",
+        "fileSystem": "NTFS",
+        "evidence": "AWQ-win-x64-NTFS"
+      },
+      {
+        "format": "Rar5",
+        "rid": "win-x64",
+        "fileSystem": "NTFS",
+        "evidence": "AWQ-win-x64-NTFS"
+      },
+      {
+        "format": "Zip",
+        "rid": "linux-x64",
+        "fileSystem": "ext4",
+        "evidence": "AWQ-linux-x64-ext4"
+      },
+      {
+        "format": "Tar",
+        "rid": "linux-x64",
+        "fileSystem": "ext4",
+        "evidence": "AWQ-linux-x64-ext4"
+      },
+      {
+        "format": "TarGzip",
+        "rid": "linux-x64",
+        "fileSystem": "ext4",
+        "evidence": "AWQ-linux-x64-ext4"
+      },
+      {
+        "format": "TarBzip2",
+        "rid": "linux-x64",
+        "fileSystem": "ext4",
+        "evidence": "AWQ-linux-x64-ext4"
+      },
+      {
+        "format": "TarZstd",
+        "rid": "linux-x64",
+        "fileSystem": "ext4",
+        "evidence": "AWQ-linux-x64-ext4"
+      },
+      {
+        "format": "SevenZip",
+        "rid": "linux-x64",
+        "fileSystem": "ext4",
+        "evidence": "AWQ-linux-x64-ext4"
+      },
+      {
+        "format": "Gzip",
+        "rid": "linux-x64",
+        "fileSystem": "ext4",
+        "evidence": "AWQ-linux-x64-ext4"
+      },
+      {
+        "format": "Bzip2",
+        "rid": "linux-x64",
+        "fileSystem": "ext4",
+        "evidence": "AWQ-linux-x64-ext4"
+      },
+      {
+        "format": "Zstd",
+        "rid": "linux-x64",
+        "fileSystem": "ext4",
+        "evidence": "AWQ-linux-x64-ext4"
+      },
+      {
+        "format": "Rar5",
+        "rid": "linux-x64",
+        "fileSystem": "ext4",
+        "evidence": "AWQ-linux-x64-ext4"
+      },
+      {
+        "format": "Zip",
+        "rid": "osx-arm64",
+        "fileSystem": "apfs",
+        "evidence": "AWQ-osx-arm64-apfs"
+      },
+      {
+        "format": "Tar",
+        "rid": "osx-arm64",
+        "fileSystem": "apfs",
+        "evidence": "AWQ-osx-arm64-apfs"
+      },
+      {
+        "format": "TarGzip",
+        "rid": "osx-arm64",
+        "fileSystem": "apfs",
+        "evidence": "AWQ-osx-arm64-apfs"
+      },
+      {
+        "format": "TarBzip2",
+        "rid": "osx-arm64",
+        "fileSystem": "apfs",
+        "evidence": "AWQ-osx-arm64-apfs"
+      },
+      {
+        "format": "TarZstd",
+        "rid": "osx-arm64",
+        "fileSystem": "apfs",
+        "evidence": "AWQ-osx-arm64-apfs"
+      },
+      {
+        "format": "SevenZip",
+        "rid": "osx-arm64",
+        "fileSystem": "apfs",
+        "evidence": "AWQ-osx-arm64-apfs"
+      },
+      {
+        "format": "Gzip",
+        "rid": "osx-arm64",
+        "fileSystem": "apfs",
+        "evidence": "AWQ-osx-arm64-apfs"
+      },
+      {
+        "format": "Bzip2",
+        "rid": "osx-arm64",
+        "fileSystem": "apfs",
+        "evidence": "AWQ-osx-arm64-apfs"
+      },
+      {
+        "format": "Zstd",
+        "rid": "osx-arm64",
+        "fileSystem": "apfs",
+        "evidence": "AWQ-osx-arm64-apfs"
+      },
+      {
+        "format": "Rar5",
+        "rid": "osx-arm64",
+        "fileSystem": "apfs",
+        "evidence": "AWQ-osx-arm64-apfs"
+      }
+    ],
+    "nativeEditStorage": [
+      {
+        "rid": "win-x64",
+        "fileSystem": "NTFS",
+        "evidence": "AWQ-win-x64-NTFS/edit"
+      },
+      {
+        "rid": "linux-x64",
+        "fileSystem": "ext4",
+        "evidence": "AWQ-linux-x64-ext4/edit"
+      },
+      {
+        "rid": "osx-arm64",
+        "fileSystem": "apfs",
+        "evidence": "AWQ-osx-arm64-apfs/edit"
+      }
+    ]
+  },
+  "payloads": [],
+  "packages": [
+    {
+      "rid": "win-x64",
+      "kind": "portable",
+      "file": "FileCat-1.0.0-dev-win-x64-portable.zip",
+      "bytes": 117585866,
+      "sha256": "47267e55d93a8c2a1f70812b034f20fe6251c36daa2ce7577aa22b754f6889ba"
+    },
+    {
+      "rid": "win-x64",
+      "kind": "installed",
+      "file": "FileCat-1.0.0-win-x64-setup.exe",
+      "bytes": 84279796,
+      "sha256": "d5c4615d9fc16d647b73c08f4a567b2893e95aa36cc63ce26bbe890477eb3ea3"
+    },
+    {
+      "rid": "linux-x64",
+      "kind": "deb",
+      "file": "filecat_1.0.0-dev_amd64.deb",
+      "bytes": 69545136,
+      "sha256": "d43553adba5570ccde0543fafdac4610ef1bac77b5402d295ee8372d7acba87a"
+    },
+    {
+      "rid": "linux-x64",
+      "kind": "appimage",
+      "file": "FileCat-1.0.0-dev-x86_64.AppImage",
+      "bytes": 78465528,
+      "sha256": "aafeea912f896f4e5931ed235c8456b24c9c85d84f90adb9004f2a8dfcba8e57"
+    },
+    {
+      "rid": "osx-arm64",
+      "kind": "app",
+      "file": "FileCat-1.0.0-dev-osx-arm64.zip",
+      "bytes": 82466243,
+      "sha256": "a2dbf790da1aa1aa604fc47d58b556652a4f0eab5b4692e481826be1c2c6c627"
+    }
+  ],
+  "evidence": [
+    {
+      "id": "AWQ-win-x64-NTFS/r2",
+      "file": "route-r2-bundle.json",
+      "bytes": 2969,
+      "sha256": "d82f5459cc7caf11a42ba11d2b8e0c86d88702bb42b0065757071e9da5e7847d"
+    },
+    {
+      "id": "AWQ-win-x64-NTFS/cab",
+      "file": "route-cab-bundle.json",
+      "bytes": 4347,
+      "sha256": "8020b1e73b0bb13465999987932b3b22b657489fcb31a53b6c509bc7310c346c"
+    },
+    {
+      "id": "AWQ-linux-x64-ext4/r2",
+      "file": "route-r2-bundle.json",
+      "bytes": 2979,
+      "sha256": "760aeac81dc4857e2507d60663829df1c6cdf1d4d3e6cd94b4ca7abfee1f4f09"
+    },
+    {
+      "id": "AWQ-linux-x64-ext4/cab",
+      "file": "route-cab-bundle.json",
+      "bytes": 4355,
+      "sha256": "456314a0c92c6b9f226aeaeca524c5f80c2d66fa9a207f206b8fdc342d70c82a"
+    },
+    {
+      "id": "AWQ-osx-arm64-apfs/r2",
+      "file": "route-r2-bundle.json",
+      "bytes": 2955,
+      "sha256": "1a18efe6c75371ec981f59beaa368b1ba5e44cda9a813cbda71b35db110104cf"
+    },
+    {
+      "id": "AWQ-osx-arm64-apfs/cab",
+      "file": "route-cab-bundle.json",
+      "bytes": 4331,
+      "sha256": "3f70c592b323a5ae198320020a88f7ad94303a29f618bb598e62e3b70bae7522"
+    },
+    {
+      "id": "AWQ-win-x64-NTFS/edit",
+      "file": "edit-r35-win-evidence.zip",
+      "bytes": 527944,
+      "sha256": "363e3c1a3bd24ca6fc644351d1f67e4a3f6dfc3d732b2a1520915bb16958807e"
+    },
+    {
+      "id": "AWQ-win-x64-NTFS/edit/check",
+      "file": "edit-check-8c59-win.txt",
+      "bytes": 1141,
+      "sha256": "fb6fce1bee4f70238c41d17da41fe1c35df792197ea4256b7f7f59cb1462a866"
+    },
+    {
+      "id": "AWQ-linux-x64-ext4/edit",
+      "file": "edit-r35-ubuntu-evidence.tar.gz",
+      "bytes": 412149,
+      "sha256": "cd290a16d915b6f4ee75034efcd9f5e7b7c047149bf8e3db0dc36d7b452e60a3"
+    },
+    {
+      "id": "AWQ-linux-x64-ext4/edit/check",
+      "file": "edit-check-8c59-ubuntu.txt",
+      "bytes": 944,
+      "sha256": "90ed57eab911bb76e19594b380d9239c4624f5febe3336948254ce3e6d048348"
+    },
+    {
+      "id": "AWQ-osx-arm64-apfs/edit",
+      "file": "edit-r35-mac-evidence.tar.gz",
+      "bytes": 416351,
+      "sha256": "8f45e1167acd383e859f6db8e7cfdb9160fda48f7c03328106de80b80c19bff4"
+    },
+    {
+      "id": "AWQ-osx-arm64-apfs/edit/check",
+      "file": "edit-check-8c59-mac.txt",
+      "bytes": 941,
+      "sha256": "5e125724c89a4782c52dafb3dd7aa8a4cd0ad1ca7b44c4f2a5c19646e9e4abf9"
+    }
+  ],
+  "cabPrelist": {
+    "candidateCommit": "30400621de919624a56417e77380641d12847c9a",
+    "existingRouteBundles": 3,
+    "proposedCabRouteBundles": 3
+  }
+}

@@ -3,6 +3,7 @@ using System.Text;
 using Avalonia.Headless.XUnit;
 using FileCat.Core.Analysis;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows;
 
 namespace FileCat.Rendering.Tests;
@@ -60,7 +61,7 @@ public sealed partial class AnalysisRenderingTests
             MeasurementState.Known, true, "unix-bytes", [.. Encoding.UTF8.GetBytes(name)], null, "IDENTITYCANARY");
         return (new(AnalysisMetric.OnDisk, AnalysisReportScope.SelectedRows, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch,
             NamespaceCoverage.Partial, AnalysisFreshness.PossiblyStale, AnalysisTaint.OrdinarySensitive | AnalysisTaint.ImportedUnverified,
-            totals, logical, "PRIVATESCOPE", 1), new(path, "PRIVATEPATH/" + name, totals, logical, true, false));
+            totals, logical, LocalizedText.Rendered("PRIVATESCOPE"), 1), new(path, "PRIVATEPATH/" + name, totals, logical, true, false));
     }
     private static async IAsyncEnumerable<AnalysisReportRow> HumanReportRows(params AnalysisReportRow[] rows)
     { await Task.CompletedTask; foreach (var row in rows) yield return row; }

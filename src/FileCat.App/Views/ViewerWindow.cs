@@ -4,20 +4,28 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FileCat.App.Controls;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
+using FileCat.Core.Commands;
 using FileCat.Core.Content;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Threading;
 
 namespace FileCat.App.Views;
+
+/// <summary>Where a search goes from the place that is shown.</summary>
+internal enum SearchDirection { Forward, Backward }
 
 /// <summary>
 /// F3 viewer in its own top-level window (plan §4.1, §16.1): one viewer with text and hex modes (F4 toggles),
@@ -42,55 +50,61 @@ public sealed class ViewerWindow : Window
     private readonly HexView _hex = new();
     private readonly TextBlock _status = new() { Classes = { "small" }, VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock _encodingInfo = new() { Classes = { "small", "muted" }, VerticalAlignment = VerticalAlignment.Center };
-    private readonly TextBox _search = new() { PlaceholderText = "Find (Ctrl+F)", MinWidth = 220,
+    private readonly TextBox _search = new() { PlaceholderText = ViewerMsg.FindPlaceholder(), MinWidth = 220,
         Classes = { "searchPending" } };
-    private readonly CheckBox _matchCase = new() { Content = "Aa", VerticalAlignment = VerticalAlignment.Center };
-    private readonly CheckBox _hexSearch = new() { Content = "Hex bytes", VerticalAlignment = VerticalAlignment.Center };
-    private readonly Button _previousMatch = new() { Content = "Previous" };
-    private readonly Button _nextMatch = new() { Content = "Next" };
+    private readonly CheckBox _matchCase = new() { Content = ViewerMsg.MatchCase, VerticalAlignment = VerticalAlignment.Center };
+    private readonly CheckBox _hexSearch = new() { Content = ViewerMsg.HexBytes, VerticalAlignment = VerticalAlignment.Center };
+    private readonly Button _previousMatch = new() { Content = ViewerMsg.Previous };
+    private readonly Button _nextMatch = new() { Content = ViewerMsg.Next };
     private readonly TextBlock _matchCount = new() { Classes = { "small" }, VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock _wrapNotice = new() { Classes = { "small", "muted" },
         VerticalAlignment = VerticalAlignment.Center, IsVisible = false };
-    private readonly Button _stopSearch = new() { Content = "Stop search", IsVisible = false };
-    private readonly Button _stopCount = new() { Content = "Stop count", IsVisible = false };
-    private readonly Button _refresh = new() { Content = "Refresh" };
+        private LocalizedText? _wrapped; // what _wrapNotice says
+    private readonly Button _stopSearch = new() { Content = ViewerMsg.StopSearch, IsVisible = false };
+    private readonly Button _stopCount = new() { Content = ViewerMsg.StopCount, IsVisible = false };
+    private readonly Button _refresh = new() { Content = ViewerMsg.Refresh };
     private readonly Border _staleBanner = new() { IsVisible = false, Padding = new Thickness(8, 4), Classes = { "banner" } };
     private readonly TextBlock _staleText = new() { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
-    private string? _refreshFailure;
+    private LocalizedText? _refreshFailure;
     private bool _refreshing;
     private CancellationTokenSource? _refreshCts;
-    private Action<bool, string?>? _pendingPagePositionRestore;
+    private Action<bool, LocalizedText?>? _pendingPagePositionRestore;
     private readonly ComboBox _encodingBox = new() { MinWidth = 130 };
-    private readonly ToggleButton _modeText = new() { Content = "Text" };
-    private readonly ToggleButton _modeHex = new() { Content = "Hex" };
-    private readonly ToggleButton _modeInfo = new() { Content = "Info" };
-    private readonly ToggleButton _modePicture = new() { Content = "Picture", IsVisible = false };
-    private readonly Button _previousPdfPage = new() { Content = "Previous page", IsVisible = false };
-    private readonly Button _nextPdfPage = new() { Content = "Next page", IsVisible = false };
+    private readonly ToggleButton _modeText = new() { Content = ViewerMsg.ModeText };
+    private readonly ToggleButton _modeHex = new() { Content = ViewerMsg.ModeHex };
+    private readonly ToggleButton _modeInfo = new() { Content = ViewerMsg.ModeInfo };
+    private readonly ToggleButton _modePicture = new() { Content = ViewerMsg.ModePicture, IsVisible = false };
+    private readonly Button _previousPdfPage = new() { Content = ViewerMsg.PreviousPage, IsVisible = false };
+    private readonly Button _nextPdfPage = new() { Content = ViewerMsg.NextPage, IsVisible = false };
     private readonly TextBlock _pdfPageLabel = new() { IsVisible = false, VerticalAlignment = VerticalAlignment.Center };
     /// <summary>A web page, drawn by the system's browser engine with scripts and the web off (D-51).</summary>
-    private readonly ToggleButton _modePage = new() { Content = "Page", IsVisible = false };
+    private readonly ToggleButton _modePage = new() { Content = ViewerMsg.ModePage, IsVisible = false };
     private readonly PageView _pageView;
+    private readonly Panel _content = new();
     private readonly long _askedAt;
     private HtmlPage? _htmlPage;
     private bool _isPage;
-    private string? _pageSearchStatus;
+    private LocalizedText? _pageSearchStatus;
     /// <summary>Why pages cannot be drawn here, once that is known.</summary>
-    private string? _pageUnavailable;
-    private readonly ToggleButton _fitPicture = new() { Content = "Fit", IsVisible = false };
-    private readonly ToggleButton _actualSize = new() { Content = "100%", IsVisible = false };
+    private LocalizedText? _pageUnavailable;
+    /// <summary>The same with what is shown instead, in the status line until the reader scrolls, searches or changes the mode.</summary>
+    private LocalizedText? _sourceNotice;
+    /// <summary>What had the keyboard when the reader asked for the page, until Find or the checksums are asked for.</summary>
+    private IInputElement? _pageAskedFrom;
+    private readonly ToggleButton _fitPicture = new() { Content = ViewerMsg.Fit, IsVisible = false };
+    private readonly ToggleButton _actualSize = new() { Content = Fmt.Percent(1), IsVisible = false };
     private readonly TextBlock _pictureZoom = new() { IsVisible = false, Classes = { "small" }, VerticalAlignment = VerticalAlignment.Center };
-    private readonly Button _zoomLevels = new() { Content = "Zoom…", IsVisible = false };
+    private readonly Button _zoomLevels = new() { Content = ViewerMsg.Zoom, IsVisible = false };
     private readonly TextBlock _pictureLimit = new() { IsVisible = false, Classes = { "small" },
         TextWrapping = TextWrapping.Wrap, MaxWidth = 300, VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock _modeLabel = new() { VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeight.SemiBold };
-    private readonly Button _findToggle = new() { Content = "Find…" };
-    private readonly Button _closeFind = new() { Content = "Close Find" };
+    private readonly Button _findToggle = new() { Content = ViewerMsg.FindButton };
+    private readonly Button _closeFind = new() { Content = ViewerMsg.CloseFind };
     private readonly WrapPanel _findBar = new() { IsVisible = false, Margin = new Thickness(8, 0, 8, 4), ItemSpacing = 8, LineSpacing = 4 };
     private bool _findOpen;
     private bool _linkedMarkdownReviewOpen;
-    private readonly Button _smallerText = new() { Content = "Text −" };
-    private readonly Button _largerText = new() { Content = "Text +" };
+    private readonly Button _smallerText = new() { Content = ViewerMsg.SmallerText };
+    private readonly Button _largerText = new() { Content = ViewerMsg.LargerText };
     private readonly TextBlock _contentSize = new() { VerticalAlignment = VerticalAlignment.Center, Classes = { "small" } };
     private readonly PictureView _picture = new() { IsVisible = false };
     private bool _isPicture;
@@ -106,6 +120,12 @@ public sealed class ViewerWindow : Window
 
     /// <summary>The longest side a picture is decoded to (actual size beyond it shows the scaled picture, and says so).</summary>
     private const int PictureSide = 4096;
+
+    /// <summary>Where the counting of matches in a file stops.</summary>
+    private const int MatchLimit = 10_000;
+
+    /// <summary>Where the browsers stop counting the matches in a page.</summary>
+    private const int BrowserMatchLimit = 1_024;
     /// <summary>
     /// The Info report in a text view of its own: long reports (thousands of imports and exports) scroll without laying
     /// out all of their text, and Find searches them like any text.
@@ -115,14 +135,16 @@ public sealed class ViewerWindow : Window
     private string _infoText = "";
     private int _infoLineCount;
     private bool _isInfo, _infoLoaded;
-    private readonly CheckBox _wrap = new() { Content = "Wrap", VerticalAlignment = VerticalAlignment.Center };
-    private readonly CheckBox _follow = new() { Content = "Follow end", VerticalAlignment = VerticalAlignment.Center };
+    private readonly CheckBox _wrap = new() { Content = ViewerMsg.Wrap, VerticalAlignment = VerticalAlignment.Center };
+    private readonly CheckBox _follow = new() { Content = ViewerMsg.FollowEnd, VerticalAlignment = VerticalAlignment.Center };
     private readonly DispatcherTimer _changeTimer;
     private bool _checkingChanges;
     private string _displayName;
+    private string? _viewedPath;
+    private bool _viewedPathIsProvider;
     internal PictureBrowseContext? BrowseContext { get; set; }
-    private string? _pictureBrowseFeedback;
-    private EncodingGuess _guess = new(new UTF8Encoding(false), 0, "not yet examined", false);
+    private LocalizedText? _pictureBrowseFeedback;
+    private EncodingGuess _guess = new(new UTF8Encoding(false), 0, ViewerMsg.NotYetExaminedText, false);
     private bool _isHex;
     private CancellationTokenSource? _searchCts;
     private readonly DispatcherTimer _findTimer = new(DispatcherPriority.Background)
@@ -139,22 +161,23 @@ public sealed class ViewerWindow : Window
     private bool _pageFindUnavailable;
     private PageFindResult? _pageCountResult;
     private CancellationTokenSource? _checksumCts;
+    private LocalizedText _checksumRefusal = LocalizedText.Empty; // Why the reviewed scope no longer applies, once it does not.
     private readonly Border _checksumPanel = new() { IsVisible = false, Padding = new Thickness(10), Classes = { "banner" } };
     private readonly ComboBox _checksumScope = new() { MinWidth = 230 };
     private readonly TextBox _checksumResult = new() { IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 40, MaxHeight = 190 };
-    private readonly TextBlock _checksumHeading = new() { Text = "Checksums", FontWeight = FontWeight.SemiBold };
+    private readonly TextBlock _checksumHeading = new() { Text = ViewerMsg.Checksums, FontWeight = FontWeight.SemiBold };
     private readonly TextBlock _checksumSourceName = new() { TextWrapping = TextWrapping.Wrap, TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 2 };
     private readonly StackPanel _checksumBody = new() { Spacing = 6 };
-    private readonly Button _computeChecksum = new() { Content = "Compute" };
-    private readonly Button _copyChecksum = new() { Content = "Copy results", IsEnabled = false };
-    private readonly Button _stopChecksum = new() { Content = "Stop checksum", IsVisible = false };
+    private readonly Button _computeChecksum = new() { Content = ViewerMsg.Compute };
+    private readonly Button _copyChecksum = new() { Content = ViewerMsg.CopyResults, IsEnabled = false };
+    private readonly Button _stopChecksum = new() { Content = ViewerMsg.StopChecksum, IsVisible = false };
     private (long Start, long Length)? _checksumSelectedRange;
     private long _checksumScopeGeneration, _checksumWholeLength;
     private CancellationTokenSource? _copyCts;
     private readonly SemaphoreSlim _copyWrites = new(1, 1);
     private readonly ContentCopyNotice _copyNotice = new();
-    private readonly Button _copySource = new() { Content = "Copy visible source text" };
-    private readonly Button _copyDisplayed = new() { Content = "Copy displayed text" };
+    private readonly Button _copySource = new() { Content = ViewerMsg.CopyVisibleSourceText };
+    private readonly Button _copyDisplayed = new() { Content = ViewerMsg.CopyDisplayedText };
     private long _lastHit = -1;
     private int _lastHitLength;
     private SearchIdentity? _lastSearch;
@@ -167,12 +190,35 @@ public sealed class ViewerWindow : Window
     private static readonly Size DefaultWindowSize = new(980, 700);
     private static readonly Size MinimumWindowSize = new(480, 300);
     private bool _readyForRefresh;
+    private bool _focusAwaitsTurn; // The content gets the keyboard once this window is active.
 
     /// <summary>Open viewer windows, oldest first: the window list in the command palette (plan §4.1).</summary>
     public static IReadOnlyList<ViewerWindow> OpenWindows => s_open;
 
     /// <summary>The viewed item's full path or provider path.</summary>
     public string DisplayName => _displayName;
+
+    /// <summary>The current document's location, when it has one; never a temporary content-source path.</summary>
+    internal string? ViewedPath => _viewedPath;
+
+    /// <summary>What the bar at the bottom says.</summary>
+    private LocalizedText Status
+    {
+        get;
+        set
+        {
+            field = value;
+            _status.Text = value;
+        }
+    } = LocalizedText.Empty;
+
+    private void UpdateTitle()
+    {
+        var current = PathValue.Shown(_viewedPath ?? _displayName);
+        Title = _viewedPath is not null && _viewedPathIsProvider
+            ? ViewerMsg.WindowTitleOfFileCatPath(current)
+            : ViewerMsg.WindowTitle(current);
+    }
 
     /// <summary>
     /// When the reader asked for this viewer (<see cref="Environment.TickCount64"/>: F3, a link); by default, when it was
@@ -185,12 +231,14 @@ public sealed class ViewerWindow : Window
         : this(services, source, displayName, hex, deviceKey, null, null) { }
 
     internal ViewerWindow(AppServices services, IContentSource source, string displayName, bool hex, string? deviceKey,
-        PagedReader? preparedReader, Func<CancellationToken, Task<IContentSource?>>? reopen = null)
+        PagedReader? preparedReader, Func<CancellationToken, Task<IContentSource?>>? reopen = null,
+        string? viewedPath = null, bool viewedPathIsProvider = false)
     {
         _askedAt = Environment.TickCount64;
         _services = services;
         ReadabilityPolicy.ApplyDensity(services.Settings.RowDensity);
         Classes.Set("comfortable", ReadabilityPolicy.Comfortable(services.Settings.RowDensity));
+        // l10n: technical (a key of the queues for reading, never shown)
         _deviceKey = deviceKey ?? "viewer-content";
         if (deviceKey is null && source.LocalPath is { } path)
         {
@@ -198,6 +246,12 @@ public sealed class ViewerWindow : Window
             _deviceKey = services.Providers.For(location).GetDeviceKey(location);
         }
         _displayName = displayName;
+        // Direct local viewers can use their displayed path. Provider viewers pass their location explicitly so a
+        // temporary extracted file exposed by IContentSource.LocalPath can never masquerade as the viewed document.
+        _viewedPath = viewedPath ?? (source.LocalPath is { } displayLocalPath && Path.IsPathFullyQualified(displayName) &&
+            string.Equals(displayName, displayLocalPath, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)
+                ? displayName : null);
+        _viewedPathIsProvider = viewedPath is not null && viewedPathIsProvider;
         // An elevated or root FileCat gives the page view no data folder: the profile's is the ordinary account's (I645).
         _pageView = new PageView(services.Shell.IsElevated ? null : services.Paths.PageViewDataDirectory) { IsVisible = false };
         Closed += (_, _) => s_open.Remove(this);
@@ -205,7 +259,7 @@ public sealed class ViewerWindow : Window
         _reopen = reopen ?? (source.LocalPath is { } localPath
             ? ct => ViewerLauncher.ReopenSourceAsync(services, _deviceKey, () => new FileContentSource(localPath), ct)
             : null);
-        Title = $"{Path.GetFileName(displayName.TrimEnd('\\', '/'))} — FileCat Viewer";
+        UpdateTitle();
         WindowFit.RememberSize(this, DefaultWindowSize, MinimumWindowSize,
             () => (services.Settings.ViewerWidth, services.Settings.ViewerHeight), size =>
             {
@@ -232,12 +286,12 @@ public sealed class ViewerWindow : Window
         try { Icon = new WindowIcon(Avalonia.Platform.AssetLoader.Open(new Uri("avares://FileCat/Assets/filecat.ico"))); } catch (Exception) { }
 
         foreach (var (name, _) in TextDecoding.Choices) _encodingBox.Items.Add(name);
-        Avalonia.Automation.AutomationProperties.SetName(_search, "Find in file");
-        Avalonia.Automation.AutomationProperties.SetName(_previousMatch, "Find previous match");
-        Avalonia.Automation.AutomationProperties.SetName(_nextMatch, "Find next match");
+        Avalonia.Automation.AutomationProperties.SetName(_search, ViewerMsg.FindInFile);
+        Avalonia.Automation.AutomationProperties.SetName(_previousMatch, ViewerMsg.FindPreviousMatch);
+        Avalonia.Automation.AutomationProperties.SetName(_nextMatch, ViewerMsg.FindNextMatch);
         Avalonia.Automation.AutomationProperties.SetAutomationId(_matchCount, "Find match count");
         Avalonia.Automation.AutomationProperties.SetLiveSetting(_matchCount, Avalonia.Automation.AutomationLiveSetting.Polite);
-        Avalonia.Automation.AutomationProperties.SetName(_encodingBox, "Text encoding");
+        Avalonia.Automation.AutomationProperties.SetName(_encodingBox, ViewerMsg.TextEncoding);
         _wrap.IsChecked = services.Settings.ViewerWrap;
         _text.Wrap = services.Settings.ViewerWrap;
         _text.SetReader(_reader, _guess.Encoding, 0);
@@ -250,68 +304,68 @@ public sealed class ViewerWindow : Window
         toolbar.Children.Add(_previousPdfPage);
         toolbar.Children.Add(_pdfPageLabel);
         toolbar.Children.Add(_nextPdfPage);
-        ToolTip.SetTip(_modePage, "The page as a browser draws it, with its scripts off and nothing fetched from the web");
-        Avalonia.Automation.AutomationProperties.SetName(_pageView, "Web page");
+        ToolTip.SetTip(_modePage, ViewerMsg.PageDrawnByBrowser);
+        Avalonia.Automation.AutomationProperties.SetName(_pageView, ViewerMsg.WebPage);
         toolbar.Children.Add(_modeText);
         toolbar.Children.Add(_modeHex);
         toolbar.Children.Add(_modeInfo);
-        _modeLabel.Text = "Mode: Text";
-        Avalonia.Automation.AutomationProperties.SetName(_modeLabel, "Current viewer mode");
+        _modeLabel.Text = ViewerMsg.ModeIsText;
+        Avalonia.Automation.AutomationProperties.SetName(_modeLabel, ViewerMsg.CurrentMode);
         toolbar.Children.Add(_modeLabel);
         toolbar.Children.Add(_fitPicture);
         toolbar.Children.Add(_actualSize);
         toolbar.Children.Add(_pictureZoom);
         toolbar.Children.Add(_zoomLevels);
         toolbar.Children.Add(_pictureLimit);
-        ToolTip.SetTip(_modePicture, "The picture (Ctrl+P)");
-        ToolTip.SetTip(_fitPicture, "Fit the whole picture in the window (0)");
-        ToolTip.SetTip(_actualSize, "Show at 100%: one source pixel per device pixel, subject to the decoder's resolution cap (1 or Z)");
-        Avalonia.Automation.AutomationProperties.SetName(_fitPicture, "Fit picture to window");
-        Avalonia.Automation.AutomationProperties.SetName(_actualSize, "Picture at 100 percent");
+        ToolTip.SetTip(_modePicture, ViewerMsg.ShowPicture());
+        ToolTip.SetTip(_fitPicture, ViewerMsg.FitWholePicture());
+        ToolTip.SetTip(_actualSize, ViewerMsg.ShowActualSize());
+        Avalonia.Automation.AutomationProperties.SetName(_fitPicture, ViewerMsg.FitPictureToWindow);
+        Avalonia.Automation.AutomationProperties.SetName(_actualSize, ViewerMsg.PictureAtFullSize);
         Avalonia.Automation.AutomationProperties.SetAutomationId(_pictureZoom, "Picture zoom percentage");
         Avalonia.Automation.AutomationProperties.SetLiveSetting(_pictureZoom, Avalonia.Automation.AutomationLiveSetting.Polite);
-        Avalonia.Automation.AutomationProperties.SetName(_zoomLevels, "Choose picture zoom level");
-        ToolTip.SetTip(_zoomLevels, "Choose Fit, 50%, 100%, 125% or 200%; wheel and +/- also zoom");
+        Avalonia.Automation.AutomationProperties.SetName(_zoomLevels, ViewerMsg.ChooseZoomLevel);
+        ToolTip.SetTip(_zoomLevels, ViewerMsg.ChooseZoomLevelHelp);
         Avalonia.Automation.AutomationProperties.SetAutomationId(_pictureLimit, "Picture decode limit");
         Avalonia.Automation.AutomationProperties.SetLiveSetting(_pictureLimit, Avalonia.Automation.AutomationLiveSetting.Polite);
-        Avalonia.Automation.AutomationProperties.SetName(_picture, "Picture");
-        Avalonia.Automation.AutomationProperties.SetName(_previousPdfPage, "Previous PDF page");
-        Avalonia.Automation.AutomationProperties.SetName(_nextPdfPage, "Next PDF page");
+        Avalonia.Automation.AutomationProperties.SetName(_picture, ViewerMsg.PictureView);
+        Avalonia.Automation.AutomationProperties.SetName(_previousPdfPage, ViewerMsg.PreviousPdfPage);
+        Avalonia.Automation.AutomationProperties.SetName(_nextPdfPage, ViewerMsg.NextPdfPage);
         Avalonia.Automation.AutomationProperties.SetAutomationId(_pdfPageLabel, "PDF page position");
         Avalonia.Automation.AutomationProperties.SetLiveSetting(_pdfPageLabel, Avalonia.Automation.AutomationLiveSetting.Polite);
-        ToolTip.SetTip(_modeInfo, "Structure of executables and images: headers, sections, imports, version, EXIF (Ctrl+I)");
-        Avalonia.Automation.AutomationProperties.SetName(_info, "File information");
+        ToolTip.SetTip(_modeInfo, ViewerMsg.StructureOfExecutablesAndImages());
+        Avalonia.Automation.AutomationProperties.SetName(_info, ViewerMsg.FileInformation);
         ShowInfoText("");
-        var encodingLabel = new TextBlock { Text = "Encoding:", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
-        var goTo = new Button { Content = "Go to…" };
+        var encodingLabel = new TextBlock { Text = ViewerMsg.EncodingLabel, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) };
+        var goTo = new Button { Content = ViewerMsg.GoToButton };
         goTo.Click += async (_, _) => await GoToAsync();
         _textOnly.AddRange([encodingLabel, _encodingBox, _wrap, _follow, _search, _matchCase, _hexSearch, goTo,
             _encodingInfo, _previousMatch, _nextMatch, _matchCount, _stopCount]);
         foreach (var part in _textOnly.Take(4)) toolbar.Children.Add(part);
-        Avalonia.Automation.AutomationProperties.SetName(_findToggle, "Show or hide viewer Find bar");
-        ToolTip.SetTip(_findToggle, new RichTip("Find in this view", "Ctrl+F", "Opens the focused Find row; the query stays when hidden."));
+        Avalonia.Automation.AutomationProperties.SetName(_findToggle, ViewerMsg.ShowHideFindBar);
+        ToolTip.SetTip(_findToggle, new RichTip(ViewerMsg.FindInThisView, KeyNames.Display(new KeyChord("F", KeyMods.Ctrl)), ViewerMsg.FindInThisViewHelp));
         _findToggle.Click += (_, _) => SetFindOpen(!_findOpen, focus: !_findOpen);
         toolbar.Children.Add(_findToggle);
         _findBar.Children.Add(_search);
-        Avalonia.Automation.AutomationProperties.SetName(_closeFind, "Close viewer Find bar");
-        ToolTip.SetTip(_closeFind, "Close Find (Esc); the query stays for next time");
+        Avalonia.Automation.AutomationProperties.SetName(_closeFind, ViewerMsg.CloseFindBar);
+        ToolTip.SetTip(_closeFind, ViewerMsg.CloseFindHelp());
         _closeFind.Click += (_, _) => { SetFindOpen(false); FocusContent(); };
         _findBar.Children.Add(_closeFind);
         _findBar.Children.Add(_matchCase);
         _findBar.Children.Add(_hexSearch);
-        Avalonia.Automation.AutomationProperties.SetName(_smallerText, "Decrease text and hex size");
-        Avalonia.Automation.AutomationProperties.SetName(_largerText, "Increase text and hex size");
-        Avalonia.Automation.AutomationProperties.SetName(_contentSize, "Text and hex size");
-        ToolTip.SetTip(_smallerText, "Decrease text and hex size (Ctrl+minus)");
-        ToolTip.SetTip(_largerText, "Increase text and hex size (Ctrl+plus)");
+        Avalonia.Automation.AutomationProperties.SetName(_smallerText, ViewerMsg.DecreaseTextSize);
+        Avalonia.Automation.AutomationProperties.SetName(_largerText, ViewerMsg.IncreaseTextSize);
+        Avalonia.Automation.AutomationProperties.SetName(_contentSize, ViewerMsg.TextSize);
+        ToolTip.SetTip(_smallerText, ViewerMsg.DecreaseTextSizeHelp(new KeyChord("Ctrl", KeyMods.None)));
+        ToolTip.SetTip(_largerText, ViewerMsg.IncreaseTextSizeHelp(new KeyChord("Ctrl", KeyMods.None)));
         _smallerText.Click += (_, _) => SetContentSize(_text.FontSize - 1);
         _largerText.Click += (_, _) => SetContentSize(_text.FontSize + 1);
         toolbar.Children.Add(_smallerText);
         toolbar.Children.Add(_contentSize);
         toolbar.Children.Add(_largerText);
         _textOnly.AddRange([_smallerText, _contentSize, _largerText]);
-        ToolTip.SetTip(_previousMatch, "Find the previous match (Shift+F3)");
-        ToolTip.SetTip(_nextMatch, "Find the next match (F3)");
+        ToolTip.SetTip(_previousMatch, ViewerMsg.FindPreviousMatchHelp());
+        ToolTip.SetTip(_nextMatch, ViewerMsg.FindNextMatchHelp());
         _previousMatch.Click += async (_, _) => await FindAsync(forward: false);
         _nextMatch.Click += async (_, _) => await FindAsync(forward: true);
         _findBar.Children.Add(_previousMatch);
@@ -320,27 +374,27 @@ public sealed class ViewerWindow : Window
         // must not push the only cancellation control onto another row.
         _findBar.Children.Add(_stopSearch);
         _findBar.Children.Add(_matchCount);
-        ToolTip.SetTip(_stopCount, "Stop counting matches in the background");
+        ToolTip.SetTip(_stopCount, ViewerMsg.StopCountingMatches);
         _stopCount.Click += (_, _) => _countCts?.Cancel();
         _findBar.Children.Add(_stopCount);
         _findBar.Children.Add(_wrapNotice);
         Avalonia.Automation.AutomationProperties.SetAutomationId(_wrapNotice, "Find wrap notice");
-        ToolTip.SetTip(_refresh, _reopen is null ? "This source cannot be reopened from this viewer"
-            : "Reopen this source and refresh the current view (F5)");
-        Avalonia.Automation.AutomationProperties.SetName(_refresh, "Refresh viewer content");
+        ToolTip.SetTip(_refresh, _reopen is null ? ViewerMsg.CannotReopenHere
+            : ViewerMsg.ReopenAndRefresh());
+        Avalonia.Automation.AutomationProperties.SetName(_refresh, ViewerMsg.RefreshContent);
         _refresh.Click += async (_, _) => await RefreshAsync();
         toolbar.Children.Add(_refresh);
         toolbar.Children.Add(goTo);
         UpdateMatchControls();
-        ToolTip.SetTip(_stopSearch, "Stop the current search (Esc). Other navigation remains available.");
+        ToolTip.SetTip(_stopSearch, ViewerMsg.StopSearchHelp());
         _stopSearch.Click += (_, _) => _searchCts?.Cancel();
         _copySource.Click += async (_, _) => await CopyContentAsync(displayed: false, explicitVisible: true);
         _copyDisplayed.Click += async (_, _) => await CopyContentAsync(displayed: true, explicitVisible: true);
-        ToolTip.SetTip(_copySource, "Copy the selected source characters, or the captured visible lines. Original tabs and logical line endings are preserved. Ctrl+C; bounded to 1 MiB of source bytes.");
-        ToolTip.SetTip(_copyDisplayed, "Copy the same text range using expanded tabs and visible control symbols. Ctrl+Shift+C. Wrapping and bounded segments do not add line endings.");
-        var advanced = new Button { Content = "More…" };
-        Avalonia.Automation.AutomationProperties.SetName(advanced, "More viewer actions");
-        ToolTip.SetTip(advanced, new RichTip("More viewer actions", null, "Checksums, source copying and byte editing."));
+        ToolTip.SetTip(_copySource, ViewerMsg.CopySourceHelp());
+        ToolTip.SetTip(_copyDisplayed, ViewerMsg.CopyDisplayedHelp());
+        var advanced = new Button { Content = ViewerMsg.More };
+        Avalonia.Automation.AutomationProperties.SetName(advanced, ViewerMsg.MoreActions);
+        ToolTip.SetTip(advanced, new RichTip(ViewerMsg.MoreActions, null, ViewerMsg.MoreActionsHelp));
         var advancedMenu = new ContextMenu();
         var advancedItems = new List<MenuItem>();
         MenuItem AddAdvanced(string title, Action action)
@@ -350,21 +404,36 @@ public sealed class ViewerWindow : Window
             advancedItems.Add(item);
             return item;
         }
-        AddAdvanced("Checksum…", ShowChecksum);
-        var sourceCopy = AddAdvanced("Copy visible source text", () => _ = CopyContentAsync(displayed: false, explicitVisible: true));
-        var displayedCopy = AddAdvanced("Copy displayed text", () => _ = CopyContentAsync(displayed: true, explicitVisible: true));
+        AddAdvanced(ViewerMsg.ChecksumMenu, ShowChecksum);
+        var sourceCopy = AddAdvanced(ViewerMsg.CopyVisibleSourceText, () => _ = IsImageMode
+            ? CopyPictureAsync() : CopyContentAsync(displayed: false, explicitVisible: true));
+        MenuKeyText.SetChord(sourceCopy, new KeyChord("C", KeyMods.Ctrl));
+        var displayedCopy = AddAdvanced(ViewerMsg.CopyDisplayedText, () => _ = CopyContentAsync(displayed: true, explicitVisible: true));
+        var pathCopy = AddAdvanced(ViewerMsg.CopyFullPath, () => _ = CopyFullPathToAsync(Clipboard));
+        void UpdatePathCopyAction()
+        {
+            pathCopy.IsEnabled = _viewedPath is not null && !_refreshing;
+            string pathHelp = _viewedPath is null ? ViewerMsg.NoDocumentPathToCopy : _refreshing
+                ? ViewerMsg.WaitForRefresh : _viewedPathIsProvider
+                    ? ViewerMsg.CopiesFileCatPath
+                    : ViewerMsg.CopiesLocalPath;
+            ToolTip.SetTip(pathCopy, pathHelp);
+            Avalonia.Automation.AutomationProperties.SetHelpText(pathCopy, pathHelp);
+        }
+        UpdatePathCopyAction();
         _copyNotice.StopRequested += () => _copyCts?.Cancel();
         if (source.LocalPath is not null && OperatingSystem.IsWindows())
         {
-            AddAdvanced("Edit bytes…", EditBytes);
+            AddAdvanced(ViewerMsg.EditBytes, EditBytes);
         }
         advancedMenu.ItemsSource = advancedItems;
         advanced.ContextMenu = advancedMenu;
         advanced.Click += (_, _) =>
         {
-            sourceCopy.Header = _copySource.Content;
-            sourceCopy.IsEnabled = !_isPicture && !_isPage;
+            sourceCopy.Header = IsImageMode ? ViewerMsg.CopyImage : _copySource.Content;
+            sourceCopy.IsEnabled = IsImageMode ? _picture.Picture is not null : !_isPicture && !_isPage;
             displayedCopy.IsEnabled = !_isPicture && !_isPage && (!_isHex || _isInfo);
+            UpdatePathCopyAction();
             advancedMenu.Open(advanced);
         };
         toolbar.Children.Add(advanced);
@@ -373,7 +442,7 @@ public sealed class ViewerWindow : Window
         Border? lostNotice = null;
         if (source is IPartialContent partial && (partial.MissingRanges.Count > 0 || partial.Caveat is not null))
         {
-            string notice = string.Join(" ", new[] { partial.Caveat, partial.MissingRanges.Count > 0 ? PartialContent.Describe(partial.MissingRanges, _reader.Length) : null }.Where(t => t is not null));
+            string notice = Fmt.Sentences(partial.Caveat, partial.MissingRanges.Count > 0 ? PartialContent.Describe(partial.MissingRanges, _reader.Length) : null);
             lostNotice = new Border
             {
                 Padding = new Thickness(8, 4),
@@ -383,7 +452,8 @@ public sealed class ViewerWindow : Window
         }
         var statusBar = new Border { Classes = { "status" }, Child = new DockPanel { Children = { _encodingInfo, _status } } };
         DockPanel.SetDock(_encodingInfo, Dock.Right);
-        var content = new Panel { Children = { _text, _hex, _info, _picture, _pageView } };
+        _content.Children.AddRange([_text, _hex, _info, _picture]);
+        if (PageEngines.Prepared.IsCompleted) _content.Children.Add(_pageView); // Otherwise ShowPage puts it in.
         var root = new DockPanel();
         var toolbarSurface = ThemeLayers.OpaqueControls(toolbar);
         var findSurface = ThemeLayers.OpaqueControls(_findBar);
@@ -402,8 +472,8 @@ public sealed class ViewerWindow : Window
         root.Children.Add(_checksumPanel);
         DockPanel.SetDock(_copyNotice, Dock.Bottom);
         root.Children.Add(_copyNotice);
-        root.Children.Add(content);
-        Content = new Grid { Children = { ThemeLayers.Over(root, content), _dialogHost } };
+        root.Children.Add(_content);
+        Content = new Grid { Children = { ThemeLayers.Over(root, _content), _dialogHost } };
         _dialogs = new OverlayDialogService(_dialogHost, () => _isHex ? _hex : _isInfo ? _info : _text) { Sizes = _services.DialogSizes };
 
         _modeText.Click += (_, _) => SetMode(false);
@@ -421,7 +491,7 @@ public sealed class ViewerWindow : Window
         };
         _pageView.Failed += why =>
         {
-            if (_refreshing && _isPage)
+            if (_refreshing && _isPage && _pageView.HasEngine)
             {
                 _refreshFailure = why;
                 UpdateRefreshFeedback();
@@ -429,9 +499,7 @@ public sealed class ViewerWindow : Window
             }
             // Without an engine the page's source is what can be shown.
             _pageUnavailable = why;
-            if (!_isPage) return;
-            SetMode(false);
-            _status.Text = why + " Its source is shown instead.";
+            if (_isPage) ShowSourceInstead(why, FocusContentWhenFree);
         };
         _pageView.KeyRequested = OnPageKey;
         _pageView.LinkedMarkdown += async (page, target) =>
@@ -450,31 +518,29 @@ public sealed class ViewerWindow : Window
                 bool approved;
                 try
                 {
-                    approved = await _dialogs.ConfirmAsync("Open linked Markdown file?",
-                        "This link uses a parent directory. Review the resolved local file before opening it once. " +
-                        "FileCat will not remember this choice.\n\n" + target.Path,
-                        "Open this file", danger: true);
+                    approved = await _dialogs.ConfirmAsync(ViewerMsg.OpenLinkedMarkdownTitle,
+                        ViewerMsg.OpenLinkedMarkdown(PathValue.Local(target.Path)), ViewerMsg.OpenThisFile, danger: true);
                 }
                 finally
                 {
                     if (pageWasVisible && !_closing.IsCancellationRequested && _isPage && ReferenceEquals(_htmlPage, page))
                     {
                         _pageView.IsVisible = true;
-                        _pageView.FocusPage();
+                        FocusContent();
                     }
                     _linkedMarkdownReviewOpen = false;
                 }
                 if (!approved || !_isPage || _closing.IsCancellationRequested || !ReferenceEquals(_htmlPage, page)) return;
                 if (!page.TryLinkedMarkdownTarget(target.RequestAddress, out var current) || current != target)
                 {
-                    _status.Text = "The linked Markdown target changed. Open it again to review its current path.";
+                    Status = ViewerMsg.LinkedMarkdownChangedText;
                     return;
                 }
             }
             // The reader asked for the linked page with the click (or, for a reviewed link, with the approval).
             bool opened = await ViewerLauncher.TryOpenPath(_services, target.Path, Environment.TickCount64);
             if (!opened && !_closing.IsCancellationRequested)
-                _status.Text = "The linked Markdown file could not be opened: " + target.Path;
+                Status = ViewerMsg.LinkedMarkdownNotOpenedText(PathValue.Local(target.Path));
         };
         _fitPicture.Click += (_, _) => { _picture.Fit = true; UpdatePictureZoomControls(); };
         _actualSize.Click += (_, _) => { _picture.ShowActualSize(); UpdatePictureZoomControls(); };
@@ -499,7 +565,7 @@ public sealed class ViewerWindow : Window
             var enc = TextDecoding.Choices[_encodingBox.SelectedIndex].Get();
             bool bomMatches = _guess.PreambleLength > 0 && enc.WebName == _guess.Encoding.WebName;
             _text.SetEncoding(enc, bomMatches ? _guess.PreambleLength : 0);
-            _encodingInfo.Text = bomMatches || enc.WebName == _guess.Encoding.WebName ? $"{enc.WebName}: {_guess.Evidence}" : $"{enc.WebName}: chosen manually (detected: {_guess.Evidence})";
+            _encodingInfo.Text = EncodingInfo(enc, _guess, detected: bomMatches || enc.WebName == _guess.Encoding.WebName);
         };
         _search.KeyDown += async (_, e) =>
         {
@@ -566,7 +632,7 @@ public sealed class ViewerWindow : Window
             _changeTimer.Start();
             _readyForRefresh = true;
             UpdateRefreshFeedback();
-            FocusContent();
+            FocusContentWhenFree();
         };
         Closed += (_, _) =>
         {
@@ -604,7 +670,7 @@ public sealed class ViewerWindow : Window
         while (true)
         {
             ct.ThrowIfCancellationRequested();
-            if (_services.Io.IsStopped) throw new OperationCanceledException("Viewer admission stopped.");
+            if (_services.Io.IsStopped) throw Fault.New<OperationCanceledException>(ViewerMsg.ViewerAdmissionStoppedText);
             var loaded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             void PageLoaded() => loaded.TrySetResult();
             // A surface, including the initially hidden hex surface's cached semantic snapshot,
@@ -615,7 +681,7 @@ public sealed class ViewerWindow : Window
             {
                 bool complete = _reader.TryRead(0, buffer, out int count);
                 ct.ThrowIfCancellationRequested();
-                if (_services.Io.IsStopped) throw new OperationCanceledException("Viewer admission stopped.");
+                if (_services.Io.IsStopped) throw Fault.New<OperationCanceledException>(ViewerMsg.ViewerAdmissionStoppedText);
                 if (complete) return buffer[..count];
                 // PageLoaded also signals a failed read or canceled queued demand. The next
                 // cache check preserves the reader's read-error state, or retires after stop.
@@ -633,9 +699,9 @@ public sealed class ViewerWindow : Window
         {
             if (!_closing.IsCancellationRequested)
             {
-                _encodingInfo.Text = "Opening stopped.";
+                _encodingInfo.Text = ViewerMsg.OpeningStopped;
                 if (_closing.IsCancellationRequested) return;
-                _status.Text = "Opening stopped before the file could be examined.";
+                Status = ViewerMsg.OpeningStoppedBeforeExaminedText;
                 // Global scheduler shutdown cancels queued pages. Retire the surfaces too,
                 // otherwise their PageLoaded callbacks could request the canceled page again.
                 Close();
@@ -650,22 +716,22 @@ public sealed class ViewerWindow : Window
         if (_closing.IsCancellationRequested || _services.Io.IsStopped) return;
         _encodingBox.SelectedIndex = index >= 0 ? index : 0;
         if (_closing.IsCancellationRequested || _services.Io.IsStopped) return;
-        _encodingInfo.Text = $"{_guess.Encoding.WebName}: {_guess.Evidence}";
+        _encodingInfo.Text = EncodingInfo(_guess.Encoding, _guess, detected: true);
         // A picture opens as the picture (Alt+F3 asked for the bytes: those stay, and the picture is a click away).
         _isPdf = IsPdf(prefix);
-        _modePicture.Content = _isPdf ? "PDF" : "Picture";
+        _modePicture.Content = PictureButtonText;
         _modePicture.IsVisible = _isPdf || PictureDecoder.Recognize(prefix) is not null;
         // A Markdown file opens drawn, as a page does (release issue I25); its text is an F4 away.
         _modePage.IsVisible = HtmlPage.IsHtml(_displayName, prefix) || Markdown.IsMarkdown(_displayName);
-        if (Markdown.IsMarkdown(_displayName)) ToolTip.SetTip(_modePage, "The Markdown drawn as a page: its HTML shown as text, pictures only from its folder, nothing fetched from the web");
+        if (Markdown.IsMarkdown(_displayName)) ToolTip.SetTip(_modePage, ViewerMsg.MarkdownDrawnAsPage);
         // A web page opens as the page, as a browser shows it (its scripts and the web off); its source is an F4 away. The
-        // reader has waited for it since asking for the viewer (I648).
-        if (_modePage.IsVisible && forceHexIfBinary) ShowPage(_askedAt);
-        else if (_modePicture.IsVisible && forceHexIfBinary) ShowPicture();
+        // reader has waited for it since asking for the viewer (I648). Find, opened meanwhile, keeps the keyboard.
+        if (_modePage.IsVisible && forceHexIfBinary) ShowPage(_askedAt, FocusContentWhenFree);
+        else if (_modePicture.IsVisible && forceHexIfBinary) ShowPicture(FocusContentWhenFree);
         // Programs and libraries open on their structure, as Salamander's viewer opens them in its PE viewer; their bytes
         // are an F4 away.
-        else if (IsExecutable(prefix) && forceHexIfBinary) await ShowInfoAsync();
-        else if (_guess.LooksBinary && forceHexIfBinary) SetMode(true);
+        else if (forceHexIfBinary && (IsExecutable(prefix) || FileCat.Core.Archives.Cab.CabHeader.LooksLikeCabinet(prefix))) await ShowInfoAsync(FocusContentWhenFree);
+        else if (_guess.LooksBinary && forceHexIfBinary) ShowBytes(hex: true, FocusContentWhenFree);
         UpdateStatus();
     }
 
@@ -682,7 +748,9 @@ public sealed class ViewerWindow : Window
     private static bool IsPdf(ReadOnlySpan<byte> prefix) => prefix.StartsWith("%PDF-"u8);
 
     /// <summary>The picture mode: decoded once, by the worker, while the window stays responsive.</summary>
-    public void ShowPicture()
+    public void ShowPicture() => ShowPicture(FocusContent);
+
+    private void ShowPicture(Action focus)
     {
         if (!_modePicture.IsVisible) return;
         InvalidateSearch();
@@ -690,7 +758,7 @@ public sealed class ViewerWindow : Window
         LeavePage();
         _isPicture = true;
         _picture.DocumentPage = _isPdf;
-        _modeLabel.Text = _isPdf ? "Mode: PDF" : "Mode: Picture";
+        _modeLabel.Text = _isPdf ? ViewerMsg.ModeIsPdf : ViewerMsg.ModeIsPicture;
         _findToggle.IsVisible = false;
         _findBar.IsVisible = false;
         _isInfo = false;
@@ -704,7 +772,7 @@ public sealed class ViewerWindow : Window
         UpdatePictureZoomControls();
         foreach (var part in _textOnly) part.IsVisible = false;
         _wrap.IsEnabled = false;
-        _picture.Focus();
+        focus();
         _pictureLoad ??= LoadPictureAsync();
         UpdateStatus();
         UpdateCopyActions();
@@ -725,8 +793,8 @@ public sealed class ViewerWindow : Window
         _pdfLoadCts?.Cancel();
         using var pending = CancellationTokenSource.CreateLinkedTokenSource(_closing.Token);
         _pdfLoadCts = pending;
-        _picture.ShowMessage(_isPdf ? $"Rendering PDF page {page + 1}…" : "Decoding the picture…");
-        string? pageFailure = null;
+        _picture.ShowMessage(_isPdf ? ViewerMsg.RenderingPdfPage(page + 1) : ViewerMsg.DecodingPicture);
+        LocalizedText? pageFailure = null;
         try
         {
             var picture = _isPdf
@@ -759,16 +827,16 @@ public sealed class ViewerWindow : Window
                     _pdfPage = prior;
                     _picture.ShowCurrent();
                     UpdatePdfPageControls();
-                    pageFailure = $"Page {page + 1} could not be shown: {ex.Message}";
+                    pageFailure = ViewerMsg.PageNotShownText(page + 1, ErrorText.ForPeople(ex));
                 }
-                else _picture.ShowMessage($"This {(_isPdf ? "PDF page" : "picture")} cannot be shown: {ErrorText.WithoutFinalPeriod(ex.Message)}. Text and Hex (F4) show its bytes; Info (Ctrl+I) describes the file.");
+                else _picture.ShowMessage(Fmt.Sentences(ViewerMsg.NotShownText(_isPdf ? PictureKind.Pdf : PictureKind.Picture, ErrorText.ForPeople(ex)), ViewerMsg.TextHexAndInfoStillShowText()));
             }
         }
         finally { if (ReferenceEquals(_pdfLoadCts, pending)) _pdfLoadCts = null; }
         if (ReferenceEquals(reader, _reader))
         {
             UpdateStatus();
-            if (pageFailure is not null) _status.Text = pageFailure + " · " + _status.Text;
+            if (pageFailure is not null) Status = Fmt.Parts(pageFailure, Status);
         }
     }
 
@@ -776,7 +844,7 @@ public sealed class ViewerWindow : Window
     {
         if (!_isPdf) return;
         int count = _picture.Picture?.Frames ?? 0;
-        _pdfPageLabel.Text = count > 0 ? $"Page {_pdfPage + 1} of {count}" : $"Page {_pdfPage + 1}";
+        _pdfPageLabel.Text = count > 0 ? ViewerMsg.PageOf(_pdfPage + 1, count) : ViewerMsg.PageOnly(_pdfPage + 1);
         _previousPdfPage.IsEnabled = _pdfPage > 0;
         _nextPdfPage.IsEnabled = count > 0 && _pdfPage + 1 < count;
     }
@@ -793,27 +861,31 @@ public sealed class ViewerWindow : Window
     }
 
     /// <summary>The page mode: the page drawn by the system's browser engine (a native view over the window's content).</summary>
-    public void ShowPage() => ShowPage(Environment.TickCount64);
+    public void ShowPage()
+    {
+        _pageAskedFrom = FocusManager?.GetFocusedElement(); // It gives the keyboard to the page, also to one drawn later.
+        ShowPage(Environment.TickCount64, FocusContent);
+    }
 
     /// <param name="askedAt">When the reader asked for the page (<see cref="Environment.TickCount64"/>), should it be drawn
     /// now: its slow-loading notice counts from then.</param>
-    private void ShowPage(long askedAt)
+    private void ShowPage(long askedAt, Action focus)
     {
         if (_closing.IsCancellationRequested || !_modePage.IsVisible) return;
         InvalidateSearch();
         _copyCts?.Cancel();
         if (_pageUnavailable is { } why)
         {
-            SetMode(false);
-            _status.Text = why + " Its source is shown instead.";
+            ShowSourceInstead(why, focus);
             return;
         }
         LeavePicture();
         _isInfo = false;
         _isPage = true;
-        _modeLabel.Text = "Mode: Page";
+        _modeLabel.Text = ViewerMsg.ModeIsPage;
         _findBar.IsVisible = _findOpen;
-        _pageView.IsVisible = true;
+        if (PageEngines.Prepared is { IsCompleted: false } preparing) _ = ShowPageViewAsync(preparing);
+        else ShowPageView();
         _text.IsVisible = _hex.IsVisible = _info.IsVisible = false;
         _modePage.IsChecked = true;
         _modeText.IsChecked = _modeHex.IsChecked = _modeInfo.IsChecked = false;
@@ -826,14 +898,42 @@ public sealed class ViewerWindow : Window
             _htmlPage = Markdown.IsMarkdown(_displayName) ? HtmlPage.ForMarkdown(_reader, _displayName, _closing.Token) : new HtmlPage(_reader, _displayName, _closing.Token);
             _pageView.Show(_htmlPage, askedAt);
         }
-        _pageView.FocusPage();
+        focus();
         UpdateStatus();
         UpdateCopyActions();
         ScheduleFind();
     }
 
+    private void ShowPageView()
+    {
+        if (_pageView.Parent is null) _content.Children.Add(_pageView);
+        _pageView.IsVisible = true;
+    }
+
+    /// <summary>The page's view later, so that the window answers while FileCat finds out whether pages can be drawn.</summary>
+    private async Task ShowPageViewAsync(Task preparing)
+    {
+        // Whatever went wrong, making the view says it.
+        await preparing.ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
+        if (!_isPage || _closing.IsCancellationRequested) return;
+        ShowPageView();
+        FocusContentWhenFree();
+        UpdateStatus();
+    }
+
+    /// <summary>The source of a page that cannot be drawn, with the reason.</summary>
+    private void ShowSourceInstead(LocalizedText why, Action focus)
+    {
+        ShowBytes(hex: false, focus);
+        _sourceNotice = Fmt.Sentences(why, ViewerMsg.SourceShownInsteadText);
+        Status = _sourceNotice;
+    }
+
     /// <summary>Whether the page mode is shown (tests).</summary>
     internal bool IsPageShown => _isPage;
+
+    /// <summary>The page mode is shown, and the page's view is not in the window yet: there is nothing to refresh.</summary>
+    private bool PageIsToCome => _isPage && _pageView.Parent is null;
 
     internal string StatusLine => _status.Text ?? "";
 
@@ -841,6 +941,7 @@ public sealed class ViewerWindow : Window
     {
         if (_isPage) InvalidateSearch();
         _isPage = false;
+        _sourceNotice = null;
         _pageView.IsVisible = false;
         _modePage.IsChecked = false;
     }
@@ -886,7 +987,9 @@ public sealed class ViewerWindow : Window
     }
 
     /// <summary>The Info mode: what a static inspector reads from the file's structure (plan §16.1), computed once.</summary>
-    public async Task ShowInfoAsync()
+    public Task ShowInfoAsync() => ShowInfoAsync(FocusContent);
+
+    private async Task ShowInfoAsync(Action focus)
     {
         if (_closing.IsCancellationRequested) return;
         InvalidateSearch();
@@ -894,7 +997,7 @@ public sealed class ViewerWindow : Window
         LeavePicture();
         if (!_isInfo) _lastHit = -1;
         _isInfo = true;
-        _modeLabel.Text = "Mode: Info";
+        _modeLabel.Text = ViewerMsg.ModeIsInfo;
         _findBar.IsVisible = _findOpen;
         _info.IsVisible = true;
         _text.IsVisible = _hex.IsVisible = false;
@@ -908,7 +1011,7 @@ public sealed class ViewerWindow : Window
         _wrap.IsEnabled = true;
         _wrap.IsChecked = _info.Wrap;
         UpdateCopyActions();
-        _info.Focus();
+        focus();
         UpdateStatus();
         // Shown again while the structure is still being read (a program opens on Info by itself): wait for the same reading.
         if (_infoLoading is { } reading)
@@ -936,7 +1039,7 @@ public sealed class ViewerWindow : Window
     {
         var reader = _reader;
         _infoGeneration = _sourceGeneration;
-        ShowInfoText("Reading the file's structure…");
+        ShowInfoText(ViewerMsg.ReadingStructure);
         try
         {
             if (_isPdf)
@@ -962,9 +1065,9 @@ public sealed class ViewerWindow : Window
                 reader.WithSource(source =>
                 {
                     _closing.Token.ThrowIfCancellationRequested();
-                    var report = FileCat.Core.Inspect.Inspectors.Inspect(new InspectionSource(source, _closing.Token), _closing.Token);
+                    var report = InspectSource(source, _closing.Token);
                     _closing.Token.ThrowIfCancellationRequested();
-                    result = report?.ToText() ?? $"No structure inspector for this kind of file.\n\nSize: {source.Length:N0} bytes\nContent: {(_guess.LooksBinary ? "binary" : "text, " + _guess.Encoding.WebName + " (" + _guess.Evidence + ")")}";
+                    result = report?.ToText() ?? WithoutInspector(source.Length, _guess);
                 });
                 return result;
             }, _closing.Token);
@@ -978,19 +1081,32 @@ public sealed class ViewerWindow : Window
         catch (Exception ex)
         {
             // Inspectors report damage as warnings; anything else is shown here rather than ending the application.
-            if (ReferenceEquals(reader, _reader)) ShowInfoText("The file's structure could not be read: " + ex.Message);
+            if (ReferenceEquals(reader, _reader)) ShowInfoText(ViewerMsg.StructureNotRead(ErrorText.ForPeople(ex)));
         }
         if (ReferenceEquals(reader, _reader)) UpdateStatus();
     }
 
-    private static string PdfInfoText(DecodedPicture pdf, long length, int page) =>
-        $"PDF document\n\nVersion: {pdf.Format}\nPages: {pdf.Frames:N0}\nCurrent page: {page + 1:N0}\n" +
-        $"Current page size: {pdf.Width:N0} × {pdf.Height:N0} points " +
-        $"({pdf.Width / 72.0:0.##} × {pdf.Height / 72.0:0.##} inches)\n" +
-        $"File size: {Formatters.ExactSize(length)}\n\n" +
-        "Preview renders pages without running document actions or opening links. " +
-        "Title, author, attachments and form fields are not interpreted in this view. " +
-        "Text and Hex show the original bytes (F4).";
+    /// <summary>What the Info view says about a file whose format no inspector reads.</summary>
+    private static LocalizedText WithoutInspector(long length, EncodingGuess guess) => DialogText.Paragraphs(ViewerMsg.NoStructureInspectorText,
+        Fmt.Lines(ViewerMsg.SizeRowText(length), guess.LooksBinary ? ViewerMsg.BinaryContentText
+            : ViewerMsg.TextContentText(guess.Encoding.WebName, guess.Evidence)));
+
+    private static LocalizedText PdfInfoText(DecodedPicture pdf, long length, int page) => DialogText.Paragraphs(ViewerMsg.PdfDocumentText,
+        Fmt.Lines(ViewerMsg.PdfVersionText(pdf.Format), ViewerMsg.PdfPagesText(pdf.Frames), ViewerMsg.PdfCurrentPageText(page + 1),
+            ViewerMsg.PdfPageSizeText(pdf.Width, pdf.Height, pdf.Width / 72.0, pdf.Height / 72.0), ViewerMsg.PdfFileSizeText(length)),
+        ViewerMsg.PdfInfoNotesText());
+
+    /// <summary>The encoding in the bar at the bottom, with what it rests on.</summary>
+    /// <param name="detected">The bytes led to it; otherwise the person chose it.</param>
+    private static LocalizedText EncodingInfo(Encoding shown, EncodingGuess guess, bool detected) => detected
+        ? Fmt.LabelValue(LocalizedText.Of(MessageArg.Code(shown.WebName)), guess.Evidence)
+        : ViewerMsg.EncodingChosenManuallyText(shown.WebName, guess.Evidence);
+
+    /// <summary>What the button of the picture mode says about the file that is shown.</summary>
+    private string PictureButtonText => _isPdf ? ViewerMsg.ModePdf : ViewerMsg.ModePicture;
+
+    private static FileCat.Core.Inspect.InspectionReport? InspectSource(IContentSource source, CancellationToken ct) =>
+        FileCat.Core.Inspect.Inspectors.Inspect(new InspectionSource(source, ct), ct, source as FileContentSource);
 
     // A borrowed inspector source observes close between calls, including an inspector's short-read loop.
     // The reader retains ownership until the inspection returns.
@@ -1033,6 +1149,7 @@ public sealed class ViewerWindow : Window
         _infoText = text;
         _infoLineCount = text.Count(c => c == '\n');
         var old = _infoReader;
+        // l10n: technical (a name that nobody sees: the report stands in memory)
         _infoReader = new PagedReader(new MemoryContentSource("Info", Encoding.UTF8.GetBytes(text)));
         _info.SetReader(_infoReader, new UTF8Encoding(false), 0);
         // Its pages count against the shared content budget until it is disposed.
@@ -1050,7 +1167,9 @@ public sealed class ViewerWindow : Window
 
     internal long InfoTop => _info.TopOffset;
 
-    private void SetMode(bool hex)
+    private void SetMode(bool hex) => ShowBytes(hex, FocusContent);
+
+    private void ShowBytes(bool hex, Action focus)
     {
         InvalidateSearch();
         _copyCts?.Cancel();
@@ -1060,7 +1179,7 @@ public sealed class ViewerWindow : Window
         _info.IsVisible = false;
         _modeInfo.IsChecked = false;
         _isHex = hex;
-        _modeLabel.Text = hex ? "Mode: Hex" : "Mode: Text";
+        _modeLabel.Text = hex ? ViewerMsg.ModeIsHex : ViewerMsg.ModeIsText;
         _findBar.IsVisible = _findOpen;
         _hex.IsVisible = hex;
         _text.IsVisible = !hex;
@@ -1071,33 +1190,60 @@ public sealed class ViewerWindow : Window
         if (hex) _hex.GoTo(_text.TopOffset);
         else _text.ScrollToOffset(_hex.CursorOffset);
         UpdateMatchControls();
-        FocusContent();
+        focus();
         UpdateStatus();
         UpdateCopyActions();
         ScheduleFind();
     }
 
+    private Control ShownContent => _isPicture ? _picture : _isPage ? _pageView : _isInfo ? _info : _isHex ? _hex : _text;
+
+    /// <summary>The keyboard to what is shown, as the reader asked.</summary>
     private void FocusContent()
     {
-        if (_isPicture) _picture.Focus();
+        if (!IsActive) FocusContentWhenFree();
         else if (_isPage) _pageView.FocusPage();
-        else if (_isInfo) _info.Focus();
-        else if (_isHex) _hex.Focus();
-        else _text.Focus();
+        else ShownContent.Focus();
+    }
+
+    /// <summary>
+    /// The keyboard to content that is shown later than the reader asked for it. Avalonia has one focused control for all
+    /// windows, and sends it the keys of whichever is active: so not before this window is. A control of this window that the
+    /// reader has gone on to meanwhile, such as Find, keeps the keyboard.
+    /// </summary>
+    private void FocusContentWhenFree()
+    {
+        if (!IsActive)
+        {
+            if (!_focusAwaitsTurn) Activated += OnceActivated;
+            _focusAwaitsTurn = true;
+            return;
+        }
+        bool taken = FocusManager?.GetFocusedElement() is Control { IsEffectivelyVisible: true } now && now != this && now != ShownContent &&
+            !ReferenceEquals(now, _pageAskedFrom) && (TopLevel.GetTopLevel(now) is not Window window || window == this);
+        if (!taken) FocusContent();
+
+        void OnceActivated(object? sender, EventArgs e)
+        {
+            Activated -= OnceActivated;
+            _focusAwaitsTurn = false;
+            // The window counts as active, with its own focused control back, after this event.
+            Dispatcher.UIThread.Post(FocusContentWhenFree);
+        }
     }
 
     private void UpdatePictureZoomControls()
     {
         _fitPicture.IsChecked = _picture.Fit;
         _actualSize.IsChecked = !_picture.Fit && Math.Abs(_picture.Zoom - 1) < 0.001;
-        _pictureZoom.Text = _picture.Fit ? $"Fit · {_picture.Zoom * 100:0}%" : $"Zoom {_picture.Zoom * 100:0}%";
+        _pictureZoom.Text = _picture.Fit ? ViewerMsg.FitWithPercent(_picture.Zoom) : ViewerMsg.ZoomPercent(_picture.Zoom);
         _zoomLevels.IsEnabled = _picture.Picture is not null;
         var picture = _picture.Picture;
         bool limited = picture is not null &&
             (picture.Bitmap.PixelSize.Width < picture.Width || picture.Bitmap.PixelSize.Height < picture.Height);
         _pictureLimit.IsVisible = _isPicture && limited;
         _pictureLimit.Text = limited
-            ? $"Detail limited: decoded to {picture!.Bitmap.PixelSize.Width:N0} × {picture.Bitmap.PixelSize.Height:N0} ({PictureSide:N0}-pixel side cap)."
+            ? ViewerMsg.DetailLimited(picture!.Bitmap.PixelSize.Width, picture.Bitmap.PixelSize.Height, PictureSide)
             : null;
     }
 
@@ -1105,14 +1251,14 @@ public sealed class ViewerWindow : Window
     {
         if (!_isPicture || _picture.Picture is null) return;
         var items = new List<MenuItem>();
-        var fit = new MenuItem { Header = "Fit to window", ToggleType = MenuItemToggleType.Radio,
+        var fit = new MenuItem { Header = ViewerMsg.FitToWindow, ToggleType = MenuItemToggleType.Radio,
             IsChecked = _picture.Fit };
         fit.Click += (_, _) => _picture.Fit = true;
         items.Add(fit);
         foreach (double level in new[] { 0.5, 1.0, 1.25, 2.0 })
         {
             double chosen = level;
-            var item = new MenuItem { Header = $"{level * 100:0}%", ToggleType = MenuItemToggleType.Radio,
+            var item = new MenuItem { Header = Fmt.Percent(level), ToggleType = MenuItemToggleType.Radio,
                 IsChecked = !_picture.Fit && Math.Abs(_picture.Zoom - level) < 0.001 };
             item.Click += (_, _) => _picture.SetZoom(chosen);
             items.Add(item);
@@ -1126,13 +1272,20 @@ public sealed class ViewerWindow : Window
     {
         _findOpen = open;
         _findBar.IsVisible = open && !_isPicture;
-        _findToggle.Content = open ? "Hide Find" : "Find…";
+        _findToggle.Content = open ? ViewerMsg.HideFind : ViewerMsg.FindButton;
         if (focus && _findBar.IsVisible)
         {
-            _search.Focus();
-            if (_isPage) _pageView.ReturnKeyboardToViewer();
+            TakeKeyboard(_search);
             _search.SelectAll();
         }
+    }
+
+    /// <summary>The keyboard to Find or to the checksums, as the reader asked. They keep it when the content comes later.</summary>
+    private void TakeKeyboard(Control control)
+    {
+        _pageAskedFrom = null;
+        control.Focus();
+        if (_isPage) _pageView.ReturnKeyboardToViewer();
     }
 
     private void SetContentSize(double requested)
@@ -1141,7 +1294,7 @@ public sealed class ViewerWindow : Window
         _text.FontSize = size;
         _hex.FontSize = size;
         _info.FontSize = size;
-        _contentSize.Text = $"{size:0} size";
+        _contentSize.Text = ViewerMsg.ContentSize((long)Math.Round(size, MidpointRounding.AwayFromZero));
         _smallerText.IsEnabled = size > ReadabilityPolicy.MinimumContentSize;
         _largerText.IsEnabled = size < ReadabilityPolicy.MaximumContentSize;
     }
@@ -1156,70 +1309,75 @@ public sealed class ViewerWindow : Window
         {
             if (_isPdf)
             {
-                _status.Text = _picture.Picture is { } pdf
-                    ? $"{pdf.Format} · page {_pdfPage + 1:N0} of {pdf.Frames:N0} · " +
-                      $"{pdf.Width:N0} × {pdf.Height:N0} points · " +
-                      $"{(_picture.Fit ? "fitted, " : "")}{_picture.Zoom * 100:0}% · " +
-                      Formatters.ExactSize(_reader.Length) + " · Page Up/Down changes page; F4 shows bytes"
-                    : $"PDF page {_pdfPage + 1:N0} · {Formatters.ExactSize(_reader.Length)}";
+                Status = _picture.Picture is { } pdf
+                    ? Fmt.Parts(LocalizedText.Of(MessageArg.Code(pdf.Format)), ViewerMsg.PdfPageOfText(_pdfPage + 1, pdf.Frames),
+                        ViewerMsg.PageSizeInPointsText(pdf.Width, pdf.Height), ZoomStatus(), ExactSize(_reader.Length), ViewerMsg.PageKeysText())
+                    : Fmt.Parts(ViewerMsg.PdfPageText(_pdfPage + 1), ExactSize(_reader.Length));
                 if (_pictureGeneration != _sourceGeneration)
-                    _status.Text = "The file changed; Refresh (F5) to update this PDF. " + _status.Text;
+                    Status = Fmt.Sentences(ViewerMsg.RefreshToUpdatePictureText(PictureKind.Pdf), Status);
                 return;
             }
-            _status.Text = _picture.Picture is { } p
-                ? $"{p.Format} · {p.Width:N0} × {p.Height:N0} pixels · {(_picture.Fit ? "fitted, " : "")}{_picture.Zoom * 100:0}%" +
-                  (p.Frames > 1 ? $" · animated, {p.Frames:N0} frames: the first is shown" : "") +
-                  (p.Incomplete ? " · the file ends early: the rest of the picture is blank" : "") +
-                  $" · {Formatters.ExactSize(_reader.Length)}" +
-                  (BrowseContext is not null ? " · Space next; Backspace previous" : string.Empty) +
-                  (p.Bitmap.PixelSize.Width < p.Width || p.Bitmap.PixelSize.Height < p.Height
-                      ? $" · detail limited: decoded to {p.Bitmap.PixelSize.Width:N0} × {p.Bitmap.PixelSize.Height:N0} pixels ({PictureSide:N0}-pixel side cap)"
-                      : string.Empty)
-                : Formatters.ExactSize(_reader.Length);
+            Status = _picture.Picture is { } p
+                ? Fmt.Parts(LocalizedText.Of(MessageArg.Code(p.Format)), ViewerMsg.PictureSizeInPixelsText(p.Width, p.Height), ZoomStatus(),
+                    p.Frames > 1 ? ViewerMsg.AnimatedPictureText(p.Frames) : null,
+                    p.Incomplete ? ViewerMsg.PictureEndsEarlyText : null,
+                    ExactSize(_reader.Length),
+                    BrowseContext is not null ? ViewerMsg.BrowseKeysText() : null,
+                    p.Bitmap.PixelSize.Width < p.Width || p.Bitmap.PixelSize.Height < p.Height
+                        ? ViewerMsg.DetailLimitedPixelsText(p.Bitmap.PixelSize.Width, p.Bitmap.PixelSize.Height, PictureSide)
+                        : null)
+                : ExactSize(_reader.Length);
             if (_pictureGeneration != _sourceGeneration)
-                _status.Text = "The file changed; Refresh (F5) to update this picture. " + _status.Text;
-            if (_pictureBrowseFeedback is { } feedback) _status.Text += " · " + feedback;
+                Status = Fmt.Sentences(ViewerMsg.RefreshToUpdatePictureText(PictureKind.Picture), Status);
+            if (_pictureBrowseFeedback is { } feedback) Status = Fmt.Parts(Status, feedback);
             return;
         }
         if (_isInfo)
         {
-            _status.Text = $"The file's structure: {_infoLineCount.ToString("N0", CultureInfo.CurrentCulture)} lines · Ctrl+F finds in it · F4 shows the bytes · {Formatters.ExactSize(_reader.Length)}";
+            Status = Fmt.Parts(ViewerMsg.StructureLinesText(_infoLineCount), ViewerMsg.KeyFindsInItText(), ViewerMsg.KeyShowsBytesText(), ExactSize(_reader.Length));
             if (_infoGeneration != _sourceGeneration)
-                _status.Text = "The file changed; Refresh (F5) to update this structure report. " + _status.Text;
-            else if (_wrapNotice.IsVisible) _status.Text = _wrapNotice.Text + " · " + _status.Text;
+                Status = Fmt.Sentences(ViewerMsg.RefreshToUpdateReportText(), Status);
+            else if (_wrapNotice.IsVisible) Status = Fmt.Parts(_wrapped, Status);
             return;
         }
         if (_isPage)
         {
             int blocked = _pageView.BlockedCount;
             bool markdown = Markdown.IsMarkdown(_displayName);
-            _status.Text = (!markdown && _pageView.Title is { Length: > 0 } title ? title + " · " : "") +
-                           (markdown ? "Markdown drawn as a page: its HTML is shown as text, scripts do not run and nothing is fetched from the web"
-                               : "Web page: its scripts do not run and nothing is fetched from the web") +
-                           (blocked > 0 ? $" ({blocked.ToString("N0", CultureInfo.CurrentCulture)} {(blocked == 1 ? "request" : "requests")} refused)" : "") +
-                           $" · F4 shows its {(markdown ? "text" : "source")} · {Formatters.ExactSize(_reader.Length)}";
+            var drawn = PageIsToCome ? ViewerMsg.FindingOutWhetherPagesCanBeDrawnText
+                : markdown ? ViewerMsg.MarkdownPageText : ViewerMsg.WebPageStatusText;
+            Status = Fmt.Parts(!markdown && _pageView.Title is { Length: > 0 } title ? LocalizedText.Foreign(title) : null,
+                blocked > 0 ? ViewerMsg.RequestsRefusedText(drawn, blocked) : drawn,
+                markdown ? ViewerMsg.KeyShowsTextText() : ViewerMsg.KeyShowsSourceText(), ExactSize(_reader.Length));
             // 10 s after the reader asked for the page (I648). While the browser of the pages closed just before still ends,
             // the page cannot begin to load, and Refresh would not hurry it.
             if (_pageView.LoadIsSlow && !_pageView.PageLoaded && !_refreshing)
-                _status.Text = (_pageView.WaitsForPreviousBrowser ? "The page has not finished loading: it waits for the previous page's browser to close. "
-                    : _reopen is null ? "The page has not finished loading. "
-                    : "The page has not finished loading; Refresh (F5) tries again. ") + _status.Text;
+                Status = Fmt.Sentences(_pageView.WaitsForPreviousBrowser ? ViewerMsg.PageWaitsForPreviousBrowserText
+                    : _reopen is null ? ViewerMsg.PageNotFinishedLoadingText
+                    : ViewerMsg.PageNotFinishedLoadingRefreshText(), Status);
             else if (_pageGeneration != _sourceGeneration)
-                _status.Text = "The file changed; Refresh (F5) to update this page. " + _status.Text;
+                Status = Fmt.Sentences(ViewerMsg.RefreshToUpdatePageText(), Status);
             else if (_pageSearchStatus is { } searchStatus)
-                _status.Text = searchStatus + " · " + _status.Text;
-            else if (_wrapNotice.IsVisible) _status.Text = _wrapNotice.Text + " · " + _status.Text;
+                Status = Fmt.Parts(searchStatus, Status);
+            else if (_wrapNotice.IsVisible) Status = Fmt.Parts(_wrapped, Status);
             return;
         }
         long len = _reader.Length;
         long pos = _isHex ? _hex.CursorOffset : _text.TopOffset;
-        double pct = len > 0 ? 100.0 * pos / len : 0;
+        double pct = len > 0 ? Math.Round(100.0 * pos / len, 1, MidpointRounding.AwayFromZero) : 0;
         var sel = _hex.Selection;
-        _status.Text = (_reader.ReadError is { } error ? "Not all of the content could be read: " + error + " · " : string.Empty) +
-                       $"{Formatters.ExactSize(len)} · offset 0x{pos:X} ({pos.ToString("N0", CultureInfo.CurrentCulture)}) · {pct:0.#}%" +
-                       (_isHex && sel.Length > 1 ? $" · selected {sel.Length.ToString("N0", CultureInfo.CurrentCulture)} bytes" : string.Empty);
-        if (_wrapNotice.IsVisible) _status.Text = _wrapNotice.Text + " · " + _status.Text;
+        Status = Fmt.Parts(_sourceNotice, _wrapNotice.IsVisible ? _wrapped : null,
+            _reader.ReadError is { } error ? ViewerMsg.NotAllContentReadText(error) : null,
+            ExactSize(len), ViewerMsg.OffsetStatusText(pos, pos),
+            LocalizedText.Of(MessageArg.Percent(pct / 100, decimal1: pct != Math.Truncate(pct))),
+            _isHex && sel.Length > 1 ? ViewerMsg.SelectedBytesText(sel.Length) : null);
     }
+
+    private static LocalizedText ExactSize(long bytes) => LocalizedText.Of(MessageArg.Size(bytes, SizeStyle.Exact));
+
+    /// <summary>How large the picture is drawn, in the bar at the bottom.</summary>
+    private LocalizedText ZoomStatus() => _picture.Fit ? ViewerMsg.FittedPercentText(_picture.Zoom)
+        : LocalizedText.Of(MessageArg.Percent(_picture.Zoom));
 
     private async Task CheckForChanges()
     {
@@ -1234,12 +1392,8 @@ public sealed class ViewerWindow : Window
             _sourceGeneration++;
             _copyCts?.Cancel();
             InvalidateSearch();
-            _checksumCts?.Cancel(); // A hash in progress belongs to the source revision before this refresh.
-            if (_checksumPanel.IsVisible)
-            {
-                _copyChecksum.IsEnabled = false;
-                _checksumResult.Text = "The file changed. Open Checksum again to review the current scope before computing.";
-            }
+            StopChecksum(); // A hash in progress belongs to the source revision before this refresh.
+            if (_checksumPanel.IsVisible) RefuseChecksumScope(ViewerMsg.FileChangedText);
             _text.SourceChanged();
             _hex.SourceChanged();
             if (_follow.IsChecked == true)
@@ -1248,18 +1402,25 @@ public sealed class ViewerWindow : Window
                 else _text.GoToEnd();
             }
             if (_isPicture || _isInfo || _isPage) UpdateStatus();
-            else _status.Text = "The file changed on disk; showing its current content. " + _status.Text;
+            else Status = Fmt.Sentences(ViewerMsg.FileChangedShowingCurrentText, Status);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ObjectDisposedException or NotSupportedException)
         {
             if (!_closing.IsCancellationRequested)
-                _status.Text = "The file's current state could not be checked: " + ex.Message;
+                Status = ViewerMsg.StateNotCheckedText(ErrorText.ForPeople(ex));
         }
         finally
         {
             _checkingChanges = false;
         }
+    }
+
+    /// <summary>The browser's own words for a failure seldom end with a period; FileCat's do.</summary>
+    private static bool EndsSentence(LocalizedText text)
+    {
+        // l10n: same-process (only asks whether the shown reason ends with a period)
+        return text.ToString().TrimEnd(' ', (char)0x2069) is { Length: > 0 } shown && ".!?…。！？".Contains(shown[^1]);
     }
 
     private void UpdateRefreshFeedback()
@@ -1269,28 +1430,28 @@ public sealed class ViewerWindow : Window
             : _isPage && _pageGeneration != _sourceGeneration;
         // A page that is still loading can be refreshed too: WebView2 sometimes never reports that a page finished
         // (release issue I648), and Refresh is how the reader gets past that.
-        _refresh.IsEnabled = _reopen is not null && _readyForRefresh && !_refreshing;
+        _refresh.IsEnabled = _reopen is not null && _readyForRefresh && !_refreshing && !PageIsToCome;
         _staleBanner.IsVisible = stale || _refreshFailure is not null;
-        if (_refreshFailure is { } failure)
+        if (_refreshFailure is { } why)
         {
-            string reason = Formatters.SafeName(failure).Trim().TrimEnd('.');
-            if (reason.Length == 0) reason = "The selected item could not be reopened";
-            _staleText.Text = $"Refresh failed: {reason}. The previous view remains available{(stale ? " and is still stale" : "")}.";
+            var failure = why.IsEmpty ? ViewerMsg.SelectedItemNotReopenedText : why;
+            _staleText.Text = Fmt.Sentences(EndsSentence(failure) ? ViewerMsg.RefreshFailedText(failure) : ViewerMsg.RefreshFailedReasonText(failure),
+                stale ? ViewerMsg.PreviousViewRemainsStaleText : ViewerMsg.PreviousViewRemainsText);
         }
-        else _staleText.Text = stale ? "File changed — Refresh (F5) to show the new version." : string.Empty;
+        else _staleText.Text = stale ? ViewerMsg.FileChangedRefresh() : string.Empty;
     }
 
     /// <summary>Reopens the exact provider item and prepares its visible snapshot before retiring the old source.</summary>
     internal async Task RefreshAsync(Func<CancellationToken, Task<IContentSource?>>? replacementReopen = null,
-        string? replacementName = null)
+        string? replacementName = null, bool replacementIsProviderPath = false)
     {
         var reopen = replacementReopen ?? _reopen;
         if (reopen is null)
         {
-            _status.Text = "This source cannot be reopened here; open it again from its provider to refresh.";
+            Status = ViewerMsg.CannotReopenSourceText;
             return;
         }
-        if (!_readyForRefresh || _refreshing || _closing.IsCancellationRequested) return;
+        if (!_readyForRefresh || _refreshing || PageIsToCome || _closing.IsCancellationRequested) return;
         _refreshing = true;
         _refreshFailure = null;
         UpdateRefreshFeedback();
@@ -1309,7 +1470,7 @@ public sealed class ViewerWindow : Window
         (double X, double Y)? pagePosition = null;
         try
         {
-            opened = await reopen(ct) ?? throw new IOException("This provider cannot reopen the selected item");
+            opened = await reopen(ct) ?? throw Fault.New<IOException>(ViewerMsg.ProviderCannotReopenText);
             // Provider metadata may touch a remote device. Keep it off the UI thread and await
             // completion even after close, so the source cannot be disposed under an active call.
             var admitted = opened;
@@ -1330,7 +1491,7 @@ public sealed class ViewerWindow : Window
             {
                 if (_isPdf)
                 {
-                    if (!IsPdf(prefix)) throw new InvalidDataException("The new version is not a PDF");
+                    if (!IsPdf(prefix)) throw Fault.New<InvalidDataException>(ViewerMsg.NewVersionNotPdfText);
                     try { decoded = await PictureDecoder.DecodePdfAsync(reader, _services.Io, _deviceKey, refreshedPdfPage, PictureSide, ct); }
                     catch (InvalidDataException) when (refreshedPdfPage > 0)
                     {
@@ -1341,7 +1502,7 @@ public sealed class ViewerWindow : Window
                 else
                 {
                     if (PictureDecoder.Recognize(prefix) is null)
-                        throw new InvalidDataException("The new version is not a supported picture");
+                        throw Fault.New<InvalidDataException>(ViewerMsg.NewVersionNotPictureText);
                     decoded = await PictureDecoder.DecodeAsync(reader, _services.Io, _deviceKey, PictureSide, ct);
                 }
             }
@@ -1367,8 +1528,8 @@ public sealed class ViewerWindow : Window
                     reader.WithSource(source =>
                     {
                         ct.ThrowIfCancellationRequested();
-                        var inspection = FileCat.Core.Inspect.Inspectors.Inspect(new InspectionSource(source, ct), ct);
-                        result = inspection?.ToText() ?? $"No structure inspector for this kind of file.\n\nSize: {source.Length:N0} bytes\nContent: {(guess.LooksBinary ? "binary" : "text, " + guess.Encoding.WebName + " (" + guess.Evidence + ")")}";
+                        var inspection = InspectSource(source, ct);
+                        result = inspection?.ToText() ?? WithoutInspector(source.Length, guess);
                     });
                     return result;
                 }, ct);
@@ -1376,20 +1537,20 @@ public sealed class ViewerWindow : Window
             else if (pageMode)
             {
                 if (!Markdown.IsMarkdown(_displayName) && !HtmlPage.IsHtml(_displayName, prefix))
-                    throw new InvalidDataException("The new version is not an HTML or Markdown page");
+                    throw Fault.New<InvalidDataException>(ViewerMsg.NewVersionNotPageText);
                 page = Markdown.IsMarkdown(_displayName)
                     ? HtmlPage.ForMarkdown(reader, _displayName, ct)
                     : new HtmlPage(reader, _displayName, ct);
                 var nextPage = page;
                 if (await Task.Run(() => nextPage.Resolve("/" + nextPage.Name), ct) is null)
-                    throw new IOException("The new page could not be read within the page-size limit");
+                    throw Fault.New<IOException>(ViewerMsg.NewPageOverLimitText);
             }
             if (await _services.Io.Run(_deviceKey, IoPriority.Interactive, token => reader.Refresh(token), ct))
-                throw new IOException("The item changed again while the new view was being prepared");
+                throw Fault.New<IOException>(ViewerMsg.ItemChangedAgainText);
             ct.ThrowIfCancellationRequested();
             if (!ReferenceEquals(oldReader, _reader) || oldGeneration != _sourceGeneration ||
                 pictureMode != _isPicture || infoMode != _isInfo || pageMode != _isPage || hexMode != _isHex)
-                throw new OperationCanceledException("The viewer changed while Refresh was preparing", ct);
+                throw Fault.New<OperationCanceledException>(ViewerMsg.ViewerChangedDuringRefreshText);
 
             if (page is not null)
             {
@@ -1399,7 +1560,7 @@ public sealed class ViewerWindow : Window
             }
             ct.ThrowIfCancellationRequested();
             if (page is not null && await _services.Io.Run(_deviceKey, IoPriority.Interactive, token => reader.Refresh(token), ct))
-                throw new IOException("The page changed again while it was loading");
+                throw Fault.New<IOException>(ViewerMsg.PageChangedWhileLoadingText);
             if (pagePosition is { } position)
                 await _pageView.RestoreScrollPositionAsync(position, ct);
 
@@ -1409,9 +1570,9 @@ public sealed class ViewerWindow : Window
             var hexSelection = _hex.Selection;
             bool sameRevision = oldReader.Revision is { } revision && revision == reader.Revision &&
                 oldReader.Length == reader.Length;
+            // l10n: same-process (the selection is kept only when the shown report stays the same)
             bool sameReport = report is not null && string.Equals(report, _infoText, StringComparison.Ordinal);
             _copyCts?.Cancel();
-            _checksumCts?.Cancel();
             _lineCts?.Cancel();
             _lines = null;
             InvalidateSearch();
@@ -1420,11 +1581,19 @@ public sealed class ViewerWindow : Window
             prepared = null;
             _reader.PageLoaded += OnContentPageLoaded;
             _sourceGeneration++;
+            bool changed = oldReader.Length != reader.Length ||
+                oldReader.Revision is { } before && reader.Revision is { } after && before != after;
+            ChecksumAfterRefresh(replacementName is not null ? ViewerMsg.AnotherFileShownText
+                : changed ? ViewerMsg.FileChangedText
+                : !sameRevision || reader.Revision is not { ModifiedTicks: > 0 } ? ViewerMsg.FileMayHaveChangedText // No time to go by.
+                : null);
             if (replacementName is not null)
             {
                 _displayName = replacementName;
+                _viewedPath = replacementName;
+                _viewedPathIsProvider = replacementIsProviderPath;
                 _reopen = reopen;
-                Title = $"{Path.GetFileName(replacementName.TrimEnd('\\', '/'))} — FileCat Viewer";
+                UpdateTitle();
             }
             var previousGuess = _guess;
             var chosenEncoding = _text.Encoding.WebName == previousGuess.Encoding.WebName ? guess.Encoding : _text.Encoding;
@@ -1433,9 +1602,7 @@ public sealed class ViewerWindow : Window
                 chosenEncoding.WebName == guess.Encoding.WebName ? guess.PreambleLength : 0);
             int encodingIndex = Array.FindIndex(TextDecoding.Choices.ToArray(), choice => choice.Get().WebName == chosenEncoding.WebName);
             if (encodingIndex >= 0) _encodingBox.SelectedIndex = encodingIndex;
-            _encodingInfo.Text = chosenEncoding.WebName == guess.Encoding.WebName
-                ? $"{chosenEncoding.WebName}: {guess.Evidence}"
-                : $"{chosenEncoding.WebName}: chosen manually (detected: {guess.Evidence})";
+            _encodingInfo.Text = EncodingInfo(chosenEncoding, guess, detected: chosenEncoding.WebName == guess.Encoding.WebName);
             _text.ScrollToOffset(textTop);
             if (sameRevision && textSelection.Length > 0)
                 _text.SetSelection(textSelection.Start, textSelection.Start + textSelection.Length);
@@ -1445,7 +1612,7 @@ public sealed class ViewerWindow : Window
             else _hex.GoTo(hexCursor);
             _isPdf = IsPdf(prefix);
             _pdfPage = _isPdf ? refreshedPdfPage : 0;
-            _modePicture.Content = _isPdf ? "PDF" : "Picture";
+            _modePicture.Content = PictureButtonText;
             _modePicture.IsVisible = _isPdf || PictureDecoder.Recognize(prefix) is not null;
             _modePage.IsVisible = HtmlPage.IsHtml(_displayName, prefix) || Markdown.IsMarkdown(_displayName);
             if (pictureMode && decoded is not null)
@@ -1484,7 +1651,7 @@ public sealed class ViewerWindow : Window
             replacementPageShown = false;
             oldReader.Dispose(); // active source calls retire through PagedReader's ownership gate
             UpdateStatus();
-            FocusContent();
+            FocusContentWhenFree();
             // Refresh changes the bytes under a retained query. Re-evaluate it on the
             // published reader so the count and border describe this version.
             if (_findOpen) ScheduleFind();
@@ -1495,7 +1662,7 @@ public sealed class ViewerWindow : Window
         {
             if (!_closing.IsCancellationRequested)
             {
-                _refreshFailure = ex.Message;
+                _refreshFailure = ErrorText.ForPeople(ex);
                 UpdateRefreshFeedback();
             }
         }
@@ -1517,14 +1684,14 @@ public sealed class ViewerWindow : Window
     {
         if (BrowseContext is null)
         {
-            _pictureBrowseFeedback = "Open a picture from a file panel to browse its folder with Space.";
+            _pictureBrowseFeedback = ViewerMsg.OpenFromPanelToBrowseText();
             UpdateStatus();
             return;
         }
         if (_refreshing || _closing.IsCancellationRequested) return;
         if (!_readyForRefresh)
         {
-            _pictureBrowseFeedback = "Wait for the current picture to finish loading, then browse the folder.";
+            _pictureBrowseFeedback = ViewerMsg.WaitForPictureThenBrowseText;
             UpdateStatus();
             return;
         }
@@ -1538,23 +1705,22 @@ public sealed class ViewerWindow : Window
         _pictureBrowseFeedback = null;
         var provider = _services.Providers.For(next.Parent);
         Task<IContentSource?> Reopen(CancellationToken ct) => ViewerLauncher.ReopenSourceAsync(
-            _services, _deviceKey, () => provider.OpenContent(next), ct);
+            _services, _deviceKey, () => ArchiveReadOperation.OpenContent(provider, next, new ArchiveReadOperation(ct), null, out _), ct);
         var name = next.FileSystemPath ?? _services.Providers.Display(next.Parent).TrimEnd('\\', '/') + "/" + next.Name;
         long previousGeneration = _sourceGeneration;
-        await RefreshAsync(Reopen, name);
+        await RefreshAsync(Reopen, name, replacementIsProviderPath: next.FileSystemPath is null);
         if (!_closing.IsCancellationRequested && previousGeneration == _sourceGeneration)
         {
-            _pictureBrowseFeedback = $"Could not show {Formatters.SafeName(next.Name)}. The current picture remains; " +
-                (direction > 0 ? "Space tries the following picture." : "Backspace tries the preceding picture.");
+            _pictureBrowseFeedback = direction > 0 ? ViewerMsg.CouldNotShowPictureText(next.Name) : ViewerMsg.CouldNotShowPictureBackwardText(next.Name);
             UpdateStatus();
         }
     }
 
     private async Task LoadReplacementPageAsync(HtmlPage next, (double X, double Y)? previousPosition, CancellationToken ct)
     {
-        var previous = _htmlPage ?? throw new InvalidOperationException("The current page is not ready");
-        var completion = new TaskCompletionSource<(bool Ok, string? Why)>(TaskCreationOptions.RunContinuationsAsynchronously);
-        void Completed(bool ok, string? why) => completion.TrySetResult((ok, why));
+        var previous = _htmlPage ?? throw Fault.New<InvalidOperationException>(ViewerMsg.CurrentPageNotReadyText);
+        var completion = new TaskCompletionSource<(bool Ok, LocalizedText? Why)>(TaskCreationOptions.RunContinuationsAsynchronously);
+        void Completed(bool ok, LocalizedText? why) => completion.TrySetResult((ok, why));
         _pageView.LoadCompleted += Completed;
         try
         {
@@ -1562,10 +1728,9 @@ public sealed class ViewerWindow : Window
             var result = await completion.Task.WaitAsync(TimeSpan.FromSeconds(15), ct);
             if (!result.Ok)
             {
-                string reason = string.IsNullOrWhiteSpace(result.Why) ||
-                    string.Equals(result.Why.Trim(), "Unknown", StringComparison.OrdinalIgnoreCase)
-                    ? "the browser could not complete the page request" : result.Why.Trim();
-                throw new IOException("The new page could not be drawn: " + reason);
+                var reason = result.Why is { IsEmpty: false } said && !string.Equals(said.ToEnglish().Trim(), "Unknown", StringComparison.OrdinalIgnoreCase)
+                    ? said : ViewerMsg.BrowserCouldNotCompleteText;
+                throw Fault.New<IOException>(ViewerMsg.NewPageNotDrawnText(reason));
             }
         }
         catch
@@ -1583,7 +1748,7 @@ public sealed class ViewerWindow : Window
         _pendingPagePositionRestore = null;
         if (position is { } anchor)
         {
-            void Loaded(bool ok, string? why)
+            void Loaded(bool ok, LocalizedText? why)
             {
                 _pageView.LoadCompleted -= Loaded;
                 _pendingPagePositionRestore = null;
@@ -1736,7 +1901,7 @@ public sealed class ViewerWindow : Window
     private void EditBytes()
     {
         long offset = _isHex ? _hex.CursorOffset : _text.TopOffset;
-        if (HexEditorWindow.OpenOrActivate(_services, _reader.Source.LocalPath!, offset) is { } error) _status.Text = error;
+        if (HexEditorWindow.OpenOrActivate(_services, _reader.Source.LocalPath!, offset) is { } error) Status = error;
     }
 
     private void ScheduleFind()
@@ -1746,7 +1911,11 @@ public sealed class ViewerWindow : Window
             _findTimer.Start();
     }
 
-    private Task FindAsync(bool forward) => FindCoreAsync(forward, automatic: false);
+    private Task FindAsync(bool forward)
+    {
+        _sourceNotice = null;
+        return FindCoreAsync(forward, automatic: false);
+    }
 
     private async Task FindCoreAsync(bool forward, bool automatic)
     {
@@ -1774,7 +1943,7 @@ public sealed class ViewerWindow : Window
         byte[]? bytes = hexMode ? ContentSearch.ParseHex(pattern) : null;
         if (hexMode && bytes is null)
         {
-            ShowSearchOutcome("Hex search expects bytes such as \"4D 5A 90\".");
+            ShowSearchOutcome(ViewerMsg.HexSearchExpectsBytesText);
             return;
         }
         var enc = info ? new UTF8Encoding(false) : _text.Encoding;
@@ -1788,7 +1957,7 @@ public sealed class ViewerWindow : Window
         _stopSearch.IsVisible = true;
         UpdateMatchControls();
         Avalonia.Automation.AutomationProperties.SetLiveSetting(_status, Avalonia.Automation.AutomationLiveSetting.Off);
-        _status.Text = $"Searching {(forward ? "forward" : "backward")} from 0x{from:X}… (Esc stops)";
+        Status = ViewerMsg.SearchingText(Way(forward), from);
         long found;
         bool wrapped, searchedWhole;
         try
@@ -1811,8 +1980,7 @@ public sealed class ViewerWindow : Window
             ct.ThrowIfCancellationRequested();
             if (found < 0)
             {
-                ShowSearchOutcome(searchedWhole ? $"\"{pattern}\" was not found in this file."
-                    : $"\"{pattern}\" was not found {(forward ? "after" : "before")} this position.",
+                ShowSearchOutcome(searchedWhole ? ViewerMsg.NotFoundInFileText(pattern) : ViewerMsg.NotFoundFromHereText(Way(forward), pattern),
                     announce: !automatic);
                 EnsureMatchCount(identity, reader, bytes, enc, matchCase);
                 return;
@@ -1836,23 +2004,24 @@ public sealed class ViewerWindow : Window
             UpdateStatus();
             if (wrapped)
             {
-                SetWrapNotice($"Wrapped to {(forward ? "the beginning" : "the end")}. Found \"{pattern}\".");
-                ShowSearchOutcome(_wrapNotice.Text!);
+                var message = ViewerMsg.WrappedInFileText(Way(forward), pattern);
+                SetWrapNotice(message);
+                ShowSearchOutcome(message);
             }
             EnsureMatchCount(identity, reader, bytes, enc, matchCase);
         }
         catch (OperationCanceledException)
         {
             if (!_closing.IsCancellationRequested && ReferenceEquals(_searchCts, cts))
-                ShowSearchOutcome("Search canceled.");
+                ShowSearchOutcome(ViewerMsg.SearchCanceledText);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or DecoderFallbackException)
         {
             if (!_closing.IsCancellationRequested && ReferenceEquals(_searchCts, cts))
                 // A provider can fail an in-flight read after Stop; the cancel request owns this search's result.
                 ShowSearchOutcome(ct.IsCancellationRequested
-                    ? "Search canceled."
-                    : "Search could not finish: " + ex.Message);
+                    ? ViewerMsg.SearchCanceledText
+                    : ViewerMsg.SearchNotFinishedText(ErrorText.ForPeople(ex)));
         }
         finally
         {
@@ -1865,24 +2034,26 @@ public sealed class ViewerWindow : Window
         }
     }
 
-    private void ShowSearchOutcome(string message, bool announce = true)
+    private void ShowSearchOutcome(LocalizedText message, bool announce = true)
     {
         // The visible status text is also its accessible name. A fixed AutomationProperties.Name
         // would suppress the name-change event used by screen readers for live announcements.
         Avalonia.Automation.AutomationProperties.SetLiveSetting(_status, announce
             ? Avalonia.Automation.AutomationLiveSetting.Polite : Avalonia.Automation.AutomationLiveSetting.Off);
-        _status.Text = message;
+        Status = Fmt.Parts(_sourceNotice, message);
     }
 
-    private void SetWrapNotice(string message)
+    internal static SearchDirection Way(bool forward) => forward ? SearchDirection.Forward : SearchDirection.Backward;
+
+    private void SetWrapNotice(LocalizedText message)
     {
-        _wrapNotice.Text = message;
+        _wrapNotice.Text = _wrapped = message;
         _wrapNotice.IsVisible = true;
     }
 
     private void ClearWrapNotice()
     {
-        _wrapNotice.Text = null;
+        _wrapNotice.Text = _wrapped = null;
         _wrapNotice.IsVisible = false;
     }
 
@@ -1892,7 +2063,7 @@ public sealed class ViewerWindow : Window
         _searchCts = null;
         if (_pageGeneration != _sourceGeneration)
         {
-            _pageSearchStatus = "The file changed; Refresh (F5) before searching this page.";
+            _pageSearchStatus = ViewerMsg.RefreshBeforeSearchingPageText();
             _pageFindUnavailable = true;
             UpdateMatchControls();
             UpdateStatus();
@@ -1904,7 +2075,7 @@ public sealed class ViewerWindow : Window
         _stopSearch.IsVisible = true;
         // Only the outcome is spoken, not the searching state before it.
         Avalonia.Automation.AutomationProperties.SetLiveSetting(_status, Avalonia.Automation.AutomationLiveSetting.Off);
-        _pageSearchStatus = $"Searching page {(forward ? "forward" : "backward")}… (Esc stops)";
+        _pageSearchStatus = ViewerMsg.SearchingPageText(Way(forward));
         UpdateMatchControls();
         UpdateStatus();
         try
@@ -1928,11 +2099,11 @@ public sealed class ViewerWindow : Window
                 !ReferenceEquals(page, _htmlPage) || generation != _sourceGeneration) return;
             _pageSearchStatus = result switch
             {
-                { Found: true } when wrapped => $"Wrapped to {(forward ? "the page start" : "the page end")}. Found \"{pattern}\".",
-                { Found: true } => $"Found \"{pattern}\" in the page.",
-                { Found: false } when searchedWhole => $"\"{pattern}\" was not found in this page.",
-                { Found: false } => $"No {(forward ? "later" : "earlier")} match; wrapping was unavailable.",
-                null => _pageView.PageLoaded ? "Page search is unavailable in this browser engine." : "The page is still loading; try search again.",
+                { Found: true } when wrapped => ViewerMsg.WrappedInPageText(Way(forward), pattern),
+                { Found: true } => ViewerMsg.FoundInPageText(pattern),
+                { Found: false } when searchedWhole => ViewerMsg.NotFoundInPageText(pattern),
+                { Found: false } => ViewerMsg.NoFurtherMatchText(Way(forward)),
+                null => _pageView.PageLoaded ? ViewerMsg.PageSearchUnavailableText : ViewerMsg.PageStillLoadingText,
             };
             if (wrapped) SetWrapNotice(_pageSearchStatus);
             _pageTriedFind = result is not null;
@@ -1949,7 +2120,7 @@ public sealed class ViewerWindow : Window
         {
             if (!_closing.IsCancellationRequested && ReferenceEquals(_searchCts, cts) && _isPage)
             {
-                _pageSearchStatus = "Page search canceled.";
+                _pageSearchStatus = ViewerMsg.PageSearchCanceledText;
                 UpdateStatus();
             }
         }
@@ -2024,8 +2195,8 @@ public sealed class ViewerWindow : Window
         try
         {
             var result = await Task.Run(() => bytes is not null
-                ? ContentSearch.CountBytes(reader, bytes, byteLimit, 10_000, cts.Token)
-                : ContentSearch.CountText(reader, encoding, identity.Pattern, matchCase, byteLimit, 10_000,
+                ? ContentSearch.CountBytes(reader, bytes, byteLimit, MatchLimit, cts.Token)
+                : ContentSearch.CountText(reader, encoding, identity.Pattern, matchCase, byteLimit, MatchLimit,
                     cts.Token), cts.Token);
             if (_closing.IsCancellationRequested || !ReferenceEquals(_countCts, cts) || _countIdentity != identity) return;
             _countResult = result;
@@ -2036,7 +2207,7 @@ public sealed class ViewerWindow : Window
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            FileCat.Core.Diagnostics.AppLog.Warn("Viewer match count: " + ex.Message);
+            FileCat.Core.Diagnostics.AppLog.Warn("Viewer match count: " + Fault.English(ex));
             if (!_closing.IsCancellationRequested && ReferenceEquals(_countCts, cts)) _countFailed = true;
         }
         finally
@@ -2076,26 +2247,26 @@ public sealed class ViewerWindow : Window
         _nextMatch.IsEnabled = available;
         if (!available)
         {
-            ShowMatchCount(_isPicture ? string.Empty : "Enter text to find", outcome: false);
+            ShowMatchCount(_isPicture ? string.Empty : ViewerMsg.EnterTextToFind, outcome: false);
             return;
         }
         if (_isPage)
         {
             bool found = _pageCountResult is { MatchCount: > 0 } || _pageFoundMatch;
             ShowMatchCount(_pageCountResult is { MatchCount: { } total } pageCount
-                ? pageCount.CountComplete ? $"{total:N0} {(total == 1 ? "match" : "matches")}" : $"At least {total:N0} matches · count limited"
-                : _pageFoundMatch ? "At least 1 match · total unavailable in Page mode"
-                : _pageWholePageNoMatch ? "0 matches in page"
-                : _searchCts is not null ? "Searching page…"
-                : _pageFindUnavailable ? "Page search or count unavailable"
-                : _pageTriedFind ? "0 matches from here · total unavailable in Page mode"
-                : "Press Next or Previous to find",
+                ? pageCount.CountComplete ? ViewerMsg.Matches(total) : ViewerMsg.AtLeastMatchesLimited(total)
+                : _pageFoundMatch ? ViewerMsg.AtLeastOneInPage
+                : _pageWholePageNoMatch ? ViewerMsg.NoMatchesInPage
+                : _searchCts is not null ? ViewerMsg.SearchingPageLabel
+                : _pageFindUnavailable ? ViewerMsg.PageSearchOrCountUnavailable
+                : _pageTriedFind ? ViewerMsg.NoMatchesFromHere
+                : ViewerMsg.PressNextOrPreviousToFind,
                 outcome: found || _searchCts is null && (_pageFindUnavailable || _pageTriedFind));
             if (_pageCountResult is { } counted)
             {
                 string detail = counted.CountComplete
-                    ? "The browser counted all matches in the rendered page."
-                    : "The browser found more than 1,024 matches; this is a lower bound.";
+                    ? ViewerMsg.BrowserCountedAll
+                    : ViewerMsg.BrowserFoundMore(BrowserMatchLimit);
                 ToolTip.SetTip(_matchCount, detail);
                 Avalonia.Automation.AutomationProperties.SetHelpText(_matchCount, detail);
             }
@@ -2104,24 +2275,22 @@ public sealed class ViewerWindow : Window
         if (_countResult is { } count)
         {
             int known = count.Matches + (!count.Complete && _lastHit >= count.ScannedBytes ? 1 : 0);
-            string noun = known == 1 ? "match" : "matches";
-            ShowMatchCount(count.Complete ? $"{known:N0} {noun}" : $"At least {known:N0} {noun} · count limited", outcome: true);
-            string detail = count.Complete ? "The whole searchable content was counted."
-                : $"The count is a lower bound. Scanned {Formatters.ExactSize(count.ScannedBytes)} of " +
-                  $"{Formatters.ExactSize(_countIdentity?.Reader.Length ?? 0)} or reached the 10,000-match limit.";
+            ShowMatchCount(count.Complete ? ViewerMsg.Matches(known) : ViewerMsg.AtLeastMatchesLimited(known), outcome: true);
+            string detail = count.Complete ? ViewerMsg.WholeContentCounted
+                : ViewerMsg.CountIsLowerBound(count.ScannedBytes, _countIdentity?.Reader.Length ?? 0, MatchLimit);
             ToolTip.SetTip(_matchCount, detail);
             Avalonia.Automation.AutomationProperties.SetHelpText(_matchCount, detail);
         }
         else if (_countCts is not null)
-            ShowMatchCount(_lastHit >= 0 ? "At least 1 match · counting…" : "Counting matches…", outcome: false);
+            ShowMatchCount(_lastHit >= 0 ? ViewerMsg.AtLeastOneCounting : ViewerMsg.CountingMatches, outcome: false);
         else if (_countFailed)
-            ShowMatchCount(_lastHit >= 0 ? "At least 1 match · count unavailable" : "Match count unavailable", outcome: true);
+            ShowMatchCount(_lastHit >= 0 ? ViewerMsg.AtLeastOneUnavailable : ViewerMsg.CountUnavailable, outcome: true);
         else if (_countCanceled)
-            ShowMatchCount(_lastHit >= 0 ? "At least 1 match · count stopped" : "Count stopped", outcome: true);
+            ShowMatchCount(_lastHit >= 0 ? ViewerMsg.AtLeastOneStopped : ViewerMsg.CountStopped, outcome: true);
         else if (_searchCts is not null)
-            ShowMatchCount("Searching…", outcome: false);
+            ShowMatchCount(ViewerMsg.SearchingLabel, outcome: false);
         else
-            ShowMatchCount("Press Next or Previous to count", outcome: false);
+            ShowMatchCount(ViewerMsg.PressNextOrPreviousToCount, outcome: false);
     }
 
     /// <summary>Speaks only outcomes: hints and searching or counting states change while the user types and work runs.</summary>
@@ -2138,7 +2307,11 @@ public sealed class ViewerWindow : Window
         // navigation in the searched surface and cannot cancel its request or replace its status.
         Control active = _isInfo ? _info : _isHex ? _hex : _text;
         if (_isPicture || _isPage || source != active) return;
-        if (!_revealingSearch) InvalidateSearch(keepCount: true);
+        if (!_revealingSearch)
+        {
+            InvalidateSearch(keepCount: true);
+            _sourceNotice = null;
+        }
         UpdateStatus();
     }
 
@@ -2147,26 +2320,27 @@ public sealed class ViewerWindow : Window
         if (_closing.IsCancellationRequested) return;
         if (_isPage || _isPicture || _isInfo)
         {
-            _status.Text = "Go to applies to Text or Hex. Switch to one of those views first.";
+            Status = ViewerMsg.GoToTextOrHexOnlyText;
             return;
         }
         if (_reader.Length == 0)
         {
-            _status.Text = "This file is empty; there is no position to go to.";
+            Status = ViewerMsg.FileEmptyNoPositionText;
             return;
         }
+        // l10n: technical (an offset as the person can type it)
         string initial = _isHex ? "0x" + _hex.CursorOffset.ToString("X", CultureInfo.InvariantCulture)
             : _text.TopOffset.ToString(CultureInfo.CurrentCulture);
-        var result = await _dialogs.PromptAsync(new PromptOptions("Go to", "Byte offset (0x1F00 or 7936), percentage (50%), or line (L1200):")
+        var result = await _dialogs.PromptAsync(new PromptOptions(ViewerMsg.GoToTitle, ViewerMsg.GoToQuestion)
         {
             Text = initial,
-            ConfirmText = "Go",
-            Hint = "Line navigation may scan the file; Esc stops a running scan.",
+            ConfirmText = ViewerMsg.Go,
+            Hint = ViewerMsg.GoToHint(),
             Validate = text => ValidateGoTo(text, _reader.Length, _reader.Source.CanSeek, out _),
         });
         if (result is null || _closing.IsCancellationRequested) return;
-        string? error = ValidateGoTo(result.Text, _reader.Length, _reader.Source.CanSeek, out var target);
-        if (error is not null) { _status.Text = error; return; }
+        var error = ValidateGoTo(result.Text, _reader.Length, _reader.Source.CanSeek, out var target);
+        if (error is not null) { Status = error; return; }
         if (target.IsLine) await GoToLineAsync(target.Value);
         else
         {
@@ -2179,20 +2353,20 @@ public sealed class ViewerWindow : Window
     internal readonly record struct GoToTarget(bool IsLine, long Value);
 
     /// <summary>Pure validation for the shared prompt: keep a repairable draft in place until its target is valid.</summary>
-    internal static string? ValidateGoTo(string text, long length, bool canSeek, out GoToTarget target)
+    internal static LocalizedText? ValidateGoTo(string text, long length, bool canSeek, out GoToTarget target)
     {
         target = default;
         var t = text.Trim();
-        if (length <= 0) return "This file is empty; there is no position to go to.";
-        if (t.Length == 0) return "Enter a byte offset, percentage, or line number.";
+        if (length <= 0) return ViewerMsg.FileEmptyNoPositionText;
+        if (t.Length == 0) return ViewerMsg.EnterPositionText;
         bool linePrefix = t.StartsWith("line", StringComparison.OrdinalIgnoreCase) ||
             t.StartsWith('L') || t.StartsWith('l') || t.StartsWith(':');
         if (linePrefix)
         {
             var number = t.StartsWith("line", StringComparison.OrdinalIgnoreCase) ? t[4..] : t[1..];
             if (!long.TryParse(number.Trim(), NumberStyles.None, CultureInfo.CurrentCulture, out long line) || line < 1)
-                return "Enter a positive line number, such as L1200 or line 1200.";
-            if (!canSeek) return "Line navigation needs a seekable source; this provider cannot scan to a line.";
+                return ViewerMsg.EnterLineNumberText;
+            if (!canSeek) return ViewerMsg.LineNeedsSeekableSourceText;
             target = new GoToTarget(true, line);
             return null;
         }
@@ -2201,7 +2375,7 @@ public sealed class ViewerWindow : Window
         {
             if (!double.TryParse(t[..^1].Trim(), NumberStyles.Float, CultureInfo.CurrentCulture, out double percent) ||
                 !double.IsFinite(percent) || percent is < 0 or > 100)
-                return "Enter a percentage from 0% to 100%.";
+                return ViewerMsg.EnterPercentageText;
             double scaled = length * (percent / 100);
             offset = scaled >= length - 1 ? length - 1 : (long)Math.Floor(scaled);
         }
@@ -2209,14 +2383,14 @@ public sealed class ViewerWindow : Window
         {
             if (!ulong.TryParse(t[2..], NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out ulong hex) ||
                 hex > long.MaxValue)
-                return "Enter hexadecimal bytes after 0x, such as 0x1F00.";
+                return ViewerMsg.EnterHexBytesText;
             offset = (long)hex;
         }
         else if (!long.TryParse(t.Replace(" ", "", StringComparison.Ordinal),
                      NumberStyles.Integer | NumberStyles.AllowThousands, CultureInfo.CurrentCulture, out offset))
-            return "Enter a decimal byte offset, such as 7936.";
+            return ViewerMsg.EnterDecimalOffsetText;
         if (offset < 0 || offset >= length)
-            return $"Enter an offset from 0 to {length - 1:N0} (0x{length - 1:X}).";
+            return ViewerMsg.EnterOffsetInRangeText(length - 1, length - 1);
         target = new GoToTarget(false, offset);
         return null;
     }
@@ -2230,7 +2404,7 @@ public sealed class ViewerWindow : Window
         if (_closing.IsCancellationRequested) return;
         if (!_reader.Source.CanSeek)
         {
-            _status.Text = "Going to a line needs content that can be read at any position.";
+            Status = ViewerMsg.LineNeedsReadableAnywhereText;
             return;
         }
         if (_isHex) SetMode(false);
@@ -2242,7 +2416,7 @@ public sealed class ViewerWindow : Window
         var progress = new Progress<long>(bytes =>
         {
             if (!ct.IsCancellationRequested && ReferenceEquals(_lineCts, cts))
-                _status.Text = $"Counting lines to {line:N0}… {bytes / (1024.0 * 1024):N0} MB read (Esc stops)";
+                Status = ViewerMsg.CountingLinesToText(line, bytes);
         });
         try
         {
@@ -2258,11 +2432,11 @@ public sealed class ViewerWindow : Window
             {
                 _text.ScrollToOffset(offset);
                 UpdateStatus();
-                _status.Text = $"Line {line:N0}. " + _status.Text;
+                Status = Fmt.Sentences(ViewerMsg.LineReachedText(line), Status);
             }
             else
             {
-                _status.Text = $"The file has only {index.TotalLines:N0} lines.";
+                Status = ViewerMsg.FileHasOnlyLinesText(index.TotalLines.GetValueOrDefault());
             }
         }
         catch (Exception) when (_closing.IsCancellationRequested || !ReferenceEquals(_lineCts, cts))
@@ -2271,11 +2445,11 @@ public sealed class ViewerWindow : Window
         }
         catch (OperationCanceledException)
         {
-            _status.Text = "Going to the line was stopped.";
+            Status = ViewerMsg.GoingToLineStoppedText;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            _status.Text = "The file could not be read: " + ex.Message;
+            Status = ViewerMsg.FileNotReadText(ErrorText.ForPeople(ex));
         }
         finally
         {
@@ -2283,7 +2457,97 @@ public sealed class ViewerWindow : Window
         }
     }
 
-    private Task CopyAsync() => CopyContentAsync(displayed: false, explicitVisible: false);
+    private bool IsImageMode => _isPicture && !_isPdf;
+
+    private Task CopyAsync() => IsImageMode ? CopyPictureAsync() : CopyContentAsync(displayed: false, explicitVisible: false);
+
+    internal async Task CopyFullPathToAsync(IClipboard? clipboard)
+    {
+        if (_closing.IsCancellationRequested) return;
+        if (_refreshing)
+        {
+            Status = ViewerMsg.WaitBeforeCopyingPathText;
+            return;
+        }
+        string? path = _viewedPath;
+        bool providerPath = _viewedPathIsProvider;
+        long generation = _sourceGeneration;
+        if (path is null)
+        {
+            Status = ViewerMsg.NoDocumentPathToCopyText;
+            return;
+        }
+        if (clipboard is null)
+        {
+            Status = ViewerMsg.ClipboardUnavailableText;
+            return;
+        }
+        try
+        {
+            if (generation != _sourceGeneration || _refreshing)
+            {
+                Status = ViewerMsg.DocumentChangedCopyAgainText;
+                return;
+            }
+            await TextClipboard.SetExactAsync(clipboard, path);
+            if (_closing.IsCancellationRequested) return;
+            Status = generation == _sourceGeneration
+                ? providerPath ? ViewerMsg.CopiedFileCatPathText : ViewerMsg.CopiedFullPathText
+                : ViewerMsg.DocumentChangedWhileCopyingText;
+        }
+        catch (Exception ex)
+        {
+            if (!_closing.IsCancellationRequested)
+                Status = ViewerMsg.PathNotCopiedText(ErrorText.ForPeople(ex));
+        }
+    }
+
+    private async Task CopyPictureAsync()
+    {
+        if (_closing.IsCancellationRequested || Clipboard is not { } clipboard) return;
+        if (_picture.Picture is not { } picture)
+        {
+            Status = ViewerMsg.WaitForImageText;
+            return;
+        }
+
+        bool Current() => !_closing.IsCancellationRequested && IsImageMode && ReferenceEquals(_picture.Picture, picture);
+        try
+        {
+            await _copyWrites.WaitAsync(_closing.Token);
+            try
+            {
+                if (!Current()) return;
+                // Native clipboard readers may fetch the bitmap after this window has released its picture.
+                await clipboard.SetDataAsync(new PictureClipboardTransfer(picture.Bitmap));
+            }
+            finally { _copyWrites.Release(); }
+            if (Current()) Status = ViewerMsg.ImageCopiedText;
+        }
+        catch (OperationCanceledException) when (_closing.IsCancellationRequested) { }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException or System.Runtime.InteropServices.ExternalException)
+        {
+            if (Current()) Status = ViewerMsg.ImageNotCopiedText(ErrorText.ForPeople(ex));
+        }
+    }
+
+    private sealed class PictureClipboardTransfer : IDataTransfer, IAsyncDataTransfer
+    {
+        private readonly Bitmap _snapshot;
+        private readonly DataTransferItem[] _items;
+
+        public PictureClipboardTransfer(WriteableBitmap bitmap)
+        {
+            using var pixels = bitmap.Lock();
+            _snapshot = new WriteableBitmap(pixels.Format, pixels.AlphaFormat, pixels.Address, pixels.Size, pixels.Dpi, pixels.RowBytes);
+            _items = [DataTransferItem.Create(DataFormat.Bitmap, _snapshot)];
+        }
+
+        public IReadOnlyList<DataFormat> Formats => _items[0].Formats;
+        IReadOnlyList<IDataTransferItem> IDataTransfer.Items => _items;
+        IReadOnlyList<IAsyncDataTransferItem> IAsyncDataTransfer.Items => _items;
+        public void Dispose() => _snapshot.Dispose();
+    }
 
     private void UpdateCopyActions()
     {
@@ -2291,8 +2555,8 @@ public sealed class ViewerWindow : Window
         var view = _isInfo ? _info : _text;
         _copySource.IsVisible = !_isPicture && !_isPage;
         _copyDisplayed.IsVisible = !_isPicture && !_isPage && !hex;
-        _copySource.Content = hex ? (_hex.Selection.Length > 0 ? "Copy selected hex bytes" : "Copy cursor byte")
-            : view.HasSelection ? "Copy source selection" : "Copy visible source text";
+        _copySource.Content = hex ? (_hex.Selection.Length > 0 ? ViewerMsg.CopySelectedHexBytes : ViewerMsg.CopyCursorByte)
+            : view.HasSelection ? ViewerMsg.CopySourceSelection : ViewerMsg.CopyVisibleSourceText;
         if (view.SelectionEnded is { } ended && !hex && !_closing.IsCancellationRequested)
             _copyNotice.Show(ended);
     }
@@ -2320,11 +2584,11 @@ public sealed class ViewerWindow : Window
         {
             if (reader is null)
             {
-                _copyNotice.Show(view.SelectionEnded ?? "The current text is still loading. Wait for it to appear before copying.");
+                _copyNotice.Show(view.SelectionEnded ?? ViewerMsg.TextStillLoadingText);
                 return;
             }
             var representation = hex ? ContentCopyRepresentation.HexBytes : displayed ? ContentCopyRepresentation.DisplayedText : ContentCopyRepresentation.SourceText;
-            _copyNotice.Show($"Reading the captured {(selected ? "selection" : "visible lines")}: {length:N0} source bytes from offset {start:N0}…", running: true);
+            _copyNotice.Show(selected ? ViewerMsg.ReadingSelection(length, start) : ViewerMsg.ReadingVisibleLines(length, start), running: true);
             var revision = hex ? reader.Revision : scope!.Revision;
             var result = await Task.Run(() => ContentCopy.Read(reader, start, length, representation, scope?.Encoding,
                 scope?.DisplayColumn ?? 0, revision, ct), ct);
@@ -2336,15 +2600,15 @@ public sealed class ViewerWindow : Window
                 {
                     if (!Current()) return;
                     publicationStarted = true;
-                    await Avalonia.Input.Platform.ClipboardExtensions.SetTextAsync(clipboard, result.Text);
+                    await TextClipboard.SetExactAsync(clipboard, result.Text);
                 }
                 finally { _copyWrites.Release(); }
             }
             if (Current())
             {
-                string message = result.Describe(selected);
+                var message = result.Describe(selected);
                 _copyNotice.Show(message);
-                _status.Text = message;
+                Status = message;
             }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -2353,7 +2617,7 @@ public sealed class ViewerWindow : Window
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException or System.Runtime.InteropServices.ExternalException)
         {
-            if (Current()) _copyNotice.Show("Copy could not finish: " + ex.Message);
+            if (Current()) _copyNotice.Show(ViewerMsg.CopyNotFinished(ErrorText.ForPeople(ex)));
         }
         finally
         {
@@ -2367,8 +2631,8 @@ public sealed class ViewerWindow : Window
 
     private void BuildChecksumPanel()
     {
-        Avalonia.Automation.AutomationProperties.SetName(_checksumScope, "Checksum scope");
-        Avalonia.Automation.AutomationProperties.SetName(_checksumResult, "Checksum results");
+        Avalonia.Automation.AutomationProperties.SetName(_checksumScope, ViewerMsg.ChecksumScope);
+        Avalonia.Automation.AutomationProperties.SetName(_checksumResult, ViewerMsg.ChecksumResults);
         if (OperatingSystem.IsLinux())
         {
             // Avalonia 12.1's AT-SPI Text interface returns this entry's fixed
@@ -2377,11 +2641,10 @@ public sealed class ViewerWindow : Window
             _checksumResult.TextChanged += (_, _) =>
                 Avalonia.Automation.AutomationProperties.SetHelpText(_checksumResult, _checksumResult.Text ?? string.Empty);
         }
-        var close = new Button { Content = "Close checksums" };
+        var close = new Button { Content = ViewerMsg.CloseChecksums };
         close.Click += (_, _) =>
         {
-            _checksumCts?.Cancel();
-            _checksumCts = null;
+            StopChecksum();
             _checksumPanel.IsVisible = false;
             FocusContent();
         };
@@ -2390,16 +2653,11 @@ public sealed class ViewerWindow : Window
         _stopChecksum.Click += (_, _) => _checksumCts?.Cancel();
         _checksumScope.SelectionChanged += (_, _) =>
         {
-            _checksumCts?.Cancel();
-            _checksumCts = null;
-            _stopChecksum.IsVisible = false;
+            StopChecksum();
             _copyChecksum.IsEnabled = false;
-            _checksumResult.Text = "Choose the scope, then Compute. Results stay here until you change the scope or close this panel.";
+            _checksumResult.Text = ViewerMsg.ChooseScopeThenCompute;
         };
         var controls = new WrapPanel { ItemSpacing = 8, LineSpacing = 6, Children = { _checksumScope, _computeChecksum, _stopChecksum, _copyChecksum, close } };
-        _checksumSourceName.Text = Formatters.SafeName(_displayName);
-        ToolTip.SetTip(_checksumSourceName, Formatters.SafeName(_displayName));
-        Avalonia.Automation.AutomationProperties.SetHelpText(_checksumScope, $"Source: {Formatters.SafeName(_displayName)}");
         _checksumBody.Children.Add(_checksumHeading);
         _checksumBody.Children.Add(_checksumSourceName);
         _checksumBody.Children.Add(controls);
@@ -2411,19 +2669,53 @@ public sealed class ViewerWindow : Window
     private void ShowChecksum()
     {
         if (_closing.IsCancellationRequested) return;
-        _checksumCts?.Cancel();
-        _checksumCts = null;
-        _stopChecksum.IsVisible = false;
+        StopChecksum();
+        string name = Formatters.SafeName(_displayName); // The viewer may have gone on to another picture since.
+        _checksumSourceName.Text = name;
+        ToolTip.SetTip(_checksumSourceName, name);
+        Avalonia.Automation.AutomationProperties.SetHelpText(_checksumScope, ViewerMsg.SourceIs(_displayName));
         _checksumSelectedRange = _isHex && !_isInfo && _hex.Selection.Length > 0 ? _hex.Selection : null;
         _checksumWholeLength = _reader.Length;
         _checksumScopeGeneration = _sourceGeneration;
         _checksumScope.Items.Clear();
-        _checksumScope.Items.Add($"Whole file · {_checksumWholeLength:N0} bytes");
+        _checksumScope.Items.Add(ViewerMsg.WholeFileScope(_checksumWholeLength));
         if (_checksumSelectedRange is { } selected)
-            _checksumScope.Items.Add($"Selected range · {selected.Length:N0} bytes at 0x{selected.Start:X}");
+            _checksumScope.Items.Add(ViewerMsg.SelectedRangeScope(selected.Length, selected.Start));
         _checksumScope.SelectedIndex = _checksumSelectedRange is null ? 0 : 1;
         _checksumPanel.IsVisible = true;
-        _checksumScope.Focus();
+        TakeKeyboard(_checksumScope);
+    }
+
+    private void StopChecksum()
+    {
+        if (_checksumCts is not null && Status == ViewerMsg.ComputingChecksumsText) Status = ViewerMsg.ChecksumCanceledText;
+        _checksumCts?.Cancel();
+        _checksumCts = null;
+        _stopChecksum.IsVisible = false;
+    }
+
+    /// <summary>The scope was reviewed for content that is no longer shown.</summary>
+    private void RefuseChecksumScope(LocalizedText why)
+    {
+        _checksumRefusal = why;
+        _copyChecksum.IsEnabled = false;
+        _checksumResult.Text = Fmt.Sentences(why, ViewerMsg.ReviewScopeAgainText);
+    }
+
+    /// <summary>The viewer has just taken over newly read content: no checksum of the content before it stays as if it were
+    /// its own, and none that the refresh stopped seems to be computing still.</summary>
+    /// <param name="replaced">Why the content may be another one; null when it is known to be the same.</param>
+    private void ChecksumAfterRefresh(LocalizedText? replaced)
+    {
+        bool computing = _checksumCts is not null;
+        StopChecksum();
+        if (!_checksumPanel.IsVisible) return;
+        if (replaced is not null) RefuseChecksumScope(replaced);
+        else if (_checksumScopeGeneration == _sourceGeneration - 1) // It was right until now, so it still is.
+        {
+            _checksumScopeGeneration = _sourceGeneration;
+            if (computing) _checksumResult.Text = ViewerMsg.RefreshStoppedChecksum;
+        }
     }
 
     internal string ChecksumResultText => _checksumResult.Text ?? "";
@@ -2436,12 +2728,12 @@ public sealed class ViewerWindow : Window
         string text = ChecksumResultText;
         try
         {
-            await Avalonia.Input.Platform.ClipboardExtensions.SetTextAsync(clipboard, text);
-            if (!_closing.IsCancellationRequested) _status.Text = "Checksum results copied.";
+            await TextClipboard.SetTextAsync(clipboard, text);
+            if (!_closing.IsCancellationRequested) Status = ViewerMsg.ChecksumResultsCopiedText;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or InvalidOperationException)
         {
-            if (!_closing.IsCancellationRequested) _status.Text = "Checksum results could not be copied: " + ex.Message;
+            if (!_closing.IsCancellationRequested) Status = ViewerMsg.ChecksumResultsNotCopiedText(ErrorText.ForPeople(ex));
         }
     }
 
@@ -2451,7 +2743,7 @@ public sealed class ViewerWindow : Window
         if (!_checksumPanel.IsVisible) ShowChecksum();
         if (_checksumScopeGeneration != _sourceGeneration)
         {
-            _checksumResult.Text = "The file changed. Open Checksum again to review the current scope before computing.";
+            RefuseChecksumScope(_checksumRefusal);
             return;
         }
         _checksumCts?.Cancel();
@@ -2461,11 +2753,11 @@ public sealed class ViewerWindow : Window
         long expectedSourceLength = _checksumWholeLength;
         bool selected = _checksumScope.SelectedIndex == 1 && _checksumSelectedRange is not null;
         var (start, length) = selected ? _checksumSelectedRange!.Value : (0L, _checksumWholeLength);
-        string scope = selected ? $"selected range 0x{start:X}–0x{start + length - 1:X}" : "whole file";
+        long last = start + length - 1;
         _copyChecksum.IsEnabled = false;
         _stopChecksum.IsVisible = true;
-        _checksumResult.Text = $"Computing {scope}, {length:N0} bytes… (Esc stops)";
-        _status.Text = "Computing checksums…";
+        _checksumResult.Text = selected ? ViewerMsg.ComputingRange(start, last, length) : ViewerMsg.ComputingWholeFile(length);
+        Status = ViewerMsg.ComputingChecksumsText;
         try
         {
             var result = await Task.Run(() =>
@@ -2476,11 +2768,11 @@ public sealed class ViewerWindow : Window
                 _reader.WithSource(source => { before = source.GetRevision(); initialLength = source.Length; });
                 ct.ThrowIfCancellationRequested();
                 if (initialLength < 0)
-                    throw new IOException("The source length is unavailable. Its checksum scope cannot be established.");
+                    throw Fault.New<IOException>(ViewerMsg.SourceLengthUnavailableText);
                 if (initialLength != expectedSourceLength)
-                    throw new IOException("The source length changed after the scope was reviewed. Reopen the viewer and review the current scope.");
+                    throw Fault.New<IOException>(ViewerMsg.SourceLengthChangedText);
                 if (before is not null && before != _reader.Revision)
-                    throw new IOException("The source changed before the checksum started. Reopen the viewer to read its current content.");
+                    throw Fault.New<IOException>(ViewerMsg.SourceChangedBeforeChecksumText);
                 using var sha = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
                 uint crc = 0;
                 var buffer = new byte[1024 * 1024];
@@ -2499,7 +2791,7 @@ public sealed class ViewerWindow : Window
                         Dispatcher.UIThread.Post(() =>
                         {
                             if (!ct.IsCancellationRequested && ReferenceEquals(_checksumCts, cts) && generation == _sourceGeneration)
-                                _checksumResult.Text = $"Computing {scope}, {read:N0} of {length:N0} bytes read… (Esc stops)";
+                                    _checksumResult.Text = selected ? ViewerMsg.ComputingRangeProgress(start, last, read, length) : ViewerMsg.ComputingWholeFileProgress(read, length);
                         });
                         progressClock.Restart();
                     }
@@ -2510,34 +2802,30 @@ public sealed class ViewerWindow : Window
                 _reader.WithSource(source => { after = source.GetRevision(); finalLength = source.Length; });
                 ct.ThrowIfCancellationRequested();
                 if (before != after || initialLength != finalLength)
-                    throw new IOException("The source changed while computing the checksum. No checksum is published for the mixed content; Refresh (F5) and compute again.");
+                    throw Fault.New<IOException>(ViewerMsg.SourceChangedDuringChecksumText());
                 return (Sha: Convert.ToHexString(sha.GetHashAndReset()).ToLowerInvariant(), Crc: crc, Read: pos - start, Revision: before);
             }, ct);
-            if (ct.IsCancellationRequested || !ReferenceEquals(_checksumCts, cts) || generation != _sourceGeneration) return;
-            var message = $"Source: {Formatters.SafeName(_displayName)}\n{scope}, {result.Read:N0} of {length:N0} bytes read\nSHA-256: {result.Sha}\nCRC-32: {result.Crc:x8}";
-            if (result.Read < length)
-                message = "INCOMPLETE: content ended early; these checksums cover only the bytes read.\n" + message;
-            if (_reader.ReadError is { } error)
-                message = "READ ERROR: " + error + "\n" + message;
-            message += "\n" + (result.Revision is { ModifiedTicks: > 0 } revision
-                ? $"Revision evidence unchanged during read: {revision.Length:N0} bytes"
-                    + (revision.ModifiedTicks <= DateTime.MaxValue.Ticks
-                        ? $", modified {new DateTime(revision.ModifiedTicks, DateTimeKind.Utc):u}." : " (no modification time supplied).")
-                : result.Revision is not null
-                    ? "Modification time unavailable: only file length was compared; source consistency could not be verified."
-                    : "Revision unavailable: source consistency could not be verified.");
-            _checksumResult.Text = message;
+            ct.ThrowIfCancellationRequested(); // Stop or Esc can come after the last byte has been read.
+            if (!ReferenceEquals(_checksumCts, cts) || generation != _sourceGeneration) return;
+            _checksumResult.Text = Fmt.Lines(
+                _reader.ReadError is { } error ? ViewerMsg.ChecksumReadErrorText(error) : null,
+                result.Read < length ? ViewerMsg.ChecksumsIncompleteText : null,
+                ViewerMsg.SourceRowText(_displayName),
+                selected ? ViewerMsg.RangeReadText(start, last, result.Read, length) : ViewerMsg.WholeFileReadText(result.Read, length),
+                ViewerMsg.Sha256RowText(result.Sha),
+                ViewerMsg.Crc32RowText(result.Crc.ToString("x8", CultureInfo.InvariantCulture)),
+                RevisionRow(result.Revision));
             _copyChecksum.IsEnabled = true;
-            _status.Text = result.Read < length || _reader.ReadError is not null
-                ? "Checksum is incomplete. The visible result states the bytes read and the warning."
-                : $"Checksums ready for {scope}; full results are shown below.";
+            Status = result.Read < length || _reader.ReadError is not null
+                ? ViewerMsg.ChecksumIncompleteStatusText
+                : selected ? ViewerMsg.ChecksumsReadyRangeText(start, last) : ViewerMsg.ChecksumsReadyWholeFileText;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             if (!_closing.IsCancellationRequested && ReferenceEquals(_checksumCts, cts) && generation == _sourceGeneration)
             {
-                _checksumResult.Text = "Checksum canceled. No complete result was produced.";
-                _status.Text = "Checksum canceled.";
+                _checksumResult.Text = Fmt.Sentences(ViewerMsg.ChecksumCanceledText, ViewerMsg.NoCompleteResultText);
+                Status = ViewerMsg.ChecksumCanceledText;
             }
         }
         catch (ObjectDisposedException) when (ct.IsCancellationRequested) { }
@@ -2545,8 +2833,8 @@ public sealed class ViewerWindow : Window
         {
             if (!_closing.IsCancellationRequested && ReferenceEquals(_checksumCts, cts) && generation == _sourceGeneration)
             {
-                _checksumResult.Text = "Checksum could not finish: " + ex.Message;
-                _status.Text = "Checksum could not finish; details are shown below.";
+                _checksumResult.Text = ViewerMsg.ChecksumNotFinished(ErrorText.ForPeople(ex));
+                Status = ViewerMsg.ChecksumNotFinishedSeeBelowText;
             }
         }
         finally
@@ -2554,6 +2842,16 @@ public sealed class ViewerWindow : Window
             if (ReferenceEquals(_checksumCts, cts)) { _checksumCts = null; _stopChecksum.IsVisible = false; }
         }
     }
+
+    /// <summary>Whether the file stayed the same while its checksums were computed, as far as its provider lets FileCat know.</summary>
+    private static LocalizedText RevisionRow(ContentRevision? revision) => revision switch
+    {
+        { ModifiedTicks: > 0 } known when known.ModifiedTicks <= DateTime.MaxValue.Ticks => ViewerMsg.RevisionUnchangedText(known.Length,
+            new DateTime(known.ModifiedTicks, DateTimeKind.Utc).ToString("u", CultureInfo.InvariantCulture)),
+        { ModifiedTicks: > 0 } known => ViewerMsg.RevisionUnchangedNoTimeText(known.Length),
+        not null => ViewerMsg.RevisionLengthOnlyText,
+        null => ViewerMsg.RevisionUnavailableText,
+    };
 
 }
 
@@ -2586,10 +2884,11 @@ public static class ViewerLauncher
             var name = item.FileSystemPath ?? services.Providers.Display(item.Parent).TrimEnd('\\', '/') + "/" + item.Name;
             string deviceKey = services.Providers.For(item.Parent).GetDeviceKey(item.Parent);
             reader = await services.Io.Run(deviceKey, IoPriority.Interactive, _ => new PagedReader(source, services.Io, deviceKey));
-            if (services.Io.IsStopped) throw new OperationCanceledException("Viewer admission stopped.");
+            if (services.Io.IsStopped) throw Fault.New<OperationCanceledException>(ViewerMsg.ViewerAdmissionStoppedText);
             var provider = services.Providers.For(item.Parent);
             Task<IContentSource?> Reopen(CancellationToken ct) => ReopenProviderAsync(services, provider, item, deviceKey, ct);
-            window = new ViewerWindow(services, source, name, hex, deviceKey, reader, Reopen) { AskedAt = askedAt };
+            window = new ViewerWindow(services, source, name, hex, deviceKey, reader, Reopen,
+                viewedPath: name, viewedPathIsProvider: item.FileSystemPath is null) { AskedAt = askedAt };
             var keptReadLease = readLease;
             window.Closed += (_, _) => keptReadLease?.Dispose();
             if (tab is not null && item.Kind == EntryKind.File && PictureBrowseContext.IsPictureName(item.Name))
@@ -2619,7 +2918,7 @@ public static class ViewerLauncher
     /// </summary>
     private static Task<IContentSource?> ReopenProviderAsync(AppServices services, FileCat.Core.Resources.ResourceProvider provider,
         ItemRef item, string deviceKey, CancellationToken ct) =>
-        ReopenSourceAsync(services, deviceKey, () => provider.OpenContent(item), ct);
+        ReopenSourceAsync(services, deviceKey, () => ArchiveReadOperation.OpenContent(provider, item, new ArchiveReadOperation(ct), null, out _), ct);
 
     internal static async Task<IContentSource?> ReopenSourceAsync(AppServices services, string deviceKey,
         Func<IContentSource?> open, CancellationToken ct)

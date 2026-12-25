@@ -1,0 +1,317 @@
+{
+  "schema": "filecat-website/1",
+  "site": "https://www.filecat.eu/",
+  "releases": [
+    "1.1.0"
+  ],
+  "update_files": "1.1.0",
+  "without": [],
+  "page_updated_at": "2026-12-11T10:57:20Z",
+  "files": [
+    {
+      "path": ".htaccess",
+      "bytes": 2204,
+      "sha256": "3feb5616c4831a15259165d4784ae85e32fd042c6113ab3e1b54b725a01c8d3e"
+    },
+    {
+      "path": "download/index.html",
+      "bytes": 17293,
+      "sha256": "1fa62fe6a97a771f298215296541e9322acff655a501d41d7440247e1de8e103"
+    },
+    {
+      "path": "favicon.ico",
+      "bytes": 7197,
+      "sha256": "5b93e7084caa4fa52b1ef1a9a22defd2531408b13c5dc2b560e8756d33ee8314"
+    },
+    {
+      "path": "filecat-icon-72.png",
+      "bytes": 8946,
+      "sha256": "841f6b537c44bd08bfbf3f9513dda1b7e20ddb43f32f4498031b7c55b4962b72"
+    },
+    {
+      "path": "index.html",
+      "bytes": 12401,
+      "sha256": "55546f409711831943cff41aaba363286ee422859fc1883c441fe0b51258b63c"
+    },
+    {
+      "path": "privacy/index.html",
+      "bytes": 5797,
+      "sha256": "4d55fba512bcf76ef3a65ec76459bb3ec17da616317b82820cefb705a5ddd6fb"
+    },
+    {
+      "path": "releases/1.1.0/FileCat-1.1.0-linux-assets.json",
+      "bytes": 2268,
+      "sha256": "963a8e16653166a91600d7b0be5a56018bd8dfc5b1ba094a8664048bd5dffd8d"
+    },
+    {
+      "path": "releases/1.1.0/FileCat-1.1.0-linux-x64-appimage-runtime-source.tar.gz",
+      "bytes": 4704832,
+      "sha256": "be7816ce0e129b0417758f942378bed89350e04fb1700c7bd5caa1005d72e587"
+    },
+    {
+      "path": "releases/1.1.0/FileCat-1.1.0-linux-x64.tar.gz",
+      "bytes": 86300538,
+      "sha256": "be56474bad3d1079d1f9ab13944615a782503cacc96cbf62b264a06862c7eca5"
+    },
+    {
+      "path": "releases/1.1.0/FileCat-1.1.0-macos-assets.json",
+      "bytes": 1056,
+      "sha256": "7cb5451286a424aefc6c74cc7e5a886864efbdc81f0658b8e07cc5a028341a61"
+    },
+    {
+      "path": "releases/1.1.0/FileCat-1.1.0-osx-arm64.zip",
+      "bytes": 83819958,
+      "sha256": "d80273411c1a047e5024bf2dea1d698786f68414c183ab824e2484e964666133"
+    },
+    {
+      "path": "releases/1.1.0/FileCat-1.1.0-source.tar.gz",
+      "bytes": 12887193,
+      "sha256": "6077daa2995c3ac74bab430f7d36a0abb6ae5feeb42e44c53ea402a57c7c21c6"
+    },
+    {
+      "path": "releases/1.1.0/FileCat-1.1.0-source.zip",
+      "bytes": 15113248,
+      "sha256": "8250a936039a07d064d6a2754f3e1ad6ad147a856f17446fbe6abe99994fb916"
+    },
+    {
+      "path": "releases/1.1.0/FileCat-1.1.0-win-arm64-fdd.zip",
+      "bytes": 79445341,
+      "sha256": "b89d26f918a32e697c46cfc9cca160553a924f505b84879522e9e76847b6e4c7"
+    },
+    {
+      "path": "releases/1.1.0/FileCat-1.1.0-win-arm64-portable.zip",
+      "bytes": 114679017,
+      "sha256": "5a6dfd8a0b6320cdde9f6888b1017e346f5dd94ddd1a58233e8e3b261199729b"
+    },
+    {
+      "path": "releases/1.1.0/FileCat-1.1.0-win-arm64-setup.exe",
+      "bytes": 79059880,
+      "sha256": "6f7f557a2d85bf37899a5d3c80719b0d6bf6484d5ddbdd0ecc36b23bd447fb97"
+    },
+    {
+      "path": "releases/1.1.0/FileCat-1.1.0-win-x64-fdd.zip",
+      "bytes": 82555188,
+      "sha256": "2950fad29c3ad7d1217a32563e71de47e2198a6478d2c979bb707bc3230d5b42"
+    },
+    {
+      "path": "releases/1.1.0/FileCat-1.1.0-win-x64-portable.zip",
+      "bytes": 119435952,
+      "sha256": "41193f37692377665841fb2f0e8a222a2f807ceddb9ec880601b21d37ba6237a"
+    },
+    {
+      "path": "releases/1.1.0/FileCat-1.1.0-win-x64-setup.exe",
+      "bytes": 85519600,
+      "sha256": "86d51f7e071542f3cc04a2f93d134d5c242c563e14d3a7f38e45d6dc7b4a1d63"
+    },
+    {
+      "path": "releases/1.1.0/FileCat-1.1.0-windows-assets.json",
+      "bytes": 3229,
+      "sha256": "d0b308cecb1567e6c89119123f2727a3fc4e1db42a77be77b7250d613a92e5ed"
+    },
+    {
+      "path": "releases/1.1.0/FileCat-1.1.0-x86_64.AppImage",
+      "bytes": 79858168,
+      "sha256": "d4c00a338371330e4bf96061c767efad3739ec3aaf7e46dc5f635d9f38c641fa"
+    },
+    {
+      "path": "releases/1.1.0/SHA256SUMS",
+      "bytes": 3658,
+      "sha256": "d6e74d1d4d1c30d6345e3b89f107d04f28dadb3d55240444855fcbd83b90b5a8"
+    },
+    {
+      "path": "releases/1.1.0/filecat-tui-1.1.0-linux-x64.tar.gz",
+      "bytes": 66822974,
+      "sha256": "1bb4b9cb910924e3b884b693be57c1df18d4cc73057a692de695b932da52f93c"
+    },
+    {
+      "path": "releases/1.1.0/filecat-tui-1.1.0-osx-arm64.tar.gz",
+      "bytes": 61738008,
+      "sha256": "b6d2170ff207e75f385b6a48003882d67dc0a601722e8f72f7c17dd938fb30a8"
+    },
+    {
+      "path": "releases/1.1.0/filecat-tui-1.1.0-win-arm64.zip",
+      "bytes": 66215078,
+      "sha256": "1ab91cd138921c73887cbc6b21d076cf2a5c7dfb317e76a48c1aeb02df1725ed"
+    },
+    {
+      "path": "releases/1.1.0/filecat-tui-1.1.0-win-x64.zip",
+      "bytes": 69255058,
+      "sha256": "f8773f0a61d8f9f19d2e2bc57ffa077800fcf84a09e3b595942683dca312c455"
+    },
+    {
+      "path": "releases/1.1.0/filecat-tui_1.1.0_amd64.deb",
+      "bytes": 54604208,
+      "sha256": "9323486e55b018d5d3deea0191d7a0b746e8bccb4236acabdbbf97e3b3c58760"
+    },
+    {
+      "path": "releases/1.1.0/filecat_1.1.0_amd64.deb",
+      "bytes": 70795134,
+      "sha256": "633dacef9ac5960f20dcd658f8b35658dc940579bdef308178b985605d3b50d8"
+    },
+    {
+      "path": "releases/1.1.0/index.html",
+      "bytes": 73794,
+      "sha256": "ce17d0741bc8ec378ac78b20661f2282092650de1fd9c1b70b2aab795d616df0"
+    },
+    {
+      "path": "releases/1.1.0/sbom-1.1.0-linux-x64-appimage.spdx.json",
+      "bytes": 339508,
+      "sha256": "2d5f120e182479361e9440b55aacad156b6453e4cef4438799e38bfb34e26378"
+    },
+    {
+      "path": "releases/1.1.0/sbom-1.1.0-linux-x64-deb.spdx.json",
+      "bytes": 330619,
+      "sha256": "f2cfdbf7ef3e063ee0f1c2d5e28ed4ac56b15021ef70e4513cba546389735ab0"
+    },
+    {
+      "path": "releases/1.1.0/sbom-1.1.0-linux-x64-tar.spdx.json",
+      "bytes": 318129,
+      "sha256": "96873aedefd88fb8e8ea899b19a5b08623bd7702994cdd17167135f68cdf138b"
+    },
+    {
+      "path": "releases/1.1.0/sbom-1.1.0-linux-x64-terminal-deb.spdx.json",
+      "bytes": 270819,
+      "sha256": "3ea63d749b945a22914f0464dba368464f10c2d012aeb4562d9bf254a65d7b57"
+    },
+    {
+      "path": "releases/1.1.0/sbom-1.1.0-linux-x64-terminal-tar.spdx.json",
+      "bytes": 264598,
+      "sha256": "a332392bd313681515339a2e9b869ab65bf5cf7ec6f7c146eff95e94ab625e62"
+    },
+    {
+      "path": "releases/1.1.0/sbom-1.1.0-osx-arm64-macos-app.spdx.json",
+      "bytes": 325504,
+      "sha256": "fd25667dd162876137e1ca83a2fdccda949c2a07f3e1ed6804fea969256ece88"
+    },
+    {
+      "path": "releases/1.1.0/sbom-1.1.0-osx-arm64-terminal-tar.spdx.json",
+      "bytes": 264151,
+      "sha256": "1b3fd827e5e23aea14b726a8bf14231d2798720116b1b3059e5eaee83c3d7ac5"
+    },
+    {
+      "path": "releases/1.1.0/sbom-1.1.0-win-arm64-fdd.spdx.json",
+      "bytes": 211316,
+      "sha256": "235de5a64e64f08ededd51948defb1fd1854ec5a95c731d2b19cc36e125b65d2"
+    },
+    {
+      "path": "releases/1.1.0/sbom-1.1.0-win-arm64-portable.spdx.json",
+      "bytes": 335627,
+      "sha256": "cba10a27eb42feded0cde4c96c1ebdf276335db676487418e9be96aea51b8fad"
+    },
+    {
+      "path": "releases/1.1.0/sbom-1.1.0-win-arm64-setup-payload.spdx.json",
+      "bytes": 340301,
+      "sha256": "2d1adffa9b93d8416fc0eafcd7e9e612d755ab3dfff9a9ebc9b7e98a902daa34"
+    },
+    {
+      "path": "releases/1.1.0/sbom-1.1.0-win-arm64-terminal-zip.spdx.json",
+      "bytes": 268102,
+      "sha256": "5a14407d1e0eb7a1e904b34a34cf57049ffc2078ae6765fb0c1100b7c37cd09a"
+    },
+    {
+      "path": "releases/1.1.0/sbom-1.1.0-win-x64-fdd.spdx.json",
+      "bytes": 211278,
+      "sha256": "574d5604a572efa7bd7aea10af1b9c8ff279f87e9162024722e2f0c3901631ae"
+    },
+    {
+      "path": "releases/1.1.0/sbom-1.1.0-win-x64-portable.spdx.json",
+      "bytes": 335574,
+      "sha256": "3faec4606f8955fef7e2bb8786e284f48ebda9778f2789f5dee8447ddd004a84"
+    },
+    {
+      "path": "releases/1.1.0/sbom-1.1.0-win-x64-setup-payload.spdx.json",
+      "bytes": 340248,
+      "sha256": "3333299e719505b688ae3ca55ae50a66a25709edcc423ea21a22bd60721d3eef"
+    },
+    {
+      "path": "releases/1.1.0/sbom-1.1.0-win-x64-terminal-zip.spdx.json",
+      "bytes": 268058,
+      "sha256": "70db18da413e1399154dcf994664117088a9feb1926457796ad06da46aa87b49"
+    },
+    {
+      "path": "releases/index.html",
+      "bytes": 1405,
+      "sha256": "9c3ea37ee42414c254ac5ccc42df5458665d1f5bcab9f0b6f5472321d755dd50"
+    },
+    {
+      "path": "screenshots/macos/ClassicDark.png",
+      "bytes": 285582,
+      "sha256": "d9e58b61591f9560815b3a2bd9348f84744cd047c88327c20fa9a5ed4bb04e0c"
+    },
+    {
+      "path": "screenshots/terminal/filecat-tui-copy-review.png",
+      "bytes": 50641,
+      "sha256": "38d0c0f427ae8000122831e4debfddef0048765d68423b483c101b11e85cdc2a"
+    },
+    {
+      "path": "screenshots/terminal/filecat-tui-panels.png",
+      "bytes": 112489,
+      "sha256": "542aa0b570eff083706f48d9af8576d1dc94951a31298400cd75014b16525c08"
+    },
+    {
+      "path": "screenshots/ubuntu/ClassicDark.png",
+      "bytes": 239456,
+      "sha256": "731b2a7c4d2796b63eebcdbf92daacf2cd16d219004ebc5540d8388fd3f37b42"
+    },
+    {
+      "path": "screenshots/windows/Classic.png",
+      "bytes": 129519,
+      "sha256": "ce2fc405125af19b1a5c2528ae71805c064cfd04811816d7265dd0d4a96030f0"
+    },
+    {
+      "path": "screenshots/windows/Cyberpunk.png",
+      "bytes": 238878,
+      "sha256": "3362dcfba214d633e8fb7635f6c62a5ea7a08dfc480fe03519c9ae832dfba5a1"
+    },
+    {
+      "path": "screenshots/windows/DosCommander.png",
+      "bytes": 207896,
+      "sha256": "5c8c60cea99e90d916d9ce02ece4032b82288f15a54c10127da828ae573f0a9c"
+    },
+    {
+      "path": "screenshots/windows/HighContrast.png",
+      "bytes": 101278,
+      "sha256": "27714ec85a8d70c13c8c9e4bdba390efdfad8b17b6a32dd038184aae77573f3c"
+    },
+    {
+      "path": "screenshots/windows/Psychedelic.png",
+      "bytes": 179423,
+      "sha256": "beb801e0b54722fb2fe19b18deeab4e98b388bcaa0029396052a88c4be2547c7"
+    },
+    {
+      "path": "screenshots/windows/Steampunk.png",
+      "bytes": 183181,
+      "sha256": "ff544c91a8fd1278ebb3163db1cc9ba8686e83639c25580d4475aa2f1301d5fc"
+    },
+    {
+      "path": "screenshots/windows/Terminal.png",
+      "bytes": 236193,
+      "sha256": "88e1201133ca98ac84d5f8a8a952b8a5c471e9fb2372e00a73e910b68c84db36"
+    },
+    {
+      "path": "screenshots/windows/WorkspaceSelected-20261030.png",
+      "bytes": 123843,
+      "sha256": "4196e489581ced6a93b29c9c911fcd149ecbdceeb79430f1e0cbb3f3e59826ef"
+    },
+    {
+      "path": "security/index.html",
+      "bytes": 5831,
+      "sha256": "6ef5cd9bf16fe0e6c5a0e3d259d7c2bb5c1dd52a98533b91b98978c9e77f3514"
+    },
+    {
+      "path": "site.css",
+      "bytes": 4873,
+      "sha256": "b76869525914f780e20030b0368a1a7cdc874c38d67e7960287d784ab23247e5"
+    },
+    {
+      "path": "update/v1/preview.json",
+      "bytes": 148,
+      "sha256": "f81f0d795f967e5469450f20973d72192adc6336ab60551264551bd0dbfc1c45"
+    },
+    {
+      "path": "update/v1/stable.json",
+      "bytes": 148,
+      "sha256": "f81f0d795f967e5469450f20973d72192adc6336ab60551264551bd0dbfc1c45"
+    }
+  ]
+}

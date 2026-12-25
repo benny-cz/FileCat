@@ -1,0 +1,39 @@
+{
+  "passes": [
+    "cab-embedded-evidence.tar.gz"
+  ],
+  "targets": 3,
+  "skipped": [],
+  "cpu_hours": 4.922,
+  "calls": 553116282,
+  "failures": 0,
+  "machines": [
+    [
+      "Microsoft Windows NT 10.0.26320.0",
+      "processors=24"
+    ]
+  ],
+  "rows": [
+    {
+      "pass": "cab-embedded-evidence.tar.gz",
+      "target": "cab-host-reader",
+      "calls": 175369718,
+      "cpu_seconds": 5904.2,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-embedded-evidence.tar.gz",
+      "target": "cfb-msi",
+      "calls": 375247762,
+      "cpu_seconds": 5910.8,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "cab-embedded-evidence.tar.gz",
+      "target": "pe-cabinet-locator",
+      "calls": 2498802,
+      "cpu_seconds": 5905.3,
+      "oracle_skipped": 0
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+[
+  "2026-12-10T05:16:29Z the macOS runner (filecatci) had no job running or pending; its runner process had no children",
+  "2026-12-10T05:16:53Z cab-read started (secondsEach=2100 lanes=5 seedBase=42910201)",
+  "2026-12-10T05:19:47Z to 05:35:20Z the Mac lay in Deep Idle sleep with brief dark wakes (pmset -g log); the lanes were suspended",
+  "about 2026-12-10T06:00Z caffeinate -s -w <chain> held the Mac awake until the chain ended",
+  "2026-12-10T06:39:35Z cab-read runner exit 0; verifier PASS 5.425 CPU-hours, 9 targets",
+  "2026-12-10T06:39:35Z shared started (secondsEach=1510 lanes=4 seedBase=42910501)",
+  "2026-12-10T07:55:27Z shared runner exit 0; verifier PASS 5.607 CPU-hours, 11 targets",
+  "2026-12-10T07:55:27Z done"
+]

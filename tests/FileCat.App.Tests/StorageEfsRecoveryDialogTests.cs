@@ -7,6 +7,7 @@ using Avalonia.VisualTree;
 using FileCat.App.Views;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Tests;
 
@@ -24,9 +25,9 @@ public sealed class StorageEfsRecoveryDialogTests
         {
             Kind = JobKind.StorageTransform,
             StorageTransform = new(StorageAction.EncryptEfs, StorageScope.SelectedItems, Guid.NewGuid()),
-        }, "Encrypt with EFS", "fixture", [], []);
+        }, LocalizedText.Rendered("Encrypt with EFS"), "fixture", [], []);
         StorageProblem? backupProblem = nonexportable
-            ? new(StorageReasonKind.PermissionOrPolicy, "efs-key-nonexportable", "This key is non-exportable.", true) : null;
+            ? new(StorageReasonKind.PermissionOrPolicy, "efs-key-nonexportable", LocalizedText.Rendered("This key is non-exportable."), true) : null;
         var request = new StorageEfsRecoveryDecision("FIXTURE\\user", "S-1-5-21-1-2-3-1000",
             [new(new string('A', 40), "First test certificate"), new(new string('B', 40), "Second test certificate",
                 RequiresProviderAccess: pending, BackupProblem: backupProblem)],

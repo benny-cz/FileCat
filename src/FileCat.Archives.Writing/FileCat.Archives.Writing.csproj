@@ -2,11 +2,26 @@
   <!-- Stream-only encoder/strict verifier assembly. Reader-only Rar15 and DiscUtils are not worker dependencies. -->
   <PropertyGroup>
     <RootNamespace>FileCat.Archives.Writing</RootNamespace>
+    <!--
+      The messages of the linked sources are the area Writing of FileCat.Archives. The worker that loads this assembly words
+      nothing for people, so it has them in English alone.
+    -->
+    <FileCatComponent>FileCat.Archives</FileCatComponent>
+    <FileCatMessagesDirectory>../FileCat.Archives/Messages</FileCatMessagesDirectory>
+    <FileCatMessagesArea>Writing</FileCatMessagesArea>
+    <FileCatCatalogClass>ArchivesWritingCatalog</FileCatCatalogClass>
+    <FileCatLocalizedCatalogs>false</FileCatLocalizedCatalogs>
     <RuntimeIdentifiers>$(RuntimeIdentifiers);linux-musl-arm64</RuntimeIdentifiers>
   </PropertyGroup>
   <ItemGroup>
     <!-- One implementation source, compiled into the existing reader package and the dedicated worker package. -->
-    <Compile Include="../FileCat.Archives/Writing/*.cs" Link="Writing/%(Filename)%(Extension)" />
+    <!-- Terminal hosts depend on the browsing provider and belong only to FileCat.Archives. -->
+    <Compile Include="../FileCat.Archives/Writing/*.cs"
+             Exclude="../FileCat.Archives/Writing/ArchiveEditHost.cs;../FileCat.Archives/Writing/ArchiveMemberHost.cs;../FileCat.Archives/Writing/ArchiveMutationHost.cs"
+             Link="Writing/%(Filename)%(Extension)" />
+    <!-- The accessors of the area Writing: the linked sources use no other. -->
+    <Compile Include="../FileCat.Archives/Messages/GlobalUsings.cs" Link="Messages/GlobalUsings.cs" />
+    <Compile Include="../FileCat.Archives/Messages/Writing.g.cs" Link="Messages/Writing.g.cs" />
     <Compile Include="../FileCat.Archives/TarHeaderGuard.cs" Link="TarHeaderGuard.cs" />
     <Compile Include="../FileCat.Archives/SevenZipReadPasswordSession.cs" Link="SevenZipReadPasswordSession.cs" />
     <!-- Bounded RAR5 header/crypto primitives only; no RarReader, volume pathname probing or Rar15 closure. -->
@@ -25,5 +40,6 @@
     <ProjectReference Include="../FileCat.Core/FileCat.Core.csproj" />
     <ProjectReference Include="../ThirdParty/SharpCompress/FileCat.SharpCompress.csproj" />
     <InternalsVisibleTo Include="FileCat.Core.Tests" />
+    <InternalsVisibleTo Include="FileCat.CabLzxBenchmark" />
   </ItemGroup>
 </Project>

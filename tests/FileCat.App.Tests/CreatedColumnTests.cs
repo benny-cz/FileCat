@@ -2,6 +2,7 @@ using Avalonia.Headless.XUnit;
 using FileCat.App.Controls;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.App.Tests;
@@ -18,7 +19,7 @@ public sealed class CreatedColumnTests
         public List<EntryData> Entries { get; } = [];
         public bool IncludeBirthTimes => true;
         public void AddBatch(ReadOnlySpan<EntryData> entries) { foreach (var entry in entries) Entries.Add(entry); }
-        public void ReportIssue(string message) => Assert.Fail(message);
+        public void ReportIssue(LocalizedText message) => Assert.Fail(message);
     }
 
     [AvaloniaFact]

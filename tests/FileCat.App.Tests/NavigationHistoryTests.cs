@@ -10,6 +10,7 @@ using FileCat.App.ViewModels;
 using FileCat.App.Views;
 using FileCat.Core.Commands;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using Location = FileCat.Core.Resources.Location;
 
@@ -74,7 +75,7 @@ public sealed class NavigationHistoryTests
             for (int i = 0; i < services.Settings.HistorySize + 3; i++)
             {
                 var location = sources[i % sources.Length];
-                await vm.OpenPlaceAsync(panel, new Place("Source", null, location, () => null), newTab: false);
+                await vm.OpenPlaceAsync(panel, new Place(LocalizedText.Foreign("Source"), null, location, () => null), newTab: false);
                 await At(tab, location);
                 visited.Add(location);
                 if (i is not (2 or 5 or 58 or 66)) continue;

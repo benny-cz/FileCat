@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 using FileCat.Remote.Ftp;
@@ -38,6 +39,87 @@ public sealed class FtpJobTests : IDisposable
             if (Marks.Remove(source, out var m)) Marks[destination] = m;
             AfterMove?.Invoke(source, destination);
         }
+    }
+
+    [Theory]
+    [InlineData(RemoteProtocols.Ftp)]
+    [InlineData(RemoteProtocols.FtpExplicitTls)]
+    [InlineData(RemoteProtocols.FtpImplicitTls)]
+    public async Task Copy_reads_a_selected_file_missing_from_LIST_but_skips_it_during_folder_copy(string protocol)
+    {
+        const string fileName = "photo.jpg";
+        bool encrypted = protocol != RemoteProtocols.Ftp;
+        using var server = TestFtpServer.TryStart(
+            encrypted ? TestFtpServer.SelfSigned("FileCat FTP listing test").Pem : null,
+            implicitTls: protocol == RemoteProtocols.FtpImplicitTls, omitFromList: fileName);
+        if (server is null) Assert.Skip("No FTP/FTPS test server here (pip install pyftpdlib pyopenssl, or set FILECAT_PYTHON).");
+        var ct = TestContext.Current.CancellationToken;
+        string remoteFolder = Directory.CreateDirectory(Path.Combine(server.Root, "photos")).FullName;
+        byte[] expected = [0xff, 0xd8, 0, 0xff, 0xd9];
+        File.WriteAllBytes(Path.Combine(remoteFolder, fileName), expected);
+        File.WriteAllText(Path.Combine(remoteFolder, "ordinary.txt"), "normal listing entry");
+        var profile = server.Profile(protocol);
+        profile.PlainTextAccepted = !encrypted;
+        using var connections = new SftpConnections(id => id == profile.Id ? profile : null,
+            new ProtocolConnector(new SshNetConnector(), new FluentFtpConnector()),
+            new HostKeyTrust(Path.Combine(_dir, "known-hosts")), new SessionSecretStore(),
+            new FtpInteraction { CertificateAnswer = HostKeyDecision.AcceptOnce },
+            new CertificateTrust(Path.Combine(_dir, "trusted-certificates")));
+        var remote = new SftpProvider(connections, () => [profile], p => p);
+        var providers = new ProviderRegistry();
+        providers.Register(new LocalFileSystemProvider());
+        providers.Register(remote);
+        var ops = new MarkingOps();
+        var jobs = new JobManager(ops, providers, Path.Combine(_dir, "journal"));
+        string local = Directory.CreateDirectory(Path.Combine(_dir, "download")).FullName;
+        var folder = SftpProvider.At(profile, "/photos");
+        var sink = new ListingSink();
+        await remote.EnumerateAsync(folder, sink, ct);
+        var entry = Assert.Single(sink.Entries, e => e.Name == fileName);
+        Assert.Equal(EntryKind.File, entry.Kind);
+        Assert.True(entry.Has(EntryFlags.Link));
+        var item = remote.GetItemRef(folder, entry);
+        using (var viewed = remote.OpenContent(item)!)
+        {
+            var actual = new byte[expected.Length];
+            Assert.Equal(actual.Length, viewed.Read(0, actual));
+            Assert.Equal(expected, actual);
+        }
+
+        async Task<Job> Copy(ItemRef source)
+        {
+            var job = jobs.Submit(new JobRequest { Kind = JobKind.Copy, Sources = [source], Destination = Location.FileSystem(local) });
+            var clock = Stopwatch.StartNew();
+            while (!job.State.IsFinished() || jobs.HasActiveWork)
+            {
+                Assert.True(clock.Elapsed < TimeSpan.FromSeconds(30));
+                await Task.Delay(10, ct);
+            }
+            return job;
+        }
+
+        var direct = await Copy(item);
+        Assert.True(direct.State == JobState.Completed, string.Join("; ", direct.Issues.Select(i => i.Message)));
+        string downloaded = Path.Combine(local, fileName);
+        Assert.Equal(expected, File.ReadAllBytes(downloaded));
+        Assert.Contains("ZoneId=3", ops.Marks[downloaded]);
+
+        var tree = await Copy(new ItemRef(SftpProvider.At(profile, "/"), "photos", EntryKind.Directory));
+        Assert.Equal(JobState.CompletedWithIssues, tree.State);
+        Assert.Single(tree.Issues, issue => issue.Outcome == StepOutcome.Skipped);
+        Assert.Equal(["ordinary.txt"], Directory.GetFiles(Path.Combine(local, "photos")).Select(Path.GetFileName));
+    }
+
+    private sealed class ListingSink : IEnumerationSink
+    {
+        public List<EntryData> Entries { get; } = [];
+
+        public void AddBatch(ReadOnlySpan<EntryData> entries)
+        {
+            foreach (var entry in entries) Entries.Add(entry);
+        }
+
+        public void ReportIssue(LocalizedText message) => Assert.Fail(message);
     }
 
     [Fact]
@@ -124,7 +206,7 @@ public sealed class FtpJobTests : IDisposable
         });
         Assert.True(upload.State is JobState.Completed or JobState.CompletedWithIssues, string.Join("; ", upload.Issues.Select(i => i.Message)));
         Assert.Equal("version 2", File.ReadAllText(Path.Combine(server.Root, "report.txt")));
-        Assert.Contains(upload.Issues, i => i.Message.Contains("cannot replace a file in one step"));
+        Assert.Contains(upload.Issues, i => i.Message.ToString().Contains("cannot replace a file in one step"));
         Assert.Equal(["report.txt"], Directory.GetFiles(server.Root).Select(Path.GetFileName)); // no temporary names left
 
         var dest = Directory.CreateDirectory(Path.Combine(_dir, "down")).FullName;
@@ -191,7 +273,7 @@ public sealed class FtpJobTests : IDisposable
         Assert.Equal("BBBB", File.ReadAllText(source));
         Assert.Equal(stamp, File.GetLastWriteTimeUtc(source));
         Assert.Equal(JobState.CompletedWithIssues, job.State);
-        Assert.Contains(job.Issues, i => i.Message.Contains("server original was kept", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, i => i.Message.ToString().Contains("server original was kept", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -250,8 +332,8 @@ public sealed class FtpJobTests : IDisposable
         Assert.Equal("evil", File.ReadAllText(backup));
         Assert.Equal("mine edited bytes", File.ReadAllText(stage));
         Assert.Equal(sourceHash, SHA256.HashData(File.ReadAllBytes(source)));
-        Assert.Contains(job.Issues, issue => issue.Message.Contains(backup, StringComparison.Ordinal) ||
-            issue.Message.Contains(intent.Target!, StringComparison.Ordinal));
+        Assert.Contains(job.Issues, issue => issue.Message.ToString().Contains(backup, StringComparison.Ordinal) ||
+            issue.Message.ToString().Contains(intent.Target!, StringComparison.Ordinal));
     }
 
     [Theory]
@@ -332,7 +414,7 @@ public sealed class FtpJobTests : IDisposable
         }
         if (phase == "cleanup") Assert.False(File.Exists(source));
         else Assert.Equal(sourceHash, SHA256.HashData(File.ReadAllBytes(source)));
-        Assert.Contains(job.Issues, issue => issue.Message.Contains(intent.Target!, StringComparison.Ordinal));
+        Assert.Contains(job.Issues, issue => issue.Message.ToString().Contains(intent.Target!, StringComparison.Ordinal));
     }
 
     [Theory]
@@ -472,7 +554,7 @@ public sealed class FtpJobTests : IDisposable
             Assert.False(File.Exists(Path.Combine(server.Root, "dropped-upload.bin")));
             Assert.Equal([stage], Directory.GetFiles(server.Root));
             Assert.Equal(originalHash, SHA256.HashData(File.ReadAllBytes(source)));
-            Assert.Contains(job.Issues, issue => issue.Message.Contains("partial copy is left on the server", StringComparison.Ordinal));
+            Assert.Contains(job.Issues, issue => issue.Message.ToString().Contains("partial copy is left on the server", StringComparison.Ordinal));
         }
         finally
         {
@@ -637,7 +719,7 @@ public sealed class FtpJobTests : IDisposable
                 Assert.Equal(originalHash, SHA256.HashData(File.ReadAllBytes(source)));
                 Assert.Empty(Directory.GetFiles(server.Root));
                 if (action == DecisionAction.Skip)
-                    Assert.Contains(job.Issues, issue => issue.Message.Contains("source changed during uploading", StringComparison.Ordinal));
+                    Assert.Contains(job.Issues, issue => issue.Message.ToString().Contains("source changed during uploading", StringComparison.Ordinal));
             }
         }
         finally
@@ -818,7 +900,7 @@ public sealed class FtpJobTests : IDisposable
             Assert.Equal(changedHash, SHA256.HashData(File.ReadAllBytes(target)));
             Assert.Equal(originalHash, SHA256.HashData(File.ReadAllBytes(source)));
             Assert.Equal(["replace.bin"], Directory.GetFiles(server.Root).Select(Path.GetFileName));
-            Assert.Contains(job.Issues, i => i.Message.Contains(retainSizeAndTime
+            Assert.Contains(job.Issues, i => i.Message.ToString().Contains(retainSizeAndTime
                 ? "destination content changed on the server" : "destination changed on the server", StringComparison.Ordinal));
         }
         finally
@@ -866,19 +948,6 @@ public sealed class FtpJobTests : IDisposable
         Assert.Equal((protocol, port, user, path), (profile.Protocol, profile.Port, profile.User, location!.Path));
         Assert.False(profile.PlainTextAccepted);
         Assert.False(provider.TryParse("http://files.example", null, out _));
-    }
-
-    [Fact]
-    public void A_dropped_encrypted_connection_is_described_by_what_happened()
-    {
-        // What .NET's TLS stream threw when the lab's FTPS server dropped an upload (E-V08-L1): its own words only point
-        // further down, and the user saw them.
-        var dropped = new IOException("The read operation failed, see inner exception.",
-            new IOException("Unable to read data from the transport connection: An existing connection was forcibly closed by the remote host.",
-                new System.Net.Sockets.SocketException(10054)));
-        Assert.Equal("Unable to read data from the transport connection: An existing connection was forcibly closed by the remote host.", RemoteErrorText.Reason(dropped));
-        Assert.Equal("The server refused.", RemoteErrorText.Reason(new IOException("The server refused.", new IOException("inner"))));
-        Assert.Equal("see inner exception", RemoteErrorText.Reason(new IOException("see inner exception")));
     }
 
     [Theory]

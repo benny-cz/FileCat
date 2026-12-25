@@ -38,7 +38,7 @@ public sealed class SettingsPreservationTests
                 Dispatcher.UIThread.RunJobs();
                 if (changeTheme)
                 {
-                    var theme = Field<ComboBox>(window, "Theme");
+                    var theme = Field<ComboBox>(window, "Desktop theme");
                     theme.SelectedIndex = ThemeManager.Names.ToList().IndexOf(selectedTheme);
                     Assert.Equal(selectedTheme, ThemeManager.RequestedName);
                 }
@@ -583,7 +583,7 @@ public sealed class SettingsPreservationTests
             string before = JsonSerializer.Serialize(services.Settings);
             var showing = SettingsDialog.ShowAsync(vm);
             Dispatcher.UIThread.RunJobs();
-            Field<ComboBox>(window, "Theme").SelectedIndex = ThemeManager.Names.ToList().IndexOf("Terminal");
+            Field<ComboBox>(window, "Desktop theme").SelectedIndex = ThemeManager.Names.ToList().IndexOf("Terminal");
             SelectPage(window, "Tools");
             if (fieldName == "Associations advanced text")
                 window.GetVisualDescendants().OfType<CheckBox>().Single(c => Equals(c.Content, "Edit associations as text")).IsChecked = true;
@@ -651,7 +651,7 @@ public sealed class SettingsPreservationTests
             string before = ToolsSnapshot(services.Settings), originalTheme = services.Settings.Theme;
             var showing = SettingsDialog.ShowAsync(vm);
             Dispatcher.UIThread.RunJobs();
-            Field<ComboBox>(window, "Theme").SelectedIndex = ThemeManager.Names.ToList().IndexOf("Terminal");
+            Field<ComboBox>(window, "Desktop theme").SelectedIndex = ThemeManager.Names.ToList().IndexOf("Terminal");
             Assert.Equal("Terminal", ThemeManager.RequestedName);
             Click(window, "Cancel");
             await showing.WaitAsync(TimeSpan.FromSeconds(5));
@@ -692,7 +692,7 @@ public sealed class SettingsPreservationTests
             var showing = SettingsDialog.ShowAsync(vm);
             Dispatcher.UIThread.RunJobs();
             Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text?.Contains(reason, StringComparison.Ordinal) == true);
-            Assert.False(Field<ComboBox>(window, "Theme").IsEnabled);
+            Assert.False(Field<ComboBox>(window, "Desktop theme").IsEnabled);
             SelectPage(window, "Tools");
             Assert.True(Field<TextBox>(window, "Editor arguments").IsReadOnly);
             Assert.True(Field<TextBox>(window, "Editor arguments").IsEffectivelyEnabled);

@@ -5,6 +5,7 @@ using FileCat.Archives;
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -43,6 +44,13 @@ public sealed class ArchiveFuzzTests : IDisposable
     [InlineData("Rar5.solid.rar")]
     [InlineData("Tar.tar.xz")]
     [InlineData("Tar.tar.zst")]
+    [InlineData("FileCat.Cab.Stored.cab")]
+    [InlineData("FileCat.Cab.Mszip.cab")]
+    [InlineData("FileCat.Cab.Lzx15.cab")]
+    [InlineData("FileCat.Cab.Lzx21.cab")]
+    [InlineData("FileCat.Cab.Names.cab")]
+    [InlineData("FileCat.Cab.Reserve.cab")]
+    [InlineData("FileCat.CabSet.Mszip.1.cab")]
     public void Damaged_archives_are_refused_or_listed_never_crashed_on(string format)
     {
         // Longer runs (FILECAT_ARCHIVE_FUZZ_ROUNDS), one format (FILECAT_ARCHIVE_FUZZ_FORMAT), a failing round again on its own
@@ -163,7 +171,7 @@ public sealed class ArchiveFuzzTests : IDisposable
             foreach (var e in entries) list.Add(e);
         }
 
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 
     /// <summary>One archive and the damage each round does to it.</summary>

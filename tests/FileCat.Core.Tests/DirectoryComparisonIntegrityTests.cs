@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using FileCat.Core.Compare;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -56,10 +57,10 @@ public sealed class DirectoryComparisonIntegrityTests(ITestOutputHelper output)
     {
         var providers = new ProviderRegistry(); providers.Register(new PartialProvider(side));
         var result = TreeCompare.Compare(providers, new Location("ownedpartial", "left"), new Location("ownedpartial", "right"),
-            CompareCriteria.Size, TimeSpan.Zero, false, TestContext.Current.CancellationToken);
+            CompareCriteria.Size, TimeSpan.Zero, TestContext.Current.CancellationToken);
         output.WriteLine("DIRECTORY_INTEGRITY " + JsonSerializer.Serialize(new { Case = "partial-enumeration", side, result }));
         Assert.DoesNotContain(result.Entries, e => e.Kind == TreeDiffKind.Same);
-        Assert.Contains(result.Entries, e => e.Kind == TreeDiffKind.Unknown && e.Detail!.Contains("owned subtree unavailable", StringComparison.Ordinal));
+        Assert.Contains(result.Entries, e => e.Kind == TreeDiffKind.Unknown && e.Detail!.ToString().Contains("owned subtree unavailable", StringComparison.Ordinal));
     }
 
     private sealed class ShortSource(string path, CancellationTokenSource? stop) : IContentSource
@@ -91,7 +92,7 @@ public sealed class DirectoryComparisonIntegrityTests(ITestOutputHelper output)
         public override Task EnumerateAsync(Location l, IEnumerationSink sink, CancellationToken ct)
         {
             sink.AddBatch([new EntryData("known", EntryKind.File, 1)]);
-            if (l.Path == failingSide) sink.ReportIssue("owned subtree unavailable");
+            if (l.Path == failingSide) sink.ReportIssue(LocalizedText.Rendered("owned subtree unavailable"));
             return Task.CompletedTask;
         }
     }

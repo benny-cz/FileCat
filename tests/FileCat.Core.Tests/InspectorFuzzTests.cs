@@ -2,7 +2,9 @@ using FileCat.Archives;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Inspect;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
+using FileCat.Tests;
 
 namespace FileCat.Core.Tests;
 
@@ -35,6 +37,8 @@ public sealed class InspectorFuzzTests
     [InlineData("webm")]
     [InlineData("html")]
     [InlineData("apk")]
+    [InlineData("cab")]
+    [InlineData("cab-signed")]
     public async Task Damaged_files_give_reports_with_warnings_never_exceptions(string format)
     {
         int rounds = int.TryParse(Environment.GetEnvironmentVariable("FILECAT_INSPECT_FUZZ_ROUNDS"), out var r) ? r : 200;
@@ -76,7 +80,7 @@ public sealed class InspectorFuzzTests
     }
 
     /// <summary>One round's damage: bytes changed, more often in the first and last kilobyte, sometimes cut short.</summary>
-    private static byte[] Damage(string format, byte[] original, int round)
+    internal static byte[] Damage(string format, byte[] original, int round)
     {
         var random = new Random(round * 7919 + format.Length * 31);
         var data = (byte[])original.Clone();
@@ -116,6 +120,8 @@ public sealed class InspectorFuzzTests
     {
         "pe" => FromArchive("exe", "test.exe"),
         "pe-managed" => File.ReadAllBytes(typeof(Inspectors).Assembly.Location),
+        "cab" => File.ReadAllBytes(CabFixtures.Committed("FileCat.Cab.Mszip.cab")),
+        "cab-signed" => CabFixtures.Signed(),
         "jpeg-photo" => FromArchive("jpg", "test.jpg"),
         "png" => InspectorTests.Png(),
         "jpeg" => InspectorTests.Jpeg(),
@@ -166,6 +172,6 @@ public sealed class InspectorFuzzTests
             foreach (var e in entries) list.Add(e);
         }
 
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 }

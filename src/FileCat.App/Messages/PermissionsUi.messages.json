@@ -1,0 +1,2403 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "PermissionsUi",
+  "messages": {
+    "SubjectBox": {
+      "text": "Permission subject",
+      "role": "accessibleName",
+      "note": "Name of a list box: the item whose permissions the window shows.",
+      "safety": true
+    },
+    "NotRead": {
+      "text": "The permissions could not be read.",
+      "role": "status",
+      "note": "A screen reader says it with the button that closes the window. The reason follows as a sentence of its own.",
+      "safety": true,
+      "deferred": true
+    },
+    "LastSeenByClient": {
+      "text": "Last observation from the mounted client at {time}.",
+      "args": { "time": { "type": "dateTime", "style": "regionalMinutes" } },
+      "role": "status",
+      "note": "The item cannot be read now. Mounted client: the part of the system that shows the files of a server like those of a drive.",
+      "safety": true,
+      "deferred": true
+    },
+    "LastSeenByFileSystem": {
+      "text": "Last observation from the filesystem at {time}.",
+      "args": { "time": { "type": "dateTime", "style": "regionalMinutes" } },
+      "role": "status",
+      "note": "The item cannot be read now; the time is the last one at which it could.",
+      "safety": true,
+      "deferred": true
+    },
+    "VolumeReadOnly": {
+      "text": "This volume is read-only.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "DatalessItem": {
+      "text": "Dataless item. Showing metadata without downloading content.",
+      "role": "status",
+      "note": "About a file on a Mac. Dataless: its content is only in the cloud, and this computer holds its name, size and permissions.",
+      "safety": true,
+      "deferred": true
+    },
+    "AccessNow": {
+      "text": "Access now",
+      "role": "title",
+      "note": "Heading above the list of rules that say who may use the item now. The other heading is “Defaults for new children”.",
+      "safety": true
+    },
+    "DefaultsForChildren": {
+      "text": "Defaults for new children",
+      "role": "title",
+      "note": "Heading above the list of rules that files and folders get when they are created in this folder.",
+      "safety": true
+    },
+    "Auditing": {
+      "text": "Auditing",
+      "role": "title",
+      "note": "Heading above the list of rules that say which use of the item Windows writes down in its security log.",
+      "safety": true
+    },
+    "ObjectKind": {
+      "text": { "unknown": "Unknown", "file": "File", "directory": "Directory", "volumeRoot": "Volume root", "link": "Link", "virtual": "Virtual" },
+      "args": {
+        "kind": {
+          "type": "enum",
+          "of": "FileCat.Core.Permissions.PermissionObjectKind",
+          "members": ["unknown", "file", "directory", "volumeRoot", "link", "virtual"]
+        }
+      },
+      "select": "kind",
+      "role": "label",
+      "note": "Start of the line about the item, before the file system: “File · NTFS · Windows security descriptor”. Volume root: the topmost folder of a volume. Virtual: made by a program and not stored on a disk.",
+      "safety": true,
+      "deferred": true
+    },
+    "Authority": {
+      "text": "Authority: {name}",
+      "args": { "name": { "type": "text", "max": 400 } },
+      "role": "label",
+      "note": "Authority: the computer that gives the numbers of the accounts their meaning. {name}: its name.",
+      "safety": true,
+      "deferred": true
+    },
+    "ModifiedAt": {
+      "text": "Modified: {time}",
+      "args": { "time": { "type": "dateTime", "style": "regionalMinutes" } },
+      "role": "label",
+      "note": "When the content of the item was changed last.",
+      "safety": true,
+      "deferred": true
+    },
+    "CreatedAt": {
+      "text": "Created: {time}",
+      "args": { "time": { "type": "dateTime", "style": "regionalMinutes" } },
+      "role": "label",
+      "note": "When the item was created.",
+      "safety": true,
+      "deferred": true
+    },
+    "OnlyObserved": {
+      "text": "This view shows the observed permissions.",
+      "role": "dialogBody",
+      "note": "The window only shows them; it offers no change.",
+      "safety": true,
+      "deferred": true
+    },
+    "CopyPath": {
+      "text": "Copy exact path",
+      "role": "button",
+      "note": "Button that copies the full path of the item, character by character.",
+      "safety": true
+    },
+    "MountPermissions": {
+      "text": {
+        "synthetic": "Mount-derived permissions",
+        "translated": "Permissions presented by the mounted client",
+        "unidentified": "The mount's permission model is unidentified",
+        "native": "Permissions reported by the filesystem"
+      },
+      "args": {
+        "presentation": {
+          "type": "enum",
+          "of": "FileCat.Core.Permissions.PermissionMountPresentation",
+          "members": ["synthetic", "translated", "unidentified", "native"]
+        }
+      },
+      "select": "presentation",
+      "role": "status",
+      "note": "First line of a note about an item on a mounted file system: where the permissions that the window shows come from. Mount-derived: the system makes them up from the settings with which the volume was mounted. Mounted client: the part of the system that shows a server's files like those of a drive.",
+      "safety": true,
+      "deferred": true
+    },
+    "MountSource": {
+      "text": "Mount source · {source}",
+      "args": { "source": { "type": "path", "max": 32000 } },
+      "role": "label",
+      "note": "{source}: the device or the server that is mounted.",
+      "safety": true,
+      "deferred": true
+    },
+    "MountRoot": {
+      "text": "Filesystem root · {folder}",
+      "args": { "folder": { "type": "path", "max": 32000 } },
+      "role": "label",
+      "note": "{folder}: the folder of the file system that is mounted, when it is not the topmost one.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReadFromClient": {
+      "text": "Read from the mounted client at {time}. The client may use cached metadata. Server reachability and freshness are unverified.",
+      "args": { "time": { "type": "dateTime", "style": "regionalMinutes" } },
+      "role": "status",
+      "note": "Mounted client: the part of the system that shows a server's files like those of a drive. Freshness: whether what it says is up to date.",
+      "safety": true,
+      "deferred": true
+    },
+    "MountReadOnly": {
+      "text": "This mount is read-only.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "PartUnreadable": {
+      "text": "This account cannot read part of this item's security information.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "AuditNeedsAdministrator": {
+      "text": "Auditing rules need administrator rights to read.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "AuthorizedReadsMore": {
+      "text": "An authorized inspection reads what this account cannot.",
+      "role": "status",
+      "note": "Above the button “Inspect with authorization…”, with which an administrator approves the reading.",
+      "safety": true,
+      "deferred": true
+    },
+    "Ownership": {
+      "text": "Ownership",
+      "role": "title",
+      "note": "Heading above the owner and the group of the item.",
+      "safety": true
+    },
+    "HonorsOwnership": {
+      "text": "This volume honors file ownership.",
+      "role": "status",
+      "note": "About a volume on a Mac: the owners that are stored with the files count.",
+      "safety": true
+    },
+    "IgnoresOwnership": {
+      "text": "This volume ignores file ownership.",
+      "role": "status",
+      "note": "About a volume on a Mac: the system acts as if the person who uses the Mac owned every file.",
+      "safety": true
+    },
+    "OwnerOfItem": {
+      "text": "Owner",
+      "role": "label",
+      "note": "Before the name of the user account that owns the item.",
+      "safety": true
+    },
+    "PresentedOwner": {
+      "text": "Presented owner",
+      "role": "label",
+      "note": "Before the name of a user account: the owner that the mounted file system shows, which need not be the stored one.",
+      "safety": true
+    },
+    "PrimaryGroup": {
+      "text": "Primary group",
+      "role": "label",
+      "note": "Before the name of the group that the item belongs to.",
+      "safety": true
+    },
+    "PresentedPrimaryGroup": {
+      "text": "Presented primary group",
+      "role": "label",
+      "note": "Before the name of a group: the one that the mounted file system shows, which need not be the stored one.",
+      "safety": true
+    },
+    "CopyOwnerId": {
+      "text": "Copy exact owner ID",
+      "role": "button",
+      "note": "Button that copies the identifier of the account that owns the item.",
+      "safety": true
+    },
+    "CopyPresentedOwnerId": {
+      "text": "Copy exact presented owner ID",
+      "role": "button",
+      "note": "Button that copies the identifier of the owner that the mounted file system shows.",
+      "safety": true
+    },
+    "CopyPrimaryGroupId": {
+      "text": "Copy exact primary group ID",
+      "role": "button",
+      "note": "Button that copies the identifier of the group that the item belongs to.",
+      "safety": true
+    },
+    "CopyPresentedPrimaryGroupId": {
+      "text": "Copy exact presented primary group ID",
+      "role": "button",
+      "note": "Button that copies the identifier of the group that the mounted file system shows.",
+      "safety": true
+    },
+    "ModeHeading": {
+      "text": "Mode: {octal} · {letters}",
+      "args": { "octal": "code", "letters": "code" },
+      "role": "title",
+      "note": "Heading. Mode: the Unix permission bits. {octal}: the bits as a number, such as 640. {letters}: the same as letters, such as rw-r-----.",
+      "safety": true
+    },
+    "PresentedModeHeading": {
+      "text": "Presented mode: {octal} · {letters}",
+      "args": { "octal": "code", "letters": "code" },
+      "role": "title",
+      "note": "Heading. Presented mode: the Unix permission bits that a mounted file system shows, which need not be the stored ones. {octal}: the bits as a number, such as 640. {letters}: the same as letters, such as rw-r-----.",
+      "safety": true
+    },
+    "OwnerClass": {
+      "text": "Owner",
+      "role": "label",
+      "note": "One of the three classes of the Unix permission bits: the user account that owns the file. What it may do follows, or check boxes for it.",
+      "safety": true
+    },
+    "GroupClass": {
+      "text": "Group",
+      "role": "label",
+      "note": "One of the three classes of the Unix permission bits: the group of the file. What it may do follows, or check boxes for it.",
+      "safety": true
+    },
+    "OthersClass": {
+      "text": "Others",
+      "role": "label",
+      "note": "One of the three classes of the Unix permission bits: everyone who is neither the owner nor in the group. What they may do follows, or check boxes for it.",
+      "safety": true
+    },
+    "SpecialBits": {
+      "text": "Special",
+      "role": "label",
+      "note": "Before the names of special permission bits of Unix, such as “Set user ID, Sticky”.",
+      "safety": true
+    },
+    "SetUserId": {
+      "text": "Set user ID",
+      "role": "choice",
+      "note": "Name of a permission bit of Unix (setuid): a program runs with the rights of the owner of its file.",
+      "safety": true,
+      "deferred": true
+    },
+    "SetGroupId": {
+      "text": "Set group ID",
+      "role": "choice",
+      "note": "Name of a permission bit of Unix (setgid): a program runs with the rights of the group of its file.",
+      "safety": true,
+      "deferred": true
+    },
+    "Sticky": {
+      "text": "Sticky",
+      "role": "choice",
+      "note": "Name of a permission bit of Unix: in a folder that everyone may write to, only the owner of a file may delete it.",
+      "safety": true,
+      "deferred": true
+    },
+    "NoClassRights": {
+      "text": "None",
+      "role": "label",
+      "note": "After “Owner”, “Group” or “Others”: this class has no rights.",
+      "safety": true,
+      "deferred": true
+    },
+    "UnixRightsLine": {
+      "text": {
+        "noRights": "No rights",
+        "execute": "Execute",
+        "write": "Write",
+        "writeExecute": "Write, execute",
+        "read": "Read",
+        "readExecute": "Read, execute",
+        "readWrite": "Read, write",
+        "readWriteExecute": "Read, write, execute"
+      },
+      "args": {
+        "rights": {
+          "type": "enum",
+          "of": "FileCat.App.Views.UnixRights",
+          "members": ["noRights", "execute", "write", "writeExecute", "read", "readExecute", "readWrite", "readWriteExecute"]
+        }
+      },
+      "select": "rights",
+      "role": "label",
+      "note": "What a rule or a class of Unix permissions allows, on a line of its own.",
+      "safety": true,
+      "deferred": true
+    },
+    "UnixRightsInSentence": {
+      "text": {
+        "noRights": "no rights",
+        "execute": "execute",
+        "write": "write",
+        "writeExecute": "write, execute",
+        "read": "read",
+        "readExecute": "read, execute",
+        "readWrite": "read, write",
+        "readWriteExecute": "read, write, execute"
+      },
+      "args": {
+        "rights": {
+          "type": "enum",
+          "of": "FileCat.App.Views.UnixRights",
+          "members": ["noRights", "execute", "write", "writeExecute", "read", "readExecute", "readWrite", "readWriteExecute"]
+        }
+      },
+      "select": "rights",
+      "role": "label",
+      "note": "What a rule or a class of Unix permissions allows, after “Everyone else:”, “configured” or “effective”.",
+      "safety": true,
+      "deferred": true
+    },
+    "FileFlags": {
+      "text": "File flags",
+      "role": "title",
+      "note": "Heading above marks that the file system keeps for a file, such as “Finder Locked” or “Immutable”.",
+      "safety": true
+    },
+    "NoFlags": {
+      "text": "No protection or visibility flags are set.",
+      "role": "status",
+      "safety": true
+    },
+    "FlagFinderLocked": {
+      "text": "Finder Locked",
+      "role": "label",
+      "note": "A mark of the file on a Mac: the box “Locked” in the information window of the Finder is checked.",
+      "safety": true,
+      "deferred": true
+    },
+    "FlagFinderHidden": {
+      "text": "Finder Hidden",
+      "role": "label",
+      "note": "A mark of the file on a Mac: the Finder does not show it.",
+      "safety": true,
+      "deferred": true
+    },
+    "FlagUserAppendOnly": {
+      "text": "User append-only",
+      "role": "label",
+      "note": "A mark of the file on a Mac that its owner can set: the file can grow, but what it holds cannot change.",
+      "safety": true,
+      "deferred": true
+    },
+    "FlagSystemImmutable": {
+      "text": "System immutable · read only",
+      "role": "label",
+      "note": "A mark of the file on a Mac that only the system can set: nobody can change the file. Read only: FileCat shows the mark and cannot change it.",
+      "safety": true,
+      "deferred": true
+    },
+    "FlagSystemAppendOnly": {
+      "text": "System append-only · read only",
+      "role": "label",
+      "note": "A mark of the file on a Mac that only the system can set: the file can grow, but what it holds cannot change. Read only: FileCat shows the mark and cannot change it.",
+      "safety": true,
+      "deferred": true
+    },
+    "FlagImmutable": {
+      "text": "Immutable",
+      "role": "label",
+      "note": "A mark of the file on Linux: nobody can change the file.",
+      "safety": true,
+      "deferred": true
+    },
+    "FlagAppendOnly": {
+      "text": "Append-only",
+      "role": "label",
+      "note": "A mark of the file on Linux: the file can grow, but what it holds cannot change.",
+      "safety": true,
+      "deferred": true
+    },
+    "BsdFlags": {
+      "text": "BSD flags · {flags}",
+      "args": { "flags": "code" },
+      "role": "label",
+      "note": "{flags}: all marks of a file on a Mac as one number.",
+      "safety": true,
+      "deferred": true
+    },
+    "InodeFlags": {
+      "text": "Inode flags · {flags}",
+      "args": { "flags": "code" },
+      "role": "label",
+      "note": "{flags}: all marks of a file on Linux as one number. Inode: the record in which the file system keeps the file.",
+      "safety": true,
+      "deferred": true
+    },
+    "EntryCount": {
+      "text": { "one": "{count} entry", "other": "{count} entries" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Beside the heading of a list: how many entries an access control list has.",
+      "safety": true
+    },
+    "RuleCount": {
+      "text": { "one": "{count} rule", "other": "{count} rules" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Beside the heading of a list: how many access rules it has.",
+      "safety": true
+    },
+    "ExtendedAclFlags": {
+      "text": "Extended ACL flags · {flags}",
+      "args": { "flags": "code" },
+      "role": "label",
+      "note": "ACL: access control list, the list of rules that say who may do what with a file. {flags}: a number.",
+      "safety": true
+    },
+    "SystemAclFlags": {
+      "text": "System ACL flags · {flags}",
+      "args": { "flags": "code" },
+      "role": "label",
+      "note": "System ACL: the list of rules that say which use of an item Windows writes down. {flags}: a number.",
+      "safety": true
+    },
+    "NullDacl": {
+      "text": "NULL DACL · unrestricted discretionary access",
+      "role": "status",
+      "note": "A warning about an item on Windows. NULL DACL: the item has no list of access rules at all, so everyone may do everything with it.",
+      "safety": true,
+      "deferred": true
+    },
+    "AbsentDacl": {
+      "text": "DACL absent · unrestricted discretionary access",
+      "role": "status",
+      "note": "A warning about an item on Windows. DACL: the list of access rules. Without it everyone may do everything with the item.",
+      "safety": true,
+      "deferred": true
+    },
+    "EmptyDacl": {
+      "text": "Empty DACL · no discretionary grants",
+      "role": "status",
+      "note": "About an item on Windows. DACL: the list of access rules. When it is there and empty, nobody may use the item.",
+      "safety": true,
+      "deferred": true
+    },
+    "AbsentSacl": {
+      "text": "System ACL absent",
+      "role": "status",
+      "note": "System ACL: the list of rules that say which use of an item Windows writes down. The item has none.",
+      "safety": true,
+      "deferred": true
+    },
+    "NullSacl": {
+      "text": "NULL system ACL",
+      "role": "status",
+      "note": "System ACL: the list of rules that say which use of an item Windows writes down. NULL: its place is there, but holds no list.",
+      "safety": true,
+      "deferred": true
+    },
+    "EmptySacl": {
+      "text": "Empty system ACL",
+      "role": "status",
+      "note": "System ACL: the list of rules that say which use of an item Windows writes down.",
+      "safety": true,
+      "deferred": true
+    },
+    "EmptyExtendedAcl": {
+      "text": "Empty extended ACL",
+      "role": "status",
+      "note": "Extended ACL: the list of access rules of a file on a Mac.",
+      "safety": true,
+      "deferred": true
+    },
+    "NoAclEntries": {
+      "text": "No ACL entries",
+      "role": "status",
+      "note": "ACL: access control list, the list of rules that say who may do what with a file.",
+      "safety": true,
+      "deferred": true
+    },
+    "UnknownAclFormat": {
+      "text": "This ACL uses a format FileCat cannot interpret.",
+      "role": "status",
+      "note": "ACL: access control list, the list of rules that say who may do what with a file.",
+      "safety": true,
+      "deferred": true
+    },
+    "TypeColumn": {
+      "text": "Type",
+      "role": "column",
+      "note": "Heading of a column in a list of access rules: whether a rule allows or denies.",
+      "safety": true,
+      "deferred": true
+    },
+    "AccountColumn": {
+      "text": "Account",
+      "role": "column",
+      "note": "Heading of a column in a list of access rules: the user or the group that a rule is about.",
+      "safety": true,
+      "deferred": true
+    },
+    "AccessColumn": {
+      "text": "Access",
+      "role": "column",
+      "note": "Heading of a column in a list of access rules: what a rule allows or denies, such as “Full control”.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReachColumn": {
+      "text": "Applies to",
+      "role": "column",
+      "note": "Heading of a column in a list of access rules: which files and folders a rule reaches, such as “This folder only”.",
+      "safety": true,
+      "deferred": true
+    },
+    "SourceColumn": {
+      "text": "Source",
+      "role": "column",
+      "note": "Heading of a column in a list of access rules: whether a rule is the item's own (“Explicit”) or comes from the folder above (“Inherited”).",
+      "safety": true,
+      "deferred": true
+    },
+    "EntryColumn": {
+      "text": "Entry",
+      "role": "column",
+      "note": "Heading of a column in an access control list of Linux: the kind of an entry, such as “Owner” or “Group”.",
+      "safety": true,
+      "deferred": true
+    },
+    "RightsColumn": {
+      "text": "Rights",
+      "role": "column",
+      "note": "Heading of a column in an access control list of Linux: the rights that an entry names, such as rw-.",
+      "safety": true,
+      "deferred": true
+    },
+    "EffectiveColumn": {
+      "text": "Effective",
+      "role": "column",
+      "note": "Heading of a column in an access control list of Linux: the rights that an entry really gives after the limit of the group class.",
+      "safety": true,
+      "deferred": true
+    },
+    "SpokenRule": {
+      "text": "{type} {account}: {access}; {reach}; {source}",
+      "args": { "type": "msg", "account": "msg", "access": "msg", "reach": "msg", "source": "msg" },
+      "role": "label",
+      "note": "What a screen reader says for one access rule: “Allow SYSTEM: Full control; This folder only; Inherited”. The five parts are the cells of the rule's row in a table.",
+      "safety": true
+    },
+    "SpokenEntry": {
+      "text": "{entry}: {rights}",
+      "args": { "entry": "msg", "rights": "code" },
+      "role": "label",
+      "note": "What a screen reader says for one entry of an access control list of Linux: “User anna: rw-”.",
+      "safety": true
+    },
+    "SpokenEntryEffective": {
+      "text": "{entry}: {rights}, effective {effective}",
+      "args": { "entry": "msg", "rights": "code", "effective": "code" },
+      "role": "label",
+      "note": "What a screen reader says for one entry of an access control list of Linux: “User anna: rw-, effective r--”. {effective}: the rights that the entry really gives after the limit of the group class.",
+      "safety": true
+    },
+    "NoRule": {
+      "text": "No rule chosen",
+      "role": "label",
+      "note": "Below a list of access rules, in the place for the details of the chosen one.",
+      "safety": true,
+      "deferred": true
+    },
+    "Rights": {
+      "text": "Rights",
+      "role": "label",
+      "note": "Before a colon and a list of single rights, such as “Read data, Write data”.",
+      "safety": true,
+      "deferred": true
+    },
+    "ExactEntry": {
+      "text": "Exact entry",
+      "role": "label",
+      "note": "Before a colon and one access rule with its numbers, as the system keeps it.",
+      "safety": true,
+      "deferred": true
+    },
+    "CopyAccountId": {
+      "text": "Copy exact account ID",
+      "role": "button",
+      "note": "Button that copies the identifier of the account that the chosen access rule is about.",
+      "safety": true
+    },
+    "LookUpAccount": {
+      "text": "Look up account",
+      "role": "button",
+      "note": "Button: asks the system for the name of the account that the chosen access rule is about.",
+      "safety": true
+    },
+    "LookingUpAccount": {
+      "text": "Looking up the account…",
+      "role": "status",
+      "note": "While the system is asked for the name of an account.",
+      "safety": true
+    },
+    "Account": {
+      "text": "Account",
+      "role": "label",
+      "note": "Before the name of an account whose kind is not known.",
+      "safety": true,
+      "deferred": true
+    },
+    "NoNameFound": {
+      "text": "No account name was found for this ID.",
+      "role": "status",
+      "note": "ID: the identifier of an account, such as S-1-5-21-…",
+      "safety": true,
+      "deferred": true
+    },
+    "NoNameFoundPart": {
+      "text": "No account name was found for this ID",
+      "role": "label",
+      "note": "A part of a line after a separator, without a period. ID: the identifier of an account, such as S-1-5-21-…",
+      "safety": true,
+      "deferred": true
+    },
+    "NameUnavailable": {
+      "text": "The account name is unavailable.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "NotInterpreted": {
+      "text": "Not interpreted",
+      "role": "label",
+      "note": "In a table of access rules: FileCat does not know what this rule says.",
+      "safety": true,
+      "deferred": true
+    },
+    "RuleAllow": {
+      "text": "Allow",
+      "role": "label",
+      "note": "The type of an access rule: it allows what its rights say.",
+      "safety": true,
+      "deferred": true
+    },
+    "RuleDeny": {
+      "text": "Deny",
+      "role": "label",
+      "note": "The type of an access rule: it forbids what its rights say.",
+      "safety": true,
+      "deferred": true
+    },
+    "RuleOther": {
+      "text": "Other",
+      "role": "label",
+      "note": "The type of an access rule that neither allows nor denies.",
+      "safety": true,
+      "deferred": true
+    },
+    "RuleOfType": {
+      "text": "Other (type {type})",
+      "args": { "type": "code" },
+      "role": "label",
+      "note": "The type of an access rule that FileCat has no name for. {type}: its number.",
+      "safety": true,
+      "deferred": true
+    },
+    "RuleOpaque": {
+      "text": "Opaque",
+      "role": "label",
+      "note": "The type of an access rule on a Mac that FileCat cannot read.",
+      "safety": true,
+      "deferred": true
+    },
+    "OpaqueAce": {
+      "text": "Opaque ACE {type}",
+      "args": { "type": "code" },
+      "role": "label",
+      "note": "An access rule of Windows that FileCat cannot read. ACE: access control entry, one rule. {type}: the number of its type.",
+      "safety": true,
+      "deferred": true
+    },
+    "AuditBoth": {
+      "text": "Audit success and failure",
+      "role": "label",
+      "note": "The type of an audit rule: Windows writes down both successful and refused use of the item.",
+      "safety": true,
+      "deferred": true
+    },
+    "AuditSuccess": {
+      "text": "Audit success",
+      "role": "label",
+      "note": "The type of an audit rule: Windows writes down successful use of the item.",
+      "safety": true,
+      "deferred": true
+    },
+    "AuditFailure": {
+      "text": "Audit failure",
+      "role": "label",
+      "note": "The type of an audit rule: Windows writes down refused use of the item.",
+      "safety": true,
+      "deferred": true
+    },
+    "AuditNoOutcome": {
+      "text": "Audit (no outcome)",
+      "role": "label",
+      "note": "The type of an audit rule that names neither success nor failure, so that Windows writes down nothing.",
+      "safety": true,
+      "deferred": true
+    },
+    "IntegrityLabel": {
+      "text": "Integrity label",
+      "role": "label",
+      "note": "The type of an entry beside the audit rules: the integrity level that Windows keeps for the item.",
+      "safety": true,
+      "deferred": true
+    },
+    "IntegrityMediumPlus": {
+      "text": "Medium plus",
+      "role": "label",
+      "note": "Integrity level of Windows.",
+      "safety": true,
+      "deferred": true
+    },
+    "NoWriteUp": {
+      "text": "no write up",
+      "role": "label",
+      "note": "Item of a list: a program of a lower integrity level may not write to the item.",
+      "safety": true,
+      "deferred": true
+    },
+    "NoReadUp": {
+      "text": "no read up",
+      "role": "label",
+      "note": "Item of a list: a program of a lower integrity level may not read the item.",
+      "safety": true,
+      "deferred": true
+    },
+    "NoExecuteUp": {
+      "text": "no execute up",
+      "role": "label",
+      "note": "Item of a list: a program of a lower integrity level may not run the item.",
+      "safety": true,
+      "deferred": true
+    },
+    "LevelWithPolicy": {
+      "text": "{level} ({policy})",
+      "args": { "level": "msg", "policy": "msg" },
+      "role": "label",
+      "note": "{level}: an integrity level of Windows, such as “Low”. {policy}: what it forbids to programs of a lower level, such as “no write up, no read up”.",
+      "safety": true,
+      "deferred": true
+    },
+    "AccessWrite": {
+      "text": "Write",
+      "role": "label",
+      "note": "A combination of rights in an access rule, named as in the Security window of Windows.",
+      "safety": true,
+      "deferred": true
+    },
+    "AccessReadWrite": {
+      "text": "Read and write",
+      "role": "label",
+      "note": "A combination of rights in an access rule of Windows.",
+      "safety": true,
+      "deferred": true
+    },
+    "AccessReadWriteExecute": {
+      "text": "Read, write and execute",
+      "role": "label",
+      "note": "A combination of rights in an access rule of Windows.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReachName": {
+      "text": {
+        "thisFile": "This file",
+        "thisFolder": "This folder only",
+        "noTargets": "Nothing (inherit only, no targets)",
+        "nothingOnFile": "Nothing (inherit only)",
+        "folderSubfoldersAndFiles": "This folder, subfolders and files",
+        "folderAndSubfolders": "This folder and subfolders",
+        "folderAndFiles": "This folder and files",
+        "subfoldersAndFiles": "Subfolders and files only",
+        "subfolders": "Subfolders only",
+        "files": "Files only"
+      },
+      "args": {
+        "reach": {
+          "type": "enum",
+          "of": "FileCat.App.Views.RuleReach",
+          "members": [
+            "thisFile",
+            "thisFolder",
+            "noTargets",
+            "nothingOnFile",
+            "folderSubfoldersAndFiles",
+            "folderAndSubfolders",
+            "folderAndFiles",
+            "subfoldersAndFiles",
+            "subfolders",
+            "files"
+          ]
+        }
+      },
+      "select": "reach",
+      "role": "label",
+      "note": "In the column “Applies to” of a list of access rules: which files and folders a rule reaches. Windows' own words are in its advanced Security window. Inherit only: the rule is only there to be passed on.",
+      "safety": true,
+      "deferred": true
+    },
+    "RuleAppliesTo": {
+      "text": {
+        "thisFile": "Applies to this file",
+        "thisFolder": "Applies to this folder only",
+        "noTargets": "Applies to nothing (inherit only, no targets)",
+        "nothingOnFile": "Applies to nothing (inherit only)",
+        "folderSubfoldersAndFiles": "Applies to this folder, subfolders and files",
+        "folderAndSubfolders": "Applies to this folder and subfolders",
+        "folderAndFiles": "Applies to this folder and files",
+        "subfoldersAndFiles": "Applies to subfolders and files only",
+        "subfolders": "Applies to subfolders only",
+        "files": "Applies to files only"
+      },
+      "args": {
+        "reach": {
+          "type": "enum",
+          "of": "FileCat.App.Views.RuleReach",
+          "members": [
+            "thisFile",
+            "thisFolder",
+            "noTargets",
+            "nothingOnFile",
+            "folderSubfoldersAndFiles",
+            "folderAndSubfolders",
+            "folderAndFiles",
+            "subfoldersAndFiles",
+            "subfolders",
+            "files"
+          ]
+        }
+      },
+      "select": "reach",
+      "role": "label",
+      "note": "Start of a line about one access rule: which files and folders it reaches. Inherit only: the rule is only there to be passed on.",
+      "safety": true,
+      "deferred": true
+    },
+    "RuleAppliesToPart": {
+      "text": {
+        "thisFile": "applies to this file",
+        "thisFolder": "applies to this folder only",
+        "noTargets": "applies to nothing (inherit only, no targets)",
+        "nothingOnFile": "applies to nothing (inherit only)",
+        "folderSubfoldersAndFiles": "applies to this folder, subfolders and files",
+        "folderAndSubfolders": "applies to this folder and subfolders",
+        "folderAndFiles": "applies to this folder and files",
+        "subfoldersAndFiles": "applies to subfolders and files only",
+        "subfolders": "applies to subfolders only",
+        "files": "applies to files only"
+      },
+      "args": {
+        "reach": {
+          "type": "enum",
+          "of": "FileCat.App.Views.RuleReach",
+          "members": [
+            "thisFile",
+            "thisFolder",
+            "noTargets",
+            "nothingOnFile",
+            "folderSubfoldersAndFiles",
+            "folderAndSubfolders",
+            "folderAndFiles",
+            "subfoldersAndFiles",
+            "subfolders",
+            "files"
+          ]
+        }
+      },
+      "select": "reach",
+      "role": "label",
+      "note": "Part of a line after a separator: “Full control · applies to this folder only · inherited”. Inherit only: the rule is only there to be passed on.",
+      "safety": true,
+      "deferred": true
+    },
+    "OneLevel": {
+      "text": "{reach}, one level",
+      "args": { "reach": "msg" },
+      "role": "label",
+      "note": "Which files and folders an access rule reaches. {reach}: such as “This folder and subfolders”. One level: only what is directly in the folder, not what is deeper.",
+      "safety": true,
+      "deferred": true
+    },
+    "Inherited": {
+      "text": "Inherited",
+      "role": "label",
+      "note": "In the column “Source” of a list of access rules: the rule comes from the folder above.",
+      "safety": true,
+      "deferred": true
+    },
+    "Explicit": {
+      "text": "Explicit",
+      "role": "label",
+      "note": "In the column “Source” of a list of access rules: the rule is the item's own.",
+      "safety": true,
+      "deferred": true
+    },
+    "InheritedPart": {
+      "text": "inherited",
+      "role": "label",
+      "note": "Part of a line after a separator, about an access rule: it comes from the folder above.",
+      "safety": true,
+      "deferred": true
+    },
+    "ExplicitPart": {
+      "text": "explicit",
+      "role": "label",
+      "note": "Part of a line after a separator, about an access rule: it is the item's own.",
+      "safety": true,
+      "deferred": true
+    },
+    "SourceUnknown": {
+      "text": "source unknown",
+      "role": "label",
+      "note": "Part of a line after “inherited”: it is not known from which folder the access rule comes.",
+      "safety": true,
+      "deferred": true
+    },
+    "EntryOwner": {
+      "text": "Owner",
+      "role": "label",
+      "note": "Kind of an entry in an access control list of Linux: the user account that owns the file.",
+      "safety": true,
+      "deferred": true
+    },
+    "EntryUser": {
+      "text": "User",
+      "role": "label",
+      "note": "Kind of an entry in an access control list of Linux: one user account, whose name follows.",
+      "safety": true,
+      "deferred": true
+    },
+    "EntryOwningGroup": {
+      "text": "Owning group",
+      "role": "label",
+      "note": "Kind of an entry in an access control list of Linux: the group that owns the file.",
+      "safety": true,
+      "deferred": true
+    },
+    "EntryGroup": {
+      "text": "Group",
+      "role": "label",
+      "note": "Kind of an entry in an access control list of Linux: one group, whose name follows.",
+      "safety": true,
+      "deferred": true
+    },
+    "EntryLimit": {
+      "text": "Group-class limit",
+      "role": "label",
+      "note": "Kind of an entry in an access control list of Linux (the mask): the most that named users, the owning group and named groups can get.",
+      "safety": true,
+      "deferred": true
+    },
+    "EntryOthers": {
+      "text": "Others",
+      "role": "label",
+      "note": "Kind of an entry in an access control list of Linux: everyone whom no other entry names.",
+      "safety": true,
+      "deferred": true
+    },
+    "FileOwner": {
+      "text": "File owner",
+      "role": "label",
+      "note": "In the column “Account” of an access control list, when the owner's account is not known.",
+      "safety": true,
+      "deferred": true
+    },
+    "FileGroup": {
+      "text": "File group",
+      "role": "label",
+      "note": "In the column “Account” of an access control list, when the file's group is not known.",
+      "safety": true,
+      "deferred": true
+    },
+    "MostRights": {
+      "text": "The most named users, the owning group and named groups get: {rights}",
+      "args": { "rights": "msg" },
+      "role": "label",
+      "note": "About the entry “Group-class limit” of an access control list of Linux. {rights}: such as “read, write”.",
+      "safety": true,
+      "deferred": true
+    },
+    "EveryoneElse": {
+      "text": "Everyone else: {rights}",
+      "args": { "rights": "msg" },
+      "role": "label",
+      "note": "About the entry “Others” of an access control list of Linux. {rights}: such as “read, write”.",
+      "safety": true,
+      "deferred": true
+    },
+    "ConfiguredAndEffective": {
+      "text": "Configured {configured}; effective {effective}",
+      "args": { "configured": "msg", "effective": "msg" },
+      "role": "label",
+      "note": "About an entry of an access control list of Linux. {configured}: the rights that it names, such as “read, write”. {effective}: those that it really gives after the limit of the group class.",
+      "safety": true,
+      "deferred": true
+    },
+    "ConfiguredRights": {
+      "text": "configured {rights}",
+      "args": { "rights": "code" },
+      "role": "label",
+      "note": "Part of a line after a separator: the rights that an entry of an access control list names, such as rw-.",
+      "safety": true,
+      "deferred": true
+    },
+    "EffectiveRights": {
+      "text": "effective {rights}",
+      "args": { "rights": "code" },
+      "role": "label",
+      "note": "Part of a line after a separator: the rights that an entry of an access control list really gives after the limit of the group class, such as r--.",
+      "safety": true,
+      "deferred": true
+    },
+    "OtherRights": {
+      "text": "Other rights {mask}",
+      "args": { "mask": "code" },
+      "role": "label",
+      "note": "Rights in an access rule on a Mac that have no name. {mask}: their number.",
+      "safety": true,
+      "deferred": true
+    },
+    "RightsNumber": {
+      "text": "Rights {mask}",
+      "args": { "mask": "code" },
+      "role": "label",
+      "note": "An access rule on a Mac, none of whose rights have a name. {mask}: their number.",
+      "safety": true,
+      "deferred": true
+    },
+    "TwoRightsAndMore": {
+      "text": { "one": "{first}, {second} and {count} more", "other": "{first}, {second} and {count} more" },
+      "args": { "first": "msg", "second": "msg", "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "In the column “Access” of a list of access rules: the first two rights of a rule and how many others it has.",
+      "safety": true,
+      "deferred": true
+    },
+    "InheritanceHeading": {
+      "text": {
+        "enabled": "Inheritance: enabled",
+        "protected": "Inheritance: protected",
+        "enabledLegacy": "Inheritance: enabled, legacy form",
+        "protectedLegacy": "Inheritance: protected, legacy form"
+      },
+      "args": {
+        "state": {
+          "type": "enum",
+          "of": "FileCat.App.Views.InheritanceState",
+          "members": ["enabled", "protected", "enabledLegacy", "protectedLegacy"]
+        }
+      },
+      "select": "state",
+      "role": "title",
+      "note": "Heading. Whether the item takes over the access rules of the folder above (enabled) or not (protected). Legacy form: they are stored without the marks about inheritance that newer tools of Windows write.",
+      "safety": true
+    },
+    "RootHasNoParent": {
+      "text": "A volume root has no parent folder to inherit from.",
+      "role": "dialogBody",
+      "note": "Volume root: the topmost folder of a volume.",
+      "safety": true
+    },
+    "ParentRulesStop": {
+      "text": {
+        "file": "The parent folder's rules do not reach this file: only its own entries apply.",
+        "folder": "The parent folder's rules do not reach this folder: only its own entries apply."
+      },
+      "args": { "item": { "type": "enum", "of": "FileCat.App.Views.InspectedItem", "members": ["file", "folder"] } },
+      "select": "item",
+      "role": "dialogBody",
+      "note": "Entries: the access rules of the item.",
+      "safety": true
+    },
+    "ParentRulesReach": {
+      "text": {
+        "file": "The parent folder's inheritable rules reach this file as inherited entries.",
+        "folder": "The parent folder's inheritable rules reach this folder as inherited entries."
+      },
+      "args": { "item": { "type": "enum", "of": "FileCat.App.Views.InspectedItem", "members": ["file", "folder"] } },
+      "select": "item",
+      "role": "dialogBody",
+      "note": "Entries: the access rules of the item.",
+      "safety": true
+    },
+    "LegacyRoot": {
+      "text": "Stored without the automatic-inheritance mark, as format leaves a volume root. Windows tools add the mark when they change this DACL. FileCat keeps the stored form and offers no native propagation here.",
+      "role": "dialogBody",
+      "note": "About the access rules of the topmost folder of a volume. Format: the program that prepares a volume for use. DACL: the list of access rules. Native propagation: Windows itself passes a change on to everything inside the folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "LegacyProtectedFolder": {
+      "text": "Stored without the automatic-inheritance mark. Windows tools add the mark when they change this DACL. FileCat keeps the stored form and offers no native propagation or inheritance change here.",
+      "role": "dialogBody",
+      "note": "About the access rules of a folder that takes nothing over from the folder above. DACL: the list of access rules. Native propagation: Windows itself passes a change on to everything inside the folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "LegacyProtectedFile": {
+      "text": "Stored without the automatic-inheritance mark. Windows tools add the mark when they change this DACL. FileCat keeps the stored form.",
+      "role": "dialogBody",
+      "note": "About the access rules of a file that takes nothing over from the folder above. DACL: the list of access rules.",
+      "safety": true,
+      "deferred": true
+    },
+    "LegacyFolder": {
+      "text": "Stored without inheritance marks, as format and older tools leave it. Explorer shows the entries that match the parent's inheritable rules as inherited, and Windows tools convert the DACL when they change it. FileCat shows and keeps the stored entries and offers no native propagation or inheritance change here.",
+      "role": "dialogBody",
+      "note": "About the access rules of a folder. Format: the program that prepares a volume for use. Explorer: the file manager of Windows. DACL: the list of access rules. Native propagation: Windows itself passes a change on to everything inside the folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "LegacyFile": {
+      "text": "Stored without inheritance marks, as format and older tools leave it. Explorer shows the entries that match the parent's inheritable rules as inherited, and Windows tools convert the DACL when they change it. FileCat shows and keeps the stored entries.",
+      "role": "dialogBody",
+      "note": "About the access rules of a file. Format: the program that prepares a volume for use. Explorer: the file manager of Windows. DACL: the list of access rules.",
+      "safety": true,
+      "deferred": true
+    },
+    "ToolsReadProtected": {
+      "text": "Windows tools read this DACL as protected",
+      "role": "title",
+      "note": "Heading above a list of access rules: how Explorer and other tools of Windows understand the stored list. DACL: the list of access rules. Protected: it takes nothing over from the folder above.",
+      "safety": true
+    },
+    "ToolsRead": {
+      "text": "Windows tools read this DACL as",
+      "role": "title",
+      "note": "Heading above a list of access rules, which completes it: how Explorer and other tools of Windows understand the stored list. DACL: the list of access rules.",
+      "safety": true
+    },
+    "NoEntries": {
+      "text": "No entries",
+      "role": "status",
+      "note": "In the place of a list of access rules that is empty.",
+      "safety": true
+    },
+    "ShowToolsRead": {
+      "text": "Show how Windows tools read this DACL",
+      "role": "choice",
+      "note": "Check box: shows a second list of access rules, as Explorer and other tools of Windows understand the stored one. DACL: the list of access rules.",
+      "safety": true
+    },
+    "ServerPermissions": {
+      "text": "Server permissions",
+      "role": "title",
+      "note": "Heading: what an FTP or SFTP server says about an item.",
+      "safety": true
+    },
+    "ObservedAtServerPath": {
+      "text": "Observed at the server path {time}",
+      "args": { "time": { "type": "dateTime", "style": "regionalMinutes" } },
+      "role": "label",
+      "note": "Last part of a line: when FileCat asked the server about the item at this path.",
+      "safety": true,
+      "deferred": true
+    },
+    "ServerOwnerId": {
+      "text": "Server owner ID",
+      "role": "label",
+      "note": "Before the number of the user account that owns an item on a server.",
+      "safety": true,
+      "deferred": true
+    },
+    "ServerGroupId": {
+      "text": "Server group ID",
+      "role": "label",
+      "note": "Before the number of the group of an item on a server.",
+      "safety": true,
+      "deferred": true
+    },
+    "ServerOwnerName": {
+      "text": "Server owner name",
+      "role": "label",
+      "note": "Before the name of the user account that owns an item on a server.",
+      "safety": true,
+      "deferred": true
+    },
+    "ServerGroupName": {
+      "text": "Server group name",
+      "role": "label",
+      "note": "Before the name of the group of an item on a server.",
+      "safety": true,
+      "deferred": true
+    },
+    "ServerIdentifier": {
+      "text": "Server identifier",
+      "role": "label",
+      "note": "Before the text by which a server tells one item from all others.",
+      "safety": true,
+      "deferred": true
+    },
+    "CopyServerOwnerId": {
+      "text": "Copy exact server owner ID",
+      "role": "button",
+      "note": "Button that copies the number of the user account that owns an item on a server.",
+      "safety": true
+    },
+    "CopyServerGroupId": {
+      "text": "Copy exact server group ID",
+      "role": "button",
+      "note": "Button that copies the number of the group of an item on a server.",
+      "safety": true
+    },
+    "CopyServerOwnerName": {
+      "text": "Copy exact server owner name",
+      "role": "button",
+      "note": "Button that copies the name of the user account that owns an item on a server.",
+      "safety": true
+    },
+    "CopyServerGroupName": {
+      "text": "Copy exact server group name",
+      "role": "button",
+      "note": "Button that copies the name of the group of an item on a server.",
+      "safety": true
+    },
+    "CopyServerIdentifier": {
+      "text": "Copy exact server identifier",
+      "role": "button",
+      "note": "Button that copies the text by which a server tells one item from all others.",
+      "safety": true
+    },
+    "FtpActionCodes": {
+      "text": "Reported FTP action codes",
+      "role": "label",
+      "note": "Before letters with which an FTP server says what the account may do with an item.",
+      "safety": true,
+      "deferred": true
+    },
+    "CodesUnreported": {
+      "text": "Unreported",
+      "role": "label",
+      "note": "After “Reported FTP action codes”: the server did not say what the account may do.",
+      "safety": true,
+      "deferred": true
+    },
+    "NoCodes": {
+      "text": "None",
+      "role": "label",
+      "note": "After “Reported FTP action codes”: the server says that the account may do nothing.",
+      "safety": true,
+      "deferred": true
+    },
+    "NoChangesOverFtp": {
+      "text": "Exact-item changes are unavailable over FTP and FTPS.",
+      "role": "status",
+      "note": "FileCat changes permissions only where it can be sure that it changes this very item.",
+      "safety": true
+    },
+    "ServerMode": {
+      "text": "Server mode",
+      "role": "label",
+      "note": "Before the Unix permission bits of an item on a server, or the reason why they are not known.",
+      "safety": true,
+      "deferred": true
+    },
+    "Actions": {
+      "text": "Actions",
+      "role": "title",
+      "note": "Heading above buttons that change the item.",
+      "safety": true
+    },
+    "UserId": {
+      "text": "UID {id}",
+      "args": { "id": "code" },
+      "role": "label",
+      "note": "UID: the number of a user account on Linux or macOS.",
+      "safety": true,
+      "deferred": true
+    },
+    "GroupId": {
+      "text": "GID {id}",
+      "args": { "id": "code" },
+      "role": "label",
+      "note": "GID: the number of a group on Linux or macOS.",
+      "safety": true,
+      "deferred": true
+    },
+    "AccessMask": {
+      "text": "mask {mask}",
+      "args": { "mask": "code" },
+      "role": "label",
+      "note": "Part of a line about an access rule of Windows. Mask: all rights of the rule as one number.",
+      "safety": true,
+      "deferred": true
+    },
+    "RuleFlags": {
+      "text": "flags {flags}",
+      "args": { "flags": "code" },
+      "role": "label",
+      "note": "Part of a line about an access rule of Windows. Flags: how the rule is passed on, as one number.",
+      "safety": true,
+      "deferred": true
+    },
+    "FilesInherit": {
+      "text": "files inherit",
+      "role": "label",
+      "note": "Part of a line about an access rule: files in the folder take it over.",
+      "safety": true,
+      "deferred": true
+    },
+    "SubfoldersInherit": {
+      "text": "subfolders inherit",
+      "role": "label",
+      "note": "Part of a line about an access rule: folders in the folder take it over.",
+      "safety": true,
+      "deferred": true
+    },
+    "ImmediateChildrenOnly": {
+      "text": "limit to immediate children",
+      "role": "label",
+      "note": "Part of a line about an access rule: only what is directly in the folder takes it over.",
+      "safety": true,
+      "deferred": true
+    },
+    "InheritOnlyPart": {
+      "text": "inherit only",
+      "role": "label",
+      "note": "Part of a line about an access rule: it is passed on, but does not count for the folder itself.",
+      "safety": true,
+      "deferred": true
+    },
+    "FileInherit": {
+      "text": "File inherit",
+      "role": "label",
+      "note": "A mark of an access rule on a Mac: files in the folder take it over.",
+      "safety": true,
+      "deferred": true
+    },
+    "DirectoryInherit": {
+      "text": "Directory inherit",
+      "role": "label",
+      "note": "A mark of an access rule on a Mac: folders in the folder take it over.",
+      "safety": true,
+      "deferred": true
+    },
+    "LimitInheritance": {
+      "text": "Limit inheritance",
+      "role": "label",
+      "note": "A mark of an access rule on a Mac, and its check box: only what is directly in the folder takes the rule over.",
+      "safety": true,
+      "deferred": true
+    },
+    "InheritOnly": {
+      "text": "Inherit only",
+      "role": "label",
+      "note": "A mark of an access rule on a Mac, and its check box: the rule is passed on, but does not count for the folder itself.",
+      "safety": true,
+      "deferred": true
+    },
+    "DarwinFlags": {
+      "text": "Flags {flags}",
+      "args": { "flags": "code" },
+      "role": "label",
+      "note": "Marks of an access rule on a Mac that have no name. {flags}: all its marks as one number.",
+      "safety": true,
+      "deferred": true
+    },
+    "PermissionModelName": {
+      "text": {
+        "unknown": "Unknown",
+        "windowsDescriptor": "Windows security descriptor",
+        "posixAcl": "POSIX ACL",
+        "darwinAcl": "Darwin extended ACL",
+        "unixMode": "Unix mode",
+        "serverAttributes": "Server attributes",
+        "projected": "Mount observation"
+      },
+      "args": {
+        "model": {
+          "type": "enum",
+          "of": "FileCat.Core.Permissions.PermissionModel",
+          "members": ["unknown", "windowsDescriptor", "posixAcl", "darwinAcl", "unixMode", "serverAttributes", "projected"]
+        }
+      },
+      "select": "model",
+      "role": "label",
+      "note": "End of the line about the item, after its kind and its file system: how the system keeps the permissions of the item. ACL: access control list. Darwin: the core of macOS.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReadStatus": {
+      "text": {
+        "unloaded": "This section is not loaded.",
+        "present": "Present",
+        "absent": "No extended ACL or separate value is present.",
+        "denied": "Access was denied.",
+        "unsupported": "Unsupported",
+        "failed": "Failed",
+        "stale": "Stale",
+        "gone": "Gone",
+        "incomplete": "Incomplete"
+      },
+      "args": {
+        "status": {
+          "type": "enum",
+          "of": "FileCat.Core.Permissions.PermissionReadStatus",
+          "members": ["unloaded", "present", "absent", "denied", "unsupported", "failed", "stale", "gone", "incomplete"]
+        }
+      },
+      "select": "status",
+      "role": "status",
+      "note": "In the place of a value or a list that could not be read: why it is not there. ACL: access control list.",
+      "safety": true,
+      "deferred": true
+    },
+    "NumberedRule": {
+      "text": "{number}. {rule}",
+      "args": { "number": "ordinal", "rule": "msg" },
+      "role": "label",
+      "note": "One rule in a numbered list of access rules.",
+      "safety": true
+    },
+    "RightReadData": {
+      "text": "Read data",
+      "role": "choice",
+      "note": "A right in an access rule: a check box, or an item of a list.",
+      "safety": true,
+      "deferred": true
+    },
+    "RightWriteData": {
+      "text": "Write data",
+      "role": "choice",
+      "note": "A right in an access rule: a check box, or an item of a list.",
+      "safety": true,
+      "deferred": true
+    },
+    "RightAppendData": {
+      "text": "Append data",
+      "role": "choice",
+      "note": "A right in an access rule: a check box, or an item of a list. Adding something at the end of a file.",
+      "safety": true,
+      "deferred": true
+    },
+    "RightExecuteFile": {
+      "text": "Execute file",
+      "role": "choice",
+      "note": "A right in an access rule of Windows: a check box.",
+      "safety": true,
+      "deferred": true
+    },
+    "RightReadAttributes": {
+      "text": "Read attributes",
+      "role": "choice",
+      "note": "A right in an access rule: a check box, or an item of a list. Attributes: marks of a file such as “hidden”.",
+      "safety": true,
+      "deferred": true
+    },
+    "RightWriteAttributes": {
+      "text": "Write attributes",
+      "role": "choice",
+      "note": "A right in an access rule: a check box, or an item of a list. Attributes: marks of a file such as “hidden”.",
+      "safety": true,
+      "deferred": true
+    },
+    "RightReadExtendedAttributes": {
+      "text": "Read extended attributes",
+      "role": "choice",
+      "note": "A right in an access rule: a check box, or an item of a list. Extended attributes: named values that programs store with a file.",
+      "safety": true,
+      "deferred": true
+    },
+    "RightWriteExtendedAttributes": {
+      "text": "Write extended attributes",
+      "role": "choice",
+      "note": "A right in an access rule: a check box, or an item of a list. Extended attributes: named values that programs store with a file.",
+      "safety": true,
+      "deferred": true
+    },
+    "RightDeleteThisFile": {
+      "text": "Delete this file",
+      "role": "choice",
+      "note": "A right in an access rule of Windows: a check box.",
+      "safety": true,
+      "deferred": true
+    },
+    "RightDeleteThisFolder": {
+      "text": "Delete this folder",
+      "role": "choice",
+      "note": "A right in an access rule of Windows: a check box.",
+      "safety": true,
+      "deferred": true
+    },
+    "RightReadSecurity": {
+      "text": "Read security",
+      "role": "choice",
+      "note": "A right in an access rule: a check box, or an item of a list. Security: the owner and the access rules of the item.",
+      "safety": true,
+      "deferred": true
+    },
+    "RightWriteSecurity": {
+      "text": "Write security",
+      "role": "choice",
+      "note": "A right in an access rule on a Mac: a check box, or an item of a list. Security: the owner and the access rules of the item.",
+      "safety": true,
+      "deferred": true
+    },
+    "RightWriteDacl": {
+      "text": "Write DACL",
+      "role": "choice",
+      "note": "A right in an access rule of Windows: a check box. DACL: the list of access rules.",
+      "safety": true,
+      "deferred": true
+    },
+    "RightWriteOwner": {
+      "text": "Write owner",
+      "role": "choice",
+      "note": "A right in an access rule of Windows: a check box. Naming another owner for the item.",
+      "safety": true,
+      "deferred": true
+    },
+    "RightChangeOwner": {
+      "text": "Change owner",
+      "role": "choice",
+      "note": "A right in an access rule on a Mac: a check box, or an item of a list. Naming another owner for the item.",
+      "safety": true,
+      "deferred": true
+    },
+    "RightSynchronize": {
+      "text": "Synchronize",
+      "role": "choice",
+      "note": "A right in an access rule: a check box, or an item of a list. A program may wait for the item.",
+      "safety": true,
+      "deferred": true
+    },
+    "RightDeleteChildren": {
+      "text": "Delete children",
+      "role": "choice",
+      "note": "A right in an access rule for a folder of Windows: a check box. Children: what is in the folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "RightDeleteChild": {
+      "text": "Delete child",
+      "role": "choice",
+      "note": "A right in an access rule on a Mac: a check box, or an item of a list. Child: an item in the folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "RightListFolder": {
+      "text": "List folder",
+      "role": "choice",
+      "note": "A right in an access rule for a folder of Windows: a check box. Seeing the names of what is in the folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "RightAddFiles": {
+      "text": "Add files",
+      "role": "choice",
+      "note": "A right in an access rule for a folder of Windows: a check box.",
+      "safety": true,
+      "deferred": true
+    },
+    "RightAddSubfolders": {
+      "text": "Add subfolders",
+      "role": "choice",
+      "note": "A right in an access rule for a folder of Windows: a check box.",
+      "safety": true,
+      "deferred": true
+    },
+    "RightTraverseFolder": {
+      "text": "Traverse folder",
+      "role": "choice",
+      "note": "A right in an access rule for a folder of Windows: a check box. Going through the folder to something in it.",
+      "safety": true,
+      "deferred": true
+    },
+    "RightListDirectory": {
+      "text": "List directory",
+      "role": "choice",
+      "note": "A right in an access rule for a folder on a Mac: a check box, or an item of a list. Seeing the names of what is in the folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "RightAddFile": {
+      "text": "Add file",
+      "role": "choice",
+      "note": "A right in an access rule for a folder on a Mac: a check box, or an item of a list.",
+      "safety": true,
+      "deferred": true
+    },
+    "RightAddSubdirectory": {
+      "text": "Add subdirectory",
+      "role": "choice",
+      "note": "A right in an access rule for a folder on a Mac: a check box, or an item of a list.",
+      "safety": true,
+      "deferred": true
+    },
+    "RightSearch": {
+      "text": "Search",
+      "role": "choice",
+      "note": "A right in an access rule for a folder on a Mac: a check box, or an item of a list. Going through the folder to something in it.",
+      "safety": true,
+      "deferred": true
+    },
+    "RightExecute": {
+      "text": "Execute",
+      "role": "choice",
+      "note": "A right in an access rule for a file on a Mac: a check box, or an item of a list. Running the file as a program.",
+      "safety": true,
+      "deferred": true
+    },
+    "RightDelete": {
+      "text": "Delete",
+      "role": "choice",
+      "note": "A right in an access rule on a Mac: a check box, or an item of a list. Deleting the item itself.",
+      "safety": true,
+      "deferred": true
+    },
+    "AddExplicitEntry": {
+      "text": "Add an explicit entry",
+      "role": "choice",
+      "note": "Check box in the editor of access rules. Explicit: a rule of the item's own.",
+      "safety": true
+    },
+    "RemoveSelectedEntry": {
+      "text": "Remove selected entry",
+      "role": "choice",
+      "note": "Check box or entry of a list in the editor of access rules: takes the chosen rule out of the list.",
+      "safety": true
+    },
+    "RemoveSelectedEntryButton": {
+      "text": "Remove selected entry",
+      "role": "button",
+      "note": "Button in the editor of an access control list of Linux: takes the chosen entry out of the list.",
+      "safety": true
+    },
+    "InheritIntoFiles": {
+      "text": "Inherit into files",
+      "role": "choice",
+      "note": "Check box in the editor of access rules: files in the folder take the new rule over.",
+      "safety": true
+    },
+    "InheritIntoSubfolders": {
+      "text": "Inherit into subfolders",
+      "role": "choice",
+      "note": "Check box in the editor of access rules: folders in the folder take the new rule over.",
+      "safety": true
+    },
+    "ReplaceOtherRights": {
+      "text": "Replace other rights with this preset",
+      "role": "choice",
+      "note": "Check box beside the list of presets “Read”, “Modify” and “Full control”: the rights of the preset are set and all others are cleared. Without it the preset only adds its rights.",
+      "safety": true
+    },
+    "UsePreset": {
+      "text": "Use preset",
+      "role": "button",
+      "note": "Button beside the list of presets “Read”, “Modify” and “Full control”: sets the rights of the chosen one.",
+      "safety": true
+    },
+    "DiscardEntryChanges": {
+      "text": "Discard entry changes",
+      "role": "button",
+      "note": "Button in the editor of access rules: gives up what was changed in the chosen rule or typed for a new one.",
+      "safety": true
+    },
+    "WindowsEntries": {
+      "text": "Ordered Windows access entries",
+      "role": "accessibleName",
+      "note": "Name of a list of access rules. Ordered: Windows reads them from the first to the last.",
+      "safety": true
+    },
+    "NewEntrySid": {
+      "text": "New Windows entry SID",
+      "role": "accessibleName",
+      "note": "Name of a text box. SID: the identifier of a Windows account.",
+      "safety": true
+    },
+    "NewEntryType": {
+      "text": "New Windows entry type",
+      "role": "accessibleName",
+      "note": "Name of a list box with “Allow” and “Deny”.",
+      "safety": true
+    },
+    "FolderPreset": {
+      "text": "Folder rights preset",
+      "role": "accessibleName",
+      "note": "Name of a list box with “Read”, “Modify” and “Full control”, for a folder.",
+      "safety": true
+    },
+    "FilePreset": {
+      "text": "File rights preset",
+      "role": "accessibleName",
+      "note": "Name of a list box with “Read”, “Modify” and “Full control”, for a file.",
+      "safety": true
+    },
+    "WindowsMask": {
+      "text": "Windows access mask",
+      "role": "accessibleName",
+      "note": "Name of a text box. Mask: all rights of a rule as one number.",
+      "safety": true
+    },
+    "AdvancedMask": {
+      "text": "Advanced mask",
+      "role": "label",
+      "note": "Before a text box. Mask: all rights of a rule as one number, for people who know it.",
+      "safety": true
+    },
+    "CopySelectedSid": {
+      "text": "Copy selected SID",
+      "role": "button",
+      "note": "Button. SID: the identifier of the account that the chosen access rule is about.",
+      "safety": true
+    },
+    "EnterMask": {
+      "text": "Enter up to eight hexadecimal digits for the access mask.",
+      "role": "error",
+      "safety": true
+    },
+    "ChooseOneRight": {
+      "text": "Choose at least one right, or remove the entry explicitly.",
+      "role": "error",
+      "safety": true
+    },
+    "KeepUnsupportedBits": {
+      "text": "Unsupported bits in an existing mask must be preserved.",
+      "role": "error",
+      "note": "Mask: all rights of a rule as one number. The person has changed a part of the number whose meaning FileCat does not know.",
+      "safety": true
+    },
+    "EnterSid": {
+      "text": "Enter a valid SID for the named user or group.",
+      "role": "error",
+      "note": "SID: the identifier of a Windows account.",
+      "safety": true
+    },
+    "DenyingSynchronize": {
+      "text": "Denying Synchronize can also block opens that request other rights.",
+      "role": "status",
+      "note": "A warning in the editor of access rules. “Synchronize” is one of the rights in the list. Opens: attempts of programs to open the file.",
+      "safety": true,
+      "deferred": true
+    },
+    "SelectKnownEntry": {
+      "text": "Select a known explicit entry to change it.",
+      "role": "status",
+      "note": "In the editor of access rules, while the chosen rule cannot be changed there.",
+      "safety": true,
+      "deferred": true
+    },
+    "AuditMask": {
+      "text": "Audit rights mask (hexadecimal)",
+      "role": "label",
+      "note": "Above a text box, and its name. Mask: all rights of an audit rule as one number.",
+      "safety": true
+    },
+    "AddAuditEntry": {
+      "text": "Add an explicit audit entry",
+      "role": "choice",
+      "note": "Check box in the editor of audit rules, which say which use of an item Windows writes down. Explicit: a rule of the item's own.",
+      "safety": true
+    },
+    "AuditSuccessful": {
+      "text": "Audit successful access",
+      "role": "choice",
+      "note": "Check box in the editor of audit rules: Windows writes down when somebody uses the item.",
+      "safety": true
+    },
+    "AuditFailed": {
+      "text": "Audit failed access",
+      "role": "choice",
+      "note": "Check box in the editor of audit rules: Windows writes down when somebody tries to use the item and may not.",
+      "safety": true
+    },
+    "AuditEntries": {
+      "text": "Ordered Windows audit entries",
+      "role": "accessibleName",
+      "note": "Name of a list of audit rules. Ordered: Windows reads them from the first to the last.",
+      "safety": true
+    },
+    "AuditAccountSid": {
+      "text": "Audit account SID",
+      "role": "accessibleName",
+      "note": "Name of a text box. SID: the identifier of a Windows account.",
+      "safety": true
+    },
+    "AccountSid": {
+      "text": "Account SID",
+      "role": "label",
+      "note": "Above a text box. SID: the identifier of a Windows account.",
+      "safety": true
+    },
+    "ChooseAuditedAccess": {
+      "text": "Select successful access, failed access or both.",
+      "role": "error",
+      "note": "One of the check boxes “Audit successful access” and “Audit failed access” must be on.",
+      "safety": true
+    },
+    "EnterAuditMask": {
+      "text": "Enter a hexadecimal mask with at least one supported file right.",
+      "role": "error",
+      "note": "Mask: all rights of an audit rule as one number.",
+      "safety": true
+    },
+    "EnterAccountSid": {
+      "text": "Enter a valid Windows account SID.",
+      "role": "error",
+      "note": "SID: the identifier of a Windows account.",
+      "safety": true
+    },
+    "NoAuditEntry": {
+      "text": "No entry",
+      "role": "label",
+      "note": "In place of an audit rule that is not there.",
+      "safety": true,
+      "deferred": true
+    },
+    "SuccessAndFailure": {
+      "text": "Success and failure",
+      "role": "label",
+      "note": "Start of a line about an audit rule: Windows writes down both successful and refused use of the item.",
+      "safety": true,
+      "deferred": true
+    },
+    "Success": {
+      "text": "Success",
+      "role": "label",
+      "note": "Start of a line about an audit rule: Windows writes down successful use of the item.",
+      "safety": true,
+      "deferred": true
+    },
+    "Failure": {
+      "text": "Failure",
+      "role": "label",
+      "note": "Start of a line about an audit rule: Windows writes down refused use of the item.",
+      "safety": true,
+      "deferred": true
+    },
+    "NoAuditEvents": {
+      "text": "No audit events selected",
+      "role": "label",
+      "note": "Start of a line about an audit rule that names neither success nor failure.",
+      "safety": true,
+      "deferred": true
+    },
+    "ResourceAttributes": {
+      "text": "Resource attributes",
+      "role": "label",
+      "note": "Start of a line about an entry beside the audit rules: marks that central access policies of Windows use.",
+      "safety": true,
+      "deferred": true
+    },
+    "CentralPolicyId": {
+      "text": "Central policy ID",
+      "role": "label",
+      "note": "Start of a line about an entry beside the audit rules: the number of a central access policy of Windows.",
+      "safety": true,
+      "deferred": true
+    },
+    "SystemAce": {
+      "text": "System ACE {type}",
+      "args": { "type": "code" },
+      "role": "label",
+      "note": "Start of a line about an entry beside the audit rules that FileCat has no name for. ACE: access control entry, one rule. {type}: the number of its type.",
+      "safety": true,
+      "deferred": true
+    },
+    "UserChoice": {
+      "text": "User",
+      "role": "choice",
+      "note": "In a list box: the new entry of an access control list is about one user account.",
+      "safety": true
+    },
+    "GroupChoice": {
+      "text": "Group",
+      "role": "choice",
+      "note": "In a list box: the new entry of an access control list is about one group.",
+      "safety": true
+    },
+    "NumericId": {
+      "text": "Numeric user or group ID",
+      "role": "placeholderText",
+      "note": "In an empty text box: the number of the account for a new entry of an access control list.",
+      "safety": true
+    },
+    "AddEntry": {
+      "text": "Add entry",
+      "role": "button",
+      "note": "Button: adds an entry for the typed account to an access control list.",
+      "safety": true
+    },
+    "BaseAccessOnly": {
+      "text": "Use base access only",
+      "role": "button",
+      "note": "Button: takes all entries for named users and groups out of an access control list, so that only owner, group and others are left.",
+      "safety": true
+    },
+    "CopySelectedAccountId": {
+      "text": "Copy selected account ID",
+      "role": "button",
+      "note": "Button: copies the number of the account that the chosen entry of an access control list is about.",
+      "safety": true
+    },
+    "UnixRightName": {
+      "text": { "read": "Read", "write": "Write", "execute": "Execute" },
+      "args": { "right": { "type": "enum", "of": "FileCat.App.Views.UnixRight", "members": ["read", "write", "execute"] } },
+      "select": "right",
+      "role": "choice",
+      "note": "One of the three Unix permissions: a check box, or the heading of a column of check boxes.",
+      "safety": true
+    },
+    "SelectedEntryRight": {
+      "text": { "read": "Selected entry read", "write": "Selected entry write", "execute": "Selected entry execute" },
+      "args": { "right": { "type": "enum", "of": "FileCat.App.Views.UnixRight", "members": ["read", "write", "execute"] } },
+      "select": "right",
+      "role": "accessibleName",
+      "note": "Name of a check box: whether the chosen entry of an access control list gives this right.",
+      "safety": true
+    },
+    "NewEntryRight": {
+      "text": { "read": "New entry read", "write": "New entry write", "execute": "New entry execute" },
+      "args": { "right": { "type": "enum", "of": "FileCat.App.Views.UnixRight", "members": ["read", "write", "execute"] } },
+      "select": "right",
+      "role": "accessibleName",
+      "note": "Name of a check box: whether the new entry of an access control list gives this right.",
+      "safety": true
+    },
+    "DefaultAclEntries": {
+      "text": "Default ACL entries",
+      "role": "accessibleName",
+      "note": "Name of a list. Default ACL: the rules that new files in the folder receive.",
+      "safety": true
+    },
+    "AccessAclEntries": {
+      "text": "Access ACL entries",
+      "role": "accessibleName",
+      "note": "Name of a list. ACL: access control list, the list of rules that say who may do what with a file.",
+      "safety": true
+    },
+    "NewAclAccountType": {
+      "text": "New ACL account type",
+      "role": "accessibleName",
+      "note": "Name of a list box with “User” and “Group”.",
+      "safety": true
+    },
+    "NewAclAccountId": {
+      "text": "New ACL account ID",
+      "role": "accessibleName",
+      "note": "Name of a text box: the number of a user account or a group.",
+      "safety": true
+    },
+    "InheritedByNewChildren": {
+      "text": "Inherited by new children",
+      "role": "label",
+      "note": "Heading above the list of rules that files and folders get when they are created in this folder.",
+      "safety": true
+    },
+    "AccessNowLabel": {
+      "text": "Access now",
+      "role": "label",
+      "note": "Heading above the list of rules that say who may use the item now.",
+      "safety": true
+    },
+    "AddNamedEntry": {
+      "text": "Add a named entry",
+      "role": "label",
+      "note": "Heading above the fields for a new entry of an access control list. Named: about one user or one group.",
+      "safety": true
+    },
+    "RemoveDefaultAcl": {
+      "text": "Remove the default ACL",
+      "role": "button",
+      "note": "Button. Default ACL: the rules that new files in the folder receive.",
+      "safety": true
+    },
+    "CreateDefaultAcl": {
+      "text": "Create default ACL from current access",
+      "role": "button",
+      "note": "Button. Default ACL: the rules that new files in the folder receive.",
+      "safety": true
+    },
+    "EnterAccountIdHelp": {
+      "text": "Enter a numeric account ID, then choose Add entry.",
+      "role": "accessibleHelp",
+      "note": "“Add entry” is a button.",
+      "safety": true,
+      "quotes": ["App.PermissionsUi.AddEntry"]
+    },
+    "DarwinEntries": {
+      "text": "Ordered Darwin access entries",
+      "role": "accessibleName",
+      "note": "Name of a list of access rules on a Mac. Darwin: the core of macOS. Ordered: the system reads them from the first to the last.",
+      "safety": true
+    },
+    "DarwinOperation": {
+      "text": "Darwin ACL operation",
+      "role": "accessibleName",
+      "note": "Name of a list box with “Edit selected entry”, “Insert entry” and others. Darwin: the core of macOS.",
+      "safety": true
+    },
+    "DarwinPosition": {
+      "text": "Darwin ACL insertion position",
+      "role": "accessibleName",
+      "note": "Name of a list box: where a new access rule goes. Darwin: the core of macOS.",
+      "safety": true
+    },
+    "DarwinUuid": {
+      "text": "Darwin entry UUID",
+      "role": "accessibleName",
+      "note": "Name of a text box. UUID: the identifier of a user or a group on a Mac. Darwin: the core of macOS.",
+      "safety": true
+    },
+    "DarwinEntryType": {
+      "text": "Darwin entry type",
+      "role": "accessibleName",
+      "note": "Name of a list box with “Allow” and “Deny”. Darwin: the core of macOS.",
+      "safety": true
+    },
+    "NumberedEntry": {
+      "text": "Entry {number}",
+      "args": { "number": "ordinal" },
+      "role": "label",
+      "note": "Start of a line about one rule in a numbered list of access rules.",
+      "safety": true,
+      "deferred": true
+    },
+    "EditSelectedEntry": {
+      "text": "Edit selected entry",
+      "role": "choice",
+      "note": "In a list box: the chosen access rule is changed.",
+      "safety": true
+    },
+    "InsertEntry": {
+      "text": "Insert entry",
+      "role": "choice",
+      "note": "In a list box: a new access rule is added.",
+      "safety": true
+    },
+    "RemoveExtendedAcl": {
+      "text": "Remove extended ACL",
+      "role": "choice",
+      "note": "In a list box: all access rules of a file on a Mac are removed.",
+      "safety": true
+    },
+    "BeforeEntry": {
+      "text": "Before entry {number}",
+      "args": { "number": "ordinal" },
+      "role": "choice",
+      "note": "In a list box: the new access rule goes before the one with this number.",
+      "safety": true
+    },
+    "AtEnd": {
+      "text": "At end",
+      "role": "choice",
+      "note": "In a list box: the new access rule goes after all others.",
+      "safety": true
+    },
+    "CopySelectedUuid": {
+      "text": "Copy selected UUID",
+      "role": "button",
+      "note": "Button. UUID: the identifier of the user or the group that the chosen access rule is about.",
+      "safety": true
+    },
+    "Uuid": {
+      "text": "UUID",
+      "role": "label",
+      "note": "Above a text box: the identifier of a user or a group on a Mac.",
+      "safety": true
+    },
+    "InheritToFiles": {
+      "text": "Inherit to files",
+      "role": "choice",
+      "note": "Check box of an access rule on a Mac: files in the folder take it over.",
+      "safety": true
+    },
+    "InheritToFolders": {
+      "text": "Inherit to folders",
+      "role": "choice",
+      "note": "Check box of an access rule on a Mac: folders in the folder take it over.",
+      "safety": true
+    },
+    "AcceptAclRemoval": {
+      "text": "Review removal of all extended access entries",
+      "role": "choice",
+      "note": "Check box: the person confirms that all access rules of a file on a Mac are to be removed.",
+      "safety": true
+    },
+    "ConfirmAclRemoval": {
+      "text": "Confirm removal of the extended ACL before applying.",
+      "role": "error",
+      "note": "Extended ACL: the list of access rules of a file on a Mac.",
+      "safety": true
+    },
+    "ChoosePosition": {
+      "text": "Choose an insertion position in the ordered ACL.",
+      "role": "error",
+      "note": "ACL: access control list. The new rule needs a place in it.",
+      "safety": true
+    },
+    "EnterUuid": {
+      "text": "Enter a Darwin UUID in its full hyphenated form.",
+      "role": "error",
+      "note": "UUID: the identifier of a user or a group on a Mac. Darwin: the core of macOS.",
+      "safety": true
+    },
+    "RemovalMayChangeAccess": {
+      "text": "Removal may change access that the extended ACL currently grants or denies.",
+      "role": "status",
+      "note": "Extended ACL: the list of access rules of a file on a Mac.",
+      "safety": true
+    },
+    "UnrecognizedEntry": {
+      "text": "This entry has an unrecognized native type. Individual edits require a known allow or deny entry.",
+      "role": "status",
+      "safety": true
+    },
+    "RulesInOrderAndInheritance": {
+      "text": "Rules are evaluated in order. Inheritance applies when new children are created.",
+      "role": "status",
+      "safety": true
+    },
+    "RulesInOrder": {
+      "text": "Rules are evaluated in order.",
+      "role": "status",
+      "safety": true
+    },
+    "ReadBox": {
+      "text": { "owner": "Owner read", "group": "Group read", "groupLimit": "Group-class limit read", "others": "Others read" },
+      "args": { "of": { "type": "enum", "of": "FileCat.App.Views.ModeClass", "members": ["owner", "group", "groupLimit", "others"] } },
+      "select": "of",
+      "role": "accessibleName",
+      "note": "Name of a check box for a Unix permission: whether this class may read. Group-class limit: the most that named users and groups of an access control list can get.",
+      "safety": true
+    },
+    "WriteBox": {
+      "text": { "owner": "Owner write", "group": "Group write", "groupLimit": "Group-class limit write", "others": "Others write" },
+      "args": { "of": { "type": "enum", "of": "FileCat.App.Views.ModeClass", "members": ["owner", "group", "groupLimit", "others"] } },
+      "select": "of",
+      "role": "accessibleName",
+      "note": "Name of a check box for a Unix permission: whether this class may write. Group-class limit: the most that named users and groups of an access control list can get.",
+      "safety": true
+    },
+    "ExecuteBox": {
+      "text": { "owner": "Owner execute", "group": "Group execute", "groupLimit": "Group-class limit execute", "others": "Others execute" },
+      "args": { "of": { "type": "enum", "of": "FileCat.App.Views.ModeClass", "members": ["owner", "group", "groupLimit", "others"] } },
+      "select": "of",
+      "role": "accessibleName",
+      "note": "Name of a check box for a Unix permission: whether this class may run the file or enter the folder. Group-class limit: the most that named users and groups of an access control list can get.",
+      "safety": true
+    },
+    "Mixed": {
+      "text": "mixed",
+      "role": "placeholderText",
+      "note": "In an empty text box for the Unix permission bits as a number: the chosen files have different ones.",
+      "safety": true
+    },
+    "MixedMode": {
+      "text": "Mixed. Unedited bits keep their current values.",
+      "role": "status",
+      "note": "Beside the text box for the Unix permission bits: the chosen files have different ones. Bits: single permissions.",
+      "safety": true
+    },
+    "OctalName": {
+      "text": "Permissions as octal",
+      "role": "accessibleName",
+      "note": "Name of a text box. Octal: a number with the digits 0 to 7, such as 640.",
+      "safety": true
+    },
+    "Octal": {
+      "text": "Octal",
+      "role": "label",
+      "note": "Before a text box for the Unix permission bits as a number with the digits 0 to 7, such as 640.",
+      "safety": true
+    },
+    "EnterOctal": {
+      "text": "Enter three or four octal digits (0–7), or use the permission checkboxes.",
+      "role": "error",
+      "safety": true
+    },
+    "EveryGroupSupplied": {
+      "text": "I supplied every supplementary group",
+      "role": "choice",
+      "note": "Check box: the numbers of all groups that the user is in have been typed.",
+      "safety": true
+    },
+    "ListNames": {
+      "text": "List names",
+      "role": "label",
+      "note": "Start of a line about a folder: seeing the names of what is in it. The answer follows: “ACL grants”.",
+      "safety": true,
+      "deferred": true
+    },
+    "WriteOnDirectory": {
+      "text": "Write permission on this directory",
+      "role": "label",
+      "note": "Start of a line about a folder. The answer follows: “ACL grants”.",
+      "safety": true,
+      "deferred": true
+    },
+    "SearchKnownNames": {
+      "text": "Search known names",
+      "role": "label",
+      "note": "Start of a line about a folder: using an item in it whose name is known. The answer follows: “ACL grants”.",
+      "safety": true,
+      "deferred": true
+    },
+    "WriteAndSearch": {
+      "text": "Write and search together",
+      "role": "label",
+      "note": "Start of a line about a folder: both rights together are needed to create or delete something in it. The answer follows: “ACL grants”.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReadContent": {
+      "text": "Read content",
+      "role": "label",
+      "note": "Start of a line about a file. The answer follows: “ACL grants”.",
+      "safety": true,
+      "deferred": true
+    },
+    "WriteContent": {
+      "text": "Write content",
+      "role": "label",
+      "note": "Start of a line about a file. The answer follows: “ACL grants”.",
+      "safety": true,
+      "deferred": true
+    },
+    "ExecutePermission": {
+      "text": "Execute permission",
+      "role": "label",
+      "note": "Start of a line about a file: running it as a program. The answer follows: “ACL grants”.",
+      "safety": true,
+      "deferred": true
+    },
+    "RulesObserved": {
+      "text": "Rules observed {time}",
+      "args": { "time": "dateTime" },
+      "role": "label",
+      "note": "When FileCat read the access rules.",
+      "safety": true
+    },
+    "UserIdField": {
+      "text": "User ID",
+      "role": "label",
+      "note": "Above a text box, and its name: the number of a user account.",
+      "safety": true
+    },
+    "EffectiveGroupId": {
+      "text": "Effective group ID (optional)",
+      "role": "label",
+      "note": "Above a text box, and its name: the number of the group with whose rights a program runs.",
+      "safety": true
+    },
+    "SupplementaryGroupIds": {
+      "text": "Supplementary group IDs, separated by commas",
+      "role": "label",
+      "note": "Above a text box, and its name: the numbers of the other groups that a user is in.",
+      "safety": true
+    },
+    "Estimates": {
+      "text": "POSIX ACL estimates",
+      "role": "accessibleName",
+      "note": "Name of a list of answers: what the typed account may do. ACL: access control list.",
+      "safety": true
+    },
+    "ActualAccessUnknown": {
+      "text": "Actual access is unknown. Parent permissions, mount restrictions, capabilities and other system policy can affect the result.",
+      "role": "dialogBody",
+      "note": "Capabilities: single rights of the administrator that Linux gives to a program.",
+      "safety": true
+    },
+    "EnterUserId": {
+      "text": "Enter a numeric user ID from 0 to {last}.",
+      "args": { "last": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "safety": true
+    },
+    "EnterGroupId": {
+      "text": "Enter a numeric effective group ID from 0 to {last}.",
+      "args": { "last": { "type": "number", "style": "plain" } },
+      "role": "error",
+      "safety": true
+    },
+    "TooManyGroups": {
+      "text": { "one": "Enter at most {limit} supplementary group ID.", "other": "Enter at most {limit} supplementary group IDs." },
+      "args": { "limit": "count" },
+      "plural": "limit",
+      "role": "error",
+      "safety": true
+    },
+    "SeparateGroups": {
+      "text": "Separate numeric supplementary group IDs with commas.",
+      "role": "error",
+      "safety": true
+    },
+    "AccessClassRule": {
+      "text": {
+        "owner": "owner entry",
+        "namedUser": "named user entry and mask",
+        "matchingGroup": "matching group entries and any mask",
+        "other": "others entry",
+        "incompleteGroups": "group membership is incomplete"
+      },
+      "args": {
+        "rule": {
+          "type": "enum",
+          "of": "FileCat.Core.Permissions.PosixAccessClass",
+          "members": ["owner", "namedUser", "matchingGroup", "other", "incompleteGroups"]
+        }
+      },
+      "select": "rule",
+      "role": "label",
+      "note": "Last part of a line: which entry of an access control list decided the answer, or why there is none. Mask: the most that named users and groups can get.",
+      "safety": true,
+      "deferred": true
+    },
+    "AclGrants": {
+      "text": "ACL grants",
+      "role": "label",
+      "note": "Part of a line after a right: the access control list allows it.",
+      "safety": true,
+      "deferred": true
+    },
+    "AclDenies": {
+      "text": "ACL denies",
+      "role": "label",
+      "note": "Part of a line after a right: the access control list does not allow it.",
+      "safety": true,
+      "deferred": true
+    },
+    "AclUnknown": {
+      "text": "ACL result unknown",
+      "role": "label",
+      "note": "Part of a line after a right: the access control list alone does not say whether it is allowed.",
+      "safety": true,
+      "deferred": true
+    },
+    "SpokenEntryOf": {
+      "text": "{entry} {account}: {rights}",
+      "args": { "entry": "msg", "account": "msg", "rights": "code" },
+      "role": "accessibleName",
+      "note": "A row of a Unix access list as a screen reader says it: the kind of entry (\"User\", \"Group\"), whose it is, and its rights as letters (\"rw-\").",
+      "safety": true
+    },
+    "SpokenEntryEffectiveOf": {
+      "text": "{entry} {account}: {rights}, effective {effective}",
+      "args": { "entry": "msg", "account": "msg", "rights": "code", "effective": "code" },
+      "role": "accessibleName",
+      "note": "As SpokenEntryOf, for an entry of which only a part has an effect, because the list limits it. \"effective\" says what remains.",
+      "safety": true
+    }
+  }
+}

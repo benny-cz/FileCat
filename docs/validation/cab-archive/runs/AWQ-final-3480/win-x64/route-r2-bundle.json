@@ -1,0 +1,59 @@
+{
+  "schema": "filecat-archive-requal/1",
+  "id": "AWQ-win-x64-NTFS/r2",
+  "rid": "win-x64",
+  "fileSystem": "NTFS",
+  "candidateCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+  "receipts": [
+    {
+      "caseId": "xunit-full",
+      "testedCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+      "file": "xunit-full.json",
+      "sha256": "276920ad62e01266857d0cf6a5253a98ce3c17d53ae3bad6703ae95f946893bc",
+      "result": "passed"
+    },
+    {
+      "caseId": "native-ten-formats",
+      "testedCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+      "file": "native-ten-formats.json",
+      "sha256": "de21db7ca28874ec6e3b0e32780fb52eb4f551cbb30175e3f5f1c7433050e924",
+      "result": "passed"
+    },
+    {
+      "caseId": "fuzz-shared",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "fuzz-shared.json",
+      "sha256": "e8031241c325b7706d45b683a851501777b0a73ca6b4d724140f6bfb99e886d1",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-fuzz-shared-8c59e7765.json",
+        "sha256": "354b7512594d3e5fd07e427f2caf92c9e8605f8fe4a3ea2548ae596498dc6fe8"
+      }
+    },
+    {
+      "caseId": "fuzz-affected",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "fuzz-affected.json",
+      "sha256": "032ebecb1cf5d9de5454ffedea349fd24c9f198025f066568c364fdff5a36d03",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-fuzz-affected-8c59e7765.json",
+        "sha256": "6977de10e35d312ffbb91667f8c99092757871aab97d6081b918388e82b82df8"
+      }
+    },
+    {
+      "caseId": "package-portable",
+      "testedCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+      "file": "package-portable.json",
+      "sha256": "35f44ee014f8485b68f1c1ac3f15d15588537137c22cde33cf5b21261ad92332",
+      "result": "passed"
+    },
+    {
+      "caseId": "package-installed",
+      "testedCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+      "file": "package-installed.json",
+      "sha256": "997e89ac811ff28c880e2101eda9a5a82e362243407fb782dc564627490436ca",
+      "result": "passed"
+    }
+  ]
+}

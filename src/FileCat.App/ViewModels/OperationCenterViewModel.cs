@@ -1,10 +1,12 @@
 using System.Collections.ObjectModel;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.Core.Jobs;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
 using FileCat.Core.Resources;
 using TaskbarProgressState = FileCat.Platform.Windows.TaskbarProgressState;
@@ -18,7 +20,7 @@ public sealed partial class JobViewModel : ObservableObject
     {
         Job = job;
         SyncGroup = syncGroup;
-        Route = DescribeRoute(job.Request, display ?? (l => l.IsFileSystem ? l.Path : l.ToString()));
+        Route = DescribeRoute(job, display ?? (l => l.IsFileSystem ? l.Path : l.ToString()));
     }
 
     public Job Job { get; }
@@ -28,29 +30,21 @@ public sealed partial class JobViewModel : ObservableObject
     /// What a screen reader says for the job's row in Operations: the operation and where it stands ("Copy "d.bin" to
     /// C:\…, Waiting for other operations on C:"). A row takes its name from this, and was read out as its class name.
     /// </summary>
-    public override string ToString() => string.IsNullOrEmpty(StateText) ? Title : $"{Title}, {StateText}";
+    public override string ToString() => TextDirection.StripIsolates(_spokenName);
+
+    private LocalizedText _spokenName = LocalizedText.Empty;
 
     public bool IsStorage => Job.Kind == JobKind.StorageTransform;
-    public string CancelLabel => IsStorage ? "Stop" : SyncGroup is null ? "Cancel" : "Cancel this step";
+    public string CancelLabel => IsStorage ? OperationCenterMsg.StopStorageJob : SyncGroup is null ? OperationCenterMsg.CancelJob : OperationCenterMsg.CancelStep;
     /// <summary>The plan's publication boundary (§11.5): no Cancel while an archive update is being saved and finished.</summary>
-    public const string FinishingSafelyHelp = "Finishing this archive update safely.";
+    public static string FinishingSafelyHelp => OperationCenterMsg.FinishingSafely;
     [ObservableProperty] private bool _canCancel = true;
     [ObservableProperty] private string _cancelTooltip = DefaultCancelTooltip(null);
     /// <summary>Spoken once per archive phase change (plan §11.5); never per member.</summary>
     [ObservableProperty] private string _phaseAnnouncement = string.Empty;
     private ArchiveJobPhase? _announcedPhase;
-    private static string DefaultCancelTooltip(SyncGroup? group) => group is null
-        ? "Stops at the next safe step; completed steps are kept"
-        : "Cancels only this step. Other synchronization steps stay visible; pending removals wait for review if a transfer stops.";
-    internal static string ArchivePhaseText(ArchiveJobPhase phase) => phase switch
-    {
-        ArchiveJobPhase.Preparing => "Preparing",
-        ArchiveJobPhase.ReadingArchive => "Reading archive",
-        ArchiveJobPhase.Rebuilding => "Rebuilding",
-        ArchiveJobPhase.Checking => "Checking",
-        ArchiveJobPhase.Saving => "Saving",
-        _ => "Finishing safely",
-    };
+    private static string DefaultCancelTooltip(SyncGroup? group) => group is null ? OperationCenterMsg.CancelTooltip : OperationCenterMsg.CancelStepTooltip;
+    internal static LocalizedText ArchivePhaseText(ArchiveJobPhase phase) => OperationCenterMsg.ArchivePhaseText(phase);
 
     /// <summary>The progress shown and the time left (release issue I26), on this view's own clock.</summary>
     private readonly ProgressEstimator _progress = new();
@@ -59,28 +53,29 @@ public sealed partial class JobViewModel : ObservableObject
     /// <summary>Where the items come from and where they go (plan §9: source and destination stay clear).</summary>
     public string Route { get; }
 
-    private static string DescribeRoute(JobRequest r, Func<Location, string> display)
+    private static LocalizedText DescribeRoute(Job job, Func<Location, string> display)
     {
-        if (r.UndoPlan is { } inverse) return $"Reversing {inverse.Steps.Count:N0} recorded actions from {Formatters.SafeName(inverse.OriginalTitle)}";
-        string? from = null;
+        var r = job.Request;
+        if (r.UndoPlan is { } inverse) return OperationCenterMsg.ReversingActionsText(inverse.Steps.Count, inverse.OriginalTitle);
+        LocalizedText? from = null;
         try
         {
             // A captured listing answers without enumerating; more than three folders are summarized.
             var parents = ItemSources.Parents(r.Sources, 3);
-            from = parents is null ? "many folders" : parents.Count switch { 0 => null, 1 => display(parents.First()), _ => $"{parents.Count} folders" };
+            from = parents is null ? OperationCenterMsg.ManyFoldersText : parents.Count switch
+            {
+                0 => null,
+                1 => LocalizedText.Of(MessageArg.Path(PathValue.Shown(display(parents.First())), ushort.MaxValue)),
+                _ => OperationCenterMsg.SourceFoldersText(parents.Count),
+            };
         }
         catch (ObjectDisposedException)
         {
             // Sources released already: the title still names the operation.
         }
-        var to = r.Destination is { } d ? display(d) : null;
-        return (from, to) switch
-        {
-            ({ } f, { } t) => $"{f} → {t}",
-            ({ } f, null) => f,
-            (null, { } t) => "→ " + t,
-            _ => string.Empty,
-        };
+        if (r.Destination is not { } destination) return from ?? LocalizedText.Empty;
+        var to = PathValue.Shown(display(destination));
+        return from is null ? OperationCenterMsg.ToDestinationText(to) : Fmt.Route(from, LocalizedText.Of(MessageArg.Path(to, ushort.MaxValue)));
     }
 
     [ObservableProperty] private string _title = string.Empty;
@@ -99,7 +94,7 @@ public sealed partial class JobViewModel : ObservableObject
     [ObservableProperty] private string _moveUpReason = string.Empty;
     [ObservableProperty] private bool _canPause;
     [ObservableProperty] private bool _canResume;
-    [ObservableProperty] private string _resumeLabel = "Resume";
+    [ObservableProperty] private string _resumeLabel = OperationCenterMsg.Resume;
     [ObservableProperty] private bool _canUndo;
     [ObservableProperty] private bool _canShowUndoReport;
     [ObservableProperty] private bool _canReviewStorage;
@@ -111,11 +106,13 @@ public sealed partial class JobViewModel : ObservableObject
     [ObservableProperty] private bool _canOpenArchive;
     [ObservableProperty] private bool _hasIssues;
     [ObservableProperty] private bool _needsDecision;
-    [ObservableProperty] private string _severity = "info";
+    [ObservableProperty, Technical] [property: Technical] private string _severity = "info";
 
     // What a running operation shows beyond one line (release issue I30): how far in words, what it does now, the file in
     // hand, how long it has run, and its pace over the last minute and a half.
-    [ObservableProperty] private string _percentText = string.Empty;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowsPercentText))] private string _percentText = string.Empty;
+    /// <summary>A storage job has a percentage only once its scope is counted; until then the bar alone shows activity.</summary>
+    public bool ShowsPercentText => !IsStorage || PercentText.Length > 0;
     [ObservableProperty] private string _phaseText = string.Empty;
     [ObservableProperty] private string _currentFileText = string.Empty;
     [ObservableProperty] private double _currentFilePercent;
@@ -144,8 +141,7 @@ public sealed partial class JobViewModel : ObservableObject
         // The worker can finish during this refresh. Keep the active flag and the 100% decision
         // on the same lifecycle snapshot so a still-active view never briefly shows 100%.
         JobState lifecycleState = j.State;
-        // A title and a summary name files (a verification's names its checksum file and who signed it): escaped as names are (§18.3).
-        Title = Formatters.SafeName(j.Title);
+        Title = j.TitleText;
         IsFinished = lifecycleState.IsFinished();
         IsQueued = lifecycleState == JobState.Queued;
         IsActive = lifecycleState.IsActive();
@@ -153,14 +149,14 @@ public sealed partial class JobViewModel : ObservableObject
         NeedsDecision = j.State == JobState.AwaitingDecision;
         CanPause = j.State is JobState.Running or JobState.Queued && !j.IsPaused;
         CanResume = j.IsPaused || j.State is JobState.Paused or JobState.Pausing;
-        ResumeLabel = j.State == JobState.Pausing ? "Keep running" : "Resume";
+        ResumeLabel = j.State == JobState.Pausing ? OperationCenterMsg.KeepRunning : OperationCenterMsg.Resume;
         CanUndo = j.CanUndo;
         CanShowUndoReport = IsFinished && j.UndoReport is not null;
         UndoStatus = j.UndoState switch
         {
-            UndoAttemptState.Reviewing => "Undo is being reviewed",
-            UndoAttemptState.Attempting => "Undo is running as a separate operation",
-            UndoAttemptState.Consumed => "Undo attempt consumed; its result is on the inverse operation",
+            UndoAttemptState.Reviewing => OperationCenterMsg.UndoReviewing,
+            UndoAttemptState.Attempting => OperationCenterMsg.UndoRunning,
+            UndoAttemptState.Consumed => OperationCenterMsg.UndoConsumed,
             _ => string.Empty,
         };
         CanRetryElevated = !IsStorage && OperatingSystem.IsWindows() && !Core.State.WindowsTokenAuthority.IsHighIntegrity &&
@@ -186,121 +182,138 @@ public sealed partial class JobViewModel : ObservableObject
         IsIndeterminate = IsActive && (propagation || !j.TotalsFinal && bt == 0 && it == 0);
         // The fraction tracks settled work, including skips, not physically copied bytes or a successful outcome.
         var estimate = _progress.Update(new ProgressSample(System.Diagnostics.Stopwatch.GetElapsedTime(_clockStart),
-            j.WorkBytesDone, j.WorkBytesTotal, id, it, j.TotalsFinal, j.State == JobState.Running && !j.IsPaused));
+            j.WorkBytesDone, j.WorkBytesTotal, id, it, j.TotalsFinal, j.State == JobState.Running && !j.IsPaused, j.IsPacing));
         Percent = lifecycleState is JobState.Completed or JobState.CompletedWithIssues
             ? 100 : Math.Min(99, 100 * estimate.Fraction);
-        string state = j.State switch
+        ShowState(j.State switch
         {
-            JobState.Queued when j.WaitReason is not null => j.WaitReason,
-            JobState.Pausing => "Pausing — waiting for a safe point",
-            JobState.Paused => "Paused",
-            JobState.Stopping => "Stopping — waiting for a safe point",
-            JobState.AwaitingDecision => "Waiting for your decision",
-            _ => j.State.Describe(),
-        };
-        StateText = state;
-        var parts = new List<string>();
-        if (bt > 0 || bd > 0) parts.Add($"{Formatters.SizeWithUnit(bd)}{(bt > 0 ? " of " + Formatters.SizeWithUnit(bt) + (j.TotalsFinal ? "" : "+") : "")}");
-        if (it > 0) parts.Add($"{id:N0} of {it:N0}{(j.TotalsFinal ? "" : "+")} items");
+            JobState.Queued when j.WaitReason is { } reason => reason,
+            JobState.Pausing => OperationCenterMsg.PausingAtSafePointText,
+            JobState.Stopping => OperationCenterMsg.StoppingAtSafePointText,
+            var state => state.Describe(),
+        });
+        var parts = new List<LocalizedText>();
+        if (bt > 0) parts.Add(j.TotalsFinal ? OperationCenterMsg.BytesOfTotalText(bd, bt) : OperationCenterMsg.BytesOfGrowingTotalText(bd, bt));
+        else if (bd > 0) parts.Add(LocalizedText.Of(MessageArg.Size(bd)));
+        if (it > 0) parts.Add(ItemsOfTotal(id, it, j.TotalsFinal));
         if (IsActive)
         {
             var speed = j.BytesPerSecond;
-            if (speed > 1024) parts.Add(Formatters.Size((long)speed) + "/s");
+            if (speed > 1024) parts.Add(LocalizedText.Of(MessageArg.Rate(speed)));
             // Only a final total supports an estimate; growing totals never fabricate an ETA (plan §9.1). The time left is
             // a range while it is uncertain, one value once the likely and the pessimistic times agree (I26).
             if (j.State == JobState.Running && !j.IsPaused)
             {
-                string? left = estimate switch
+                LocalizedText? left = estimate switch
                 {
-                    { Likely: { } likely, Pessimistic: { } pessimistic } => Formatters.TimeLeft(likely, pessimistic),
-                    { Note: ProgressNote.Measuring } => "estimating the time left…",
-                    { Note: ProgressNote.Stalled } => "no progress for a while",
-                    { Note: ProgressNote.Finishing } => "finishing…",
+                    { Likely: { } likely, Pessimistic: { } pessimistic } => ServicesMsg.TimeLeftText(new(likely, pessimistic)),
+                    { Note: ProgressNote.Measuring } => OperationCenterMsg.EstimatingTimeLeftText,
+                    { Note: ProgressNote.Stalled } => OperationCenterMsg.NoProgressText,
+                    { Note: ProgressNote.Finishing } => OperationCenterMsg.FinishingTimeLeftText,
                     _ => null,
                 };
                 if (left is not null) parts.Add(left);
             }
-            if (j.RateLimit > 0) parts.Add($"limited to {Formatters.Size(j.RateLimit)}/s");
+            if (j.RateLimit > 0) parts.Add(OperationCenterMsg.LimitedToRateText(j.RateLimit));
         }
         if (j.State is JobState.Canceled or JobState.Failed or JobState.Interrupted)
         {
             parts.Clear();
-            parts.Add($"{j.ItemsDone:N0} done, {j.ItemsSkipped:N0} skipped, {j.ItemsFailed:N0} failed");
-            if (!j.TotalsFinal) parts.Add("remaining scope not fully counted");
-            else if (it > id) parts.Add($"{it - id:N0} not processed");
+            parts.Add(Fmt.List([OperationCenterMsg.ItemsDoneText(j.ItemsDone), OperationCenterMsg.ItemsSkippedText(j.ItemsSkipped),
+                OperationCenterMsg.ItemsFailedText(j.ItemsFailed)], ListKind.Plain));
+            if (!j.TotalsFinal) parts.Add(OperationCenterMsg.ScopeNotCountedText);
+            else if (it > id) parts.Add(OperationCenterMsg.ItemsNotProcessedText(it - id));
         }
         else if (IsFinished)
         {
             // Done as asked: how much, and nothing more (the title says what). Counts matter when some items were not.
             parts.Clear();
-            if (bd > 0) parts.Add($"{Formatters.SizeWithUnit(bd)} planned bytes accounted for");
-            if (j.Kind == JobKind.Undo || j.State != JobState.Completed || j.ItemsSkipped + j.ItemsFailed > 0) parts.Add(j.Summary);
+            if (bd > 0) parts.Add(PlannedBytesText(bd));
+            if (j.Kind == JobKind.Undo || j.State != JobState.Completed || j.ItemsSkipped + j.ItemsFailed > 0) parts.Add(j.SummaryText);
         }
         DetailText = propagation ? PermissionOperationReport.DescribePropagation(j.PermissionResults.FirstOrDefault()) :
-            Formatters.SafeName(string.Join(" · ", parts));
+            Fmt.Parts([.. parts]);
         // The worker can advance from a verification label to the next file while this view refreshes.
-        // Use one snapshot for both the visible name and its phase, or a shorter next name can be
-        // sliced using the previous name's verification suffix.
-        string? current = j.CurrentItem;
-        string displayed = current is { } c
-            ? Formatters.SafeName(Path.GetFileName(c.TrimEnd('\\', '/')) is { Length: > 0 } n ? n : c)
-            : string.Empty;
+        // Use one snapshot for both the visible name and its phase.
+        var current = j.Current;
+        var displayed = current is null ? LocalizedText.Empty : CurrentWords(current);
         CurrentItem = displayed;
-        Describe(j, estimate, bd, bt, id, it, displayed);
+        Describe(j, estimate, bd, bt, id, it, displayed, verifying: current?.Phase == JobItemPhase.Verifying);
+    }
+
+    /// <summary>The state in the row, and with the title before it for a screen reader.</summary>
+    private void ShowState(LocalizedText state)
+    {
+        StateText = state;
+        _spokenName = Fmt.List([Job.TitleText, state], ListKind.Plain);
+    }
+
+    private static LocalizedText ItemsOfTotal(long done, long total, bool totalsFinal) =>
+        totalsFinal ? OperationCenterMsg.ItemsOfTotalText(done, total) : OperationCenterMsg.ItemsOfGrowingTotalText(done, total);
+
+    /// <summary>
+    /// "14 planned bytes accounted for" and "5 of 14 planned bytes…": below 1 KB the count needs no unit of its own,
+    /// which read "14 bytes planned bytes" (RC rehearsal, 18 December 2026). Larger sizes keep theirs ("1.0 MB").
+    /// </summary>
+    internal static LocalizedText PlannedBytesText(long done, long? total = null, bool totalsFinal = true) => total switch
+    {
+        null => done < 1024 ? OperationCenterMsg.PlannedBytesText(done) : OperationCenterMsg.PlannedSizeText(done),
+        < 1024 and long few when done < 1024 =>
+            totalsFinal ? OperationCenterMsg.PlannedBytesOfTotalText(done, few) : OperationCenterMsg.PlannedBytesOfGrowingTotalText(done, few),
+        long all => totalsFinal ? OperationCenterMsg.PlannedSizeOfTotalText(done, all) : OperationCenterMsg.PlannedSizeOfGrowingTotalText(done, all),
+    };
+
+    /// <summary>What a job has in hand: its step, or the item's own name. Reading a copy back is said by the phase and the percentage.</summary>
+    private static LocalizedText CurrentWords(JobItem current)
+    {
+        if (current.Step is { } step) return step;
+        string path = current.Path ?? string.Empty;
+        string name = Path.GetFileName(path.TrimEnd('\\', '/')) is { Length: > 0 } leaf ? leaf : path;
+        return current.Phase is JobItemPhase.VerifyingMovedSource or JobItemPhase.CheckingDestination
+            ? OperationCenterMsg.ItemInPhaseText(current.Phase, name) : DialogText.WholeName(name);
     }
 
     /// <summary>The richer view of a running operation (release issue I30).</summary>
-    private void Describe(Job j, ProgressEstimate estimate, long bd, long bt, long id, long it, string currentItem)
+    private void Describe(Job j, ProgressEstimate estimate, long bd, long bt, long id, long it, LocalizedText currentItem, bool verifying)
     {
         bool propagation = j.PermissionReviewScope == PermissionScope.NativePropagation;
         bool running = j.State == JobState.Running && !j.IsPaused;
-        const string verifyingSuffix = " (verifying)";
-        bool verifying = currentItem.EndsWith(verifyingSuffix, StringComparison.Ordinal);
-        PercentText = propagation ? string.Empty : IsActive && !IsIndeterminate ? $"{Math.Floor(Percent):0}%"
-            : IsFinished && j.State == JobState.Completed ? "100%" : string.Empty;
+        PercentText = propagation ? string.Empty : IsActive && !IsIndeterminate ? Fmt.Percent(Math.Floor(Percent) / 100)
+            : IsFinished && j.State == JobState.Completed ? Fmt.Percent(1) : string.Empty;
         var archivePhase = j.Kind == JobKind.ArchiveUpdate ? j.ArchivePhase : null;
         bool deferred = j.CancellationDeferred && !j.State.IsFinished();
         CanCancel = !deferred;
-        CancelTooltip = propagation ? "Stop before the Windows call starts. Once it starts, FileCat waits for it to return."
+        CancelTooltip = propagation ? OperationCenterMsg.CancelPropagationTooltip
             : deferred ? FinishingSafelyHelp : DefaultCancelTooltip(SyncGroup);
         if (archivePhase != _announcedPhase && j.State == JobState.Running)
         {
             _announcedPhase = archivePhase;
-            if (archivePhase is { } announced) PhaseAnnouncement = $"{Title}: {ArchivePhaseText(announced)}";
+            if (archivePhase is { } announced) PhaseAnnouncement = Fmt.LabelValue(j.TitleText, ArchivePhaseText(announced));
         }
         PhaseText = j.State switch
         {
-            JobState.Queued => j.WaitReason ?? "Waiting for its turn",
-            JobState.Pausing => "Pausing — waiting for a safe point",
-            JobState.Paused => "Paused",
-            JobState.Stopping => "Stopping — waiting for a safe point",
-            JobState.AwaitingDecision => "Waiting for your decision",
-            JobState.Running when j.IsPaused => "Pausing",
+            JobState.Queued => j.WaitReason ?? OperationCenterMsg.WaitingForTurnText,
+            JobState.Pausing => OperationCenterMsg.PausingAtSafePointText,
+            JobState.Stopping => OperationCenterMsg.StoppingAtSafePointText,
+            JobState.Running when j.IsPaused => JobState.Pausing.Describe(),
             JobState.Running when archivePhase is { } phase => ArchivePhaseText(phase),
-            JobState.Running when verifying => "Verifying",
-            JobState.Running when propagation => "Applying Windows inheritance and verifying the selected root",
-            JobState.Running when estimate.Note == ProgressNote.Finishing => "Finishing",
-            JobState.Running when !j.TotalsFinal && bd == 0 && id == 0 => "Counting what to do",
+            JobState.Running when verifying => OperationCenterMsg.VerifyingText,
+            JobState.Running when propagation => OperationCenterMsg.ApplyingInheritanceText,
+            JobState.Running when estimate.Note == ProgressNote.Finishing => OperationCenterMsg.FinishingText,
+            JobState.Running when !j.TotalsFinal && bd == 0 && id == 0 => OperationCenterMsg.CountingWorkText,
             JobState.Running => j.Kind switch
             {
-                JobKind.Copy => "Copying",
-                JobKind.Move => "Moving",
-                JobKind.Undo => "Applying recorded inverse actions",
-                JobKind.Recycle => $"Moving to {RecycleText.Destination}",
-                JobKind.Delete => "Deleting",
-                JobKind.Extract => "Extracting",
-                JobKind.Checksum => "Calculating checksums",
-                JobKind.ArchiveUpdate => "Packing",
-                JobKind.ArchiveTest => "Testing",
-                _ => "Working",
+                JobKind.Copy or JobKind.Move or JobKind.Undo or JobKind.Delete or JobKind.Extract or JobKind.Checksum
+                    or JobKind.ArchiveUpdate or JobKind.ArchiveTest => OperationCenterMsg.JobAtWorkText(j.Kind),
+                JobKind.Recycle => OperationCenterMsg.MovingToBinText(RecycleText.Kind),
+                _ => OperationCenterMsg.WorkingText,
             },
             _ => j.State.Describe(),
         };
         // The file in hand; a large one shows how far its current step is: its copying, then its reading back.
         var file = j.CurrentFileProgress;
-        string name = verifying ? currentItem[..^verifyingSuffix.Length] : currentItem;
         ShowsFileProgress = running && file is { Size: >= OwnBarFrom, WorkTotal: > 0 };
-        CurrentFileText = !IsActive || name.Length == 0 ? string.Empty : name;
+        CurrentFileText = IsActive ? currentItem : string.Empty;
         CurrentFilePercent = 0;
         if (ShowsFileProgress && file is { } big)
         {
@@ -308,31 +321,25 @@ public sealed partial class JobViewModel : ObservableObject
             long toRead = big.WorkTotal - big.Size;
             // The 160-unit file bar needs a visible gap until the step itself ends.
             CurrentFilePercent = verifying && toRead > 0 ? Math.Min(98, 100.0 * read / toRead) : Math.Min(98, 100.0 * copied / Math.Max(1, big.Size));
-            CurrentFileText = verifying
-                ? $"{name} · verifying, {Math.Floor(CurrentFilePercent):0}%"
-                : $"{name} · {Formatters.SizeWithUnit(copied)} of {Formatters.SizeWithUnit(big.Size)}";
+            CurrentFileText = Fmt.Parts(currentItem, verifying
+                ? OperationCenterMsg.FileVerifyingText(Math.Floor(CurrentFilePercent) / 100) : OperationCenterMsg.BytesOfTotalText(copied, big.Size));
         }
-        TimeLeftText = !IsActive || propagation ? string.Empty : estimate switch
-        {
-            { Likely: { } likely, Pessimistic: { } pessimistic } => Formatters.TimeSpanRange(likely, pessimistic),
-            { Note: ProgressNote.Measuring } => "estimating…",
-            { Note: ProgressNote.Counting } => "known once everything is counted",
-            { Note: ProgressNote.Stalled } => "no progress for a while",
-            { Note: ProgressNote.Finishing } => "finishing…",
-            _ => running ? string.Empty : "—",
-        };
+        var timeLeft = !IsActive || propagation ? LocalizedText.Empty : TimeLeft(estimate, running);
+        TimeLeftText = timeLeft;
         var elapsed = j.ElapsedSinceStart;
-        ElapsedText = j.StartedUtc is not null ? Duration(elapsed) : string.Empty;
-        TimingText = IsFinished ? (ElapsedText.Length > 0 ? "Took " + ElapsedText : string.Empty)
-            : string.Join(" · ", new[] { TimeLeftText.Length > 0 ? "Time left: " + TimeLeftText : "", ElapsedText.Length > 0 ? "running for " + ElapsedText : "" }.Where(t => t.Length > 0));
+        bool started = j.StartedUtc is not null;
+        ElapsedText = started ? Fmt.Duration(elapsed) : string.Empty;
+        TimingText = IsFinished ? started ? OperationCenterMsg.TookTime(elapsed) : string.Empty
+            : Fmt.Parts(TimeLeftLine(timeLeft), started ? OperationCenterMsg.RunningForAfterTimeLeftText(elapsed) : null);
         ItemsText = propagation ? PermissionOperationReport.PropagationScope : it > 0 || id > 0
-            ? $"{id:N0} of {it:N0}{(j.TotalsFinal ? "" : "+")} items" + (j.ItemsSkipped > 0 ? $" · {j.ItemsSkipped:N0} skipped" : "") + (j.ItemsFailed > 0 ? $" · {j.ItemsFailed:N0} failed" : "")
+            ? Fmt.Parts(ItemsOfTotal(id, it, j.TotalsFinal), j.ItemsSkipped > 0 ? OperationCenterMsg.ItemsSkippedText(j.ItemsSkipped) : null,
+                j.ItemsFailed > 0 ? OperationCenterMsg.ItemsFailedText(j.ItemsFailed) : null)
             : (j.State is JobState.Canceled or JobState.Failed or JobState.Interrupted) && !j.TotalsFinal
-                ? "Remaining item scope was not fully counted" : string.Empty;
+                ? OperationCenterMsg.ItemScopeNotCounted : string.Empty;
         DataText = bt > 0 || bd > 0
-            ? $"{Formatters.SizeWithUnit(bd)} of {Formatters.SizeWithUnit(bt)}{(j.TotalsFinal ? "" : "+")} planned bytes accounted for" +
-              (j.DataBytesProcessed > 0 ? $" · {Formatters.SizeWithUnit(j.DataBytesProcessed)} data bytes copied or read" : "") +
-              (j.VerifyBytesTotal > 0 ? $" · verified {Formatters.SizeWithUnit(j.VerifyBytesDone / 2)} of {Formatters.SizeWithUnit(j.VerifyBytesTotal / 2)}" : "")
+            ? Fmt.Parts(PlannedBytesText(bd, bt, j.TotalsFinal),
+                j.DataBytesProcessed > 0 ? OperationCenterMsg.DataBytesProcessedText(j.DataBytesProcessed) : null,
+                j.VerifyBytesTotal > 0 ? OperationCenterMsg.VerifiedBytesText(j.VerifyBytesDone / 2, j.VerifyBytesTotal / 2) : null)
             : string.Empty;
         if (propagation)
         {
@@ -348,26 +355,36 @@ public sealed partial class JobViewModel : ObservableObject
             SpeedHistory = [.. _speedHistorySamples.Samples];
             HasSpeedHistory = _speedHistorySamples.HasTrend;
             GraphCaption = MeasuresItems
-                ? $"Last 90 s · peak {_speedHistorySamples.Peak:0.#} items/s"
-                : $"Last 90 s · peak {Formatters.Size((long)_speedHistorySamples.Peak)}/s";
+                ? OperationCenterMsg.GraphOfItems(_speedHistorySamples.Peak) : OperationCenterMsg.GraphOfData(_speedHistorySamples.Peak);
         }
         double average = elapsed.TotalSeconds > 0 ? units / elapsed.TotalSeconds : 0;
         SpeedText = IsFinished
             ? MeasuresItems && j.ItemsDone > 0 && average > 0
-                ? $"Average item rate: {average:0.#} items/s"
-                : Formatters.AverageDataRate(j.DataBytesProcessed, elapsed) is { } finalRate
-                    ? $"Average transfer speed: {finalRate}"
+                ? OperationCenterMsg.AverageItemRate(average)
+                : Formatters.AverageBytesPerSecond(j.DataBytesProcessed, elapsed) is { } finalRate
+                    ? OperationCenterMsg.AverageTransferSpeed(finalRate)
                     : string.Empty
             : !running ? string.Empty
             : MeasuresItems
-                ? $"{_speedHistorySamples.Current:0.#} items/s now · {average:0.#} items/s on average"
+                ? OperationCenterMsg.ItemRateNow(_speedHistorySamples.Current, average)
                 : _speedHistorySamples.Samples.Count > 0
-                    ? $"{Formatters.Size((long)_speedHistorySamples.Current)}/s now · {Formatters.Size((long)average)}/s on average"
-                    : average > 0 ? $"{Formatters.Size((long)average)}/s on average" : string.Empty;
-
-        static string Duration(TimeSpan t) =>
-            t.TotalHours >= 1 ? $"{(int)t.TotalHours} h {t.Minutes} min" : t.TotalMinutes >= 1 ? $"{(int)t.TotalMinutes} min {t.Seconds} s" : $"{Math.Max(0, t.Seconds)} s";
+                    ? OperationCenterMsg.SpeedNow(_speedHistorySamples.Current, average)
+                    : average > 0 ? OperationCenterMsg.SpeedOnAverage(average) : string.Empty;
     }
+
+    /// <summary>What stands after "Time left: ": the estimate, or why there is none.</summary>
+    private static LocalizedText TimeLeft(ProgressEstimate estimate, bool running) => estimate switch
+    {
+        { Likely: { } likely, Pessimistic: { } pessimistic } => LocalizedText.Of(MessageArg.TimeLeft(new(likely, pessimistic))),
+        { Note: ProgressNote.Measuring } => OperationCenterMsg.EstimatingText,
+        { Note: ProgressNote.Counting } => OperationCenterMsg.KnownOnceCountedText,
+        { Note: ProgressNote.Stalled } => OperationCenterMsg.NoProgressText,
+        { Note: ProgressNote.Finishing } => OperationCenterMsg.FinishingTimeLeftText,
+        _ => running ? LocalizedText.Empty : LocalizedText.Of(MessageArg.Code("—")),
+    };
+
+    private static LocalizedText? TimeLeftLine(LocalizedText timeLeft) =>
+        timeLeft.IsEmpty ? null : Fmt.LabelValue(OperationCenterMsg.TimeLeftText, timeLeft);
 }
 
 public enum RecoveryActionPhase { Idle, Reviewing, AwaitingApproval, Applying, Submitted, Completed }
@@ -385,49 +402,51 @@ public sealed partial class InterruptedJobViewModel(InterruptedJob job, bool arc
     internal long StorageOrder { get; init; }
     public InterruptedJob Job { get; } = job;
     public bool IsStorage => Job.IsStorageTransform;
-    public string Title => IsStorage ? Formatters.SafeName(Job.Title) + " · needs review"
-        : $"{Formatters.SafeName(Job.Title)} (interrupted {Job.CreatedUtc.ToLocalTime():g})";
-    public string Details => IsStorage ? "Result not confirmed. Review the recorded storage changes and uncertainty before acknowledging this history. Historical paths are evidence; this action does not replay changes or delete user files."
-        : Job.IsReviewedAnalysisCopy ? "Inspect the recorded output paths to confirm what was published. A new copy requires a fresh analysis review."
-        : Job.IsPermissions ? "Review the recorded permission calls, then inspect the current values before preparing a new change."
+    public string Title => IsStorage ? Fmt.Parts(Job.TitleText, OperationCenterMsg.NeedsReviewText)
+        : OperationCenterMsg.InterruptedTitle(Job.TitleText, Job.CreatedUtc.ToLocalTime());
+    public string Details => IsStorage ? OperationCenterMsg.StorageResultNotConfirmedText
+        : Job.ContinuationReserved ? Job.ContinuationChildId is { } child
+            ? OperationCenterMsg.ContinuationAssignedText(child) : OperationCenterMsg.ContinuationAssignedUncertainText
+        : Job.JournalDamaged ? OperationCenterMsg.JournalDamagedText
+        : Job.IsReviewedAnalysisCopy ? OperationCenterMsg.InspectRecordedOutputText
+        : Job.IsReviewedLocalCopy ? OperationCenterMsg.InspectRecordedPathsText
+        : Job.IsPermissions ? OperationCenterMsg.ReviewPermissionCallsText
         : Job.ArchiveTransactions.HasRecords ? ArchiveDetails
-        : Job.HasLegacyZipRecovery ? InterruptedRecoveryReport.LegacyZipReviewWarning :
-        $"{Job.SourceCount:N0} source items · " + (Job.OpenIntents.Count == 0
-        ? $"{Job.CompletedSteps:N0} steps had finished. No step was in progress."
-        : $"{Job.CompletedSteps:N0} steps had finished; {Job.OpenIntents.Count} step(s) were in progress and are inspected before anything is changed.") +
-        (Job.Kind is nameof(JobKind.Copy) or nameof(JobKind.Move) && !CanRunAgain
-            ? " " + Formatters.SafeName(Job.TransferIntentProblem ?? "The complete original transfer options are unavailable.") +
-              RecoveryGuidance : "") +
-        (InterruptedRecoveryReport.HasUnreviewedRemoteUpload(Job)
-            ? " " + InterruptedRecoveryReport.RemoteUploadReviewWarning(Job) : "");
+        : Job.HasLegacyZipRecovery ? InterruptedRecoveryReport.LegacyZipReviewWarning
+        : Fmt.Sentences(
+            Fmt.Parts(OperationCenterMsg.SourceItemsText(Job.SourceCount), Job.OpenIntents.Count == 0
+                ? OperationCenterMsg.StepsFinishedNoneInProgressText(Job.CompletedSteps)
+                : Fmt.Clauses(OperationCenterMsg.StepsFinishedText(Job.CompletedSteps), OperationCenterMsg.StepsInProgressText(Job.OpenIntents.Count))),
+            Job.Kind is nameof(JobKind.Copy) or nameof(JobKind.Move) && !CanRunAgain
+                ? Fmt.Sentences(Job.TransferIntentProblem ?? OperationCenterMsg.OriginalOptionsUnavailableText, RecoveryGuidance) : null,
+            InterruptedRecoveryReport.HasUnreviewedRemoteUpload(Job) ? InterruptedRecoveryReport.RemoteUploadReviewWarning(Job) : null);
 
-    private string ArchiveDetails => CanReviewArchiveCleanup
-        ? "Review retained files to check the current archive before choosing cleanup. The archive will be kept."
-        : InterruptedRecoveryReport.ArchiveSummary(Job);
+    private LocalizedText ArchiveDetails => CanReviewArchiveCleanup
+        ? OperationCenterMsg.ReviewRetainedFilesFirstText : InterruptedRecoveryReport.ArchiveSummary(Job);
 
-    private string RecoveryGuidance => CanReviewNewTransfer
-        ? Job.TransferIntentProblem?.Contains("Review a new transfer", StringComparison.OrdinalIgnoreCase) == true
-            ? "" : " Review a new transfer to choose its scope and options again."
-        : " The recorded scope cannot be prefilled here. Select the sources and destination again; cleanup and the recovery report remain available.";
+    private LocalizedText? RecoveryGuidance => !CanReviewNewTransfer ? OperationCenterMsg.ScopeCannotBePrefilledText
+        : Job.AdvisesNewTransfer ? null : OperationCenterMsg.ReviewNewTransferAgainText;
 
-    public string CleanupLabel => Job.ArchiveTransactions.HasRecords ? "Review retained files…"
-        : Job.OpenIntents.Any(i => i.Operation == JobJournal.RenameViaOp) ? "Finish renaming…"
-        : InterruptedRecoveryReport.HasUnreviewedRemoteUpload(Job) ? "Review local cleanup…"
-        : "Clean up partial files";
-    public string ReportButtonText => IsStorage ? "Review storage changes" : Job.IsPermissions ? "Review permission changes" : "Review report";
-    public string MarkReviewedButtonText => IsStorage ? "Acknowledge reviewed history…" : "Mark reviewed…";
-    public string ReviewReportLabel => (IsStorage ? "Review storage changes for " : "Review retained recovery report for ") + Formatters.SafeName(Job.Title);
-    public string MarkReviewedLabel => (IsStorage ? "Acknowledge reviewed storage history for " : "Mark interrupted recovery reviewed for ") + Formatters.SafeName(Job.Title);
-    public string HideLabel => "Hide interrupted recovery notice for " + Formatters.SafeName(Job.Title);
-    public bool CanCleanup => !IsStorage && !Job.IsReviewedAnalysisCopy && !Job.IsPermissions && !Job.HasLegacyZipRecovery &&
+    public string CleanupLabel => Job.ArchiveTransactions.HasRecords ? OperationCenterMsg.ReviewRetainedFiles
+        : Job.OpenIntents.Any(i => i.Operation == JobJournal.RenameViaOp) ? OperationCenterMsg.FinishRenaming
+        : InterruptedRecoveryReport.HasUnreviewedRemoteUpload(Job) ? OperationCenterMsg.ReviewLocalCleanup
+        : OperationCenterMsg.CleanUpPartialFiles;
+    public string ReportButtonText => IsStorage ? OperationCenterMsg.ReviewStorageChanges
+        : Job.IsPermissions ? OperationCenterMsg.ReviewPermissionChanges : OperationCenterMsg.ReviewReport;
+    public string MarkReviewedButtonText => IsStorage ? OperationCenterMsg.AcknowledgeHistory : OperationCenterMsg.MarkReviewed;
+    public string ReviewReportLabel => IsStorage ? OperationCenterMsg.ReviewStorageChangesFor(Job.TitleText) : OperationCenterMsg.ReviewReportFor(Job.TitleText);
+    public string MarkReviewedLabel => IsStorage ? OperationCenterMsg.AcknowledgeHistoryFor(Job.TitleText) : OperationCenterMsg.MarkReviewedFor(Job.TitleText);
+    public string HideLabel => OperationCenterMsg.HideNoticeFor(Job.TitleText);
+    public bool CanCleanup => !Job.ContinuationReserved && !Job.JournalDamaged && !IsStorage && !Job.IsReviewedAnalysisCopy && !Job.IsReviewedLocalCopy && !Job.IsPermissions && !Job.HasLegacyZipRecovery &&
         (!Job.ArchiveTransactions.HasRecords || archiveCleanupAvailable);
     public bool CanReviewArchiveCleanup => Job.ArchiveTransactions.HasRecords && archiveCleanupAvailable;
-    public bool CanMarkReviewed => !IsStorage && !Job.IsPermissions && !Job.ArchiveTransactions.RequiresReview;
+    public bool CanMarkReviewed => !Job.ContinuationReserved && !Job.JournalDamaged && !IsStorage && !Job.IsPermissions && !Job.IsReviewedLocalCopy && !Job.ArchiveTransactions.RequiresReview;
 
     /// <summary>Continuation requires complete, supported original meaning as well as known source paths.</summary>
     public bool CanRunAgain => !Job.ArchiveTransactions.HasRecords && Job.CanContinueTransfer;
-    public string ContinueLabel => Job.Kind == nameof(JobKind.Move) ? "Continue move…" : "Continue copy…";
-    public bool CanReviewNewTransfer => !Job.ArchiveTransactions.HasRecords && !CanRunAgain && Job.Kind is nameof(JobKind.Copy) or nameof(JobKind.Move) && Job.SourcesKnown &&
+    public string ContinueLabel => Job.Kind == nameof(JobKind.Move) ? OperationCenterMsg.ContinueMove : OperationCenterMsg.ContinueCopy;
+    public bool CanReviewNewTransfer => !Job.ContinuationReserved && !Job.JournalDamaged && !Job.IsReviewedLocalCopy && !Job.ArchiveTransactions.HasRecords &&
+        !CanRunAgain && Job.Kind is nameof(JobKind.Copy) or nameof(JobKind.Move) && Job.SourcesKnown &&
         Job.Sources.All(RecoverableTransferIntent.ValidPath) && Job.SourceCount <= RecoverableTransferIntent.RootLimit &&
         RecoverableTransferIntent.LocalDestination(Job.Destination) is not null;
 
@@ -439,7 +458,7 @@ public sealed partial class InterruptedJobViewModel(InterruptedJob job, bool arc
     public bool HasPassiveActionStatus => HasActionStatus && !CanStopReview;
     public bool IsActionBusy => _actionPhase != RecoveryActionPhase.Idle;
     public bool CanStopReview => _actionPhase is RecoveryActionPhase.Reviewing or RecoveryActionPhase.AwaitingApproval or RecoveryActionPhase.Applying;
-    public string StopReviewLabel => _actionPhase == RecoveryActionPhase.Applying ? "Stop after this step" : "Stop review";
+    public string StopReviewLabel => _actionPhase == RecoveryActionPhase.Applying ? OperationCenterMsg.StopAfterStep : OperationCenterMsg.StopReview;
 
     internal void SetActionPhase(RecoveryActionPhase phase, string status)
     {
@@ -458,8 +477,9 @@ public sealed partial class InterruptedJobViewModel(InterruptedJob job, bool arc
 public sealed class SyncGroupViewModel(SyncGroup group) : ObservableObject
 {
     public SyncGroup Group { get; } = group;
-    public string Title => $"Synchronize {Formatters.SafeName(Group.Source)} → {Formatters.SafeName(Group.Target)}";
-    public string Reviewed => $"Reviewed plan {Group.ReviewRevision.ToString("N")[..8]}: {Group.ReviewedPlan}; {Group.ChildIds.Count:N0} steps";
+    public string Title => OperationCenterMsg.SynchronizeFolders(PathValue.Shown(Group.Source), PathValue.Shown(Group.Target));
+    public string Reviewed => Fmt.Clauses(OperationCenterMsg.ReviewedPlanText(Group.ReviewRevision.ToString("N")[..8], Group.ReviewedPlan),
+        OperationCenterMsg.PlanStepsText(Group.ChildIds.Count));
     public string Outcome => Group.Outcome;
     public bool CanStop => Group.CanStop;
     public bool PendingRemovalReview => Group.PendingRemovalReview;
@@ -494,7 +514,7 @@ public sealed partial class OperationCenterViewModel : ObservableObject
         _display = display;
         Interrupted.CollectionChanged += (_, _) =>
         {
-            OnPropertyChanged(nameof(InterruptedCount));
+            OnPropertyChanged(nameof(NeedsReviewHeading));
             OnPropertyChanged(nameof(HasInterrupted));
             if (SelectedInterrupted is null || !Interrupted.Contains(SelectedInterrupted))
                 SelectedInterrupted = Interrupted.FirstOrDefault();
@@ -507,6 +527,7 @@ public sealed partial class OperationCenterViewModel : ObservableObject
             }, DispatcherPriority.Loaded);
         };
         ReviewedRecovery.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasReviewedRecovery));
+        Jobs.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HistoryHelp));
         _timer = new DispatcherTimer(TimeSpan.FromMilliseconds(250), DispatcherPriority.Background, (_, _) => Tick());
         manager.JobAdded += job => Dispatcher.UIThread.Post(() => Add(job));
         manager.StorageReviewRequired += candidate => Dispatcher.UIThread.Post(() => AddInterrupted(candidate));
@@ -537,9 +558,21 @@ public sealed partial class OperationCenterViewModel : ObservableObject
 
     public JobManager Manager { get; }
     public ObservableCollection<JobViewModel> Jobs { get; } = [];
+
+    /// <summary>What the empty history shows, and what a screen reader hears on the list then.</summary>
+    public static string EmptyHistoryText => OperationCenterMsg.EmptyHistory;
+
+    /// <summary>
+    /// The history list's description: the empty-state text while there are no operations. Ctrl+J then lands on the list,
+    /// and Orca said only the drawer grip's resize instructions (RC test, 18 December 2026).
+    /// </summary>
+    public string HistoryHelp => Jobs.Count == 0 ? EmptyHistoryText : string.Empty;
     public ObservableCollection<SyncGroupViewModel> SyncGroups { get; } = [];
     public ObservableCollection<InterruptedJobViewModel> Interrupted { get; } = [];
-    public int InterruptedCount => Interrupted.Count;
+
+    /// <summary>The heading of the interrupted operations: "Needs review (2)".</summary>
+    [DisplayText]
+    public string NeedsReviewHeading => OperationCenterMsg.NeedsReviewCount(Interrupted.Count);
     public bool HasInterrupted => Interrupted.Count > 0;
     [ObservableProperty] private bool _storageHistoryAvailable;
     [ObservableProperty] private bool _hasMoreStorageHistory;
@@ -552,7 +585,7 @@ public sealed partial class OperationCenterViewModel : ObservableObject
     public bool CanStopStorageHistory => IsStorageHistoryLoading || IsStorageHistoryAccounting;
     public bool StorageRowsOmitted { get; private set; }
     internal void ResetStorageRowsOmitted() => StorageRowsOmitted = false;
-    [ObservableProperty] private string _recoveryAnnouncement = "Recovery status is available when an action starts.";
+    [ObservableProperty] private string _recoveryAnnouncement = OperationCenterMsg.RecoveryStatusAvailable;
     [ObservableProperty] private bool _hasRecoveryAnnouncement;
 
     internal void AnnounceRecovery(string status)
@@ -561,7 +594,7 @@ public sealed partial class OperationCenterViewModel : ObservableObject
         // completed recovery removes that row while macOS may still deliver its
         // queued live-region notification, which otherwise has no accessible name.
         RecoveryAnnouncement = string.IsNullOrWhiteSpace(status)
-            ? "Recovery action status is unavailable. Review the operation and journal."
+            ? OperationCenterMsg.RecoveryStatusUnavailable
             : status;
         HasRecoveryAnnouncement = true;
     }
@@ -569,8 +602,10 @@ public sealed partial class OperationCenterViewModel : ObservableObject
     public bool HasReviewedRecovery => ReviewedRecovery.Count > 0;
 
     [ObservableProperty] private bool _isOpen;
+    internal bool HoldHistorySelection { get; set; }
     [ObservableProperty] private JobViewModel? _selected;
     [ObservableProperty] private InterruptedJobViewModel? _selectedInterrupted;
+    [ObservableProperty] private RecoveryReviewRecord? _selectedReviewedRecovery;
     [ObservableProperty] private JobIssue? _selectedIssue;
     [ObservableProperty] private string _issueSummary = string.Empty;
     [ObservableProperty] private string _issueAnnouncement = string.Empty;
@@ -602,6 +637,7 @@ public sealed partial class OperationCenterViewModel : ObservableObject
     {
         if (!value)
         {
+            HoldHistorySelection = false;
             IssueAnnouncement = string.Empty;
             return;
         }
@@ -649,12 +685,11 @@ public sealed partial class OperationCenterViewModel : ObservableObject
             if (IsOpen)
             {
                 var totals = job.IssueTotals;
-                string label = added == 1 ? "New issue" : $"{added:N0} new issues";
-                string detail = totals.Omitted > 0
-                    ? "Latest details exceed the retention limit; see the issue count."
-                    : job.ReadIssues(job.IssueCount - 1, 1).FirstOrDefault()?.AccessibleSummary
-                        ?? "Issue details are unavailable.";
-                IssueAnnouncement = $"{label}; {totals.Total:N0} total. Latest: {detail}";
+                var detail = totals.Omitted > 0 ? OperationCenterMsg.IssueDetailsNotRetainedText
+                    : job.ReadIssues(job.IssueCount - 1, 1).FirstOrDefault()?.AccessibleSummaryText ?? OperationCenterMsg.IssueDetailsUnavailableText;
+                IssueAnnouncement = Fmt.Sentences(
+                    Fmt.Clauses(added == 1 ? OperationCenterMsg.OneNewIssueText : OperationCenterMsg.NewIssuesText(added), OperationCenterMsg.IssuesInTotalText(totals.Total)),
+                    OperationCenterMsg.LatestIssueText(detail));
             }
         }
         if (SelectedIssues.Count < job.IssueCount) QueueIssueRefresh();
@@ -669,15 +704,16 @@ public sealed partial class OperationCenterViewModel : ObservableObject
         }
         if (job.Kind == JobKind.StorageTransform)
         {
-            IssueSummary = job.StorageResult is { } storage ? StorageOperationText.Details(storage)
-                : "Storage observations are not yet available.";
+            IssueSummary = job.StorageResult is { } storage ? StorageOperationText.Details(storage, job.State.IsFinished(), job)
+                : OperationCenterMsg.StorageNotObservedYet;
             return;
         }
         var totals = job.IssueTotals;
-        IssueSummary = totals.Total == 0 ? "No issues reported."
-            : $"Showing first {SelectedIssues.Count:N0} of {totals.Total:N0} issues · {totals.Retained:N0} details retained · " +
-              $"{totals.Info:N0} info, {totals.Warning:N0} warnings, {totals.Error:N0} errors" +
-              (totals.Omitted > 0 ? $" · {totals.Omitted:N0} additional details omitted" : "");
+        IssueSummary = totals.Total == 0 ? OperationCenterMsg.NoIssues
+            : Fmt.Parts(OperationCenterMsg.ShowingIssuesText(SelectedIssues.Count, totals.Total), OperationCenterMsg.IssueDetailsRetainedText(totals.Retained),
+                Fmt.List([OperationCenterMsg.IssuesOfKindInfoText(totals.Info), OperationCenterMsg.IssueWarningsText(totals.Warning),
+                    OperationCenterMsg.IssueErrorsText(totals.Error)], ListKind.Plain),
+                totals.Omitted > 0 ? OperationCenterMsg.IssueDetailsOmittedText(totals.Omitted) : null);
     }
 
     /// <summary>Shows a job's row as the job is now (a finished verification let go of its results: its Results button goes).</summary>
@@ -700,7 +736,7 @@ public sealed partial class OperationCenterViewModel : ObservableObject
             position++;
         Jobs.Insert(position, vm);
         vm.Refresh();
-        if (IsOpen && (Selected is null || ReferenceEquals(Selected, previousNewest)))
+        if (IsOpen && (Selected is null || !HoldHistorySelection && ReferenceEquals(Selected, previousNewest)))
             Selected = Jobs.FirstOrDefault();
         if (!_timer.IsEnabled) _timer.Start();
         UpdateSummary();
@@ -768,14 +804,15 @@ public sealed partial class OperationCenterViewModel : ObservableObject
             if (vm.IsFinished != vm.Job.State.IsFinished()) vm.Refresh();
             vm.CanMoveUpInQueue = movable.Contains(vm.Job);
             vm.MoveUpReason = vm.Job.State != JobState.Queued ? string.Empty
-                : vm.SyncGroup is not null ? "Synchronization steps keep their reviewed order."
-                : vm.CanMoveUpInQueue ? "Move this operation ahead of the previous queued operation."
-                : "This is the first queued operation.";
+                : vm.SyncGroup is not null ? OperationCenterMsg.StepsKeepOrder
+                : vm.CanMoveUpInQueue ? OperationCenterMsg.MoveUpInQueue
+                : OperationCenterMsg.FirstInQueue;
         }
         var active = Jobs.Where(j => !j.Job.State.IsFinished()).ToList();
         ActiveCount = active.Count;
         Primary = active.FirstOrDefault(j => j.NeedsDecision) ?? active.FirstOrDefault(j => j.IsActive) ?? active.FirstOrDefault()
-                  ?? Jobs.FirstOrDefault(j => j.IsFinished && j.Job.FinishedUtc > DateTime.UtcNow.AddSeconds(-20));
+                  ?? Jobs.FirstOrDefault(j => j.IsFinished && j.Job.FinishedTimestamp != 0 &&
+                      System.Diagnostics.Stopwatch.GetElapsedTime(j.Job.FinishedTimestamp) < TimeSpan.FromSeconds(20));
         HasVisibleWork = Primary is not null || Interrupted.Count > 0;
         HasFinished = active.Count < Jobs.Count;
         // The taskbar button (Windows): the running operation's bar; yellow while it is paused or waits for an answer,
@@ -784,17 +821,19 @@ public sealed partial class OperationCenterViewModel : ObservableObject
         (TaskbarState, TaskbarFraction) = TaskbarFor(shown, Primary);
         Summary = active.Count switch
         {
-            0 => Interrupted.Count > 0 ? Formatters.Plural(Interrupted.Count, "operation needs", "operations need") + " review" : string.Empty,
+            0 => Interrupted.Count > 0 ? OperationCenterMsg.OperationsNeedReview(Interrupted.Count) : string.Empty,
             1 => string.Empty,
-            _ => $"+{active.Count - 1} more",
+            _ => OperationCenterMsg.MoreOperations(active.Count - 1),
         };
     }
 
     internal static (TaskbarProgressState State, double Fraction) TaskbarFor(JobViewModel? shown, JobViewModel? primary) =>
         shown switch
         {
-            { IsStorage: true, NeedsDecision: true } or { IsStorage: true, Job: { State: JobState.Paused or JobState.Pausing } } => (TaskbarProgressState.Paused, 0),
+            // A storage job's fraction exists only once its scope is counted (Percent stays 0 until then).
+            { IsStorage: true, NeedsDecision: true } or { IsStorage: true, Job: { State: JobState.Paused or JobState.Pausing } } => (TaskbarProgressState.Paused, shown.Percent / 100),
             { IsStorage: true, IsIndeterminate: true } => (TaskbarProgressState.Indeterminate, 0),
+            { IsStorage: true, IsActive: true, ShowsOverallProgress: true } => (TaskbarProgressState.Normal, shown.Percent / 100),
             { IsStorage: true } => (TaskbarProgressState.None, 0),
             null when primary is { IsStorage: true, IsFinished: true, Severity: "error" } => (TaskbarProgressState.Error, 0),
             null when primary is { IsStorage: true } => (TaskbarProgressState.None, 0),
@@ -816,9 +855,10 @@ public sealed partial class OperationCenterViewModel : ObservableObject
         if (job.IsStorageTransform)
         {
             string leaf = job.StorageJournalLeaf ?? Path.GetFileName(job.JournalPath);
-            job = new(leaf, nameof(JobKind.StorageTransform), ShortStorageTitle(job.Title), job.CreatedUtc, [], null, [], [], 0, Math.Clamp(job.SourceCount, 0, 64))
-                { StorageJournalLeaf = leaf };
-            if (StorageHistoryStatus.Length == 0) StorageHistoryStatus = "Storage history accounting/verification still in progress.";
+            var title = ShortStorageTitle(job.TitleText);
+            job = new(leaf, nameof(JobKind.StorageTransform), title.ToEnglish(), job.CreatedUtc, [], null, [], [], 0, Math.Clamp(job.SourceCount, 0, 64))
+                { TitleText = title, StorageJournalLeaf = leaf };
+            if (StorageHistoryStatus.Length == 0) StorageHistoryStatus = OperationCenterMsg.StorageHistoryInProgress;
         }
         if (Interrupted.FirstOrDefault(row => PathUtil.SafetyComparer.Equals(row.Job.JournalPath, job.JournalPath)) is { } existing)
         {
@@ -834,38 +874,57 @@ public sealed partial class OperationCenterViewModel : ObservableObject
     public void LoadReviewedRecovery(IEnumerable<RecoveryReviewRecord> records)
     {
         // A current-session storage acknowledgment may finish while the legacy startup read is still running.
+        var selected = SelectedReviewedRecovery;
         var storage = ReviewedRecovery.Where(r => r.IsStorage).ToArray();
         ReviewedRecovery.Clear();
         foreach (var record in records.Take(RecoveryReviewStore.KeepRecords)) ReviewedRecovery.Add(record);
         foreach (var record in storage.Reverse()) AddReviewedRecovery(record);
+        RestoreReviewedSelection(selected);
         OnPropertyChanged(nameof(HasReviewedRecovery));
     }
 
     public void AddReviewedRecovery(RecoveryReviewRecord record)
     {
+        var selected = SelectedReviewedRecovery;
         if (record.IsStorage)
         {
             var ack = record.StorageAcknowledgment;
+            var title = ShortStorageTitle(record.ShownTitle);
             record = record with
             {
-                JournalPath = Path.GetFileName(record.JournalPath), Title = ShortStorageTitle(record.Title), Report = string.Empty, Action = "Storage history",
+                JournalPath = Path.GetFileName(record.JournalPath), Title = title.ToEnglish(), TitleText = title.ToStored(), Report = string.Empty, Action = "Storage history",
                 StorageRetainedLeaf = record.StorageRetainedLeaf ?? ack?.FileName, StorageAcknowledgment = null,
                 StorageVerified = record.StorageVerified || ack is not null,
                 StorageEffectUncertain = record.StorageEffectUncertain || ack is not null && (ack.Reviewed.EffectUncertain || ack.Reviewed.Damaged || ack.Reviewed.LimitReached),
                 StorageOrder = ++_storageRowOrder,
             };
         }
-        var previous = ReviewedRecovery.FirstOrDefault(r => r.JournalPath == record.JournalPath ||
-            record.StorageRetainedLeaf is not null && r.StorageRetainedLeaf == record.StorageRetainedLeaf);
+        var previous = ReviewedRecovery.FirstOrDefault(r => SameReview(r, record));
         if (previous is not null) ReviewedRecovery.Remove(previous);
         if (record.IsStorage) MakeStorageRowSpace();
         ReviewedRecovery.Insert(0, record);
         while (ReviewedRecovery.Count > RecoveryReviewStore.KeepRecords) ReviewedRecovery.RemoveAt(ReviewedRecovery.Count - 1);
+        if (selected is not null && !ReviewedRecovery.Contains(selected)) RestoreReviewedSelection(selected);
         OnPropertyChanged(nameof(HasReviewedRecovery));
     }
 
+    internal static bool SameReview(RecoveryReviewRecord left, RecoveryReviewRecord right) => left.JournalPath == right.JournalPath ||
+        right.StorageRetainedLeaf is not null && left.StorageRetainedLeaf == right.StorageRetainedLeaf;
+
+    private void RestoreReviewedSelection(RecoveryReviewRecord? selected)
+    {
+        if (selected is null || ReviewedRecovery.FirstOrDefault(record => SameReview(record, selected)) is not { } found) return;
+        SelectedReviewedRecovery = found;
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (SelectedReviewedRecovery is null && ReviewedRecovery.Contains(found)) SelectedReviewedRecovery = found;
+        }, DispatcherPriority.Loaded);
+    }
+
     public int StorageDescriptorCount => Interrupted.Count(r => r.IsStorage) + ReviewedRecovery.Count(r => r.IsStorage);
-    private static string ShortStorageTitle(string title) => title.Length <= 256 ? title : title[..256] + "…";
+    /// <summary>A row holds no more than a bounded title, whatever a journal says.</summary>
+    private static LocalizedText ShortStorageTitle(LocalizedText title) =>
+        title.ToEnglish() is { Length: > 256 } text ? LocalizedText.Of(MessageArg.Text(text)) : title;
     private void MakeStorageRowSpace()
     {
         while (StorageDescriptorCount >= 64)
@@ -874,7 +933,7 @@ public sealed partial class OperationCenterViewModel : ObservableObject
             var pending = Interrupted.Where(r => r.IsStorage && !ReferenceEquals(r, SelectedInterrupted)).MinBy(r => r.StorageOrder);
             if (pending is not null && (reviewed is null || pending.StorageOrder < reviewed.StorageOrder)) Interrupted.Remove(pending);
             else if (reviewed is not null) ReviewedRecovery.Remove(reviewed);
-            else throw new InvalidOperationException("The selected storage descriptor exhausted its bounded history allowance.");
+            else throw Fault.New<InvalidOperationException>(OperationCenterMsg.StorageHistoryAllowanceExhaustedText);
             HasMoreStorageHistory = true;
             StorageRowsOmitted = true;
         }
@@ -916,15 +975,17 @@ public sealed partial class OperationCenterViewModel : ObservableObject
     {
         if (!_map.Remove(job, out var vm)) return;
         bool wasSelected = ReferenceEquals(Selected, vm);
+        int index = Jobs.IndexOf(vm);
         Jobs.Remove(vm);
         if (!wasSelected) return;
-        Selected = IsOpen ? Jobs.FirstOrDefault() : null;
+        JobViewModel? Next() => IsOpen && Jobs.Count > 0 ? Jobs[Math.Clamp(index, 0, Jobs.Count - 1)] : null;
+        Selected = Next();
         // ListBox may clear its removed SelectedItem after the collection event.
         // Restore a fallback only if neither binding nor user chose another row.
         Dispatcher.UIThread.Post(() =>
         {
             if (IsOpen && Selected is null && Jobs.Count > 0)
-                Selected = Jobs[0];
+                Selected = Next();
         }, DispatcherPriority.Loaded);
     }
 }

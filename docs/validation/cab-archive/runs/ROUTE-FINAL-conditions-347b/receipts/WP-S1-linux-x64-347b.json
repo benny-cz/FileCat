@@ -1,0 +1,105 @@
+{
+  "schema": "filecat-cab-test-run/1",
+  "lane": "WP-S1",
+  "rid": "linux-x64",
+  "testedCommit": "347b1632e00c63f9ba6ce185e3f6d48234e857e9",
+  "testedTree": "9b6f22470eca8a48c5a946103a33bfd1dafaacc4",
+  "sourcePacketSha256": "bf3e46179e46ba1826433ec67d3f7c58706f1b50c20454da9216470072b0917a",
+  "inventorySha256": "fe133dcca722c4a77405b045e2245ed310248d8dd3c61833080e666e21ce5c9a",
+  "suites": [
+    {
+      "project": "FileCat.App.Tests",
+      "selection": "wp-s1-app",
+      "assemblySha256": "c747c83fe2a123120c3fc507590cac42b4822e4125f1486436edd9931034cdfd",
+      "trxSha256": "45243810ca2e90bacc53a2525acb72dcd47c2e8ddaf347951a7c89d0d4ae33b3",
+      "exitCode": 0,
+      "total": 1,
+      "passed": 1,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-S1-CABINETTRUSTWIRINGTESTS-THE-VERIFIER-IS-SET-ON-WINDOWS-WHEN-THE-HELPER-EXISTS-AND-NOWHERE-ELSE",
+          "outcome": "Passed"
+        }
+      ]
+    },
+    {
+      "project": "FileCat.Core.Tests",
+      "selection": "wp-s1-core",
+      "assemblySha256": "edfa53d9ed92380ed3ebb50a2fc2e3581f9ae9eb59d359a93d46c8af1c212bc1",
+      "trxSha256": "6cae84897bc9f4249fc7d12a697ecf1018d44d9cf1a89d724f6ec871dba34833",
+      "exitCode": 0,
+      "total": 16,
+      "passed": 8,
+      "skipped": 8,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-A-BROKEN-REFERENCE-AND-A-HEX-OVERLAY-DO-NOT-START-A-CHECK",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-A-BROKEN-SIGNATURE-REFERENCE-ASKS-NOTHING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-A-CABINET-THE-HELPER-FINDS-ON-NO-LOCAL-VOLUME-GIVES-THE-STATE-OF-ONE-THAT-IS-NOT-LOCAL",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-A-CHECK-THAT-DID-NOT-FINISH-GIVES-ITS-REASON",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-A-CHECK-THE-HELPER-DECLINED-FOR-A-DISTRUSTED-CERTIFICATE-SAYS-SO",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-A-CHECK-THE-HELPER-DECLINED-SAYS-WINDOWS-MIGHT-ADD-A-ROOT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-A-MODIFIED-HEX-OVERLAY-THAT-FORWARDS-THE-PATH-ASKS-NOTHING",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-CHECKED-WITHOUT-A-LEASE-IS-NO-CHECK-AND-NEVER-AN-ACCEPTANCE",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-EACH-ROW-OF-THE-TABLE-AFTER-A-WINDOWS-CHECK-GIVES-ITS-STATUS",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-LISTING-COPYING-AND-TESTING-NEVER-ASK-THE-VERIFIER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-NESTED-EMBEDDED-AND-NETWORK-CABINETS-ASK-NOTHING",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-THE-INSPECTOR-PASSES-THE-HASH-OF-THE-AREA-IT-READ",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-THE-LINES-FOLLOW-WHAT-IS-SHOWN",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-TRUSTSTATUS-IS-THE-PURE-MAPPING-OF-BOTH-TABLES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-SIGNATURETRUSTANSWERTESTS-FORMAT-WRITES-THE-LINE-OF-THE-HELPER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-SIGNATURETRUSTANSWERTESTS-TRYPARSE-ACCEPTS-EXACTLY-THAT-SHAPE",
+          "outcome": "Passed"
+        }
+      ]
+    }
+  ]
+}

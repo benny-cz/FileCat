@@ -1,0 +1,34 @@
+{
+  "replay": "replay-347b-osx-arm64-cab-embedded.tar.gz",
+  "image": "cab-fuzz-candidate-e5e4",
+  "targets": 3,
+  "skipped": [],
+  "files": 12885,
+  "failures": 0,
+  "rows": [
+    {
+      "target": "cab-host-reader",
+      "files": 2347,
+      "accepted": 1087,
+      "refused": 1260,
+      "rid": "osx-arm64",
+      "cpu_seconds": 0.2
+    },
+    {
+      "target": "cfb-msi",
+      "files": 1144,
+      "accepted": 744,
+      "refused": 400,
+      "rid": "osx-arm64",
+      "cpu_seconds": 0.1
+    },
+    {
+      "target": "pe-cabinet-locator",
+      "files": 9394,
+      "accepted": 9394,
+      "refused": 0,
+      "rid": "osx-arm64",
+      "cpu_seconds": 5.5
+    }
+  ]
+}

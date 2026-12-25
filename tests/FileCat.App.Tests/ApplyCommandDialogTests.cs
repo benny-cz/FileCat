@@ -41,6 +41,9 @@ public sealed class ApplyCommandDialogTests
             command.Text = "echo x{index}> {stem}.out";
             for (int i = 0; i < 100 && !Run().IsEnabled; i++) await Task.Delay(20, ct);
             Assert.True(Run().IsEnabled);
+            // Programs never come from the items' folder (I16): shell mode says one there runs only by its path.
+            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(),
+                block => block.Text?.Contains("runs only by its path", StringComparison.Ordinal) == true);
             Run().RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             for (int i = 0; i < 250 && dialogs.IsOpen; i++) await Task.Delay(20, ct);
             var job = Assert.Single(services.Jobs.Jobs);

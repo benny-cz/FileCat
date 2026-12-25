@@ -37,7 +37,7 @@ internal sealed record AdministratorFileRetryReview(Task<bool> Declined)
             {
                 Nonce = request.Hash,
                 Consented = approved,
-                Refused = approved ? null : ElevationMessages.Declined,
+                Kind = approved ? RefusalKind.None : RefusalKind.Declined,
             });
         }
         catch (Exception error) when (error is InvalidDataException || ElevationPlanBuilder.IsExplainable(error))
@@ -67,8 +67,8 @@ internal sealed record AdministratorFileRetryReview(Task<bool> Declined)
                     bool closed = exited.IsCompletedSuccessfully;
                     if (TryReadResult(exchange) is { Finished: false, Stopped: false, Steps.Count: 0 } result && result.Nonce == exchange.Hash)
                     {
-                        if (!result.Consented && result.Refused == ElevationMessages.Declined) return true;
-                        if (result.Consented && result.Refused is null) return false;
+                        if (!result.Consented && result.Kind == RefusalKind.Declined) return true;
+                        if (result.Consented && result.Kind == RefusalKind.None) return false;
                     }
                     if (closed) return false;
                 }

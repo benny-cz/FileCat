@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
 using SharpCompress.Common;
 using SharpCompress.Compressors.BZip2;
 
@@ -106,9 +107,9 @@ internal sealed class StrictBzip2ReadStream : Stream
     public override long Seek(long o, SeekOrigin s) => throw new NotSupportedException();
     public override void SetLength(long n) => throw new NotSupportedException();
     public override void Write(byte[] b, int o, int c) => throw new NotSupportedException();
-    private static ArchiveWriteException Invalid(Exception? cause = null) => new(ArchiveWriteReason.InvalidArchive,
-        "The BZip2 stream is incomplete, damaged, concatenated, or has unsupported trailing bits or bytes.", cause!);
-    private static ArchiveWriteException Limit() => new(ArchiveWriteReason.BudgetExceeded, "The decoded BZip2 exceeds its size or expansion allowance.");
+    private static ArchiveWriteException Invalid(Exception? cause = null) => new ArchiveWriteException(ArchiveWriteReason.InvalidArchive,
+        WritingMsg.BZip2StreamIncompleteDamagedConcatenatedHasText, cause!);
+    private static ArchiveWriteException Limit() => new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, WritingMsg.DecodedBZip2ExceedsItsSizeExpansionText);
 }
 
 /// <summary>Bounded Apache-derived encoder over a revocable output gate. Disposal never owns the parent stage.</summary>
@@ -122,18 +123,18 @@ internal sealed class StrictBzip2WriteStream : Stream
     internal StrictBzip2WriteStream(Stream stage, byte blockSize, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
-        if (!stage.CanWrite || blockSize is < 1 or > 9) throw new ArgumentException("A writable stage and BZip2 block size 1–9 are required.");
+        if (!stage.CanWrite || blockSize is < 1 or > 9) throw Fault.New<ArgumentException>(WritingMsg.WritableStageBZip2BlockSize19Text);
         this.stage = stage; this.ct = ct; encoder = new(new OutputGate(this), blockSize, leaveOpen: true);
     }
     public override void Write(byte[] b, int o, int c) => Write(b.AsSpan(o, c));
     public override void Write(ReadOnlySpan<byte> b)
     {
         Live();
-        try { if (b.Length > ArchiveWritePolicy.MaxPhysicalBytes - length) throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, "The BZip2 input exceeds the archive writing limit."); encoder.Write(b); length += b.Length; }
+        try { if (b.Length > ArchiveWritePolicy.MaxPhysicalBytes - length) throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, WritingMsg.BZip2InputExceedsArchiveWritingLimitText); encoder.Write(b); length += b.Length; }
         catch { failed = true; throw; }
     }
     internal void Abort() => failed = true;
-    private void Live() { ObjectDisposedException.ThrowIf(disposed, this); ct.ThrowIfCancellationRequested(); if (failed) throw new IOException("The BZip2 encoder was stopped after a refusal."); }
+    private void Live() { ObjectDisposedException.ThrowIf(disposed, this); ct.ThrowIfCancellationRequested(); if (failed) throw Fault.New<IOException>(WritingMsg.BZip2EncoderStoppedAfterRefusalText); }
     protected override void Dispose(bool disposing)
     {
         if (disposing && !disposed)

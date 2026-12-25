@@ -34,12 +34,10 @@ public abstract class EditCommitCases(ITestOutputHelper output, EditStoreKind st
     public async Task Commit_owner_is_registered_before_JobAdded_can_finish_the_job(string scheme)
     {
         using var f = new Fixture(store, scheme);
-        IDictionary owners = (IDictionary)typeof(MainViewModel)
-            .GetField("_sessionCommits", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(f.Vm)!;
         bool ownerWasPresent = false;
         f.Services.Jobs.JobAdded += job =>
         {
-            ownerWasPresent = owners.Contains(job);
+            ownerWasPresent = f.Vm.HasPendingEditCommit(job);
             job.Cancel();
         };
 
@@ -153,7 +151,7 @@ public abstract class EditCommitCases(ITestOutputHelper output, EditStoreKind st
         Assert.Equal(JobState.Failed, job.State);
         Assert.Equal("foes", f.TargetText);
         Assert.Equal("mine", File.ReadAllText(f.Session.WorkingPath));
-        Assert.Contains(job.Issues, i => i.Message.Contains("content changed", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, i => i.Message.ToString().Contains("content changed", StringComparison.Ordinal));
     }
 
     [AvaloniaTheory]
@@ -287,9 +285,8 @@ public abstract class EditCommitCases(ITestOutputHelper output, EditStoreKind st
             var limit = TimeSpan.FromSeconds(30);
             await Wait(() => Services.Jobs.Jobs.All(j => j.State.IsFinished()), limit,
                 () => "Jobs: " + string.Join(", ", Services.Jobs.Jobs.Select(j => j.State)));
-            IDictionary commits = (IDictionary)typeof(MainViewModel)
-                .GetField("_sessionCommits", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(Vm)!;
-            await Wait(() => commits.Count == 0, limit, () => $"Pending session commits: {commits.Count}.");
+            await Wait(() => Vm.PendingEditCommitCount == 0, limit,
+                () => $"Pending session commits: {Vm.PendingEditCommitCount}.");
         }
         public void Dispose() { Services.Jobs.MaxConcurrent = 4; foreach (var job in Services.Jobs.Jobs) job.Cancel(); Services.Jobs.Schedule(); Services.Zip.Release(Archive); AccessibilityTests.Close(Services, Window, Root); }
     }

@@ -99,7 +99,7 @@ def checksum(viewer, helper, scope, content, measure=False):
         raise AssertionError(f"{error}; displayed={result_text(viewer)!r}; "
                              f"name={node.get_name()!r}; description={node.get_description()!r}; "
                              f"attributes={node.get_attributes()!r}") from error
-    assert f"CRC-32: {crc}" in result and f"{len(content)} of {len(content)} bytes read" in result
+    assert f"CRC-32: {crc}" in result and f"{len(content)} of {len(content)} {'byte' if len(content) == 1 else 'bytes'} read" in result
     assert scope in result, result
     layout = visible_controls(viewer) if measure else None
     assert clipboard_text() == SENTINEL, "Computing checksum changed clipboard"

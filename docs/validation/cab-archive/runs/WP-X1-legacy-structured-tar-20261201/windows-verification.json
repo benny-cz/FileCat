@@ -1,0 +1,53 @@
+{
+  "passes": [
+    "{repo}\\.tmp\\cab-legacy-structured-win-tar-823-1-reports-v2.tar.gz"
+  ],
+  "targets": 5,
+  "skipped": [],
+  "cpu_hours": 5.573,
+  "calls": 87176400,
+  "failures": 0,
+  "machines": [
+    [
+      "Microsoft Windows NT 10.0.26320.0",
+      "processors=24"
+    ]
+  ],
+  "rows": [
+    {
+      "pass": "{repo}\\.tmp\\cab-legacy-structured-win-tar-823-1-reports-v2.tar.gz",
+      "target": "create-inputs",
+      "calls": 1009941,
+      "cpu_seconds": 4218.5,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "{repo}\\.tmp\\cab-legacy-structured-win-tar-823-1-reports-v2.tar.gz",
+      "target": "member-keys",
+      "calls": 2623539,
+      "cpu_seconds": 4365.6,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "{repo}\\.tmp\\cab-legacy-structured-win-tar-823-1-reports-v2.tar.gz",
+      "target": "tar-strict",
+      "calls": 76868793,
+      "cpu_seconds": 3229.8,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "{repo}\\.tmp\\cab-legacy-structured-win-tar-823-1-reports-v2.tar.gz",
+      "target": "update-changes",
+      "calls": 4205202,
+      "cpu_seconds": 4332.9,
+      "oracle_skipped": 0
+    },
+    {
+      "pass": "{repo}\\.tmp\\cab-legacy-structured-win-tar-823-1-reports-v2.tar.gz",
+      "target": "verify-output",
+      "calls": 2468925,
+      "cpu_seconds": 3917.8,
+      "oracle_skipped": 0
+    }
+  ]
+}

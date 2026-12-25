@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
@@ -205,7 +206,7 @@ public sealed partial class WindowsPermissionElevatedInspectionTests
                     Assert.Throws<NotSupportedException>(() => WindowsPermissionService.InspectElevated(inspection, sections, ct)).Message);
             using (var binding = inspection.TransferLease<IDisposable>()) Assert.NotNull(binding);
 
-            using var unbound = PermissionSnapshots.Unavailable(Subject(path), Requested, PermissionReadStatus.Unsupported, "Not bound.");
+            using var unbound = PermissionSnapshots.Unavailable(Subject(path), Requested, PermissionReadStatus.Unsupported, LocalizedText.Rendered("Not bound."));
             Assert.False(WindowsPermissionService.CanInspectElevated(unbound.Snapshot));
             Assert.Equal("A bound local Windows object on a fixed NTFS volume is required.",
                 Assert.Throws<NotSupportedException>(() => WindowsPermissionService.InspectElevated(unbound, Requested, ct)).Message);

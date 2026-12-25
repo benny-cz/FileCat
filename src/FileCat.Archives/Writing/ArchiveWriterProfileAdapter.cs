@@ -73,5 +73,5 @@ internal static class ArchiveWriterProfileAdapter
     }
     private static void Require(ArchiveWriteProfile profile, ArchiveWriteFormat format)
     { ArgumentNullException.ThrowIfNull(profile); if (profile.Version != 2 || profile.Format != format) throw Invalid(); }
-    private static ArchiveWriteException Invalid() => new(ArchiveWriteReason.InvalidRequest, "The encoder intent or password grant does not match this format and password mode.");
+    private static ArchiveWriteException Invalid() => new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, WritingMsg.EncoderIntentPasswordGrantDoesNotText);
 }

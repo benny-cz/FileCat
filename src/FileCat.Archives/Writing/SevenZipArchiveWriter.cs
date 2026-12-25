@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using System.Text;
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
 using SharpCompress.Compressors.LZMA;
 
 namespace FileCat.Archives.Writing;
@@ -32,7 +33,7 @@ internal static partial class SevenZipArchiveWriter
         SevenZipCodecEncoder.Validate(options, allowBcj2: true);
         if (!Enum.IsDefined(headerMode) || !stage.CanWrite || !stage.CanSeek || stage.Position != 0 || stage.Length != 0 ||
             entries.Count > ArchiveWritePolicy.MaxMembers || inputs.Count > ArchiveWritePolicy.MaxMembers)
-            throw Invalid("The 7z creation request or stage is invalid.");
+            throw Invalid(WritingMsg.N7zCreationRequestStageInvalidText);
         ct.ThrowIfCancellationRequested();
         var budget = new ArchiveWriteBudget();
         budget.AddMetadata(0, checked(entries.Count * 320L + inputs.Count * 128L));
@@ -41,7 +42,7 @@ internal static partial class SevenZipArchiveWriter
         foreach (var (id, input) in descriptors)
         {
             if (input is null || id < 0 || id != input.Id || input.Length < 0 || input.Length > ArchiveWritePolicy.MaxPayloadBytes)
-                throw Invalid("A 7z input grant has an invalid identity or length.");
+                throw Invalid(WritingMsg.N7zInputGrantHasInvalidIdentityText);
             ArchiveWritePolicy.ValidateDigest(input.Sha256);
         }
         var names = new string[members.Length]; var files = new List<string>();
@@ -49,7 +50,7 @@ internal static partial class SevenZipArchiveWriter
         {
             ct.ThrowIfCancellationRequested(); var entry = members[index];
             if (entry is null || !Enum.IsDefined(entry.Type) || (entry.Mode & ~0x1ff) != 0)
-                throw Invalid("A 7z member has an unsupported kind or mode.");
+                throw Invalid(WritingMsg.N7zMemberHasUnsupportedKindModeText);
             ArchiveWritePolicy.ValidateName(entry.Name, entry.Type);
             FileTime(entry.Modified);
             if (entry.Created is { } created) FileTime(created);
@@ -60,24 +61,24 @@ internal static partial class SevenZipArchiveWriter
             if (entry.Type == ArchiveMemberType.File)
             {
                 if (entry.InputId is not { } id || !descriptors.TryGetValue(id, out var input))
-                    throw Invalid("A 7z regular member needs a captured numeric input grant.");
+                    throw Invalid(WritingMsg.N7zRegularMemberNeedsCapturedNumericText);
                 budget.AddLogicalBytes(input.Length); files.Add(entry.Name);
             }
-            else if (entry.InputId is not null) throw Invalid("A 7z directory cannot carry a payload grant.");
+            else if (entry.InputId is not null) throw Invalid(WritingMsg.N7zDirectoryCannotCarryPayloadGrantText);
         }
         Array.Sort(names, StringComparer.Ordinal);
         for (int index = 1; index < names.Length; index++)
-            if (names[index] == names[index - 1]) throw Invalid("The 7z creation contains duplicate member names or file/folder collisions.");
+            if (names[index] == names[index - 1]) throw Invalid(WritingMsg.N7zCreationContainsDuplicateMemberNamesText);
         foreach (string name in files)
         {
             ct.ThrowIfCancellationRequested(); string prefix = name + "/";
             int index = Array.BinarySearch(names, prefix, StringComparer.Ordinal); if (index < 0) index = ~index;
             if (index < names.Length && names[index].StartsWith(prefix, StringComparison.Ordinal))
-                throw Invalid("A regular 7z file would also be used as a folder.");
+                throw Invalid(WritingMsg.Regular7zFileWouldAlsoUsedText);
         }
 
         if (encryption is { HideNames: false } && !members.Any(member => member.InputId is { } id && descriptors[id].Length > 0))
-            throw Invalid("Use encrypted file names to password-protect an archive with no file data.");
+            throw Invalid(WritingMsg.HiddenNamesForNoFileDataText);
         encryption?.ClaimArchive();
         var sink = new StageSink(stage, ct);
         Span<byte> signature = stackalloc byte[32]; signature.Clear(); sink.Write(signature);
@@ -112,8 +113,8 @@ internal static partial class SevenZipArchiveWriter
                 Stream Fresh()
                 {
                     ct.ThrowIfCancellationRequested();
-                    Stream lease = openInput(id) ?? throw Invalid("A captured 7z input grant did not open.");
-                    if (ReferenceEquals(lease, stage)) throw Invalid("The 7z stage cannot also be a source grant.");
+                    Stream lease = openInput(id) ?? throw Invalid(WritingMsg.Captured7zInputGrantDidNotText);
+                    if (ReferenceEquals(lease, stage)) throw Invalid(WritingMsg.N7zStageCannotAlsoSourceGrantText);
                     try
                     {
                         if (!lease.CanRead || !lease.CanSeek || lease.Position != 0 || lease.Length != input.Length) throw Changed();
@@ -132,7 +133,7 @@ internal static partial class SevenZipArchiveWriter
         BinaryPrimitives.WriteUInt32LittleEndian(signature[28..], header.Crc32);
         BinaryPrimitives.WriteUInt32LittleEndian(signature[8..], ArchiveCrc32.Compute(signature[12..]));
         ct.ThrowIfCancellationRequested(); stage.Position = 0; stage.Write(signature); stage.Position = physical;
-        if (stage.Length != physical) throw Invalid("The 7z stage extent changed during finalization.");
+        if (stage.Length != physical) throw Invalid(WritingMsg.N7zStageExtentChangedDuringFinalizationText);
         return new(manifest.AsReadOnly(), physical, headerMode, encryption is not null, encryption?.HideNames == true);
     }
 
@@ -168,7 +169,7 @@ internal static partial class SevenZipArchiveWriter
         headerOutput.Finish();
         if (cipher is not null) { cipher.Finish(); packed.Finish(); }
         if (rawBytes > 64L << 20 && rawBytes / Math.Max(1, packed.Bytes) > 1000)
-            throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, "The compressed 7z header exceeds the reader's expansion policy.");
+            throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, WritingMsg.Compressed7zHeaderExceedsReadersExpansionText);
         var coders = new List<SevenZipCoder>(); var sizes = new List<long>(); var bindings = new List<SevenZipBinding>();
         if (cipherTarget is { } encrypted)
         {
@@ -271,7 +272,7 @@ internal static partial class SevenZipArchiveWriter
     private static ulong FileTime(ArchiveTimestamp time)
     {
         if (time.Seconds < FileTimeEpochSeconds || !time.FitsTicks)
-            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "This 7z timestamp cannot be represented exactly as 100 ns FILETIME.");
+            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, WritingMsg.This7zTimestampCannotRepresentedExactlyText);
         return checked((ulong)((time.Seconds - FileTimeEpochSeconds) * TimeSpan.TicksPerSecond + time.Nanoseconds / 100));
     }
 
@@ -287,7 +288,7 @@ internal static partial class SevenZipArchiveWriter
         {
             ct.ThrowIfCancellationRequested();
             if (bytes.Length > ArchiveWritePolicy.MaxMetadataBytes - Bytes)
-                throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, "The 7z header exceeded its metadata budget.");
+                throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, WritingMsg.N7zHeaderExceededItsMetadataBudgetText);
             _crc.Append(bytes); _hash.AppendData(bytes); Bytes += bytes.Length;
             while (!bytes.IsEmpty)
             {
@@ -339,7 +340,7 @@ internal static partial class SevenZipArchiveWriter
         {
             ct.ThrowIfCancellationRequested();
             if (buffer.Length > ArchiveWritePolicy.MaxPhysicalBytes - Bytes)
-                throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, "The 7z stage exceeded its physical-byte budget.");
+                throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, WritingMsg.N7zStageExceededItsPhysicalByteText);
             output.Write(buffer); Bytes += buffer.Length;
         }
         public override void Flush() => output.Flush();
@@ -348,6 +349,6 @@ internal static partial class SevenZipArchiveWriter
         public override void SetLength(long value) => throw new NotSupportedException();
     }
 
-    private static ArchiveWriteException Invalid(string message) => new(ArchiveWriteReason.InvalidRequest, message);
-    private static ArchiveWriteException Changed() => new(ArchiveWriteReason.SourceChanged, "The captured 7z input changed after review.");
+    private static ArchiveWriteException Invalid(LocalizedText message) => new(ArchiveWriteReason.InvalidRequest, message);
+    private static ArchiveWriteException Changed() => new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.Captured7zInputChangedAfterReviewText);
 }

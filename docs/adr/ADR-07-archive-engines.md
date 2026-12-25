@@ -107,7 +107,7 @@ the archive-writing branch, where the routes of the owner's
 keep the decision above until the user decides this amendment for each qualified route.
 
 - **Typed profiles.** New TAR (PAX, or the source's USTAR), TAR.GZ, TAR.BZ2, TAR.ZST, 7z, RAR5, standalone `.gz`, `.bz2` and
-  `.zst`, and a worker ZIP profile are explicit format/option records. A request without a profile still means the ZIP
+  `.zst`, CAB (stored, MSZIP, LZX; update profile `Preserve`), and a worker ZIP profile are explicit format/option records. A request without a profile still means the ZIP
   route above.
 - **Strict admission.** An existing archive is writable only after a complete strict catalog in a worker: framing,
   checksums, every payload decoded, and only metadata the profile can write back exactly. Anything else is read-only with
@@ -125,5 +125,8 @@ keep the decision above until the user decides this amendment for each qualified
   cloud sync, or a drive without NTFS transactions for an update; on Linux and macOS a folder another user can change, or
   an archive its update admission refuses; anywhere an archive with another hard link, or an elevated process) is not covered: a ZIP there keeps the route above, and the other formats say why before anything starts.
 - **Limits that stay.** Every change rewrites the whole archive; there is no undo; this route does not change an archive
-  with another hard link (a ZIP keeps the route above, where the other link keeps the old content); retained files after an uncertain outcome are kept and shown, never deleted on a guess.
+  with another hard link (a ZIP keeps the route above, where the other link keeps the old content); retained files after an uncertain outcome are kept and shown, never deleted on a guess. A change to one file of a CAB
+  folder compresses that CAB folder again; untouched CAB folders are copied byte for byte and proven by witness. A signed
+  cabinet loses its signature when changed, after an explicit warning. Sets, cabinets with Quantum CAB folders, and
+  embedded or nested cabinets are never written.
 

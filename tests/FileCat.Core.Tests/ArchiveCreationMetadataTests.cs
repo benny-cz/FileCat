@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.Core.Tests;
 
@@ -56,6 +57,20 @@ public sealed class ArchiveCreationMetadataTests
     }
 
     [Fact]
+    public void Btrfs_creation_witness_has_a_distinct_backend_identity_from_ext4()
+    {
+        using var root = new TempDir(); Guid nonce = Guid.NewGuid();
+        var ext4 = Fixture(root.Path, nonce: nonce, backend: ArchiveCreationBackend.LinuxExt4);
+        var btrfs = Fixture(root.Path, nonce: nonce, backend: ArchiveCreationBackend.LinuxBtrfs);
+        var ext4Evidence = new ArchiveCreationMetadata(ext4.Facts, ext4.Review);
+        var btrfsEvidence = new ArchiveCreationMetadata(btrfs.Facts, btrfs.Review);
+        Assert.NotEqual(ext4Evidence.Sha256, btrfsEvidence.Sha256);
+        using var bytes = new MemoryStream();
+        btrfsEvidence.Write(bytes, TestContext.Current.CancellationToken);
+        btrfsEvidence.Readback(new MemoryStream(bytes.ToArray(), writable: false), TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
     public void A_different_nonce_target_or_native_owner_cannot_reuse_the_evidence_scope()
     {
         using var root = new TempDir(); var f = Fixture(root.Path); var metadata = new ArchiveCreationMetadata(f.Facts, f.Review);
@@ -95,7 +110,7 @@ public sealed class ArchiveCreationMetadataTests
     {
         using var root = new TempDir(); var stage = new ArchiveObjectVersion("stage", 0, Empty); Guid nonce = Guid.NewGuid();
         using var journal = JobJournal.Create(root.Dir("journals"), new Job(new JobRequest { Kind = JobKind.ArchiveUpdate,
-            Archive = new(Path.Combine(root.Path, "result.tar"), null, [], Profile: new(ArchiveWriteFormat.Tar)) }, "owned retention", "owned", [], []));
+            Archive = new(Path.Combine(root.Path, "result.tar"), null, [], Profile: new(ArchiveWriteFormat.Tar)) }, LocalizedText.Rendered("owned retention"), "owned", [], []));
         var facts = new ArchiveTransactionFacts(nonce, 1, new(ArchiveWriteFormat.Tar), ArchiveTransactionPhase.Reserved,
             Path.Combine(root.Path, "result.tar"), "parent", null, Path.Combine(root.Path, "stage"), "stage"); journal.ArchiveTransaction(facts);
         facts = facts.AdvancePreparation(ArchiveTransactionPhase.Rebuilding); journal.ArchiveTransaction(facts);

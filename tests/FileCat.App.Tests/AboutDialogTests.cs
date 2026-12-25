@@ -69,7 +69,7 @@ public sealed class AboutDialogTests
             // the label beside it is not read again (found with NVDA on Windows).
             var spoken = window.GetVisualDescendants().OfType<SelectableTextBlock>()
                 .Select(t => Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(t).GetName()).ToList();
-            foreach (var (label, value) in AboutDialog.Facts(vm))
+            foreach (var (_, label, value) in AboutDialog.Facts(vm))
             {
                 Assert.Contains($"{label}: {value}", spoken);
                 Assert.All(window.GetVisualDescendants().OfType<TextBlock>().Where(t => t is not SelectableTextBlock && t.Text == label),

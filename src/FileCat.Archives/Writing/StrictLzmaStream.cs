@@ -93,7 +93,7 @@ internal sealed class StrictLzmaReadStream : Stream
     public override long Length => _length; public override long Position { get => _decoder.Position; set => throw new NotSupportedException(); }
     public override void Flush() { } public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
     public override void SetLength(long value) => throw new NotSupportedException(); public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
-    private static ArchiveWriteException Invalid(Exception? cause = null) => new(ArchiveWriteReason.InvalidArchive,
-        "The LZMA coder is incomplete, damaged, has a wrong declared size or contains trailing input.", cause!);
-    private static ArchiveWriteException Limit() => new(ArchiveWriteReason.BudgetExceeded, "The LZMA coder dictionary or extent exceeds this verification profile's budget.");
+    private static ArchiveWriteException Invalid(Exception? cause = null) => new ArchiveWriteException(ArchiveWriteReason.InvalidArchive,
+        WritingMsg.LzmaCoderIncompleteDamagedHasWrongText, cause!);
+    private static ArchiveWriteException Limit() => new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, WritingMsg.LzmaCoderDictionaryExtentExceedsThisText);
 }

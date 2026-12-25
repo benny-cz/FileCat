@@ -4,9 +4,11 @@ using FileCat.App.ViewModels;
 using FileCat.Core.Commands;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Platform;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
+using FileCat.Platform.Windows;
 
 namespace FileCat.App.Tests;
 
@@ -82,7 +84,7 @@ public sealed class DeniedParentNavigationTests
             Interlocked.Increment(ref Enumerations);
             return location.Path != Share || Volatile.Read(ref _signedIn) == 1
                 ? Task.CompletedTask
-                : Task.FromException(new UnauthorizedAccessException(Share + " requires credentials (Access is denied.). Press Enter to sign in."));
+                : Task.FromException(new NetworkAuthenticationRequiredException(Share, 5));
         }
     }
 
@@ -113,7 +115,7 @@ public sealed class DeniedParentNavigationTests
     {
         public List<string> SignIns { get; } = [];
 
-        public override string? SignIn(string server, nint owner)
+        public override LocalizedText? SignIn(string server, nint owner)
         {
             lock (SignIns) SignIns.Add(server);
             signIn();

@@ -1,0 +1,17 @@
+using System.Collections.Generic;
+using Avalonia.Controls;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
+
+namespace FileCat.App.Rules;
+
+static class C07
+{
+    static void Show(TextBlock block, IReadOnlyList<string> names, string folder, bool isFull)
+    {
+        block.Text = C07Msg.TheseFilesNotCopiedNames(Fmt.ListOfNames(names, ListKind.Plain));
+        block.Text = Fmt.Lines(
+            C07Msg.DestinationFolderText(PathValue.Local(folder)),
+            isFull ? C07Msg.ItsDriveFullText : C07Msg.ItsDriveHasRoomLeftText);
+    }
+}

@@ -2,6 +2,7 @@ using System.Formats.Tar;
 using System.Security.Cryptography;
 using FileCat.Archives;
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Tests;
 
@@ -20,11 +21,11 @@ public sealed class ArchiveProviderWritingTests
         Assert.StartsWith("Writing this archive format is not available here yet", unqualified);
         Assert.EndsWith("Copy (extract) members with F5 to work with them in a folder.", unqualified);
         // A backend's own reason is shown as given.
-        provider.MutationAvailability = _ => new ArchiveJobAvailability(false, "This volume does not support safe saving.");
-        Assert.StartsWith("This volume does not support safe saving.", provider.ExplainUnavailable(ArchiveProvider.ForFile(tar), LocationCapabilities.Delete));
+        provider.MutationAvailability = _ => new ArchiveJobAvailability(false, LocalizedText.Rendered("This volume does not support safe saving."));
+        Assert.StartsWith("This volume does not support safe saving.", provider.ExplainUnavailable(ArchiveProvider.ForFile(tar), LocationCapabilities.Delete).ToString());
         // A format FileCat does not write.
         Assert.StartsWith("FileCat cannot write this archive format.",
-            provider.ExplainUnavailable(ArchiveProvider.ForFile(Path.Combine(temp.Path, "image.iso")), LocationCapabilities.TransferTarget));
+            provider.ExplainUnavailable(ArchiveProvider.ForFile(Path.Combine(temp.Path, "image.iso")), LocationCapabilities.TransferTarget).ToString());
     }
 
     [Theory, InlineData(false), InlineData(true)]
@@ -105,6 +106,6 @@ public sealed class ArchiveProviderWritingTests
         public void WhileShown(IDisposable work) { if (shown) showing.Add(work); else work.Dispose(); }
         internal readonly List<EntryData> Items = []; internal readonly List<string> Warnings = [];
         public void AddBatch(ReadOnlySpan<EntryData> batch) { foreach (var entry in batch) Items.Add(entry); }
-        public void ReportIssue(string message) => Warnings.Add(message);
+        public void ReportIssue(LocalizedText message) => Warnings.Add(message);
     }
 }

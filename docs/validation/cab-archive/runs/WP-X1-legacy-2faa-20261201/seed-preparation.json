@@ -1,0 +1,105 @@
+{
+  "schema": "filecat-cab-legacy-seed-preparation/1",
+  "testedCommit": "2faa36681d9a55d4d6d366b81bc8b88bf1504ab8",
+  "sourceSeedCommit": "4693358d699c43ec5b9bd63642486112479073bd",
+  "result": "passed",
+  "zipRuntimeSeed": "regenerated",
+  "targets": [
+    {
+      "target": "tar-strict",
+      "count": 5,
+      "inventorySha256": "1ae99be83518f92a0e3e84e6996f446c5de26c1cf23740f2f80eb1c9129b154f",
+      "freshSeedCount": 0
+    },
+    {
+      "target": "member-keys",
+      "count": 18,
+      "inventorySha256": "0083f9b5bd30adf247d19ae398e418d9fb8a3fa64a010c80b36a31f3c4e94de6",
+      "freshSeedCount": 18
+    },
+    {
+      "target": "create-inputs",
+      "count": 4,
+      "inventorySha256": "6d55e30717eac8819d06506611022ddcedbe488310f06fd9480a6b702dbbec79",
+      "freshSeedCount": 4
+    },
+    {
+      "target": "update-changes",
+      "count": 3,
+      "inventorySha256": "0a0afb324500968364ce84ccec8600a87f670c3d630986b52bbdd10bf5369315",
+      "freshSeedCount": 3
+    },
+    {
+      "target": "verify-output",
+      "count": 3,
+      "inventorySha256": "a7e521f76fbeb0451b6f002bcdb12c88a3941f31339cd34e05d887768fc3d4ff",
+      "freshSeedCount": 3
+    },
+    {
+      "target": "gzip-strict",
+      "count": 9,
+      "inventorySha256": "f079fba35e6991cb3bd02defc4372aab2b061129a1015a00fc08951ed2af75bd",
+      "freshSeedCount": 0
+    },
+    {
+      "target": "bzip2-strict",
+      "count": 8,
+      "inventorySha256": "c8fa08a2a060edff089887461706bcd3af8b8c2ffacc043434e0b5a14416d62d",
+      "freshSeedCount": 0
+    },
+    {
+      "target": "zstd-strict",
+      "count": 10,
+      "inventorySha256": "1977bd26c380b32906990909e5b5433cc84af1dd97a80838ec71c6db17d1e1b3",
+      "freshSeedCount": 0
+    },
+    {
+      "target": "standalone-streams",
+      "count": 16,
+      "inventorySha256": "cdd80d5961f8b78726a863005fdadd59c36f57549cc9b5298e8fa03d14f33ebf",
+      "freshSeedCount": 16
+    },
+    {
+      "target": "sevenzip-strict",
+      "count": 16,
+      "inventorySha256": "19c2caa3b0897d4f15435b081b367bb670120a257c4e829f6c2f7cfffb1ed026",
+      "freshSeedCount": 0
+    },
+    {
+      "target": "sevenzip-password",
+      "count": 30,
+      "inventorySha256": "94e07372f9628154da589102b6e465dcdcbc1c4f0407981068b38f82d1aeddd2",
+      "freshSeedCount": 0
+    },
+    {
+      "target": "sevenzip-writer",
+      "count": 22,
+      "inventorySha256": "c44f50f0d3b8fe63c9dcce3b34645bfb85eb3718d4e86303027066b8759cf9c1",
+      "freshSeedCount": 22
+    },
+    {
+      "target": "rar5-strict",
+      "count": 15,
+      "inventorySha256": "5a8b566d63141949e551b737ab8884601bda3248d3ed05193a4491a445815259",
+      "freshSeedCount": 0
+    },
+    {
+      "target": "rar5-password",
+      "count": 39,
+      "inventorySha256": "bfb30f469b3416fe6188f2e7f5b591fde25a046a8d1f86f592ab03387eacb6a7",
+      "freshSeedCount": 0
+    },
+    {
+      "target": "rar5-writer",
+      "count": 18,
+      "inventorySha256": "064357499583b26866bbd02fda865427e1f828155bab8480adf04c4aaf1d8f4b",
+      "freshSeedCount": 18
+    },
+    {
+      "target": "zip-archives",
+      "count": 12,
+      "inventorySha256": "28231322f818edc746f051d05ce3e2ae4ac1113424505b778206b7b1c542cd8a",
+      "freshSeedCount": 12
+    }
+  ]
+}

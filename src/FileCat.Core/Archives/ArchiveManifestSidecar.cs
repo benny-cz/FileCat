@@ -1,5 +1,6 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -13,7 +14,7 @@ public sealed record ArchiveManifestSidecarInfo
     public ArchiveManifestSidecarInfo(long length, string sha256)
     {
         if (length < ArchiveManifestSidecar.FixedBytes || length > ArchiveWritePolicy.MaxMetadataBytes)
-            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "The archive manifest sidecar length is invalid.");
+            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.ArchiveManifestSidecarLengthInvalidText);
         ArchiveWritePolicy.ValidateDigest(sha256);
         Length = length; Sha256 = sha256;
     }
@@ -38,7 +39,7 @@ public static class ArchiveManifestSidecar
         ValidateScope(nonce, purpose);
         cancellationToken.ThrowIfCancellationRequested();
         if (!ownedOutput.CanWrite || !ownedOutput.CanSeek || ownedOutput.Position != 0 || ownedOutput.Length != 0)
-            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "The private manifest output must be an empty seekable stream.");
+            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.PrivateManifestOutputMustEmptySeekableText);
         long length = EncodedLength(manifest, cancellationToken);
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         long written = 0;
@@ -96,9 +97,9 @@ public static class ArchiveManifestSidecar
     internal static void ValidateScope(Guid nonce, ArchiveManifestPurpose purpose)
     {
         if (nonce == Guid.Empty || !Enum.IsDefined(purpose))
-            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "The archive manifest transaction scope is invalid.");
+            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.ArchiveManifestTransactionScopeInvalidText);
     }
-    internal static ArchiveWriteException Invalid() => new(ArchiveWriteReason.NeedsReview, "The archive manifest sidecar is incomplete, changed or unsupported; keep the transaction for review.");
+    internal static ArchiveWriteException Invalid() => new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.ArchiveManifestSidecarIncompleteChangedText);
 }
 
 /// <summary>

@@ -2,7 +2,9 @@ using System.Buffers.Binary;
 using System.Security.Cryptography;
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 using static FileCat.Platform.Windows.Elevation.NtFile;
 
@@ -23,7 +25,7 @@ internal sealed partial class WindowsArchiveDirectory
         {
             EnsureOpen(); RequireCapacity();
             if (ProtectedHexFile.Identity(Handle) != Identity || WindowsArchiveNative.Volume(Handle) != Volume)
-                throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "The retained archive directory changed; preserve its objects for review.");
+                throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.RetainedArchiveDirectoryChangedPreserveIts), ArchivesMsg.RetainedArchiveDirectoryChangedPreserveItsText);
         }
     }
     internal static void ValidateSelectionLeaf(string leaf) => ValidateLeaf(leaf);
@@ -40,7 +42,7 @@ internal sealed partial class WindowsArchiveDirectory
         {
             ct.ThrowIfCancellationRequested(); EnsureOpen(); RequireCapacity(); VerifyNamespace();
             using var held = OpenOrThrow(Handle, leaf, ListDirectory | ReadAttributes | Synchronize | 0x20000 /* READ_CONTROL */,
-                ShareAll, NtFile.Open, DirectoryFile | OpenReparsePoint, "Capture selected folder");
+                ShareAll, NtFile.Open, DirectoryFile | OpenReparsePoint, ArchivesMsg.CaptureSelectedFolderText);
             var identity = ProtectedHexFile.Identity(held);
             var first = Observe(); var second = Observe();
             VerifyNamespace(); RequireDirectoryName(leaf, identity);
@@ -61,7 +63,7 @@ internal sealed partial class WindowsArchiveDirectory
                 ArchiveTimestamp modified;
                 try { modified = new DateTimeOffset(DateTime.FromFileTimeUtc(basic.LastWriteTime), TimeSpan.Zero); }
                 catch (ArgumentOutOfRangeException)
-                { throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "The folder's timestamp is outside the supported archive range."); }
+                { throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, ArchivesMsg.FoldersTimestampOutsideSupportedArchiveRange), ArchivesMsg.FoldersTimestampOutsideSupportedArchiveRangeText); }
                 string removal = RemovalDigest(metadata, basic.ChangeTime);
                 return new(identity.ToString(), Identity.ToString(), leaf, Convert.ToHexString(hash.GetHashAndReset()), origin,
                     modified, 0x1ed, removal);
@@ -76,7 +78,7 @@ internal sealed partial class WindowsArchiveDirectory
         {
             ct.ThrowIfCancellationRequested(); EnsureOpen(); VerifyNamespace(); ValidateLeaf(leaf);
             using var held = OpenOrThrow(Handle, leaf, ReadAttributes | Synchronize | 0x20000, ShareAll,
-                NtFile.Open, DirectoryFile | OpenReparsePoint, "Review source folder removal metadata");
+                NtFile.Open, DirectoryFile | OpenReparsePoint, ArchivesMsg.ReviewSourceFolderRemovalMetadataText);
             var identity = ProtectedHexFile.Identity(held);
             if (identity.ToString() != expectedIdentity) throw ChangedDirectory();
             var before = Observe(); var after = Observe();
@@ -111,7 +113,7 @@ internal sealed partial class WindowsArchiveDirectory
             ct.ThrowIfCancellationRequested(); EnsureOpen(); VerifyNamespace(); ValidateLeaf(leaf);
             if (expected.ParentIdentity != Identity.ToString() || expected.LeafName != leaf || expected.RemovalMetadataDigest is null) throw ChangedDirectory();
             using var held = OpenOrThrow(Handle, leaf, ListDirectory | ReadAttributes | Delete | Synchronize | 0x20000,
-                ShareRead, NtFile.Open, DirectoryFile | OpenReparsePoint, "Remove the captured empty source folder");
+                ShareRead, NtFile.Open, DirectoryFile | OpenReparsePoint, ArchivesMsg.RemoveCapturedEmptySourceFolderText);
             var identity = ProtectedHexFile.Identity(held);
             if (identity.ToString() != expected.Version.Identity) throw ChangedDirectory();
             uint links = WindowsArchiveNative.SourceDirectory(held);
@@ -120,7 +122,7 @@ internal sealed partial class WindowsArchiveDirectory
             var metadata = new WindowsArchiveOuterMetadata(identity, basic, links, WindowsArchiveNative.ReadOuterSecurity(held), origin);
             if (RemovalDigest(metadata, basic.ChangeTime) != currentRemovalDigest || origin.Digest != expected.Origin.Digest) throw ChangedDirectory();
             WindowsArchiveNative.RequireCreationStreams(held, 0, origin, directory: true);
-            WindowsArchiveNative.SourceDirectoryNamespace(held, ct, (_, _, _) => throw new IOException("The source folder still contains skipped, changed or newly added items."));
+            WindowsArchiveNative.SourceDirectoryNamespace(held, ct, (_, _, _) => throw Fault.New<IOException>(ArchivesMsg.SourceFolderStillContainsSkippedChangedText));
             VerifyNamespace(); RequireDirectoryName(leaf, identity); ct.ThrowIfCancellationRequested();
             WindowsArchiveNative.DeleteExact(held); // The kernel refuses a nonempty directory; no recursive deletion.
         }
@@ -129,7 +131,7 @@ internal sealed partial class WindowsArchiveDirectory
     private void RequireDirectoryName(string leaf, FileIdentity expected)
     {
         using var named = OpenOrThrow(Handle, leaf, ReadAttributes | Synchronize, ShareAll, NtFile.Open,
-            DirectoryFile | OpenReparsePoint, "Review selected folder name");
+            DirectoryFile | OpenReparsePoint, ArchivesMsg.ReviewSelectedFolderNameText);
         WindowsArchiveNative.SourceDirectory(named);
         if (ProtectedHexFile.Identity(named) != expected) throw ChangedDirectory();
     }
@@ -148,7 +150,7 @@ internal sealed partial class WindowsArchiveDirectory
                 RequireDirectoryName(leaf, identity);
                 return ArchiveOriginSnapshot.Absent(ArchiveOriginFormat.WindowsZoneIdentifier);
             }
-            if (status < 0) throw Error(status, "Read selected folder origin");
+            if (status < 0) throw Error(status, ArchivesMsg.ReadSelectedFolderOriginText);
             WindowsArchiveNative.DirectoryOriginStream(stream);
             if (ProtectedHexFile.Identity(stream) != identity) throw ChangedDirectory();
             long length = RandomAccess.GetLength(stream);
@@ -172,5 +174,5 @@ internal sealed partial class WindowsArchiveDirectory
             }
         }
     }
-    private static ArchiveWriteException ChangedDirectory() => new(ArchiveWriteReason.SourceChanged, "The captured folder's identity or metadata changed.");
+    private static ArchiveWriteException ChangedDirectory() => Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.SourceChanged, ArchivesMsg.CapturedFoldersIdentityMetadataChanged), ArchivesMsg.CapturedFoldersIdentityMetadataChangedText);
 }

@@ -2,10 +2,14 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
+using FileCat.App.Services;
 using FileCat.App.Views;
 using FileCat.Core.Commands;
+using FileCat.Core.Listing;
+using FileCat.Core.Resources;
 using Location = FileCat.Core.Resources.Location;
 
 namespace FileCat.App.Tests;
@@ -64,20 +68,81 @@ public sealed class TargetPanelTests
             vm.Execute(CommandIds.Copy);
             await WaitFor(() => dialogs.IsOpen, ct);
             await Task.Delay(50, ct);
-            var buttons = window.GetVisualDescendants().OfType<Button>()
-                .Where(b => AutomationProperties.GetName(b)?.StartsWith("To panel ", StringComparison.Ordinal) == true).ToList();
-            Assert.Equal(2, buttons.Count);
+            bool staged = DesktopReleaseFeatures.DestinationPanelReview;
+            string choiceName = staged ? $"Panel {second.Number}  " : $"To panel {second.Number}:";
+            var buttons = window.GetVisualDescendants().OfType<Button>();
+            if (!staged) Assert.Equal(2, buttons.Count(b => AutomationProperties.GetName(b)?.StartsWith("To panel ", StringComparison.Ordinal) == true));
             var destination = window.GetVisualDescendants().OfType<TextBox>().Single(t => AutomationProperties.GetName(t) == "Destination");
             Assert.StartsWith(third.ActiveTab!.Location!.Path, destination.Text);
-            buttons.Single(b => AutomationProperties.GetName(b)!.StartsWith($"To panel {second.Number}:", StringComparison.Ordinal))
+            buttons.Single(b => AutomationProperties.GetName(b)?.StartsWith(choiceName, StringComparison.Ordinal) == true)
                 .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             Assert.Equal(other + Path.DirectorySeparatorChar, destination.Text);
-            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == $"To (panel {second.Number}):");
+            string selectedRole = staged ? $"Panel {second.Number}" : $"panel {second.Number}";
+            Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), t => t.Text == $"To ({selectedRole}):");
             window.KeyPress(Avalonia.Input.Key.Escape, Avalonia.Input.RawInputModifiers.None, Avalonia.Input.PhysicalKey.Escape, null);
             await WaitFor(() => !dialogs.IsOpen, ct);
         }
         finally
         {
+            AccessibilityTests.Close(services, window, root);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Four_panel_copy_keeps_the_captured_choices_and_returns_keyboard_focus_to_the_field()
+    {
+        Assert.SkipUnless(DesktopReleaseFeatures.DestinationPanelReview, "Use an H staging build.");
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow(nativeWindowsOriginMarks: OperatingSystem.IsWindows());
+        try
+        {
+            var ct = TestContext.Current.CancellationToken;
+            var workspace = vm.Workspace;
+            var source = workspace.Panels[0];
+            var target = workspace.Panels[1];
+            string sourcePath = Path.Combine(root, "files");
+            string targetPath = Directory.CreateDirectory(Path.Combine(root, "review-target")).FullName;
+            string otherPath = Directory.CreateDirectory(Path.Combine(root, "review-other")).FullName;
+            string manualPath = Directory.CreateDirectory(Path.Combine(root, "manual")).FullName;
+            target.ActiveTab!.Navigate(Location.FileSystem(targetPath));
+            var other = workspace.AddPanel(Location.FileSystem(otherPath));
+            var provider = workspace.AddPanel(new Location(Schemes.Computer, string.Empty));
+            workspace.SetTarget(source, target);
+            workspace.Activate(source);
+            var listing = source.ActiveTab!.Listing;
+            await WaitFor(() => listing.State == ListingState.Complete, ct);
+            Assert.True(listing.FocusName("a.txt"));
+
+            var operation = vm.ExecuteAsync(CommandIds.Copy);
+            await WaitFor(() => vm.Dialogs.IsOpen, ct);
+            window.UpdateLayout();
+            var controls = window.GetVisualDescendants().ToArray();
+            var field = controls.OfType<TextBox>().Single(box => AutomationProperties.GetName(box) == "Destination");
+            Assert.Equal(targetPath + Path.DirectorySeparatorChar, field.Text);
+            Assert.True(Choice($"Target panel {target.Number}", targetPath).IsEnabled);
+            Assert.True(Choice($"Source panel {source.Number}", sourcePath).IsEnabled);
+            Assert.False(Choice($"Panel {provider.Number}", "Needs a provider-specific destination").IsEnabled);
+            var otherChoice = Choice($"Panel {other.Number}", otherPath);
+
+            other.ActiveTab!.Navigate(Location.FileSystem(manualPath));
+            Assert.True(otherChoice.Focus(NavigationMethod.Tab));
+            window.KeyPress(Key.Space, RawInputModifiers.None, PhysicalKey.Space, " ");
+            window.KeyRelease(Key.Space, RawInputModifiers.None, PhysicalKey.Space, " ");
+            Assert.True(field.IsFocused);
+            Assert.Equal(otherPath + Path.DirectorySeparatorChar, field.Text);
+            field.Text = manualPath + Path.DirectorySeparatorChar;
+            Assert.Contains(controls.OfType<TextBlock>(), label => label.Text == "To (Custom path):");
+
+            window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            await operation.WaitAsync(TimeSpan.FromSeconds(10), ct);
+            Assert.Empty(services.Jobs.Jobs);
+
+            Button Choice(string role, string detail) => controls.OfType<Button>().Single(button =>
+                AutomationProperties.GetName(button) is { } name && name.StartsWith(role + "  ", StringComparison.Ordinal) &&
+                name.Contains(detail, StringComparison.Ordinal));
+        }
+        finally
+        {
+            ((OverlayDialogService)vm.Dialogs).CancelAll();
             AccessibilityTests.Close(services, window, root);
         }
     }

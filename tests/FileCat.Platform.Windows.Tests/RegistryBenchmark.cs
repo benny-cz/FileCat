@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Platform.Windows.Tests;
@@ -22,7 +23,7 @@ public sealed class RegistryBenchmark
             Count += entries.Length;
         }
 
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 
     [Fact]

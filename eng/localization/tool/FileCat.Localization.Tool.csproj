@@ -1,0 +1,51 @@
+<!--
+  filecat-l10n: FileCat's localization tool (docs/design/localization/CONVERSION_RULES.md §8). Every component's build runs
+  it, FileCat.Core's first, so it references no product project: what both need is compiled in from the product's sources.
+
+  The build machine runs it with its own `dotnet`, whatever system and form a package is built for. The properties below
+  therefore win over the ones a publish passes to every project (TreatAsLocalProperty), and the tool adds no runtime pack
+  and no application host to a restore.
+-->
+<Project Sdk="Microsoft.NET.Sdk" TreatAsLocalProperty="RuntimeIdentifier;RuntimeIdentifiers;RuntimeFrameworkVersion;SelfContained;PublishSelfContained;UseAppHost;PublishReadyToRun">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>filecat-l10n</AssemblyName>
+    <RootNamespace>FileCat.Localization.Tool</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+    <RuntimeIdentifier></RuntimeIdentifier>
+    <RuntimeIdentifiers></RuntimeIdentifiers>
+    <RuntimeFrameworkVersion></RuntimeFrameworkVersion>
+    <SelfContained>false</SelfContained>
+    <PublishSelfContained>false</PublishSelfContained>
+    <UseAppHost>false</UseAppHost>
+    <PublishReadyToRun>false</PublishReadyToRun>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="FileCat.Localization.Tests" />
+    <Using Include="FileCat.Core.Localization" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The whole list is in the localization plan, §4.14. These files use nothing outside the base class library, except that
+         CellWidth.cs, which measures a text as filecat-tui does, uses the package below. -->
+    <Compile Include="..\..\..\src\FileCat.Core\Commands\KeyChord.cs" Link="Core\KeyChord.cs" />
+    <Compile Include="..\..\..\src\FileCat.Core\Localization\CatalogFormat.cs" Link="Core\CatalogFormat.cs" />
+    <Compile Include="..\..\..\src\FileCat.Core\Localization\CatalogReader.cs" Link="Core\CatalogReader.cs" />
+    <Compile Include="..\..\..\src\FileCat.Core\Localization\LanguageTag.cs" Link="Core\LanguageTag.cs" />
+    <Compile Include="..\..\..\src\FileCat.Core\Localization\PluralRules.cs" Link="Core\PluralRules.cs" />
+    <Compile Include="..\..\..\src\FileCat.Core\Localization\RegistryFormat.cs" Link="Core\RegistryFormat.cs" />
+    <Compile Include="..\..\..\src\FileCat.Core\Localization\Scripts.cs" Link="Core\Scripts.cs" />
+    <Compile Include="..\..\..\src\FileCat.Terminal\CellWidth.cs" Link="Terminal\CellWidth.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Wcwidth" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The C# compiler of the SDK that builds this. A verb that reads product source loads it from the SDK that runs it
+         (Product\SdkCompiler.cs), so nothing of it is copied. -->
+    <Reference Include="$(RoslynTargetsPath)\bincore\Microsoft.CodeAnalysis.dll" Private="false" />
+    <Reference Include="$(RoslynTargetsPath)\bincore\Microsoft.CodeAnalysis.CSharp.dll" Private="false" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,47 @@
+{
+  "schema": "filecat-cab-planner-captured-directories/1",
+  "candidateCommit": "661c43afd78fa6837cdd65b17c64c472491826f5",
+  "candidateTree": "240b3def72961215b4a1663c3d6da6204ae7fa7d",
+  "unixBaseSourceCommit": "15c300060834c6ab4943e093877f75f48e15df37",
+  "unixBaseSourceTree": "0b0f3f779245991363d1cd0c8cac4790721b04ba",
+  "unixPriorTestOverlays": "WP-W3-W6-callers-22d-three-platforms.json",
+  "testOverlayPath": "tests/FileCat.Core.Tests/ArchiveCabWorkflowTests.cs",
+  "testOverlaySha256": "09922a4c32b036518125cd339b30f2625e932f1c1ebd5da7b7d20005726744fb",
+  "productionScopeIdenticalToUnixBase": [
+    "src/FileCat.Core/Archives",
+    "src/FileCat.Archives/Writing"
+  ],
+  "selection": "FileCat.Core.Tests.ArchiveCapturedInputsTests.Captured_CAB_directories_are_kept_or_omitted_from_the_final_file_names",
+  "results": [
+    {
+      "rid": "win-x64",
+      "source": "candidate commit",
+      "testAssemblySha256": "081a5144754758da42f382e880ed4c5d8321766f55655f6440ce2fd000ee2175",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "trxSha256": "7e519b170cc4197e3ffcaffe520fb56eb67ca769af1fa391c14947a4950cbc81",
+      "retainedTrx": "{repo}/.tmp/worktrees/cab-archive/.tmp/cab-captured-directory-results/cab-captured-directories-win.trx"
+    },
+    {
+      "rid": "osx-arm64",
+      "source": "Unix base source plus prior test overlays and candidate test overlay",
+      "testAssemblySha256": "97d831a8966707a1e9f168b39703f0e4e8a5356f67c7c899df22a1e865d0e271",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "trxSha256": "706d1016f9f50f999a7c8610cf962140cc03063dd1344c0ab211e51cb28e067e",
+      "retainedTrx": "{repo}/.tmp/worktrees/cab-archive/.tmp/cab-captured-directory-results/osx-arm64.trx"
+    },
+    {
+      "rid": "linux-x64",
+      "source": "Unix base source plus prior test overlays and candidate test overlay",
+      "testAssemblySha256": "8b4fe29a0fcc4fece5651b08c04d818bb4e23595d4f2b21e0991da1ce67f8f5a",
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "trxSha256": "9dcb6e4627c3f7aa797d7435ed8defda12155f7b865a8071ede6c550b24a580e",
+      "retainedTrx": "{repo}/.tmp/worktrees/cab-archive/.tmp/cab-captured-directory-results/linux-x64.trx"
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
 using Microsoft.Win32;
 
 namespace FileCat.Platform.Windows;
@@ -10,6 +11,7 @@ namespace FileCat.Platform.Windows;
 /// </summary>
 internal static unsafe partial class WindowsStorageSyncRoots
 {
+    [Technical]
     private const string ManagerKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\SyncRootManager";
     internal const int RegistrationLimit = 1024;
     private const long CacheMilliseconds = 2000;

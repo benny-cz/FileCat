@@ -1,5 +1,6 @@
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.Core.Tests;
 
@@ -103,7 +104,7 @@ public sealed class ArchiveContentCleanupJournalTests
                 stageMaximumLength: 2048, sidecars: sidecars, finalizedStage: sequence >= 4 ? Stage : null);
         }
         internal JobJournal Writer() => JobJournal.Create(root.Dir("journals"), new Job(new JobRequest { Kind = JobKind.ArchiveUpdate,
-            Archive = new(Path.Combine(root.Path, "archive.tar"), null, [], Profile: new(ArchiveWriteFormat.Tar)) }, "owned cleanup facts", "owned", [], []));
+            Archive = new(Path.Combine(root.Path, "archive.tar"), null, [], Profile: new(ArchiveWriteFormat.Tar)) }, LocalizedText.Rendered("owned cleanup facts"), "owned", [], []));
         internal ArchiveContentCleanupFacts Catalog(JobJournal journal)
         {
             foreach (var pair in new[] { (1, ArchiveTransactionPhase.Reserved), (2, ArchiveTransactionPhase.Rebuilding), (3, ArchiveTransactionPhase.Finalizing), (4, ArchiveTransactionPhase.Verifying), (5, ArchiveTransactionPhase.Verifying) })

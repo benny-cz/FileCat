@@ -2,11 +2,16 @@ using System.Runtime.InteropServices;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
 using FileCat.Core.Threading;
 using FileCat.Platform.Windows.Analysis;
 
 namespace FileCat.Platform.Windows.Tests;
 
+[CollectionDefinition("Windows analysis native handle budget", DisableParallelization = true)]
+public sealed class WindowsAnalysisHandleBudgetCollection { }
+
+[Collection("Windows analysis native handle budget")]
 public sealed partial class AnalysisWindowsTests
 {
     [Fact]
@@ -224,7 +229,7 @@ public sealed partial class AnalysisWindowsTests
         using var handle = Elevation.NtFile.OpenOrThrow(null, @"\??\" + directory,
             Elevation.NtFile.ReadData | Elevation.NtFile.WriteData | Elevation.NtFile.ReadAttributes | Elevation.NtFile.Synchronize,
             Elevation.NtFile.ShareAll, Elevation.NtFile.Open, Elevation.NtFile.DirectoryFile | Elevation.NtFile.OpenReparsePoint,
-            "Open the owned fixture folder");
+            LocalizedText.Rendered("Open the owned fixture folder"));
         ushort none = 0; // COMPRESSION_FORMAT_NONE: children created from now on are not compressed.
         Assert.True(SetFixtureCompression(handle, 0x9C040 /* FSCTL_SET_COMPRESSION */, ref none, sizeof(ushort), 0, 0, out _, 0),
             "Clearing inherited compression on the owned fixture folder failed: " + Marshal.GetLastPInvokeError());
@@ -233,7 +238,7 @@ public sealed partial class AnalysisWindowsTests
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool SetFixtureCompression(Microsoft.Win32.SafeHandles.SafeFileHandle handle, uint code, ref ushort format,
         uint formatBytes, nint output, uint outputBytes, out uint returned, nint overlapped);
-    [LibraryImport("kernel32.dll", EntryPoint = "CreateHardLinkW", StringMarshalling = StringMarshalling.Utf16)]
+    [LibraryImport("kernel32.dll", EntryPoint = "CreateHardLinkW", StringMarshalling = StringMarshalling.Utf16, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)] private static partial bool HardLink(string link, string existing, nint attributes);
     [LibraryImport("kernel32.dll", EntryPoint = "RemoveDirectoryW", StringMarshalling = StringMarshalling.Utf16, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)] private static partial bool RemoveDirectory(string path);

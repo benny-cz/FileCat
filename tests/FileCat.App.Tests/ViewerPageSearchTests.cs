@@ -13,6 +13,7 @@ using FileCat.App.Controls;
 using FileCat.App.Services;
 using FileCat.App.Views;
 using FileCat.Core.Content;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 
@@ -86,7 +87,7 @@ public sealed class ViewerPageSearchTests
         engine.Requests[0].Done.SetResult(new PageFindResult(true, 2, true));
         await WaitFor(() => matchCount.Text == "2 matches");
         Assert.Contains("counted all matches", AutomationProperties.GetHelpText(matchCount));
-        Assert.Contains("Found \"needle\"", viewer.StatusText);
+        Assert.Contains("Found “needle”", viewer.StatusText);
 
         Assert.True(page.KeyRequested(Key.F3, KeyModifiers.None));
         Dispatcher.UIThread.RunJobs();
@@ -96,7 +97,7 @@ public sealed class ViewerPageSearchTests
         Assert.True(engine.WrapRequests[2]);
         engine.Requests[2].Done.SetResult(new PageFindResult(true));
         await WaitFor(() => viewer.StatusText.Contains("Wrapped to the page start", StringComparison.Ordinal));
-        Assert.Equal("Wrapped to the page start. Found \"needle\".", Field<TextBlock>(viewer, "_wrapNotice").Text);
+        Assert.Equal("Wrapped to the page start. Found “needle”.", Field<TextBlock>(viewer, "_wrapNotice").Text);
         typeof(ViewerWindow).GetMethod("UpdateStatus", Private)!.Invoke(viewer, null);
         Assert.Contains("Wrapped to the page start", viewer.StatusText);
         Assert.Equal("2 matches", matchCount.Text);
@@ -106,7 +107,7 @@ public sealed class ViewerPageSearchTests
         Assert.Equal(("needle", false, false), engine.Requests[3].Query);
         Assert.False(engine.WrapRequests[3]);
         engine.Requests[3].Done.SetResult(new PageFindResult(true, 2, true));
-        await WaitFor(() => viewer.StatusText == "Found \"needle\" in the page.");
+        await WaitFor(() => viewer.StatusText == "Found “needle” in the page.");
 
         previousButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         await WaitFor(() => engine.Requests.Count == 5);
@@ -181,7 +182,7 @@ public sealed class ViewerPageSearchTests
         fixture.Engine.Requests[0].Done.TrySetResult(new PageFindResult(true));
         await pending;
         Assert.False(viewer.IsPageShown);
-        Assert.DoesNotContain("Found \"old\"", viewer.StatusText);
+        Assert.DoesNotContain("Found “old”", viewer.StatusText);
 
         viewer.ShowPage();
         var page = Field<PageView>(viewer, "_pageView");
@@ -359,9 +360,320 @@ public sealed class ViewerPageSearchTests
             Assert.Equal(AutomationLiveSetting.Off, AutomationProperties.GetLiveSetting(status));
             fixture.Engine.Requests[^1].Done.SetResult(new PageFindResult(true, 3, true));
             await finding;
-            Assert.Equal(("Found \"needle\" in the page.", AutomationLiveSetting.Polite),
+            Assert.Equal(("Found “needle” in the page.", AutomationLiveSetting.Polite),
                 (status.Text, AutomationProperties.GetLiveSetting(status)));
         }
+    }
+
+    [AvaloniaFact]
+    public async Task The_checksums_take_the_keys_from_the_page_each_time_they_are_asked_for()
+    {
+        // On Windows Avalonia's focus stays on them while the page has the keys: a second Ctrl+K left the keys in the page.
+        using var fixture = new Fixture();
+        await fixture.OpenAsync();
+        var page = Field<PageView>(fixture.Viewer, "_pageView");
+        for (int time = 1; time <= 2; time++)
+        {
+            fixture.Engine.Click();
+            Dispatcher.UIThread.RunJobs();
+            int returned = fixture.Engine.ReturnCount;
+            Assert.True(page.KeyRequested!(Key.K, KeyModifiers.Control));
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(Field<ComboBox>(fixture.Viewer, "_checksumScope").IsFocused);
+            Assert.True(fixture.Engine.ReturnCount > returned, "Time " + time);
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(Key.F7, KeyModifiers.None, "_search")]
+    [InlineData(Key.K, KeyModifiers.Control, "_checksumScope")]
+    public async Task What_the_page_took_the_keyboard_from_keeps_it_once_it_is_asked_for_again(Key key, KeyModifiers modifiers, string name)
+    {
+        // A screen reader presses Page while the keyboard is elsewhere, and stays there.
+        using var fixture = new Fixture();
+        await fixture.OpenAsync();
+        var viewer = fixture.Viewer;
+        var page = Field<PageView>(viewer, "_pageView");
+        var control = Field<Control>(viewer, name);
+        Ask();
+        int given = fixture.Engine.FocusCount;
+        viewer.ShowPage();
+        Assert.True(fixture.Engine.FocusCount > given);
+        Ask();
+        Fail(page, "There is no engine.");
+        Assert.Equal((false, true), (viewer.IsPageShown, control.IsFocused));
+
+        void Ask()
+        {
+            Assert.True(page.KeyRequested!(key, modifiers));
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(control.IsFocused);
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData("stays")]
+    [InlineData("finds")]
+    [InlineData("leaves")]
+    [InlineData("fails")]
+    public async Task The_window_does_not_wait_for_what_says_whether_pages_can_be_drawn(string meanwhile)
+    {
+        // In a Flatpak that takes a moment, and up to ten seconds where nothing answers.
+        var answer = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        PageEngines.PreparedForTests = answer.Task;
+        try
+        {
+            using (var fixture = new Fixture())
+            {
+                var viewer = fixture.Viewer;
+                var page = Field<PageView>(viewer, "_pageView");
+                var refresh = Field<Button>(viewer, "_refresh");
+                await fixture.OpenAsync();
+                Assert.True(viewer.IsPageShown);
+                Assert.StartsWith("Finding out whether pages can be drawn here… · F4 shows its text · ", viewer.StatusLine);
+                // In the window it asks for its engine, even while hidden: every viewer waited then, also one of a text file.
+                Assert.False(page.IsAttachedToVisualTree());
+                // Nothing is shown that a refresh could replace.
+                await WaitFor(() => viewer.ReadyForRefresh);
+                viewer.KeyPressQwerty(PhysicalKey.F5, RawInputModifiers.None);
+                Assert.Equal((false, false), (viewer.PictureRefreshBusy, refresh.IsEnabled));
+
+                if (meanwhile == "leaves") typeof(ViewerWindow).GetMethod("SetMode", Private)!.Invoke(viewer, [false]);
+                if (meanwhile == "finds") viewer.KeyPressQwerty(PhysicalKey.F7, RawInputModifiers.None);
+                if (meanwhile == "fails") answer.SetException(new DllNotFoundException("no engine")); // The engine says so itself.
+                else answer.SetResult();
+                await WaitFor(() => page.IsAttachedToVisualTree() || meanwhile == "leaves");
+                Dispatcher.UIThread.RunJobs();
+                Assert.Equal(meanwhile != "leaves", page.IsAttachedToVisualTree());
+                Assert.Equal(meanwhile != "leaves", page.IsVisible);
+                Assert.Equal(meanwhile != "leaves", viewer.IsPageShown);
+                Assert.Equal(meanwhile == "finds", Field<TextBox>(viewer, "_search").IsFocused);
+                if (PageView.ManagesKeyboard && meanwhile is "stays" or "fails") Assert.True(page.IsFocused);
+                if (meanwhile != "leaves") Assert.StartsWith("Markdown drawn as a page", viewer.StatusLine);
+                Assert.True(refresh.IsEnabled);
+
+                // Known by now: the next page is shown at once.
+                typeof(ViewerWindow).GetMethod("SetMode", Private)!.Invoke(viewer, [false]);
+                Assert.False(page.IsVisible);
+                viewer.ShowPage();
+                Assert.True(page.IsAttachedToVisualTree() && page.IsVisible);
+            }
+            // The next viewer has the view in its window from the start.
+            using var next = new Fixture();
+            next.Viewer.Show();
+            Assert.True(Field<PageView>(next.Viewer, "_pageView").IsAttachedToVisualTree());
+        }
+        finally { PageEngines.PreparedForTests = null; }
+    }
+
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_viewer_behind_waits_for_its_turn_with_the_keyboard(bool drawn)
+    {
+        // Avalonia has one focused control for all windows: a viewer that took it from behind got the keys of the window in
+        // front, and Esc or F10 there closed the viewer.
+        var answer = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        PageEngines.PreparedForTests = answer.Task;
+        var front = new Window { Width = 250, Height = 120, Content = new TextBox() };
+        try
+        {
+            using var fixture = new Fixture();
+            var viewer = fixture.Viewer;
+            await fixture.OpenAsync();
+            var page = Field<PageView>(viewer, "_pageView");
+            var box = PutInFrontOf(viewer, front);
+
+            answer.SetResult();
+            await WaitFor(() => page.IsAttachedToVisualTree());
+            if (!drawn) Fail(page, "There is no engine.");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(drawn, viewer.IsPageShown);
+            Assert.True(box.IsFocused);
+            front.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Assert.True(viewer.IsVisible);
+
+            int given = fixture.Engine.FocusCount;
+            viewer.Activate();
+            Dispatcher.UIThread.RunJobs();
+            Assert.False(box.IsFocused);
+            Assert.Equal(!drawn, Field<TextViewer>(viewer, "_text").IsFocused);
+            Assert.Equal(drawn, fixture.Engine.FocusCount > given);
+        }
+        finally
+        {
+            front.Close();
+            PageEngines.PreparedForTests = null;
+        }
+    }
+
+    [AvaloniaTheory]
+    [InlineData("notes.txt")]
+    [InlineData("program.exe")]
+    [InlineData("data.bin")]
+    [InlineData("picture.png")]
+    [InlineData("readme.md")]
+    public async Task A_viewer_behind_whose_file_comes_late_leaves_the_keyboard_where_it_is(string name)
+    {
+        // F3 on a file of a slow share, then back to another window: once the file had come, Esc there closed the viewer.
+        using var fixture = new Fixture(name: name, late: true);
+        var viewer = fixture.Viewer;
+        var front = new Window { Width = 250, Height = 120, Content = new TextBox() };
+        try
+        {
+            Show(viewer);
+            var box = PutInFrontOf(viewer, front);
+            fixture.Arrive();
+            await WaitFor(() => viewer.ReadyForRefresh);
+            Assert.True(box.IsFocused);
+            front.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+            Assert.True(viewer.IsVisible);
+
+            int given = fixture.Engine.FocusCount;
+            viewer.Activate();
+            Dispatcher.UIThread.RunJobs();
+            // On Windows a page's browser takes the keyboard without Avalonia's focus.
+            if (name != "readme.md" || PageView.ManagesKeyboard) Assert.False(box.IsFocused);
+            Assert.True(name == "readme.md" ? fixture.Engine.FocusCount > given : new[] { "_text", "_info", "_hex", "_picture" }
+                .Any(content => Field<Control>(viewer, content) is { IsVisible: true, IsFocused: true }));
+        }
+        finally { front.Close(); }
+    }
+
+    [AvaloniaTheory]
+    [InlineData("notes.txt")]
+    [InlineData("program.exe")]
+    [InlineData("data.bin")]
+    [InlineData("readme.md")]
+    public async Task Find_opened_before_the_file_comes_keeps_the_keyboard(string name)
+    {
+        using var fixture = new Fixture(name: name, late: true);
+        var viewer = fixture.Viewer;
+        Show(viewer);
+        viewer.KeyPressQwerty(PhysicalKey.F7, RawInputModifiers.None);
+        var search = Field<TextBox>(viewer, "_search");
+        Assert.True(search.IsFocused);
+        int given = fixture.Engine.FocusCount; // On Windows a page's browser takes the keyboard without Avalonia's focus.
+        fixture.Arrive();
+        await WaitFor(() => viewer.ReadyForRefresh);
+        Assert.Equal((true, given), (search.IsFocused, fixture.Engine.FocusCount));
+        // The reader's own change of the mode takes the keyboard along.
+        viewer.KeyPressQwerty(PhysicalKey.F4, RawInputModifiers.None);
+        Assert.False(search.IsFocused);
+    }
+
+    [AvaloniaFact]
+    public async Task A_late_picture_leaves_the_keyboard_to_the_checksums_opened_meanwhile()
+    {
+        using var fixture = new Fixture(name: "picture.png", late: true);
+        var viewer = fixture.Viewer;
+        Show(viewer);
+        viewer.KeyPressQwerty(PhysicalKey.K, RawInputModifiers.Control);
+        var scope = Field<ComboBox>(viewer, "_checksumScope");
+        Assert.True(scope.IsFocused);
+        fixture.Arrive();
+        await WaitFor(() => viewer.ReadyForRefresh);
+        Assert.Equal((true, true), (Field<Control>(viewer, "_picture").IsVisible, scope.IsFocused));
+    }
+
+    [AvaloniaTheory]
+    [InlineData("notes.txt", "_text")]
+    [InlineData("program.exe", "_info")]
+    [InlineData("data.bin", "_hex")]
+    [InlineData("picture.png", "_picture")]
+    public async Task A_refresh_gives_the_keyboard_to_the_content_unless_the_reader_has_gone_on(string name, string content)
+    {
+        using var fixture = new Fixture(name: name);
+        var viewer = fixture.Viewer;
+        Show(viewer);
+        await WaitFor(() => viewer.ReadyForRefresh);
+        var shown = Field<Control>(viewer, content);
+        await RefreshAnd(() => Field<Button>(viewer, "_refresh").Focus()); // As a click does; it is disabled meanwhile.
+        Assert.True(shown.IsFocused);
+        await RefreshAnd(() => { });
+        Assert.True(shown.IsFocused);
+
+        var elsewhere = Field<Control>(viewer, name == "picture.png" ? "_checksumScope" : "_search");
+        await RefreshAnd(() => { }, () => viewer.KeyPressQwerty(name == "picture.png" ? PhysicalKey.K : PhysicalKey.F7,
+            name == "picture.png" ? RawInputModifiers.Control : RawInputModifiers.None));
+        Assert.True(elsewhere.IsFocused);
+        // The same with the keyboard there from the start.
+        await RefreshAnd(() => { });
+        Assert.True(elsewhere.IsFocused);
+
+        async Task RefreshAnd(Action before, Action? meanwhile = null)
+        {
+            var reopened = new TaskCompletionSource<IContentSource?>(TaskCreationOptions.RunContinuationsAsynchronously);
+            before();
+            var refreshing = viewer.RefreshAsync(ct => reopened.Task.WaitAsync(ct));
+            Assert.True(viewer.PictureRefreshBusy);
+            meanwhile?.Invoke();
+            var previous = Field<PagedReader>(viewer, "_reader");
+            reopened.SetResult(fixture.Reopen());
+            await refreshing;
+            Assert.NotSame(previous, Field<PagedReader>(viewer, "_reader")); // It did not fail.
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Of_two_viewers_that_wait_for_their_pages_the_one_in_front_gets_the_keyboard()
+    {
+        Assert.SkipUnless(PageView.ManagesKeyboard, "On Windows the page's browser takes the keyboard itself.");
+        var answer = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        PageEngines.PreparedForTests = answer.Task;
+        try
+        {
+            using Fixture behind = new(), front = new();
+            await behind.OpenAsync();
+            PutBehind(behind.Viewer);
+            await front.OpenAsync();
+            answer.SetResult();
+            await WaitFor(() => new[] { behind, front }.All(f => Field<PageView>(f.Viewer, "_pageView").IsAttachedToVisualTree()));
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(Field<PageView>(front.Viewer, "_pageView").IsFocused);
+        }
+        finally { PageEngines.PreparedForTests = null; }
+    }
+
+    [AvaloniaFact]
+    public async Task A_page_that_cannot_be_drawn_leaves_Find_the_keyboard_and_says_why_beside_its_result()
+    {
+        using var fixture = new Fixture(installEngine: false);
+        var viewer = fixture.Viewer;
+        await fixture.OpenAsync();
+        viewer.KeyPressQwerty(PhysicalKey.F7, RawInputModifiers.None);
+        var search = Field<TextBox>(viewer, "_search");
+        search.Text = "absent";
+        Fail(Field<PageView>(viewer, "_pageView"), "There is no engine.");
+        Assert.Equal((false, true), (viewer.IsPageShown, search.IsFocused));
+        // The search begins again by itself, in the text now.
+        await WaitFor(() => viewer.StatusLine.EndsWith("was not found in this file.", StringComparison.Ordinal));
+        Assert.StartsWith("There is no engine. Its source is shown instead. · “absent” was", viewer.StatusLine);
+        // What the reader does next has the line for itself.
+        viewer.KeyPressQwerty(PhysicalKey.F3, RawInputModifiers.None);
+        await WaitFor(() => viewer.StatusLine.StartsWith("“absent” was not found", StringComparison.Ordinal));
+    }
+
+    [AvaloniaFact]
+    public async Task A_page_that_cannot_be_drawn_shows_its_source_also_during_a_refresh()
+    {
+        // In a Flatpak the reader can ask for a refresh of the text and then for the page, before it is known that there is
+        // no engine. "Refresh failed. The previous view remains available" was said of an empty window then.
+        using var fixture = new Fixture(installEngine: false);
+        var viewer = fixture.Viewer;
+        await fixture.OpenAsync();
+        await WaitFor(() => viewer.ReadyForRefresh);
+        typeof(ViewerWindow).GetMethod("SetMode", Private)!.Invoke(viewer, [false]);
+        var reopened = new TaskCompletionSource<IContentSource?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var refreshing = viewer.RefreshAsync(ct => reopened.Task.WaitAsync(ct));
+        viewer.ShowPage();
+        Assert.Equal((true, true), (viewer.PictureRefreshBusy, viewer.IsPageShown));
+        Fail(Field<PageView>(viewer, "_pageView"), "There is no engine.");
+        Assert.False(viewer.IsPageShown);
+        Assert.True(Field<TextViewer>(viewer, "_text").IsVisible);
+        Assert.Equal("There is no engine. Its source is shown instead.", viewer.StatusLine);
+        reopened.SetException(new IOException("gone"));
+        await refreshing;
     }
 
     [AvaloniaFact]
@@ -380,31 +692,80 @@ public sealed class ViewerPageSearchTests
         Assert.Equal("Mode: Text", Field<TextBlock>(viewer, "_modeLabel").Text);
     }
 
+    private static void Fail(PageView page, string why) =>
+        ((Action<LocalizedText>)typeof(PageView).GetField("Failed", Private)!.GetValue(page)!)(LocalizedText.Rendered(why));
+
+    /// <summary>The headless platform makes a window active without telling the one that was.</summary>
+    private static void PutBehind(Window window) => typeof(WindowBase).GetMethod("HandleDeactivated", Private)!.Invoke(window, null);
+
+    private static TextBox PutInFrontOf(Window behind, Window front)
+    {
+        PutBehind(behind);
+        front.Show();
+        front.Activate();
+        Dispatcher.UIThread.RunJobs();
+        var box = (TextBox)front.Content!;
+        Assert.True(box.Focus());
+        Assert.Equal((false, true), (behind.IsActive, front.IsActive));
+        return box;
+    }
+
+    /// <summary>As a viewer opened from the main window is: an inactive window does not take the keyboard.</summary>
+    private static void Show(ViewerWindow viewer)
+    {
+        viewer.Show();
+        viewer.Activate();
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    /// <summary>A file whose bytes come when the test says so.</summary>
+    private sealed class LateSource(FileContentSource inner) : IContentSource
+    {
+        public ManualResetEventSlim Arrived { get; } = new();
+        public string DisplayName => inner.DisplayName;
+        public long Length => inner.Length;
+        public bool CanSeek => true;
+        public string? LocalPath => inner.LocalPath;
+        public ContentRevision? GetRevision() => inner.GetRevision();
+        public int Read(long offset, Span<byte> buffer) =>
+            Arrived.Wait(TimeSpan.FromSeconds(25)) ? inner.Read(offset, buffer) : throw new TimeoutException("The test held the file for too long.");
+        public void Dispose() => inner.Dispose();
+    }
+
     private sealed class Fixture : IDisposable
     {
         private readonly string _root = Path.Combine(Path.GetTempPath(), "filecat-page-search-" + Guid.NewGuid().ToString("N"));
         private readonly AppServices _services;
-        private readonly FileContentSource _source;
+        private readonly LateSource _source;
+        private readonly string _path;
         public ViewerWindow Viewer { get; }
         public ControlledEngine Engine { get; } = new();
 
-        public Fixture(bool installEngine = true)
+        public Fixture(bool installEngine = true, string name = "readme.md", bool late = false)
         {
             Directory.CreateDirectory(_root);
-            string path = Path.Combine(_root, "readme.md");
-            File.WriteAllText(path, "# Search\n\nA needle here.");
+            string path = _path = Path.Combine(_root, name);
+            File.WriteAllBytes(path, Path.GetExtension(name) switch
+            {
+                ".exe" => [.. "MZ"u8, .. new byte[510]],
+                ".bin" => [.. Enumerable.Range(0, 512).Select(i => (byte)(i * 7))],
+                ".png" => Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="),
+                _ => "# Search\n\nA needle here."u8.ToArray(),
+            });
             _services = AppServices.CreateForPaths(AppPaths.Resolve(overrideRoot: Path.Combine(_root, "state")));
-            _source = new FileContentSource(path);
+            _source = new LateSource(new FileContentSource(path));
+            if (!late) Arrive();
             Viewer = new ViewerWindow(_services, _source, path, hex: false);
             if (installEngine) Field<PageView>(Viewer, "_pageView").InstallEngineForTests(Engine);
         }
 
+        public void Arrive() => _source.Arrived.Set();
+
+        public IContentSource Reopen() => new FileContentSource(_path);
+
         public async Task OpenAsync()
         {
-            Viewer.Show();
-            // As a viewer opened from the main window is: an inactive window does not take the keyboard (Linux).
-            Viewer.Activate();
-            Dispatcher.UIThread.RunJobs();
+            Show(Viewer);
             await WaitFor(() => Field<ToggleButton>(Viewer, "_modePage").IsVisible);
             Viewer.ShowPage();
             typeof(PageView).GetField("<PageLoaded>k__BackingField", Private)!
@@ -413,6 +774,7 @@ public sealed class ViewerPageSearchTests
 
         public void Dispose()
         {
+            Arrive();
             Viewer.Close();
             Engine.Dispose();
             _source.Dispose();
@@ -429,7 +791,7 @@ public sealed class ViewerPageSearchTests
         public string? Title => "Search page";
         public int BlockedCount => 0;
         public event Action? Changed { add { } remove { } }
-        public event Action<bool, string?>? Loaded { add { } remove { } }
+        public event Action<bool, LocalizedText?>? Loaded { add { } remove { } }
         public Func<Key, KeyModifiers, bool>? KeyRequested { get; set; }
         public void Show(HtmlPage page) { }
         public void SetSize(int width, int height) { }

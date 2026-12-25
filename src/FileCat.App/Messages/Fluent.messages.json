@@ -1,0 +1,173 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Fluent",
+  "messages": {
+    "DatePickerDayText": {
+      "text": "day",
+      "role": "label",
+      "note": "Heading of the column of days in a date picker."
+    },
+    "DatePickerMonthText": {
+      "text": "month",
+      "role": "label",
+      "note": "Heading of the column of months in a date picker."
+    },
+    "DatePickerYearText": {
+      "text": "year",
+      "role": "label",
+      "note": "Heading of the column of years in a date picker."
+    },
+    "TimePickerHourText": {
+      "text": "hour",
+      "role": "label",
+      "note": "Heading of the column of hours in a time picker."
+    },
+    "TimePickerMinuteText": {
+      "text": "minute",
+      "role": "label",
+      "note": "Heading of the column of minutes in a time picker."
+    },
+    "TimePickerSecondText": {
+      "text": "second",
+      "role": "label",
+      "note": "Heading of the column of seconds in a time picker."
+    },
+    "TextFlyoutCutText": {
+      "text": "Cut",
+      "role": "menuItem",
+      "note": "Menu of a text box: moves the selected text to the clipboard."
+    },
+    "TextFlyoutCopyText": {
+      "text": "Copy",
+      "role": "menuItem",
+      "note": "Menu of a text box: copies the selected text to the clipboard."
+    },
+    "TextFlyoutPasteText": {
+      "text": "Paste",
+      "role": "menuItem",
+      "note": "Menu of a text box: inserts the clipboard's text."
+    },
+    "ManagedFileChooserFileNamePlaceholder": {
+      "text": "File name",
+      "role": "placeholderText",
+      "note": "The dialog for opening and saving files on a Linux desktop that has none of its own: gray text in the empty field for the name."
+    },
+    "ManagedFileChooserShowHiddenFilesText": {
+      "text": "Show hidden files",
+      "role": "choice",
+      "note": "The dialog for opening and saving files on a Linux desktop that has none of its own: a check box."
+    },
+    "ManagedFileChooserOkText": {
+      "text": "OK",
+      "role": "button",
+      "note": "The dialog for opening and saving files on a Linux desktop that has none of its own: accepts the choice."
+    },
+    "ManagedFileChooserCancelText": {
+      "text": "Cancel",
+      "role": "button",
+      "note": "The dialog for opening and saving files on a Linux desktop that has none of its own: closes it without a choice."
+    },
+    "ManagedFileChooserNameColumn": {
+      "text": "Name",
+      "role": "column",
+      "note": "The dialog for opening and saving files on a Linux desktop that has none of its own: the column of file names."
+    },
+    "ManagedFileChooserDateModifiedColumn": {
+      "text": "Date Modified",
+      "role": "column",
+      "note": "The dialog for opening and saving files on a Linux desktop that has none of its own: the column of dates of the last change."
+    },
+    "ManagedFileChooserTypeColumn": {
+      "text": "Type",
+      "role": "column",
+      "note": "The dialog for opening and saving files on a Linux desktop that has none of its own: the column of kinds of files."
+    },
+    "ManagedFileChooserSizeColumn": {
+      "text": "Size",
+      "role": "column",
+      "note": "The dialog for opening and saving files on a Linux desktop that has none of its own: the column of file sizes."
+    },
+    "ManagedFileChooserOverwritePromptQuestionText": {
+      "text": "{{0}} already exists. Do you want to replace it?",
+      "role": "question",
+      "safety": true,
+      "note": "The dialog for saving files on a Linux desktop that has none of its own. {{0}} stands for the file's name; it is filled in later, so it must stay as it is."
+    },
+    "ManagedFileChooserOverwritePromptConfirmText": {
+      "text": "Yes",
+      "role": "button",
+      "note": "Answer to the question whether a file that exists should be replaced: replaces it."
+    },
+    "ManagedFileChooserOverwritePromptCancelText": {
+      "text": "No",
+      "role": "button",
+      "note": "Answer to the question whether a file that exists should be replaced: keeps it."
+    },
+    "ScrollBarScrollHere": {
+      "text": "Scroll Here",
+      "role": "menuItem",
+      "note": "Menu of a scroll bar: scrolls to the place that was clicked."
+    },
+    "ScrollBarTop": {
+      "text": "Top",
+      "role": "menuItem",
+      "note": "Menu of a vertical scroll bar: scrolls to the beginning."
+    },
+    "ScrollBarBottom": {
+      "text": "Bottom",
+      "role": "menuItem",
+      "note": "Menu of a vertical scroll bar: scrolls to the end."
+    },
+    "ScrollBarPageUp": {
+      "text": "Page Up",
+      "role": "menuItem",
+      "note": "Menu of a vertical scroll bar: scrolls up by the visible height. It is no key."
+    },
+    "ScrollBarPageDown": {
+      "text": "Page Down",
+      "role": "menuItem",
+      "note": "Menu of a vertical scroll bar: scrolls down by the visible height. It is no key."
+    },
+    "ScrollBarScrollUp": {
+      "text": "Scroll Up",
+      "role": "menuItem",
+      "note": "Menu of a vertical scroll bar: scrolls up by one step."
+    },
+    "ScrollBarScrollDown": {
+      "text": "Scroll Down",
+      "role": "menuItem",
+      "note": "Menu of a vertical scroll bar: scrolls down by one step."
+    },
+    "ScrollBarLeftEdge": {
+      "text": "Left Edge",
+      "role": "menuItem",
+      "note": "Menu of a horizontal scroll bar: scrolls to the left end."
+    },
+    "ScrollBarRightEdge": {
+      "text": "Right Edge",
+      "role": "menuItem",
+      "note": "Menu of a horizontal scroll bar: scrolls to the right end."
+    },
+    "ScrollBarPageLeft": {
+      "text": "Page Left",
+      "role": "menuItem",
+      "note": "Menu of a horizontal scroll bar: scrolls to the left by the visible width."
+    },
+    "ScrollBarPageRight": {
+      "text": "Page Right",
+      "role": "menuItem",
+      "note": "Menu of a horizontal scroll bar: scrolls to the right by the visible width."
+    },
+    "ScrollBarScrollLeft": {
+      "text": "Scroll Left",
+      "role": "menuItem",
+      "note": "Menu of a horizontal scroll bar: scrolls to the left by one step."
+    },
+    "ScrollBarScrollRight": {
+      "text": "Scroll Right",
+      "role": "menuItem",
+      "note": "Menu of a horizontal scroll bar: scrolls to the right by one step."
+    }
+  }
+}

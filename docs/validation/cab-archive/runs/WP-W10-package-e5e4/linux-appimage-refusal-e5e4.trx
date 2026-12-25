@@ -1,0 +1,34 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="dcc8a5e8-7a49-4df5-9e59-0fb76c3a14e1" name="@linux-test 2026-12-03 08:35:15" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-03T08:35:15.3555855+01:00" queuing="2026-12-03T08:35:15.3555856+01:00" start="2026-12-03T08:35:03.3649586+01:00" finish="2026-12-03T08:35:15.3825642+01:00" />
+  <TestSettings name="default" id="1d5316be-5038-4a7b-b9b3-1a6445131fef">
+    <Deployment runDeploymentRoot="_linux-test_2026-12-03_08_35_15" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="e144bdc8-1259-4386-a1bd-30ec8f3bfe4f" testId="79dd253a-233d-7db8-2efa-d0275ab05ea6" testName="FileCat.Core.Tests.LinuxArchivePackageRouteTests.The_mounted_AppImage_is_not_a_worker_location_and_says_what_to_do" computerName="linux-test" duration="00:00:00.0681161" startTime="2026-12-03T08:35:14.8148452+01:00" endTime="2026-12-03T08:35:14.9076620+01:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e144bdc8-1259-4386-a1bd-30ec8f3bfe4f" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="FileCat.Core.Tests.LinuxArchivePackageRouteTests.The_mounted_AppImage_is_not_a_worker_location_and_says_what_to_do" storage="{linux-home}/filecatvalidation/archive-writing-42829297/cab-e5e4-package-git/tests/filecat.core.tests/bin/release/net10.0/filecat.core.tests.dll" id="79dd253a-233d-7db8-2efa-d0275ab05ea6">
+      <Execution id="e144bdc8-1259-4386-a1bd-30ec8f3bfe4f" />
+      <TestMethod codeBase="{linux-home}/FileCatValidation/archive-writing-42829297/cab-e5e4-package-git/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner3/netcore/" className="FileCat.Core.Tests.LinuxArchivePackageRouteTests" name="The_mounted_AppImage_is_not_a_worker_location_and_says_what_to_do" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="79dd253a-233d-7db8-2efa-d0275ab05ea6" executionId="e144bdc8-1259-4386-a1bd-30ec8f3bfe4f" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Completed">
+    <Counters total="1" executed="1" passed="1" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v3.1.5+1b188a7b0a (64-bit .NET 10.0.14)
+[xUnit.net 00:00:01.08]   Discovering: FileCat.Core.Tests
+[xUnit.net 00:00:09.68]   Discovered:  FileCat.Core.Tests
+[xUnit.net 00:00:10.30]   Starting:    FileCat.Core.Tests
+[xUnit.net 00:00:10.61]   Finished:    FileCat.Core.Tests (ID = 'f0f2df726755149bda41cd32072ec1a344bd8227fc90c702a069544ccff76d41')
+</StdOut>
+    </Output>
+  </ResultSummary>
+</TestRun>

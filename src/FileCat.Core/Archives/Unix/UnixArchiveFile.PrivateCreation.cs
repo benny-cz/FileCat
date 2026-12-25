@@ -1,4 +1,6 @@
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives.Unix;
 
@@ -39,7 +41,7 @@ internal sealed partial class UnixArchiveFile : IArchiveOwnedCleanupFile, IArchi
             {
                 int error = Marshal.GetLastPInvokeError();
                 if (error == 17 /* EEXIST: another object has the name; the no-replace rename changed nothing */) throw ArchiveWriteMessages.NameTaken(leaf);
-                throw new IOException("The exclusive archive name could not be claimed (errno " + error + ").");
+                throw Fault.New<IOException>(ArchivesMsg.ExclusiveArchiveNameNotClaimedText(error));
             }
             // The held object left the private folder. Never hide that, even if the reconciliation below fails.
             KnownName = leaf; namespaceChanged = true;
@@ -58,7 +60,7 @@ internal sealed partial class UnixArchiveFile : IArchiveOwnedCleanupFile, IArchi
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArchiveWriteException)
             {
                 throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview,
-                    "The new archive left FileCat's private folder but requires reconciliation; retain both folders: " + Path.Combine(destination.DisplayPath, leaf), ex);
+                    ArchivesMsg.NewArchiveRequiresReconciliationText(PathValue.Local(Path.Combine(destination.DisplayPath, leaf))), ex);
             }
         }
     }
@@ -94,7 +96,7 @@ internal sealed partial class UnixArchiveFile : IArchiveOwnedCleanupFile, IArchi
     {
         ArgumentNullException.ThrowIfNull(expected);
         var destination = parent.PrivateStageParent ?? throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest,
-            "Exact Unix cleanup is limited to FileCat's private stage folder.");
+            ArchivesMsg.ExactUnixCleanupLimitedToFileCatsText);
         lock (destination.Gate)
         lock (parent.Gate)
         {
@@ -102,11 +104,11 @@ internal sealed partial class UnixArchiveFile : IArchiveOwnedCleanupFile, IArchi
             if (!artifact || !createdWritable || createdKind == UnixArchiveArtifactKind.Stage || writable || namespaceChanged ||
                 destination.Identity.ToString() != destinationParentIdentity || Identity.ToString() != expected.Version.Identity ||
                 Path.GetFileName(expected.Path) != KnownName || Path.GetDirectoryName(expected.Path) != parent.DisplayPath)
-                throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "The recorded sidecar is not this transaction's private object; retain it.");
+                throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.RecordedSidecarNotThisTransactionsPrivateText);
             parent.RequirePrivateStageOf(destination);
             var observed = ObserveRetained(ct);
             if (observed.Version != expected.Version || observed.MetadataDigest != expected.MetadataSha256 || observed.Origin.Digest != expected.OriginSha256)
-                throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "The recorded sidecar changed after it was sealed; retain it.");
+                throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.RecordedSidecarChangedAfterItSealedText);
         }
     }
 
@@ -122,7 +124,7 @@ internal sealed partial class UnixArchiveFile : IArchiveOwnedCleanupFile, IArchi
         {
             ObjectDisposedException.ThrowIf(disposed, this);
             if (createdPublic is null || !privateSlotReleased || parent.PrivateStageParent is null)
-                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "Only a stage moved out of its private folder can remove that folder.");
+                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.OnlyStageMovedOutItsPrivateText);
         }
         parent.RemoveEmptyPrivateStageDirectory(ct);
     }

@@ -30,7 +30,7 @@ public sealed class SyncReviewStateTests
         new(new FileTreeReview(Path.Combine(side, name), [], AllowLinks: false), new LocalFileSystemProvider());
 
     private static SyncWindow Window(Func<IReadOnlyList<SyncItem>, bool, bool, bool>? submit = null) =>
-        new(Comparison(), new SyncContext(Left, Right, true, true, false, false, false,
+        new(Comparison(), new SyncContext(Left, Right, true, true, false, false,
             submit ?? ((_, _, _) => false)));
 
     private static void ToggleStep(SyncWindow window, SyncAction action, string path)

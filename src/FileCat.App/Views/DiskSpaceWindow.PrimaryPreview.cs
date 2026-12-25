@@ -3,9 +3,12 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Media;
 using Avalonia.Threading;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.Core.Analysis;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
@@ -13,44 +16,41 @@ public sealed partial class DiskSpaceWindow
 {
     private static Button PrimaryPreviewButton()
     {
-        var button = new Button { Content = "Preview file", IsEnabled = false };
+        var button = new Button { Content = DiskUsageWindowMsg.PreviewFile, IsEnabled = false };
         ToolTip.SetShowOnDisabled(button, true);
         return button;
     }
 
-    private static string? PreviewRefusal(ulong? path, AnalysisIndexedAcquisition? runtime)
+    private static LocalizedText? PreviewRefusal(ulong? path, AnalysisIndexedAcquisition? runtime)
     {
-        if (!path.HasValue) return "Focus a regular file to preview its current primary contents.";
+        if (!path.HasValue) return DiskUsageWindowMsg.FocusFileToPreviewText;
         if (!OperatingSystem.IsWindows()) return new AnalysisCapabilities().For(AnalysisVerb.Preview).Reason;
-        return runtime?.CanReviewContentReads == true ? null : "Preview requires a finished live local NTFS analysis.";
+        return runtime?.CanReviewContentReads == true ? null : DiskUsageWindowMsg.PreviewNeedsLiveNtfsText;
     }
 
-    private static void UpdatePreviewButton(Button button, string? refusal)
+    private static void UpdatePreviewButton(Button button, LocalizedText? refusal)
     {
-        button.IsEnabled = refusal is null;
-        string help = refusal ?? "Show a bound, read-only preview of the first 16 KiB of the selected file.";
-        if (Equals(button.Tag, help)) return;
-        button.Tag = help;
-        ToolTip.SetTip(button, help);
-        AutomationProperties.SetHelpText(button, help);
+        // M-16: as every command, it says why it is unavailable.
+        Offer(button, refusal, DiskUsageWindowMsg.PreviewFileHelp(AnalysisPrimaryContentTarget.PreviewBytes));
     }
 
     private async Task ShowPrimaryPreviewAsync(AnalysisIndexedAcquisition runtime, SessionIdentity identity, ulong path, CancellationToken lifetime)
     {
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
-        var preview = await IndexedComparisonProgressAsync("Reading the selected file",
+        var preview = await IndexedComparisonProgressAsync(DiskUsageWindowMsg.ReadingSelectedFile,
             token => runtime.PreviewPrimaryAsync(identity, path, token), cancel.Token,
-            "Reading a bounded preview from the reviewed live file. Cancel waits for the active read to finish.");
+            DiskUsageWindowMsg.ReadingSelectedFileHelp);
         cancel.Token.ThrowIfCancellationRequested();
-        string size = preview.Item.Target.Bytes == 0 ? "The reviewed file is empty." :
-            preview.BytesShown == preview.Item.Target.Bytes ? $"{preview.BytesShown:N0} bytes shown · {preview.Format}" :
-            $"First {preview.BytesShown:N0} of {preview.Item.Target.Bytes:N0} bytes · {preview.Format}";
+        var size = preview.Item.Target.Bytes == 0 ? DiskUsageWindowMsg.ReviewedFileEmptyText : Fmt.Parts(
+            preview.BytesShown == preview.Item.Target.Bytes ? DiskUsageWindowMsg.WholeFileShownText(preview.BytesShown)
+                : DiskUsageWindowMsg.FirstBytesShownText(preview.BytesShown, preview.Item.Target.Bytes),
+            preview.Format);
         var content = new TextBox
         {
             Text = preview.Content, IsReadOnly = true, AcceptsReturn = true, MinHeight = 140, MaxHeight = 460,
             TextWrapping = TextWrapping.Wrap, FontFamily = FontFamily.Parse("monospace"), IsVisible = preview.BytesShown != 0
         };
-        AutomationProperties.SetName(content, "Live primary file preview");
+        AutomationProperties.SetName(content, DiskUsageWindowMsg.LiveFilePreview);
         ScrollViewer.SetVerticalScrollBarVisibility(content, ScrollBarVisibility.Auto);
         var body = new StackPanel
         {
@@ -67,8 +67,8 @@ public sealed partial class DiskSpaceWindow
         cancel.Token.ThrowIfCancellationRequested();
         try
         {
-            await _dialogs.ShowCustomAsync("File preview", body,
-                [new DialogButton("Close preview", false, IsDefault: true, IsCancel: true)], closer: closer, resizable: true,
+            await _dialogs.ShowCustomAsync(DiskUsageWindowMsg.FilePreview, body,
+                [new DialogButton(DiskUsageDialogsMsg.ClosePreview, false, IsDefault: true, IsCancel: true)], closer: closer, resizable: true,
                 behavior: new DialogBehavior { SizeKey = "analysis.file-preview" });
         }
         finally { content.Text = ""; }
@@ -88,7 +88,7 @@ public sealed partial class DiskSpaceWindow
             var runtime = Model.BranchRuntime;
             if (PreviewRefusal(path, runtime) is { } reason) { Model.SetStatus(reason); return; }
             if (identity is null || identity != Model.Tree?.Snapshot.Identity)
-            { Model.SetStatus("The displayed revision changed. Choose the file again."); return; }
+            { Model.SetStatus(DiskUsageWindowMsg.RevisionChangedChooseFile); return; }
             using var work = _actualWork.Enter();
             var lifetime = Model.HistoryLifetime;
             Model.Interaction(true);
@@ -98,7 +98,7 @@ public sealed partial class DiskSpaceWindow
             {
                 _actualWork.RecordUnconfirmedClose(error);
                 if (AnalysisCloseUnconfirmedException.IsPresent(error)) _window.RecordIndexedCloseFailure(error);
-                if (!_disposed) Model.SetStatus("Preview unavailable. " + AnalysisNames.Display(error.Message, 360));
+                if (!_disposed) Model.SetStatus(DiskUsageWindowMsg.PreviewUnavailable(ErrorText.ForPeople(error)));
             }
             finally { Model.Interaction(false); }
         }
@@ -123,7 +123,7 @@ public sealed partial class DiskSpaceWindow
             catch (Exception error) when (Expected(error))
             {
                 RememberViewCloseFailure(error);
-                if (!_disposed) _status.Text = "Preview unavailable. " + AnalysisNames.Display(error.Message, 360);
+                if (!_disposed) _status.Text = DiskUsageWindowMsg.PreviewUnavailable(ErrorText.ForPeople(error));
             }
             finally { Interaction(false); }
         }

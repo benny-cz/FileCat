@@ -1,9 +1,12 @@
 using System.Diagnostics;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Platform.Windows.Recovery;
 
 namespace FileCat.App.Services;
 
+[Tokens]
 internal static class AdministratorWindow
 {
     /// <summary>The native launcher beside FileCat.exe that every administrator window starts through (I644).</summary>
@@ -28,6 +31,7 @@ internal static class AdministratorWindow
             Verb = "runas",
             WorkingDirectory = Environment.SystemDirectory,
         };
+        foreach (string argument in LanguageArguments.ForChild()) start.ArgumentList.Add(argument); // An administrator window reads no settings.
         start.ArgumentList.Add("--new-instance");
         // Re-enter through normal administrator startup without forwarding the ordinary window's options or data paths.
         if (journal?.Session is { } volume)
@@ -64,7 +68,7 @@ internal static class AdministratorWindow
         {
             string root = (Path.GetPathRoot(path) ?? "").ToUpperInvariant();
             if (!volumes.ContainsKey(root))
-                volumes.Add(root, LocalVolume(path) ?? throw new NotSupportedException("Administrator review requires local Windows drives."));
+                volumes.Add(root, LocalVolume(path) ?? throw Fault.New<NotSupportedException>(ServicesMsg.AdministratorReviewNeedsLocalDrivesText));
         }
         return volumes;
     }
@@ -74,7 +78,7 @@ internal static class AdministratorWindow
         var actual = CaptureVolumes(paths);
         if (actual.Any(pair => !volumes.TryGetValue(pair.Key, out var expected) ||
                                !string.Equals(pair.Value, expected, StringComparison.OrdinalIgnoreCase)))
-            throw new IOException("Windows could not find the original local drives for this request.");
+            throw Fault.New<IOException>(ServicesMsg.OriginalDrivesNotFoundText);
     }
 
     /// <summary>
@@ -86,9 +90,10 @@ internal static class AdministratorWindow
         string folder = Path.GetDirectoryName(info.FileName) ?? "";
         if (!Path.GetFileName(info.FileName).Equals(LauncherName, StringComparison.OrdinalIgnoreCase) ||
             !File.Exists(info.FileName) || !File.Exists(Path.Combine(folder, ExecutableName)))
-            throw new FileNotFoundException($"{LauncherName} or {ExecutableName} is missing from {Formatters.SafeName(folder)}. " +
-                "FileCat opens an administrator window only through this launcher, which first removes the account's .NET runtime settings. Reinstall FileCat.",
-                info.FileName);
+        {
+            var text = ServicesMsg.AdministratorLauncherMissingText(LauncherName, ExecutableName, PathValue.Local(folder));
+            throw Fault.Attach(new FileNotFoundException(text.ToString(), info.FileName), text);
+        }
     }
 
     // The launcher becomes idle only after the FileCat it started has, and exits with it, so the waits below follow
@@ -96,7 +101,7 @@ internal static class AdministratorWindow
     internal static void Start(ProcessStartInfo info, bool waitForStartup)
     {
         RequireLauncher(info);
-        using var process = Process.Start(info) ?? throw new InvalidOperationException("Windows did not start FileCat.");
+        using var process = Process.Start(info) ?? throw Fault.New<InvalidOperationException>(ServicesMsg.WindowsDidNotStartFileCatText);
         // The elevated process snapshots the draft before setting up any UI. Keep the request available until then.
         if (waitForStartup) process.WaitForInputIdle(60_000);
     }
@@ -104,7 +109,7 @@ internal static class AdministratorWindow
     internal static Task StartFileRetry(ProcessStartInfo info, CancellationToken stopping)
     {
         RequireLauncher(info);
-        var process = Process.Start(info) ?? throw new InvalidOperationException("Windows did not start FileCat.");
+        var process = Process.Start(info) ?? throw Fault.New<InvalidOperationException>(ServicesMsg.WindowsDidNotStartFileCatText);
         return WaitAsync(process, stopping);
 
         static async Task WaitAsync(Process process, CancellationToken stopping)

@@ -1,0 +1,15 @@
+stage=smoke
+start_utc=2026-12-15T23:54:48Z
+end_utc=2026-12-15T23:55:17Z
+duration_limit_seconds=25
+exit_code=124
+home=/tmp/filecat-ecryptfs-retry-20261216/home
+data=/tmp/filecat-ecryptfs-retry-20261216/home/.local/share
+config=/tmp/filecat-ecryptfs-retry-20261216/home/.config
+home_fs=ecryptfs
+data_fs=ecryptfs
+config_fs=ecryptfs
+diagnostic_log_bytes=1124
+settings_error_count=1
+workspace_pause_count=1
+settings=absent

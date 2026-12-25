@@ -1,0 +1,39 @@
+{
+  "schema": "filecat-cab-direct-suite-envelope/1",
+  "sourceCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+  "sourcePacketSha256": "d4778082565a04187068a548ee8ef254d10d29e986fffffc2b551a1b998d61a8",
+  "runnerScriptSha256": "465b648bfdbe90a7c7ce5696c4651c0d675a76c087a4655daae86a37d98ee8e7",
+  "integrity": "medium",
+  "originals": [
+    {
+      "project": "FileCat.Core.Tests",
+      "originalTrxSha256": "d43b2ccc15fcacd5e7ca042dbcf6077bfa96177a5ff80523a508405e7f4caa4a",
+      "originalTestLogSha256": "2426479f5c26cd64980748a017304b21d312cd80cb0efae5363f2096c933321c",
+      "assemblySha256": "e6713cd35225079e59400977d1ef15967f1a8ef0287006bff100635ed5999859"
+    },
+    {
+      "project": "FileCat.App.Tests",
+      "originalTrxSha256": "b0352faaa23424e01d1ec62f52c0239f9af02f21d60487bdb4777c0922af70ad",
+      "originalTestLogSha256": "4b1a7fa180499e37717c341d3fe6e49f52f9192dd56694d6ac7f3569cfd839f4",
+      "assemblySha256": "ee9c88884bea07ee0e4b2e476925110f25b14725e4880fb39d61c9193313e76e"
+    },
+    {
+      "project": "FileCat.Platform.Windows.Tests",
+      "originalTrxSha256": "0a4ee196085ff5c6cf6e77b9f516acfe6b9cf3716079265304ae50370cf95176",
+      "originalTestLogSha256": "88986bd7a42ef6887084ffad778015bc8ef12faed979219e89b798d852acb150",
+      "assemblySha256": "ff79d0587bb02018d0734fd85016f39f3d0b3c5ef638f6855af055056178da9d"
+    },
+    {
+      "project": "FileCat.Remote.Tests",
+      "originalTrxSha256": "d4b5e311d38ef80d50b4fe7f57317fbd94f30346662fb2e13149528ab7f359fa",
+      "originalTestLogSha256": "08b743e3c79d0d2ea759644afe967427679631c55e306053fd88e4b3f0e7dd5a",
+      "assemblySha256": "0d77cf47e3a81cba47f4aa949cdedfb3e9c658338214a7cd681413985c8a4316"
+    },
+    {
+      "project": "FileCat.Rendering.Tests",
+      "originalTrxSha256": "88d4a37f45a9aa8ade21d10123e3656b42a4834c09d379ec7a353d5110f7dfaa",
+      "originalTestLogSha256": "b0034bf727fcded7b6cfbd3d939b83354cdc0c0706345d6a46ddf111697edb2a",
+      "assemblySha256": "e2fefb67c2b97f7edce46b4dc1aeb56784f2a40c2be43e13128514ba62595bf1"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "C05",
+  "messages": {
+    "CountedCountItemsInsideSoFar": {
+      "text": { "one": "Counted {count} item inside so far.", "other": "Counted {count} items inside so far." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label"
+    },
+    "CountFilesWillDeleted": {
+      "text": { "one": "{count} file will be deleted.", "other": "{count} files will be deleted." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label"
+    },
+    "CountFilesSkipped": {
+      "text": { "one": "{count} file was skipped.", "other": "{count} files were skipped." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Label in the window of rule C05. {count}: how many there are."
+    }
+  }
+}

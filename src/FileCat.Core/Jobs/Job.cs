@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Jobs;
@@ -49,6 +51,7 @@ public sealed partial class Job
     private long _issueTotal, _issueInfo, _issueWarnings, _issueErrors;
     private ulong[] _completedRoots = [];
     private ulong[] _failedRoots = [];
+    private string[] _sourceSample = [];
     private int _completedRootCount, _failedRootCount;
     private readonly HashSet<int> _accessDeniedRoots = [];
     private bool _accessDeniedBeforeTransfer;
@@ -65,7 +68,7 @@ public sealed partial class Job
     private long _itemPlanned = -1, _itemStartBytes, _itemStartVerify;
     private long _itemPlannedBytes;
     private volatile JobState _state = JobState.Planning;
-    private volatile string? _currentItem;
+    private volatile JobItem? _current;
     private PendingDecision? _decision;
     private long _rateLimit;
     private readonly Stopwatch _clock = new();
@@ -73,10 +76,10 @@ public sealed partial class Job
     private TimeSpan _speedMarkTime;
     private double _speed;
 
-    internal Job(JobRequest request, string title, string deviceKey, IReadOnlyList<string> readSet, IReadOnlyList<string> writeSet)
+    internal Job(JobRequest request, LocalizedText title, string deviceKey, IReadOnlyList<string> readSet, IReadOnlyList<string> writeSet)
     {
         Request = request;
-        Title = title;
+        TitleText = title;
         DeviceKey = deviceKey;
         ReadSet = readSet;
         WriteSet = writeSet;
@@ -84,20 +87,30 @@ public sealed partial class Job
     }
 
     public Guid Id { get; } = Guid.NewGuid();
+    internal string? ContinuationParentId { get; set; }
+    internal string? ContinuationParentJournal { get; set; }
     public string ShortId => Id.ToString("N")[..8];
     public JobRequest Request { get; }
     public JobKind Kind => Request.Kind;
-    public string Title { get; }
+    /// <summary>What the operation does, as a title: "Copy 3 items to D:\Backup".</summary>
+    public LocalizedText TitleText { get; }
+    [DisplayText]
+    public string Title => TitleText.ToString();
     public string DeviceKey { get; }
     public IReadOnlyList<string> ReadSet { get; }
     public IReadOnlyList<string> WriteSet { get; }
     public DateTime CreatedUtc { get; } = DateTime.UtcNow;
+    /// <summary>When the job was made, on the monotonic clock (<see cref="Stopwatch.GetTimestamp"/>), for intervals.</summary>
+    public long CreatedTimestamp { get; } = Stopwatch.GetTimestamp();
     public DateTime? StartedUtc { get; private set; }
     public DateTime? FinishedUtc { get; private set; }
+    /// <summary>When the job finished, on the monotonic clock; 0 until then.</summary>
+    public long FinishedTimestamp { get; private set; }
     /// <summary>Monotonic time since this job first ran; includes pauses, decisions and verification, but not queue time.</summary>
     public TimeSpan ElapsedSinceStart => _clock.Elapsed;
     public Job? WaitingFor { get; internal set; }
-    public string? WaitReason { get; internal set; }
+    /// <summary>Why a queued job is not running yet.</summary>
+    public LocalizedText? WaitReason { get; internal set; }
     public int QueueOrder { get; internal set; }
 
     /// <summary>Raised (on any thread) when state, decision, or issues change. Progress is polled.</summary>
@@ -115,7 +128,8 @@ public sealed partial class Job
     internal void DeferCancellation(bool deferred) => Volatile.Write(ref _cancellationDeferred, deferred ? 1 : 0);
 
     public JobState State => _state;
-    public string? CurrentItem => _currentItem;
+    /// <summary>What the job has in hand now. The item and its phase belong together: read them from one value.</summary>
+    public JobItem? Current => _current;
     public long BytesTotal => Interlocked.Read(ref _bytesTotal);
     public long BytesDone => Interlocked.Read(ref _bytesDone);
     /// <summary>Actual copy/write and verification-read progress, including failed attempts; never logical skip/rename credit.</summary>
@@ -280,6 +294,48 @@ public sealed partial class Job
         }
     }
 
+    /// <summary>The journal's bounded source sample, or a live source beyond it until its capture is released.</summary>
+    public string? SourceEvidenceAt(int index)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        if (index >= Request.Sources.Count) throw new ArgumentOutOfRangeException(nameof(index));
+        var sample = Volatile.Read(ref _sourceSample);
+        if (index < sample.Length) return sample[index];
+        try
+        {
+            var source = Request.Sources[index];
+            return source.FileSystemPath ?? source.ToString();
+        }
+        catch (ObjectDisposedException) { return null; }
+    }
+
+    internal void SetSourceSample(string[] sample) => Volatile.Write(ref _sourceSample, sample);
+
+    /// <summary>Reads one root receipt without allocating the complete root-index lists.</summary>
+    public JobRootOutcome RootOutcomeAt(int index)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(index);
+        if (index >= Request.Sources.Count) throw new ArgumentOutOfRangeException(nameof(index));
+        lock (_lock)
+        {
+            bool completed = HasBit(_completedRoots, index);
+            bool failed = HasBit(_failedRoots, index);
+            return (completed, failed) switch
+            {
+                (true, true) => JobRootOutcome.CompletedAndFailed,
+                (true, false) => JobRootOutcome.Completed,
+                (false, true) => JobRootOutcome.Failed,
+                _ => JobRootOutcome.Pending,
+            };
+        }
+    }
+
+    private static bool HasBit(ulong[] bits, int index)
+    {
+        int word = index >> 6;
+        return word < bits.Length && (bits[word] & (1UL << (index & 63))) != 0;
+    }
+
     /// <summary>Transfer roots denied before any item in that root finished. Unrelated failures are excluded.</summary>
     internal IReadOnlyList<int> AccessDeniedRoots
     {
@@ -326,10 +382,10 @@ public sealed partial class Job
     /// <summary>Set when the operation was too large to record undo steps.</summary>
     public bool UndoTruncated { get; private set; }
 
-    private volatile string? _customSummary;
+    private volatile LocalizedText? _customSummary;
 
     /// <summary>An executor's own wording of the outcome (verification says "12 verified, all match", not "12 done").</summary>
-    internal void SetSummary(string summary) => _customSummary = summary;
+    internal void SetSummary(LocalizedText summary) => _customSummary = summary;
 
     /// <summary>What a verification job found for each file (D-57), shown when it ends; null for other jobs, and once released.</summary>
     public Verification.VerificationReport? VerificationReport { get; internal set; }
@@ -337,21 +393,29 @@ public sealed partial class Job
     /// <summary>Lets go of the verification results (a finished job is kept a while; its results need not be).</summary>
     public void ReleaseVerificationReport() => VerificationReport = null;
 
-    public string Summary
+    /// <summary>What became of the operation: "12 done, 1 skipped", or its state while nothing is done.</summary>
+    public LocalizedText SummaryText => Summarize(out _);
+
+    /// <summary>The summary, and the state whose name it is when there is nothing else to say.</summary>
+    internal LocalizedText Summarize(out JobState? named)
     {
-        get
-        {
-            if (_customSummary is { } custom) return custom;
-            var parts = new List<string>();
-            if (ItemsDone > 0) parts.Add($"{ItemsDone:N0} done");
-            if (ItemsSkipped > 0) parts.Add($"{ItemsSkipped:N0} skipped");
-            if (ItemsFailed > 0) parts.Add($"{ItemsFailed:N0} failed");
-            long warnings;
-            lock (_lock) warnings = _issueWarnings;
-            if (warnings > 0) parts.Add($"{warnings:N0} warning{(warnings == 1 ? "" : "s")}");
-            return parts.Count == 0 ? State.Describe() : string.Join(", ", parts);
-        }
+        named = null;
+        if (_customSummary is { } custom) return custom;
+        var parts = new List<LocalizedText>();
+        if (ItemsDone > 0) parts.Add(JobsMsg.ItemsDoneText(ItemsDone));
+        if (ItemsSkipped > 0) parts.Add(JobsMsg.ItemsSkippedText(ItemsSkipped));
+        if (ItemsFailed > 0) parts.Add(JobsMsg.ItemsFailedText(ItemsFailed));
+        long warnings;
+        lock (_lock) warnings = _issueWarnings;
+        if (warnings > 0) parts.Add(JobsMsg.WarningsText(warnings));
+        if (parts.Count > 0) return Fmt.List(parts, ListKind.Plain);
+        var state = State;
+        named = state;
+        return state.Describe();
     }
+
+    [DisplayText]
+    public string Summary => SummaryText.ToString();
 
     // ---- Control (any thread) ------------------------------------------------------------------------
 
@@ -440,6 +504,7 @@ public sealed partial class Job
             WaitingFor = null;
             WaitReason = null;
             FinishedUtc = DateTime.UtcNow;
+            FinishedTimestamp = Stopwatch.GetTimestamp();
             _clock.Stop();
         }
         // Publish the terminal state only after its timing is frozen. Readers
@@ -535,11 +600,17 @@ public sealed partial class Job
         Interlocked.Increment(ref _itemsFailed);
     }
 
-    internal void SetCurrent(string? item) => _currentItem = item;
+    internal void SetCurrent(string? item, JobItemPhase phase = JobItemPhase.Working) => _current = item is null ? null : new(item, phase);
+
+    /// <summary>A step that no single item stands for, such as a check of the whole archive.</summary>
+    internal void SetCurrentStep(LocalizedText step) => _current = new(null, Step: step);
+
+    /// <summary>What the job had in hand before a check in between.</summary>
+    internal void RestoreCurrent(JobItem? item) => _current = item;
 
     internal void AddIssue(JobIssue issue)
     {
-        if (issue.Cause == "access") Interlocked.Increment(ref _accessIssueCount);
+        if (issue.Cause == ErrorClass.Access.Token()) Interlocked.Increment(ref _accessIssueCount);
         if (issue.Outcome is StepOutcome.Committed or StepOutcome.PartiallyApplied or StepOutcome.Uncertain)
             Interlocked.Increment(ref _changedIssueCount);
         lock (_lock)
@@ -627,13 +698,13 @@ public sealed partial class Job
     }
 
     /// <summary>Whether a class already has a job-scoped "skip all" answer.</summary>
-    internal bool HasRememberedSkip(string classKey)
+    internal bool HasRememberedSkip([Technical] string classKey)
     {
         lock (_lock) return _applyToAll.TryGetValue(classKey, out var answer) && answer.Action == DecisionAction.Skip;
     }
 
     /// <summary>Whether a class already has a job-scoped "apply to all" answer, which <see cref="Ask"/> gives without asking.</summary>
-    internal bool Remembers(string classKey)
+    internal bool Remembers([Technical] string classKey)
     {
         lock (_lock) return _applyToAll.ContainsKey(classKey);
     }
@@ -674,6 +745,10 @@ public sealed partial class Job
     }
 
     private long _resumes;
+    private int _pacing;
+
+    /// <summary>Whether a worker is waiting now for the job's speed limit (no progress by choice, not a stall).</summary>
+    public bool IsPacing => Volatile.Read(ref _pacing) > 0;
 
     /// <summary>Per-file rate limiting inside copy callbacks, at the file's <see cref="TransferPace"/>.</summary>
     internal void Throttle(long bytesSinceStart, TransferPace pace)
@@ -681,15 +756,28 @@ public sealed partial class Job
         // One copied buffer can exceed a second of the chosen allowance.
         // Recheck after each bounded wait so large buffers cannot silently
         // run faster than the limit, and live limit changes remain responsive.
-        while (true)
+        bool pacing = false;
+        try
         {
-            _cts.Token.ThrowIfCancellationRequested();
-            var wait = pace.Delay(bytesSinceStart, RateLimit, Interlocked.Read(ref _resumes), pace.Clock.Elapsed);
-            if (wait <= TimeSpan.Zero) return;
-            if (_cts.Token.WaitHandle.WaitOne(wait < TimeSpan.FromSeconds(1) ? wait : TimeSpan.FromSeconds(1)))
+            while (true)
+            {
                 _cts.Token.ThrowIfCancellationRequested();
+                var wait = pace.Delay(bytesSinceStart, RateLimit, Interlocked.Read(ref _resumes), pace.Clock.Elapsed);
+                if (wait <= TimeSpan.Zero) return;
+                if (!pacing)
+                {
+                    pacing = true;
+                    Interlocked.Increment(ref _pacing);
+                }
+                if (_cts.Token.WaitHandle.WaitOne(wait < TimeSpan.FromSeconds(1) ? wait : TimeSpan.FromSeconds(1)))
+                    _cts.Token.ThrowIfCancellationRequested();
+            }
+        }
+        finally
+        {
+            if (pacing) Interlocked.Decrement(ref _pacing);
         }
     }
 
-    public override string ToString() => $"{Title} [{State}]";
+    public override string ToString() => $"{TitleText.ToEnglish()} [{State}]";
 }

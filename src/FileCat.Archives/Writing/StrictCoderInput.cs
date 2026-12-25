@@ -38,5 +38,5 @@ internal sealed class StrictCoderInput(Stream source, long length, CancellationT
     public override long Length => length; public override long Position { get => Consumed; set => throw new NotSupportedException(); }
     public override void Flush() { } public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
     public override void SetLength(long value) => throw new NotSupportedException(); public override void Write(byte[] bytes, int offset, int count) => throw new NotSupportedException();
-    private static ArchiveWriteException Invalid() => new(ArchiveWriteReason.InvalidArchive, "The compressed coder input is incomplete, has trailing bytes or violates its read grant.");
+    private static ArchiveWriteException Invalid() => new ArchiveWriteException(ArchiveWriteReason.InvalidArchive, WritingMsg.CompressedCoderInputIncompleteHasTrailingText);
 }

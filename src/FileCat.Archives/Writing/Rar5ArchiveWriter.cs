@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
 
 namespace FileCat.Archives.Writing;
 
@@ -27,7 +28,7 @@ internal static class Rar5ArchiveWriter
     {
         if (!stage.CanWrite || !stage.CanSeek || stage.Position != 0 || stage.Length != 0 ||
             !Enum.IsDefined(compression) || entries.Count > ArchiveWritePolicy.MaxMembers || inputs.Count > ArchiveWritePolicy.MaxMembers)
-            throw Invalid("The RAR creation request or stage is invalid.");
+            throw Invalid(WritingMsg.RarCreationRequestStageInvalidText);
         ct.ThrowIfCancellationRequested();
         var budget = new ArchiveWriteBudget();
         budget.AddMetadata(0, checked((long)entries.Count * 256 + (long)inputs.Count * 128));
@@ -37,7 +38,7 @@ internal static class Rar5ArchiveWriter
         foreach (var (id, input) in descriptors)
         {
             if (input is null || id < 0 || id != input.Id || input.Length < 0 || input.Length > ArchiveWritePolicy.MaxPayloadBytes)
-                throw Invalid("A RAR input grant has an invalid identity or length.");
+                throw Invalid(WritingMsg.RarInputGrantHasInvalidIdentityText);
             ArchiveWritePolicy.ValidateDigest(input.Sha256);
         }
         var names = new string[members.Length];
@@ -47,12 +48,12 @@ internal static class Rar5ArchiveWriter
             ct.ThrowIfCancellationRequested();
             var entry = members[index];
             if (entry is null || !Enum.IsDefined(entry.Type) || (entry.Mode & ~0x1ff) != 0)
-                throw Invalid("A RAR member has an unsupported kind or mode.");
+                throw Invalid(WritingMsg.RarMemberHasUnsupportedKindModeText);
             ArchiveWritePolicy.ValidateName(entry.Name, entry.Type);
             int nameBytes = Utf8.GetByteCount(entry.Name);
             if (nameBytes > FileCat.Archives.Rar.RarLimits.MaxNameBytes)
                 throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature,
-                    "The RAR member name exceeds FileCat's 64 KiB UTF-8 read/write profile. Use a shorter name.");
+                    WritingMsg.RarMemberNameTooLongText(FileCat.Archives.Rar.RarLimits.MaxNameBytes));
             ValidateTime(entry.Modified);
             budget.AddMember(); budget.AddNameChars(entry.Name.Length);
             budget.AddMetadata(nameBytes + (encryption is null ? 128L : 192L), entry.Name.Length * 6L + 128);
@@ -60,14 +61,14 @@ internal static class Rar5ArchiveWriter
             if (entry.Type == ArchiveMemberType.File)
             {
                 if (entry.InputId is not { } id || !descriptors.TryGetValue(id, out var input))
-                    throw Invalid("A RAR regular member needs a captured numeric input grant.");
+                    throw Invalid(WritingMsg.RarRegularMemberNeedsCapturedNumericText);
                 budget.AddLogicalBytes(input.Length); files.Add(entry.Name);
             }
-            else if (entry.InputId is not null) throw Invalid("A RAR directory cannot carry a payload grant.");
+            else if (entry.InputId is not null) throw Invalid(WritingMsg.RarDirectoryCannotCarryPayloadGrantText);
         }
         Array.Sort(names, StringComparer.Ordinal);
         for (int index = 1; index < names.Length; index++)
-            if (names[index] == names[index - 1]) throw Invalid("The RAR creation contains duplicate member names or file/folder collisions.");
+            if (names[index] == names[index - 1]) throw Invalid(WritingMsg.RarCreationContainsDuplicateMemberNamesText);
         foreach (string file in files)
         {
             ct.ThrowIfCancellationRequested();
@@ -75,11 +76,11 @@ internal static class Rar5ArchiveWriter
             int index = Array.BinarySearch(names, prefix, StringComparer.Ordinal);
             if (index < 0) index = ~index;
             if (index < names.Length && names[index].StartsWith(prefix, StringComparison.Ordinal))
-                throw Invalid("A regular RAR file would also be used as a folder.");
+                throw Invalid(WritingMsg.RegularRarFileWouldAlsoUsedText);
         }
 
         if (encryption is { HideNames: false } && !members.Any(member => member.Type == ArchiveMemberType.File))
-            throw Invalid("Use encrypted file names to password-protect an archive with no regular members.");
+            throw Invalid(WritingMsg.HiddenNamesForNoRegularMembersText);
         encryption?.ClaimArchive();
         byte[] header = new byte[ArchiveWritePolicy.MaxNameBytes + 256];
         try
@@ -145,7 +146,7 @@ internal static class Rar5ArchiveWriter
             {
                 cipher.Finish();
                 if (cipher.PlaintextBytes != counted.PackedLength || cipher.CiphertextBytes != packedLength)
-                    throw new ArchiveWriteException(ArchiveWriteReason.VerificationFailed, "The RAR5 cipher changed its declared extent.");
+                    throw new ArchiveWriteException(ArchiveWriteReason.VerificationFailed, WritingMsg.Rar5CipherChangedItsDeclaredExtentText);
             }
             manifest.Add(new(entry, counted));
         }
@@ -156,8 +157,8 @@ internal static class Rar5ArchiveWriter
         Stream Open(Rar5InputDescriptor input)
         {
             ct.ThrowIfCancellationRequested();
-            Stream source = openInput(input.Id) ?? throw Invalid("A captured RAR input grant did not open.");
-            if (ReferenceEquals(source, stage)) throw Invalid("The RAR stage cannot also be a source grant.");
+            Stream source = openInput(input.Id) ?? throw Invalid(WritingMsg.CapturedRarInputGrantDidNotText);
+            if (ReferenceEquals(source, stage)) throw Invalid(WritingMsg.RarStageCannotAlsoSourceGrantText);
             try
             {
                 if (!source.CanRead || !source.CanSeek || source.Position != 0 || source.Length != input.Length) throw Changed();
@@ -173,7 +174,7 @@ internal static class Rar5ArchiveWriter
     {
         if (time.Seconds is >= 0 and <= uint.MaxValue) return;
         if (time.Seconds < FileTimeEpochSeconds || !time.FitsTicks)
-            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "This RAR5 timestamp is not exactly representable as Unix nanoseconds or FILETIME.");
+            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, WritingMsg.ThisRar5TimestampNotExactlyRepresentableText);
     }
 
     private static void WriteRecord(StageSink sink, byte[] body, int kind, int bodyLength, long? packedLength, int extraLength,
@@ -196,7 +197,7 @@ internal static class Rar5ArchiveWriter
         internal void UInt64(ulong value) { BinaryPrimitives.WriteUInt64LittleEndian(_buffer[Length..], value); Length += 8; }
         internal void Name(string value, int count)
         {
-            if (Utf8.GetBytes(value, _buffer.Slice(Length, count)) != count) throw Invalid("The RAR name length changed.");
+            if (Utf8.GetBytes(value, _buffer.Slice(Length, count)) != count) throw Invalid(WritingMsg.RarNameLengthChangedText);
             Length += count;
         }
     }
@@ -214,7 +215,7 @@ internal static class Rar5ArchiveWriter
         {
             ct.ThrowIfCancellationRequested();
             if (buffer.Length > ArchiveWritePolicy.MaxPhysicalBytes - Bytes)
-                throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, "The RAR stage exceeds its physical-byte budget.");
+                throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, WritingMsg.RarStageExceedsItsPhysicalByteText);
             while (!buffer.IsEmpty)
             {
                 ct.ThrowIfCancellationRequested();
@@ -228,6 +229,6 @@ internal static class Rar5ArchiveWriter
         public override void SetLength(long value) => throw new NotSupportedException();
     }
 
-    private static ArchiveWriteException Invalid(string message) => new(ArchiveWriteReason.InvalidRequest, message);
-    private static ArchiveWriteException Changed() => new(ArchiveWriteReason.SourceChanged, "The captured RAR input changed between review, counting and encoding.");
+    private static ArchiveWriteException Invalid(LocalizedText message) => new(ArchiveWriteReason.InvalidRequest, message);
+    private static ArchiveWriteException Changed() => new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.CapturedRarInputChangedBetweenReviewText);
 }

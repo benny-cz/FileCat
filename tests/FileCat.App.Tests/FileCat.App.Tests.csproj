@@ -27,14 +27,40 @@
     <Compile Include="..\ArchivePasswordReadFixture.cs" Link="ArchivePasswordReadFixture.cs" />
     <Compile Include="..\ArchiveEditDiscardCases.cs" Link="ArchiveEditDiscardCases.cs" />
     <Compile Include="..\TestCleanup.cs" Link="TestCleanup.cs" />
+    <Compile Include="..\TestUserFolders.cs" Link="TestUserFolders.cs" />
+    <Compile Include="..\ComponentCatalogs.cs" Link="ComponentCatalogs.cs" />
+    <Compile Include="..\CabUiText.cs" Link="CabUiText.cs" />
+    <Compile Include="..\Shared\BaselineFile.cs" Link="Shared\BaselineFile.cs" />
+    <Compile Include="..\Shared\InspectionTexts.cs" Link="Shared\InspectionTexts.cs" />
+    <Compile Include="..\Shared\CatalogForTests.cs" Link="Shared\CatalogForTests.cs" />
+    <Compile Include="..\Shared\FixtureCatalogs.cs" Link="Shared\FixtureCatalogs.cs" />
+    <Compile Include="..\Shared\MemoryStorageEvidence.cs" Link="Shared\MemoryStorageEvidence.cs" />
+    <Compile Include="..\FileCat.Core.Tests\CabTestBuilder.cs" Link="Fixtures\CabTestBuilder.cs" />
+    <Compile Include="..\FileCat.Core.Tests\CabSignedFixture.cs" Link="Fixtures\CabSignedFixture.cs" />
+    <!-- B0, B1 and S:structural of TESTS.md §3.2 and §3.6, for the cabinet UI tests of §5.6. -->
+    <Compile Include="..\FileCat.Core.Tests\CabFixtures.cs" Link="Fixtures\CabFixtures.cs" />
+    <Compile Include="..\FileCat.Core.Tests\CabFixtureInputs.cs" Link="Fixtures\CabFixtureInputs.cs" />
+    <Compile Include="..\FileCat.Core.Tests\CabTestParser.cs" Link="Fixtures\CabTestParser.cs" />
+    <Compile Include="..\FileCat.Core.Tests\PeTestBuilder.cs" Link="Fixtures\PeTestBuilder.cs" />
+    <Compile Include="..\FileCat.Core.Tests\ElfTestImage.cs" Link="Fixtures\ElfTestImage.cs" />
+    <Compile Include="..\FileCat.Core.Tests\CompoundFileTestWriter.cs" Link="Fixtures\CompoundFileTestWriter.cs" />
+    <Compile Include="..\FileCat.Core.Tests\LzxTestStream.cs" Link="Fixtures\LzxTestStream.cs" />
     <Compile Include="..\TemporaryLinkFixture.cs" Link="TemporaryLinkFixture.cs" />
     <Compile Include="..\ProcessAuthorityScopes.cs" Link="ProcessAuthorityScopes.cs" />
     <Compile Include="..\SettledJournals.cs" Link="SettledJournals.cs" />
     <!-- The in-memory SFTP server of the remote tests, for UI tests of connecting and browsing. -->
     <Compile Include="..\FileCat.Remote.Tests\FakeSftp.cs" Link="Sftp\FakeSftp.cs" />
     <Compile Include="..\FileCat.Remote.Tests\TestSshd.cs" Link="Sftp\TestSshd.cs" />
+    <!-- The sample folder and the two lists of the screenshot tool's sweep (docs/design/localization/TESTS.md §5.1). -->
+    <Compile Include="..\FileCat.Screenshots\SampleFolder.cs" Link="Sweep\SampleFolder.cs" />
+    <Compile Include="..\FileCat.Screenshots\SweepLists.cs" Link="Sweep\SweepLists.cs" />
+    <None Include="..\FileCat.Screenshots\sweep-*.txt" LinkBase="TestData" CopyToOutputDirectory="PreserveNewest" />
+    <!-- What FileCat 1.2.0 stored and showed (docs/design/localization/TESTS.md §1). -->
+    <None Include="Baseline\**" Exclude="Baseline\**\*.cs" CopyToOutputDirectory="PreserveNewest" />
     <!-- A disk image with deleted files, for the recovery UI (see the Core tests' TestData/Recovery/README.md). -->
     <None Include="..\FileCat.Core.Tests\TestData\Recovery\fat16.img.gz" Link="TestData\fat16.img.gz" CopyToOutputDirectory="PreserveNewest" />
+    <!-- A ZipCrypto ZIP with data descriptors, written by 7-Zip (see the Core tests' TestData/Archives/README.md). -->
+    <None Include="..\FileCat.Core.Tests\TestData\Archives\FileCat.ZipPassword.ZipCrypto.Stream.zip" Link="TestData\FileCat.ZipPassword.ZipCrypto.Stream.zip" CopyToOutputDirectory="PreserveNewest" />
     <None Include="TestData\Viewer\owned-two-page.pdf" CopyToOutputDirectory="PreserveNewest" />
     <None Include="TestData\Viewer\owned-encrypted.pdf" CopyToOutputDirectory="PreserveNewest" />
     <None Include="TestData\Viewer\owned-one-page.pdf" CopyToOutputDirectory="PreserveNewest" />

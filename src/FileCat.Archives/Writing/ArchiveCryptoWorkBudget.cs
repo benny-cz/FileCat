@@ -16,7 +16,7 @@ internal sealed class ArchiveCryptoWorkBudget(long maxRounds = 1L << 26, long ma
         {
             if (maxRounds < 0 || maxHashBytes < 0 || rounds < 0 || bytes < 0 ||
                 rounds > maxRounds - Rounds || bytes > maxHashBytes - HashBytes)
-                throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, "The archive password derivation exceeds this job's work budget.");
+                throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, WritingMsg.ArchivePasswordDerivationExceedsThisJobsText);
             Rounds += rounds; HashBytes += bytes;
         }
     }
@@ -42,5 +42,5 @@ internal static class ArchivePasswordEncoding
         catch (EncoderFallbackException) { throw Invalid(); }
     }
 
-    private static ArchiveWriteException Invalid() => new(ArchiveWriteReason.InvalidRequest, "The archive password is invalid Unicode or exceeds the supported encoded length.");
+    private static ArchiveWriteException Invalid() => new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, WritingMsg.ArchivePasswordInvalidUnicodeExceedsSupportedText);
 }

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=FileCat
+@TEXTS@
+Exec=FileCat %F
+Icon=eu.filecat.FileCat
+Terminal=false
+Categories=System;FileTools;FileManager;Utility;
+MimeType=inode/directory;
+StartupWMClass=FileCat

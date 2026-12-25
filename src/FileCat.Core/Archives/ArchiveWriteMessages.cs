@@ -1,4 +1,8 @@
 using FileCat.Core.Jobs;
+using FileCat.Core.Archives.Cab;
+using FileCat.Core.Diagnostics;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -9,51 +13,99 @@ namespace FileCat.Core.Archives;
 /// </summary>
 public static class ArchiveWriteMessages
 {
-    internal const string UserMessageKey = "FileCat.ArchiveUserMessage";
+    /// <summary>The entry of <see cref="Exception.Data"/> with what a refusal said itself, before it got its text for the person.</summary>
+    [Technical]
+    private const string OwnTextKey = "FileCat.ArchiveOwnText";
+
+    /// <summary>The text for the person that a refusal was given. Null when there is only its own message.</summary>
+    public static LocalizedText? Attached(Exception error) => error.Data.Contains(OwnTextKey) ? LocalizedText.Of(error) : null;
+
+    /// <summary>What a refusal says itself: the details beside its text for the person.</summary>
+    internal static LocalizedText OwnText(Exception error) => error.Data[OwnTextKey] as LocalizedText ?? ErrorText.ForPeople(error);
+
+    /// <summary>Gives a refusal its text for the person.</summary>
+    internal static TException Word<TException>(TException error, LocalizedText text) where TException : Exception
+    {
+        error.Data[OwnTextKey] = OwnText(error);
+        return Fault.Attach(error, text);
+    }
+
+    /// <summary>A refusal of a change to a cabinet: its own words are the text for the person, and the log names that text's ID.</summary>
+    internal static ArchiveWriteException RefuseCab(string id, LocalizedText text, ArchiveWriteReason reason)
+    {
+        var error = Word(new ArchiveWriteException(reason, text), text);
+        error.Data[CabTexts.RefusalIdKey] = id;
+        return error;
+    }
+
+    internal static void ExplainCabRefusal(ArchiveWriteException error, ArchiveWriteProfile profile,
+        Func<Stream> openReadView, CancellationToken ct)
+    {
+        if (profile.Format != ArchiveWriteFormat.Cab ||
+            error.Reason is not (ArchiveWriteReason.UnsupportedFeature or ArchiveWriteReason.InvalidArchive) ||
+            Attached(error) is not null) return;
+        try
+        {
+            var explanation = CabRules.ExplainRefusal(openReadView, error.Reason, ct);
+            if (explanation is not { } issue) return;
+            Word(error, issue.Text);
+            error.Data[CabTexts.RefusalIdKey] = issue.Rule.ToString();
+            // l10n: technical (words of the log line below)
+            string place = issue.File >= 0 ? "file " + issue.File
+                : issue.Folder >= 0 ? "folder " + issue.Folder
+                : issue.Rule is CabRefusal.InvalidArchive or CabRefusal.UnusedBlockBytes ? "data" : "header";
+            AppLog.Warn("CAB refusal: " + issue.Rule + " at " + place);
+        }
+        catch (Exception cause) when (cause is IOException or UnauthorizedAccessException)
+        { /* A failed explanation cannot replace the worker's refusal. */ }
+    }
 
     internal static void ReportSparseInputs(Job job, string archivePath) => job.AddIssue(new(IssueSeverity.Warning, archivePath,
-        "The archive stores the logical bytes of sparse files without their hole layout. Extracting them may use more disk space than the originals.",
-        StepOutcome.Committed) { TargetPath = archivePath, TargetIsLocal = true, CommittedEffect = "Archive saved." });
+        ArchivesMsg.SparseFilesStoredWithoutHolesText, StepOutcome.Committed)
+        { TargetPath = archivePath, TargetIsLocal = true, CommittedEffect = ArchivesMsg.ArchiveSavedText });
 
+    /// <summary>
+    /// The summary of a job that adds nothing (plan §5.8.1): the skipped and the excluded counts, and whether an existing
+    /// archive was kept or none was created; every original was kept.
+    /// </summary>
+    internal static LocalizedText NothingAdded(bool cabinet, bool existing, int skipped, int excluded)
+    {
+        var kind = cabinet ? ArchiveNoun.Cabinet : ArchiveNoun.Archive;
+        var counts = new List<LocalizedText>(2);
+        if (skipped != 0) counts.Add(ArchivesMsg.SkippedEntriesText(skipped));
+        if (excluded != 0) counts.Add(ArchivesMsg.ExcludedSourceItemsText(excluded));
+        return Fmt.Sentences(
+            counts.Count == 0 ? ArchivesMsg.NothingAddedText : ArchivesMsg.NothingAddedBecauseText(Fmt.List(counts, ListKind.And)),
+            existing ? ArchivesMsg.OriginalsKeptText(kind) : ArchivesMsg.NoArchiveCreatedText(kind));
+    }
 
-    public static string ForUser(ArchiveWriteException error, ArchiveWriteFormat? format, ArchiveJobPhase? phase)
+    public static LocalizedText ForUser(ArchiveWriteException error, ArchiveWriteFormat? format, ArchiveJobPhase? phase)
     {
         ArgumentNullException.ThrowIfNull(error);
-        if (phase == ArchiveJobPhase.FinishingSafely)
-            return "The archive was saved, but a follow-up step did not finish. Review the operation details before continuing.";
+        if (phase == ArchiveJobPhase.FinishingSafely) return ArchivesMsg.FollowUpStepDidNotFinishText;
         if (phase == ArchiveJobPhase.Saving)
-            return error.Reason == ArchiveWriteReason.PublicationUnavailable ? error.Message : Ambiguous;
+            return error.Reason == ArchiveWriteReason.PublicationUnavailable ? OwnText(error) : ArchivesMsg.AmbiguousText;
         // A full drive surfaces through whichever step was writing (the stage, a sidecar or the worker transport).
         if (IsOutOfSpace(error)) return OutOfSpace;
         if (IsDriveError(error)) return DriveError;
         return error.Reason switch
         {
-            ArchiveWriteReason.SourceChanged =>
-                "The archive changed while this update was being prepared. Your changes were not saved. Refresh and review the update again.",
-            ArchiveWriteReason.InvalidArchive => "The archive is damaged or inconsistent. FileCat did not save an update.",
-            ArchiveWriteReason.UnsupportedFeature =>
-                $"This {Name(format)} contains metadata FileCat cannot preserve when saving. It is read-only here. You can still extract supported files with F5.",
-            ArchiveWriteReason.BudgetExceeded =>
-                "This archive needs more memory or expanded data than FileCat currently allows for writing. It remains read-only.",
-            ArchiveWriteReason.WorkerUnavailable or ArchiveWriteReason.ProtocolViolation or ArchiveWriteReason.VerificationFailed =>
-                "FileCat stopped processing this archive safely. No replacement was published.",
-            ArchiveWriteReason.NeedsReview => Ambiguous,
-            _ => error.Message,
+            ArchiveWriteReason.SourceChanged or ArchiveWriteReason.InvalidArchive or ArchiveWriteReason.BudgetExceeded or
+                ArchiveWriteReason.WorkerUnavailable or ArchiveWriteReason.ProtocolViolation or ArchiveWriteReason.VerificationFailed =>
+                ArchivesMsg.ForUserText(error.Reason),
+            ArchiveWriteReason.UnsupportedFeature => ArchivesMsg.UnsupportedMetadataText(Noun(format)),
+            ArchiveWriteReason.NeedsReview => ArchivesMsg.AmbiguousText,
+            _ => OwnText(error),
         };
     }
 
     /// <summary>A file with another hard link is not archived or updated: its other names would silently diverge.</summary>
-    internal static ArchiveWriteException HardLinked(string path)
-    {
-        var error = new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "A retained archive binding requires a single-link regular object: " + path);
-        error.Data[UserMessageKey] = HardLinkedText(path);
-        return error;
-    }
+    internal static ArchiveWriteException HardLinked(string path) =>
+        Word(new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, ArchivesMsg.RetainedBindingRequiresSingleLinkText(PathValue.Local(path))),
+            HardLinkedText(path));
 
     /// <summary>What the user is told about an archive with another hard link (also before any job, by a target probe).</summary>
-    internal static string HardLinkedText(string path) =>
-        $"\u201c{Path.GetFileName(path)}\u201d has another hard link (a second name for the same file), which FileCat does not " +
-            "archive or update. Nothing was changed.";
+    internal static LocalizedText HardLinkedText(string path) => ArchivesMsg.HardLinkedText(Path.GetFileName(path));
 
     /// <summary>
     /// Another object took a new archive's name between the review and the exclusive claim. The claim is a no-replace rename
@@ -62,20 +114,19 @@ public static class ArchiveWriteMessages
     /// </summary>
     internal static ArchiveWriteException NameTaken(string leaf, Exception? inner = null)
     {
-        var error = new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable,
-            $"Another file named “{leaf}” appeared while the archive was being prepared. That file was kept and the new archive " +
-            "was not saved. Choose another name, then try again.", inner!);
-        error.Data[UserMessageKey] = error.Message;
-        return error;
+        var text = ArchivesMsg.NameTakenText(leaf);
+        return Word(new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable, text, inner!), text);
     }
 
     /// <summary>Marks a refusal raised before any object was created, so no artifact review or reconciliation applies.</summary>
+    [Technical]
     internal const string NothingCreatedKey = "FileCat.ArchiveNothingCreated";
 
     /// <summary>
     /// Marks a failure during saving that the journal proves never published anything: the original is untouched, so the
     /// text is the one before saving, never "could not confirm which version".
     /// </summary>
+    [Technical]
     internal const string NothingPublishedKey = "FileCat.ArchiveNothingPublished";
 
     /// <summary>
@@ -93,25 +144,22 @@ public static class ArchiveWriteMessages
     internal static ArchiveWriteException DestinationDenied(string folder, Exception? inner = null, bool readOnly = false)
     {
         string name = Path.GetFileName(Path.TrimEndingDirectorySeparator(folder));
-        var error = new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable, "The destination folder refused a new file: " + folder, inner!);
+        if (name.Length == 0) name = folder;
         // A read-only drive or medium (EROFS, a write-protected medium): its permissions are not what refused.
-        error.Data[UserMessageKey] = readOnly
-            ? $"“{(name.Length == 0 ? folder : name)}” is on a drive that is read-only now. Nothing was changed. " +
-              "Choose another folder, or check the drive and make it writable first."
-            : $"FileCat is not allowed to create files in “{(name.Length == 0 ? folder : name)}”. Nothing was changed. " +
-              "Choose another folder, or change this folder's permissions first.";
+        var error = Word(
+            new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable, ArchivesMsg.DestinationFolderRefusedNewFileText(PathValue.Local(folder)), inner!),
+            readOnly ? ArchivesMsg.DriveIsReadOnlyNowText(name) : ArchivesMsg.NotAllowedToCreateFilesText(name));
         error.Data[NothingCreatedKey] = true;
         return error;
     }
 
-    internal const string OutOfSpace =
-        "The drive ran out of space before the archive was saved, so no archive was changed. Free up space or choose another destination, then try again.";
+    internal static LocalizedText OutOfSpace => ArchivesMsg.OutOfSpaceText;
 
     /// <summary>
     /// For a raw IO failure that escaped as itself rather than as a typed refusal. Only a full drive or quota gets the
     /// plan's text, and only before saving began; anything else keeps its own message.
     /// </summary>
-    internal static string? ForUser(IOException error, ArchiveJobPhase? phase) =>
+    internal static LocalizedText? ForUser(IOException error, ArchiveJobPhase? phase) =>
         phase is ArchiveJobPhase.Saving or ArchiveJobPhase.FinishingSafely ? null
             : IsOutOfSpace(error) ? OutOfSpace
             // A drive error under a step's own wrapper, such as a stage folder whose creation could not be made durable.
@@ -138,12 +186,10 @@ public static class ArchiveWriteMessages
         : code == 28 /* ENOSPC */ || code == (OperatingSystem.IsMacOS() ? 69 : 122) /* EDQUOT */;
 
     /// <summary>AT08: the drive itself failed (a write or flush returned an I/O error) before the archive was saved.</summary>
-    internal const string DriveError =
-        "The drive reported an error before the archive was saved, so no archive was changed. Check the drive, then try again.";
+    internal static LocalizedText DriveError => ArchivesMsg.DriveErrorText;
 
     /// <summary>The same once saving may have begun: what is at the archive path is not known to be complete.</summary>
-    internal const string DriveErrorDuringSave =
-        "The drive reported an error while the archive was being saved. Check the drive, and review the archive before continuing.";
+    internal static LocalizedText DriveErrorDuringSave => ArchivesMsg.DriveErrorDuringSaveText;
 
     /// <summary>
     /// True when the exception or one of its causes carries a Unix device error, EIO (raw errno in
@@ -162,16 +208,15 @@ public static class ArchiveWriteMessages
         return false;
     }
 
-    private const string Ambiguous =
-        "FileCat could not confirm which version is now at the archive path. Both available versions were kept. Review these files before continuing.";
-
-    private static string Name(ArchiveWriteFormat? format) => format switch
+    private static ArchiveNoun Noun(ArchiveWriteFormat? format) => format switch
     {
-        ArchiveWriteFormat.Tar or ArchiveWriteFormat.TarGzip or ArchiveWriteFormat.TarBzip2 or ArchiveWriteFormat.TarZstd => "TAR",
-        ArchiveWriteFormat.SevenZip => "7z archive",
-        ArchiveWriteFormat.Rar5 => "RAR archive",
-        ArchiveWriteFormat.Zip => "ZIP",
-        ArchiveWriteFormat.Gzip or ArchiveWriteFormat.Bzip2 or ArchiveWriteFormat.Zstd => "compressed file",
-        _ => "archive",
+        ArchiveWriteFormat.Tar or ArchiveWriteFormat.TarGzip or ArchiveWriteFormat.TarBzip2 or ArchiveWriteFormat.TarZstd => ArchiveNoun.Tar,
+        ArchiveWriteFormat.SevenZip => ArchiveNoun.SevenZip,
+        ArchiveWriteFormat.Rar5 => ArchiveNoun.Rar,
+        ArchiveWriteFormat.Zip => ArchiveNoun.Zip,
+        ArchiveWriteFormat.Gzip or ArchiveWriteFormat.Bzip2 or ArchiveWriteFormat.Zstd => ArchiveNoun.CompressedFile,
+        ArchiveWriteFormat.Cab => ArchiveNoun.Cabinet, // CAB-D-23
+        null => ArchiveNoun.Archive,
+        _ => throw new ArgumentOutOfRangeException(nameof(format)),
     };
 }

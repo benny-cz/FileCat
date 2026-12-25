@@ -8,6 +8,17 @@ namespace FileCat.Core.Tests;
 /// <summary>Structural/predicate regressions complement actual kernel denial tests; they do not qualify a RID.</summary>
 public sealed class LinuxArchivePolicyTests
 {
+    // The runtime's LTTng provider maps /dev/shm/lttng-ust-wait-* where it finds LTTng 2.12, which the worker's
+    // own check of its mapped files refuses: archive writing failed on NixOS (Linux stable rehearsal, 18 December 2026).
+    [Fact]
+    public void The_confined_worker_starts_without_LTTng_tracing_or_inherited_settings()
+    {
+        Assert.Contains(("DOTNET_LTTng", "0"), LinuxArchiveProcess.WorkerEnvironment);
+        Assert.Contains(("DOTNET_EnableDiagnostics", "0"), LinuxArchiveProcess.WorkerEnvironment);
+        Assert.Equal(LinuxArchiveProcess.WorkerEnvironment.Length, LinuxArchiveProcess.WorkerEnvironment.Select(v => v.Name).Distinct().Count());
+        Assert.DoesNotContain(LinuxArchiveProcess.WorkerEnvironment, v => v.Name.StartsWith("LD_", StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData(Architecture.X64)]
     [InlineData(Architecture.Arm64)]

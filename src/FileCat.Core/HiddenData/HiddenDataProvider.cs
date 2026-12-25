@@ -2,16 +2,19 @@ using System.Globalization;
 using System.Security.Cryptography;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Inspect;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Records;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.HiddenData;
 
 /// <summary>A stream or attribute in a hidden-data listing: what it is, and what it says.</summary>
-public sealed record HiddenEntryTag(HiddenItem Item, string Summary, IReadOnlyList<string> Details, FileIdentity? SourceIdentity = null) : IDisplayDetails
+public sealed record HiddenEntryTag(HiddenItem Item, LocalizedText Summary, IReadOnlyList<LocalizedText> Details, FileIdentity? SourceIdentity = null) : IDisplayDetails
 {
-    public string KindText => Item.KindText + (Item.Namespace is { } space ? $" ({space})" : "");
-    public string DetailsText => Summary;
+    public string KindText => Item.Namespace is { } space ? HiddenDataMsg.KindInNamespace(Item.KindText, space) : Item.KindText.ToString();
+    public string DetailsText => Summary.ToString();
 }
 
 internal sealed record SupplementaryValueReport(string Text, FileIdentity Original, Guid Revision, OutputEfsObservation.Receipt Origin)
@@ -41,13 +44,13 @@ public sealed class HiddenDataProvider(IHiddenData hidden) : ResourceProvider, I
     public static Location Of(string path) => new(Schemes.HiddenData, string.Empty, Location.FileSystem(path));
 
     private static string FileOf(Location location) =>
-        location.Container is { IsFileSystem: true } file ? file.Path : throw new ArgumentException("Hidden data belongs to a file on disk.", nameof(location));
+        location.Container is { IsFileSystem: true } file ? file.Path : throw Fault.Attach(new ArgumentException(HiddenDataMsg.HiddenDataBelongsToFileDisk, nameof(location)), HiddenDataMsg.HiddenDataBelongsToFileDiskText);
 
-    private static string What => OperatingSystem.IsWindows() ? "streams and attributes" : "attributes";
+    public override string GetDisplayPath(Location location) =>
+        TextDirection.StripIsolates(HiddenDataMsg.PathPlace(Loc.Host, PathValue.Local(PathUtil.WithUpperDrive(FileOf(location)))));
 
-    public override string GetDisplayPath(Location location) => $"{PathUtil.WithUpperDrive(FileOf(location))} › {What}";
-
-    public override string GetDisplayName(Location location) => $"{Path.GetFileName(Path.TrimEndingDirectorySeparator(FileOf(location)))} › {What}";
+    public override string GetDisplayName(Location location) =>
+        TextDirection.StripIsolates(HiddenDataMsg.NamePlace(Loc.Host, Path.GetFileName(Path.TrimEndingDirectorySeparator(FileOf(location)))));
 
     public override Location? GetParent(Location location) =>
         Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(FileOf(location))) is { Length: > 0 } folder ? Location.FileSystem(folder) : null;
@@ -60,11 +63,11 @@ public sealed class HiddenDataProvider(IHiddenData hidden) : ResourceProvider, I
     public override LocationCapabilities GetCapabilities(Location location) =>
         LocationCapabilities.Enumerate | LocationCapabilities.ReadContent | LocationCapabilities.Delete;
 
-    public override string ExplainUnavailable(Location location, LocationCapabilities capability) => capability switch
+    public override LocalizedText ExplainUnavailable(Location location, LocationCapabilities capability) => capability switch
     {
-        LocationCapabilities.MoveSource or LocationCapabilities.Rename => "Streams and attributes are saved as files (F5) or deleted (F8); they are not moved or renamed here.",
+        LocationCapabilities.MoveSource or LocationCapabilities.Rename => HiddenDataMsg.StreamsAttributesSavedAsFilesF5Text(),
         LocationCapabilities.CreateDirectory or LocationCapabilities.CreateFile or LocationCapabilities.TransferTarget =>
-            "New streams and attributes are not written from FileCat.",
+            HiddenDataMsg.NewStreamsAttributesNotWrittenFromText,
         _ => base.ExplainUnavailable(location, capability),
     };
 
@@ -74,33 +77,35 @@ public sealed class HiddenDataProvider(IHiddenData hidden) : ResourceProvider, I
         HiddenInventory inventory;
         try { inventory = hidden.ReadInventory(file, new HiddenInventoryRequest(sink.IncludeSupplementaryEaValues), ct); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
-        { inventory = HiddenInventory.Unavailable(file, ex is UnauthorizedAccessException ? HiddenInventoryState.Denied : ex is NotSupportedException ? HiddenInventoryState.Unsupported : HiddenInventoryState.Failed, ex.Message); }
+        { inventory = HiddenInventory.Unavailable(file, ex is UnauthorizedAccessException ? HiddenInventoryState.Denied : ex is NotSupportedException ? HiddenInventoryState.Unsupported : HiddenInventoryState.Failed, ErrorText.ForPeople(ex)); }
         ct.ThrowIfCancellationRequested();
         sink.ReportSupplementaryInventory(inventory);
         foreach (var item in inventory.Items)
         {
             ct.ThrowIfCancellationRequested();
             // A row whose value cannot be read says so, rather than offering F3 (I651).
-            string summary = inventory.CanAct ? "Not read — F3 to view" : inventory.ValueRefusalSummary ?? "Not readable here";
-            if (item.NativeFlags != 0) summary += $" · native flags 0x{item.NativeFlags:X2}";
-            if (HiddenMetadataRoles.DeleteRefusal(item) is { } reason) summary += " · " + reason;
+            var summary = Fmt.Parts(inventory.CanAct ? HiddenDataMsg.NotReadYetText() : inventory.ValueRefusalSummary ?? HiddenDataMsg.NotReadableHereText,
+                item.NativeFlags != 0 ? HiddenDataMsg.NativeFlagsText(Hex(item.NativeFlags)) : null, HiddenMetadataRoles.DeleteRefusal(item));
             sink.AddBatch([new EntryData(item.Name, EntryKind.File, item.Size) { Tag = new HiddenEntryTag(item, summary, [], inventory.CanAct ? inventory.Identity : null),
                 Flags = inventory.CanAct ? EntryFlags.None : EntryFlags.Unavailable }]);
         }
         return Task.CompletedTask;
     }
 
+    [return: Technical]
+    private static string Hex(int flags) => $"0x{flags:X2}";
+
     /// <summary>
     /// A value is read only when asked (F3, F5), one named like a picture too, so the picture grid draws these rows as
     /// plain tiles (I649).
     /// </summary>
-    public override string? ExplainNoThumbnails(Location location) =>
-        (OperatingSystem.IsWindows() ? "Streams and attributes" : "Attributes") + " are read only when asked (F3), so they show as plain tiles.";
+    public override LocalizedText? ExplainNoThumbnails(Location location) =>
+        HiddenDataMsg.ReadOnlyWhenAskedText(Loc.Host);
 
     public override ItemRef GetItemRef(Location listing, in EntryData entry) => entry.Tag is HiddenEntryTag tag
         ? new ItemRef(listing, entry.Name, entry.Kind, entry.Size, entry.Modified)
             { Ordinal = HiddenIdentities.Ordinal(tag.Item.Kind), Flags = entry.Flags, SupplementarySourceIdentity = tag.SourceIdentity }
-        : throw new InvalidOperationException("Supplementary row category is unavailable; refresh required.");
+        : throw Fault.New<InvalidOperationException>(HiddenDataMsg.SupplementaryRowCategoryUnavailableRefreshText);
 
     public override Location? GetChildLocation(Location parent, in EntryData entry) => null;
 
@@ -149,14 +154,14 @@ public sealed class HiddenDataProvider(IHiddenData hidden) : ResourceProvider, I
     }
 
     private static FileIdentity ReviewedSourceIdentity(ItemRef item) => item.SupplementarySourceIdentity
-        ?? throw new NotSupportedException("The supplementary source identity is unavailable; refresh the inventory and try again.");
+        ?? throw Fault.New<NotSupportedException>(HiddenDataMsg.SupplementarySourceIdentityUnavailableRefreshText);
 
     private HiddenContentSource OpenBoundOutput(string file, HiddenItem value, OutputEfsObservation provenance, FileIdentity? reviewed) =>
         new(OutputAdapter().OpenClearValue(file, value, provenance, reviewed), file, value, provenance);
 
     internal SupplementaryValueReport ReadValueReport(ItemRef item, FileIdentity reviewed, CancellationToken ct)
     {
-        if (!SupportsValueReports) throw new NotSupportedException("A bound supplementary value report is unavailable on this system.");
+        if (!SupportsValueReports) throw Fault.New<NotSupportedException>(HiddenDataMsg.BoundSupplementaryValueReportUnavailableThisText);
         ct.ThrowIfCancellationRequested();
         string file = FileOf(item.Parent);
         var value = RequestedValue(item);
@@ -180,24 +185,24 @@ public sealed class HiddenDataProvider(IHiddenData hidden) : ResourceProvider, I
             var origin = protection.Freeze();
             if (origin.HasUnknownInput || origin.Protection != OutputEfsObservation.State.Clear || origin.Contributors.Length != 1 ||
                 origin.Contributors[0].Identity != reviewed)
-                throw new IOException("The supplementary value or its protection changed while the report was read. Refresh the inventory and try again.");
+                throw Fault.New<IOException>(HiddenDataMsg.SupplementaryValueItsProtectionChangedWhileText);
             var decoded = HiddenDataDecoder.Describe(value, excerpt.AsSpan(0, total));
-            var section = new InspectionSection("Selected value", [("File", file), ("Name", value.Name),
-                ("Kind", value.KindText), ("Bytes", length.ToString("N0", CultureInfo.CurrentCulture)), ("Preview bytes", total.ToString("N0", CultureInfo.CurrentCulture)),
-                ("Summary", decoded.Summary)]) { Lines = [.. decoded.Details] };
-            var report = new InspectionReport("Supplementary value", [section], length > total ? ["The report includes the first 4,096 bytes."] : []);
-            return new(report.ToText(), reviewed, Guid.NewGuid(), origin);
+            var section = new InspectionSection(HiddenDataMsg.SelectedValueText, [(HiddenDataMsg.FieldFileText, ReportValues.LocalPath(file)), (HiddenDataMsg.FieldNameText, ReportValues.Outside(value.Name)),
+                (HiddenDataMsg.FieldKindText, value.KindText), (HiddenDataMsg.FieldBytesText, ReportValues.Count(length)), (HiddenDataMsg.FieldPreviewBytesText, ReportValues.Count(total)),
+                (HiddenDataMsg.FieldSummaryText, decoded.Summary)]) { Lines = decoded.Details };
+            var report = new InspectionReport(HiddenDataMsg.SupplementaryValueText, [section], length > total ? [HiddenDataMsg.FirstBytesOnlyText(limit)] : []);
+            return new(report.ToReportText(), reviewed, Guid.NewGuid(), origin);
         }
         finally { CryptographicOperations.ZeroMemory(excerpt); }
     }
 
     private IHiddenValueOutput OutputAdapter() => hidden as IHiddenValueOutput
-        ?? throw new NotSupportedException("FileCat could not verify Windows EFS protection for this supplementary value.");
+        ?? throw Fault.New<NotSupportedException>(HiddenDataMsg.FileCatCouldNotVerifyWindowsEfsText);
 
     private static HiddenItem RequestedValue(ItemRef item)
     {
-        var kind = HiddenIdentities.Kind(item.Ordinal) ?? throw new NotSupportedException("The supplementary category is missing or obsolete; refresh required.");
-        if ((item.Flags & EntryFlags.Unavailable) != 0) throw new NotSupportedException("A bound supplementary-data action is unavailable for this observation.");
+        var kind = HiddenIdentities.Kind(item.Ordinal) ?? throw Fault.New<NotSupportedException>(HiddenDataMsg.SupplementaryCategoryMissingObsoleteRefreshText);
+        if ((item.Flags & EntryFlags.Unavailable) != 0) throw Fault.New<NotSupportedException>(HiddenDataMsg.BoundSupplementaryDataActionUnavailableThisText);
         // The native adapter acquires and resolves this exact category/name on its held source. Do not issue a
         // combined inventory here: merely opening an ADS must never trigger an EA-value query.
         return new(item.Name, kind, item.Size);
@@ -206,7 +211,7 @@ public sealed class HiddenDataProvider(IHiddenData hidden) : ResourceProvider, I
     internal void DeleteReviewedValue(ItemRef item, FileIdentity reviewed, CancellationToken ct)
     {
         if (hidden is not IHiddenValueDeletion deletion)
-            throw new NotSupportedException("A bound supplementary-data delete is unavailable on this system.");
+            throw Fault.New<NotSupportedException>(HiddenDataMsg.BoundSupplementaryDataDeleteUnavailableThisText);
         ct.ThrowIfCancellationRequested();
         deletion.DeleteReviewedValue(FileOf(item.Parent), RequestedValue(item), reviewed, ct);
     }
@@ -214,11 +219,11 @@ public sealed class HiddenDataProvider(IHiddenData hidden) : ResourceProvider, I
     /// <summary>The exact category and native name, resolved under the current file authority.</summary>
     public HiddenItem? Find(string file, ItemRef reference, CancellationToken ct = default)
     {
-        var kind = HiddenIdentities.Kind(reference.Ordinal) ?? throw new NotSupportedException("The supplementary category is missing or obsolete; refresh required.");
+        var kind = HiddenIdentities.Kind(reference.Ordinal) ?? throw Fault.New<NotSupportedException>(HiddenDataMsg.SupplementaryCategoryMissingObsoleteRefreshText);
         var inventory = hidden.ReadInventory(file, new HiddenInventoryRequest(IncludeEaValues: kind == HiddenKind.NtfsAttribute), ct);
-        if (!inventory.CanAct) throw new NotSupportedException(inventory.ActionRefusalText);
+        if (!inventory.CanAct) throw Fault.New<NotSupportedException>(inventory.ActionRefusalText);
         var category = inventory.Categories.FirstOrDefault(c => c.Kind == kind);
-        if (category?.State != HiddenInventoryState.Complete) throw new IOException("The requested category could not be completely resolved; refresh required. " + category?.Reason);
+        if (category?.State != HiddenInventoryState.Complete) throw Fault.New<IOException>(Fmt.Sentences(HiddenDataMsg.CategoryNotResolvedText, category?.Reason));
         return inventory.Items.SingleOrDefault(i => i.Kind == kind && string.Equals(i.Name, reference.Name, StringComparison.Ordinal));
     }
 }
@@ -243,9 +248,9 @@ internal interface IHiddenValueOutput
     internal static void RequireClear(OutputEfsObservation observation)
     {
         if (observation.Status == OutputEfsObservation.State.Encrypted)
-            throw new NotSupportedException("This supplementary value uses Windows EFS. This output route cannot preserve its protection.");
+            throw Fault.New<NotSupportedException>(HiddenDataMsg.ThisSupplementaryValueUsesWindowsEfsText);
         if (observation.Status != OutputEfsObservation.State.Clear)
-            throw new NotSupportedException("FileCat could not verify Windows EFS protection for this supplementary value.");
+            throw Fault.New<NotSupportedException>(HiddenDataMsg.FileCatCouldNotVerifyWindowsEfsText);
     }
 }
 

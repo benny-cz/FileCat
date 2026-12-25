@@ -1,0 +1,40 @@
+{
+  "schema": "filecat-cab-test-run/1",
+  "lane": "WP-W10-scale",
+  "rid": "win-x64",
+  "testedCommit": "31033975d9ba2aea687d47a1c9a14b153301e632",
+  "testedTree": "df9c0a75e3bd78d516bf9cb1c1c32d0b6d12cbaa",
+  "sourcePacketSha256": "81e3615c41600d370bd20771e8ed6342b1b138e396eb77cffe8f52475a0b38d0",
+  "inventorySha256": "9fead1543121b615bb99b1e60d5b6530206a9952b371f086ebc424dfde891b87",
+  "suites": [
+    {
+      "project": "FileCat.Core.Tests",
+      "selection": "wp-w10-scale-core",
+      "assemblySha256": "d394119018c561e3f5b52b13b8cbe655469440c0377dd1586f40759c6831f21f",
+      "trxSha256": "21139b651eaf6a48926a007e0dc40d30fbd73759df9cba0f38eea682d7469e27",
+      "exitCode": 0,
+      "total": 14,
+      "passed": 14,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-W10-ARCHIVEWRITERSCALETESTS-AN-LZX-UPDATE-AT-THE-ENTRY-LIMIT-WITH-THE-LONGEST-NAMES-PASSES-THE-DRY-RUN-AND-THE-WORKER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-SCALE-LZX",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-SCALE-MSZIP",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-SCALE-STORED",
+          "outcome": "Passed"
+        }
+      ]
+    }
+  ]
+}

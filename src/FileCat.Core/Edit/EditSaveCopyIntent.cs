@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Edit;
 
@@ -8,7 +10,7 @@ internal sealed record EditSaveCopyIntent(int Version,Guid Nonce,string Session,
     string SourceIdentity,long Length,string Sha256,string SourceMetadata,string OriginDigest,long ModifiedSeconds,int ModifiedNanoseconds,
     string DestinationDirectory,string ParentIdentity,string TargetLeaf,string StageLeaf,string PreparedLeaf,string OutcomeLeaf)
 {
-    internal const string FileName="save-copy.json";
+    [Technical] internal const string FileName="save-copy.json";
     internal const int MaximumBytes=64*1024;
     private static readonly JsonSerializerOptions Json=new(){MaxDepth=4,UnmappedMemberHandling=JsonUnmappedMemberHandling.Disallow};
     [JsonIgnore] internal string DestinationPath=>System.IO.Path.Combine(DestinationDirectory,TargetLeaf);
@@ -39,7 +41,7 @@ internal sealed record EditSaveCopyIntent(int Version,Guid Nonce,string Session,
             var value=JsonSerializer.Deserialize<EditSaveCopyIntent>(bytes,Json)??throw Invalid();value.Validate();return value;
         }
         catch(Exception error)when(error is JsonException or ArgumentException or InvalidOperationException or ArchiveWriteException)
-        {throw new IOException("The saved-copy destination record cannot be reviewed. Its files are kept.",error);}
+        {throw Fault.New<IOException>(EditMsg.SavedCopyDestinationRecordCannotReviewedText,error);}
     }
     private void Validate()
     {
@@ -55,7 +57,7 @@ internal sealed record EditSaveCopyIntent(int Version,Guid Nonce,string Session,
         if(leaves.Distinct(StringComparer.OrdinalIgnoreCase).Count()!=4||
             !Artifact(StageLeaf,".stage")||!Artifact(PreparedLeaf,".manifest")||!Artifact(OutcomeLeaf,".manifest")||
             !new ArchiveTimestamp(ModifiedSeconds,ModifiedNanoseconds).FitsTicks)throw Invalid();
-        bool Artifact(string leaf,string suffix)=>leaf.StartsWith(".filecat-archive-"+Nonce.ToString("N")+"-",StringComparison.Ordinal)&&leaf.EndsWith(suffix,StringComparison.Ordinal);
+        bool Artifact(string leaf,[Technical] string suffix)=>leaf.StartsWith(".filecat-archive-"+Nonce.ToString("N")+"-",StringComparison.Ordinal)&&leaf.EndsWith(suffix,StringComparison.Ordinal);
     }
     internal static void ValidateDirectory(string path)
     {
@@ -64,5 +66,5 @@ internal sealed record EditSaveCopyIntent(int Version,Guid Nonce,string Session,
             OperatingSystem.IsWindows()&&(path.Length<3||!char.IsAsciiLetter(path[0])||path[1]!=':'||path[2]!='\\'))throw Invalid();
         ArchiveTransactionFacts.ValidateText(path,16*1024);
     }
-    private static IOException Invalid()=>new("The saved-copy destination record has an invalid or mismatched scope. All copies are kept.");
+    private static IOException Invalid()=>Fault.New<IOException>(EditMsg.SavedCopyDestinationRecordHasInvalidText);
 }

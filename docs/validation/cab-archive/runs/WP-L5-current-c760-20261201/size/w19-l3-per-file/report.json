@@ -1,0 +1,152 @@
+{
+  "Schema": "filecat-cab-lzx-benchmark/1",
+  "RecordSha256": "91C91CA53F0062D6472DC0A41B3998CAF52331E9CB218AB8BD383CC9C728FDD0",
+  "ReferenceMakecabSha256": "0580E09A7C12F3144FCEF1EEA64067B5BA36A2070D31DB01B697CAC1CA64D369",
+  "ReferenceCabinetSha256": "5A40A149FA96A2788BA281E2E964AC983DE3C6EA931E9DF44B6693F1FAE10EDF",
+  "Window": 19,
+  "Level": 3,
+  "Layout": "per-file",
+  "Scope": "owner-confirmed-six",
+  "Results": [
+    {
+      "Layout": "per-file",
+      "Window": 19,
+      "Level": 3,
+      "Items": [
+        "C1"
+      ],
+      "ReferencePayload": 1089826,
+      "FileCatPayload": 1080248,
+      "ReferenceCabinet": 1091438,
+      "FileCatCabinet": 1081860,
+      "FileCatProcessorSeconds": 19.25,
+      "PeakWorkingSetBytes": 97034240,
+      "MaxIdleSeconds": 1.5170706,
+      "FindSeconds": 6.4548075,
+      "ParseSeconds": 29.2269851,
+      "CostSeconds": 0.1057203,
+      "EmitSeconds": 0.1713183,
+      "ExpandedPositions": 24899584,
+      "RelaxAttempts": 878135587,
+      "CandidateVisits": 72633032,
+      "FullLengthSteps": 1040
+    },
+    {
+      "Layout": "per-file",
+      "Window": 19,
+      "Level": 3,
+      "Items": [
+        "C2"
+      ],
+      "ReferencePayload": 763162,
+      "FileCatPayload": 759750,
+      "ReferenceCabinet": 763900,
+      "FileCatCabinet": 760488,
+      "FileCatProcessorSeconds": 8.359375,
+      "PeakWorkingSetBytes": 93863936,
+      "MaxIdleSeconds": 1.6606455,
+      "FindSeconds": 3.7382273,
+      "ParseSeconds": 11.7571541,
+      "CostSeconds": 0.065685,
+      "EmitSeconds": 0.2223467,
+      "ExpandedPositions": 10840604,
+      "RelaxAttempts": 162320937,
+      "CandidateVisits": 34227092,
+      "FullLengthSteps": 56
+    },
+    {
+      "Layout": "per-file",
+      "Window": 19,
+      "Level": 3,
+      "Items": [
+        "C3"
+      ],
+      "ReferencePayload": 6099322,
+      "FileCatPayload": 6062414,
+      "ReferenceCabinet": 6103379,
+      "FileCatCabinet": 6066471,
+      "FileCatProcessorSeconds": 38.71875,
+      "PeakWorkingSetBytes": 113573888,
+      "MaxIdleSeconds": 1.7758493,
+      "FindSeconds": 15.9096788,
+      "ParseSeconds": 58.2400859,
+      "CostSeconds": 0.1912007,
+      "EmitSeconds": 0.7273335,
+      "ExpandedPositions": 62952448,
+      "RelaxAttempts": 1089745379,
+      "CandidateVisits": 129765668,
+      "FullLengthSteps": 8748
+    },
+    {
+      "Layout": "per-file",
+      "Window": 19,
+      "Level": 3,
+      "Items": [
+        "C4"
+      ],
+      "ReferencePayload": 3927938,
+      "FileCatPayload": 3925122,
+      "ReferenceCabinet": 3929117,
+      "FileCatCabinet": 3926301,
+      "FileCatProcessorSeconds": 7.8125,
+      "PeakWorkingSetBytes": 106041344,
+      "MaxIdleSeconds": 1.5287741,
+      "FindSeconds": 4.3061643,
+      "ParseSeconds": 13.7390626,
+      "CostSeconds": 0.0890451,
+      "EmitSeconds": 0.5684501,
+      "ExpandedPositions": 17430948,
+      "RelaxAttempts": 116735219,
+      "CandidateVisits": 19324680,
+      "FullLengthSteps": 2352
+    },
+    {
+      "Layout": "per-file",
+      "Window": 19,
+      "Level": 3,
+      "Items": [
+        "C5"
+      ],
+      "ReferencePayload": 22952,
+      "FileCatPayload": 19608,
+      "ReferenceCabinet": 24051,
+      "FileCatCabinet": 20707,
+      "FileCatProcessorSeconds": 2.703125,
+      "PeakWorkingSetBytes": 94212096,
+      "MaxIdleSeconds": 0.6238177,
+      "FindSeconds": 3.1435872,
+      "ParseSeconds": 1.4539429,
+      "CostSeconds": 0.0182654,
+      "EmitSeconds": 0.0448615,
+      "ExpandedPositions": 419840,
+      "RelaxAttempts": 49211271,
+      "CandidateVisits": 854292,
+      "FullLengthSteps": 63896
+    },
+    {
+      "Layout": "per-file",
+      "Window": 19,
+      "Level": 3,
+      "Items": [
+        "C6"
+      ],
+      "ReferencePayload": 24378,
+      "FileCatPayload": 23882,
+      "ReferenceCabinet": 25473,
+      "FileCatCabinet": 24977,
+      "FileCatProcessorSeconds": 6.0625,
+      "PeakWorkingSetBytes": 94416896,
+      "MaxIdleSeconds": 0.7248218,
+      "FindSeconds": 3.700049,
+      "ParseSeconds": 10.9133874,
+      "CostSeconds": 0.0612493,
+      "EmitSeconds": 0.0468256,
+      "ExpandedPositions": 1179648,
+      "RelaxAttempts": 599355563,
+      "CandidateVisits": 1418684,
+      "FullLengthSteps": 60928
+    }
+  ],
+  "ReferencePayloadSum": 11927578,
+  "FileCatPayloadSum": 11871024
+}

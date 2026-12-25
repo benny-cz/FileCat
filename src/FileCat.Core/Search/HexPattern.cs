@@ -1,5 +1,7 @@
 using System.Globalization;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Search;
 
@@ -10,7 +12,7 @@ namespace FileCat.Core.Search;
 /// </summary>
 public static class HexPattern
 {
-    public static bool TryParse(string? text, out byte[] bytes, out string? error)
+    public static bool TryParse(string? text, out byte[] bytes, out LocalizedText? error)
     {
         bytes = [];
         error = null;
@@ -33,7 +35,7 @@ public static class HexPattern
                 }
                 if (j >= s.Length)
                 {
-                    error = "A quote is not closed.";
+                    error = SearchMsg.QuoteNotClosedText;
                     return false;
                 }
                 result.AddRange(Encoding.UTF8.GetBytes(quoted.ToString()));
@@ -47,7 +49,7 @@ public static class HexPattern
             }
             if (!char.IsAsciiHexDigit(c))
             {
-                error = $"\"{c}\" is not a hex digit. Write bytes as hex pairs (4D 5A) and text in quotes (\"MZ\").";
+                error = SearchMsg.CharacterNotHexDigitWriteBytesText(c.ToString());
                 return false;
             }
             digits.Append(c);
@@ -55,20 +57,20 @@ public static class HexPattern
         if (!FlushDigits(digits, result, out error)) return false;
         if (result.Count == 0)
         {
-            error = "Enter the bytes to find: hex pairs (4D 5A) or text in quotes.";
+            error = SearchMsg.EnterBytesToFindHexPairsText;
             return false;
         }
         bytes = [.. result];
         return true;
     }
 
-    private static bool FlushDigits(StringBuilder digits, List<byte> result, out string? error)
+    private static bool FlushDigits(StringBuilder digits, List<byte> result, out LocalizedText? error)
     {
         error = null;
         if (digits.Length == 0) return true;
         if (digits.Length % 2 != 0)
         {
-            error = $"\"{digits}\" has an odd number of hex digits; each byte is two digits.";
+            error = SearchMsg.TextHasOddNumberHexDigitsText(digits.ToString());
             return false;
         }
         for (int i = 0; i < digits.Length; i += 2)

@@ -1,0 +1,144 @@
+{
+  "schema": "filecat-cab-read-fixture-evidence/1",
+  "testedCommit": "105280f58fc93d79ec5e4a48d7849a4ce9be22e5",
+  "testedTree": "5312b554aa85212b194d0d9103064c0713800165",
+  "sourcePacketSha256": "b93953445d487118d996207ad3fe311b8b4e5445e8f6ffd3e862112c11e9b8ed",
+  "result": "passed",
+  "platforms": [
+    {
+      "rid": "win-x64",
+      "suiteReceipt": "WP-W10-suites-win-x64-105.json",
+      "suiteReceiptSha256": "348f02a7bbf2f20d87115f71615ee393bc30cb0dd919da4659a79bb1985392c7",
+      "coreTrxSha256": "06396ceeeeabd364d729d219907b3ef22df1b99c42772ed78d9dc9ff4d72c375",
+      "corePassed": 11809,
+      "coreSkipped": 1490,
+      "fixtures": [
+        {
+          "fixture": "FileCat.Cab.Stored.cab",
+          "testName": "FileCat.Core.Tests.ArchiveFuzzTests.Damaged_archives_are_refused_or_listed_never_crashed_on(format: \"FileCat.Cab.Stored.cab\")",
+          "result": "Passed"
+        },
+        {
+          "fixture": "FileCat.Cab.Mszip.cab",
+          "testName": "FileCat.Core.Tests.ArchiveFuzzTests.Damaged_archives_are_refused_or_listed_never_crashed_on(format: \"FileCat.Cab.Mszip.cab\")",
+          "result": "Passed"
+        },
+        {
+          "fixture": "FileCat.Cab.Lzx15.cab",
+          "testName": "FileCat.Core.Tests.ArchiveFuzzTests.Damaged_archives_are_refused_or_listed_never_crashed_on(format: \"FileCat.Cab.Lzx15.cab\")",
+          "result": "Passed"
+        },
+        {
+          "fixture": "FileCat.Cab.Lzx21.cab",
+          "testName": "FileCat.Core.Tests.ArchiveFuzzTests.Damaged_archives_are_refused_or_listed_never_crashed_on(format: \"FileCat.Cab.Lzx21.cab\")",
+          "result": "Passed"
+        },
+        {
+          "fixture": "FileCat.Cab.Names.cab",
+          "testName": "FileCat.Core.Tests.ArchiveFuzzTests.Damaged_archives_are_refused_or_listed_never_crashed_on(format: \"FileCat.Cab.Names.cab\")",
+          "result": "Passed"
+        },
+        {
+          "fixture": "FileCat.Cab.Reserve.cab",
+          "testName": "FileCat.Core.Tests.ArchiveFuzzTests.Damaged_archives_are_refused_or_listed_never_crashed_on(format: \"FileCat.Cab.Reserve.cab\")",
+          "result": "Passed"
+        },
+        {
+          "fixture": "FileCat.CabSet.Mszip.1.cab",
+          "testName": "FileCat.Core.Tests.ArchiveFuzzTests.Damaged_archives_are_refused_or_listed_never_crashed_on(format: \"FileCat.CabSet.Mszip.1.cab\")",
+          "result": "Passed"
+        }
+      ]
+    },
+    {
+      "rid": "linux-x64",
+      "suiteReceipt": "WP-W10-suites-linux-x64-105.json",
+      "suiteReceiptSha256": "a2a5f004ac5e129b155c3e83d942654575754e960ef8ccaae6204891da9ca3fc",
+      "coreTrxSha256": "b12e3b595193066a419873411d8766fc930fc8f695103b3816ff04e0e3b31d39",
+      "corePassed": 12709,
+      "coreSkipped": 585,
+      "fixtures": [
+        {
+          "fixture": "FileCat.Cab.Stored.cab",
+          "testName": "FileCat.Core.Tests.ArchiveFuzzTests.Damaged_archives_are_refused_or_listed_never_crashed_on(format: \"FileCat.Cab.Stored.cab\")",
+          "result": "Passed"
+        },
+        {
+          "fixture": "FileCat.Cab.Mszip.cab",
+          "testName": "FileCat.Core.Tests.ArchiveFuzzTests.Damaged_archives_are_refused_or_listed_never_crashed_on(format: \"FileCat.Cab.Mszip.cab\")",
+          "result": "Passed"
+        },
+        {
+          "fixture": "FileCat.Cab.Lzx15.cab",
+          "testName": "FileCat.Core.Tests.ArchiveFuzzTests.Damaged_archives_are_refused_or_listed_never_crashed_on(format: \"FileCat.Cab.Lzx15.cab\")",
+          "result": "Passed"
+        },
+        {
+          "fixture": "FileCat.Cab.Lzx21.cab",
+          "testName": "FileCat.Core.Tests.ArchiveFuzzTests.Damaged_archives_are_refused_or_listed_never_crashed_on(format: \"FileCat.Cab.Lzx21.cab\")",
+          "result": "Passed"
+        },
+        {
+          "fixture": "FileCat.Cab.Names.cab",
+          "testName": "FileCat.Core.Tests.ArchiveFuzzTests.Damaged_archives_are_refused_or_listed_never_crashed_on(format: \"FileCat.Cab.Names.cab\")",
+          "result": "Passed"
+        },
+        {
+          "fixture": "FileCat.Cab.Reserve.cab",
+          "testName": "FileCat.Core.Tests.ArchiveFuzzTests.Damaged_archives_are_refused_or_listed_never_crashed_on(format: \"FileCat.Cab.Reserve.cab\")",
+          "result": "Passed"
+        },
+        {
+          "fixture": "FileCat.CabSet.Mszip.1.cab",
+          "testName": "FileCat.Core.Tests.ArchiveFuzzTests.Damaged_archives_are_refused_or_listed_never_crashed_on(format: \"FileCat.CabSet.Mszip.1.cab\")",
+          "result": "Passed"
+        }
+      ]
+    },
+    {
+      "rid": "osx-arm64",
+      "suiteReceipt": "WP-W10-suites-osx-arm64-105.json",
+      "suiteReceiptSha256": "839c0de9a72f5367e19d88e95e941f68e90ba93a12203f4e233010ab89216004",
+      "coreTrxSha256": "c9a0ce4bfe99f1d28a83212e79689fdce546f8b88fa3c91ad24a16b737e3d413",
+      "corePassed": 12681,
+      "coreSkipped": 613,
+      "fixtures": [
+        {
+          "fixture": "FileCat.Cab.Stored.cab",
+          "testName": "FileCat.Core.Tests.ArchiveFuzzTests.Damaged_archives_are_refused_or_listed_never_crashed_on(format: \"FileCat.Cab.Stored.cab\")",
+          "result": "Passed"
+        },
+        {
+          "fixture": "FileCat.Cab.Mszip.cab",
+          "testName": "FileCat.Core.Tests.ArchiveFuzzTests.Damaged_archives_are_refused_or_listed_never_crashed_on(format: \"FileCat.Cab.Mszip.cab\")",
+          "result": "Passed"
+        },
+        {
+          "fixture": "FileCat.Cab.Lzx15.cab",
+          "testName": "FileCat.Core.Tests.ArchiveFuzzTests.Damaged_archives_are_refused_or_listed_never_crashed_on(format: \"FileCat.Cab.Lzx15.cab\")",
+          "result": "Passed"
+        },
+        {
+          "fixture": "FileCat.Cab.Lzx21.cab",
+          "testName": "FileCat.Core.Tests.ArchiveFuzzTests.Damaged_archives_are_refused_or_listed_never_crashed_on(format: \"FileCat.Cab.Lzx21.cab\")",
+          "result": "Passed"
+        },
+        {
+          "fixture": "FileCat.Cab.Names.cab",
+          "testName": "FileCat.Core.Tests.ArchiveFuzzTests.Damaged_archives_are_refused_or_listed_never_crashed_on(format: \"FileCat.Cab.Names.cab\")",
+          "result": "Passed"
+        },
+        {
+          "fixture": "FileCat.Cab.Reserve.cab",
+          "testName": "FileCat.Core.Tests.ArchiveFuzzTests.Damaged_archives_are_refused_or_listed_never_crashed_on(format: \"FileCat.Cab.Reserve.cab\")",
+          "result": "Passed"
+        },
+        {
+          "fixture": "FileCat.CabSet.Mszip.1.cab",
+          "testName": "FileCat.Core.Tests.ArchiveFuzzTests.Damaged_archives_are_refused_or_listed_never_crashed_on(format: \"FileCat.CabSet.Mszip.1.cab\")",
+          "result": "Passed"
+        }
+      ]
+    }
+  ]
+}

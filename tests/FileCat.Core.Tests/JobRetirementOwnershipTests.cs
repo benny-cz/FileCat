@@ -9,6 +9,32 @@ namespace FileCat.Core.Tests;
 
 public sealed class JobRetirementOwnershipTests(ITestOutputHelper output)
 {
+    [Fact]
+    public void Failed_admission_notifies_registered_owners_that_no_completion_will_follow()
+    {
+        using var temp = new TempDir();
+        string source = Path.Combine(temp.Path, "source.txt");
+        File.WriteAllText(source, "unchanged source");
+        var manager = Manager(temp.Path);
+        Job? registered = null, rolledBack = null;
+        int removed = 0, finished = 0;
+        manager.JobAdded += _ => throw new IOException("injected admission observer failure");
+        manager.JobRemoved += job => { Assert.Same(registered, job); removed++; };
+        manager.JobFinished += _ => finished++;
+        manager.JobAdmissionRolledBack += job => rolledBack = job;
+
+        var error = Assert.Throws<IOException>(() =>
+            manager.SubmitWithRegistration(Copy(temp.Path, source, 1), job => registered = job));
+
+        Assert.Contains("injected admission observer failure", error.Message, StringComparison.Ordinal);
+        Assert.Same(registered, rolledBack);
+        Assert.Equal(JobState.Canceled, rolledBack!.State);
+        Assert.Equal(1, removed);
+        Assert.Equal(0, finished);
+        Assert.Empty(manager.Jobs);
+        Assert.Equal("unchanged source", File.ReadAllText(source));
+    }
+
     [Theory,InlineData(0),InlineData(1)]
     public void Removal_of_a_canceled_admission_waits_for_owners_and_all_add_observers(int concurrent)
     {

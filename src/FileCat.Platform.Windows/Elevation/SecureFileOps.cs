@@ -1,5 +1,8 @@
 using System.ComponentModel;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 using static FileCat.Platform.Windows.Elevation.NtFile;
 
@@ -21,7 +24,7 @@ public sealed class TreeReport
     public int ReadOnlyKept { get; set; }
     /// <summary>The first item another program holds open without sharing its deletion, as a sharing violation.</summary>
     public IOException? InUse { get; private set; }
-    public List<string> Problems { get; } = [];
+    public List<LocalizedText> Problems { get; } = [];
 
     /// <summary>Items left in place: a folder that holds one is kept too.</summary>
     internal int Left => Failed + ReadOnlyKept;
@@ -29,13 +32,16 @@ public sealed class TreeReport
     public void Fail(string path, Exception ex)
     {
         Failed++;
-        Note($"{path}: {ex.Message}");
+        var text = Fmt.LabelValue(LocalizedText.Of(MessageArg.Path(PathValue.Local(path), ushort.MaxValue)), ErrorText.ForPeople(ex));
+        Note(text);
         int code = ex is Win32Exception native ? native.NativeErrorCode
             : (ex.HResult & unchecked((int)0xFFFF0000)) == unchecked((int)0x80070000) ? ex.HResult & 0xFFFF : 0;
-        if (code is 32 or 33 or 1224) InUse ??= new IOException($"{path}: {ex.Message}", unchecked((int)0x80070000) | code);
+        if (code is not (32 or 33 or 1224) || InUse is not null) return;
+        InUse = Fault.New<IOException>(text);
+        InUse.HResult = unchecked((int)0x80070000) | code;
     }
 
-    public void Note(string problem)
+    public void Note(LocalizedText problem)
     {
         if (Problems.Count < 20) Problems.Add(problem);
     }
@@ -54,22 +60,23 @@ public sealed class SecureFileOps(Action checkpoint, Func<string, string>? displ
     private const uint AddFile = 0x2;
     private const uint EditableAttributes = (uint)(FileAttributes.ReadOnly | FileAttributes.Hidden | FileAttributes.System |
                                                    FileAttributes.Archive | FileAttributes.NotContentIndexed);
-    private const string EncryptedCopySource = "The administrator helper cannot copy EFS-encrypted items without preserving their protection.";
-    private const string EncryptedCopyTarget = "The administrator helper cannot replace an EFS-encrypted destination without preserving its protection.";
-    private const string EncryptedCopyFolder = "The administrator helper cannot create copies in a folder with an EFS encryption default.";
+    private static LocalizedText EncryptedCopySource => ElevationMsg.EncryptedCopySourceText;
+    private static LocalizedText EncryptedCopyTarget => ElevationMsg.EncryptedCopyTargetText;
+    private static LocalizedText EncryptedCopyFolder => ElevationMsg.EncryptedCopyFolderText;
     private readonly Func<string, string> _display = display ?? (p => p);
 
     /// <summary>"\\?\Volume{GUID}\a\b" as the NT root "\??\Volume{GUID}\" and its checked components.</summary>
     public static (string Root, string[] Parts) Split(string volumePath)
     {
+        // l10n: technical (the notation of a volume's path)
         const string prefix = @"\\?\Volume{";
         int close = volumePath.IndexOf("}\\", StringComparison.Ordinal);
         if (!volumePath.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) || close != prefix.Length + 36)
-            throw new ArgumentException("A volume path (\\\\?\\Volume{…}\\…) is required.", nameof(volumePath));
+            throw Fault.Attach(new ArgumentException(ElevationMsg.VolumePathRequired, nameof(volumePath)), ElevationMsg.VolumePathRequiredText);
         string rest = volumePath[(close + 2)..];
         var parts = rest.Length == 0 ? [] : rest.Split('\\');
         if (parts.Any(p => p.Length == 0 || p is "." or ".." || p.IndexOfAny([':', '*', '?', '"', '<', '>', '|', '/']) >= 0))
-            throw new ArgumentException("The path has an empty, relative, or invalid component.", nameof(volumePath));
+            throw Fault.Attach(new ArgumentException(ElevationMsg.PathComponentInvalid, nameof(volumePath)), ElevationMsg.PathComponentInvalidText);
         return (@"\??\" + volumePath[4..(close + 2)], parts);
     }
 
@@ -79,18 +86,18 @@ public sealed class SecureFileOps(Action checkpoint, Func<string, string>? displ
     private SafeFileHandle Walk(string volumePath, bool includeLast, out string leaf)
     {
         var (root, parts) = Split(volumePath);
-        if (!includeLast && parts.Length == 0) throw new ArgumentException("A volume root cannot be the item of this step.", nameof(volumePath));
-        var current = OpenOrThrow(null, root, FolderAccess, ShareAll, Open, DirectoryFile, "Open the volume");
+        if (!includeLast && parts.Length == 0) throw Fault.Attach(new ArgumentException(ElevationMsg.VolumeRootNotAllowed, nameof(volumePath)), ElevationMsg.VolumeRootNotAllowedText);
+        var current = OpenOrThrow(null, root, FolderAccess, ShareAll, Open, DirectoryFile, ElevationMsg.OpenVolumeText);
         try
         {
             int count = includeLast ? parts.Length : parts.Length - 1;
             for (int i = 0; i < count; i++)
             {
-                var next = OpenOrThrow(current, parts[i], FolderAccess, ShareAll, Open, DirectoryFile | OpenReparsePoint, $"Open folder \"{parts[i]}\"");
+                var next = OpenOrThrow(current, parts[i], FolderAccess, ShareAll, Open, DirectoryFile | OpenReparsePoint, ElevationMsg.OpenNamedFolderText(parts[i]));
                 current.Dispose();
                 current = next;
                 if (IsLink(current))
-                    throw new IOException($"The folder \"{parts[i]}\" is now a link, so the path changed after the plan was made. Nothing was done there.");
+                    throw Fault.New<IOException>(ElevationMsg.FolderNowLinkText(parts[i]));
             }
             leaf = includeLast ? "" : parts[^1];
             return current;
@@ -110,7 +117,7 @@ public sealed class SecureFileOps(Action checkpoint, Func<string, string>? displ
         var report = new TreeReport();
         using var parent = Walk(volumePath, includeLast: false, out var leaf);
         SafeFileHandle root;
-        try { root = OpenOrThrow(parent, leaf, DeleteAccess, approve is null ? ShareAll : ShareRead, Open, OpenReparsePoint, "Open the item"); }
+        try { root = OpenOrThrow(parent, leaf, DeleteAccess, approve is null ? ShareAll : ShareRead, Open, OpenReparsePoint, ElevationMsg.OpenItemText); }
         catch (Exception ex) when (IsIo(ex)) { report.Fail(_display(volumePath), ex); return report; }
         // Each folder with the items left in place when it was entered: a folder with more left inside is kept, without
         // a second failure for it ("not empty").
@@ -119,7 +126,7 @@ public sealed class SecureFileOps(Action checkpoint, Func<string, string>? displ
         {
             if (approve is not null && !approve(root, volumePath))
             {
-                report.Fail(_display(volumePath), new IOException("The item is no longer the fully reviewed object."));
+                report.Fail(_display(volumePath), Fault.New<IOException>(ElevationMsg.ItemNotReviewedObjectText));
                 return report;
             }
             uint attributes = GetBasic(root).FileAttributes;
@@ -152,7 +159,7 @@ public sealed class SecureFileOps(Action checkpoint, Func<string, string>? displ
                 uint entryAttributes;
                 try
                 {
-                    entry = OpenOrThrow(handle, child, DeleteAccess, approve is null ? ShareAll : ShareRead, Open, OpenReparsePoint, "Open");
+                    entry = OpenOrThrow(handle, child, DeleteAccess, approve is null ? ShareAll : ShareRead, Open, OpenReparsePoint, ElevationMsg.OpenListedItemText);
                     entryAttributes = GetBasic(entry).FileAttributes;
                 }
                 catch (FileNotFoundException) { continue; } // gone since it was listed: nothing is left of it
@@ -160,7 +167,7 @@ public sealed class SecureFileOps(Action checkpoint, Func<string, string>? displ
                 if (!IsLink(listed.Attributes, listed.ReparseTag) && IsLink(entry))
                 {
                     entry.Dispose();
-                    report.Fail(_display(childPath), new IOException("The listed item became a link before deletion; it was left in place."));
+                    report.Fail(_display(childPath), Fault.New<IOException>(ElevationMsg.ListedItemBecameLinkText));
                     continue;
                 }
                 bool sameIdentity = false;
@@ -172,13 +179,13 @@ public sealed class SecureFileOps(Action checkpoint, Func<string, string>? displ
                 if (!sameIdentity)
                 {
                     entry.Dispose();
-                    report.Fail(_display(childPath), new IOException("The listed item's identity changed before deletion; it was left in place."));
+                    report.Fail(_display(childPath), Fault.New<IOException>(ElevationMsg.ListedItemReplacedText));
                     continue;
                 }
                 if (approve is not null && !approve(entry, childPath))
                 {
                     entry.Dispose();
-                    report.Fail(_display(childPath), new IOException("The item is no longer the fully reviewed object."));
+                    report.Fail(_display(childPath), Fault.New<IOException>(ElevationMsg.ItemNotReviewedObjectText));
                     continue;
                 }
                 if (IsDirectory(entryAttributes) && !IsLink(entry))
@@ -211,7 +218,7 @@ public sealed class SecureFileOps(Action checkpoint, Func<string, string>? displ
             try
             {
                 using var entry = OpenOrThrow(directory, listed.Name, ReadAttributes | Synchronize, ShareAll,
-                    Open, OpenReparsePoint, "Identify listed item");
+                    Open, OpenReparsePoint, ElevationMsg.IdentifyListedItemText);
                 if (IsLink(entry) == IsLink(listed.Attributes, listed.ReparseTag))
                     identity = ProtectedHexFile.Identity(entry);
             }
@@ -250,7 +257,7 @@ public sealed class SecureFileOps(Action checkpoint, Func<string, string>? displ
         using var destination = OpenDirectory(destinationFolder);
         if (IsEncrypted(GetBasic(destination).FileAttributes))
         {
-            report.Fail(_display(destinationFolder), new IOException(EncryptedCopyFolder));
+            report.Fail(_display(destinationFolder), Fault.New<IOException>(EncryptedCopyFolder));
             return report;
         }
         (SafeFileHandle source, uint attributes, bool link) entry;
@@ -260,7 +267,7 @@ public sealed class SecureFileOps(Action checkpoint, Func<string, string>? displ
         if (!link && IsEncrypted(attributes))
         {
             source.Dispose();
-            report.Fail(_display(sourcePath), new IOException(EncryptedCopySource));
+            report.Fail(_display(sourcePath), Fault.New<IOException>(EncryptedCopySource));
             return report;
         }
         if (link || !IsDirectory(attributes))
@@ -270,7 +277,7 @@ public sealed class SecureFileOps(Action checkpoint, Func<string, string>? displ
                 if (link)
                 {
                     report.LinksSkipped++;
-                    report.Note($"{_display(sourcePath)} is a link; links are not copied by the administrator helper.");
+                    report.Note(ElevationMsg.LinkRootNotCopiedText(PathValue.Local(_display(sourcePath))));
                 }
                 else CopyFile(sourceParent, leaf, source, destination, name, replace, sourcePath, report);
             }
@@ -306,12 +313,12 @@ public sealed class SecureFileOps(Action checkpoint, Func<string, string>? displ
                 {
                     childHandle.Dispose();
                     report.LinksSkipped++;
-                    report.Note($"{_display(childPath)} is a link; it was not copied or followed.");
+                    report.Note(ElevationMsg.LinkNotCopiedText(PathValue.Local(_display(childPath))));
                 }
                 else if (IsEncrypted(childAttributes))
                 {
                     childHandle.Dispose();
-                    report.Fail(_display(childPath), new IOException(EncryptedCopySource));
+                    report.Fail(_display(childPath), Fault.New<IOException>(EncryptedCopySource));
                 }
                 else if (IsDirectory(childAttributes))
                 {
@@ -343,7 +350,7 @@ public sealed class SecureFileOps(Action checkpoint, Func<string, string>? displ
 
     private static (SafeFileHandle Handle, uint Attributes, bool Link) OpenCopyEntry(SafeFileHandle parent, string name)
     {
-        var handle = OpenOrThrow(parent, name, ReadAccess, ShareAll, Open, OpenReparsePoint, "Open the source");
+        var handle = OpenOrThrow(parent, name, ReadAccess, ShareAll, Open, OpenReparsePoint, ElevationMsg.OpenSourceText);
         try { return (handle, GetBasic(handle).FileAttributes, IsLink(handle)); }
         catch { handle.Dispose(); throw; }
     }
@@ -354,7 +361,7 @@ public sealed class SecureFileOps(Action checkpoint, Func<string, string>? displ
     {
         if (IsEncrypted(GetBasic(parent).FileAttributes))
         {
-            report.Fail(_display(path), new IOException(EncryptedCopyFolder));
+            report.Fail(_display(path), Fault.New<IOException>(EncryptedCopyFolder));
             return null;
         }
         const uint access = ListDirectory | AddFile | AddSubdirectory | ReadAttributes | WriteAttributes | Synchronize;
@@ -367,7 +374,7 @@ public sealed class SecureFileOps(Action checkpoint, Func<string, string>? displ
         created.Dispose();
         if (status != NameCollision)
         {
-            report.Fail(_display(path), Error(status, "Create the folder"));
+            report.Fail(_display(path), Error(status, ElevationMsg.CreateFolderText));
             return null;
         }
         // The folder exists: merge into it, but only if it is a real folder rather than a link or a file.
@@ -375,19 +382,19 @@ public sealed class SecureFileOps(Action checkpoint, Func<string, string>? displ
         if (status < 0)
         {
             existing.Dispose();
-            report.Fail(_display(path), status == NotADirectory ? new IOException("A file with this name exists at the destination.") : Error(status, "Open the destination folder"));
+            report.Fail(_display(path), status == NotADirectory ? Fault.New<IOException>(ElevationMsg.FileNameTakenText) : Error(status, ElevationMsg.OpenDestinationFolderText));
             return null;
         }
         if (IsLink(existing))
         {
             existing.Dispose();
-            report.Fail(_display(path), new IOException("The destination folder is a link; nothing is copied through it."));
+            report.Fail(_display(path), Fault.New<IOException>(ElevationMsg.DestinationFolderIsLinkText));
             return null;
         }
         if (IsEncrypted(GetBasic(existing).FileAttributes))
         {
             existing.Dispose();
-            report.Fail(_display(path), new IOException(EncryptedCopyFolder));
+            report.Fail(_display(path), Fault.New<IOException>(EncryptedCopyFolder));
             return null;
         }
         return existing;
@@ -405,7 +412,7 @@ public sealed class SecureFileOps(Action checkpoint, Func<string, string>? displ
                 uint attributes = GetBasic(existingHandle).FileAttributes;
                 if (IsDirectory(attributes))
                 {
-                    report.Fail(_display(path), new IOException("A folder with this name exists at the destination."));
+                    report.Fail(_display(path), Fault.New<IOException>(ElevationMsg.FolderNameTakenText));
                     return;
                 }
                 if (!replace)
@@ -415,14 +422,14 @@ public sealed class SecureFileOps(Action checkpoint, Func<string, string>? displ
                 }
                 if (IsEncrypted(attributes))
                 {
-                    report.Fail(_display(path), new IOException(EncryptedCopyTarget));
+                    report.Fail(_display(path), Fault.New<IOException>(EncryptedCopyTarget));
                     return;
                 }
                 replaceIdentity = ProtectedHexFile.Identity(existingHandle);
             }
             else if (existing != NameNotFound)
             {
-                report.Fail(_display(path), Error(existing, "Check the destination"));
+                report.Fail(_display(path), Error(existing, ElevationMsg.CheckDestinationText));
                 return;
             }
         }
@@ -432,7 +439,7 @@ public sealed class SecureFileOps(Action checkpoint, Func<string, string>? displ
         using var heldSource = source;
         try
         {
-            if (IsEncrypted(GetBasic(targetDirectory).FileAttributes)) throw new IOException(EncryptedCopyFolder);
+            if (IsEncrypted(GetBasic(targetDirectory).FileAttributes)) throw Fault.New<IOException>(EncryptedCopyFolder);
             using var sourceProtection = WindowsFileTransaction.PinSource(source, EncryptedCopySource);
             // The source mark remains held without write or delete sharing until publication.
             var (sourceZone, mark) = ReadZoneIdentifier(source);
@@ -450,21 +457,21 @@ public sealed class SecureFileOps(Action checkpoint, Func<string, string>? displ
         byte[]? mark)
     {
         if (ProtectedHexFile.Identity(source) == reviewedTarget)
-            throw new IOException("The copy source and replacement destination identify the same file.");
+            throw Fault.New<IOException>(ElevationMsg.SourceIsDestinationText);
         using var transaction = new WindowsFileTransaction();
         string folder = WindowsFileTransaction.HeldPath(directory);
         string destination = Path.Combine(folder, name);
         const uint access = GenericRead | GenericWrite | Delete | Synchronize;
-        using (var original = transaction.OpenExisting(destination, access, ShareRead, "Hold the reviewed replacement destination"))
+        using (var original = transaction.OpenExisting(destination, access, ShareRead, ElevationMsg.HoldReviewedDestinationText))
         {
             WindowsFileTransaction.RequireOrdinaryFile(original, EncryptedCopyTarget);
             using (var atName = OpenOrThrow(directory, name, ReadAttributes | Synchronize, ShareAll, Open, NonDirectoryFile | OpenReparsePoint,
-                "Recheck the held replacement name"))
+                ElevationMsg.RecheckHeldNameText))
             {
                 WindowsFileTransaction.RequireOrdinaryFile(atName, EncryptedCopyTarget);
                 if (ProtectedHexFile.Identity(original) != reviewedTarget || ProtectedHexFile.Identity(atName) != reviewedTarget ||
                     !string.Equals(WindowsFileTransaction.HeldPath(original), destination, StringComparison.OrdinalIgnoreCase))
-                    throw new IOException("The reviewed replacement destination changed while the administrator helper was opening it.");
+                    throw Fault.New<IOException>(ElevationMsg.ReviewedDestinationChangedText);
             }
             // All later opens occur after the exact original has been moved inside the private transaction.
             // NTFS keeps its old name visible outside this transaction and pins the modified file's ancestors.
@@ -472,15 +479,15 @@ public sealed class SecureFileOps(Action checkpoint, Func<string, string>? displ
             WindowsFileTransaction.RemoveOnClose(original, clearReadOnly: true);
         }
         if (IsLink(directory) || !string.Equals(WindowsFileTransaction.HeldPath(directory), folder, StringComparison.Ordinal))
-            throw new IOException("The held replacement folder changed during staging.");
-        if (IsEncrypted(GetBasic(directory).FileAttributes)) throw new IOException(EncryptedCopyFolder);
+            throw Fault.New<IOException>(ElevationMsg.HeldFolderChangedText);
+        if (IsEncrypted(GetBasic(directory).FileAttributes)) throw Fault.New<IOException>(EncryptedCopyFolder);
         string stagePath = Path.Combine(folder, ".filecat-admin-" + Guid.NewGuid().ToString("N") + ".tmp");
         int skipped;
-        using (var output = transaction.CreateFile(stagePath, access, ShareAll, "Create the private replacement copy"))
+        using (var output = transaction.CreateFile(stagePath, access, ShareAll, ElevationMsg.CreateReplacementCopyText))
         {
             WindowsFileTransaction.RequireOrdinaryFile(output, EncryptedCopyFolder);
             if (!string.Equals(WindowsFileTransaction.HeldPath(output), stagePath, StringComparison.Ordinal))
-                throw new IOException("The replacement stage was opened outside the held destination folder.");
+                throw Fault.New<IOException>(ElevationMsg.StageOutsideHeldFolderText);
             skipped = WriteAndRenameCopy(source, output, directory, name, null, mark, transaction);
             RandomAccess.FlushToDisk(output);
         }
@@ -491,13 +498,14 @@ public sealed class SecureFileOps(Action checkpoint, Func<string, string>? displ
     private int CopyStaged(SafeFileHandle source, SafeFileHandle directory, string name, FileIdentity? reviewedTarget,
         byte[]? mark, TreeReport report)
     {
+        // l10n: technical (the name of a temporary file)
         string temp = ".filecat-admin-" + Guid.NewGuid().ToString("N") + ".tmp";
         using var output = OpenOrThrow(directory, temp, GenericWrite | Delete | ReadAttributes | WriteAttributes | Synchronize, 0, Create,
-            NonDirectoryFile | OpenReparsePoint, "Create the file", (uint)FileAttributes.Normal);
+            NonDirectoryFile | OpenReparsePoint, ElevationMsg.CreateFileText, (uint)FileAttributes.Normal);
         bool complete = false;
         try
         {
-            if (IsEncrypted(GetBasic(output).FileAttributes)) throw new IOException(EncryptedCopyFolder);
+            if (IsEncrypted(GetBasic(output).FileAttributes)) throw Fault.New<IOException>(EncryptedCopyFolder);
             int skipped = WriteAndRenameCopy(source, output, directory, name, reviewedTarget, mark);
             complete = true;
             return skipped;
@@ -507,7 +515,7 @@ public sealed class SecureFileOps(Action checkpoint, Func<string, string>? displ
             if (!complete)
             {
                 try { DeleteOpen(output); }
-                catch (Exception ex) when (IsIo(ex)) { report.Note($"A staged file could not be removed: {ex.Message}"); }
+                catch (Exception ex) when (IsIo(ex)) { report.Note(ElevationMsg.StagedFileRemainsText(ErrorText.ForPeople(ex))); }
             }
         }
     }
@@ -539,9 +547,9 @@ public sealed class SecureFileOps(Action checkpoint, Func<string, string>? displ
         if (reviewedTarget is { } reviewed)
         {
             using var current = OpenOrThrow(directory, name, ReadAttributes | Synchronize, ShareAll, Open,
-                OpenReparsePoint, "Recheck the replacement destination");
-            if (IsEncrypted(GetBasic(current).FileAttributes)) throw new IOException(EncryptedCopyTarget);
-            if (ProtectedHexFile.Identity(current) != reviewed) throw new IOException("The replacement destination changed while the source was copied.");
+                OpenReparsePoint, ElevationMsg.RecheckDestinationText);
+            if (IsEncrypted(GetBasic(current).FileAttributes)) throw Fault.New<IOException>(EncryptedCopyTarget);
+            if (ProtectedHexFile.Identity(current) != reviewed) throw Fault.New<IOException>(ElevationMsg.DestinationChangedDuringCopyText);
         }
         NtFile.Rename(output, directory, name, replace: reviewedTarget is not null);
         if (mark is null) EnsureZoneIdentifierMissing(source);
@@ -552,11 +560,11 @@ public sealed class SecureFileOps(Action checkpoint, Func<string, string>? displ
     private static SafeFileHandle BindCopySource(SafeFileHandle parent, string name, SafeFileHandle observed)
     {
         // Reopen the exact child without write or delete sharing before creating the payload stage.
-        var held = OpenOrThrow(parent, name, ReadAccess, ShareRead, Open, NonDirectoryFile | OpenReparsePoint, "Hold the copy source");
+        var held = OpenOrThrow(parent, name, ReadAccess, ShareRead, Open, NonDirectoryFile | OpenReparsePoint, ElevationMsg.HoldCopySourceText);
         try
         {
             if (ProtectedHexFile.Identity(held) != ProtectedHexFile.Identity(observed) || IsLink(held))
-                throw new IOException("The source changed while the administrator helper was opening it.");
+                throw Fault.New<IOException>(ElevationMsg.SourceChangedWhileOpeningText);
             RequireClearSource(held);
             return held;
         }
@@ -565,7 +573,7 @@ public sealed class SecureFileOps(Action checkpoint, Func<string, string>? displ
 
     private static void RequireClearSource(SafeFileHandle source)
     {
-        if (IsEncrypted(GetBasic(source).FileAttributes)) throw new IOException(EncryptedCopySource);
+        if (IsEncrypted(GetBasic(source).FileAttributes)) throw Fault.New<IOException>(EncryptedCopySource);
     }
 
     /// <summary>
@@ -576,7 +584,7 @@ public sealed class SecureFileOps(Action checkpoint, Func<string, string>? displ
     {
         int status = TryOpen(source, ":Zone.Identifier", GenericRead | Synchronize, ShareRead, Open, NonDirectoryFile, out var zone);
         if (status == NameNotFound) { zone.Dispose(); return (null, null); }
-        if (status < 0) { zone.Dispose(); throw Error(status, "Read the download mark"); }
+        if (status < 0) { zone.Dispose(); throw Error(status, ElevationMsg.ReadDownloadMarkText); }
         try { return (zone, ReadBoundedMark(zone)); }
         catch { zone.Dispose(); throw; }
     }
@@ -592,20 +600,21 @@ public sealed class SecureFileOps(Action checkpoint, Func<string, string>? displ
             if (read == 0) return buffer[..length];
             length += read;
         }
-        throw new IOException("The download mark exceeds the 64 KiB copy limit; the file was not published.");
+        throw Fault.New<IOException>(ElevationMsg.DownloadMarkTooLargeText(64L << 10));
     }
 
     private static SafeFileHandle WriteZoneIdentifier(SafeFileHandle output, byte[] mark, WindowsFileTransaction? transaction)
     {
+        // l10n: technical (the name of the stream with the download mark)
         const string stream = ":Zone.Identifier";
         const uint access = GenericRead | GenericWrite | Synchronize;
         var target = transaction is null ? OpenOrThrow(output, stream, access, ShareRead | ShareDelete,
-            Create, NonDirectoryFile, "Copy the download mark") :
-            transaction.CreateFile(WindowsFileTransaction.HeldPath(output) + stream, access, ShareAll, "Copy the private replacement download mark");
+            Create, NonDirectoryFile, ElevationMsg.CopyDownloadMarkText) :
+            transaction.CreateFile(WindowsFileTransaction.HeldPath(output) + stream, access, ShareAll, ElevationMsg.CopyReplacementDownloadMarkText);
         try
         {
             if (transaction is not null && ProtectedHexFile.Identity(target) != ProtectedHexFile.Identity(output))
-                throw new IOException("The private download mark does not belong to the staged copy.");
+                throw Fault.New<IOException>(ElevationMsg.DownloadMarkForeignText);
             RandomAccess.Write(target, mark, 0);
             VerifyZoneIdentifier(target, mark);
             if (transaction is not null) RandomAccess.FlushToDisk(target);
@@ -617,7 +626,7 @@ public sealed class SecureFileOps(Action checkpoint, Func<string, string>? displ
     private static void VerifyZoneIdentifier(SafeFileHandle zone, byte[] expected)
     {
         if (!ReadBoundedMark(zone).AsSpan().SequenceEqual(expected))
-            throw new IOException("The copied download mark changed; the file was not published.");
+            throw Fault.New<IOException>(ElevationMsg.DownloadMarkChangedText);
     }
 
     private static void EnsureZoneIdentifierMissing(SafeFileHandle source)
@@ -625,7 +634,7 @@ public sealed class SecureFileOps(Action checkpoint, Func<string, string>? displ
         var (zone, _) = ReadZoneIdentifier(source);
         using (zone)
         {
-            if (zone is not null) throw new IOException("A download mark appeared while copying; the file was not published.");
+            if (zone is not null) throw Fault.New<IOException>(ElevationMsg.DownloadMarkAppearedText);
         }
     }
 
@@ -645,7 +654,7 @@ public sealed class SecureFileOps(Action checkpoint, Func<string, string>? displ
     {
         ValidateName(name);
         using var parent = Walk(sourcePath, includeLast: false, out var leaf);
-        using var item = OpenOrThrow(parent, leaf, Delete | ReadAttributes | Synchronize, ShareAll, Open, OpenReparsePoint, "Open the item");
+        using var item = OpenOrThrow(parent, leaf, Delete | ReadAttributes | Synchronize, ShareAll, Open, OpenReparsePoint, ElevationMsg.OpenItemText);
         using var destination = OpenDirectory(destinationFolder);
         NtFile.Rename(item, destination, name, replace: false);
     }
@@ -654,7 +663,7 @@ public sealed class SecureFileOps(Action checkpoint, Func<string, string>? displ
     {
         ValidateName(newName);
         using var parent = Walk(path, includeLast: false, out var leaf);
-        using var item = OpenOrThrow(parent, leaf, Delete | ReadAttributes | Synchronize, ShareAll, Open, OpenReparsePoint, "Open the item");
+        using var item = OpenOrThrow(parent, leaf, Delete | ReadAttributes | Synchronize, ShareAll, Open, OpenReparsePoint, ElevationMsg.OpenItemText);
         NtFile.Rename(item, parent, newName, replace: false);
     }
 
@@ -665,15 +674,15 @@ public sealed class SecureFileOps(Action checkpoint, Func<string, string>? displ
         int status = TryOpen(parent, name, ListDirectory | Synchronize, ShareAll, Create, DirectoryFile, out var created);
         using (created)
         {
-            if (status == NameCollision) throw new IOException("An item with this name already exists.");
-            if (status < 0) throw Error(status, "Create the folder");
+            if (status == NameCollision) throw Fault.New<IOException>(ElevationMsg.NameTakenText);
+            if (status < 0) throw Error(status, ElevationMsg.CreateFolderText);
         }
     }
 
     public void SetAttributes(string path, FileAttributes set, FileAttributes clear)
     {
         using var parent = Walk(path, includeLast: false, out var leaf);
-        using var item = OpenOrThrow(parent, leaf, ReadAttributes | WriteAttributes | Synchronize, ShareAll, Open, OpenReparsePoint, "Open the item");
+        using var item = OpenOrThrow(parent, leaf, ReadAttributes | WriteAttributes | Synchronize, ShareAll, Open, OpenReparsePoint, ElevationMsg.OpenItemText);
         var basic = GetBasic(item);
         uint next = basic.FileAttributes & ~((uint)clear & EditableAttributes) | (uint)set & EditableAttributes;
         basic.FileAttributes = next & (EditableAttributes | (uint)(FileAttributes.Temporary | FileAttributes.Offline));
@@ -685,7 +694,7 @@ public sealed class SecureFileOps(Action checkpoint, Func<string, string>? displ
     private static void ValidateName(string name)
     {
         if (name.Length == 0 || name.Length > 255 || name is "." or ".." || name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || name.Contains(':'))
-            throw new ArgumentException($"\"{name}\" is not a valid file name.", nameof(name));
+            throw Fault.Attach(new ArgumentException(ElevationMsg.FileNameInvalid(name), nameof(name)), ElevationMsg.FileNameInvalidText(name));
     }
 
     private static bool IsIo(Exception ex) => ex is IOException or UnauthorizedAccessException or Win32Exception;

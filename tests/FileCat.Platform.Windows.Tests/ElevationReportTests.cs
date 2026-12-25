@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Elevation;
 using Xunit;
 
@@ -36,6 +37,10 @@ public sealed class ElevationReportTests(ITestOutputHelper output)
     [InlineData("negative-done")]
     [InlineData("negative-failed")]
     [InlineData("refused-after-consent")]
+    [InlineData("declined-after-consent")]
+    [InlineData("refused-without-reason")]
+    [InlineData("reason-without-refusal")]
+    [InlineData("unknown-kind")]
     [InlineData("declined-with-steps")]
     [InlineData("declined-finished")]
     [InlineData("declined-stopped")]
@@ -58,10 +63,14 @@ public sealed class ElevationReportTests(ITestOutputHelper output)
             "null-message" => Complete with { Steps = [Done(0), Done(1) with { Message = null! }] },
             "negative-done" => Complete with { Steps = [Done(0), Done(1) with { ItemsDone = -1 }] },
             "negative-failed" => Complete with { Steps = [Done(0), Done(1) with { ItemsFailed = -1 }] },
-            "refused-after-consent" => Complete with { Refused = "refused" },
-            "declined-with-steps" => Complete with { Consented = false, Finished = false, Refused = ElevationMessages.Declined },
-            "declined-finished" => Complete with { Consented = false, Steps = [], Refused = ElevationMessages.Declined },
-            "declined-stopped" => Complete with { Consented = false, Finished = false, Stopped = true, Steps = [], Refused = ElevationMessages.Declined },
+            "refused-after-consent" => Complete with { Kind = RefusalKind.Refused, Refused = "refused" },
+            "declined-after-consent" => Complete with { Kind = RefusalKind.Declined },
+            "refused-without-reason" => ElevationResult.DeclinedFor(Nonce) with { Kind = RefusalKind.Refused },
+            "reason-without-refusal" => ElevationResult.DeclinedFor(Nonce) with { Refused = "refused" },
+            "unknown-kind" => ElevationResult.DeclinedFor(Nonce) with { Kind = (RefusalKind)99 },
+            "declined-with-steps" => Complete with { Consented = false, Finished = false, Kind = RefusalKind.Declined },
+            "declined-finished" => Complete with { Consented = false, Steps = [], Kind = RefusalKind.Declined },
+            "declined-stopped" => Complete with { Consented = false, Finished = false, Stopped = true, Steps = [], Kind = RefusalKind.Declined },
             "wrong-nonce" => Complete with { Nonce = "FEDCBA9876543210FEDCBA9876543210" },
             "null-nonce" => Complete with { Nonce = null! },
             _ => throw new ArgumentException(variant),
@@ -127,8 +136,8 @@ public sealed class ElevationReportTests(ITestOutputHelper output)
     [InlineData(true)]
     public void A_valid_refusal_or_decline_records_no_changed_step(bool declined)
     {
-        var result = Observe(declined ? "declined" : "refused", new() { Nonce = Nonce,
-            Refused = declined ? ElevationMessages.Declined : "The plan could not be verified." });
+        var result = Observe(declined ? "declined" : "refused", declined ? ElevationResult.DeclinedFor(Nonce)
+            : ElevationResult.RefusedWith(Nonce, LocalizedText.Rendered("The plan could not be verified.")));
         if (declined) Assert.IsType<OperationCanceledException>(result.Error);
         else Assert.IsType<IOException>(result.Error);
         Assert.Equal("CanceledBeforeChange", result.JournalOutcome);
@@ -176,7 +185,7 @@ public sealed class ElevationReportTests(ITestOutputHelper output)
     {
         var request = new JobRequest { Kind = JobKind.Elevated, Elevation = Plan };
         var job = (Job)typeof(Job).GetConstructors(BindingFlags.Instance | BindingFlags.NonPublic).Single()
-            .Invoke([request, "Report control", "synthetic-report-device", Array.Empty<string>(), Array.Empty<string>()]);
+            .Invoke([request, LocalizedText.Rendered("Report control"), "synthetic-report-device", Array.Empty<string>(), Array.Empty<string>()]);
         if (requestStop) job.Cancel();
         string root = Path.Combine(Path.GetTempPath(), "filecat-report-job-" + Guid.NewGuid().ToString("N"));
         byte[] wire = ElevationPlanCodec.SerializeResult(report);

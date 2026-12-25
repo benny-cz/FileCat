@@ -1,4 +1,5 @@
 using FileCat.Core.Jobs;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -26,7 +27,8 @@ internal static class ArchiveJournaledContainerPreparation
         ArchiveContainerTransformPlan plan, ArchiveRetainedBinding? original, IReadOnlyDictionary<int, ArchiveRetainedBinding> captured,
         Func<Guid, ArchiveArtifactKind, long, ArchiveArtifactReservation> reserve, Func<ArchiveArtifactReservation, T> create,
         ArchiveTransformClient transform, ArchiveVerificationClient verifier, CancellationToken ct, long knownSnapshotBytes = 0,
-        ArchiveJobPassword? password = null, Action<Jobs.ArchiveJobPhase>? phase = null, Action<string>? reading = null)
+        ArchiveJobPassword? password = null, Action<Jobs.ArchiveJobPhase>? phase = null, Action<string>? reading = null,
+        ArchiveCabSignatureGrant? signatureGrant = null)
         where T : class, IArchiveRetainedStage
     {
         ArgumentNullException.ThrowIfNull(journal); ArgumentNullException.ThrowIfNull(plan); ArgumentNullException.ThrowIfNull(captured);
@@ -38,6 +40,23 @@ internal static class ArchiveJournaledContainerPreparation
         if (string.IsNullOrEmpty(targetLeaf) || original is not null && !string.Equals(original.Reviewed.LeafName, targetLeaf, pathComparison)) throw Invalid();
         if (captured.Count != plan.Inputs.Count || captured.Count > ArchiveWritePolicy.MaxMembers || (original is null) != (plan.Source is null)) throw Invalid();
         ArchiveCapturedInputs.RequirePlanCost(plan, captured);
+        if (plan is ArchiveCabTransformPlan cab)
+        {
+            bool signed = cab.Source is not null && ArchiveCabFeatures.CarriesSignature(cab.Source.Manifest.Features);
+            if (signed && (original is null || signatureGrant is null ||
+                           !signatureGrant.Original.Matches(original.Reviewed) ||
+                           signatureGrant.Revision != cab.Source!.SourceSha256 ||
+                           signatureGrant.Revision != original.Reviewed.Version.Sha256) ||
+                !signed && signatureGrant is not null)
+                throw ArchiveWorkflowReview.Guard("CAB-RV-G1", Cab.CabTexts.SignatureGuard);
+            if (original is not null)
+            {
+                original.File.ReviewMetadata(original.Reviewed, ct);
+                using var sourceView = original.File.OpenReadView(original.Reviewed, ct);
+                _ = Cab.CabPhysicalVerification.Inspect(sourceView, cab.Source!.Manifest, cab.Source.FolderWitnesses!, ct);
+            }
+        }
+        else if (signatureGrant is not null) throw Invalid();
         var inputs = captured.ToDictionary(); var sidecars = new List<ArchiveSealedSidecar<T>>(); T? stage = null;
         ArchiveTransactionFacts? facts = null; ArchiveSpaceReview? space = null;
         try
@@ -176,5 +195,5 @@ internal static class ArchiveJournaledContainerPreparation
         }
     }
 
-    private static ArchiveWriteException Invalid() => new(ArchiveWriteReason.InvalidRequest, "The reviewed TAR capture differs from its frozen preparation plan.");
+    private static ArchiveWriteException Invalid() => new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.ReviewedTarCaptureDiffersFromItsText);
 }

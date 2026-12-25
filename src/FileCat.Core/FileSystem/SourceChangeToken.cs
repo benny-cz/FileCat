@@ -1,5 +1,7 @@
 using System.Buffers.Binary;
 using System.Runtime.InteropServices;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.FileSystem;
@@ -30,7 +32,7 @@ public static partial class SourceChangeToken
         // On NTFS/ReFS with an active journal, a USN changes even when a quick writer restores mtime and the
         // reported change clock has not advanced. A zero/unavailable USN is never treated as evidence of sameness.
         string? usn = WindowsUsn(handle);
-        return usn is null ? change : "USN:" + usn + ":CT:" + (change ?? "unknown");
+        return usn is null ? change : UsnPrefix + usn + ChangeMark + (change ?? UnknownChange);
     }
 
     /// <summary>
@@ -42,24 +44,25 @@ public static partial class SourceChangeToken
     public static bool Holds(string? now, string? then)
     {
         if (then is null) return false;
-        if (now is null) throw new IOException("The source's change token cannot be read now.");
+        if (now is null) throw Fault.New<IOException>(FileSystemMsg.SourcesChangeTokenCannotReadNowText);
         if (string.Equals(now, then, StringComparison.Ordinal)) return true;
         var (nowUsn, nowChange) = Parts(now);
         var (thenUsn, thenChange) = Parts(then);
         if (nowUsn is not null && thenUsn is not null && nowUsn != thenUsn) return false;
         if (nowChange is not null && thenChange is not null && nowChange != thenChange) return false;
-        throw new IOException("The source's change token cannot be compared now.");
+        throw Fault.New<IOException>(FileSystemMsg.SourcesChangeTokenCannotComparedNowText);
     }
+
+    [Technical] private const string UsnPrefix = "USN:", ChangeMark = ":CT:", UnknownChange = "unknown";
 
     // "USN:<usn>:CT:<change time, or unknown>" with a Windows change journal; otherwise the change time alone.
     private static (string? Usn, string? Change) Parts(string token)
     {
-        const string usnPrefix = "USN:", changeMark = ":CT:";
-        if (!token.StartsWith(usnPrefix, StringComparison.Ordinal)) return (null, token);
-        int mark = token.IndexOf(changeMark, usnPrefix.Length, StringComparison.Ordinal);
-        if (mark < 0) return (token[usnPrefix.Length..], null);
-        string change = token[(mark + changeMark.Length)..];
-        return (token[usnPrefix.Length..mark], change == "unknown" ? null : change);
+        if (!token.StartsWith(UsnPrefix, StringComparison.Ordinal)) return (null, token);
+        int mark = token.IndexOf(ChangeMark, UsnPrefix.Length, StringComparison.Ordinal);
+        if (mark < 0) return (token[UsnPrefix.Length..], null);
+        string change = token[(mark + ChangeMark.Length)..];
+        return (token[UsnPrefix.Length..mark], change == UnknownChange ? null : change);
     }
 
     private static unsafe string? WindowsUsn(SafeFileHandle handle)

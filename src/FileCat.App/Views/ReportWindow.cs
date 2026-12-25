@@ -10,10 +10,14 @@ using Avalonia.Layout;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using FileCat.App.Controls;
+using FileCat.App.Messages;
 using FileCat.App.Services;
+using FileCat.App.ViewModels;
 using FileCat.Core.Content;
 using FileCat.Core.FileSystem;
 using FileCat.Core.HiddenData;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Records;
 using FileCat.Core.Resources;
 
@@ -31,19 +35,20 @@ public sealed partial class ReportWindow : Window
         new FileCat.App.Controls.DescendantFocusWindowAutomationPeer(this);
 
     private Func<CancellationToken, Task<string>>? _produce;
+    private readonly JobManager? _mutationJobs;
     private Func<CancellationToken, Task<SupplementaryValueReport>>? _produceSupplementary;
     private SupplementaryValueReport? _supplementaryReport;
     private readonly string _subject;
-    private readonly string _kind;
+    private readonly LocalizedText _kind;
     private readonly TextViewer _view = new() { Wrap = false, ReportStyle = true };
-    private readonly TextBox _search = new() { PlaceholderText = "Find (Ctrl+F)", MinWidth = 220,
+    private readonly TextBox _search = new() { PlaceholderText = ViewerMsg.FindPlaceholder(), MinWidth = 220,
         Classes = { "searchPending" } };
-    private readonly CheckBox _matchCase = new() { Content = "Aa", VerticalAlignment = VerticalAlignment.Center };
-    private readonly CheckBox _wrap = new() { Content = "Wrap", VerticalAlignment = VerticalAlignment.Center };
-    private readonly Button _refresh = new() { Content = "Refresh" };
-    private readonly Button _copyAll = new() { Content = "Copy all" };
-    private readonly Button _copyDisplayed = new() { Content = "Copy displayed text" };
-    private readonly Button _save = new() { Content = "Save as…" };
+    private readonly CheckBox _matchCase = new() { Content = ViewerMsg.MatchCase, VerticalAlignment = VerticalAlignment.Center };
+    private readonly CheckBox _wrap = new() { Content = ViewerMsg.Wrap, VerticalAlignment = VerticalAlignment.Center };
+    private readonly Button _refresh = new() { Content = ViewerMsg.Refresh };
+    private readonly Button _copyAll = new() { Content = ReportsMsg.CopyAll };
+    private readonly Button _copyDisplayed = new() { Content = ViewerMsg.CopyDisplayedText };
+    private readonly Button _save = new() { Content = ReportsMsg.SaveAs };
     private readonly WrapPanel _actions = new() { Margin = new Thickness(8, 2), ItemSpacing = 8, LineSpacing = 4 };
     private readonly ScrollViewer _chromeScroll = new()
     {
@@ -53,7 +58,7 @@ public sealed partial class ReportWindow : Window
     };
     private CancellationTokenSource? _saving;
     private readonly TextBlock _status = new() { Classes = { "small" }, VerticalAlignment = VerticalAlignment.Center, TextTrimming = Avalonia.Media.TextTrimming.CharacterEllipsis };
-    private string? _searchNotice;
+    private LocalizedText? _searchNotice;
     private readonly CancellationTokenSource _closing = new();
     private CancellationTokenSource? _reading;
     private CancellationTokenSource? _searching;
@@ -62,11 +67,13 @@ public sealed partial class ReportWindow : Window
     private CancellationTokenSource? _copying;
     private readonly SemaphoreSlim _copyWrites = new(1, 1);
     private readonly ContentCopyNotice _copyNotice = new();
-    private readonly Button _copyVisible = new() { Content = "Copy visible source text" };
-    private readonly Button _previousLine = new() { Content = "Previous report line" };
-    private readonly Button _nextLine = new() { Content = "Next report line" };
+    private readonly Button _copyVisible = new() { Content = ViewerMsg.CopyVisibleSourceText };
+    private readonly Button _previousLine = new() { Content = ReportsMsg.PreviousLine };
+    private readonly Button _nextLine = new() { Content = ReportsMsg.NextLine };
     private readonly TextBlock _spokenLine = new() { TextWrapping = Avalonia.Media.TextWrapping.Wrap };
     private const int SpokenSegmentLength = 4096;
+    /// <summary>The most characters of the subject in the bar at the bottom.</summary>
+    private const int LongestSubject = 400;
     private readonly List<int> _segmentStarts = [];
     private int _lineCount;
     private int _lineIndex;
@@ -81,12 +88,14 @@ public sealed partial class ReportWindow : Window
     /// <param name="title">What the report is ("File-system record").</param>
     /// <param name="subject">What it is about (a path), shown in the window's title and status line.</param>
     /// <param name="produce">Writes the report; run off the UI thread, again on Refresh.</param>
-    public ReportWindow(string title, string subject, Func<CancellationToken, Task<string>> produce)
+    public ReportWindow(LocalizedText title, string subject, Func<CancellationToken, Task<string>> produce,
+        JobManager? mutationJobs = null)
     {
         _produce = produce;
+        _mutationJobs = mutationJobs;
         _subject = subject;
         string name = Path.GetFileName(subject.TrimEnd('\\', '/'));
-        Title = $"{(name.Length > 0 ? name : subject)} · {title} — FileCat";
+        Title = ReportsMsg.WindowTitle(name.Length > 0 ? name : subject, title);
         _kind = title;
         Width = 1000;
         Height = 760;
@@ -96,18 +105,18 @@ public sealed partial class ReportWindow : Window
         try { Icon = new WindowIcon(Avalonia.Platform.AssetLoader.Open(new Uri("avares://FileCat/Assets/filecat.ico"))); } catch (Exception) { }
 
         Avalonia.Automation.AutomationProperties.SetName(_view, title);
-        Avalonia.Automation.AutomationProperties.SetName(_search, "Find in the report");
-        ToolTip.SetTip(_refresh, "Read it again (F5)");
-        ToolTip.SetTip(_wrap, "Wrap long lines (F2)");
-        ToolTip.SetTip(_matchCase, "Match case");
+        Avalonia.Automation.AutomationProperties.SetName(_search, ReportsMsg.FindInReport);
+        ToolTip.SetTip(_refresh, ReportsMsg.ReadAgainHelp());
+        ToolTip.SetTip(_wrap, ReportsMsg.WrapHelp());
+        ToolTip.SetTip(_matchCase, ReportsMsg.MatchCaseHelp);
         var copy = _copyAll;
-        ToolTip.SetTip(copy, "Copy the complete original report text. Ctrl+C copies selected source text or the visible lines; Ctrl+Shift+C uses displayed text.");
+        ToolTip.SetTip(copy, ReportsMsg.CopyAllHelp());
         var displayed = _copyDisplayed;
-        ToolTip.SetTip(displayed, "Copy selected text or visible lines with tabs expanded and controls shown as symbols. Visual wraps add no line endings.");
+        ToolTip.SetTip(displayed, ReportsMsg.CopyDisplayedHelp);
         _copyVisible.Click += async (_, _) => await CopyTextAsync(displayed: false, explicitVisible: true);
         displayed.Click += async (_, _) => await CopyTextAsync(displayed: true, explicitVisible: true);
         var save = _save;
-        ToolTip.SetTip(save, "Save the report as a text file");
+        ToolTip.SetTip(save, OperatingSystem.IsLinux() ? ReportsMsg.SaveToExt4Help : ReportsMsg.SaveHelp);
         var toolbar = new WrapPanel { Margin = new Thickness(8, 4), ItemSpacing = 8, LineSpacing = 4 };
         foreach (var part in new Control[] { _refresh, _search, _matchCase, _wrap, copy, _copyVisible, displayed, save }) toolbar.Children.Add(part);
         var lineActions = new WrapPanel { ItemSpacing = 8, LineSpacing = 4 };
@@ -152,7 +161,7 @@ public sealed partial class ReportWindow : Window
         _wrap.IsCheckedChanged += (_, _) => _view.Wrap = _wrap.IsChecked == true;
         _view.ContentChanged += () =>
         {
-            _copyVisible.Content = _view.HasSelection ? "Copy source selection" : "Copy visible source text";
+            _copyVisible.Content = _view.HasSelection ? ViewerMsg.CopySourceSelection : ViewerMsg.CopyVisibleSourceText;
             if (_view.SelectionEnded is { } ended && !_closing.IsCancellationRequested) _copyNotice.Show(ended);
         };
         _search.KeyDown += async (_, e) =>
@@ -231,11 +240,12 @@ public sealed partial class ReportWindow : Window
     /// <summary>The reading in progress, if any (tests wait for it).</summary>
     internal Task? Reading { get; private set; }
 
-    internal static ReportWindow ForSupplementaryValue(string subject, Func<CancellationToken, Task<SupplementaryValueReport>> produce)
+    internal static ReportWindow ForSupplementaryValue(string subject,
+        Func<CancellationToken, Task<SupplementaryValueReport>> produce, JobManager? mutationJobs = null)
     {
-        var window = new ReportWindow("Supplementary value report", subject, _ => Task.FromResult(string.Empty))
+        var window = new ReportWindow(ReportsMsg.SupplementaryValueReportText, subject, _ => Task.FromResult(string.Empty), mutationJobs)
         { _produceSupplementary = produce };
-        window._save.Content = "Save as new file…";
+        window._save.Content = ReportsMsg.SaveAsNew;
         window.SetSupplementaryOutputActions();
         return window;
     }
@@ -266,8 +276,8 @@ public sealed partial class ReportWindow : Window
         using var cts = _reading = CancellationTokenSource.CreateLinkedTokenSource(_closing.Token);
         var ct = cts.Token;
         _refresh.IsEnabled = false;
-        if (_text.Length == 0) Show("Reading…");
-        _status.Text = $"Reading {_subject}…";
+        if (_text.Length == 0) Show(ReportsMsg.Reading);
+        _status.Text = ReportsMsg.ReadingSubject(_subject);
         try
         {
             string text;
@@ -287,7 +297,7 @@ public sealed partial class ReportWindow : Window
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or InvalidDataException or System.ComponentModel.Win32Exception)
             {
-                text = $"It could not be read: {ex.Message}";
+                text = ReportsMsg.CouldNotBeRead(ErrorText.ForPeople(ex));
             }
             if (ct.IsCancellationRequested || _closing.IsCancellationRequested || !ReferenceEquals(_reading, cts)) return;
             _readAt = DateTime.Now;
@@ -322,7 +332,7 @@ public sealed partial class ReportWindow : Window
         if (_lineCount > 0) _segmentStarts.Add(0);
         UpdateSpokenLine();
         var old = _reader;
-        _reader = new PagedReader(new MemoryContentSource("Report", Encoding.UTF8.GetBytes(text)));
+        _reader = new PagedReader(new MemoryContentSource(_kind, Encoding.UTF8.GetBytes(text)));
         _view.SetReader(_reader, new UTF8Encoding(false), 0);
         // Its pages count against the shared content budget until it is disposed.
         old?.Dispose();
@@ -393,19 +403,20 @@ public sealed partial class ReportWindow : Window
     {
         if (_lineCount == 0)
         {
-            _spokenLine.Text = "No report lines yet.";
+            _spokenLine.Text = ReportsMsg.NoLinesYet;
             _previousLine.IsEnabled = _nextLine.IsEnabled = false;
             return;
         }
         int end = LineBounds().End;
         int segmentStart = _segmentStarts[_segmentIndex];
         int segmentEnd = SegmentEnd(segmentStart, end);
-        string body = segmentStart == end ? "(blank line)" : _text[segmentStart..segmentEnd];
         // A structured report's line in words (a heading, a field, a table row under its column names), when it is read whole.
-        if (_spokenForms is { } forms && _lineIndex < forms.Length && forms[_lineIndex] is { } said && _segmentIndex == 0 && segmentEnd == end)
-            body = said;
-        string part = _segmentIndex > 0 || segmentEnd < end ? $", part {_segmentIndex + 1}" : string.Empty;
-        _spokenLine.Text = $"Line {_lineIndex + 1} of {_lineCount}{part}. {Formatters.SafeName(body)}";
+        string? said = _segmentIndex == 0 && segmentEnd == end ? _spokenForms?.ElementAtOrDefault(_lineIndex) : null;
+        var body = said is null && segmentStart == end ? ReportsMsg.BlankLineText
+            : LocalizedText.Of(MessageArg.Text(said ?? _text[segmentStart..segmentEnd], int.MaxValue));
+        _spokenLine.Text = Fmt.Sentences(_segmentIndex > 0 || segmentEnd < end
+            ? ReportsMsg.SpokenLinePartText(_lineIndex + 1, _lineCount, _segmentIndex + 1)
+            : ReportsMsg.SpokenLineText(_lineIndex + 1, _lineCount), body);
         _previousLine.IsEnabled = _lineIndex > 0 || _segmentIndex > 0;
         _nextLine.IsEnabled = _lineIndex + 1 < _lineCount || segmentEnd < end;
     }
@@ -419,8 +430,8 @@ public sealed partial class ReportWindow : Window
             return;
         }
         int lines = _text.Count(c => c == '\n');
-        _status.Text = (_searchNotice is { } notice ? notice + " · " : "") +
-            $"{_subject} · read at {_readAt.ToString("T", CultureInfo.CurrentCulture)} · {lines.ToString("N0", CultureInfo.CurrentCulture)} lines · F5 reads it again";
+        _status.Text = Fmt.Parts(_searchNotice, LocalizedText.Of(MessageArg.Text(_subject, LongestSubject)), ReportsMsg.ReadAtText(_readAt),
+            ReportsMsg.LinesText(lines), ReportsMsg.KeyReadsAgainText());
     }
 
     private async void OnWindowKeyDown(object? sender, KeyEventArgs e)
@@ -521,8 +532,8 @@ public sealed partial class ReportWindow : Window
                 {
                     ViewerSearchFeedback.Set(_search, false);
                 }
-                _status.Text = searchedWhole ? $"\"{pattern}\" was not found in this report."
-                    : $"\"{pattern}\" was not found {(forward ? "after" : "before")} this place.";
+                _status.Text = searchedWhole ? ReportsMsg.NotFoundInReport(pattern)
+                    : ReportsMsg.NotFoundFromHere(ViewerWindow.Way(forward), pattern);
                 return;
             }
             ViewerSearchFeedback.Set(_search, true);
@@ -533,7 +544,7 @@ public sealed partial class ReportWindow : Window
             UpdateStatus();
             if (wrapped)
             {
-                _searchNotice = $"Wrapped to {(forward ? "the beginning" : "the end")}. Found \"{pattern}\".";
+                _searchNotice = ViewerMsg.WrappedInFileText(ViewerWindow.Way(forward), pattern);
                 UpdateStatus();
             }
         }
@@ -563,22 +574,22 @@ public sealed partial class ReportWindow : Window
         {
             if (text.Contains('\0'))
             {
-                _copyNotice.Show("The report contains U+0000 (NUL). Native text clipboards can stop at NUL. Choose Copy displayed text or Save as to preserve the required representation.");
+                _copyNotice.Show(ReportsMsg.ReportHoldsNul);
                 return;
             }
             await _copyWrites.WaitAsync(ct);
-            try { if (!Current()) return; publicationStarted = true; await Avalonia.Input.Platform.ClipboardExtensions.SetTextAsync(clipboard, text); }
+            try { if (!Current()) return; publicationStarted = true; await TextClipboard.SetTextAsync(clipboard, text); }
             finally { _copyWrites.Release(); }
             if (Current())
             {
-                _status.Text = "The whole report is on the clipboard.";
-                _copyNotice.Show($"Copied the complete original report: {text.Length:N0} characters. Tabs and logical line endings are preserved.");
+                _status.Text = ReportsMsg.WholeReportOnClipboard;
+                _copyNotice.Show(ReportsMsg.CopiedWholeReport(text.Length));
             }
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or NotSupportedException or System.Runtime.InteropServices.ExternalException)
         {
-            if (Current()) _copyNotice.Show("Copy could not finish: " + ex.Message);
+            if (Current()) _copyNotice.Show(ViewerMsg.CopyNotFinished(ErrorText.ForPeople(ex)));
         }
         finally
         {
@@ -603,15 +614,15 @@ public sealed partial class ReportWindow : Window
             && ReferenceEquals(_reader, scope.Reader) && scope.Generation == _view.SourceGeneration;
         try
         {
-            if (scope is null) { _copyNotice.Show(_view.SelectionEnded ?? "The current report is still loading. Wait for its text before copying."); return; }
-            _copyNotice.Show($"Reading the captured report range: {scope.Length:N0} bytes from offset {scope.Start:N0}…", running: true);
+            if (scope is null) { _copyNotice.Show(_view.SelectionEnded ?? ReportsMsg.StillLoadingText); return; }
+            _copyNotice.Show(ReportsMsg.ReadingRange(scope.Length, scope.Start), running: true);
             var result = await Task.Run(() => ContentCopy.Read(scope.Reader, scope.Start, scope.Length,
                 displayed ? ContentCopyRepresentation.DisplayedText : ContentCopyRepresentation.SourceText, scope.Encoding, scope.DisplayColumn, scope.Revision, ct), ct);
             if (!Current()) return;
             if (result.CanPublish)
             {
                 await _copyWrites.WaitAsync(ct);
-                try { if (!Current()) return; publicationStarted = true; await Avalonia.Input.Platform.ClipboardExtensions.SetTextAsync(clipboard, result.Text); }
+                try { if (!Current()) return; publicationStarted = true; await TextClipboard.SetTextAsync(clipboard, result.Text); }
                 finally { _copyWrites.Release(); }
             }
             if (Current()) { string message = result.Describe(scope.Selected); _copyNotice.Show(message); _status.Text = message; }
@@ -622,7 +633,7 @@ public sealed partial class ReportWindow : Window
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or NotSupportedException or System.Runtime.InteropServices.ExternalException)
         {
-            if (Current()) _copyNotice.Show("Copy could not finish: " + ex.Message);
+            if (Current()) _copyNotice.Show(ViewerMsg.CopyNotFinished(ErrorText.ForPeople(ex)));
         }
         finally
         {
@@ -634,6 +645,13 @@ public sealed partial class ReportWindow : Window
         }
     }
 
+    /// <summary>The name that Save as proposes: what the report is about, and what the report is.</summary>
+    internal static string ProposedFileName(string subject, LocalizedText kind)
+    {
+        string stem = Path.GetFileName(subject.TrimEnd('\\', '/')), what = MainViewModel.FileStem(kind);
+        return stem.Length > 0 ? $"{stem} {ReportsMsg.FileNameEnd(what, ".txt")}" : ReportsMsg.NamelessFileName(what, ".txt");
+    }
+
     private async Task SaveAsync()
     {
         if (RecordOutputRefusal is { } refused) { _status.Text = refused; return; }
@@ -641,27 +659,31 @@ public sealed partial class ReportWindow : Window
         _saving?.Cancel();
         using var cts = _saving = CancellationTokenSource.CreateLinkedTokenSource(_closing.Token);
         var ct = cts.Token;
-        string capturedText = _text;
         var capturedReader = _reader;
         var supplementary = _supplementaryReport;
-        string kind = _recordShown ? RecordKind : _kind;
+        string capturedText = TextDirection.StripIsolates(supplementary?.Text ?? _text);
+        var kind = _recordShown ? ReportsMsg.RecordTitleText : _kind;
         string? startedOutput = null;
         try
         {
-            string stem = Path.GetFileName(_subject.TrimEnd('\\', '/'));
             using var picked = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
             {
-                Title = supplementary is null ? "Save the report as a text file" : "Save the report to a new text file",
-                SuggestedFileName = $"{(stem.Length > 0 ? stem : "report")} - {kind}.txt",
+                Title = supplementary is null ? ReportsMsg.SaveTitle : ReportsMsg.SaveNewTitle,
+                SuggestedFileName = ProposedFileName(_subject, kind),
                 DefaultExtension = "txt",
-                FileTypeChoices = [new FilePickerFileType("Text") { Patterns = ["*.txt"] }],
+                FileTypeChoices = [new FilePickerFileType(FileListMsg.TextFiles) { Patterns = ["*.txt"] }],
             });
             if (ct.IsCancellationRequested || !ReferenceEquals(_reader, capturedReader) || picked?.TryGetLocalPath() is not { } target) return;
-            string? verificationWarning = null;
-            // General report replacement shares the Windows destination guard. The selected-value
-            // route below keeps its separate source-provenance refusal and CreateNew rule.
+            using var owner = _mutationJobs?.BeginDirectMutation();
+            owner?.Verify();
+            LocalizedText? verificationWarning = null;
+            // Windows retains its destination guard. Linux claims a new name only after writing
+            // an unnamed stage in a held local directory, so an existing path is never truncated.
             if (supplementary is null && OperatingSystem.IsWindows())
                 verificationWarning = await Task.Run(() => FileCat.Platform.Windows.WindowsMetadataReportOutput.Save(target, capturedText, () => startedOutput = target, ct), ct);
+            else if (OperatingSystem.IsLinux())
+                await Task.Run(() => LinuxReviewedTextOutput.SaveNew(target, capturedText,
+                    () => owner?.Verify(), () => startedOutput = target, ct), ct);
             else if (_detailsReader is null && supplementary is null)
                 await File.WriteAllTextAsync(target, capturedText, new UTF8Encoding(true), ct);
             else await Task.Run(async () =>
@@ -669,30 +691,35 @@ public sealed partial class ReportWindow : Window
                 ct.ThrowIfCancellationRequested();
                 if (supplementary is not null && (!Path.IsPathFullyQualified(target) ||
                     OperatingSystem.IsWindows() && !StoragePaths.IsOrdinaryLocalPath(target) || PathUtil.IsOnNetwork(target)))
-                    throw new IOException("Choose a new local file to save this report.");
+                    throw Fault.New<IOException>(ReportsMsg.ChooseNewLocalFileText);
                 ct.ThrowIfCancellationRequested();
+                owner?.Verify();
                 await using var output = new FileStream(target, supplementary is null ? FileMode.Create : FileMode.CreateNew,
                     FileAccess.Write, FileShare.None, 1, FileOptions.Asynchronous);
                 startedOutput = target;
                 await output.WriteAsync(Encoding.UTF8.GetPreamble(), ct);
-                var contents = Encoding.UTF8.GetBytes(supplementary?.Text ?? capturedText);
+                var contents = Encoding.UTF8.GetBytes(capturedText);
                 const int chunkSize = 64 * 1024;
                 for (int offset = 0; offset < contents.Length; offset += chunkSize)
                     await output.WriteAsync(contents.AsMemory(offset, Math.Min(chunkSize, contents.Length - offset)), ct);
                 await output.FlushAsync(ct);
             }, ct);
-            if (!ct.IsCancellationRequested) _status.Text = verificationWarning ?? $"Saved as {target}.";
+            owner?.Verify();
+            if (!ct.IsCancellationRequested) _status.Text = verificationWarning ?? ReportsMsg.SavedAsText(PathValue.Local(target));
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             if (startedOutput is not null && !_closing.IsCancellationRequested)
-                _status.Text = $"Save canceled after opening {startedOutput} for writing. The file may be incomplete.";
+                _status.Text = OperatingSystem.IsLinux()
+                    ? ReportsMsg.MayBePublishedBeforeCancellation(PathValue.Local(startedOutput))
+                    : ReportsMsg.SaveCanceledIncomplete(PathValue.Local(startedOutput));
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or System.ComponentModel.Win32Exception)
         {
             if (!_closing.IsCancellationRequested)
-                _status.Text = startedOutput is null ? $"It could not be saved: {ex.Message}"
-                    : $"The report at {startedOutput} may be incomplete. {ex.Message}";
+                _status.Text = startedOutput is null ? ReportsMsg.NotSavedText(ErrorText.ForPeople(ex))
+                    : Fmt.Sentences(OperatingSystem.IsLinux() ? ReportsMsg.MayBePublishedText(PathValue.Local(startedOutput))
+                        : ReportsMsg.MayBeIncompleteText(PathValue.Local(startedOutput)), ErrorText.ForPeople(ex));
         }
         finally { if (ReferenceEquals(_saving, cts)) _saving = null; }
     }

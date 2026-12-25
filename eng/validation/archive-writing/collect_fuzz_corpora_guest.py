@@ -8,16 +8,24 @@ regression corpus on every shipping RID).
 Usage: collect_fuzz_corpora_guest.py IMAGE_ROOT OUTPUT.tar.gz
 """
 
+import argparse
 import hashlib
 import io
 import json
 from pathlib import Path
-import sys
 import tarfile
 
 
 def main():
-    image, output = Path(sys.argv[1]).resolve(strict=True), Path(sys.argv[2]).resolve()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("image", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--target", action="append", default=[])
+    args = parser.parse_args()
+    image, output = args.image.resolve(strict=True), args.output.resolve()
+    selected = set(args.target)
+    if len(selected) != len(args.target) or any(not name.replace("-", "").isalnum() for name in selected):
+        parser.error("--target requires distinct alphanumeric target names")
     if output.exists():
         raise FileExistsError(output)
     corpora = {}
@@ -26,7 +34,9 @@ def main():
         if not result.is_file():
             continue
         facts = json.loads(result.read_text())
-        if facts.get("phase") != "clean" or facts.get("target") in (None, "digest") or not (run / "corpus").is_dir():
+        if (facts.get("phase") != "clean" or facts.get("target") in (None, "digest") or
+                not facts.get("terminal") or facts.get("final_properties", {}).get("Result") != "success" or
+                selected and facts.get("target") not in selected or not (run / "corpus").is_dir()):
             continue
         target = corpora.setdefault(facts["target"], {})
         for path in (run / "corpus").iterdir():
@@ -41,6 +51,8 @@ def main():
             if path.is_file() and path.name != "manifest.json" and path.stat().st_size <= 1 << 20:
                 data = path.read_bytes()
                 target[hashlib.sha256(data).hexdigest()] = data
+    if selected and set(corpora) != selected:
+        raise ValueError("Selected targets lack a terminal clean corpus: " + ", ".join(sorted(selected - set(corpora))))
     manifest = {"image": image.name, "targets": {}}
     with tarfile.open(output, "x:gz", compresslevel=6) as archive:
         for name, files in sorted(corpora.items()):

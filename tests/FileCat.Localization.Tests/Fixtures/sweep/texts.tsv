@@ -1,0 +1,7 @@
+cmd-file.copy	1280x720	0a1b2c01	0	message	Copy files
+cmd-file.copy	1280x720	0a1b2c02	1	message	[Čópý ƒíļéš ~~~]
+cmd-file.copy	1280x720	0a1b2c03	0	message	Copied 1,024 of 2 files
+panels	80x24	22,0	0	data	Copied 3 of 12 files   
+panels	80x24	3,0	0	data	   Padded title   
+cmd-file.copy	1280x720	0a1b2c04	0	message	First line\nSecond\tline with a \
+cmd-file.copy	1280x720	0a1b2c05	0	message	To C:\Temp

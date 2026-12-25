@@ -5,18 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Install FileCat for Debian, Ubuntu and Linux Mint from its signed APT repository.">
   <title>FileCat APT repository</title>
-  <style>
-    :root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.55; }
-    main { max-width: 48rem; margin: 3rem auto; padding: 0 1.2rem; }
-    h1 { line-height: 1.15; }
-    pre { overflow-x: auto; padding: 1rem; border: 1px solid GrayText; border-radius: .5rem; }
-    th, td { padding: .2rem .75rem .2rem 0; text-align: left; }
-  </style>
+  <link rel="canonical" href="https://www.filecat.eu/apt/">
+  <link rel="stylesheet" href="/site.css">
 </head>
 <body>
-  <main>
+  <main class="inner">
     <h1>FileCat APT repository</h1>
-    <p>FileCat @VERSION@ for amd64. The Linux build is a preview.</p>
+    <time class="site-updated" datetime="@UPDATED_AT@">Updated @UPDATED_DISPLAY@</time>
+    <p>FileCat @VERSION@ for amd64.</p>
+    <div class="table-wrap">
     <table>
       <thead><tr><th scope="col">Distribution</th><th scope="col">APT suite</th></tr></thead>
       <tbody>
@@ -25,15 +22,17 @@
         <tr><td>Ubuntu 26.04 LTS</td><td><code>resolute</code></td></tr>
       </tbody>
     </table>
+    </div>
     <h2>Install FileCat</h2>
-    <p>Download the <a href="filecat-archive-keyring.gpg">archive signing key</a>. Verify the key fingerprint before installing it.</p>
-    <p><code>7200 7348 715F BBAC 8247 6A5A 74DC 017E 83E6 0E41</code></p>
-    <pre><code>gpg --show-keys --with-fingerprint filecat-archive-keyring.gpg
-sudo install -Dm0644 filecat-archive-keyring.gpg /etc/apt/keyrings/filecat-archive-keyring.gpg</code></pre>
-    <p>Replace <code>YOUR_SUITE</code> with the value for your distribution from the table.</p>
+    <p>Download the <a href="filecat-archive-keyring.gpg">archive signing key</a> and display its fingerprint.</p>
+    <pre><code>curl -fSLO https://www.filecat.eu/apt/filecat-archive-keyring.gpg
+gpg --show-keys --with-fingerprint filecat-archive-keyring.gpg</code></pre>
+    <p>Verify that the fingerprint is <code>7200 7348 715F BBAC 8247 6A5A 74DC 017E 83E6 0E41</code> before trusting the key.</p>
+    <pre><code>sudo install -Dm0644 filecat-archive-keyring.gpg /etc/apt/keyrings/filecat-archive-keyring.gpg</code></pre>
+    <p>Replace <code>YOUR_SUITE</code> with the suite for your distribution from the table. If you have an older FileCat APT source from GitHub Pages, replace that entry with the FileCat.eu source below.</p>
     <pre><code>sudo tee /etc/apt/sources.list.d/filecat.sources &gt;/dev/null &lt;&lt;'EOF'
 Types: deb
-URIs: https://benny-cz.github.io/filecat-apt/
+URIs: https://www.filecat.eu/apt/
 Suites: YOUR_SUITE
 Components: main
 Architectures: amd64
@@ -41,8 +40,10 @@ Signed-By: /etc/apt/keyrings/filecat-archive-keyring.gpg
 EOF
 sudo apt update
 sudo apt install filecat</code></pre>
-    <p>New FileCat releases appear through regular APT updates. TAR creation with FileCat's confined worker was verified on Debian 13 with the 7.3.4 backports kernel and a delegated desktop user session.</p>
-    <p><a href="https://github.com/benny-cz/FileCat">FileCat source and releases</a></p>
+    <p>For later releases, run <code>sudo apt update</code> followed by <code>sudo apt install --only-upgrade filecat</code>.</p>
+    <p>FileCat's <a href="/flatpak/">Flatpak</a> needs only one package from this repository, its launch service: <code>sudo apt install filecat-flatpak-bridge</code>. The package above does not need it.</p>
+    <p>The repository also publishes AppStream data. After <code>sudo apt update</code>, software centers that read it, such as GNOME Software and KDE Discover, can find FileCat.</p>
+    <p><a href="https://www.filecat.eu/releases/">FileCat releases and source archives</a></p>
   </main>
 </body>
 </html>

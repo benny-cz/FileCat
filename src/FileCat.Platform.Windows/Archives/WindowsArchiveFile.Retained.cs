@@ -1,4 +1,6 @@
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows.Archives;
 
@@ -66,6 +68,7 @@ internal sealed partial class WindowsArchiveFile
         return new(version, parent.Identity.ToString(), KnownName, metadata.Digest, metadata.Origin, modified, 0x1a4)
         {
             HasSparseMainStream = (metadata.Attributes & (uint)FileAttributes.SparseFile) != 0,
+            DosAttributes = (int)(metadata.Attributes & 0x27),
         };
     }
     string IArchiveRetainedArtifact.ReviewCreation(ArchiveArtifactReservation reservation, CancellationToken ct)
@@ -77,7 +80,7 @@ internal sealed partial class WindowsArchiveFile
             if (!artifact || !createdWritable || createdKind != (WindowsArchiveArtifactKind)reservation.Kind || namespaceChanged || rebuildClaimed || evidenceClaimed ||
                 maximumLength != reservation.MaximumLength || KnownName != reservation.LeafName ||
                 parent.Identity.ToString() != reservation.ParentIdentity || Length != 0 || position != 0 || Validate() != 1)
-                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "The fresh stage differs from its reserved native creation scope.");
+                throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.FreshStageDiffersFromItsReserved), ArchivesMsg.FreshStageDiffersFromItsReservedText);
             parent.VerifyNamespace(); parent.RequireName(KnownName, Identity); parent.CheckPrivate(handle);
             return Identity.ToString();
         }
@@ -87,7 +90,7 @@ internal sealed partial class WindowsArchiveFile
         lock (parent.Gate)
         {
             ((IArchiveRetainedArtifact)this).ReviewCreation(reservation, ct);
-            if (createdKind == WindowsArchiveArtifactKind.Stage) throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "A manifest or provenance artifact is required.");
+            if (createdKind == WindowsArchiveArtifactKind.Stage) throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.ManifestProvenanceArtifactRequired), ArchivesMsg.ManifestProvenanceArtifactRequiredText);
             evidenceClaimed = true; return this;
         }
     }
@@ -95,7 +98,7 @@ internal sealed partial class WindowsArchiveFile
     {
         lock (parent.Gate)
         {
-            if (!evidenceClaimed || createdKind == WindowsArchiveArtifactKind.Stage || namespaceChanged) throw new InvalidOperationException("The native artifact was not claimed for evidence writing.");
+            if (!evidenceClaimed || createdKind == WindowsArchiveArtifactKind.Stage || namespaceChanged) throw Fault.New<InvalidOperationException>(ArchivesMsg.NativeArtifactNotClaimedEvidenceWritingText);
             var version = Seal(ct); var observed = ObserveRetained(ct); if (version != observed.Version) throw ChangedRetained(); return observed;
         }
     }
@@ -105,7 +108,7 @@ internal sealed partial class WindowsArchiveFile
         {
             EnsureWritable(); ct.ThrowIfCancellationRequested();
             if (!artifact || !createdWritable || createdKind != WindowsArchiveArtifactKind.Stage || namespaceChanged || rebuildClaimed || maximumLength != exactMaximumLength || Length != 0 || position != 0)
-                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "A fresh empty stage with the exact reviewed output bound is required.");
+                throw Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.FreshEmptyStageWithExactReviewed), ArchivesMsg.FreshEmptyStageWithExactReviewedText);
             parent.VerifyNamespace(); parent.RequireName(KnownName, Identity); parent.CheckPrivate(handle); rebuildClaimed = true; return this;
         }
     }
@@ -113,10 +116,10 @@ internal sealed partial class WindowsArchiveFile
     {
         lock (parent.Gate)
         {
-            if (!rebuildClaimed) throw new InvalidOperationException("The native stage was not claimed for rebuilding.");
+            if (!rebuildClaimed) throw Fault.New<InvalidOperationException>(ArchivesMsg.NativeStageNotClaimedRebuildingText);
             var version = Seal(ct); var observed = ObserveRetained(ct); if (observed.Version != version) throw ChangedRetained(); return observed;
         }
     }
     void IArchiveRetainedArtifact.StopWrites() { lock (parent.Gate) writable = false; }
-    private static ArchiveWriteException ChangedRetained() => new(ArchiveWriteReason.SourceChanged, "The retained Windows archive binding changed; preserve its objects for review.");
+    private static ArchiveWriteException ChangedRetained() => Fault.Attach(new ArchiveWriteException(ArchiveWriteReason.SourceChanged, ArchivesMsg.RetainedWindowsArchiveBindingChangedPreserve), ArchivesMsg.RetainedWindowsArchiveBindingChangedPreserveText);
 }

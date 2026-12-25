@@ -1,0 +1,249 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.PrivilegedHost",
+  "area": "Consent",
+  "messages": {
+    "FileSecurityInspectHeadline": {
+      "text": "Inspect FileCat security metadata",
+      "role": "title",
+      "note": "The headline of the window in which a person approves that the administrator helper reads who may use one file or folder.",
+      "safety": true
+    },
+    "FileSecurityChangeHeadline": {
+      "text": "Apply a reviewed FileCat security change",
+      "role": "title",
+      "note": "The headline of the window in which a person approves a change of who may use one file or folder.",
+      "safety": true
+    },
+    "MetadataHeadline": {
+      "text": "Read whole-volume NTFS metadata",
+      "role": "title",
+      "note": "The headline of the window in which a person approves that the administrator helper reads the names and sizes of all files of a drive.",
+      "safety": true
+    },
+    "OperationWindow": {
+      "text": "FileCat — administrator operation",
+      "role": "title",
+      "note": "The title of a window; FileCat is the name of the program."
+    },
+    "MetadataWindow": {
+      "text": "FileCat — read NTFS metadata",
+      "role": "title",
+      "note": "The title of a window; FileCat is the name of the program."
+    },
+    "SecurityChangeWindow": {
+      "text": "FileCat — change security metadata",
+      "role": "title",
+      "note": "The title of a window; FileCat is the name of the program."
+    },
+    "SecurityInspectionWindow": {
+      "text": "FileCat — inspect security metadata",
+      "role": "title",
+      "note": "The title of a window; FileCat is the name of the program."
+    },
+    "EarlierSteps": {
+      "text": "Earlier steps",
+      "role": "button",
+      "note": "Shows the steps before the ones in view.",
+      "safety": true
+    },
+    "LaterSteps": {
+      "text": "Later steps",
+      "role": "button",
+      "note": "Shows the steps after the ones in view.",
+      "safety": true
+    },
+    "RunAsAdministrator": {
+      "text": "Run as administrator",
+      "role": "button",
+      "note": "Approves the steps that the window shows; the other button is Cancel.",
+      "safety": true
+    },
+    "ReadMetadata": {
+      "text": "Read metadata",
+      "role": "button",
+      "note": "Approves reading the names and sizes of all files of a drive; the other button is Cancel.",
+      "safety": true
+    },
+    "ApplySecurityChange": {
+      "text": "Apply security change",
+      "role": "button",
+      "note": "Approves the change that the window shows; the other button is Cancel.",
+      "safety": true
+    },
+    "InspectSecurity": {
+      "text": "Inspect security",
+      "role": "button",
+      "note": "Approves reading who may use one file or folder; the other button is Cancel.",
+      "safety": true
+    },
+    "HideSteps": {
+      "text": "Hide the steps",
+      "role": "button",
+      "note": "Folds up the list of steps in the window."
+    },
+    "ShowSteps": {
+      "text": "Show the steps",
+      "role": "button",
+      "note": "Unfolds the list of steps in the window."
+    },
+    "NothingRunHeadline": {
+      "text": "Nothing was run",
+      "role": "title",
+      "note": "The headline of a window that says why the administrator helper did not run a plan.",
+      "safety": true
+    },
+    "NothingRun": {
+      "text": "Nothing was run.\n\n{reason}",
+      "args": { "reason": { "type": "msg", "example": "The plan is empty." } },
+      "role": "dialogBody",
+      "note": "A message box: the administrator helper did not run the plan. {reason}: why, in one or more sentences.",
+      "safety": true,
+      "deferred": true
+    },
+    "StepsDoNotFit": {
+      "text": "Nothing was run.\n\n{headline}\n\n{content}\n\nThis window cannot show all of its steps, so it does not ask for approval.",
+      "args": {
+        "headline": { "type": "msg", "example": "Delete 30 items permanently" },
+        "content": {
+          "type": "msg",
+          "example": "This approval covers only these 30 steps: 30 permanent deletions; the helper exits when they finish."
+        }
+      },
+      "role": "dialogBody",
+      "note": "A message box. {headline}: the title of the plan, whose steps “its steps” are; {content}: who asked and what the plan covers.",
+      "safety": true,
+      "deferred": true
+    },
+    "RunStepsQuestion": {
+      "text": "{headline}\n\n{content}\n\n{steps}\n\n{footer}\n\nRun these steps as administrator?",
+      "args": {
+        "headline": { "type": "msg", "example": "Rename “a.txt” to “b.txt”" },
+        "content": { "type": "msg", "example": "This approval covers only this 1 step: 1 rename; the helper exits when it finishes." },
+        "steps": { "type": "msg", "example": "1. Rename C:\\\\Windows\\\\a.txt to “b.txt”" },
+        "footer": { "type": "msg", "example": "Completed steps are kept if a later step fails." }
+      },
+      "role": "question",
+      "note": "A message box with the buttons Yes and No. {headline}: the title of the plan; {content}: who asked and what the plan covers; {steps}: the numbered steps; {footer}: what else to know.",
+      "safety": true,
+      "deferred": true
+    },
+    "StartedWithoutPlan": {
+      "text": "The administrator helper was started without a valid plan.",
+      "role": "error"
+    },
+    "HelperNotInstalled": {
+      "text": "This administrator helper is not in the installed program folder (Program Files), so it does not run. Use the installed FileCat.",
+      "role": "error",
+      "note": "“Program Files” is the name of a folder of Windows.",
+      "safety": true
+    },
+    "PlanFolderNotOpened": {
+      "text": "The plan folder could not be opened safely: {detail}",
+      "args": { "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "error",
+      "note": "{detail}: why, in the words of FileCat or of Windows."
+    },
+    "PlanChanged": {
+      "text": "The plan changed after FileCat created it.",
+      "role": "error",
+      "note": "Plan: the list of steps that a person approves.",
+      "safety": true
+    },
+    "PlanNotRead": {
+      "text": "The plan could not be read: {detail}",
+      "args": { "detail": { "type": "msg", "example": "The plan is too large." } },
+      "role": "error",
+      "note": "{detail}: why, in the words of FileCat or of Windows."
+    },
+    "PlanUsed": {
+      "text": "This plan was already used once. Ask FileCat again.",
+      "role": "error",
+      "note": "Plan: the list of steps that a person approves.",
+      "safety": true
+    },
+    "PlanEmpty": {
+      "text": "The plan is empty.",
+      "role": "error",
+      "note": "Plan: the list of steps that a person approves."
+    },
+    "MetadataNotVerified": {
+      "text": "The installed requester or whole local NTFS volume could not be verified.",
+      "role": "error",
+      "note": "Requester: the FileCat that asked.",
+      "safety": true
+    },
+    "MetadataConsentChanged": {
+      "text": "The NTFS metadata consent, requester or volume changed. Start a fresh review.",
+      "role": "error",
+      "note": "Requester: the FileCat that asked.",
+      "safety": true
+    },
+    "MetadataSessionUnfinished": {
+      "text": "The NTFS metadata session could not finish.",
+      "role": "error"
+    },
+    "ReadSessionFailed": {
+      "text": "The read session failed: {detail}",
+      "args": { "detail": { "type": "msg", "example": "The device is not ready." } },
+      "role": "error",
+      "note": "Read session: the administrator helper hands the bytes of one drive to FileCat. {detail}: why, in the words of FileCat or of Windows."
+    },
+    "OtherProcessesRunning": {
+      "text": "Other FileCat processes may still write to this disk, so it is not read yet. Close other FileCat windows, wait for their helpers to finish, then ask for the scan again.",
+      "role": "error",
+      "safety": true
+    },
+    "OtherProcessesUnknown": {
+      "text": "FileCat could not tell which FileCat processes are running, so this disk is not read yet. Close other FileCat windows, then ask for the scan again.",
+      "role": "error",
+      "safety": true
+    },
+    "CensusReplyTooLong": {
+      "text": "The recovery census reply exceeded its bound.",
+      "role": "error",
+      "note": "Recovery census: the check which FileCat processes run before a disk is read. No person sees it."
+    },
+    "RequestedBy": {
+      "text": "Requested by {account} from FileCat at {time}.",
+      "args": { "account": { "type": "name", "max": 256 }, "time": "time" },
+      "role": "dialogBody",
+      "note": "{account}: the account in which FileCat asked.",
+      "safety": true,
+      "deferred": true
+    },
+    "StepsAtATime": {
+      "text": "The steps are shown {count} at a time: Later steps and Earlier steps show every one of them.",
+      "args": { "count": { "type": "number", "style": "integer" } },
+      "role": "dialogBody",
+      "note": "“Later steps” and “Earlier steps” are the two buttons.",
+      "safety": true,
+      "deferred": true,
+      "quotes": ["PrivilegedHost.Consent.LaterSteps", "PrivilegedHost.Consent.EarlierSteps"]
+    },
+    "MetadataFooter": {
+      "text": "This read-only scan may include names and metadata you cannot normally access. Approval grants no cleanup or modification rights.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "ReadingFooter": {
+      "text": "FileCat reads what it finds itself; this helper only hands it the drive's bytes, and has no way to write.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "StepsFooter": {
+      "text": "Completed steps are kept if a later step fails. Links are never followed.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "DeletedForGood": {
+      "text": "Deleted items do not go to the Recycle Bin.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    }
+  }
+}

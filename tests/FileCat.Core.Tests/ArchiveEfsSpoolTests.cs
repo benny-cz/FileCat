@@ -257,7 +257,7 @@ public sealed class ArchiveEfsSpoolTests
         });
         try { await retired.Task.WaitAsync(TimeSpan.FromSeconds(20), ct); }
         finally { if (!job.State.IsFinished()) job.Cancel(); }
-        Assert.Contains(job.Issues, issue => issue.Message.Contains(ArchiveOuterEfs.OutputUnavailable(ContentOutputKind.Extraction), StringComparison.Ordinal));
+        Assert.Contains(job.Issues, issue => issue.Message.ToString().Contains(ArchiveOuterEfs.OutputUnavailable(ContentOutputKind.Extraction), StringComparison.Ordinal));
         Assert.Empty(Directory.EnumerateFileSystemEntries(destination));
         Assert.False(Directory.Exists(cache));
     }

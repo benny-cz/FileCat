@@ -1,3 +1,5 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -57,7 +59,7 @@ public sealed partial class OwnedAnalysisStore : IAsyncDisposable
 
     public Task<OwnedAnalysisInventoryDetails> InspectAsync(Guid inventoryId, CancellationToken cancellation = default)
     {
-        if (inventoryId == Guid.Empty) throw new ArgumentException("A generated saved-inventory identity is required.", nameof(inventoryId));
+        if (inventoryId == Guid.Empty) throw Fault.Attach(new ArgumentException(Analysis2Msg.GeneratedSavedInventoryIdentityRequired, nameof(inventoryId)), Analysis2Msg.GeneratedSavedInventoryIdentityRequiredText);
         return _owned.UseAsync<OwnedAnalysisInventoryDetails>(async data =>
         {
             AnalysisPrivateInventoryStore.DatasetRead? input = null;
@@ -68,20 +70,20 @@ public sealed partial class OwnedAnalysisStore : IAsyncDisposable
                     RequireProfile(data, token);
                     using var catalog = new AnalysisSavedCatalog(data.Store!).Read(token);
                     var entry = catalog.Entries.Concat(catalog.PendingDeletions.Select(p => p.Entry)).SingleOrDefault(e => e.InventoryId == inventoryId)
-                        ?? throw new FileNotFoundException("That saved inventory is absent from the current private catalog.");
+                        ?? throw Fault.New<FileNotFoundException>(Analysis2Msg.ThatSavedInventoryAbsentFromCurrentText);
                     input = AnalysisPrivateInventoryStore.BeginDatasetRead(data.Store!.BorrowDirectory(), entry.Name, token);
-                    if (input.Stream.Length != entry.Bytes) throw new InvalidDataException("The saved inventory size no longer matches its catalog entry.");
+                    if (input.Stream.Length != entry.Bytes) throw Fault.New<InvalidDataException>(Analysis2Msg.SavedInventorySizeNoLongerMatchesText);
                     return (Catalog: catalog.CatalogId!.Value, Entry: entry);
                 }, cancellation).ConfigureAwait(false);
                 var inspected = await AnalysisInventoryFormat.InspectContainerAsync(input!, _io, _device, cancellation).ConfigureAwait(false);
                 if (inspected.Id != inventoryId || inspected.Coverage != selected.Entry.Coverage || inspected.Taint != selected.Entry.Taint)
-                    throw new InvalidDataException("The saved inventory identity or provenance no longer matches its catalog entry.");
+                    throw Fault.New<InvalidDataException>(Analysis2Msg.SavedInventoryIdentityProvenanceNoLongerText);
                 await AnalysisIo.Run(_io, _device, token =>
                 {
                     input!.Verify(); RequireProfile(data, token);
                     using var current = new AnalysisSavedCatalog(data.Store!).Read(token);
                     if (current.CatalogId != selected.Catalog || !current.Entries.Concat(current.PendingDeletions.Select(p => p.Entry)).Contains(selected.Entry))
-                        throw new InvalidDataException("The saved inventory catalog changed during inspection. Inspect it again.");
+                        throw Fault.New<InvalidDataException>(Analysis2Msg.SavedInventoryCatalogChangedDuringInspectionText);
                     return true;
                 }, cancellation).ConfigureAwait(false);
                 return new(ProfileId, selected.Catalog, selected.Entry, inspected.Bytes, inspected.Started, inspected.Observed,
@@ -94,7 +96,7 @@ public sealed partial class OwnedAnalysisStore : IAsyncDisposable
     private static void RequireProfile(Contents data, CancellationToken cancellation)
     {
         if (new AnalysisPrivateProfileState(data.Store!).ReadExisting(cancellation) != data.Profile)
-            throw new InvalidDataException("The private profile identity changed. Existing data was preserved.");
+            throw Fault.New<InvalidDataException>(Analysis2Msg.PrivateProfileIdentityChangedExistingDataText);
     }
     private sealed class Contents : IAnalysisScratchOwned
     {

@@ -3,6 +3,8 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -39,7 +41,7 @@ public sealed class ArchiveJobPassword : IDisposable
     internal static void Require(ArchiveWriteProfile profile, ArchiveJobPassword? password)
     {
         if ((profile.Encryption.Mode != ArchiveEncryptionMode.None) != (password is not null))
-            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "The job password does not match the requested archive password mode.");
+            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.JobPasswordDoesNotMatchRequestedText);
         if (password is not null)
             lock (password.gate) { password.Live(); ValidateEncoding(profile.Format, password.password); }
     }
@@ -47,9 +49,10 @@ public sealed class ArchiveJobPassword : IDisposable
     {
         Encoding encoding = format switch
         {
-            ArchiveWriteFormat.Rar5 => Utf8,
+            // ZIP passwords are only read (ZipPasswordSession tries several encodings); UTF-8 bounds their length.
+            ArchiveWriteFormat.Rar5 or ArchiveWriteFormat.Zip => Utf8,
             ArchiveWriteFormat.SevenZip => Utf16,
-            _ => throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "Password protection is unavailable for this archive format."),
+            _ => throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.PasswordProtectionUnavailableThisArchiveFormatText),
         };
         try
         {
@@ -58,21 +61,21 @@ public sealed class ArchiveJobPassword : IDisposable
         }
         catch (EncoderFallbackException) { throw InvalidPassword(); }
     }
-    private static ArchiveWriteException InvalidPassword() => new(ArchiveWriteReason.InvalidRequest,
-        "The archive password is invalid Unicode or exceeds the supported encoded length.");
+    private static ArchiveWriteException InvalidPassword() => new ArchiveWriteException(ArchiveWriteReason.InvalidRequest,
+        ArchivesMsg.ArchivePasswordInvalidUnicodeExceedsSupportedText);
     public void Dispose()
     {
         lock (gate)
         { if (password is null) return; CryptographicOperations.ZeroMemory(MemoryMarshal.AsBytes(password.AsSpan())); password = null; }
     }
-    public override string ToString() => "Archive job password";
+    public override string ToString() => "Archive job password"; // l10n: technical (stands for the password in a debugger or a log)
 }
 
 internal sealed class ArchiveJobPasswordJsonConverter : JsonConverter<ArchiveJobPassword>
 {
     public ArchiveJobPasswordJsonConverter() { }
     public override ArchiveJobPassword Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
-        => throw new NotSupportedException("Archive job passwords cannot be persisted.");
+        => throw Fault.New<NotSupportedException>(ArchivesMsg.ArchiveJobPasswordsCannotPersistedText);
     public override void Write(Utf8JsonWriter writer, ArchiveJobPassword value, JsonSerializerOptions options)
-        => throw new NotSupportedException("Archive job passwords cannot be persisted.");
+        => throw Fault.New<NotSupportedException>(ArchivesMsg.ArchiveJobPasswordsCannotPersistedText);
 }

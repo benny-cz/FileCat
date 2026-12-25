@@ -1,5 +1,7 @@
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows;
@@ -8,12 +10,12 @@ internal sealed partial class WindowsStorageReviewEvidence
 {
     private static StorageHistoryEvidence OpenHistory(string directory, string leaf, CancellationToken ct, bool qualifyNativeArm64)
     {
-        if (StorageNativeAllowance.Current is not null) throw new IOException("Release native observation ownership before reading storage history.");
+        if (StorageNativeAllowance.Current is not null) throw Fault.New<IOException>(Windows2Msg.ReleaseNativeObservationOwnershipBeforeReadingText);
         var envelope = StorageEvidenceLanes.EnterEnvelope(ct); NativeHandle? held = null;
         try
         {
             string owner = OrdinaryOwner(envelope.Claim, qualifyNativeArm64), full = FullDirectory(directory); Leaf(leaf);
-            if (!StorageJournalPolicy.IsCandidate(leaf)) throw new IOException("Only storage journals belong to this history reader.");
+            if (!StorageJournalPolicy.IsCandidate(leaf)) throw Fault.New<IOException>(Windows2Msg.OnlyStorageJournalsBelongToThisText);
             using var root = Walk(full, envelope.Claim, writable: false, ct); RequireNamespace(root.Handle, owner, ct);
             string binding = WindowsStorageTransforms.ActualVolumeBinding(root.Handle, false, ct);
             string directoryIdentity = Identity(root.Handle, binding);
@@ -23,7 +25,7 @@ internal sealed partial class WindowsStorageReviewEvidence
                 int status = NtFile.TryOpen(root.Handle, leaf, NtFile.ReadData | NtFile.ReadAttributes | ReadControl | NtFile.Synchronize,
                     NtFile.ShareRead | NtFile.ShareWrite, NtFile.Open, NtFile.NonDirectoryFile | NtFile.OpenReparsePoint | NoRecall,
                     out file, caseSensitive: true);
-                if (status < 0) throw NtFile.Error(status, "Read bound storage history");
+                if (status < 0) throw NtFile.Error(status, Windows2Msg.ReadBoundStorageHistoryText);
                 RequireFile(file, owner, binding, ct);
                 held = new(file, charge); file = null; charge = null;
             }

@@ -51,7 +51,7 @@ public sealed class ComparisonRowInteractionTests
     {
         var result = new TreeCompareResult(Enumerable.Range(0, count).Select(i => new TreeDiffEntry($"owned-{i}", TreeDiffKind.LeftOnly,
             new EntryData { Name = $"owned-{i}", Kind = EntryKind.File, Size = i + 1 }, null)).ToArray(), true, 1);
-        var window = new SyncWindow(result, new SyncContext("owned-left", "owned-right", true, true, true, true, false, static (_, _, _) => false));
+        var window = new SyncWindow(result, new SyncContext("owned-left", "owned-right", true, true, true, true, static (_, _, _) => false));
         window.Show(); Dispatcher.UIThread.RunJobs();
         window.Choose(true, SyncMode.Mirror); Dispatcher.UIThread.RunJobs();
         var box = window.GetVisualDescendants().OfType<CheckBox>().First(c => c.DataContext is SyncItem);

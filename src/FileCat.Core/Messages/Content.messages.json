@@ -1,0 +1,247 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "Content",
+  "messages": {
+    "MarkdownTooLong": {
+      "text": "This file is {size} of text, more than FileCat draws as a page; the Text mode shows it.",
+      "args": { "size": "size" },
+      "role": "status",
+      "deferred": true
+    },
+    "MarkdownTooManyLines": {
+      "text": {
+        "one": "This file has more than {count} line, more than FileCat draws as a page; the Text mode shows it.",
+        "other": "This file has more than {count} lines, more than FileCat draws as a page; the Text mode shows it."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "deferred": true
+    },
+    "TableNotDrawn": {
+      "text": "A table ({size}) is not drawn here: it has more cells than FileCat draws as a page; the Text mode shows it.",
+      "args": { "size": "msg" },
+      "role": "status",
+      "note": "{size}: the table's columns and rows, for example “3 columns, 1,200 rows”.",
+      "deferred": true
+    },
+    "TableColumns": {
+      "text": { "one": "{count} column", "other": "{count} columns" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "A table's size, in a list with its rows.",
+      "deferred": true
+    },
+    "TableRows": {
+      "text": { "one": "{count} row", "other": "{count} rows" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "A table's size, in a list with its columns.",
+      "deferred": true
+    },
+    "TableRowsLeft": {
+      "text": {
+        "one": "This table goes on for {count} more row, more cells than FileCat draws as a page; the Text mode shows them.",
+        "other": "This table goes on for {count} more rows, more cells than FileCat draws as a page; the Text mode shows them."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "deferred": true
+    },
+    "TableRegion": {
+      "text": "Table; scroll horizontally if needed",
+      "role": "accessibleName"
+    },
+    "ReviewLinkOutsideFolder": {
+      "text": "Review opening outside this file's folder — {target}",
+      "args": { "target": { "type": "text", "max": 8192 } },
+      "role": "tooltip",
+      "note": "A link's tooltip. {target}: the link's own title and the file that it leads to."
+    },
+    "OpenInSeparateViewer": {
+      "text": "Open in a separate FileCat viewer — {target}",
+      "args": { "target": { "type": "text", "max": 8192 } },
+      "role": "tooltip",
+      "note": "A link's tooltip. {target}: the link's own title and the file that it leads to."
+    },
+    "PictureNotLoaded": {
+      "text": "Not loaded: {address}",
+      "args": { "address": { "type": "text", "max": 8192 } },
+      "role": "tooltip",
+      "note": "The tooltip of a picture that FileCat does not load from the web. {address}: where it is."
+    },
+    "PictureWithoutText": {
+      "text": "picture",
+      "role": "label",
+      "note": "Stands in the page for a picture that is not loaded and has no text of its own."
+    },
+    "HexEditingRequiresKnownRandomAccess": {
+      "text": "Hex editing requires known random-access length.",
+      "role": "error"
+    },
+    "HexContributorMetadataInvalidExceedsIts": {
+      "text": "The hex contributor metadata is invalid or exceeds its bound.",
+      "role": "error"
+    },
+    "HexSaveProgress": {
+      "text": "A hex save is in progress.",
+      "role": "error"
+    },
+    "HexEditorsInputProvenanceLimitReached": {
+      "text": "The hex editor's input provenance limit was reached. Reload before importing another patch.",
+      "role": "error"
+    },
+    "ProtectedBaselineCouldNotReadCompletely": {
+      "text": "The protected baseline could not be read completely.",
+      "role": "error"
+    },
+    "HexSaveAlreadyProgress": {
+      "text": "A hex save is already in progress.",
+      "role": "error"
+    },
+    "NoHexSaveProgress": {
+      "text": "No hex save is in progress.",
+      "role": "error"
+    },
+    "PageResourceHasTooManySymbolic": {
+      "text": "The page resource has too many symbolic links.",
+      "role": "error"
+    },
+    "PageResourceLinkCannotResolved": {
+      "text": "The page resource link cannot be resolved.",
+      "role": "error"
+    },
+    "MarkdownExceedsPageCharacterLineLimit": {
+      "text": "Markdown exceeds the page character or line limit; show it as text.",
+      "role": "error"
+    },
+    "MemberExpandsTooMuch": {
+      "text": "The member exceeds the expansion-ratio limit (possible decompression bomb); extraction was stopped.",
+      "role": "error"
+    },
+    "MemberExpandsBeyondItsDeclaredSize": {
+      "text": "The member expands beyond its declared size; extraction was stopped.",
+      "role": "error"
+    },
+    "MemberLargerThanFileCatExtractsOne": {
+      "text": "The member is larger than FileCat extracts in one piece.",
+      "role": "error"
+    },
+    "MemberEndedAfterCountSizeArchive": {
+      "text": "The member ended after {count} of {size}; the archive is damaged.",
+      "args": { "count": "count", "size": { "type": "size", "style": "exact" } },
+      "role": "error"
+    },
+    "MemberDamagedItsChecksumDoesNot": {
+      "text": "The member is damaged: its checksum does not match its content.",
+      "role": "error"
+    },
+    "ProgressiveContentNeedsDeclaredSize": {
+      "text": "Progressive content needs a declared size.",
+      "role": "error"
+    },
+    "MemberCouldNotReadAgainIts": {
+      "text": "The member could not be read again: its data ended early.",
+      "role": "error"
+    },
+    "Utf8ByteOrderMark": {
+      "text": "UTF-8 byte-order mark",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "Utf16LeByteOrderMark": {
+      "text": "UTF-16 LE byte-order mark",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "Utf16ByteOrderMark": {
+      "text": "UTF-16 BE byte-order mark",
+      "role": "inspectorValue",
+      "deferred": true
+    },
+    "ZeroBytesAtOddPositionsSuggest": {
+      "text": "zero bytes at odd positions suggest UTF-16 LE",
+      "role": "inspectorValue",
+      "note": "Why the viewer took a text encoding. UTF-16 LE: the name of the encoding.",
+      "deferred": true
+    },
+    "ZeroBytesAtEvenPositionsSuggest": {
+      "text": "zero bytes at even positions suggest UTF-16 BE",
+      "role": "inspectorValue",
+      "note": "Why the viewer took a text encoding. UTF-16 BE: the name of the encoding.",
+      "deferred": true
+    },
+    "ZeroControlBytesProbablyBinary": {
+      "text": "zero or control bytes: probably binary",
+      "role": "inspectorValue",
+      "note": "Why the viewer takes a file for binary data. Control bytes: characters that control a device and print nothing.",
+      "deferred": true
+    },
+    "PlainAscii": {
+      "text": "plain ASCII",
+      "role": "inspectorValue",
+      "note": "Why the viewer took a text encoding: the file holds only the 128 characters of ASCII.",
+      "deferred": true
+    },
+    "ValidUtf8Sequences": {
+      "text": "valid UTF-8 sequences",
+      "role": "inspectorValue",
+      "note": "Why the viewer took a text encoding: every character of the file is written rightly in UTF-8.",
+      "deferred": true
+    },
+    "SearchDidNotFinishBecauseSome": {
+      "text": "Search did not finish because some content could not be read: {error}",
+      "args": { "error": "msg" },
+      "role": "error",
+      "note": "{error}: what went wrong, in a sentence."
+    },
+    "SearchDidNotFinishBecauseContent": {
+      "text": "Search did not finish because the content ended before its reported length.",
+      "role": "error"
+    },
+    "NotValidUtf8AssumingSystem": {
+      "text": {
+        "windows": "not valid UTF-8; assuming the system code page ({name})",
+        "macOS": "not valid UTF-8; shown as a single-byte Western text ({name})",
+        "linux": "not valid UTF-8; shown as a single-byte Western text ({name})"
+      },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.Localization.HostSystem", "members": ["windows", "macOS", "linux"] }, "name": "name" },
+      "select": "kind",
+      "role": "inspectorValue",
+      "note": "Why the viewer took a text encoding. {name}: the name of the encoding that it uses, such as Windows-1252.",
+      "deferred": true
+    },
+    "HexEditsMustStayWithinOriginal": {
+      "text": "Hex edits must stay within the original length and one action is limited to {size}.",
+      "args": { "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "error"
+    },
+    "MemberLargerThanFileCatKeepsViewing": {
+      "text": "The member is larger than FileCat keeps for viewing ({limit}); extract it with {f5} to read all of it.",
+      "args": { "limit": { "type": "size", "style": "binaryWhole" }, "f5": { "type": "key", "chord": "F5" } },
+      "role": "error",
+      "note": "Member: a file inside an archive."
+    },
+    "InPlaceSavingUnavailableForProtected": {
+      "text": {
+        "saving": "In-place saving is unavailable for content from EFS-protected inputs or inputs with unknown protection. FileCat cannot establish EFS protection for this output in this build.",
+        "recovery": "Recovery is unavailable for content from EFS-protected inputs or inputs with unknown protection. FileCat cannot establish EFS protection for this output in this build."
+      },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.Content.HexInPlaceKind", "members": ["saving", "recovery"] } },
+      "select": "kind",
+      "role": "error",
+      "note": "The hexadecimal editor refuses to write. EFS: the encryption of files in Windows. Recovery: finishing a save that was interrupted.",
+      "safety": true
+    },
+    "TouchedByteLimitExceeded": {
+      "text": "This edit exceeds the {limit} touched-byte limit. Save or export the patch first.",
+      "args": { "limit": { "type": "size", "style": "binaryWhole" } },
+      "role": "error",
+      "note": "The hex editor keeps every byte that was changed in memory, up to this limit. {limit}: a size such as 8 MiB."
+    }
+  }
+}

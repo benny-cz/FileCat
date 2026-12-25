@@ -3,7 +3,9 @@
 
 using System.Buffers.Binary;
 using System.Text;
+using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.Archives.Rar;
 
@@ -33,20 +35,20 @@ internal sealed partial class RarArchive
                 int size = BinaryPrimitives.ReadUInt16LittleEndian(baseHeader.AsSpan(5));
                 if (type == Rar4Main && (flags & 0x0002) != 0)
                 {
-                    if (size < 13) throw RarData.Corrupt("RAR archive header size");
+                    if (size < 13) throw RarData.Corrupt(RarMsg.RarArchiveHeaderSizeText);
                     size = 13; // an old comment follows as its own block
                 }
                 else if (size < 7)
                 {
-                    throw RarData.Corrupt("RAR header size");
+                    throw RarData.Corrupt(RarMsg.RarHeaderSizeText);
                 }
-                if (position + size > length) throw RarData.Corrupt("header past the end of the volume");
+                if (position + size > length) throw RarData.Corrupt(RarMsg.HeaderPastEndVolumeText);
                 byte[] header = ReadExactly(stream, position, size);
                 var body = header.AsSpan(7);
                 long dataSize = 0;
                 if ((flags & 0x8000) != 0)
                 {
-                    if (body.Length < 4) throw RarData.Corrupt("RAR header size");
+                    if (body.Length < 4) throw RarData.Corrupt(RarMsg.RarHeaderSizeText);
                     dataSize = BinaryPrimitives.ReadUInt32LittleEndian(body);
                 }
                 long dataStart = position + size;
@@ -55,7 +57,7 @@ internal sealed partial class RarArchive
                 {
                     case Rar4Main:
                         CheckRar4Crc(header, crc, header.Length);
-                        if ((flags & 0x0080) != 0) throw new InvalidDataException(EncryptedListMessage);
+                        if ((flags & 0x0080) != 0) throw EncryptedList();
                         _rar4SolidArchive = (flags & 0x0008) != 0;
                         break;
                     case Rar4File:
@@ -64,7 +66,7 @@ internal sealed partial class RarArchive
                         var (member, large, crcLength) = ParseRar4File(header, flags);
                         CheckRar4Crc(header, crc, crcLength);
                         if (large) dataSize = member.PackedSize;
-                        if (dataSize > length - dataStart) throw RarData.Corrupt("member data past the end of the volume");
+                        if (dataSize > length - dataStart) throw RarData.Corrupt(RarMsg.MemberDataPastEndVolumeText);
                         member.PackedSize = dataSize;
                         if (type == Rar4File)
                         {
@@ -72,7 +74,7 @@ internal sealed partial class RarArchive
                             // the archive's first; the file header's own solid flag is RAR 2.0's (RAR's technote).
                             if (member.Version is > 0 and < 20) member.SolidContinuation = _rar4SolidArchive && _rar4FileHeaderSeen && member.Method != 0;
                             _rar4FileHeaderSeen = true;
-                            if (Members.Count >= RarLimits.MaxMembers) throw new InvalidDataException("The archive has too many members to list.");
+                            if (Members.Count >= RarLimits.MaxMembers) throw Fault.New<InvalidDataException>(RarMsg.ArchiveHasTooManyMembersToListText);
                             AddPart(member, volume, -1, dataStart, (flags & 0x0001) != 0, (flags & 0x0002) != 0);
                         }
                         break;
@@ -101,7 +103,7 @@ internal sealed partial class RarArchive
                         CheckRar4Crc(header, crc, header.Length);
                         break;
                 }
-                if (dataSize > length - dataStart) throw RarData.Corrupt("block data past the end of the volume");
+                if (dataSize > length - dataStart) throw RarData.Corrupt(RarMsg.BlockDataPastEndVolumeText);
                 position = dataStart + dataSize;
             }
         }
@@ -132,7 +134,7 @@ internal sealed partial class RarArchive
 
     private static void CheckRar4Crc(byte[] header, ushort expected, int length)
     {
-        if ((ushort)Crc32.HashToUInt32(header.AsSpan(2, length - 2)) != expected) throw RarData.Corrupt("header checksum");
+        if ((ushort)Crc32.HashToUInt32(header.AsSpan(2, length - 2)) != expected) throw RarData.Corrupt(WritingMsg.HeaderChecksumText);
     }
 
     private static (RarMember Member, bool Large, int CrcLength) ParseRar4File(byte[] header, ushort flags)
@@ -155,7 +157,7 @@ internal sealed partial class RarArchive
             long high = reader.UInt32();
             unpacked |= high << 32;
             if (high == 0xFFFFFFFF) unknownSize = true;
-            if (packed < 0) throw RarData.Corrupt("member size");
+            if (packed < 0) throw RarData.Corrupt(RarMsg.MemberSizeText);
         }
         else if (unpacked == 0xFFFFFFFF)
         {
@@ -175,7 +177,7 @@ internal sealed partial class RarArchive
         if ((flags & 0x0008) != 0) crcLength = header.Length - reader.Remaining; // a trailing old comment is not covered
 
         bool directory = (flags & 0x00E0) == 0x00E0;
-        if (method is < 0 or > 5) throw RarData.Corrupt("compression method");
+        if (method is < 0 or > 5) throw RarData.Corrupt(RarMsg.CompressionMethodText);
         var member = new RarMember
         {
             Name = name,
@@ -228,15 +230,19 @@ internal sealed partial class RarArchive
         return modified;
     }
 
-    /// <summary>A RAR 1.5–4.x name: plain bytes (taken as UTF-8), or, with the Unicode flag, a byte name plus RAR's compact UTF-16 encoding.</summary>
+    /// <summary>
+    /// A RAR 1.5–4.x name: plain bytes, or, with the Unicode flag, a byte name plus RAR's compact UTF-16 encoding. WinRAR
+    /// writes plain bytes in the OEM code page (UTF-8 on Unix, and with the Unicode flag but no second part), so they are
+    /// read by <see cref="ArchiveLegacyNames"/>: UTF-8 where they are valid UTF-8, the OEM code page otherwise.
+    /// </summary>
     internal static string DecodeRar4Name(ReadOnlySpan<byte> bytes, bool unicode)
     {
-        if (bytes.Length > RarLimits.MaxNameBytes) throw RarData.Corrupt("name too long");
+        if (bytes.Length > RarLimits.MaxNameBytes) throw RarData.Corrupt(WritingMsg.NameTooLongText);
         int nul = bytes.IndexOf((byte)0);
-        if (!unicode || nul < 0) return Encoding.UTF8.GetString(nul >= 0 ? bytes[..nul] : bytes);
+        if (!unicode || nul < 0) return ArchiveLegacyNames.Decode(nul >= 0 ? bytes[..nul] : bytes);
         var plain = bytes[..nul];
         var encoded = bytes[(nul + 1)..];
-        if (encoded.Length < 2) return Encoding.UTF8.GetString(plain);
+        if (encoded.Length < 2) return ArchiveLegacyNames.Decode(plain);
         int position = 0;
         int high = encoded[position++] << 8;
         int flags = encoded[position++];

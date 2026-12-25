@@ -177,4 +177,48 @@ public sealed class EscAuditTests
             AccessibilityTests.Close(services, window, root);
         }
     }
+
+    /// <summary>
+    /// RC rehearsal 2026-12-18 (Ubuntu 24.04): with the Find window's Files menu open over its results, one Esc closed
+    /// the menu and the window. The window's keys run in the tunnel phase, before the menu's. Esc now closes the open
+    /// menu first, as in the main window; with the menu closed, Esc closes the window as before.
+    /// </summary>
+    [AvaloniaFact]
+    public async Task Esc_closes_the_Find_windows_open_menu_before_the_window()
+    {
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
+        try
+        {
+            var ct = TestContext.Current.CancellationToken;
+            vm.Execute(CommandIds.FindFiles);
+            for (int i = 0; i < 250 && FindWindow.OpenWindows.Count == 0; i++) await Task.Delay(20, ct);
+            var find = Assert.Single(FindWindow.OpenWindows);
+            find.Activate();
+            await Task.Delay(100, ct);
+            var files = find.GetVisualDescendants().OfType<Avalonia.Controls.MenuItem>().First(item => Equals(item.Header, "_Files"));
+            var at = Avalonia.VisualExtensions.TranslatePoint(files, new Avalonia.Point(files.Bounds.Width / 2, files.Bounds.Height / 2), find)!.Value;
+            find.MouseDown(at, MouseButton.Left);
+            find.MouseUp(at, MouseButton.Left);
+            for (int i = 0; i < 50 && !files.IsSubMenuOpen; i++) await Task.Delay(20, ct);
+            Assert.True(files.IsSubMenuOpen, "The Files menu did not open.");
+
+            find.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+            await Task.Delay(200, ct);
+            Assert.False(files.IsSubMenuOpen);
+            Assert.Contains(find, FindWindow.OpenWindows);
+
+            // Out of the menu, Esc closes the window as before (at most one more Esc leaves the menu bar).
+            for (int k = 0; k < 3 && FindWindow.OpenWindows.Contains(find); k++)
+            {
+                find.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+                for (int i = 0; i < 25 && FindWindow.OpenWindows.Contains(find); i++) await Task.Delay(20, ct);
+            }
+            Assert.DoesNotContain(find, FindWindow.OpenWindows);
+        }
+        finally
+        {
+            foreach (var w in FindWindow.OpenWindows.ToList()) w.Close();
+            AccessibilityTests.Close(services, window, root);
+        }
+    }
 }

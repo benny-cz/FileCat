@@ -1,10 +1,19 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.FileSystem;
 
 /// <summary>Information shown for a drive row.</summary>
-public sealed record DriveTag(string RootPath, string? Label, string DriveType, string? Format, long FreeBytes, long TotalBytes, bool Ready, string? RemoteName = null)
+public sealed record DriveTag(string RootPath, string? Label, DriveKind Kind, string? Format, long FreeBytes, long TotalBytes, bool Ready, string? RemoteName = null)
 {
+    /// <summary>The kind in words.</summary>
+    [DisplayText]
+    public string DriveType => NamesMsg.DriveKindName(Kind);
+
+    /// <summary><see cref="DriveType"/>, for a longer text.</summary>
+    public LocalizedText DriveTypeText => NamesMsg.DriveKindNameText(Kind);
+
     /// <summary>
     /// The free space the row's Size column shows ("120 GB free"), which sorting by size orders drives by (the row's own
     /// size is the capacity); -1 when it shows none: the drive is not ready, or its capacity could not be read.
@@ -22,30 +31,35 @@ public class ComputerProvider : ResourceProvider
 
     public override string Scheme => Schemes.Computer;
 
-    public override string GetDisplayPath(Location location) => PathUtil.IsWindows ? "This PC" : "Computer";
+    /// <summary>The name of the list of drives: "This PC" on Windows, "Computer" elsewhere.</summary>
+    public static LocalizedText PlaceName => FileSystemMsg.DriveListNameText(Loc.Host);
+
+    public override string GetDisplayPath(Location location) => PlaceName;
 
     public override string GetDisplayName(Location location) => GetDisplayPath(location);
 
     public override Location? GetParent(Location location) => null;
 
+    [return: Technical]
     public override string GetDeviceKey(Location location) => "computer";
 
     public override LocationCapabilities GetCapabilities(Location location) => LocationCapabilities.Enumerate;
 
-    public override string ExplainUnavailable(Location location, LocationCapabilities capability) => capability switch
+    public override LocalizedText ExplainUnavailable(Location location, LocationCapabilities capability) => capability switch
     {
-        LocationCapabilities.Delete or LocationCapabilities.Recycle => "Drives are not deleted from here: open a drive (Enter) to delete what is on it.",
-        LocationCapabilities.Rename => "A drive's name is its label, which its properties change (Alt+Enter).",
-        LocationCapabilities.MoveSource => "Drives cannot be moved: open a drive (Enter) to move what is on it.",
-        LocationCapabilities.CreateDirectory or LocationCapabilities.CreateFile => "Open a drive (Enter) to create folders and files on it.",
-        LocationCapabilities.TransferTarget => "Open a drive (Enter) to copy or move items onto it.",
+        LocationCapabilities.Delete or LocationCapabilities.Recycle => FileSystemMsg.DrivesNotDeletedFromHereOpenText,
+        LocationCapabilities.Rename => FileSystemMsg.DrivesNameItsLabelWhichItsText(),
+        LocationCapabilities.MoveSource => FileSystemMsg.DrivesCannotMovedOpenDriveEnterText,
+        LocationCapabilities.CreateDirectory or LocationCapabilities.CreateFile => FileSystemMsg.OpenDriveEnterToCreateFoldersText,
+        LocationCapabilities.TransferTarget => FileSystemMsg.OpenDriveEnterToCopyMoveText,
         _ => base.ExplainUnavailable(location, capability),
     };
 
     public override bool TryParse(string text, Location? current, out Location? location)
     {
         var t = text.Trim();
-        location = t.Equals("This PC", StringComparison.OrdinalIgnoreCase) || t.Equals("computer:", StringComparison.OrdinalIgnoreCase)
+        location = CatalogNames.Matches(t, FileSystemMsg.DriveListNameText(HostSystem.Windows))
+            || CatalogNames.Matches(t, FileSystemMsg.DriveListNameText(Loc.Host)) || t.Equals("computer:", StringComparison.OrdinalIgnoreCase)
             ? new Location(Schemes.Computer, string.Empty)
             : null;
         return location is not null;
@@ -65,11 +79,11 @@ public class ComputerProvider : ResourceProvider
             }
             catch (TimeoutException)
             {
-                tag = new DriveTag(drives[i], null, "Not responding", null, -1, -1, false);
+                tag = new DriveTag(drives[i], null, DriveKind.NotResponding, null, -1, -1, false);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                tag = new DriveTag(drives[i], null, "Unavailable", null, -1, -1, false);
+                tag = new DriveTag(drives[i], null, DriveKind.Unavailable, null, -1, -1, false);
             }
             var name = PathUtil.IsWindows ? drives[i].TrimEnd('\\') : drives[i];
             var e = new EntryData(name, EntryKind.Drive, tag.Ready ? tag.TotalBytes : -1)
@@ -105,7 +119,7 @@ public class ComputerProvider : ResourceProvider
             {
                 if (task.Result is { } tag) tags.Add(tag);
             }
-            else tags.Add(new DriveTag(roots[i], null, task.IsCompleted ? "Unavailable" : "Not responding", null, -1, -1, false));
+            else tags.Add(new DriveTag(roots[i], null, task.IsCompleted ? DriveKind.Unavailable : DriveKind.NotResponding, null, -1, -1, false));
         }
         return tags;
     }
@@ -118,8 +132,10 @@ public class ComputerProvider : ResourceProvider
     {
         if (PathUtil.IsWindows) return QueryDrive(root);
         if (!Directory.Exists(root)) return null;
+        // The sandbox's own top folder is in memory: its size says nothing about the system's disk.
+        if (root == "/" && Platform.FlatpakSandbox.IsActive) return new DriveTag(root, FileSystemMsg.FlatpakOfFileCat, DriveKind.Ram, null, -1, -1, true);
         var tag = QueryDrive(root);
-        return tag.DriveType == nameof(DriveType.Ram) && root != "/" ? null : tag;
+        return tag.Kind == DriveKind.Ram && root != "/" ? null : tag;
     }
 
     /// <summary>The roots this list shows now (drive letters, or mount points on Unix); no drive is queried.</summary>
@@ -130,31 +146,58 @@ public class ComputerProvider : ResourceProvider
         try
         {
             var roots = DriveInfo.GetDrives().Select(d => d.Name);
-            if (!PathUtil.IsWindows)
-            {
-                // Hide pseudo file systems on Unix; keep "/" and real mounts.
-                roots = roots.Where(r => r == "/" || r.StartsWith("/media", StringComparison.Ordinal) ||
-                                         r.StartsWith("/mnt", StringComparison.Ordinal) || r.StartsWith("/Volumes", StringComparison.Ordinal) ||
-                                         r.StartsWith("/home", StringComparison.Ordinal));
-            }
-            return roots.ToList();
+            if (PathUtil.IsWindows) return roots.ToList();
+            return (Platform.FlatpakSandbox.IsActive
+                ? SandboxRoots(roots, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), MountPoints.IsWholeVolume)
+                : roots.Where(IsRealMount)).ToList();
         }
         catch (IOException) { return []; }
         catch (UnauthorizedAccessException) { return []; }
     }
 
+    /// <summary>Unix: "/" and the places where volumes are mounted, not the pseudo file systems.</summary>
+    internal static bool IsRealMount(string root) => root == "/" || VolumePlaces.Any(place => root.StartsWith(place, StringComparison.Ordinal));
+
+    // Fedora and Arch mount removable drives in /run/media. Image-based systems keep /home and /mnt in /var.
+    [Technical]
+    private static readonly string[] VolumePlaces = ["/media", "/run/media", "/mnt", "/var/mnt", "/Volumes", "/home", "/var/home"];
+
+    /// <summary>
+    /// The mounts to list in FileCat's Flatpak. Its sandbox mounts single folders of the system's volume, /mnt and /media among
+    /// them. The one with the home folder stands for that volume, wherever that is (below /var on image-based systems); the
+    /// rest would list it again.
+    /// </summary>
+    internal static IEnumerable<string> SandboxRoots(IEnumerable<string> roots, string homeFolder, Func<string, bool> isWholeVolume)
+    {
+        var mounts = roots.ToList();
+        // HOME can be named through a link, as /home is on image-based systems: the mount is where that leads.
+        string home = MountPoints.LongestPrefix(mounts, UnixFiles.RealPath(homeFolder) ?? homeFolder);
+        return mounts.Where(root => root == "/" || root == home || IsRealMount(root) && isWholeVolume(root));
+    }
+
     protected virtual DriveTag QueryDrive(string root)
     {
         var d = new DriveInfo(root);
-        var type = d.DriveType.ToString();
-        if (!d.IsReady) return new DriveTag(root, null, type, null, -1, -1, false);
+        var kind = KindOf(d.DriveType);
+        if (!d.IsReady) return new DriveTag(root, null, kind, null, -1, -1, false);
         string? label = null, format = null;
         long free = -1, total = -1;
         try { label = d.VolumeLabel; } catch (Exception) { }
         try { format = d.DriveFormat; } catch (Exception) { }
         try { free = d.AvailableFreeSpace; total = d.TotalSize; } catch (Exception) { }
-        return new DriveTag(root, label, type, format, free, total, true);
+        return new DriveTag(root, label, kind, format, free, total, true);
     }
+
+    internal static DriveKind KindOf(DriveType type) => type switch
+    {
+        DriveType.NoRootDirectory => DriveKind.NoRootDirectory,
+        DriveType.Removable => DriveKind.Removable,
+        DriveType.Fixed => DriveKind.Fixed,
+        DriveType.Network => DriveKind.Network,
+        DriveType.CDRom => DriveKind.CDRom,
+        DriveType.Ram => DriveKind.Ram,
+        _ => DriveKind.Unknown,
+    };
 
     public override Location? GetChildLocation(Location parent, in EntryData entry)
     {

@@ -1,4 +1,6 @@
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives.Unix;
 
@@ -49,7 +51,7 @@ internal sealed class UnixArchiveExchangeUpdateResult<T> : IDisposable where T :
             journal.RequireCurrentArchiveExchangeUpdate(Facts);
             if (Facts.IsResolved) return Facts;
             if (Facts.Phase is not (ArchiveExchangeUpdatePhase.Exchanged or ArchiveExchangeUpdatePhase.NotPublished or ArchiveExchangeUpdatePhase.Cleaned))
-                throw new InvalidOperationException("Only a reconciled exchange update can be cleaned.");
+                throw Fault.New<InvalidOperationException>(ArchivesMsg.OnlyReconciledExchangeUpdateCanCleanedText);
             try
             {
                 while (Facts.CleanedCount < Facts.CleanupCount)
@@ -147,7 +149,7 @@ internal static class UnixArchiveExchangeUpdate
             {
                 attempted = false;
                 throw new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable,
-                    "The file system did not allow replacing this archive (errno " + refused.Errno + "), for example because of its permissions or ACL. It was not changed.");
+                    ArchivesMsg.ReplacingArchiveNotAllowedText(refused.Errno));
             }
             catch (OperationCanceledException) { attempted = false; throw; } // Raised before the native call.
             published = true;
@@ -215,8 +217,8 @@ internal static class UnixArchiveExchangeUpdate
         return new UnixArchiveExchangeUpdateResult<T>(current, privateDirectory, prepared.Stage, sidecarFiles, null, null);
     }
 
-    private static ArchiveWriteException Invalid() => new(ArchiveWriteReason.NeedsReview,
-        "The Unix archive update differs from its current preparation or complete captured evidence; retain all artifacts.");
-    private static ArchiveWriteException Changed() => new(ArchiveWriteReason.SourceChanged,
-        "The archive or its update stage changed before publication could be confirmed; retain both versions for review.");
+    private static ArchiveWriteException Invalid() => new ArchiveWriteException(ArchiveWriteReason.NeedsReview,
+        ArchivesMsg.UnixArchiveUpdateDiffersFromItsText);
+    private static ArchiveWriteException Changed() => new ArchiveWriteException(ArchiveWriteReason.SourceChanged,
+        ArchivesMsg.ArchiveItsUpdateStageChangedBeforeText);
 }

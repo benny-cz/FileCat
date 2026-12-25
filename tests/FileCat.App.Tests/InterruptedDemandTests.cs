@@ -14,6 +14,7 @@ using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.App.Views;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using ResourceProvider = FileCat.Core.Resources.ResourceProvider;
 using Location = FileCat.Core.Resources.Location;
@@ -150,7 +151,7 @@ public sealed class InterruptedDemandTests(ITestOutputHelper output)
     public async Task Stopping_the_new_transfer_form_does_not_submit_or_close_the_old_journal()
     {
         using var f = await Fixture.Create();
-        var job = f.Interrupted with { TransferIntent = null, TransferIntentProblem = "Options unavailable" };
+        var job = f.Interrupted with { TransferIntent = null, TransferIntentProblem = LocalizedText.Rendered("Options unavailable") };
         var row = f.SelectInterrupted();
         var run = f.Vm.ReviewNewInterruptedTransferAsync(job);
         await Wait(() => f.HasDialog);
@@ -326,7 +327,7 @@ public sealed class InterruptedDemandTests(ITestOutputHelper output)
     [AvaloniaFact]
     public async Task A_closed_journal_cannot_be_run_again_using_a_stale_row()
     {
-        using var f = await Fixture.Create(); JournalRecovery.Close(f.Interrupted, "already reviewed");
+        using var f = await Fixture.Create(); JournalRecovery.Close(f.Interrupted, LocalizedText.Rendered("already reviewed"));
         var run = f.Vm.RunInterruptedAgainAsync(f.Interrupted); await Wait(() => run.IsCompleted || f.HasDialog); bool prompted = f.HasDialog; await f.Drain(run);
         Emit(f, "closed-journal", new { Started = await run, Prompted = prompted, Retained = File.Exists(f.Staged), Jobs = f.Services.Jobs.Jobs.Count });
         Assert.False(prompted); Assert.False(await run); Assert.True(File.Exists(f.Staged)); Assert.Single(f.Services.Jobs.Jobs);
@@ -342,7 +343,7 @@ public sealed class InterruptedDemandTests(ITestOutputHelper output)
             failure = "Windows sharing refusal";
             using var held = new FileStream(f.Interrupted.JournalPath, FileMode.Open, FileAccess.Read, FileShare.Read);
             Assert.Throws<IOException>(() => { using var denied = new FileStream(f.Interrupted.JournalPath, FileMode.Open, FileAccess.Write, FileShare.Read); });
-            JournalRecovery.Close(f.Interrupted, "owned locked journal");
+            JournalRecovery.Close(f.Interrupted, LocalizedText.Rendered("owned locked journal"));
         }
         else
         {
@@ -354,7 +355,7 @@ public sealed class InterruptedDemandTests(ITestOutputHelper output)
             try
             {
                 Assert.Throws<UnauthorizedAccessException>(() => { using var denied = new FileStream(f.Interrupted.JournalPath, FileMode.Open, FileAccess.Write, FileShare.Read); });
-                JournalRecovery.Close(f.Interrupted, "owned read-only journal");
+                JournalRecovery.Close(f.Interrupted, LocalizedText.Rendered("owned read-only journal"));
             }
             finally { File.SetUnixFileMode(f.Interrupted.JournalPath, mode); }
         }
@@ -435,7 +436,7 @@ public sealed class InterruptedDemandTests(ITestOutputHelper output)
             private bool _reading; private int _reads;
             public string DisplayName => inner.DisplayName; public long Length => outcome == "unknown" ? -1 : outcome == "oversize" ? 64L * 1024 * 1024 + 1 : inner.Length; public bool CanSeek => inner.CanSeek; public string? LocalPath => inner.LocalPath;
             public ContentRevision? GetRevision() { var r = inner.GetRevision(); return outcome == "revision" && _reads > 0 && r is { } value ? value with { ModifiedTicks = value.ModifiedTicks + 1 } : r; }
-            public IReadOnlyList<(long Offset, long Length)> MissingRanges => outcome == "partial" ? [(0, 1)] : []; public string? Caveat => outcome == "caveat" ? "Owned partial stage" : null;
+            public IReadOnlyList<(long Offset, long Length)> MissingRanges => outcome == "partial" ? [(0, 1)] : []; public LocalizedText? Caveat => outcome == "caveat" ? LocalizedText.Rendered("Owned partial stage") : null;
             public int Read(long offset, Span<byte> buffer) { _reading = true; try { owner.Invoke("read"); _reads++; return outcome == "negative" ? -1 : outcome == "invalid" ? buffer.Length + 1 : outcome == "short" ? 0 : outcome == "growth" && offset == inner.Length ? 1 : inner.Read(offset, buffer); } finally { _reading = false; } }
             public void Dispose() { owner.DisposedDuringRead |= _reading; owner.Disposals++; inner.Dispose(); }
         }

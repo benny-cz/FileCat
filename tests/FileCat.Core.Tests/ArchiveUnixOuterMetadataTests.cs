@@ -27,6 +27,18 @@ public sealed partial class ArchiveUnixOuterMetadataTests
         Assert.Equal("CE2E321DBE5D7671B2470F4D973194B54ECD23AAD845B44C690318ED3F12344B", digest);
     }
 
+    [Fact]
+    public void Btrfs_subvolume_identity_changes_both_durable_metadata_digests()
+    {
+        var attributes = new ArchiveUnixExtendedAttributes([]);
+        var origin = ArchiveOriginSnapshot.Absent(ArchiveOriginFormat.LinuxOriginUrl);
+        var first = new ArchiveUnixOuterMetadata(Sample with { SubvolumeId = 258 }, false, [], origin, attributes);
+        var snapshot = new ArchiveUnixOuterMetadata(Sample with { SubvolumeId = 259 }, false, [], origin, attributes);
+        Assert.NotEqual(first.Digest, snapshot.Digest);
+        Assert.NotEqual(ArchiveUnixUpdateMetadata.PromisedDigest(first, origin),
+            ArchiveUnixUpdateMetadata.PromisedDigest(snapshot, origin));
+    }
+
     [Theory]
     [InlineData("device")]
     [InlineData("inode")]

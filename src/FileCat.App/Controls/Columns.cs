@@ -1,4 +1,9 @@
+using FileCat.App.Messages;
+using FileCat.Core.Commands;
+using FileCat.Core.FileSystem;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
+using FileCat.Core.Metadata;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 
@@ -22,11 +27,12 @@ public enum ColumnField
     Metadata,
 }
 
-public sealed record ColumnSpec(ColumnField Field, string Header, double Width, bool RightAlign = false, bool Star = false)
+public sealed record ColumnSpec(ColumnField Field, LocalizedText Header, double Width, bool RightAlign = false, bool Star = false)
 {
+    [Technical]
     public string? MetadataId { get; init; }
     /// <summary>Semantic label without rewriting persisted profile headers.</summary>
-    public string DisplayHeader => MetadataId == "hidden" ? "Extra data" : Header;
+    public LocalizedText DisplayHeader => MetadataId == BuiltInFields.Hidden.Id ? BuiltInFields.Hidden.Title : Header;
 
     /// <summary>A date column that shows seconds (a change journal's times).</summary>
     public bool Seconds { get; init; }
@@ -45,6 +51,7 @@ public sealed record ColumnSpec(ColumnField Field, string Header, double Width, 
     };
 
     /// <summary>The sort key a Folder column uses (<see cref="ViewModels.TabViewModel"/> supplies each item's folder).</summary>
+    [Technical]
     public const string FolderSortKey = "folder";
 }
 
@@ -65,150 +72,150 @@ public static class ColumnProfiles
 
     private static List<(string Name, ColumnSpec[] Columns)> UnixDefaults() =>
     [
-        ("Details", [
-            new(ColumnField.Name, "Name", DefaultFillShare, Star: true),
-            new(ColumnField.Extension, "Ext", 56),
-            new(ColumnField.Size, "Size", 86, RightAlign: true),
-            new(ColumnField.Modified, "Modified", 128),
-            new(ColumnField.Metadata, "Permissions", 88) { MetadataId = "permissions" },
+        (ColumnProfile.BuiltInNames.Details, [
+            new(ColumnField.Name, ControlsMsg.ColumnNameText, DefaultFillShare, Star: true),
+            new(ColumnField.Extension, ControlsMsg.ColumnExtensionText, 56),
+            new(ColumnField.Size, ControlsMsg.ColumnSizeText, 86, RightAlign: true),
+            new(ColumnField.Modified, ControlsMsg.ColumnModifiedText, 128),
+            new(ColumnField.Metadata, BuiltInFields.Permissions.Title, 88) { MetadataId = "permissions" },
         ]),
-        ("Brief", [
-            new(ColumnField.Name, "Name", DefaultFillShare, Star: true),
-            new(ColumnField.Size, "Size", 86, RightAlign: true),
+        (ColumnProfile.BuiltInNames.Brief, [
+            new(ColumnField.Name, ControlsMsg.ColumnNameText, DefaultFillShare, Star: true),
+            new(ColumnField.Size, ControlsMsg.ColumnSizeText, 86, RightAlign: true),
         ]),
-        ("Full", [
-            new(ColumnField.Name, "Name", DefaultFillShare, Star: true),
-            new(ColumnField.Extension, "Ext", 56),
-            new(ColumnField.Size, "Size", 96, RightAlign: true),
-            new(ColumnField.Modified, "Modified", 128),
-            new(ColumnField.Created, "Created", 128),
-            new(ColumnField.Metadata, "Permissions", 88) { MetadataId = "permissions" },
-            new(ColumnField.Metadata, "Owner", 90) { MetadataId = "owner" },
-            new(ColumnField.Metadata, "Group", 90) { MetadataId = "group" },
-            new(ColumnField.Metadata, "Extra data", 70, RightAlign: true) { MetadataId = "hidden" },
+        (ColumnProfile.BuiltInNames.Full, [
+            new(ColumnField.Name, ControlsMsg.ColumnNameText, DefaultFillShare, Star: true),
+            new(ColumnField.Extension, ControlsMsg.ColumnExtensionText, 56),
+            new(ColumnField.Size, ControlsMsg.ColumnSizeText, 96, RightAlign: true),
+            new(ColumnField.Modified, ControlsMsg.ColumnModifiedText, 128),
+            new(ColumnField.Created, ControlsMsg.ColumnCreatedText, 128),
+            new(ColumnField.Metadata, BuiltInFields.Permissions.Title, 88) { MetadataId = "permissions" },
+            new(ColumnField.Metadata, BuiltInFields.Owner.Title, 90) { MetadataId = "owner" },
+            new(ColumnField.Metadata, BuiltInFields.Group.Title, 90) { MetadataId = "group" },
+            new(ColumnField.Metadata, BuiltInFields.Hidden.Title, 70, RightAlign: true) { MetadataId = "hidden" },
         ]),
-        ("Media", [
-            new(ColumnField.Name, "Name", DefaultFillShare, Star: true),
-            new(ColumnField.Size, "Size", 86, RightAlign: true),
-            new(ColumnField.Metadata, "Dimensions", 110, RightAlign: true) { MetadataId = "dimensions" },
-            new(ColumnField.Metadata, "Origin", 90) { MetadataId = "zone" },
-            new(ColumnField.Modified, "Modified", 128),
+        (ColumnProfile.BuiltInNames.Media, [
+            new(ColumnField.Name, ControlsMsg.ColumnNameText, DefaultFillShare, Star: true),
+            new(ColumnField.Size, ControlsMsg.ColumnSizeText, 86, RightAlign: true),
+            new(ColumnField.Metadata, BuiltInFields.Dimensions.Title, 110, RightAlign: true) { MetadataId = "dimensions" },
+            new(ColumnField.Metadata, BuiltInFields.Zone.Title, 90) { MetadataId = "zone" },
+            new(ColumnField.Modified, ControlsMsg.ColumnModifiedText, 128),
         ]),
-        ("Links", [
-            new(ColumnField.Name, "Name", DefaultFillShare, Star: true),
-            new(ColumnField.Metadata, "Link target", LinkTargetFillShare, Star: true) { MetadataId = "linkTarget" },
-            new(ColumnField.Modified, "Modified", 128),
+        (ColumnProfile.BuiltInNames.Links, [
+            new(ColumnField.Name, ControlsMsg.ColumnNameText, DefaultFillShare, Star: true),
+            new(ColumnField.Metadata, BuiltInFields.LinkTarget.Title, LinkTargetFillShare, Star: true) { MetadataId = "linkTarget" },
+            new(ColumnField.Modified, ControlsMsg.ColumnModifiedText, 128),
         ]),
     ];
 
     private static List<(string Name, ColumnSpec[] Columns)> WindowsDefaults() =>
     [
-        ("Details", [
-            new(ColumnField.Name, "Name", DefaultFillShare, Star: true),
-            new(ColumnField.Extension, "Ext", 56),
-            new(ColumnField.Size, "Size", 86, RightAlign: true),
-            new(ColumnField.Modified, "Modified", 128),
-            new(ColumnField.Attributes, "Attr", 44),
+        (ColumnProfile.BuiltInNames.Details, [
+            new(ColumnField.Name, ControlsMsg.ColumnNameText, DefaultFillShare, Star: true),
+            new(ColumnField.Extension, ControlsMsg.ColumnExtensionText, 56),
+            new(ColumnField.Size, ControlsMsg.ColumnSizeText, 86, RightAlign: true),
+            new(ColumnField.Modified, ControlsMsg.ColumnModifiedText, 128),
+            new(ColumnField.Attributes, ControlsMsg.ColumnAttributesText, 44),
         ]),
-        ("Brief", [
-            new(ColumnField.Name, "Name", DefaultFillShare, Star: true),
-            new(ColumnField.Size, "Size", 86, RightAlign: true),
+        (ColumnProfile.BuiltInNames.Brief, [
+            new(ColumnField.Name, ControlsMsg.ColumnNameText, DefaultFillShare, Star: true),
+            new(ColumnField.Size, ControlsMsg.ColumnSizeText, 86, RightAlign: true),
         ]),
-        ("Full", [
-            new(ColumnField.Name, "Name", DefaultFillShare, Star: true),
-            new(ColumnField.Extension, "Ext", 56),
-            new(ColumnField.Size, "Size", 96, RightAlign: true),
-            new(ColumnField.Modified, "Modified", 128),
-            new(ColumnField.Created, "Created", 128),
-            new(ColumnField.Metadata, "Version", 110) { MetadataId = "version" },
-            new(ColumnField.Metadata, "Extra data", 70, RightAlign: true) { MetadataId = "hidden" },
-            new(ColumnField.Attributes, "Attr", 50),
+        (ColumnProfile.BuiltInNames.Full, [
+            new(ColumnField.Name, ControlsMsg.ColumnNameText, DefaultFillShare, Star: true),
+            new(ColumnField.Extension, ControlsMsg.ColumnExtensionText, 56),
+            new(ColumnField.Size, ControlsMsg.ColumnSizeText, 96, RightAlign: true),
+            new(ColumnField.Modified, ControlsMsg.ColumnModifiedText, 128),
+            new(ColumnField.Created, ControlsMsg.ColumnCreatedText, 128),
+            new(ColumnField.Metadata, BuiltInFields.Version.Title, 110) { MetadataId = "version" },
+            new(ColumnField.Metadata, BuiltInFields.Hidden.Title, 70, RightAlign: true) { MetadataId = "hidden" },
+            new(ColumnField.Attributes, ControlsMsg.ColumnAttributesText, 50),
         ]),
-        ("Media", [
-            new(ColumnField.Name, "Name", DefaultFillShare, Star: true),
-            new(ColumnField.Size, "Size", 86, RightAlign: true),
-            new(ColumnField.Metadata, "Dimensions", 110, RightAlign: true) { MetadataId = "dimensions" },
-            new(ColumnField.Metadata, "Origin", 90) { MetadataId = "zone" },
-            new(ColumnField.Modified, "Modified", 128),
+        (ColumnProfile.BuiltInNames.Media, [
+            new(ColumnField.Name, ControlsMsg.ColumnNameText, DefaultFillShare, Star: true),
+            new(ColumnField.Size, ControlsMsg.ColumnSizeText, 86, RightAlign: true),
+            new(ColumnField.Metadata, BuiltInFields.Dimensions.Title, 110, RightAlign: true) { MetadataId = "dimensions" },
+            new(ColumnField.Metadata, BuiltInFields.Zone.Title, 90) { MetadataId = "zone" },
+            new(ColumnField.Modified, ControlsMsg.ColumnModifiedText, 128),
         ]),
-        ("Links", [
-            new(ColumnField.Name, "Name", DefaultFillShare, Star: true),
-            new(ColumnField.Metadata, "Link target", LinkTargetFillShare, Star: true) { MetadataId = "linkTarget" },
-            new(ColumnField.Modified, "Modified", 128),
+        (ColumnProfile.BuiltInNames.Links, [
+            new(ColumnField.Name, ControlsMsg.ColumnNameText, DefaultFillShare, Star: true),
+            new(ColumnField.Metadata, BuiltInFields.LinkTarget.Title, LinkTargetFillShare, Star: true) { MetadataId = "linkTarget" },
+            new(ColumnField.Modified, ControlsMsg.ColumnModifiedText, 128),
         ]),
     ];
 
     public static ColumnSpec[] ResultSet { get; } =
     [
-        new(ColumnField.Name, "Name", 180, Star: true),
-        new(ColumnField.Kind, "Kind", 70),
-        new(ColumnField.Folder, "Folder", 220, Star: true) { MetadataId = ColumnSpec.FolderSortKey },
-        new(ColumnField.Size, "Size", 86, RightAlign: true),
-        new(ColumnField.Modified, "Modified", 128),
-        new(ColumnField.Attributes, "Attr", 50),
+        new(ColumnField.Name, ControlsMsg.ColumnNameText, 180, Star: true),
+        new(ColumnField.Kind, ControlsMsg.ColumnKindText, 70),
+        new(ColumnField.Folder, ControlsMsg.ColumnFolderText, 220, Star: true) { MetadataId = ColumnSpec.FolderSortKey },
+        new(ColumnField.Size, ControlsMsg.ColumnSizeText, 86, RightAlign: true),
+        new(ColumnField.Modified, ControlsMsg.ColumnModifiedText, 128),
+        new(ColumnField.Attributes, ControlsMsg.ColumnAttributesText, 50),
     ];
 
     /// <summary>Find's duplicates: each file's group beside it, the groups in the order found.</summary>
     public static ColumnSpec[] Duplicates { get; } =
     [
-        new(ColumnField.Name, "Name", 180, Star: true),
-        new(ColumnField.Details, "Duplicates", 150),
-        new(ColumnField.Folder, "Folder", 220, Star: true) { MetadataId = ColumnSpec.FolderSortKey },
-        new(ColumnField.Size, "Size", 86, RightAlign: true),
-        new(ColumnField.Modified, "Modified", 128),
+        new(ColumnField.Name, ControlsMsg.ColumnNameText, 180, Star: true),
+        new(ColumnField.Details, ControlsMsg.ColumnDuplicatesText, 150),
+        new(ColumnField.Folder, ControlsMsg.ColumnFolderText, 220, Star: true) { MetadataId = ColumnSpec.FolderSortKey },
+        new(ColumnField.Size, ControlsMsg.ColumnSizeText, 86, RightAlign: true),
+        new(ColumnField.Modified, ControlsMsg.ColumnModifiedText, 128),
     ];
 
     /// <summary>The list of working sets: each set's name, size in items, and when it last changed.</summary>
     public static ColumnSpec[] WorkingSetList { get; } =
     [
-        new(ColumnField.Name, "Working set", 240, Star: true),
-        new(ColumnField.Details, "Items", 110),
-        new(ColumnField.Modified, "Changed", 128),
+        new(ColumnField.Name, ControlsMsg.ColumnWorkingSetText, 240, Star: true),
+        new(ColumnField.Details, ControlsMsg.ColumnItemsText, 110),
+        new(ColumnField.Modified, ControlsMsg.ColumnChangedText, 128),
     ];
 
     /// <summary>Deleted items: how much can come back, and the evidence for it.</summary>
     public static ColumnSpec[] Recovery { get; } =
     [
-        new(ColumnField.Name, "Name", 200, Star: true),
-        new(ColumnField.Size, "Size", 86, RightAlign: true),
-        new(ColumnField.Modified, "Modified", 128),
-        new(ColumnField.Kind, "State", 96),
-        new(ColumnField.Details, "Evidence", 320, Star: true),
+        new(ColumnField.Name, ControlsMsg.ColumnNameText, 200, Star: true),
+        new(ColumnField.Size, ControlsMsg.ColumnSizeText, 86, RightAlign: true),
+        new(ColumnField.Modified, ControlsMsg.ColumnModifiedText, 128),
+        new(ColumnField.Kind, ControlsMsg.ColumnRecoveryStateText, 96),
+        new(ColumnField.Details, ControlsMsg.ColumnEvidenceText, 320, Star: true),
     ];
 
     /// <summary>A file's streams and attributes (D-55): what each is, how big, and what it says.</summary>
     public static ColumnSpec[] HiddenData { get; } =
     [
-        new(ColumnField.Name, "Name", 200, Star: true),
-        new(ColumnField.Kind, "Kind", 120),
-        new(ColumnField.Size, "Size", 86, RightAlign: true),
-        new(ColumnField.Details, "What it says", 340, Star: true),
+        new(ColumnField.Name, ControlsMsg.ColumnNameText, 200, Star: true),
+        new(ColumnField.Kind, ControlsMsg.ColumnKindText, 120),
+        new(ColumnField.Size, ControlsMsg.ColumnSizeText, 86, RightAlign: true),
+        new(ColumnField.Details, ControlsMsg.ColumnWhatItSaysText, 340, Star: true),
     ];
 
     /// <summary>A volume's change journal (D-56): each entry's name, time to the second, what happened, and its folder.</summary>
     public static ColumnSpec[] Journal { get; } =
     [
-        new(ColumnField.Name, "Name", 300, Star: true),
-        new(ColumnField.Modified, "Time", 150) { Seconds = true },
-        new(ColumnField.Kind, "What happened", 190),
-        new(ColumnField.Details, "Folder", 260, Star: true),
+        new(ColumnField.Name, ControlsMsg.ColumnNameText, 300, Star: true),
+        new(ColumnField.Modified, ControlsMsg.ColumnTimeText, 150) { Seconds = true },
+        new(ColumnField.Kind, ControlsMsg.ColumnWhatHappenedText, 190),
+        new(ColumnField.Details, ControlsMsg.ColumnFolderText, 260, Star: true),
     ];
 
     /// <summary>Windows' Recycle Bin: each item's name, the folder it was deleted from, its size, and when it was deleted.</summary>
     public static ColumnSpec[] RecycleBin { get; } =
     [
-        new(ColumnField.Name, "Name", 220, Star: true),
-        new(ColumnField.Details, "Deleted from", 280, Star: true),
-        new(ColumnField.Size, "Size", 86, RightAlign: true),
-        new(ColumnField.Modified, "Deleted", 128),
+        new(ColumnField.Name, ControlsMsg.ColumnNameText, 220, Star: true),
+        new(ColumnField.Details, ControlsMsg.ColumnDeletedFromText, 280, Star: true),
+        new(ColumnField.Size, ControlsMsg.ColumnSizeText, 86, RightAlign: true),
+        new(ColumnField.Modified, ControlsMsg.ColumnDeletedText, 128),
     ];
 
     public static ColumnSpec[] Registry { get; } =
     [
-        new(ColumnField.Name, "Name", 200, Star: true),
-        new(ColumnField.Kind, "Type", 120),
-        new(ColumnField.Details, "Data", 240, Star: true),
-        new(ColumnField.Size, "Size", 70, RightAlign: true),
+        new(ColumnField.Name, ControlsMsg.ColumnNameText, 200, Star: true),
+        new(ColumnField.Kind, ControlsMsg.ColumnRegistryTypeText, 120),
+        new(ColumnField.Details, ControlsMsg.ColumnRegistryDataText, 240, Star: true),
+        new(ColumnField.Size, ControlsMsg.ColumnSizeText, 70, RightAlign: true),
     ];
 }
 
@@ -216,8 +223,12 @@ public static class ColumnProfiles
 /// A column the profile editor offers: its stable settings key and how to build it. Filling the remaining space, it
 /// takes <paramref name="FillShare"/> of it against the other filling columns' shares.
 /// </summary>
-public sealed record ColumnChoice(string Key, string Title, bool RightAlign, double DefaultWidth,
-    double FillShare = ColumnProfiles.DefaultFillShare, string? Description = null);
+public sealed record ColumnChoice(string Key, LocalizedText TitleText, bool RightAlign, double DefaultWidth,
+    double FillShare = ColumnProfiles.DefaultFillShare, LocalizedText? Description = null)
+{
+    /// <summary>The title in the language of the window. The choices are kept for the whole process, so they hold the text and not a rendering of it.</summary>
+    public string Title => TitleText.ToString();
+}
 
 /// <summary>A column header's tooltip beyond its title: a lead sentence, a legend of terms, and hints.</summary>
 public sealed record HeaderHelp(string? Lead, IReadOnlyList<(string Term, string Meaning)> Legend, IReadOnlyList<string> Hints);
@@ -225,59 +236,60 @@ public sealed record HeaderHelp(string? Lead, IReadOnlyList<(string Term, string
 /// <summary>One field description shared by the add box and the Analyze chooser.</summary>
 public static class ColumnDescriptions
 {
-    public static string For(string fieldId) => Known(fieldId) ?? "A column's value for every item";
+    public static LocalizedText For(string fieldId) => Known(fieldId) ?? ControlsMsg.UnknownColumnDescriptionText;
 
     /// <summary>
     /// What a column header's tooltip says beyond its title, or null for a column whose title says it all: a lead, a legend
     /// of the values to expect (Attr's letters, the commonest reparse types), and hints on where to look further.
-    /// <paramref name="detailsGesture"/> is the current shortcut of File-system details, which shows an item's reparse data.
+    /// <paramref name="detailsKey"/> is the current shortcut of File-system details, which shows an item's reparse data.
     /// </summary>
-    public static HeaderHelp? HeaderHelpFor(ColumnSpec column, bool windows, string? detailsGesture, bool linux = false) => column.Field switch
+    public static HeaderHelp? HeaderHelpFor(ColumnSpec column, bool windows, KeyChord? detailsKey, bool linux = false) => column.Field switch
     {
-        ColumnField.Created when linux => new(
-            "When the item was made. For an item on disk: its birth time, as its file system records it; blank where the file system keeps none.",
-            [],
-            ["Programs can set the modification time but not the birth time, so a copy is born when it was copied.",
-             "File → File-system details…" + (detailsGesture is { Length: > 0 } ? $" ({detailsGesture})" : "") +
-             " shows all four of an item's times."]),
-        ColumnField.Metadata when column.MetadataId == Core.Metadata.FileDetailsFields.ReparseType => new(
-            "What Windows does when the item is opened: follow a link, or let a filter supply the data.",
-            [("Symbolic link", "points to another file or folder, on any drive or computer"),
-             ("Junction or volume mount", "opens another folder, or a drive, in its place"),
-             ("Cloud-managed item", "a sync app such as OneDrive supplies the data"),
-             ("Data Deduplication", "the data is kept in the volume's chunk store"),
-             ("App execution alias", "runs an app installed from a package"),
-             ("none", "not a reparse point; files WOF compresses show none too, as WOF hides its tag")],
-            ["Point at a value for what it means, its tag number and its Windows name.",
-             "File → File-system details…" + (detailsGesture is { Length: > 0 } ? $" ({detailsGesture})" : "") +
-             " shows an item's reparse data and WOF backing."]),
+        ColumnField.Created when linux => new(ControlsMsg.BirthTimeHelp, [],
+            [ControlsMsg.BirthTimeOfCopies,
+             detailsKey is { } key ? ControlsMsg.FileDetailsShowAllTimesWithKey(key) : ControlsMsg.FileDetailsShowAllTimes]),
+        ColumnField.Metadata when column.MetadataId == FileDetailsFields.ReparseType => new(ControlsMsg.ReparseTypeHelp,
+            [(ReparseTypeName(ReparseLinks.SymbolicLinkTag), ControlsMsg.PointsToAnotherFileOrFolder),
+             (ReparseTypeName(ReparseLinks.MountPointTag), ControlsMsg.OpensAnotherFolderInItsPlace),
+             (ReparseTypeName(CloudTag), ControlsMsg.SyncAppSuppliesData),
+             (ReparseTypeName(DeduplicationTag), ControlsMsg.DataKeptInChunkStore),
+             (ReparseTypeName(ReparseLinks.AppExecutionAliasTag), ControlsMsg.RunsAppFromPackage),
+             (FileDetailsFields.NoReparseType, ControlsMsg.NotReparsePoint)],
+            [ControlsMsg.PointAtReparseType,
+             detailsKey is { } key ? ControlsMsg.FileDetailsShowReparseDataWithKey(key) : ControlsMsg.FileDetailsShowReparseData]),
         ColumnField.Metadata when column.MetadataId is { } id && Known(id) is { } description => new(description, [], []),
         ColumnField.Attributes => new(null, windows
-            ? [("R", "read-only"), ("H", "hidden"), ("S", "system"), ("A", "archive: marked for backup"), ("C", "compressed by NTFS"),
-               ("E", "encrypted by EFS"), ("L", "link: a symbolic link, junction or WSL link"),
-               ("P", "another reparse point; Reparse type says which"), ("O", "offline: its data is not on this computer")]
-            : [("R", "read-only"), ("H", "hidden"), ("L", "symbolic link"), ("O", "offline: its data is not on this computer")], []),
+            ? [("R", ControlsMsg.AttributeReadOnly), ("H", ControlsMsg.AttributeHidden), ("S", ControlsMsg.AttributeSystem),
+               ("A", ControlsMsg.AttributeArchive), ("C", ControlsMsg.AttributeCompressed), ("E", ControlsMsg.AttributeEncrypted),
+               ("L", ControlsMsg.AttributeWindowsLink), ("P", ControlsMsg.AttributeReparsePoint(FileDetailsFields.ReparseTypeTitle)),
+               ("O", ControlsMsg.AttributeOffline)]
+            : [("R", ControlsMsg.AttributeReadOnly), ("H", ControlsMsg.AttributeHidden), ("L", ControlsMsg.AttributeSymbolicLink),
+               ("O", ControlsMsg.AttributeOffline)], []),
         _ => null,
     };
 
-    private static string? Known(string fieldId) => fieldId switch
+    private const uint CloudTag = 0x9000001A, DeduplicationTag = 0x80000013;
+
+    /// <summary>The words of the column's own cells.</summary>
+    [DisplayText]
+    private static string ReparseTypeName(uint tag) => ReparsePresentation.Describe(tag).Label;
+
+    private static LocalizedText? Known(string fieldId) => fieldId switch
     {
-        "version" => "Program and library versions (.exe, .dll, and similar)",
-        "dimensions" => "Picture sizes in pixels",
-        "linkTarget" => "Where links and junctions point; on Windows also the program an app alias starts and a WSL link's path",
-        "zone" => "Where files came from (downloaded from the internet, say)",
-        "permissions" => "The mode bits: what owner, group, and others may read, write, and run. ACLs, where present, are not shown",
+        "version" => ControlsMsg.VersionColumnDescriptionText,
+        "dimensions" => ControlsMsg.DimensionsColumnDescriptionText,
+        "linkTarget" => ControlsMsg.LinkTargetColumnDescriptionText,
+        "zone" => ControlsMsg.OriginColumnDescriptionText,
+        "permissions" => ControlsMsg.PermissionsColumnDescriptionText,
         "owner" => OperatingSystem.IsWindows()
-            ? "The account each item belongs to (a user, group, or service; not who created or last changed it)"
-            : "The user account each item belongs to (not who created or last changed it)",
-        "group" => "The group each item belongs to",
-        "hidden" => (OperatingSystem.IsWindows() ? "Alternate data streams and extended attributes"
-            : OperatingSystem.IsMacOS() ? "Extended attributes and resource forks" : "Extended attributes (xattrs)") +
-            " beside each item's contents; 2+ means at least two",
-        Core.Metadata.FileDetailsFields.Allocated => "Reported allocation of the file or directory object; not recursive contents, exclusive ownership or deletion savings",
-        Core.Metadata.FileDetailsFields.HardLinks => "Observed names for a regular file; does not measure shared extents",
-        Core.Metadata.FileDetailsFields.ReparseType => "Links, junctions and filter-managed items (cloud files, WOF compression, deduplication) by their Windows reparse type; none for ordinary items",
-        "verified" => "Whether files match the checksums and signatures beside them (large ones wait for File → Verify)",
+            ? ControlsMsg.WindowsOwnerColumnDescriptionText : ControlsMsg.UnixOwnerColumnDescriptionText,
+        "group" => ControlsMsg.GroupColumnDescriptionText,
+        "hidden" => ControlsMsg.HiddenDataColumnDescriptionText(OperatingSystem.IsWindows() ? HostSystem.Windows
+            : OperatingSystem.IsMacOS() ? HostSystem.MacOS : HostSystem.Linux),
+        FileDetailsFields.Allocated => ControlsMsg.AllocatedColumnDescriptionText,
+        FileDetailsFields.HardLinks => ControlsMsg.HardLinksColumnDescriptionText,
+        FileDetailsFields.ReparseType => ControlsMsg.ReparseTypeColumnDescriptionText,
+        "verified" => ControlsMsg.VerifiedColumnDescriptionText,
         _ => null,
     };
 }
@@ -305,7 +317,18 @@ public sealed class ColumnProfileSet
 
     public IReadOnlyList<(string Name, ColumnSpec[] Columns)> Profiles => _profiles;
 
-    public string NameOf(int profile) => _profiles[Math.Clamp(profile, 0, _profiles.Count - 1)].Name;
+    /// <summary>A profile's name as people see it.</summary>
+    public LocalizedText NameOf(int profile) => DisplayName(_profiles[Math.Clamp(profile, 0, _profiles.Count - 1)]);
+
+    /// <summary>
+    /// The same for a profile that an editor holds. A built-in profile stays what it is when a column gets another width;
+    /// with other columns it is the user's, and its name is shown as it is stored.
+    /// </summary>
+    public static LocalizedText DisplayName((string Name, ColumnSpec[] Columns) profile) => ColumnProfile.DisplayName(profile.Name, IsBuiltIn(profile));
+
+    /// <summary>One of FileCat's own profiles, with the columns that it came with.</summary>
+    public static bool IsBuiltIn((string Name, ColumnSpec[] Columns) profile) =>
+        ColumnProfiles.Defaults.Any(builtIn => builtIn.Name == profile.Name && SameFields(builtIn.Columns, profile.Columns));
 
     /// <summary>True when the scheme has a dedicated layout that profiles do not change.</summary>
     public static bool HasFixedLayout(string scheme) => scheme is Schemes.ResultSet or Schemes.Registry or Schemes.Recovery or Schemes.HiddenData or Schemes.Journal or Schemes.RecycleBin;
@@ -323,19 +346,20 @@ public sealed class ColumnProfileSet
 
     public static IReadOnlyList<ColumnChoice> Choices { get; } =
     [
-        new("name", "Name", false, 0),
-        new("ext", "Ext", false, 56),
-        new("size", "Size", true, 86),
-        new("modified", "Modified", false, 128),
-        new("created", "Created", false, 128),
-        new("attr", "Attr", false, 44),
-        .. Core.Metadata.BuiltInFields.All.Select(f => new ColumnChoice("meta:" + f.Id, f.Title, f.RightAlign,
+        new("name", ControlsMsg.ColumnNameText, false, 0),
+        new("ext", ControlsMsg.ColumnExtensionText, false, 56),
+        new("size", ControlsMsg.ColumnSizeText, true, 86),
+        new("modified", ControlsMsg.ColumnModifiedText, false, 128),
+        new("created", ControlsMsg.ColumnCreatedText, false, 128),
+        new("attr", ControlsMsg.ColumnAttributesText, false, 44),
+        new("details", ControlsMsg.ColumnDetailsText, false, 180),
+        .. BuiltInFields.All.Select(f => new ColumnChoice("meta:" + f.Id, f.Title, f.RightAlign,
             OperatingSystem.IsWindows() && f.Id == "owner" ? 160 : 110,
-            f.Id == Core.Metadata.BuiltInFields.LinkTarget.Id ? ColumnProfiles.LinkTargetFillShare : ColumnProfiles.DefaultFillShare,
+            f.Id == BuiltInFields.LinkTarget.Id ? ColumnProfiles.LinkTargetFillShare : ColumnProfiles.DefaultFillShare,
             ColumnDescriptions.For(f.Id))),
-        .. Core.Metadata.FileDetailsFields.Create(new Core.Records.NoFileRecords(), OperatingSystem.IsWindows()).Select(f =>
-            new ColumnChoice("meta:" + f.Id, f.Title, f.Id != Core.Metadata.FileDetailsFields.ReparseType,
-                f.Id == Core.Metadata.FileDetailsFields.ReparseType ? 170 : 110, // "Junction or volume mount" fits
+        .. FileDetailsFields.Create(new Core.Records.NoFileRecords(), OperatingSystem.IsWindows()).Select(f =>
+            new ColumnChoice("meta:" + f.Id, f.Title, f.Id != FileDetailsFields.ReparseType,
+                f.Id == FileDetailsFields.ReparseType ? 170 : 110, // "Junction or volume mount" fits
                 ColumnProfiles.DefaultFillShare, ColumnDescriptions.For(f.Id))),
     ];
 
@@ -380,32 +404,37 @@ public sealed class ColumnProfileSet
     /// file-system metadata only. Columns that read file contents (version resources, image headers, the origin stream,
     /// verification) are not run with administrator rights as files are listed, and neither is any column not listed here.
     /// </summary>
+    [Technical]
     public static readonly IReadOnlySet<string> ElevatedKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
     {
         "name", "ext", "size", "modified", "created", "attr",
         "meta:linkTarget", "meta:permissions", "meta:owner", "meta:group", "meta:hidden",
-        "meta:" + Core.Metadata.FileDetailsFields.Allocated, "meta:" + Core.Metadata.FileDetailsFields.HardLinks,
-        "meta:" + Core.Metadata.FileDetailsFields.ReparseType,
+        "meta:" + FileDetailsFields.Allocated, "meta:" + FileDetailsFields.HardLinks,
+        "meta:" + FileDetailsFields.ReparseType,
     };
 
     /// <summary>
     /// Copied profiles as an administrator session shows them: only <see cref="ElevatedKeys"/> columns, plus the titles of
     /// the columns it leaves in the user's own session.
     /// </summary>
-    public static (List<ColumnProfile> Profiles, string[] Withheld) ForElevatedSession(IReadOnlyList<ColumnProfile> profiles)
+    public static (List<ColumnProfile> Profiles, LocalizedText[] Withheld) ForElevatedSession(IReadOnlyList<ColumnProfile> profiles)
     {
-        var withheld = new SortedSet<string>(StringComparer.CurrentCultureIgnoreCase);
+        var withheld = new SortedDictionary<string, LocalizedText>(StringComparer.CurrentCultureIgnoreCase);
         var kept = profiles.Select(profile => new ColumnProfile
         {
             Name = profile.Name,
             Columns = [.. profile.Columns.Where(column =>
             {
                 if (ElevatedKeys.Contains(column.Field)) return true;
-                if (column.Visible) withheld.Add(Choices.FirstOrDefault(c => string.Equals(c.Key, column.Field, StringComparison.OrdinalIgnoreCase))?.Title ?? column.Field);
+                if (column.Visible)
+                {
+                    var title = Choices.FirstOrDefault(c => string.Equals(c.Key, column.Field, StringComparison.OrdinalIgnoreCase))?.TitleText ?? LocalizedText.Foreign(column.Field);
+                    withheld.TryAdd(title.ToString(), title);
+                }
                 return false;
             })],
         }).ToList();
-        return (kept, [.. withheld]);
+        return (kept, [.. withheld.Values]);
     }
 
     /// <summary>
@@ -448,6 +477,7 @@ public sealed class ColumnProfileSet
             Columns = p.Columns.Select(c => new ColumnSetting { Field = KeyOf(c), Width = c.Star ? 0 : c.Width, Visible = true }).ToList(),
         }).ToList();
 
+    [return: Technical]
     public static string KeyOf(ColumnSpec c) => c.Field switch
     {
         ColumnField.Name => "name",
@@ -456,6 +486,7 @@ public sealed class ColumnProfileSet
         ColumnField.Modified => "modified",
         ColumnField.Created => "created",
         ColumnField.Attributes => "attr",
+        ColumnField.Details => "details",
         ColumnField.Metadata => "meta:" + c.MetadataId,
         _ => c.Field.ToString().ToLowerInvariant(),
     };
@@ -475,9 +506,10 @@ public sealed class ColumnProfileSet
             "modified" => ColumnField.Modified,
             "created" => ColumnField.Created,
             "attr" => ColumnField.Attributes,
+            "details" => ColumnField.Details,
             _ => ColumnField.Metadata,
         };
-        var spec = new ColumnSpec(field, choice.Title, w, choice.RightAlign, star);
+        var spec = new ColumnSpec(field, choice.TitleText, w, choice.RightAlign, star);
         return field == ColumnField.Metadata ? spec with { MetadataId = choice.Key["meta:".Length..] } : spec;
     }
 
@@ -490,6 +522,7 @@ public sealed class ColumnProfileSet
             if (list.Count == MaxProfiles) break;
             var columns = p.Columns.Where(c => c.Visible).Select(c => Create(c.Field, c.Width)).OfType<ColumnSpec>().ToArray();
             if (columns.Length == 0) continue;
+            // l10n: stored-form (the name of a profile in the settings)
             list.Add((string.IsNullOrWhiteSpace(p.Name) ? $"Profile {list.Count}" : p.Name.Trim(), EnsureName(columns)));
         }
         return list.Count > 0 ? list : null;

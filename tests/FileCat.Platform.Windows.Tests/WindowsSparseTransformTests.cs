@@ -150,7 +150,7 @@ public sealed partial class WindowsSparseTransformTests
             Assert.Equal(expected, File.ReadAllBytes(published));
             Assert.DoesNotContain(JournalRecovery.StagedPrefix, published);
             if (keepBoth) Assert.Equal(new byte[] { 0xab }, File.ReadAllBytes(existing));
-            var notices = job.Issues.Where(issue => issue.Message.Contains("may use more disk space", StringComparison.Ordinal));
+            var notices = job.Issues.Where(issue => issue.Message.ToString().Contains("may use more disk space", StringComparison.Ordinal));
             if (sparse) Assert.Empty(notices);
             else
             {
@@ -581,7 +581,7 @@ public sealed partial class WindowsSparseTransformTests
     {
         var job = Submit(jobs, path, action);
         Assert.True(job.State == JobState.Completed, $"{job.State}: " + string.Join(", ",
-            job.StorageResult!.Reasons.Select(r => r.Problem.Message).Concat(job.Issues.Select(i => i.Message))));
+            job.StorageResult!.Reasons.Select(r => r.Problem.Message).Concat(job.Issues.Select(i => i.Message.ToString()))));
         Assert.Equal(changed ? 1 : 0, job.StorageResult!.Counts.Changed);
         Assert.Equal(changed ? 0 : 1, job.StorageResult.Counts.AlreadySatisfied);
         AssertCallEvidence(jobs, job, changed);
@@ -602,7 +602,7 @@ public sealed partial class WindowsSparseTransformTests
             var job = jobs.SubmitStorage(review, selection, _ => { });
             Assert.True(finished.Wait(timeout ?? TimeSpan.FromSeconds(45), ct));
             Assert.True(job.State == JobState.Completed, $"{job.State}: " + string.Join(", ",
-                job.StorageResult!.Reasons.Select(r => r.Problem.Message).Concat(job.Issues.Select(i => i.Message))));
+                job.StorageResult!.Reasons.Select(r => r.Problem.Message).Concat(job.Issues.Select(i => i.Message.ToString()))));
             Assert.Equal(changed ? 1 : 0, job.StorageResult!.Counts.Changed);
             Assert.Equal(changed ? 0 : 1, job.StorageResult.Counts.AlreadySatisfied);
             AssertCallEvidence(jobs, job, changed);

@@ -2,6 +2,8 @@ using System.Buffers.Binary;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows.Analysis;
@@ -9,6 +11,7 @@ namespace FileCat.Platform.Windows.Analysis;
 /// <summary>Current whole-volume selection from Windows' volume manager. A folder label or drive letter is never broker authority.</summary>
 internal sealed partial record NtfsMetadataVolume(string GuidPath, string Serial, string RootFileId)
 {
+    [Technical]
     private const string GuidPrefix = @"\\?\Volume{";
 
     internal static string? CanonicalGuid(string? path)
@@ -37,7 +40,7 @@ internal sealed partial record NtfsMetadataVolume(string GuidPath, string Serial
         {
             if (selected.Length != 3 || !char.IsAsciiLetter(selected[0]) || selected[1] != ':' || selected[2] != '\\' ||
                 Native.GetDriveType(selected) is not (2 or 3))
-                throw new NotSupportedException("Choose a whole local NTFS volume. Use standard analysis for folders.");
+                throw Fault.New<NotSupportedException>(AnalysisMsg.ChooseWholeLocalNtfsVolumeUseText);
             canonical = Native.FromMount(selected);
         }
         using var root = Native.OpenRoot(canonical!, cancellation);
@@ -68,14 +71,14 @@ internal sealed partial record NtfsMetadataVolume(string GuidPath, string Serial
         {
             var buffer = new char[64];
             return GetVolumeNameForVolumeMountPoint(root, buffer, (uint)buffer.Length) && CanonicalGuid(Contents(buffer)) is { } volume
-                ? volume : throw new NotSupportedException("The selected drive is not a canonical local volume mount.");
+                ? volume : throw Fault.New<NotSupportedException>(AnalysisMsg.SelectedDriveNotCanonicalLocalVolumeText);
         }
 
         internal static SafeFileHandle OpenRoot(string canonical, CancellationToken cancellation)
         {
             if (canonical != CanonicalGuid(canonical) || GetDriveType(canonical) is not (2 or 3) ||
                 !IsPresent(canonical, cancellation))
-                throw new NotSupportedException("The selected whole volume is unavailable.");
+                throw Fault.New<NotSupportedException>(AnalysisMsg.SelectedWholeVolumeUnavailableText);
             return OpenDirectory(canonical);
         }
 
@@ -85,7 +88,7 @@ internal sealed partial record NtfsMetadataVolume(string GuidPath, string Serial
                 0x02200000 /* BACKUP_SEMANTICS | OPEN_REPARSE_POINT */, 0);
             if (!root.IsInvalid) return root;
             root.Dispose();
-            throw new IOException("The selected NTFS root could not be opened.");
+            throw Fault.New<IOException>(AnalysisMsg.SelectedNtfsRootCouldNotOpenedText);
         }
 
         internal static unsafe NtfsMetadataVolume Capture(string canonical, SafeHandle root)
@@ -97,14 +100,14 @@ internal sealed partial record NtfsMetadataVolume(string GuidPath, string Serial
             ushort* fileSystem = stackalloc ushort[16];
             if (!GetVolumeInformationByHandle(root, null, 0, null, null, null, fileSystem, 16) ||
                 !new ReadOnlySpan<ushort>(fileSystem, 5).SequenceEqual(new ushort[] { 'N', 'T', 'F', 'S', 0 }))
-                throw new NotSupportedException("The selected volume does not expose local NTFS metadata.");
+                throw Fault.New<NotSupportedException>(AnalysisMsg.SelectedVolumeDoesNotExposeLocalText);
             Span<byte> identity = stackalloc byte[24];
             fixed (byte* data = identity)
                 if (!GetFileInformationByHandleEx(root, 18 /* FileIdInfo */, data, 24))
-                    throw new IOException("The selected NTFS root has no verifiable identity.");
+                    throw Fault.New<IOException>(AnalysisMsg.SelectedNtfsRootHasNoVerifiableText);
             ulong serial = BinaryPrimitives.ReadUInt64LittleEndian(identity);
             UInt128 file = BinaryPrimitives.ReadUInt128LittleEndian(identity[8..]);
-            if (serial == 0 || file == 0) throw new IOException("The selected NTFS root has no verifiable identity.");
+            if (serial == 0 || file == 0) throw Fault.New<IOException>(AnalysisMsg.SelectedNtfsRootHasNoVerifiableText);
             return new(canonical, serial.ToString("X16"), file.ToString("X32"));
         }
 
@@ -113,7 +116,7 @@ internal sealed partial record NtfsMetadataVolume(string GuidPath, string Serial
             cancellation.ThrowIfCancellationRequested();
             var buffer = new char[64];
             using var search = FindFirstVolume(buffer, (uint)buffer.Length);
-            if (search.IsInvalid) throw new IOException("Windows volume enumeration is unavailable.");
+            if (search.IsInvalid) throw Fault.New<IOException>(AnalysisMsg.WindowsVolumeEnumerationUnavailableText);
             for (int i = 0; i < 1024; i++)
             {
                 cancellation.ThrowIfCancellationRequested();
@@ -121,9 +124,9 @@ internal sealed partial record NtfsMetadataVolume(string GuidPath, string Serial
                 if (FindNextVolume(search, buffer, (uint)buffer.Length)) continue;
                 int error = Marshal.GetLastPInvokeError();
                 if (error == 18 /* ERROR_NO_MORE_FILES */) return false;
-                throw new IOException("Windows volume enumeration could not finish.", new Win32Exception(error));
+                throw Fault.New<IOException>(AnalysisMsg.WindowsVolumeEnumerationCouldNotFinishText, new Win32Exception(error));
             }
-            throw new NotSupportedException("Windows volume enumeration exceeded the supported limit.");
+            throw Fault.New<NotSupportedException>(AnalysisMsg.WindowsVolumeEnumerationExceededSupportedLimitText);
         }
 
         private static string Contents(char[] buffer)

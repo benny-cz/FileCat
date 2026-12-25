@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -19,13 +21,15 @@ public sealed class AnalysisSelectionState
     {
         var domain = (identity.SessionId, identity.Epoch);
         if (_domain is { } prior && prior != domain && (_marks.Count != 0 || _basket.Count != 0))
-            throw new InvalidOperationException("Retained marks or basket entries belong to another session or epoch. Review and clear them before changing observations.");
+            throw Fault.New<InvalidOperationException>(AnalysisMsg.RetainedMarksBasketEntriesBelongToText);
         if (_domain is { } previous && previous != domain) ResetNavigation();
         _domain = domain;
     }
     public void SetFocus(string key) => Focus = key;
     public void ResetNavigation(string scope = AnalysisTree.RootKey)
     { ArgumentNullException.ThrowIfNull(scope); Scope = scope; Focus = null; _back.Clear(); _forward.Clear(); }
+    /// <summary>Names the shown level by another key that shows the same entries (a single folder for the root), keeping focus and history.</summary>
+    public void ReplaceScope(string scope) { ArgumentNullException.ThrowIfNull(scope); Scope = scope; }
     private static void Push(LinkedList<string> history, string scope)
     {
         history.AddLast(scope);
@@ -36,35 +40,35 @@ public sealed class AnalysisSelectionState
     public void Forward() { if (_forward.Last is { } next) { _forward.RemoveLast(); Push(_back, Scope); Scope = next.Value; } }
     public void ToggleMark(ulong id)
     {
-        if (id == 0) throw new ArgumentException("A real observation id is required.", nameof(id));
+        if (id == 0) throw Fault.Attach(new ArgumentException(AnalysisMsg.RealObservationIdRequired, nameof(id)), AnalysisMsg.RealObservationIdRequiredText);
         if (_marks.Contains(id)) _marks = _marks.Remove(id);
-        else if (_marks.Count >= AnalysisLimits.ReviewPaths) throw new InvalidOperationException("Refine the marked selection to at most 100,000 paths.");
+        else if (_marks.Count >= AnalysisLimits.ReviewPaths) throw Fault.New<InvalidOperationException>(AnalysisMsg.RefineMarkedSelectionText(AnalysisLimits.ReviewPaths));
         else _marks = _marks.Add(id);
     }
     public void MarkCaptured(IEnumerable<ulong> ids)
     {
-        _marks = CaptureBounded(_marks, ids, "marked selection");
+        _marks = CaptureBounded(_marks, ids, AnalysisMsg.RefineMarkedSelectionText(AnalysisLimits.ReviewPaths));
     }
     /// <summary>Replace an active range over a retained bounded baseline, without partial changes on refusal.</summary>
     public void MarkRangeCaptured(ImmutableHashSet<ulong> baseline, IEnumerable<ulong> ids)
     {
         ArgumentNullException.ThrowIfNull(baseline);
-        if (baseline.Contains(0) || baseline.Count > AnalysisLimits.ReviewPaths) throw new ArgumentException("A bounded set of real observation IDs is required.", nameof(baseline));
-        _marks = CaptureBounded(baseline, ids, "marked selection");
+        if (baseline.Contains(0) || baseline.Count > AnalysisLimits.ReviewPaths) throw Fault.Attach(new ArgumentException(AnalysisMsg.BoundedSetRealObservationIDsRequired, nameof(baseline)), AnalysisMsg.BoundedSetRealObservationIDsRequiredText);
+        _marks = CaptureBounded(baseline, ids, AnalysisMsg.RefineMarkedSelectionText(AnalysisLimits.ReviewPaths));
     }
     public void ClearMarks() => _marks = [];
     public void StageCaptured(IEnumerable<ulong> ids)
     {
-        _basket = CaptureBounded(_basket, ids, "review basket");
+        _basket = CaptureBounded(_basket, ids, AnalysisMsg.RefineReviewBasketText(AnalysisLimits.ReviewPaths));
     }
-    private static ImmutableHashSet<ulong> CaptureBounded(ImmutableHashSet<ulong> prior, IEnumerable<ulong> ids, string kind)
+    private static ImmutableHashSet<ulong> CaptureBounded(ImmutableHashSet<ulong> prior, IEnumerable<ulong> ids, LocalizedText refusal)
     {
         var result = prior.ToBuilder();
         foreach (ulong id in ids)
         {
-            if (id == 0) throw new ArgumentException("A real observation id is required.", nameof(ids));
+            if (id == 0) throw Fault.Attach(new ArgumentException(AnalysisMsg.RealObservationIdRequired, nameof(ids)), AnalysisMsg.RealObservationIdRequiredText);
             result.Add(id);
-            if (result.Count > AnalysisLimits.ReviewPaths) throw new InvalidOperationException($"Refine the {kind} to at most 100,000 paths.");
+            if (result.Count > AnalysisLimits.ReviewPaths) throw Fault.New<InvalidOperationException>(refusal);
         }
         return result.ToImmutable();
     }

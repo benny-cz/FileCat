@@ -1,6 +1,8 @@
 using System.Buffers;
 using System.Text;
+using FileCat.App.Messages;
 using FileCat.Core.Content;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.App.Controls;
@@ -9,27 +11,22 @@ internal enum ContentCopyRepresentation { SourceText, DisplayedText, HexBytes, P
 
 /// <summary>The requested extent, the represented bytes, and the reason any bytes were omitted.</summary>
 internal sealed record ContentCopyResult(string Text, long RequestedBytes, int CopiedBytes, int Budget,
-    ContentCopyRepresentation Representation, bool Capped, bool ShortRead, string? Error)
+    ContentCopyRepresentation Representation, bool Capped, bool ShortRead, LocalizedText? Error)
 {
     internal bool CanPublish => Error is null && (CopiedBytes > 0 || RequestedBytes == 0);
-    internal string Describe(bool selected = true)
+    internal LocalizedText Describe(bool selected = true)
     {
         if (Error is not null) return Error;
-        string form = Representation switch
-        {
-            ContentCopyRepresentation.SourceText => "source text (decoded characters; original tabs and line endings)",
-            ContentCopyRepresentation.DisplayedText => "displayed text (tabs expanded and control characters shown as symbols)",
-            ContentCopyRepresentation.PrintableBytes => "displayed ASCII text (nonprintable bytes shown as dots)",
-            _ => "hex bytes",
-        };
-        string scope = selected ? "selected" : "in the captured visible lines";
         if (ShortRead)
-            return $"INCOMPLETE READING: copied {CopiedBytes:N0} of {RequestedBytes:N0} bytes {scope} as {form}. The source ended or could not be read before the requested range was complete."
-                + (Capped ? $" The clipboard budget also limits a copy to the first {Budget:N0} bytes (1 MiB)." : "");
+            return Fmt.Sentences(selected ? ControlsMsg.IncompleteCopyOfSelectionText(Representation, CopiedBytes, RequestedBytes)
+                    : ControlsMsg.IncompleteCopyOfVisibleLinesText(Representation, CopiedBytes, RequestedBytes),
+                ControlsMsg.SourceEndedBeforeRangeText, Capped ? ControlsMsg.ClipboardBudgetLimitsCopyText(Budget, Budget) : null);
         if (Capped)
-            return $"Copied the first {CopiedBytes:N0} of {RequestedBytes:N0} bytes {scope} as {form}. Clipboard limit: {Budget:N0} bytes (1 MiB); the remaining bytes were not copied."
-                + (Representation is ContentCopyRepresentation.SourceText or ContentCopyRepresentation.DisplayedText ? " The prefix ends at a decoded character boundary." : "");
-        return $"Copied {CopiedBytes:N0} bytes {scope} as {form}.";
+            return Fmt.Sentences(selected ? ControlsMsg.CopiedFirstSelectedBytesText(Representation, CopiedBytes, RequestedBytes)
+                    : ControlsMsg.CopiedFirstVisibleBytesText(Representation, CopiedBytes, RequestedBytes),
+                ControlsMsg.ClipboardLimitReachedText(Budget, Budget),
+                Representation is ContentCopyRepresentation.SourceText or ContentCopyRepresentation.DisplayedText ? ControlsMsg.CopyEndsAtCharacterBoundaryText : null);
+        return selected ? ControlsMsg.CopiedSelectedBytesText(Representation, CopiedBytes) : ControlsMsg.CopiedVisibleBytesText(Representation, CopiedBytes);
     }
 }
 
@@ -38,9 +35,8 @@ internal static class ContentCopy
 {
     internal const int ByteLimit = 1024 * 1024;
 
-    internal static string CanceledMessage(bool publicationStarted) => publicationStarted
-        ? "Copy was canceled after a clipboard write began. The clipboard backend may already have received that captured result."
-        : "Copy canceled. No new clipboard result was published.";
+    internal static LocalizedText CanceledMessage(bool publicationStarted) => publicationStarted
+        ? ControlsMsg.CopyCanceledAfterPublishingText : ControlsMsg.CopyCanceledText;
 
     internal static ContentCopyResult Read(PagedReader reader, long start, long length,
         ContentCopyRepresentation representation, Encoding? encoding, int displayColumn,
@@ -53,7 +49,7 @@ internal static class ContentCopy
         reader.WithSource(source => { before = source.GetRevision(); beforeLength = source.Length; });
         ct.ThrowIfCancellationRequested();
         if (expectedRevision is not null && before != expectedRevision || beforeLength != reader.Length)
-            return Failed("The source changed before Copy. Review the current content and copy again.");
+            return Failed(ControlsMsg.SourceChangedBeforeCopyText);
         bool text = representation is ContentCopyRepresentation.SourceText or ContentCopyRepresentation.DisplayedText;
         bool capped = length > ByteLimit;
         int target = (int)Math.Min(length, ByteLimit);
@@ -74,14 +70,14 @@ internal static class ContentCopy
         reader.WithSource(source => { after = source.GetRevision(); afterLength = source.Length; });
         ct.ThrowIfCancellationRequested();
         if (before != after || beforeLength != afterLength)
-            return Failed("The source changed during Copy. Nothing was copied; review the current content and try again.");
+            return Failed(ControlsMsg.SourceChangedDuringCopyText);
         if (representation == ContentCopyRepresentation.SourceText && value.Contains('\0'))
-            return Failed("Source text contains U+0000 (NUL). Native text clipboards can stop at NUL, so it was not copied. Choose Copy displayed text for visible symbols, or Hex mode for original byte values.");
+            return Failed(ControlsMsg.SourceTextContainsNulText);
         if (read == 0 && length > 0)
-            return Failed("INCOMPLETE READING: no bytes could be copied from the requested range. " + (reader.ReadError ?? "The source ended before its reported length."));
+            return Failed(Fmt.Sentences(ControlsMsg.NoBytesCopiedText, reader.ReadError ?? ControlsMsg.SourceEndedBeforeLengthText));
         return new(value, length, count, ByteLimit, representation, capped, shortRead, null);
 
-        ContentCopyResult Failed(string why) => new("", length, 0, ByteLimit, representation, length > ByteLimit, false, why);
+        ContentCopyResult Failed(LocalizedText why) => new("", length, 0, ByteLimit, representation, length > ByteLimit, false, why);
     }
 
     /// <summary>Last complete decoder group at or before a byte budget; never infer bytes by re-encoding.</summary>

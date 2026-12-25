@@ -11,8 +11,10 @@ using FileCat.App.Views;
 using FileCat.Core.Commands;
 using FileCat.Core.Jobs;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Search;
+using FileCat.Core.State;
 using Location = FileCat.Core.Resources.Location;
 using ResourceProvider = FileCat.Core.Resources.ResourceProvider;
 
@@ -118,6 +120,52 @@ public sealed class ClipboardIntentTests
             Assert.False(File.Exists(snapshot.Files[1].FileSystemPath));
         }
         finally { if (Directory.Exists(temp)) Directory.Delete(temp, true); }
+    }
+
+    [AvaloniaFact]
+    public async Task Virtual_clipboard_staging_waits_for_the_account_owner_before_any_temp_write()
+    {
+        if (!OperatingSystem.IsWindows()) return;
+        string root = Path.Combine(Path.GetTempPath(), "filecat-virtual-owner-test-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var paths = AppPaths.Resolve(dataRoot: root);
+            using var peer = new AccountMutationCoordinator(paths.SettingsDirectory);
+            using var owner = new AccountMutationCoordinator(paths.SettingsDirectory);
+            using var app = AppServices.CreateForPathsWithMutationOwner(paths, owner);
+            await app.StartupSweep;
+            var descriptor = new WindowsClipboardFileDrop.VirtualDescriptor("alpha.txt", false, null, 11);
+            string stagingRoot = Path.Join(paths.TempDirectory, "clipboard");
+
+            using (var held = peer.TryAcquire())
+            {
+                Assert.NotNull(held);
+                await Assert.ThrowsAsync<IOException>(() => ClipboardVirtualStaging.StageAsync(
+                    [VirtualStorageItem("alpha.txt", "alpha bytes")], [descriptor], paths.TempDirectory, app.Jobs));
+                Assert.False(Directory.Exists(stagingRoot));
+            }
+
+            using var prepared = await ClipboardVirtualStaging.StageAsync(
+                [VirtualStorageItem("alpha.txt", "alpha bytes")], [descriptor], paths.TempDirectory, app.Jobs);
+            string staged = Assert.Single(prepared.Paths);
+            Assert.Equal("alpha bytes", File.ReadAllText(staged));
+            using (var held = peer.TryAcquire())
+            {
+                Assert.NotNull(held);
+                prepared.Dispose();
+                Assert.True(prepared.CleanupDeferred);
+                Assert.True(File.Exists(staged));
+            }
+            using var next = await ClipboardVirtualStaging.StageAsync(
+                [VirtualStorageItem("beta.txt", "beta bytes")],
+                [new WindowsClipboardFileDrop.VirtualDescriptor("beta.txt", false, null, 10)],
+                paths.TempDirectory, app.Jobs);
+            string nextPath = Assert.Single(next.Paths);
+            next.Dispose();
+            Assert.False(next.CleanupDeferred);
+            Assert.False(File.Exists(nextPath));
+        }
+        finally { if (Directory.Exists(root)) Directory.Delete(root, recursive: true); }
     }
 
     [AvaloniaFact]
@@ -1106,7 +1154,7 @@ public sealed class ClipboardIntentTests
         public void CloseWhenIdle() => inner.CloseWhenIdle();
         public void OpenMenuBar() => inner.OpenMenuBar();
         public void ShowContextMenu() => inner.ShowContextMenu();
-        public void ShowNotification(string message, bool isError = false) => inner.ShowNotification(message, isError);
+        public void ShowNotification(LocalizedText message, bool isError = false) => inner.ShowNotification(message, isError);
         public void ReloadChrome() => inner.ReloadChrome();
     }
 

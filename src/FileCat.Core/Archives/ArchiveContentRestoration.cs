@@ -1,4 +1,6 @@
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -45,7 +47,7 @@ internal static class ArchiveContentRestoration
                 new RecordingSource(lease.TargetSource, BeforeCommit), new Dictionary<int, ArchiveRetainedBinding> { [0] = lease.Snapshot },
                 lease.Create, nativeTimeout, ct), ct).ConfigureAwait(false);
             // Publish has completed all post-commit source/stage/native rereviews. Cancellation cannot hide that effect.
-            if (facts is null) throw new InvalidOperationException("The restore commit has no durable source-journal intent.");
+            if (facts is null) throw Fault.New<InvalidOperationException>(ArchivesMsg.RestoreCommitHasNoDurableSourceText);
             lease.Journal.ArchiveContentRestoration(facts = facts.Advance(ArchiveContentRestorationPhase.Committed, result.Published));
             transferred = true; return new(prepared, result, facts);
         }
@@ -70,7 +72,7 @@ internal static class ArchiveContentRestoration
             var rollbackOrigin = zone is { } value ? ArchiveWindowsOriginZone.ZoneOnly(value) : ArchiveOriginSnapshot.Absent(ArchiveOriginFormat.WindowsZoneIdentifier);
             if (fresh.Snapshot != review.RetainedOriginal.Version || review.RetainedOriginal.Version.Length != lease.Target.Reviewed.Version.Length ||
                 review.RetainedOriginal.Version.Sha256 != lease.Target.Reviewed.Version.Sha256 || review.RetainedOriginal.Origin.Digest != rollbackOrigin.Digest)
-                throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "The fresh restore transaction did not retain the reviewed current archive.");
+                throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.FreshRestoreTransactionDidNotRetainText);
             facts = ArchiveContentRestorationFacts.Begin(lease.Preparation, lease.Content, lease.Catalog,
                 old.ContentRestorations.SingleOrDefault(f => f.Nonce == lease.Content.Nonce), fresh,
                 freshJournal.Path, lease.Target.Reviewed, lease.Snapshot.Reviewed, review.PrivateOutput);

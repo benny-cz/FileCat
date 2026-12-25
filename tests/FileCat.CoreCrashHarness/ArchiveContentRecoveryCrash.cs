@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 // Test-only operation wrappers around actual native leases. No production checkpoint callbacks.
 internal static class ArchiveContentRecoveryCrash
@@ -24,7 +25,7 @@ internal static class ArchiveContentRecoveryCrash
         try { recovery.ResumeCleanup(CancellationToken.None); }
         catch (InjectedFailure) { WaitIf(point, point); throw; }
         WaitIf("completed", point);
-        recovery.Finish("actual recovery process completed and closed its retained journal");
+        recovery.Finish(LocalizedText.Rendered("actual recovery process completed and closed its retained journal"));
         WaitIf("finished", point);
         return 65;
     }

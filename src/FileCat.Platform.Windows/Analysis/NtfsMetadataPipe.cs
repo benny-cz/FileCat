@@ -2,6 +2,8 @@ using System.ComponentModel;
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows.Analysis;
@@ -12,15 +14,16 @@ internal static partial class NtfsMetadataPipe
     private const uint ClientRights = 0x00100003; // SYNCHRONIZE | FILE_READ_DATA | FILE_WRITE_DATA
     private const uint FirstInstance = 0x00080000, Overlapped = 0x40000000, RejectRemote = 0x00000008;
     private const ulong ConnectionMilliseconds = 120_000;
+    [Technical]
     private const string PipePrefix = @"\\.\pipe\";
 
     internal static string LocalName(string nonce) => LocalName(nonce, "FileCat-ntfs-metadata-");
 
     internal static string FileSecurityName(string nonce) => LocalName(nonce, "FileCat-file-security-");
 
-    private static string LocalName(string nonce, string prefix)
+    private static string LocalName(string nonce, [Technical] string prefix)
     {
-        if (!NtfsMetadataProtocol.ValidNonce(nonce)) throw new ArgumentException("Invalid local broker session identifier.", nameof(nonce));
+        if (!NtfsMetadataProtocol.ValidNonce(nonce)) throw Fault.Attach(new ArgumentException(AnalysisMsg.InvalidLocalBrokerSessionIdentifier, nameof(nonce)), AnalysisMsg.InvalidLocalBrokerSessionIdentifierText);
         return PipePrefix + prefix + nonce;
     }
 
@@ -34,20 +37,21 @@ internal static partial class NtfsMetadataPipe
     {
         if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
         if (!NtfsMetadataPeer.ValidLogonSid(logonSid))
-            throw new ArgumentException("The requester must have a local logon identity.", nameof(logonSid));
+            throw Fault.Attach(new ArgumentException(AnalysisMsg.RequesterMustHaveLocalLogonIdentity, nameof(logonSid)), AnalysisMsg.RequesterMustHaveLocalLogonIdentityText);
         // OWNER RIGHTS suppresses implicit owner DACL access, including when UAC uses the same user.
         // A filtered administrator token has the Administrators SID only for deny checks.
+        // l10n: technical (a security descriptor in its text form)
         string acl = $"D:P(D;;0x000C0004;;;{logonSid.Value})(A;;0x00100000;;;OW)(A;;GA;;;SY)(A;;GA;;;BA)" +
             $"(A;;0x{ClientRights:X8};;;{logonSid.Value})";
         if (!ConvertStringSecurityDescriptorToSecurityDescriptor(acl, 1, out nint descriptor, out _))
-            throw NativeFailure("Create local broker pipe security");
+            throw NativeFailure(AnalysisMsg.PipeSecurityNotCreatedText);
         try
         {
             var security = new SecurityAttributes { Size = Marshal.SizeOf<SecurityAttributes>(), Descriptor = descriptor };
             var handle = CreateNamedPipe(name, 3 | FirstInstance | Overlapped, RejectRemote, 1, 64 * 1024, 64 * 1024, 0, ref security);
             if (handle.IsInvalid)
             {
-                var error = NativeFailure("Create the first local broker pipe");
+                var error = NativeFailure(AnalysisMsg.FirstPipeNotCreatedText);
                 handle.Dispose();
                 throw error;
             }
@@ -90,6 +94,7 @@ internal static partial class NtfsMetadataPipe
 
     private static async Task<NamedPipeClientStream> ConnectToNameAsync(string name, NtfsMetadataPeer helper, CancellationToken cancellation)
     {
+        // l10n: technical (the kernel's name of a pipe)
         string pipe = @"\??\pipe\" + name[PipePrefix.Length..];
         using var wait = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         using var timer = StartConnectionWatchdog(wait);
@@ -106,7 +111,7 @@ internal static partial class NtfsMetadataPipe
                     {
                         wait.Token.ThrowIfCancellationRequested();
                         if (GrantedAccess(handle) != ClientRights)
-                            throw new IOException("The local broker pipe did not grant precisely the requested client rights.");
+                            throw Fault.New<IOException>(AnalysisMsg.LocalBrokerPipeDidNotGrantText);
                         VerifyPeer(handle, helper, serverEnd: false);
                         return new NamedPipeClientStream(PipeDirection.InOut, isAsync: true, isConnected: true, handle);
                     }
@@ -114,12 +119,12 @@ internal static partial class NtfsMetadataPipe
                 }
                 int error = (int)RtlNtStatusToDosError(status);
                 handle.Dispose();
-                if (error is not (2 or 231)) throw new IOException("The local broker pipe could not be opened.", new Win32Exception(error));
+                if (error is not (2 or 231)) throw Fault.New<IOException>(AnalysisMsg.LocalBrokerPipeCouldNotOpenedText, new Win32Exception(error));
                 await Task.Delay(50, wait.Token).ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException error) when (!cancellation.IsCancellationRequested && wait.IsCancellationRequested)
-        { throw new TimeoutException("The local helper did not connect before its deadline.", error); }
+        { throw Fault.New<TimeoutException>(AnalysisMsg.LocalHelperDidNotConnectBeforeText, error); }
     }
 
     internal static unsafe uint GrantedAccess(SafeHandle handle)
@@ -128,7 +133,7 @@ internal static partial class NtfsMetadataPipe
         uint* info = stackalloc uint[publicBasicInfoWords];
         if (NtQueryObject(handle, objectBasicInformation, info, publicBasicInfoWords * sizeof(uint), out uint bytes) < 0 ||
             bytes != publicBasicInfoWords * sizeof(uint))
-            throw new IOException("The local broker pipe granted rights could not be checked.");
+            throw Fault.New<IOException>(AnalysisMsg.LocalBrokerPipeGrantedRightsCouldText);
         return info[1];
     }
 
@@ -157,7 +162,7 @@ internal static partial class NtfsMetadataPipe
     {
         bool process = serverEnd ? GetNamedPipeClientProcessId(pipe, out uint pid) : GetNamedPipeServerProcessId(pipe, out pid);
         bool session = serverEnd ? GetNamedPipeClientSessionId(pipe, out uint id) : GetNamedPipeServerSessionId(pipe, out id);
-        if (!process || !session) throw new IOException("The local broker pipe peer could not be identified.");
+        if (!process || !session) throw Fault.New<IOException>(AnalysisMsg.LocalBrokerPipePeerCouldNotText);
         expected.VerifyPipePeer(pid, id);
     }
 
@@ -171,8 +176,8 @@ internal static partial class NtfsMetadataPipe
         }, null, 100, 100);
     }
 
-    private static IOException NativeFailure(string action) =>
-        new(action + " failed.", new Win32Exception(Marshal.GetLastPInvokeError()));
+    private static IOException NativeFailure(LocalizedText failure) =>
+        Fault.New<IOException>(failure, new Win32Exception(Marshal.GetLastPInvokeError()));
 
     [StructLayout(LayoutKind.Sequential)]
     private struct SecurityAttributes

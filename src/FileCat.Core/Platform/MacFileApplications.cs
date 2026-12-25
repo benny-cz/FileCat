@@ -2,19 +2,22 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Platform;
 
 [SupportedOSPlatform("macos")]
 internal sealed partial class MacFileApplications : UnixFileApplications
 {
+    [Technical]
     private const string ObjC = "/usr/lib/libobjc.A.dylib";
     private static readonly Lazy<bool> AppKitLoaded = new(() =>
         NativeLibrary.TryLoad("/System/Library/Frameworks/AppKit.framework/AppKit", out _));
 
     protected override (IReadOnlyList<FileApplication>, IReadOnlyList<FileApplication>) FindApplications(string path)
     {
-        if (!AppKitLoaded.Value) throw new PlatformNotSupportedException("The macOS AppKit framework is unavailable.");
+        if (!AppKitLoaded.Value) throw Fault.New<PlatformNotSupportedException>(PlatformMsg.MacOSAppKitFrameworkUnavailableText);
         nint pool = objc_autoreleasePoolPush();
         try
         {
@@ -47,7 +50,7 @@ internal sealed partial class MacFileApplications : UnixFileApplications
     protected override void LaunchApplication(string path, string applicationId)
     {
         if (!IsApplicationPath(applicationId) || !Directory.Exists(applicationId))
-            throw new IOException("Choose an installed macOS application (.app). The selected application is unavailable.");
+            throw Fault.New<IOException>(PlatformMsg.ChooseInstalledMacOSApplicationAppSelectedText);
 
         // The system tool hands the exact bundle and document to Launch Services. The bundle and document are absolute
         // paths and are passed as separate arguments. Wait for the launch request, rather than for the application.
@@ -57,10 +60,13 @@ internal sealed partial class MacFileApplications : UnixFileApplications
             RedirectStandardError = true,
             ArgumentList = { "-a", applicationId, path },
         };
-        using var process = Process.Start(start) ?? throw new IOException("macOS could not start the open command.");
+        using var process = Process.Start(start) ?? throw Fault.New<IOException>(PlatformMsg.MacOSCouldNotStartOpenCommandText);
         string error = process.StandardError.ReadToEnd().Trim();
         process.WaitForExit();
-        if (process.ExitCode != 0) throw new IOException(error.Length == 0 ? "macOS could not open the file in that application." : error);
+        if (process.ExitCode == 0) return;
+        if (error.Length == 0) throw Fault.New<IOException>(PlatformMsg.MacOSCouldNotOpenFileText);
+        // l10n: technical (the system tool's own message)
+        throw new IOException(error);
     }
 
     private static bool IsApplicationPath(string path) => Path.IsPathFullyQualified(path) &&
@@ -69,8 +75,8 @@ internal sealed partial class MacFileApplications : UnixFileApplications
     private static string? UrlPath(nint url) => StringValue(Send(url, sel_registerName("path")));
     private static string? StringValue(nint value) => Marshal.PtrToStringUTF8(Send(value, sel_registerName("UTF8String")));
 
-    [LibraryImport(ObjC, StringMarshalling = StringMarshalling.Utf8)] private static partial nint objc_getClass(string name);
-    [LibraryImport(ObjC, StringMarshalling = StringMarshalling.Utf8)] private static partial nint sel_registerName(string name);
+    [LibraryImport(ObjC, StringMarshalling = StringMarshalling.Utf8)] private static partial nint objc_getClass([Technical] string name);
+    [LibraryImport(ObjC, StringMarshalling = StringMarshalling.Utf8)] private static partial nint sel_registerName([Technical] string name);
     [LibraryImport(ObjC)] private static partial nint objc_autoreleasePoolPush();
     [LibraryImport(ObjC)] private static partial void objc_autoreleasePoolPop(nint pool);
     [LibraryImport(ObjC, EntryPoint = "objc_msgSend")] private static partial nint Send(nint receiver, nint selector);

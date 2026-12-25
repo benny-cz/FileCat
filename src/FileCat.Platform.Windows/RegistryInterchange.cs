@@ -1,5 +1,7 @@
 using System.Text;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows;
 
@@ -20,14 +22,15 @@ public static class RegistryInterchange
 
     public static void ExportSelections(IReadOnlyList<Selection> items, string destination, CancellationToken ct = default)
     {
-        if (items.Count == 0) throw new ArgumentException("Choose something to export.", nameof(items));
+        if (items.Count == 0) throw Fault.Attach(new ArgumentException(WindowsMsg.ChooseSomethingToExport, nameof(items)), WindowsMsg.ChooseSomethingToExportText);
         foreach (var item in items)
             if (item.Key.Scheme != Schemes.Registry || item.Key.Path.Length == 0)
-                throw new ArgumentException("Choose a concrete Registry key.", nameof(items));
+                throw Fault.Attach(new ArgumentException(WindowsMsg.ChooseConcreteRegistryKey, nameof(items)), WindowsMsg.ChooseConcreteRegistryKeyText);
+        // l10n: technical (the token of the default view)
         if (items.Select(i => i.Key.Session ?? "default").Distinct().Count() > 1)
-            throw new ArgumentException("A .reg file holds one Registry view; export each view separately.", nameof(items));
+            throw Fault.Attach(new ArgumentException(WindowsMsg.RegFileHoldsOneRegistryView, nameof(items)), WindowsMsg.RegFileHoldsOneRegistryViewText);
         if (Path.GetExtension(destination).Equals(".reg", StringComparison.OrdinalIgnoreCase) is false)
-            throw new ArgumentException("Registry export requires a .reg destination.", nameof(destination));
+            throw Fault.Attach(new ArgumentException(WindowsMsg.RegistryExportRequiresRegDestination, nameof(destination)), WindowsMsg.RegistryExportRequiresRegDestinationText);
 
         var parts = new List<(Selection Item, RegistryTreeSnapshot? Tree, RegistryValueData? Data)>();
         foreach (var item in items)
@@ -37,14 +40,14 @@ public static class RegistryInterchange
             {
                 var tree = RegistryTree.Scan(item.Key, ct);
                 if (tree.LinkCount > 0)
-                    throw new NotSupportedException($"{item.Key.Path} contains Registry links. Exporting them as ordinary .reg keys would change their meaning.");
+                    throw Fault.New<NotSupportedException>(WindowsMsg.PathContainsRegistryLinksExportingThemText(new PathValue(item.Key.Path, PathSyntax.Windows)));
                 parts.Add((item, tree, null));
             }
             else
             {
                 using var key = WindowsRegistryProvider.Open(item.Key, false);
                 var value = RegistryRaw.Read(key, item.Value);
-                if (value.Data.Length != value.Length) throw new IOException("A selected Registry value exceeds the 64 MiB export limit.");
+                if (value.Data.Length != value.Length) throw Fault.New<IOException>(WindowsMsg.SelectedRegistryValueExceedsSizeExportText(64L << 20));
                 parts.Add((item, null, value));
             }
         }
@@ -58,9 +61,12 @@ public static class RegistryInterchange
                 FileOptions.SequentialScan | FileOptions.WriteThrough))
             using (var writer = new StreamWriter(stream, new UnicodeEncoding(false, true), 64 * 1024, leaveOpen: true))
             {
+                // l10n: technical (a .reg file is the same in every language)
                 writer.WriteLine("Windows Registry Editor Version 5.00");
                 writer.WriteLine();
-                writer.WriteLine($"{RegistryImport.ViewMarker}{WindowsRegistryProvider.ViewLabel(items[0].Key.Session)}. Choose the same view when importing.");
+                // l10n: technical (a .reg file is the same in every language)
+                writer.WriteLine($"{RegistryImport.ViewMarker}{RegistryImport.ViewToken(items[0].Key.Session)}. Choose the same view when importing.");
+                // l10n: technical (a .reg file is the same in every language)
                 writer.WriteLine("; Security descriptors are not included.");
                 writer.WriteLine();
 
@@ -86,7 +92,7 @@ public static class RegistryInterchange
                             ct.ThrowIfCancellationRequested();
                             var value = RegistryRaw.Read(key, name);
                             if (value.Data.Length != value.Length)
-                                throw new IOException("A Registry value exceeds the 64 MiB export limit.");
+                                throw Fault.New<IOException>(WindowsMsg.RegistryValueExceedsSizeExportLimitText(64L << 20));
                             WriteValue(writer, name, value);
                         }
                         writer.WriteLine();
@@ -100,13 +106,13 @@ public static class RegistryInterchange
             foreach (var (item, tree, data) in parts)
             {
                 if (tree is not null && RegistryTree.Digest(RegistryTree.Scan(item.Key, ct)) != RegistryTree.Digest(tree))
-                    throw new RegistryConflictException($"{item.Key.Path} changed during export. No file was published.");
+                    throw Fault.New<RegistryConflictException>(WindowsMsg.PathChangedDuringExportNoFileText(new PathValue(item.Key.Path, PathSyntax.Windows)));
                 if (data is not null)
                 {
                     using var key = WindowsRegistryProvider.Open(item.Key, false);
                     var now = RegistryRaw.Read(key, item.Value!);
                     if (now.Type != data.Type || !now.Data.AsSpan().SequenceEqual(data.Data))
-                        throw new RegistryConflictException("A Registry value changed during export. No file was published.");
+                        throw Fault.New<RegistryConflictException>(WindowsMsg.RegistryValueChangedDuringExportNoText);
                 }
             }
             File.Move(temp, fullDestination, overwrite: true);
@@ -118,18 +124,21 @@ public static class RegistryInterchange
     {
         var slash = path.IndexOf('\\');
         var root = slash < 0 ? path : path[..slash];
+        // l10n: technical (the Registry's own names of its roots)
         var fullRoot = root switch
         {
             "HKCU" => "HKEY_CURRENT_USER", "HKLM" => "HKEY_LOCAL_MACHINE",
             "HKCR" => "HKEY_CLASSES_ROOT", "HKU" => "HKEY_USERS",
-            "HKCC" => "HKEY_CURRENT_CONFIG", _ => throw new ArgumentException("Unknown Registry root."),
+            "HKCC" => "HKEY_CURRENT_CONFIG", _ => null,
         };
+        if (fullRoot is null) throw Fault.New<ArgumentException>(Windows2Msg.RegistryRootUnknownText);
         writer.WriteLine($"[{fullRoot}{(slash < 0 ? "" : path[slash..])}]");
     }
 
     private static void WriteValue(TextWriter writer, string name, RegistryValueData value)
     {
         writer.Write(name.Length == 0 ? "@=" : "\"" + name.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"=");
+        // l10n: technical (the notation of values in a .reg file)
         writer.Write(value.Type switch
         {
             3 => "hex:",

@@ -12,6 +12,7 @@ using FileCat.App.ViewModels;
 using FileCat.App.Views;
 using FileCat.Core.Commands;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Tests;
 
@@ -60,7 +61,7 @@ public sealed class NotificationCenterTests
             Assert.Equal(AutomationLiveSetting.Off, AutomationProperties.GetLiveSetting(error));
             Assert.Equal("Same text", info.Text);
 
-            vm.Notify("Same text", true);
+            vm.Notify(LocalizedText.Rendered("Same text"), true);
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
             Assert.Equal("Error: Same text", AutomationProperties.GetName(info));
             Assert.Equal("Error: Same text", AutomationProperties.GetName(error));
@@ -88,7 +89,7 @@ public sealed class NotificationCenterTests
             Assert.False(vm.NotificationIsError);
             Assert.True(window.NotificationTimerEnabled);
             Assert.Equal(TimeSpan.FromSeconds(6), window.NotificationTimerInterval);
-            vm.Notify("A failure", true);
+            vm.Notify(LocalizedText.Rendered("A failure"), true);
             Assert.True(vm.NotificationIsError);
             Assert.False(window.NotificationTimerEnabled); // errors stay until deliberately dismissed
             Assert.Equal(1, vm.CurrentNotification!.Occurrences);
@@ -98,7 +99,7 @@ public sealed class NotificationCenterTests
             {
                 if (e.PropertyName == nameof(MainViewModel.Notification)) speechChanges++;
             };
-            vm.Notify("A failure", true);
+            vm.Notify(LocalizedText.Rendered("A failure"), true);
             Assert.Equal(2, vm.CurrentNotification!.Occurrences);
             Assert.Equal("Repeated 2 times", vm.NotificationRepeatText);
             Assert.Equal(0, speechChanges); // the live message text does not change for an equivalent repeat
@@ -110,7 +111,7 @@ public sealed class NotificationCenterTests
             Assert.Equal(TimeSpan.FromSeconds(6), window.NotificationTimerInterval);
             Assert.Equal(2, vm.RecentNotifications.Count(n => n.Message == "A failure"));
             long earlier = vm.CurrentNotification!.Id;
-            vm.Notify("Another failure", true);
+            vm.Notify(LocalizedText.Rendered("Another failure"), true);
             Assert.False(window.NotificationTimerEnabled);
             Assert.Equal("Another failure", vm.Notification);
             vm.ClearNotification(earlier);
@@ -126,7 +127,7 @@ public sealed class NotificationCenterTests
         try
         {
             await Until(() => vm.ActiveTab?.Listing.State == ListingState.Complete);
-            vm.Notify("Review this exact failure path: C:\\Data\\file.txt", true);
+            vm.Notify(LocalizedText.Rendered("Review this exact failure path: C:\\Data\\file.txt"), true);
             window.CaptureRenderedFrame();
             var close = window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "NotificationCloseButton");
             var copy = window.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "NotificationCopyButton");
@@ -173,7 +174,7 @@ public sealed class NotificationCenterTests
         var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
         try
         {
-            vm.Notify("Workspace switched", actionCommandId: CommandIds.RestorePreviousWorkspace);
+            vm.Notify(LocalizedText.Rendered("Workspace switched"), actionCommandId: CommandIds.RestorePreviousWorkspace);
             var restore = window.GetVisualDescendants().OfType<Button>()
                 .Single(b => b.Name == "RestoreWorkspaceNotificationButton");
             Assert.True(restore.IsVisible);

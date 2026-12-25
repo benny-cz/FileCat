@@ -1,0 +1,27 @@
+using System;
+using System.IO;
+using FileCat.Core.Localization;
+
+namespace FileCat.App.Rules;
+
+static class C10
+{
+    static Exception Corrupt(string what) => new InvalidDataException("The archive is damaged: " + what);
+
+    static void Check(string name, int code, Exception inner)
+    {
+        if (code == 1) throw new InvalidOperationException("Permissions require live reviewed bindings.");
+        if (code == 2) throw new IOException($"The file “{name}” cannot be read.", inner);
+        if (code == 3) throw new IOException("The drive is not ready.", 21);
+        if (code == 4) throw new ArgumentNullException(nameof(name));
+        if (code == 5) throw new IOException($"The backup failed: {inner.Message}", inner);
+        if (code == 6) throw new IOException(inner.Message, inner);
+    }
+
+    static void Tell(bool isFolder, string name, Action<LocalizedText> issue)
+    {
+        issue(LocalizedText.Rendered("Not copied: the source changed after the review."));
+        issue(LocalizedText.Rendered($"The item “{name}” is kept" + " beside the new one."));
+        issue(LocalizedText.Rendered(isFolder ? "The folder holds newer files." : "The file is newer."));
+    }
+}

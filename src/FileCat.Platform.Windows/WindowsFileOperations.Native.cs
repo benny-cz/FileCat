@@ -2,6 +2,9 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 using FileCat.Platform.Windows.Native;
 using Microsoft.Win32.SafeHandles;
 
@@ -81,7 +84,7 @@ public partial class WindowsFileOperations
         {
             int error = Marshal.GetLastPInvokeError();
             if (error == 38 /* HANDLE_EOF */ || error is 1 or 50 or 87 && !GetVolumeInfo(path).SupportsNamedStreams) return [];
-            throw new IOException("The file's additional streams could not be inspected.", new System.ComponentModel.Win32Exception(error));
+            throw Fault.New<IOException>(WindowsMsg.FilesAdditionalStreamsCouldNotInspectedText, new System.ComponentModel.Win32Exception(error));
         }
         var list = new List<string>();
         try
@@ -89,17 +92,18 @@ public partial class WindowsFileOperations
             do
             {
                 var name = new string(data.StreamName);
+                // l10n: technical (the notation of a stream's name)
                 const string suffix = ":$DATA";
                 if (!name.Equals("::$DATA", StringComparison.OrdinalIgnoreCase))
                 {
                     if (name.Length <= suffix.Length + 1 || name[0] != ':' || !name.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) || list.Count >= 1024)
-                        throw new IOException("The file's additional stream inventory is unsupported or too large.");
+                        throw Fault.New<IOException>(WindowsMsg.FilesAdditionalStreamInventoryUnsupportedTooText);
                     list.Add(name[1..^suffix.Length]);
                 }
             }
             while (FindNextStream(handle, out data));
             int error = Marshal.GetLastPInvokeError();
-            if (error != 38 /* HANDLE_EOF */) throw new IOException("The complete additional stream inventory could not be read.", new System.ComponentModel.Win32Exception(error));
+            if (error != 38 /* HANDLE_EOF */) throw Fault.New<IOException>(WindowsMsg.CompleteAdditionalStreamInventoryCouldNotText, new System.ComponentModel.Win32Exception(error));
         }
         finally
         {
@@ -113,20 +117,26 @@ public partial class WindowsFileOperations
     private static partial bool CreateDirectoryW(string lpPathName, nint lpSecurityAttributes);
 
     /// <summary>Win32 file APIs accept long paths with the \\?\ prefix regardless of system policy.</summary>
+    [return: Technical]
     internal static string Long(string path)
     {
         if (path.StartsWith(@"\\?\", StringComparison.Ordinal) || path.Length < 240) return path;
         return PathUtil.IsUncPath(path) ? @"\\?\UNC\" + path[2..] : @"\\?\" + path;
     }
 
-    private sealed class CopyContext(CopyProgressCallback? progress, string destination, bool flush, CancellationToken ct, DecryptedCopyReview? review)
+    private sealed class CopyContext(CopyProgressCallback? progress, string destination, bool flush, CancellationToken ct,
+        DecryptedCopyReview? review, ReviewedCopySource? sourceReview, ReviewedCopyDestination? destinationReview)
     {
         public readonly CopyProgressCallback? Progress = progress;
         public readonly string Destination = destination;
         public readonly bool Flush = flush;
         public readonly CancellationToken Token = ct;
         public readonly DecryptedCopyReview? Review = review;
+        public readonly ReviewedCopySource? SourceReview = sourceReview;
+        public readonly ReviewedCopyDestination? DestinationReview = destinationReview;
         public bool StreamReviewed;
+        public bool SourceStreamReviewed;
+        public bool DestinationStreamReviewed;
         public Exception? CallbackError;
     }
 
@@ -142,11 +152,25 @@ public partial class WindowsFileOperations
             var ctx = (CopyContext)GCHandle.FromIntPtr(context).Target!;
             if (ctx.Token.IsCancellationRequested) return COPYFILE2_PROGRESS_CANCEL;
             int type = *(int*)message;
-            if (type == COPYFILE2_CALLBACK_STREAM_STARTED && ctx.Review is { } review)
+            if (type == COPYFILE2_CALLBACK_STREAM_STARTED)
             {
                 // Both handles are open, and Windows has not begun to copy this stream.
-                review.CheckStream(*(nint*)(message + 16), *(nint*)(message + 24));
-                ctx.StreamReviewed = true;
+                nint source = *(nint*)(message + 16), destination = *(nint*)(message + 24);
+                if (ctx.SourceReview is { } sourceReview)
+                {
+                    sourceReview.CheckStream(source);
+                    ctx.SourceStreamReviewed = true;
+                }
+                if (ctx.DestinationReview is { } destinationReview)
+                {
+                    destinationReview.CheckStream(destination);
+                    ctx.DestinationStreamReviewed = true;
+                }
+                if (ctx.Review is { } review)
+                {
+                    review.CheckStream(source, destination);
+                    ctx.StreamReviewed = true;
+                }
             }
             else if (type == COPYFILE2_CALLBACK_CHUNK_FINISHED && ctx.Progress is { } p)
             {
@@ -182,8 +206,16 @@ public partial class WindowsFileOperations
         DecryptedCopyReview? review)
     {
         if (options.AllowDecryptedDestination && review is null)
-            throw new IOException("A decrypted copy requires approval for the held source and destination.");
-        var ctx = new CopyContext(progress, destination, options.FlushDestination, ct, review);
+            throw Fault.New<IOException>(WindowsMsg.DecryptedCopyRequiresApprovalHeldSourceText);
+        using var sourceReview = options.ReviewedSource is { } approved
+            ? new ReviewedCopySource(source, approved, ct) : null;
+        using var temporaryDestinationReview = options.ReviewedDestinationLease is null &&
+            options.ReviewedDestination is { } reviewedDestination
+            ? new ReviewedCopyDestination(destination, reviewedDestination, ct) : null;
+        var destinationReview = options.ReviewedDestinationLease as ReviewedCopyDestination ?? temporaryDestinationReview;
+        if (options.ReviewedDestinationLease is not null && destinationReview is null)
+            throw Fault.New<IOException>(WindowsMsg.ReviewedCopyOutputLeaseBelongsToText);
+        var ctx = new CopyContext(progress, destination, options.FlushDestination, ct, review, sourceReview, destinationReview);
         var handle = GCHandle.Alloc(ctx);
         int* cancel = (int*)NativeMemory.AllocZeroed(sizeof(int));
         try
@@ -209,12 +241,26 @@ public partial class WindowsFileOperations
                 // A Windows build that predates sparse-copy or pre-allocation control can retry ordinary copies
                 // with the classic flags. A decrypted copy's approval is consumed by its first native attempt.
                 p.dwCopyFlags = flags & ~(COPY_FILE_ENABLE_SPARSE_COPY | COPY_FILE_DISABLE_PRE_ALLOCATION);
+                ctx.SourceStreamReviewed = false;
+                ctx.DestinationStreamReviewed = false;
                 hr = CopyFile2(Long(source), Long(destination), ref p);
             }
             if (hr >= 0)
             {
                 if (review is not null && !ctx.StreamReviewed)
-                    throw new IOException("Windows did not confirm the handles of the decrypted copy. Review the destination before continuing.");
+                    throw Fault.New<IOException>(WindowsMsg.WindowsDidNotConfirmHandlesDecryptedText);
+                if (sourceReview is not null)
+                {
+                    if (!ctx.SourceStreamReviewed)
+                        throw Fault.New<IOException>(WindowsMsg.WindowsDidNotConfirmReviewedSourceText);
+                    sourceReview.Verify();
+                }
+                if (destinationReview is not null)
+                {
+                    if (!ctx.DestinationStreamReviewed)
+                        throw Fault.New<IOException>(WindowsMsg.WindowsDidNotConfirmReviewedCopyText);
+                    destinationReview.VerifyAtEnd();
+                }
                 return;
             }
             // A failure inside the callback (a flush error) ends the copy as "aborted": report the failure, not a cancel.
@@ -337,6 +383,7 @@ public partial class WindowsFileOperations
     }
 
     /// <summary>A path in the \\?\ form, which the rename information takes as it is.</summary>
+    [return: Technical]
     private static string Verbatim(string path)
     {
         if (path.StartsWith(@"\\?\", StringComparison.Ordinal)) return path;
@@ -388,6 +435,7 @@ public partial class WindowsFileOperations
         if (!CreateDirectoryW(Long(path), 0)) throw ToException(Marshal.GetLastPInvokeError(), path);
     }
 
+    // l10n: technical (the system's own message)
     internal static Exception ToException(int win32, string path) => win32 switch
     {
         2 => new FileNotFoundException(new Win32Exception(win32).Message, path),
@@ -396,7 +444,7 @@ public partial class WindowsFileOperations
         _ => new IOException(new Win32Exception(win32).Message, unchecked((int)0x80070000) | win32),
     };
 
-    public override bool TryCopyLink(string source, string destination, bool isDirectory, out string? error)
+    public override bool TryCopyLink(string source, string destination, bool isDirectory, out LocalizedText? error)
     {
         error = null;
         try
@@ -404,7 +452,7 @@ public partial class WindowsFileOperations
             var target = isDirectory ? new DirectoryInfo(source).LinkTarget : new FileInfo(source).LinkTarget;
             if (target is null)
             {
-                error = "The item is not a link.";
+                error = WindowsMsg.ItemNotLinkText;
                 return false;
             }
             if (isDirectory && Junction.IsJunction(source))
@@ -419,8 +467,8 @@ public partial class WindowsFileOperations
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             error = (ex.HResult & 0xFFFF) == 1314
-                ? "Creating symbolic links requires Developer Mode or administrator rights."
-                : ex.Message;
+                ? WindowsMsg.CreatingSymbolicLinksRequiresDeveloperModeText
+                : ErrorText.ForPeople(ex);
             return false;
         }
     }
@@ -440,9 +488,9 @@ public partial class WindowsFileOperations
                     int error = Marshal.GetLastPInvokeError();
                     throw error switch
                     {
-                        17 => new IOException("A hard link must be on the same drive as its file.", unchecked((int)0x80070000) | error),
-                        1142 => new IOException("The file has the most hard links its file system allows (1,023 on NTFS).", unchecked((int)0x80070000) | error),
-                        1 or 50 => new IOException("This drive's file system does not support hard links.", unchecked((int)0x80070000) | error),
+                        17 => Fault.Attach(new IOException(WindowsMsg.HardLinkMustSameDriveAs, unchecked((int)0x80070000) | error), WindowsMsg.HardLinkMustSameDriveAsText),
+                        1142 => Fault.Attach(new IOException(WindowsMsg.FileHasMostHardLinksIts(1_023), unchecked((int)0x80070000) | error), WindowsMsg.FileHasMostHardLinksItsText(1_023)),
+                        1 or 50 => Fault.Attach(new IOException(WindowsMsg.ThisDrivesFileSystemDoesNot, unchecked((int)0x80070000) | error), WindowsMsg.ThisDrivesFileSystemDoesNotText),
                         _ => ToException(error, linkPath),
                     };
                 }
@@ -451,14 +499,14 @@ public partial class WindowsFileOperations
                 try { base.CreateLink(linkPath, target, kind, isDirectory); }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException && (ex.HResult & 0xFFFF) == 1314)
                 {
-                    throw new UnauthorizedAccessException(SymbolicLinkPrivilegeMessage, ex);
+                    throw Fault.New<UnauthorizedAccessException>(SymbolicLinkPrivilegeMessage, ex);
                 }
                 return;
         }
     }
 
-    public const string SymbolicLinkPrivilegeMessage =
-        "Creating symbolic links needs Developer Mode (Settings → System → For developers) or administrator rights. For a folder on a local drive, a junction works without either.";
+    public static LocalizedText SymbolicLinkPrivilegeMessage =>
+        WindowsMsg.SymbolicLinkPrivilegeMessageText;
 
     public override string? GetFileIdentity(string path)
     {
@@ -468,6 +516,39 @@ public partial class WindowsFileOperations
             FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT, 0);
         if (handle.IsInvalid) return null;
         return GetOpenedFileIdentity(handle);
+    }
+
+    /// <summary>
+    /// The reviewed parent is opened as a chain of plain folders (a junction or link anywhere in it is refused) and must
+    /// still have the reviewed identity; the new name is then created relative to that held handle with FILE_CREATE, which
+    /// never replaces an existing name, and without following a reparse point. A new file is flushed before it closes.
+    /// </summary>
+    public override void CreateReviewedLeaf(DestinationPathReview review, string parentPath, string name, bool directory,
+        Action checkpoint, Core.Jobs.JobJournal journal)
+    {
+        if (review.CreatesDirectory || !string.Equals(review.ExistingAncestor, parentPath, StringComparison.OrdinalIgnoreCase))
+            throw Fault.New<IOException>(WindowsMsg.ReviewedFolderNoLongerExistsAsText);
+        if (name.Length == 0 || name is "." or ".." || name.IndexOfAny(['\\', '/', ':', '\0']) >= 0)
+            throw Fault.New<IOException>(WindowsMsg.NewNameNotOnePlainNameText);
+        checkpoint();
+        using var folder = Shell.LocalIconFileLease.TryOpenPlainDirectory(parentPath)
+            ?? throw Fault.New<IOException>(WindowsMsg.ReviewedFolderCouldNotOpenedWithoutText);
+        if (GetOpenedFileIdentity(folder.LastHandle) != review.Identity || !review.Matches(this, checkpoint))
+            throw Fault.New<IOException>(WindowsMsg.ReviewedFolderChangedAfterReviewNothingText);
+        checkpoint();
+        int status = Elevation.NtFile.TryOpen(folder.LastHandle, name,
+            directory ? Elevation.NtFile.ListDirectory | Elevation.NtFile.Synchronize : Elevation.NtFile.GenericWrite | Elevation.NtFile.Synchronize, Elevation.NtFile.ShareRead,
+            Elevation.NtFile.Create, (directory ? Elevation.NtFile.DirectoryFile : Elevation.NtFile.NonDirectoryFile) | Elevation.NtFile.OpenReparsePoint, out var created);
+        if (status == Elevation.NtFile.NameCollision) throw Fault.New<IOException>(WindowsMsg.ItemWithThisNameAlreadyExistsText);
+        if (status < 0) throw Elevation.NtFile.Error(status, directory ? ElevationMsg.CreateFolderText : ElevationMsg.CreateFileText);
+        using (created)
+        {
+            if (!directory)
+            {
+                using var stream = new FileStream(created, FileAccess.Write, 1);
+                stream.Flush(flushToDisk: true);
+            }
+        }
     }
 
     public override string? GetOpenedFileIdentity(SafeFileHandle file)
@@ -571,20 +652,20 @@ public partial class WindowsFileOperations
             {
                 op.Unadvise(cookie);
             }
-            if (sink.Aborted) return new RecycleResult(path, RecycleOutcome.Aborted, null, "Windows would not have recycled it.");
-            if (!sink.Completed) return new RecycleResult(path, RecycleOutcome.Failed, null, "The Shell did not report a result.");
-            if (sink.HResult < 0) return new RecycleResult(path, RecycleOutcome.Failed, null, new Win32Exception(sink.HResult & 0xFFFF).Message);
+            if (sink.Aborted) return new RecycleResult(path, RecycleOutcome.Aborted, null, WindowsMsg.WindowsWouldNotHaveRecycledItText);
+            if (!sink.Completed) return new RecycleResult(path, RecycleOutcome.Failed, null, WindowsMsg.ShellDidNotReportResultText);
+            if (sink.HResult < 0) return new RecycleResult(path, RecycleOutcome.Failed, null, ErrorText.ForPeople(new Win32Exception(sink.HResult & 0xFFFF)));
             return sink.RecycledId is null
                 ? new RecycleResult(path, RecycleOutcome.PermanentlyDeleted)
                 : new RecycleResult(path, RecycleOutcome.Recycled, sink.RecycledId);
         }
         catch (COMException ex)
         {
-            return new RecycleResult(path, RecycleOutcome.Failed, null, ex.Message);
+            return new RecycleResult(path, RecycleOutcome.Failed, null, ErrorText.ForPeople(ex));
         }
         catch (FileNotFoundException ex)
         {
-            return new RecycleResult(path, RecycleOutcome.Failed, null, ex.Message);
+            return new RecycleResult(path, RecycleOutcome.Failed, null, ErrorText.ForPeople(ex));
         }
         finally
         {
@@ -645,15 +726,15 @@ public partial class WindowsFileOperations
     /// Restores a recycled item through the Recycle Bin's own "undelete" verb on the exact bin item recorded
     /// when it was recycled (plan §9.3). Refuses when something already occupies the original location.
     /// </summary>
-    public override bool TryRestoreRecycled(string recycledId, string originalPath, out string? error)
+    public override bool TryRestoreRecycled(string recycledId, string originalPath, out LocalizedText? error)
     {
         error = null;
         if (File.Exists(originalPath) || Directory.Exists(originalPath))
         {
-            error = "An item already exists at the original location.";
+            error = WindowsMsg.ItemAlreadyExistsAtOriginalLocationText;
             return false;
         }
-        string? err = null;
+        LocalizedText? err = null;
         bool ok = false;
         var thread = new Thread(() => ok = InvokeUndelete(recycledId, out err)) { IsBackground = true };
         thread.SetApartmentState(ApartmentState.STA);
@@ -662,7 +743,7 @@ public partial class WindowsFileOperations
         error = err;
         if (ok && !File.Exists(originalPath) && !Directory.Exists(originalPath))
         {
-            error = "The Recycle Bin reported success, but the item is not back at its original location.";
+            error = WindowsMsg.RecycleBinReportedSuccessButItemText;
             return false;
         }
         if (ok) RemoveRecordOf(recycledId);
@@ -688,7 +769,7 @@ public partial class WindowsFileOperations
     /// The Shell reports the physical <c>$R…</c> file of a recycled item. Its restore verb lives on the
     /// matching item of the Recycle Bin namespace, so that item is located by physical path first.
     /// </summary>
-    private static unsafe bool InvokeUndelete(string recycledId, out string? error)
+    private static unsafe bool InvokeUndelete(string recycledId, out LocalizedText? error)
     {
         error = null;
         IShellItem? bin = null;
@@ -699,7 +780,7 @@ public partial class WindowsFileOperations
             ShellCom.SHCreateItemFromParsingName(ShellCom.RecycleBinParsingName, 0, ShellCom.IID_IShellItem, out bin);
             if (bin.BindToHandler(0, ShellCom.BHID_EnumItems, ShellCom.IID_IEnumShellItems, out enumPtr) < 0 || enumPtr == 0)
             {
-                error = "The Recycle Bin could not be opened.";
+                error = WindowsMsg.RecycleBinCouldNotOpenedText;
                 return false;
             }
             var items = (IEnumShellItems)Marshal.GetObjectForIUnknown(enumPtr);
@@ -726,14 +807,14 @@ public partial class WindowsFileOperations
             }
             if (match is null)
             {
-                error = "The item is no longer in the Recycle Bin.";
+                error = WindowsMsg.ItemNoLongerRecycleBinText;
                 return false;
             }
             return InvokeVerb(match, "undelete", out error);
         }
         catch (Exception ex) when (ex is COMException or FileNotFoundException or ArgumentException)
         {
-            error = "The Recycle Bin could not restore the item: " + ex.Message;
+            error = WindowsMsg.RecycleBinCouldNotRestoreItemText(ErrorText.ForPeople(ex));
             return false;
         }
         finally
@@ -744,7 +825,7 @@ public partial class WindowsFileOperations
         }
     }
 
-    private static unsafe bool InvokeVerb(IShellItem item, string verbName, out string? error)
+    private static unsafe bool InvokeVerb(IShellItem item, [Technical] string verbName, out LocalizedText? error)
     {
         error = null;
         nint menuPtr = 0;
@@ -754,7 +835,7 @@ public partial class WindowsFileOperations
             int hr = item.BindToHandler(0, ShellCom.BHID_SFUIObject, ShellCom.IID_IContextMenu, out menuPtr);
             if (hr < 0 || menuPtr == 0)
             {
-                error = "The item offers no commands.";
+                error = WindowsMsg.ItemOffersNoCommandsText;
                 return false;
             }
             var menu = (IContextMenu)Marshal.GetObjectForIUnknown(menuPtr);
@@ -766,7 +847,7 @@ public partial class WindowsFileOperations
                 menu.QueryContextMenu(hmenu, 0, 1, 0x7FFF, ShellCom.CMF_NORMAL);
                 var info = new CMINVOKECOMMANDINFO { cbSize = sizeof(CMINVOKECOMMANDINFO), lpVerb = verb, nShow = 1, hwnd = OwnerWindow };
                 hr = menu.InvokeCommand(ref info);
-                if (hr < 0) error = new Win32Exception(hr & 0xFFFF).Message;
+                if (hr < 0) error = ErrorText.ForPeople(new Win32Exception(hr & 0xFFFF));
                 return hr >= 0;
             }
             finally
@@ -821,7 +902,7 @@ internal static partial class Junction
     public static unsafe void Create(string junction, string target)
     {
         var full = Path.GetFullPath(target);
-        if (full.StartsWith(@"\\", StringComparison.Ordinal)) throw new IOException("A junction cannot point to a network location; use a symbolic link.");
+        if (full.StartsWith(@"\\", StringComparison.Ordinal)) throw Fault.New<IOException>(WindowsMsg.JunctionCannotPointToNetworkLocationText);
         if (!CreateDirectoryW(WindowsFileOperations.Long(junction), 0)) throw WindowsFileOperations.ToException(Marshal.GetLastPInvokeError(), junction);
         try
         {

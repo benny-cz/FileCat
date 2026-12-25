@@ -1,0 +1,52 @@
+{
+  "schema": "filecat-cab-corpus/1",
+  "commit": "1ec1207f5fe26d10be806a4896ab0cad49ff0af5",
+  "sdk": "10.0.101",
+  "c3Command": [
+    "git -c core.autocrlf=true archive 1ec1207f5fe26d10be806a4896ab0cad49ff0af5 | tar -x -C \u003Cexport\u003E",
+    "cd \u003Cexport\u003E",
+    "dotnet publish src\\FileCat.Core\\FileCat.Core.csproj -c Release -r win-x64 --self-contained false",
+    "    -p:PublishReadyToRun=true -p:DebugType=none -p:ContinuousIntegrationBuild=true -p:Deterministic=true",
+    "    -p:PathMap=\u003Cexport\u003E=/_/ -nodeReuse:false -o \u003Cout\u003E",
+    "C3 = \u003Cout\u003E\\FileCat.Core.dll"
+  ],
+  "items": [
+    {
+      "id": "C1",
+      "file": "text-source.txt",
+      "bytes": 6291456,
+      "sha256": "a048b2550c3c41ba3415a72e9581c86ceec7fc091d17dfe60afff2fe93675a45"
+    },
+    {
+      "id": "C2",
+      "file": "text-docs.txt",
+      "bytes": 2713735,
+      "sha256": "6dad7bfc0bdfe056fa3dd2682499775ccb080dbefe39b8fa4862441e73f538cd"
+    },
+    {
+      "id": "C3",
+      "file": "code-x64.bin",
+      "bytes": 16297984,
+      "sha256": "569a79b55140bc74306fcfb3162da5c1ecda686af646608e1a172b43c7e2e0aa"
+    },
+    {
+      "id": "C4",
+      "file": "compressed.bin",
+      "bytes": 4508265,
+      "sha256": "a182664e3936e03966bc6f810b0bf794b4c6806977b23cf1beb7656b6bb10745"
+    },
+    {
+      "id": "C5",
+      "file": "repetitive.bin",
+      "bytes": 4194304,
+      "sha256": "eb1ca052cc19c47bf401bb350c8eb44a68fa717aa6905cec4ed2e7d50ee9c919"
+    },
+    {
+      "id": "C6",
+      "file": "sparse.bin",
+      "bytes": 4194304,
+      "sha256": "b00e86a6e3125196bb5a39e98d1d46126aedaee3e384c6812d8957035bb944d9"
+    }
+  ],
+  "x86Contingency": null
+}

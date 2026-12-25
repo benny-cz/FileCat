@@ -1,0 +1,13 @@
+{
+  "id": "video1",
+  "title": "Everyday file work",
+  "shots": [
+    {"source": "captures/video1-take02-windows-raw.mp4", "in": 0, "out": 23, "caption": "Classic Dark on Windows. Open a second tab for Reference, return to Source, and mark the files to back up."},
+    {"source": "captures/video1-take02-windows-raw.mp4", "in": 34, "out": 39, "caption": "Change FileCat to the Terminal theme."},
+    {"source": "captures/video1-take02-windows-raw.mp4", "in": 48, "out": 52, "caption": "Review the two files and their destination before copying."},
+    {"source": "captures/video1-take02-windows-raw.mp4", "in": 131, "out": 142, "caption": "Start the copy, inspect the completed Operations result, and see the files in Backup."},
+    {"source": "captures/video1-take02-windows-raw.mp4", "in": 150, "out": 157, "caption": "Switch to the DOS Commander theme."},
+    {"source": "captures/video1-take02-windows-raw.mp4", "in": 158, "out": 183, "caption": "Create a Final folder, rename a note, and review its move into Final."},
+    {"source": "captures/video1-take02-windows-raw.mp4", "in": 184, "out": 198, "caption": "Send a temporary file to the Recycle Bin, then undo and inspect the restored file."}
+  ]
+}

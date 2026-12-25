@@ -17,6 +17,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using FileCat.App.Controls;
 using FileCat.Core.Content;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.App.Tests;
@@ -683,7 +684,7 @@ public sealed class ViewerGeometryAndSemanticsTests
             view.GoTo(1, select: true, length: 2);
             view.TextColumnActive = true;
             view.PendingNibble = 0xA;
-            view.SetEditingState(canEdit: false, unsavedBytes: 7, "An interrupted save needs recovery");
+            view.SetEditingState(canEdit: false, unsavedBytes: 7, LocalizedText.Rendered("An interrupted save needs recovery"));
             Assert.True(((IValueProvider)peer).IsReadOnly); // the descriptive string is not a binary SetValue API
             Assert.Contains("Selected bytes 1 through 2, 2 bytes", peer.Value);
             Assert.Contains("text (ASCII)", peer.Value);

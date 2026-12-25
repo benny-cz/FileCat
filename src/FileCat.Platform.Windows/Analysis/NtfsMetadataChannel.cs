@@ -1,5 +1,7 @@
 using System.Runtime.InteropServices;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows.Analysis;
 
@@ -28,7 +30,7 @@ internal sealed partial class NtfsMetadataChannel : IDisposable
 
     internal NtfsMetadataChannel(Stream authenticated, string nonce, bool helper, Func<ulong>? ticks = null)
     {
-        if (!NtfsMetadataProtocol.ValidNonce(nonce)) throw new ArgumentException("Invalid NTFS metadata session identifier.", nameof(nonce));
+        if (!NtfsMetadataProtocol.ValidNonce(nonce)) throw Fault.Attach(new ArgumentException(AnalysisMsg.InvalidNtfsMetadataSessionIdentifier, nameof(nonce)), AnalysisMsg.InvalidNtfsMetadataSessionIdentifierText);
         _stream = authenticated;
         _nonce = nonce;
         _helper = helper;
@@ -40,7 +42,7 @@ internal sealed partial class NtfsMetadataChannel : IDisposable
 
     internal async ValueTask<NtfsMetadataFrame> ReceiveAsync(CancellationToken cancellation)
     {
-        if (Interlocked.Exchange(ref _reading, 1) != 0) throw new InvalidOperationException("A metadata read is already in progress.");
+        if (Interlocked.Exchange(ref _reading, 1) != 0) throw Fault.New<InvalidOperationException>(AnalysisMsg.MetadataReadAlreadyProgressText);
         try
         {
             RequireOpen();
@@ -63,7 +65,7 @@ internal sealed partial class NtfsMetadataChannel : IDisposable
 
     private async ValueTask<bool> WriteAsync(NtfsMetadataFrame frame, CancellationToken cancellation, bool racingSend)
     {
-        if (Interlocked.Exchange(ref _writing, 1) != 0) throw new InvalidOperationException("A metadata write is already in progress.");
+        if (Interlocked.Exchange(ref _writing, 1) != 0) throw Fault.New<InvalidOperationException>(AnalysisMsg.MetadataWriteAlreadyProgressText);
         try
         {
             RequireOpen();
@@ -84,7 +86,7 @@ internal sealed partial class NtfsMetadataChannel : IDisposable
         {
             RequireOpen();
             ulong now = _ticks();
-            if (Expired(now)) throw new TimeoutException("The NTFS metadata session expired.");
+            if (Expired(now)) throw Fault.New<TimeoutException>(AnalysisMsg.NtfsMetadataSessionExpiredText);
             var kind = frame.Kind;
             bool canceled = kind == NtfsMetadataMessage.Complete &&
                 frame.Payload.GetProperty("Outcome").GetString() == nameof(NtfsMetadataCompletion.Canceled);

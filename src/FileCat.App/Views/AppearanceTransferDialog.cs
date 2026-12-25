@@ -3,8 +3,12 @@ using System.Security.Principal;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Media;
+using FileCat.App.Controls;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
 
 namespace FileCat.App.Views;
@@ -12,16 +16,6 @@ namespace FileCat.App.Views;
 [SupportedOSPlatform("windows")]
 internal static class AppearanceTransferDialog
 {
-    internal const string ActionLabel = "Copy appearance and workspace between sessions…";
-    private const string Keep = "Keep my settings";
-    private const string CopyBoth = "Copy appearance and workspace for administrator";
-    private const string UseBoth = "Use copied appearance and workspace";
-    private const string CopyWorkspace = "Copy current workspace for administrator";
-    private const string UseWorkspace = "Use copied workspace for this session";
-    private const string CopyAppearance = "Copy saved appearance for administrator";
-    private const string UseAppearance = "Use copied appearance for this session";
-    private const string CopyBackAppearance = "Copy this session’s appearance";
-    private const string ReviewBackAppearance = "Review administrator appearance";
     private static readonly DialogBehavior Modal = new() { DismissOnBackdrop = false };
 
     internal static async Task<bool> ShowAsync(MainViewModel vm, bool hasDraftChanges)
@@ -32,7 +26,7 @@ internal static class AppearanceTransferDialog
         var paths = services.Paths;
         var context = new SelectableTextBlock
         {
-            Text = $"Account {identity.Name}\nProfile {paths.ProfileName}\n{paths.SettingsFile}",
+            Text = Fmt.Lines(SettingsMsg.TransferAccountText(identity.Name), ProfileLines(paths)),
             TextWrapping = TextWrapping.Wrap,
         };
         var status = Note("");
@@ -40,17 +34,17 @@ internal static class AppearanceTransferDialog
         var copied = new TextBox { IsReadOnly = true, IsVisible = false, TextWrapping = TextWrapping.Wrap };
         var primary = new Button
         {
-            Content = elevated ? UseAppearance : CopyAppearance,
+            Content = elevated ? SettingsMsg.UseCopiedAppearance : SettingsMsg.CopyAppearanceForAdministrator,
         };
         var reverse = new Button
         {
-            Content = elevated ? CopyBackAppearance : ReviewBackAppearance,
+            Content = elevated ? SettingsMsg.CopySessionAppearance : SettingsMsg.ReviewAdministratorAppearance,
         };
         var workspace = new Button
         {
-            Content = elevated ? UseWorkspace : CopyWorkspace,
+            Content = elevated ? SettingsMsg.UseCopiedWorkspace : SettingsMsg.CopyWorkspaceForAdministrator,
         };
-        var combined = new Button { Content = elevated ? UseBoth : CopyBoth };
+        var combined = new Button { Content = elevated ? SettingsMsg.UseCopiedBoth : SettingsMsg.CopyBothForAdministrator };
         var reverseActions = new StackPanel { Spacing = 6, Children = { reverse } };
         var rememberedActions = new StackPanel { Spacing = 6 };
         var closer = new DialogCloser();
@@ -58,7 +52,7 @@ internal static class AppearanceTransferDialog
 
         CheckBox? RememberChoice(bool selectedByDefault = false) => store is null ? null : new CheckBox
         {
-            Content = "Remember for future administrator launches",
+            Content = SettingsMsg.RememberTransfer,
             IsChecked = selectedByDefault,
         };
 
@@ -68,14 +62,14 @@ internal static class AppearanceTransferDialog
             copied.IsVisible = false;
         }
 
-        void ShowCopy(string text, string kind, string nextAction)
+        void ShowCopy(string text, AppearanceTransferKind kind, LocalizedText nextAction)
         {
-            AutomationProperties.SetName(copied, $"{kind} text to copy");
+            AutomationProperties.SetName(copied, SettingsMsg.TransferTextName(kind));
             copied.Text = text;
             copied.IsVisible = true;
             status.Text = WindowsClipboardFileDrop.WriteText(vm.NativeOwner(), text)
-                ? $"{kind} copied. Choose “{nextAction}” in the other FileCat window."
-                : $"Clipboard copy failed. Select and copy the {kind.ToLowerInvariant()} text below, then choose “{nextAction}” in the other FileCat window.";
+                ? SettingsMsg.TransferCopied(kind, nextAction)
+                : SettingsMsg.TransferNotCopied(kind, nextAction);
         }
 
         void Copy()
@@ -84,41 +78,37 @@ internal static class AppearanceTransferDialog
             try
             {
                 var source = elevated ? services.Settings : services.NormalAppearanceSettings.ReadSaved();
-                ShowCopy(AppearanceTransferV1.Export(source, ThemeManager.Names), "Appearance",
-                    elevated ? ReviewBackAppearance : UseAppearance);
+                ShowCopy(AppearanceTransferV2.Export(source), AppearanceTransferKind.Appearance,
+                    elevated ? SettingsMsg.ReviewAdministratorAppearanceText : SettingsMsg.UseCopiedAppearanceText);
             }
-            catch (FileNotFoundException) { status.Text = "This profile has no saved settings yet. Save them in a normal FileCat window first."; }
-            catch (Exception ex) when (IsSettingsError(ex)) { status.Text = ex.Message; }
+            catch (FileNotFoundException) { status.Text = SettingsMsg.NoSavedSettings; }
+            catch (Exception ex) when (IsSettingsError(ex)) { status.Text = ErrorText.ForPeople(ex); }
         }
 
-        async Task ReviewWorkspaceAsync(WorkspaceTransfer transfer, AppearanceTransferV1? appearance = null)
+        async Task ReviewWorkspaceAsync(WorkspaceTransfer transfer, AppearanceTransfer? appearance = null)
         {
-            var changes = appearance?.DescribeChanges(services.Settings).ToList() ?? [];
+            List<LocalizedText> changes = [.. appearance?.DescribeChanges(services.Settings) ?? []];
             for (int i = 0; i < transfer.Panels.Length; i++)
             {
                 var panel = transfer.Panels[i];
-                changes.Add(panel.Folders.Length == 0 ? $"Panel {i + 1} · Home" : $"Panel {i + 1}");
-                changes.AddRange(panel.Folders);
+                changes.Add(Fmt.Parts(SettingsMsg.PanelNumberText(i + 1), panel.Folders.Length == 0 ? SettingsMsg.HomePlaceText : null));
+                changes.AddRange(panel.Folders.Select(folder => DialogText.WholePath(folder)));
             }
             if (transfer.ColumnProfiles is { } profiles)
             {
-                changes.Add("Column profiles: " + string.Join(", ", profiles.Select(p => p.Name)));
-                if (Controls.ColumnProfileSet.ForElevatedSession(profiles).Withheld is { Length: > 0 } withheld)
-                    changes.Add("Not shown here, because they read file contents: " + string.Join(", ", withheld));
+                var set = new ColumnProfileSet(profiles);
+                changes.Add(SettingsMsg.CopiedColumnProfilesText(Fmt.List(Enumerable.Range(0, set.Count).Select(set.NameOf), ListKind.Plain)));
+                if (ColumnProfileSet.ForElevatedSession(profiles).Withheld is { Length: > 0 } withheld)
+                    changes.Add(SettingsMsg.ColumnsNotShownHereText(Fmt.List(withheld, ListKind.Plain)));
             }
-            string subject = appearance is null ? "workspace" : "appearance and workspace";
-            string description = appearance is null
-                ? "Replace the panels and tabs in this administrator session."
-                : "Apply the appearance and replace the panels and tabs in this administrator session.";
-            if (transfer.ColumnProfiles is not null)
-                description += " The column profiles come too, with the columns that read file-system metadata, and each tab keeps its profile.";
-            description += " Only available local folders open. You can restore the previous workspace.";
-            if (paths.DataRoot is not null)
-                description += " This launch uses --data. The transfer applies for this session only.";
+            var kind = appearance is null ? AppearanceTransferKind.Workspace : AppearanceTransferKind.AppearanceAndWorkspace;
+            var description = Fmt.Sentences(SettingsMsg.TransferEffectText(kind),
+                transfer.ColumnProfiles is null ? null : SettingsMsg.TransferBringsProfilesText,
+                SettingsMsg.TransferOpensLocalFoldersText,
+                paths.DataRoot is null ? null : SettingsMsg.TransferForSessionOnlyText);
             var remember = RememberChoice(selectedByDefault: appearance is not null);
-            string apply = appearance is null ? "Apply workspace for this session" : "Apply for this session";
-            if (await ConfirmChangesAsync(vm, $"Use {subject} in this administrator session",
-                description, changes, apply, remember) &&
+            string apply = appearance is null ? SettingsMsg.ApplyWorkspaceForSession : SettingsMsg.ApplyForSession;
+            if (await ConfirmChangesAsync(vm, SettingsMsg.UseInAdministratorSession(kind), description, changes, apply, remember) &&
                 await vm.UseTransferredWorkspaceAsync(transfer, remember?.IsChecked == true, appearance))
                 closer.Close(true);
         }
@@ -127,29 +117,29 @@ internal static class AppearanceTransferDialog
         {
             primary.Click += async (_, _) =>
             {
-                var value = await ReadAppearanceAsync(vm, "Use copied appearance");
+                var value = await ReadAppearanceAsync(vm, SettingsMsg.UseCopiedTitle(AppearanceTransferKind.Appearance));
                 if (value is null) return;
                 var changes = value.DescribeChanges(services.Settings);
                 var remember = RememberChoice();
-                if (await ConfirmChangesAsync(vm, "Use appearance in this administrator session",
-                    "Apply the copied appearance to this administrator session.",
-                    changes, "Apply for this session", remember))
+                if (await ConfirmChangesAsync(vm, SettingsMsg.UseInAdministratorSession(AppearanceTransferKind.Appearance),
+                    SettingsMsg.TransferEffectText(AppearanceTransferKind.Appearance),
+                    changes, SettingsMsg.ApplyForSession, remember))
                 {
                     value.ApplyTo(services.Settings);
                     vm.RefreshAppearance();
-                    string message = "Appearance applied to this administrator session.";
+                    var message = SettingsMsg.AppearanceAppliedText;
                     bool saveFailed = false;
                     if (remember?.IsChecked == true && store is not null)
                     {
                         try
                         {
                             store.RememberAppearance(value);
-                            message = "Appearance applied and remembered for future administrator launches.";
+                            message = SettingsMsg.AppearanceAppliedRememberedText;
                         }
                         catch (Exception ex) when (AdministratorTransferPreferences.IsStoreFailure(ex))
                         {
                             saveFailed = true;
-                            message += " Could not remember it. " + Formatters.SafeName(ex.Message);
+                            message = Fmt.Sentences(message, SettingsMsg.CouldNotRememberAppearanceText(ErrorText.ForPeople(ex)));
                         }
                     }
                     vm.Notify(message, saveFailed);
@@ -158,38 +148,37 @@ internal static class AppearanceTransferDialog
             };
             workspace.Click += async (_, _) =>
             {
-                var value = await ReadTransferAsync(vm, "Use copied workspace", "workspace",
-                    WorkspaceTransfer.MaxCharacters, WorkspaceTransfer.Decode, CopyWorkspace, "normal");
+                var value = await ReadTransferAsync(vm, SettingsMsg.UseCopiedTitle(AppearanceTransferKind.Workspace), AppearanceTransferKind.Workspace,
+                    WorkspaceTransfer.MaxCharacters, WorkspaceTransfer.Decode, SettingsMsg.CopyWorkspaceForAdministratorText);
                 if (value is not null) await ReviewWorkspaceAsync(value);
             };
             combined.Click += async (_, _) =>
             {
-                var value = await ReadTransferAsync(vm, UseBoth, "appearance and workspace",
-                    CombinedTransfer.MaxCharacters, CombinedTransfer.Decode, CopyBoth, "normal");
+                var value = await ReadTransferAsync(vm, SettingsMsg.UseCopiedTitle(AppearanceTransferKind.AppearanceAndWorkspace), AppearanceTransferKind.AppearanceAndWorkspace,
+                    CombinedTransfer.MaxCharacters, CombinedTransfer.Decode, SettingsMsg.CopyBothForAdministratorText);
                 if (value is not null) await ReviewWorkspaceAsync(value.Workspace, value.Appearance);
             };
             if (store is not null)
             {
-                var forget = new Button { Content = "Forget remembered transfers…" };
+                var forget = new Button { Content = SettingsMsg.ForgetTransfers };
                 forget.Click += async (_, _) =>
                 {
-                    if (!await vm.Dialogs.ConfirmAsync("Forget remembered transfers?",
-                        "Future administrator launches use default appearance and panels. This window keeps its current appearance and workspace.",
-                        "Forget remembered transfers", danger: true)) return;
+                    if (!await vm.Dialogs.ConfirmAsync(SettingsMsg.ForgetTransfersTitle, SettingsMsg.ForgetTransfersQuestion,
+                        SettingsMsg.ConfirmForgetTransfers, danger: true)) return;
                     try
                     {
                         store.Forget();
-                        status.Text = "Remembered transfers cleared.";
+                        status.Text = SettingsMsg.TransfersForgotten;
                     }
                     catch (Exception ex) when (AdministratorTransferPreferences.IsStoreFailure(ex))
                     {
-                        status.Text = "Could not clear remembered transfers. " + Formatters.SafeName(ex.Message);
+                        status.Text = SettingsMsg.CouldNotForgetTransfers(ErrorText.ForPeople(ex));
                     }
                 };
                 rememberedActions.Children.Add(forget);
             }
             else if (paths.DataRoot is not null)
-                rememberedActions.Children.Add(Note("Administrator launches using --data apply transfers for this session only."));
+                rememberedActions.Children.Add(Note(SettingsMsg.DataLaunchesRememberNothing));
             reverse.Click += (_, _) => Copy();
         }
         else
@@ -200,17 +189,17 @@ internal static class AppearanceTransferDialog
                 ClearCopy();
                 try
                 {
-                    var appearance = AppearanceTransferV1.Capture(services.NormalAppearanceSettings.ReadSaved(), ThemeManager.Names);
+                    var appearance = AppearanceTransferV2.Capture(services.NormalAppearanceSettings.ReadSaved());
                     var transfer = new CombinedTransfer(appearance, WorkspaceTransfer.Capture(vm.Workspace, services.Columns));
-                    ShowCopy(transfer.Encode(), "Appearance and workspace", UseBoth);
+                    ShowCopy(transfer.Encode(), AppearanceTransferKind.AppearanceAndWorkspace, SettingsMsg.UseCopiedBothText);
                 }
                 catch (FileNotFoundException)
                 {
-                    status.Text = "This profile has no saved appearance yet. Save Settings in the normal window and try again.";
+                    status.Text = SettingsMsg.NoSavedAppearance;
                 }
                 catch (Exception ex) when (IsSettingsError(ex))
                 {
-                    status.Text = "Could not copy the appearance and workspace. " + Formatters.SafeName(ex.Message);
+                    status.Text = SettingsMsg.CouldNotCopyBoth(ErrorText.ForPeople(ex));
                 }
             };
             workspace.Click += (_, _) =>
@@ -218,11 +207,11 @@ internal static class AppearanceTransferDialog
                 ClearCopy();
                 try
                 {
-                    ShowCopy(WorkspaceTransfer.Capture(vm.Workspace, services.Columns).Encode(), "Workspace", UseWorkspace);
+                    ShowCopy(WorkspaceTransfer.Capture(vm.Workspace, services.Columns).Encode(), AppearanceTransferKind.Workspace, SettingsMsg.UseCopiedWorkspaceText);
                 }
-                catch (Exception ex) when (IsSettingsError(ex)) { status.Text = "Could not copy the workspace. " + ex.Message; }
+                catch (Exception ex) when (IsSettingsError(ex)) { status.Text = SettingsMsg.CouldNotCopyWorkspace(ErrorText.ForPeople(ex)); }
             };
-            var undo = new Button { Content = "Undo appearance replacement" };
+            var undo = new Button { Content = SettingsMsg.UndoAppearanceReplacement };
             reverseActions.Children.Add(undo);
             reverse.Click += async (_, _) => await ReviewNormalAsync(undo: false);
             undo.Click += async (_, _) => await ReviewNormalAsync(undo: true);
@@ -233,33 +222,33 @@ internal static class AppearanceTransferDialog
         {
             if (hasDraftChanges)
             {
-                status.Text = "Save or discard the open Settings draft before replacing saved appearance.";
+                status.Text = SettingsMsg.SaveDraftFirst;
                 return;
             }
             try
             {
-                var value = undo ? null : await ReadAppearanceAsync(vm, ReviewBackAppearance, copyBack: true);
+                var value = undo ? null : await ReadAppearanceAsync(vm, SettingsMsg.ReviewAdministratorAppearanceTitle, copyBack: true);
                 if (!undo && value is null) return;
                 var saved = services.NormalAppearanceSettings;
                 var review = undo ? saved.ReviewUndo() : saved.ReviewReplacement(value!);
                 if (review.Changes.Count == 0)
                 {
-                    status.Text = "These appearance settings already match.";
+                    status.Text = SettingsMsg.AppearanceAlreadyMatches;
                     return;
                 }
-                if (!await ConfirmChangesAsync(vm, undo ? "Undo appearance replacement" : "Replace normal appearance settings",
-                    $"Profile {paths.ProfileName}\n{paths.SettingsFile}", review.Changes,
-                    undo ? "Restore previous appearance" : "Replace these appearance settings")) return;
+                if (!await ConfirmChangesAsync(vm, undo ? SettingsMsg.UndoAppearanceReplacementTitle : SettingsMsg.ReplaceNormalAppearanceTitle,
+                    ProfileLines(paths), review.Changes,
+                    undo ? SettingsMsg.RestorePreviousAppearance : SettingsMsg.ReplaceAppearanceSettings)) return;
                 string backup = services.TryReplaceNormalAppearance(review);
                 vm.RefreshAppearance();
-                await vm.Dialogs.ShowCustomAsync("Normal appearance saved", new SelectableTextBlock
+                await vm.Dialogs.ShowCustomAsync(SettingsMsg.NormalAppearanceSaved, new SelectableTextBlock
                 {
-                    Text = $"Previous settings were saved to\n{backup}",
+                    Text = SettingsMsg.PreviousSettingsSaved(PathValue.Local(backup)),
                     TextWrapping = TextWrapping.Wrap,
-                }, [new DialogButton("Close", false, IsDefault: true, IsCancel: true)], behavior: Modal);
+                }, [new DialogButton(DialogContractsMsg.Close, false, IsDefault: true, IsCancel: true)], behavior: Modal);
                 closer.Close(true);
             }
-            catch (Exception ex) when (IsSettingsError(ex)) { status.Text = ex.Message; }
+            catch (Exception ex) when (IsSettingsError(ex)) { status.Text = ErrorText.ForPeople(ex); }
         }
 
         var body = new StackPanel
@@ -268,38 +257,45 @@ internal static class AppearanceTransferDialog
             Children =
             {
                 context, combined, primary, workspace, rememberedActions,
-                new Expander { Header = "Copy back…", Content = reverseActions }, status, copied,
+                new Expander { Header = SettingsMsg.CopyBack, Content = reverseActions }, status, copied,
             },
         };
-        return await vm.Dialogs.ShowCustomAsync(ActionLabel.TrimEnd('…'), body,
-            [new DialogButton("Close", false, IsDefault: true, IsCancel: true)],
+        return await vm.Dialogs.ShowCustomAsync(SettingsMsg.CopyBetweenSessionsTitle, body,
+            [new DialogButton(DialogContractsMsg.Close, false, IsDefault: true, IsCancel: true)],
             initialFocus: combined, closer: closer, behavior: Modal) is true;
     }
 
-    private static Task<AppearanceTransferV1?> ReadAppearanceAsync(MainViewModel vm, string title, bool copyBack = false) =>
-        ReadTransferAsync(vm, title, "appearance", AppearanceTransferV1.MaxCharacters,
-            text => AppearanceTransferV1.TryParse(text, ThemeManager.Names, out var value) ? value : null,
-            copyBack ? CopyBackAppearance : CopyAppearance, copyBack ? "administrator" : "normal");
+    /// <summary>The profile whose settings change, and its file.</summary>
+    private static LocalizedText ProfileLines(AppPaths paths) =>
+        Fmt.Lines(SettingsMsg.TransferProfileText(paths.ProfileName), DialogText.WholePath(paths.SettingsFile));
 
-    private static async Task<T?> ReadTransferAsync<T>(MainViewModel vm, string title, string kind, int limit,
-        Func<string?, T?> decode, string copyAction, string sourceWindow) where T : class
+    private static Task<AppearanceTransfer?> ReadAppearanceAsync(MainViewModel vm, [DisplayText] string title, bool copyBack = false) =>
+        ReadTransferAsync(vm, title, AppearanceTransferKind.Appearance, AppearanceTransfer.MaxCharacters,
+            text => AppearanceTransfer.TryParse(text, ThemeManager.Names, out var value) ? value : null,
+            copyBack ? SettingsMsg.CopySessionAppearanceText : SettingsMsg.CopyAppearanceForAdministratorText, copyBack);
+
+    /// <summary>What a pasted text holds when that is something else than <paramref name="wanted"/>; null when it can be the wanted text.</summary>
+    internal static AppearanceTransferKind? OtherKind(AppearanceTransferKind wanted, string? text)
     {
-        var input = new TextBox { MaxLength = limit, PlaceholderText = $"Paste or enter {kind} text" };
-        AutomationProperties.SetName(input, $"{char.ToUpperInvariant(kind[0])}{kind[1..]} text");
-        string copyHelp = $"In the {sourceWindow} FileCat window, choose “{copyAction}”, then paste the text here.";
+        if (wanted != AppearanceTransferKind.Appearance && AppearanceTransferV1.HasHeader(text)) return AppearanceTransferKind.Appearance;
+        if (wanted != AppearanceTransferKind.Workspace && WorkspaceTransfer.HasHeader(text)) return AppearanceTransferKind.Workspace;
+        if (wanted != AppearanceTransferKind.AppearanceAndWorkspace && CombinedTransfer.HasHeader(text)) return AppearanceTransferKind.AppearanceAndWorkspace;
+        return null;
+    }
+
+    private static async Task<T?> ReadTransferAsync<T>(MainViewModel vm, [DisplayText] string title, AppearanceTransferKind kind, int limit,
+        Func<string?, T?> decode, LocalizedText copyAction, bool fromAdministrator = false) where T : class
+    {
+        var input = new TextBox { MaxLength = limit, PlaceholderText = SettingsMsg.PasteTransferHint(kind) };
+        AutomationProperties.SetName(input, SettingsMsg.PastedTransferName(kind));
+        var copyHelp = fromAdministrator ? SettingsMsg.CopyInAdministratorWindowText(copyAction) : SettingsMsg.CopyInNormalWindowText(copyAction);
         var status = Note(copyHelp);
         AutomationProperties.SetLiveSetting(status, AutomationLiveSetting.Assertive);
-        var paste = new Button { Content = $"Paste {kind} text" };
-        string? Mismatch(string? text)
-        {
-            if (kind != "appearance" && AppearanceTransferV1.HasHeader(text)) return $"This is appearance text. {copyHelp}";
-            if (kind != "workspace" && WorkspaceTransfer.HasHeader(text)) return $"This is workspace text. {copyHelp}";
-            if (kind != "appearance and workspace" && CombinedTransfer.HasHeader(text))
-                return sourceWindow == "normal"
-                    ? $"This text contains appearance and workspace. Choose “{UseBoth}” in the transfer dialog."
-                    : $"This text contains appearance and workspace. {copyHelp}";
-            return null;
-        }
+        var paste = new Button { Content = SettingsMsg.PasteTransfer(kind) };
+        // A text with both parts belongs into the dialog of its own, unless it comes from an administrator window.
+        LocalizedText? Mismatch(string? text) => OtherKind(kind, text) is not { } other ? null
+            : Fmt.Sentences(SettingsMsg.OtherTransferPastedText(other), other == AppearanceTransferKind.AppearanceAndWorkspace && !fromAdministrator
+                ? SettingsMsg.ChooseInTransferDialogText(SettingsMsg.UseCopiedBothText) : copyHelp);
 
         void Paste()
         {
@@ -307,11 +303,11 @@ internal static class AppearanceTransferDialog
             string? text = WindowsClipboardFileDrop.ReadBoundedText(CombinedTransfer.MaxCharacters);
             if (text is null)
             {
-                status.Text = $"No readable text is available on the clipboard. {copyHelp}";
+                status.Text = Fmt.Sentences(SettingsMsg.NothingToPasteText, copyHelp);
                 return;
             }
-            string? error = Mismatch(text);
-            if (error is null && text.Length > limit) error = $"The {kind} text exceeds the size limit. {copyHelp}";
+            var error = Mismatch(text);
+            if (error is null && text.Length > limit) error = Fmt.Sentences(SettingsMsg.TransferTooLongText(kind), copyHelp);
             if (error is not null)
             {
                 input.Text = null;
@@ -332,37 +328,37 @@ internal static class AppearanceTransferDialog
         {
             value = decode(input.Text);
             if (value is not null) return true;
-            status.Text = Mismatch(input.Text) ?? $"Enter valid {kind} text copied from FileCat. {copyHelp}";
+            status.Text = Mismatch(input.Text) ?? Fmt.Sentences(SettingsMsg.TransferUnreadableText(kind), copyHelp);
             input.Focus();
             return false;
         }
         var body = new StackPanel { Spacing = 8, Children = { input, paste, status } };
         var result = await vm.Dialogs.ShowCustomAsync(title, body,
-            [new DialogButton("Cancel", false, IsCancel: true), new DialogButton("Review", true, IsDefault: true) { Validate = Validate }],
+            [new DialogButton(DialogContractsMsg.Cancel, false, IsCancel: true), new DialogButton(SettingsMsg.ReviewTransfer, true, IsDefault: true) { Validate = Validate }],
             initialFocus: input, behavior: Modal);
         return result is true ? value : null;
     }
 
-    private static async Task<bool> ConfirmChangesAsync(MainViewModel vm, string title, string description,
-        IReadOnlyList<string> changes, string confirm, CheckBox? remember = null)
+    private static async Task<bool> ConfirmChangesAsync(MainViewModel vm, [DisplayText] string title, LocalizedText description,
+        IReadOnlyList<LocalizedText> changes, [DisplayText] string confirm, CheckBox? remember = null)
     {
         var body = new StackPanel { Spacing = 8, Children = { Note(description) } };
         var apply = new DialogButton(confirm, true);
         if (remember is not null)
         {
             body.Children.Add(remember);
-            DialogButtonSnapshot ApplyLabel() => new(remember.IsChecked == true ? "Apply and remember" : confirm);
+            DialogButtonSnapshot ApplyLabel() => new(remember.IsChecked == true ? SettingsMsg.ApplyAndRemember : confirm);
             var presentation = new DialogButtonPresentation(ApplyLabel());
             remember.IsCheckedChanged += (_, _) => presentation.Update(ApplyLabel());
             apply = apply with { Presentation = presentation };
         }
-        foreach (string change in changes) body.Children.Add(Note(change));
+        foreach (var change in changes) body.Children.Add(Note(change));
         return await vm.Dialogs.ShowCustomAsync(title, body,
-            [new DialogButton(Keep, false, IsDefault: true, IsCancel: true), apply],
+            [new DialogButton(SettingsMsg.KeepMySettings, false, IsDefault: true, IsCancel: true), apply],
             behavior: Modal) is true;
     }
 
-    private static TextBlock Note(string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap };
+    private static TextBlock Note([DisplayText] string text) => new() { Text = text, TextWrapping = TextWrapping.Wrap };
 
     private static bool IsSettingsError(Exception ex) =>
         ex is IOException or UnauthorizedAccessException or NotSupportedException or System.Security.SecurityException;

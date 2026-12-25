@@ -117,7 +117,7 @@ public sealed class SecurityRouteTests
                 await Task.Delay(20, TestContext.Current.CancellationToken);
             var job = Assert.Single(services.Jobs.Jobs);
             Assert.Equal(JobState.Failed, job.State);
-            Assert.Contains(job.Issues, issue => issue.Message.Contains("link", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(job.Issues, issue => issue.Message.ToString().Contains("link", StringComparison.OrdinalIgnoreCase));
             Assert.False(File.Exists(archivePath));
             string marker = Path.Combine(staged!, "zip-high-only-marker.txt");
             Assert.Equal("OWNED-ZIP-HIGH-ONLY-MARKER", File.ReadAllText(marker));
@@ -155,7 +155,7 @@ public sealed class SecurityRouteTests
             Assert.Equal(2, services.Jobs.Jobs.Count);
             var addJob = services.Jobs.Jobs[1];
             Assert.Equal(JobState.Failed, addJob.State);
-            Assert.Contains(addJob.Issues, issue => issue.Message.Contains("link", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(addJob.Issues, issue => issue.Message.ToString().Contains("link", StringComparison.OrdinalIgnoreCase));
             Assert.Equal(existingBytes, File.ReadAllBytes(existingZip));
             Assert.Equal("OWNED-ZIP-HIGH-ONLY-MARKER", File.ReadAllText(marker));
             File.WriteAllText(Path.Combine(staged!, "ac35-ui-result.txt"),
@@ -353,7 +353,7 @@ public sealed class SecurityRouteTests
             var planType = plan.GetType();
             Assert.Empty((System.Collections.ICollection)planType.GetProperty("Beside")!.GetValue(plan)!);
             Assert.Empty((System.Collections.ICollection)planType.GetProperty("Lists")!.GetValue(plan)!);
-            string unread = (string)planType.GetProperty("Unread")!.GetValue(plan)!;
+            string unread = planType.GetProperty("Unread")!.GetValue(plan)!.ToString()!;
             Assert.DoesNotContain(folder, unread, StringComparison.Ordinal);
             Assert.Contains("folder", unread, StringComparison.Ordinal);
             string log = File.ReadAllText(AppLog.CurrentLogFile);

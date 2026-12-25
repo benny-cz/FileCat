@@ -1,4 +1,7 @@
 using System.Buffers.Binary;
+using FileCat.Core.Inspect;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Records;
 
@@ -8,6 +11,9 @@ public enum ViewIndexKind
     ObjectIds,
     ReparsePoints,
 }
+
+/// <summary>The part of an index that is read.</summary>
+internal enum ViewIndexPlace { Root, Block }
 
 /// <summary>
 /// An entry of $ObjId's $O or $Reparse's $R: the record (and sequence) of the item it is about, and for $O the object ID
@@ -60,7 +66,7 @@ public sealed class NtfsViewIndex(ViewIndexKind kind, Func<ViewIndexEntry, bool>
     public int Live { get; private set; }
     public int Blocks { get; private set; }
     public int BlocksInUse { get; private set; }
-    public List<string> Problems { get; } = [];
+    public List<LocalizedText> Problems { get; } = [];
 
     /// <summary>The kept entries: those in use in index order, then those left behind that are not copies of one in use.</summary>
     public IReadOnlyList<ViewIndexEntry> Entries => [.. _live, .. _carved.Where(e => !_liveSet.Contains(e with { InSlack = false }))];
@@ -70,18 +76,18 @@ public sealed class NtfsViewIndex(ViewIndexKind kind, Func<ViewIndexEntry, bool>
     {
         if (value.Length < 32)
         {
-            Problem($"Its root ($INDEX_ROOT) is {value.Length} bytes, shorter than the 32 its header needs.");
+            Problem(RecordsMsg.IndexRootTooShortText("$INDEX_ROOT", value.Length));
             return;
         }
         uint indexed = BinaryPrimitives.ReadUInt32LittleEndian(value);
         uint collation = BinaryPrimitives.ReadUInt32LittleEndian(value[4..]);
         uint blockSize = BinaryPrimitives.ReadUInt32LittleEndian(value[8..]);
-        if (indexed != 0) Problem($"Its root says it indexes {NtfsAttributeTypes.Name(indexed)}; a view index indexes no attribute (0).");
+        if (indexed != 0) Problem(RecordsMsg.IndexRootNamesAttributeText(NtfsAttributeTypes.Name(indexed)));
         // COLLATION_NTOFS_ULONGS: keys compared as a run of 32-bit numbers, as both $O's and $R's are.
-        if (collation != 0x13) Problem($"Its root names collation rule 0x{collation:X}, not the 0x13 (keys compared as 32-bit numbers) that $O and $R use.");
+        if (collation != 0x13) Problem(RecordsMsg.IndexRootCollationText($"0x{collation:X}", "0x13", "$O", "$R"));
         if (blockSize is >= 512 and <= 65536 && (blockSize & (blockSize - 1)) == 0) BlockSize = (int)blockSize;
-        else Problem($"Its root names index blocks of {blockSize:N0} bytes, which is not a valid size; its blocks cannot be read.");
-        ReadNode(value, 16, "its root", inUse: true);
+        else Problem(RecordsMsg.IndexBlockSizeWrongText(blockSize));
+        ReadNode(value, 16, ViewIndexPlace.Root, 0, inUse: true);
     }
 
     /// <summary>
@@ -94,23 +100,23 @@ public sealed class NtfsViewIndex(ViewIndexKind kind, Func<ViewIndexEntry, bool>
         if (inUse) BlocksInUse++;
         if (block.Length < 64 || !block.AsSpan(0, 4).SequenceEqual("INDX"u8))
         {
-            if (inUse) Problem($"Block {number:N0} is in use but is not an index block (it does not start with INDX).");
+            if (inUse) Problem(RecordsMsg.NotIndexBlockText(number));
             return;
         }
         if (!NtfsIndexFixups.Apply(block) && inUse)
-            Problem($"Block {number:N0}: its update sequence does not check out (a torn write, or damage); its entries were read anyway.");
-        ReadNode(block, 24, $"block {number:N0}", inUse);
+            Problem(RecordsMsg.IndexBlockTornText(number));
+        ReadNode(block, 24, ViewIndexPlace.Block, number, inUse);
     }
 
     /// <summary>
     /// A node header (the entries' offset, used size, and allocated size, all counted from the header), then its entries
     /// walked from the first to the last, then entries carved from the space after them.
     /// </summary>
-    private void ReadNode(ReadOnlySpan<byte> data, int header, string where, bool inUse)
+    private void ReadNode(ReadOnlySpan<byte> data, int header, ViewIndexPlace place, int number, bool inUse)
     {
         if (header + 16 > data.Length)
         {
-            Problem($"In {where}, the node header runs past its end.");
+            Problem(RecordsMsg.IndexNodeHeaderPastEndText(place, number));
             return;
         }
         uint entries = BinaryPrimitives.ReadUInt32LittleEndian(data[header..]);
@@ -118,28 +124,28 @@ public sealed class NtfsViewIndex(ViewIndexKind kind, Func<ViewIndexEntry, bool>
         uint allocatedSize = BinaryPrimitives.ReadUInt32LittleEndian(data[(header + 8)..]);
         if (entries < 16 || entries > data.Length - header)
         {
-            if (inUse) Problem($"In {where}, the entries start {entries:N0} bytes into the node, outside it; nothing there was read.");
+            if (inUse) Problem(RecordsMsg.IndexEntriesOutsideNodeText(place, entries, number));
             return;
         }
         int first = header + (int)entries;
         int used = usedSize <= data.Length - header ? header + (int)usedSize : data.Length;
-        if (usedSize > data.Length - header && inUse) Problem($"In {where}, the node says {usedSize:N0} bytes are used, more than it has; it was read to its end.");
+        if (usedSize > data.Length - header && inUse) Problem(RecordsMsg.IndexNodeUsesMoreThanItHasText(place, usedSize, number));
         int allocated = allocatedSize <= data.Length - header ? Math.Max(used, header + (int)allocatedSize) : data.Length;
 
         int at = first;
-        string? stopped = null;
+        LocalizedText? stopped = null;
         while (true)
         {
             if (at + EntryHeader > used)
             {
-                stopped = "its entries end without the last-entry mark";
+                stopped = RecordsMsg.IndexEntriesWithoutEndText(place, number);
                 break;
             }
             int length = BinaryPrimitives.ReadUInt16LittleEndian(data[(at + 8)..]);
             int flags = BinaryPrimitives.ReadUInt16LittleEndian(data[(at + 12)..]);
             if (length < EntryHeader || (length & 7) != 0 || at + length > used)
             {
-                stopped = $"the entry at offset {at:N0} has a length of {length:N0} bytes, which does not fit; the entries after it were not read";
+                stopped = RecordsMsg.IndexEntryLengthWrongText(place, at, length, number);
                 break;
             }
             if ((flags & 2) != 0) break;
@@ -152,10 +158,10 @@ public sealed class NtfsViewIndex(ViewIndexKind kind, Func<ViewIndexEntry, bool>
                     if (Wanted(entry) && _liveSet.Add(entry)) _live.Add(entry);
                 }
             }
-            else if (inUse) Problem($"In {where}, the entry at offset {at:N0} does not read as {(kind == ViewIndexKind.ObjectIds ? "an $O" : "an $R")} entry (its key or data is not the size it must be); it was skipped.");
+            else if (inUse) Problem(RecordsMsg.IndexEntryUnreadableText(place, at, kind == ViewIndexKind.ObjectIds ? "$O" : "$R", number));
             at += length;
         }
-        if (stopped is not null && inUse) Problem($"In {where}, {stopped}.");
+        if (stopped is not null && inUse) Problem(stopped);
 
         // Left behind, 8 bytes apart after the node's last entry: entries whose header survived, and keys whose header an
         // end entry was written over (NTFS removes a node's last entry so, and the entry's key and data stay after it).
@@ -231,7 +237,7 @@ public sealed class NtfsViewIndex(ViewIndexKind kind, Func<ViewIndexEntry, bool>
     {
         if (keep is not null && !keep(entry)) return false;
         if (_live.Count + _carved.Count < MaxKept) return true;
-        if (_keptAll) Problem($"More than {MaxKept:N0} entries matched; the rest are not listed.");
+        if (_keptAll) Problem(RecordsMsg.MoreEntriesMatchedThanText(MaxKept));
         _keptAll = false;
         return false;
     }
@@ -270,9 +276,9 @@ public sealed class NtfsViewIndex(ViewIndexKind kind, Func<ViewIndexEntry, bool>
         return found;
     }
 
-    private void Problem(string text)
+    private void Problem(LocalizedText text)
     {
         if (Problems.Count < MaxProblems) Problems.Add(text);
-        else if (Problems.Count == MaxProblems) Problems.Add("More problems were found; they are not listed.");
+        else if (Problems.Count == MaxProblems) Problems.Add(RecordsMsg.MoreProblemsNotListedText);
     }
 }

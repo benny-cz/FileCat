@@ -4,7 +4,9 @@ using Avalonia.Automation.Peers;
 using Avalonia.Automation.Provider;
 using Avalonia.Controls;
 using Avalonia.Threading;
+using FileCat.App.Messages;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.App.Controls;
@@ -51,6 +53,7 @@ internal sealed class FileListAutomationPeer : ControlAutomationPeer, ISelection
     }
 
     protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.List;
+    [return: Technical]
     protected override string GetClassNameCore() => "FileList";
     protected override string GetNameCore() => _list.DescribeListName();
     protected override string GetHelpTextCore() => _list.DescribeListHelp();
@@ -125,7 +128,7 @@ internal sealed class FileListAutomationPeer : ControlAutomationPeer, ISelection
     {
         EnsureStore();
         if (_list.AutomationListing is not { } listing || _store is null || (uint)storeIndex >= (uint)_store.Count)
-            throw new InvalidOperationException("This listing item is no longer available.");
+            throw Fault.New<InvalidOperationException>(ControlsMsg.ListingItemUnavailableText);
         if (_items.TryGetValue(storeIndex, out var item)) return item;
         if (_items.Count >= CachedPeerLimit)
         {
@@ -168,7 +171,7 @@ internal sealed class FileListAutomationPeer : ControlAutomationPeer, ISelection
         EnsureStore();
         if (_list.AutomationListing is not { } listing || listing.MarkedCount == 0) return [];
         if (listing.MarkedCount > DirectSelectionLimit)
-            throw new NotSupportedException("This selection is too large for one native accessibility array. Use the Review marked items command to review the complete selected set in pages, including hidden marks.");
+            throw Fault.New<NotSupportedException>(ControlsMsg.SelectionTooLargeForAccessibilityText);
         Span<int> indices = stackalloc int[listing.MarkedCount];
         int count = listing.CopyMarkedStoreIndices(-1, indices);
         var selected = new AutomationPeer[count];
@@ -181,7 +184,7 @@ internal sealed class FileListAutomationPeer : ControlAutomationPeer, ISelection
 
     public bool IsReadOnly => true;
     public string Value => _list.DescribeFocus();
-    public void SetValue(string? value) => throw new InvalidOperationException("Use list navigation and marking actions to change the focused item or selection.");
+    public void SetValue(string? value) => throw Fault.New<InvalidOperationException>(ControlsMsg.UseListNavigationText);
 
     private double MaximumHorizontal => Math.Max(0, _list.HorizontalExtent - _list.HorizontalViewport);
     public bool HorizontallyScrollable => MaximumHorizontal > 0;
@@ -199,7 +202,7 @@ internal sealed class FileListAutomationPeer : ControlAutomationPeer, ISelection
     {
         EnsureEnabled();
         if (horizontalAmount != ScrollAmount.NoAmount && !HorizontallyScrollable)
-            throw new InvalidOperationException("The file list has no horizontal overflow to scroll.");
+            throw Fault.New<InvalidOperationException>(ControlsMsg.NoHorizontalOverflowText);
         double horizontalDelta = horizontalAmount switch
         {
             ScrollAmount.NoAmount => 0,
@@ -227,7 +230,7 @@ internal sealed class FileListAutomationPeer : ControlAutomationPeer, ISelection
         EnsureEnabled();
         if (horizontalPercent != ScrollPatternIdentifiers.NoScroll)
         {
-            if (!HorizontallyScrollable) throw new InvalidOperationException("The file list has no horizontal overflow to scroll.");
+            if (!HorizontallyScrollable) throw Fault.New<InvalidOperationException>(ControlsMsg.NoHorizontalOverflowText);
             if (!double.IsFinite(horizontalPercent) || horizontalPercent < 0 || horizontalPercent > 100)
                 throw new ArgumentOutOfRangeException(nameof(horizontalPercent));
             _list.ScrollToHorizontalOffset(MaximumHorizontal * horizontalPercent / 100);
@@ -255,6 +258,7 @@ internal sealed class FileListAutomationPeer : ControlAutomationPeer, ISelection
         string name = _list.DescribeListName(), help = _list.DescribeListHelp(), value = _list.DescribeFocus(), status = _list.DescribeListingState();
         if (_name != name) { RaisePropertyChangedEvent(AutomationElementIdentifiers.NameProperty, _name, name); _name = name; }
         if (_help != help) { RaisePropertyChangedEvent(AutomationElementIdentifiers.HelpTextProperty, _help, help); _help = help; }
+        // l10n: same-process (what was announced last is not announced again)
         if (_value != value)
         {
             // While a row carries native focus, its focus announcement already presents this text.
@@ -311,6 +315,7 @@ internal sealed class FileListItemAutomationPeer : ControlAutomationPeer, ISelec
     private readonly int _index;
     private readonly string _id;
     private readonly string _name;
+    private readonly AutomationRowKind _rowKind;
     private readonly string _kind;
     private bool _retired;
     private bool _selected;
@@ -327,9 +332,11 @@ internal sealed class FileListItemAutomationPeer : ControlAutomationPeer, ISelec
         _listing = listing;
         _store = store;
         _index = index;
+        // l10n: technical (the automation ID of a row)
         _id = $"row-{revision}-{index}";
         var entry = store[index];
         _name = FileListControl.ItemName(entry);
+        _rowKind = FileListControl.RowKind(entry);
         _kind = FileListControl.ItemKind(entry);
         _selected = IsSelected;
         _status = Status;
@@ -343,9 +350,10 @@ internal sealed class FileListItemAutomationPeer : ControlAutomationPeer, ISelec
     private int Row => Current ? _listing.GetVisibleIndex(_index) : -1;
     public bool IsSelected => Current && _listing.IsMarked(_index);
     public ISelectionProvider SelectionContainer => _parent;
-    private string Status => !Current ? "Item no longer available" :
-        (IsSelected ? "Marked. " : "Not marked. ") + (HasKeyboardFocusCore() ? "Focused. " : "") +
-        (Row < 0 ? "Hidden by filtering or Show hidden items." : $"{Row + 1} of {_listing.VisibleCount}.");
+    private string Status => !Current ? ControlsMsg.ItemNoLongerAvailable : Fmt.Sentences(
+        IsSelected ? ControlsMsg.RowIsMarkedText : ControlsMsg.RowIsNotMarkedText,
+        HasKeyboardFocusCore() ? ControlsMsg.RowIsFocusedText : null,
+        Row < 0 ? ControlsMsg.RowHiddenByFilteringText : ControlsMsg.RowPositionSentenceText(Row + 1, _listing.VisibleCount));
 
     private Rect Bounds
     {
@@ -390,6 +398,7 @@ internal sealed class FileListItemAutomationPeer : ControlAutomationPeer, ISelec
     protected override bool IsOffscreenCore() => Bounds == default || !_list.IsEffectivelyVisible;
     protected override Rect GetBoundingRectangleCore() => Bounds;
     protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.ListItem;
+    [return: Technical]
     protected override string GetClassNameCore() => "FileListItem";
     protected override string GetAutomationIdCore() => _id;
     // Avalonia.FreeDesktop.AtSpi 12.1 maps both Description and HelpText to the
@@ -417,10 +426,10 @@ internal sealed class FileListItemAutomationPeer : ControlAutomationPeer, ISelec
     // children of a selection container, so Linux keeps the never-selected parent provider too.
     protected override object? GetProviderCore(Type providerType) =>
         providerType == typeof(ISelectionItemProvider) &&
-            (OperatingSystem.IsMacOS() || (_kind == "parent navigation" && !OperatingSystem.IsLinux()))
+            (OperatingSystem.IsMacOS() || (_rowKind == AutomationRowKind.ParentNavigation && !OperatingSystem.IsLinux()))
             ? null : base.GetProviderCore(providerType);
     protected override string GetHelpTextCore() => !Current
-        ? "This item belongs to a previous listing and cannot be acted on."
+        ? ControlsMsg.ItemOfPreviousListing
         : FoldHelpIntoName ? string.Empty : SpeechParts(_list, _index, _name, false).Help;
     protected override AutomationPeer GetParentCore() => _parent;
     protected override bool TrySetParent(AutomationPeer? parent) => ReferenceEquals(parent, _parent);

@@ -1,0 +1,10 @@
+start_utc=2026-12-16T00:16:08Z
+os=Ubuntu 24.04.5 LTS
+guest=filecat-ecryptfs-pressure kernel=6.8.0-155-generic arch=x86_64 user=uid=1000(fcqa) gid=1000(fcqa) groups=1000(fcqa),27(sudo)
+package=filecat	1.1.1~dev.ecryptfs.1
+upper=65 /var/lib/filecat-ecryptfs-retry-20261216/lower ecryptfs /tmp/filecat-ecryptfs-retry-20261216/home
+lower=31 /dev/sda1 ext4   /
+upper_statfs=f15f
+a57837ba6e01436e24d3288989829187d0dce8674d428c28e5cff4c6404e7b82  /tmp/filecat_1.1.1-dev.ecryptfs.1_amd64.deb
+a89e3162cc4de1f5eee0fe2cab876d2589ebad52fa0bad743c893f217b706a1d  /opt/filecat/FileCat
+f6f25967f57c7fe12b90c3455cb4a615b0272029af09907dde58977a6cd91f69  /opt/filecat/FileCat.Core.dll

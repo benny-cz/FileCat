@@ -3,6 +3,7 @@ using FileCat.Core.Archives;
 using FileCat.Core.Content;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -20,7 +21,7 @@ public sealed class NestedArchiveTests : IDisposable
             foreach (var e in entries) list.Add(e);
         }
 
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 
     private sealed class MarkingOps : IdentityAwareTestFiles
@@ -89,7 +90,7 @@ public sealed class NestedArchiveTests : IDisposable
         Assert.Equal(inner, zip.GetParent(sub));
         Assert.Equal(docs, zip.GetParent(inner!));
         Assert.Equal(0, (int)(zip.GetCapabilities(inner!) & (LocationCapabilities.Delete | LocationCapabilities.TransferTarget)));
-        Assert.Contains("inside archives are read-only", zip.ExplainUnavailable(inner!, LocationCapabilities.Delete));
+        Assert.Contains("inside archives are read-only", zip.ExplainUnavailable(inner!, LocationCapabilities.Delete).ToString());
         Assert.True(zip.TryParse(Path.Combine(outerPath, "docs", "inner.zip", "dir"), null, out var parsed));
         Assert.Equal(sub, parsed);
         Assert.Equal(PathUtil.GetDeviceKey(outerPath), zip.GetDeviceKey(sub));

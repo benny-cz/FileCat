@@ -1,4 +1,7 @@
 using System.Security.Cryptography;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -18,7 +21,7 @@ internal sealed class AnalysisRollingOpaqueDeleteReview(OwnedAnalysisStore owner
     internal void Consume(OwnedAnalysisStore actual)
     {
         if (!ReferenceEquals(actual, Owner) || Interlocked.Exchange(ref _used, 1) != 0)
-            throw new InvalidOperationException("Obtain a fresh private history removal review.");
+            throw Fault.New<InvalidOperationException>(Analysis2Msg.ObtainFreshPrivateHistoryRemovalReviewText);
     }
 }
 
@@ -36,7 +39,7 @@ public sealed partial class OwnedAnalysisStore
             {
                 verify(); long size = stream.Length;
                 if (size is < 0 or > AnalysisLimits.InventoryBytes || stream.Position != 0)
-                    throw new InvalidDataException("Private history bytes exceed the bounded review or are not at their beginning.");
+                    throw Fault.New<InvalidDataException>(Analysis2Msg.PrivateHistoryBytesExceedBoundedReviewText);
                 return size;
             }, cancellation).ConfigureAwait(false);
             long consumed = 0;
@@ -45,16 +48,16 @@ public sealed partial class OwnedAnalysisStore
                 int read = await AnalysisIo.Run(_io, _device, token =>
                 {
                     token.ThrowIfCancellationRequested(); verify();
-                    if (stream.Length != length) throw new InvalidDataException("The private history length changed during review.");
+                    if (stream.Length != length) throw Fault.New<InvalidDataException>(Analysis2Msg.PrivateHistoryLengthChangedDuringReviewText);
                     int count = stream.Read(buffer, 0, (int)Math.Min(buffer.Length, length - consumed + 1));
                     verify(); return count;
                 }, cancellation).ConfigureAwait(false);
                 if (read == 0) break;
                 consumed = checked(consumed + read);
-                if (consumed > length) throw new InvalidDataException("The private history bytes grew during review.");
+                if (consumed > length) throw Fault.New<InvalidDataException>(Analysis2Msg.PrivateHistoryBytesGrewDuringReviewText);
                 digest.AppendData(buffer.AsSpan(0, read));
             }
-            if (consumed != length) throw new InvalidDataException("The private history bytes ended early.");
+            if (consumed != length) throw Fault.New<InvalidDataException>(Analysis2Msg.PrivateHistoryBytesEndedEarlyText);
             cancellation.ThrowIfCancellationRequested(); return (length, Convert.ToHexStringLower(digest.GetHashAndReset()));
         }
         finally { AnalysisInventoryFormat.Release(reservation); }
@@ -62,19 +65,19 @@ public sealed partial class OwnedAnalysisStore
 
     internal async Task<AnalysisRollingOpaqueDeleteReview> PrepareOpaqueHistoryDeleteAsync(string name, CancellationToken cancellation)
     {
-        if (!TryRollingName(name, out Guid id)) throw new ArgumentException("A generated history filename is required.");
+        if (!TryRollingName(name, out Guid id)) throw Fault.New<ArgumentException>(Analysis2Msg.GeneratedHistoryFilenameRequiredText);
         var indexed = await _owned.RunAsync((data, token) =>
         {
             RequireProfile(data, token);
             using var catalog = new AnalysisSavedCatalog(data.Store!).Read(token);
-            if (!data.Rolling) throw new InvalidOperationException("An isolated history owner is required.");
+            if (!data.Rolling) throw Fault.New<InvalidOperationException>(Analysis2Msg.IsolatedHistoryOwnerRequiredText);
             ValidateRollingShape(data.Store!, catalog, null, token, reviewUnindexed: true);
             return catalog.Entries.Any(entry => entry.InventoryId == id) || catalog.PendingDeletions.Any(entry => entry.Entry.InventoryId == id);
         }, cancellation).ConfigureAwait(false);
         if (indexed)
         {
             var review = await PrepareDeleteCoreAsync(id, cancellation, opaque: true).ConfigureAwait(false);
-            if (!review.PayloadPresent) throw new InvalidOperationException("The payload is already absent. Review completion of its pending metadata instead.");
+            if (!review.PayloadPresent) throw Fault.New<InvalidOperationException>(Analysis2Msg.PayloadAlreadyAbsentReviewCompletionItsText);
             return new(this, review.CatalogId, name, id, review.PayloadIdentity!, review.OpaqueBytes!.Value, review.PayloadSha256!, review);
         }
         return await _owned.UseAsync(async data =>
@@ -94,7 +97,7 @@ public sealed partial class OwnedAnalysisStore
                 {
                     RequireProfile(data, token); work.Payload!.Verify();
                     using var catalog = new AnalysisSavedCatalog(data.Store!).Read(token); RequireUnindexed(data, catalog, name, token);
-                    if (catalog.CatalogId != basis.Catalog || work.Payload.Identity != basis.Identity) throw new InvalidDataException("History changed during review.");
+                    if (catalog.CatalogId != basis.Catalog || work.Payload.Identity != basis.Identity) throw Fault.New<InvalidDataException>(Analysis2Msg.HistoryChangedDuringReviewText);
                     return true;
                 }, cancellation).ConfigureAwait(false);
                 return new AnalysisRollingOpaqueDeleteReview(this, basis.Catalog, name, id, basis.Identity, inspected.Bytes, inspected.Sha256);
@@ -117,11 +120,11 @@ public sealed partial class OwnedAnalysisStore
                     RequireProfile(data, token); work.Writer = data.Store!.OpenCatalogLock(token);
                     RequireCurrent(token);
                     using var directory = data.Store.BorrowDirectory(); work.Payload = directory.OpenMaintenance(review.Name);
-                    if (work.Payload.Identity != review.Identity) throw new InvalidDataException("The reviewed private history object changed.");
+                    if (work.Payload.Identity != review.Identity) throw Fault.New<InvalidDataException>(Analysis2Msg.ReviewedPrivateHistoryObjectChangedText);
                     return true;
                 }, cancellation).ConfigureAwait(false);
                 var inspected = await InspectOpaqueBytesAsync(work.Payload!.Stream, work.Payload.Verify, cancellation).ConfigureAwait(false);
-                if (inspected.Bytes != review.Bytes || inspected.Sha256 != review.Sha256) throw new InvalidDataException("The reviewed private history bytes changed. Review them again.");
+                if (inspected.Bytes != review.Bytes || inspected.Sha256 != review.Sha256) throw Fault.New<InvalidDataException>(Analysis2Msg.ReviewedPrivateHistoryBytesChangedReviewText);
                 await AnalysisIo.Run(_io, _device, token =>
                 {
                     RequireCurrent(token); work.Writer!.Verify(); work.Payload.Verify(); token.ThrowIfCancellationRequested();
@@ -142,17 +145,18 @@ public sealed partial class OwnedAnalysisStore
                 catch (Exception error) { failure = failure is null ? error : new AggregateException(failure, error); }
             }
             if (failure is null) return new OwnedAnalysisDeletionOutcome(OwnedAnalysisDeletionState.Deleted, review.InventoryId, review.Name, true, null,
-                "The exact reviewed unindexed history copy was removed. Other history, named analyses and source files were unchanged. This is logical deletion, not secure erasure.");
+                Analysis2Msg.UnindexedHistoryCopyRemovedText);
             bool uncertain = attempted && !absent || AnalysisCloseUnconfirmedException.IsPresent(failure);
+            var detail = uncertain ? AnalysisMsg.HistoryRemovalUnconfirmedText
+                : Fmt.Sentences(AnalysisMsg.UnindexedHistoryCopyKeptText, ErrorText.ForPeople(failure));
             throw new OwnedAnalysisDeletionException(new(uncertain ? OwnedAnalysisDeletionState.Uncertain : OwnedAnalysisDeletionState.Kept,
-                review.InventoryId, review.Name, absent, null, uncertain ? "Private history removal was not fully confirmed. Inspect the current store before retrying."
-                    : "The unindexed history copy was kept. Obtain a fresh review. " + AnalysisNames.Display(failure.Message, 400)), failure);
+                review.InventoryId, review.Name, absent, null, detail), failure);
 
             void RequireCurrent(CancellationToken token)
             {
                 RequireProfile(data, token); using var catalog = new AnalysisSavedCatalog(data.Store!).Read(token);
                 RequireUnindexed(data, catalog, review.Name, token);
-                if (catalog.CatalogId != review.CatalogId) throw new InvalidDataException("History changed after removal review.");
+                if (catalog.CatalogId != review.CatalogId) throw Fault.New<InvalidDataException>(Analysis2Msg.HistoryChangedAfterRemovalReviewText);
             }
         }));
     }

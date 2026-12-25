@@ -1,0 +1,75 @@
+{
+  "schema": "filecat-archive-requal/1",
+  "id": "AWQ-osx-arm64-apfs/r2",
+  "rid": "osx-arm64",
+  "fileSystem": "apfs",
+  "candidateCommit": "30400621de919624a56417e77380641d12847c9a",
+  "receipts": [
+    {
+      "caseId": "xunit-full",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "xunit-full.json",
+      "sha256": "3c8a3e96a721fd16936f1e2e5c108fc9a46c762e47bc367beafb8b4a4f5451f6",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-xunit-full-8c59e7765.json",
+        "sha256": "401f074c937d698c3d6ce880b48d1d74bab3a4c82c357bffccd4702fb1523d99"
+      }
+    },
+    {
+      "caseId": "native-ten-formats",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "native-ten-formats.json",
+      "sha256": "7ade8a5cec9d371d3dd3dcc5121c74e66e0b586a08a9135600ee9136edd6705a",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-native-ten-formats-8c59e7765.json",
+        "sha256": "511a3b1f1413e8eeee7f06bce2f19667118a88e7ce9b99d89b8168e4345dc7a7"
+      }
+    },
+    {
+      "caseId": "fuzz-shared",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "fuzz-shared.json",
+      "sha256": "cc1a8a3664da70f8628b895a3e323037174241f53a8c6c85fffb8a574e09b68e",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-fuzz-shared-8c59e7765.json",
+        "sha256": "a3f8769bbad5f81acc769cf5b5c901efb00f1a09146eea8e04fd563178953430"
+      }
+    },
+    {
+      "caseId": "fuzz-affected",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "fuzz-affected.json",
+      "sha256": "a7fee939d95adcb3bff3413469bf143faa11c9f425c53be0836d0c274404d53b",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-fuzz-affected-8c59e7765.json",
+        "sha256": "2858d797073d4176e6664a456d7c69d4999755712972828f13d6465a291620ad"
+      }
+    },
+    {
+      "caseId": "package-app",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "package-app.json",
+      "sha256": "97fc61339205a5bb9447fce0ade313b65ef0add018497987f1e803b0691dd9e8",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-package-app-8c59e7765.json",
+        "sha256": "5dbef4b8d6ee9db556fde29b32b2352753b8aa344a70b19c47ca091c06664ef9"
+      }
+    },
+    {
+      "caseId": "package-launcher",
+      "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+      "file": "package-launcher.json",
+      "sha256": "8da83c736f9b586cc022047a8a2992b35d4f960e0df2f913e1e2abe3d2662b2b",
+      "result": "passed",
+      "inputEquivalence": {
+        "file": "input-equivalence-package-launcher-8c59e7765.json",
+        "sha256": "9502d9e46678163c1201ed31a976802c6179939e03e3fff7283d63bbb2fc01b7"
+      }
+    }
+  ]
+}

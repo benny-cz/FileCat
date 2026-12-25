@@ -1,4 +1,6 @@
 using System.Security.Cryptography;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows.Mtp;
 
@@ -20,11 +22,11 @@ internal static class MtpUploadEvidence
     internal static PortableObject Verify(string? createdId, string expectedName, long sent, byte[] expectedDigest,
         Func<string, PortableObject?> get, Func<string, Stream> openRead, Action checkpoint)
     {
-        if (createdId is null) throw new IOException("The device did not identify the created file; its bytes cannot be verified.");
+        if (createdId is null) throw Fault.New<IOException>(MtpMsg.CreatedFileNotIdentifiedText);
         var stored = get(createdId);
         if (stored is null || stored.Size != sent)
-            throw new IOException($"The device holds {(stored?.Size ?? 0):N0} of {sent:N0} bytes, so the copy is incomplete.");
-        if (stored.Name != expectedName) throw new IOException("The created device object has an unexpected name.");
+            throw Fault.New<IOException>(MtpMsg.CopyIncompleteText((stored?.Size ?? 0), sent));
+        if (stored.Name != expectedName) throw Fault.New<IOException>(MtpMsg.CreatedFileHasOtherNameText);
         using var readback = openRead(createdId);
         using var digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         var buffer = new byte[1024 * 1024];
@@ -34,11 +36,11 @@ internal static class MtpUploadEvidence
         {
             checkpoint();
             length += n;
-            if (length > sent) throw new IOException("The device returned more bytes than were uploaded.");
+            if (length > sent) throw Fault.New<IOException>(MtpMsg.MoreBytesReturnedText);
             digest.AppendData(buffer, 0, n);
         }
         if (length != sent || !CryptographicOperations.FixedTimeEquals(expectedDigest, digest.GetHashAndReset()))
-            throw new IOException("The device readback differs from the uploaded source; the local source was retained.");
+            throw Fault.New<IOException>(MtpMsg.ReadbackDiffersText);
         return stored;
     }
 

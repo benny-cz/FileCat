@@ -1,6 +1,8 @@
 using System.Buffers.Binary;
 using System.Collections.ObjectModel;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -160,7 +162,7 @@ public sealed class ArchiveTarTransformPlan : ArchiveContainerTransformPlan
             budget.AddMetadata(ArchiveWritePolicy.Utf8.GetByteCount(member.Name) + member.Metadata.Length + 64L,
                 2L * member.Name.Length + member.Metadata.Length + 640L);
         }
-        void Add(string name, ArchiveMemberType type, long length, string digest, ReadOnlySpan<byte> metadata, string? originalName)
+        void Add(string name, ArchiveMemberType type, long length, [Technical] string digest, ReadOnlySpan<byte> metadata, string? originalName)
         {
             // Reserve before copying a complete member representation. Metadata is already bounded by the source
             // manifest; newly synthesized metadata has a fixed 32/36-byte representation.
@@ -259,6 +261,6 @@ public sealed class ArchiveTarTransformPlan : ArchiveContainerTransformPlan
         }
     }
 
-    private static ArchiveWriteException Unsupported() => new(ArchiveWriteReason.UnsupportedFeature, "The TAR profile, metadata or requested changes cannot be represented by this writer.");
-    private static ArchiveWriteException Changed() => new(ArchiveWriteReason.SourceChanged, "The exact reviewed TAR member occurrence is no longer available.");
+    private static ArchiveWriteException Unsupported() => new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, ArchivesMsg.TarProfileMetadataRequestedChangesCannotText);
+    private static ArchiveWriteException Changed() => new ArchiveWriteException(ArchiveWriteReason.SourceChanged, ArchivesMsg.ExactReviewedTarMemberOccurrenceNoText);
 }

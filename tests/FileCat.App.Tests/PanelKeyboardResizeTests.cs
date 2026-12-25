@@ -51,6 +51,9 @@ public sealed class PanelKeyboardResizeTests
             Assert.Equal([(object?)share.Value], spoken);
             Assert.NotEqual(initialText, window.FindControl<TextBlock>("ResizeText")!.Text);
             Assert.Contains("resizeActive", splitter.Classes);
+            // The active boundary is drawn (a local transparent background used to outrank its style).
+            var drawn = Assert.IsAssignableFrom<Avalonia.Media.ISolidColorBrush>(splitter.Background);
+            Assert.True(drawn.Color.A > 0, "The active boundary shows nothing.");
             window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
             Assert.Equal(original, tree.Children[0].Size);
             Assert.DoesNotContain("resizeActive", splitter.Classes);

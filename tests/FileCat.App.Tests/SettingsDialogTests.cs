@@ -286,7 +286,7 @@ public sealed class SettingsDialogTests
             var showing = SettingsDialog.ShowAsync(vm);
             Layout();
             var card = Assert.Single(window.GetVisualDescendants().OfType<DialogCard>());
-            card.GetVisualDescendants().OfType<ComboBox>().Single(box => AutomationProperties.GetName(box) == "Theme")
+            card.GetVisualDescendants().OfType<ComboBox>().Single(box => AutomationProperties.GetName(box) == "Desktop theme")
                 .SelectedIndex = ThemeManager.Names.ToList().IndexOf("Terminal");
             Assert.Equal("Terminal", ThemeManager.RequestedName);
             Layout();
@@ -389,6 +389,11 @@ public sealed class SettingsDialogTests
             Assert.Contains("unless its last check finished less than a day ago", note.Text);
             Assert.Contains("A check cut short by closing FileCat runs again at the next start.", note.Text);
             Assert.DoesNotContain("At most once a day", note.Text, StringComparison.OrdinalIgnoreCase);
+            // Whom the check asks, what it sends, and what that website keeps (docs/PRIVACY.md, docs/UPDATE_CHANNEL.md).
+            Assert.Contains("FileCat checks www.filecat.eu for a newer release", note.Text);
+            Assert.Contains("no identifier other than FileCat's version in its User-Agent", note.Text);
+            Assert.Contains("the website logs it, with your IP address, as any web server does", note.Text);
+            Assert.DoesNotContain("GitHub", note.Text, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("does not download or install update packages", note.Text);
             Assert.Contains("Help → Check for updates", note.Text);
             Assert.Contains("network locations still connect", note.Text);

@@ -2,6 +2,8 @@
   <PropertyGroup>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <RestoreLockedMode Condition="'$(FileCatUpdateDependencyLocks)' != 'true'">true</RestoreLockedMode>
+    <!-- "Update" means every lock, also one that still fits: Nix repacks the packages, so their hashes are not the lock's. -->
+    <RestoreForceEvaluate Condition="'$(FileCatUpdateDependencyLocks)' == 'true'">true</RestoreForceEvaluate>
     <RuntimeIdentifiers>win-x64;win-arm64;linux-x64;linux-arm64;osx-arm64</RuntimeIdentifiers>
     <TargetFramework>net10.0</TargetFramework>
     <LangVersion>latest</LangVersion>
@@ -18,5 +20,22 @@
     <NeutralLanguage>en</NeutralLanguage>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <!--
+    Localization (eng/localization/FileCat.Localization.targets). The languages that only tests use are in a build that asks
+    for them, on the command line or with an environment variable of the same name; never in a release. A project, or a
+    rollback build, sets FileCatLocalizedCatalogs to false for English alone.
+  -->
+  <PropertyGroup>
+    <FileCatTestLanguages Condition="'$(FileCatTestLanguages)' == ''">false</FileCatTestLanguages>
+    <FileCatLocalizedCatalogs Condition="'$(FileCatLocalizedCatalogs)' == ''">true</FileCatLocalizedCatalogs>
+  </PropertyGroup>
+  <!-- Release-test-only barriers and trace checkpoints (dotnet publish -p:FileCatTestHooks=true); never a release. -->
+  <PropertyGroup Condition="'$(FileCatTestHooks)' == 'true'">
+    <DefineConstants>$(DefineConstants);FILECAT_TEST_HOOKS</DefineConstants>
+  </PropertyGroup>
+  <!-- Direct ecryptfs state admission is development-only until the installed candidate and lower-store gates close. -->
+  <PropertyGroup Condition="'$(FileCatEcryptfsStateQualification)' == 'true'">
+    <DefineConstants>$(DefineConstants);FILECAT_ECRYPTFS_STATE_QUALIFICATION</DefineConstants>
   </PropertyGroup>
 </Project>

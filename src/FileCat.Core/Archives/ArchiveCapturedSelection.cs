@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Archives;
 
 internal enum ArchiveSelectionKind { File, Directory, Link, Special, UnrepresentableName }
@@ -67,6 +70,12 @@ internal sealed class ArchiveCapturedSelection : IDisposable
     internal IReadOnlyList<ArchiveSelectionSource>? SourceSpecification => (source as IArchiveSelectionSpecification)?.Sources;
     internal IReadOnlyList<ArchiveSelectionExclusion> ExclusionSamples { get; private set; } = [];
     internal int ExcludedCount => exclusionCounts.Sum();
+
+    [Technical]
+    private const string EmptySelectionKey = "FileCat.ArchiveEmptySelection";
+
+    /// <summary>The excluded count of a capture that found nothing to add, or null for any other error.</summary>
+    internal static int? EmptySelection(Exception error) => error.Data[EmptySelectionKey] as int?;
     internal bool CanRemoveSources => source is IArchiveSelectionRemoval { CanRemoveSources: true };
     internal bool RemovesThroughAsideName => source is IArchiveSelectionRemoval { RemovesThroughAsideName: true };
     internal int Excluded(ArchiveSelectionExclusionReason reason) => exclusionCounts[(int)reason];
@@ -76,14 +85,14 @@ internal sealed class ArchiveCapturedSelection : IDisposable
         => CaptureCore(source, () => LegacyRoots(selectedRoots), ct);
     /// <param name="visiting">Told each member name just before its object is observed (progress only; never trusted).</param>
     internal static ArchiveCapturedSelection Capture(IArchiveSelectionTree source, IReadOnlyList<ArchiveSelectionRoot> selectedRoots, CancellationToken ct,
-        Action<string>? visiting = null)
-        => CaptureCore(source, () => selectedRoots, ct, visiting);
+        Action<string>? visiting = null, ArchiveCabEditDescriptor? cabEdit = null)
+        => CaptureCore(source, () => selectedRoots, ct, visiting, cabEdit);
     private static ArchiveCapturedSelection CaptureCore(IArchiveSelectionTree source, Func<IReadOnlyList<ArchiveSelectionRoot>> roots, CancellationToken ct,
-        Action<string>? visiting = null)
+        Action<string>? visiting = null, ArchiveCabEditDescriptor? cabEdit = null)
     {
         ArgumentNullException.ThrowIfNull(source);
         var result = new ArchiveCapturedSelection(source);
-        try { result.Walk(roots(), ct, visiting); return result; }
+        try { result.Inputs.SetCabEditDescriptor(cabEdit); result.Walk(roots(), ct, visiting); return result; }
         catch { result.Dispose(); throw; }
     }
 
@@ -147,7 +156,14 @@ internal sealed class ArchiveCapturedSelection : IDisposable
             }
         }
         if (members.Count == 0)
-            throw new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature, "The selection contains no supported files or folders. No archive was created.");
+        {
+            // The job ends this like any job that adds nothing (plan §5.8.1): with the excluded count, saying whether an
+            // archive was kept or none created. The reason alone would read as a property of the archive.
+            var empty = new ArchiveWriteException(ArchiveWriteReason.UnsupportedFeature,
+                ArchivesMsg.SelectionContainsNoSupportedFilesFoldersText);
+            empty.Data[EmptySelectionKey] = ExcludedCount;
+            throw empty;
+        }
         members.Sort((a, b) => StringComparer.Ordinal.Compare(a.Name, b.Name));
         Members = members.AsReadOnly();
         ExclusionSamples = samples.AsReadOnly();
@@ -189,7 +205,7 @@ internal sealed class ArchiveCapturedSelection : IDisposable
     {
         ct.ThrowIfCancellationRequested(); var node = CapturedNode(id);
         if (source is not IArchiveSelectionRemoval { CanRemoveSources: true } removal)
-            throw new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable, "Native removal is unavailable for these captured sources.");
+            throw new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable, ArchivesMsg.NativeRemovalUnavailableTheseCapturedSourcesText);
         if (node.Entry.Kind == ArchiveSelectionKind.File) removal.RemoveFile(node, Inputs.Bindings[id].Reviewed, ct, asideLeaf);
         else if (node.Entry.Kind == ArchiveSelectionKind.Directory) removal.RemoveDirectory(node, Inputs.Directories[id].Reviewed, ct);
         else throw Invalid();
@@ -211,7 +227,7 @@ internal sealed class ArchiveCapturedSelection : IDisposable
     {
         ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this); ct.ThrowIfCancellationRequested();
         if (ExcludedCount != 0 && !acceptExclusions)
-            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "Review and accept the excluded source items before creating this archive.");
+            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.ReviewAcceptExcludedSourceItemsBeforeText);
         var additions = new ArchiveTransformAddition[members.Count];
         for (int i = 0; i < additions.Length; i++)
         {
@@ -229,8 +245,8 @@ internal sealed class ArchiveCapturedSelection : IDisposable
     {
         if (string.IsNullOrEmpty(leaf) || leaf.Length > ArchiveWritePolicy.MaxNameChars || leaf is "." or ".." || leaf.Contains('/') || leaf.Contains('\0')) throw Invalid();
     }
-    internal static ArchiveWriteException Changed() => new(ArchiveWriteReason.SourceChanged, "The selected source tree changed during capture or review.");
-    private static ArchiveWriteException Invalid() => new(ArchiveWriteReason.InvalidRequest, "The captured archive selection is invalid.");
+    internal static ArchiveWriteException Changed() => new ArchiveWriteException(ArchiveWriteReason.SourceChanged, ArchivesMsg.SelectedSourceTreeChangedDuringCaptureText);
+    private static ArchiveWriteException Invalid() => new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.CapturedArchiveSelectionInvalidText);
     public void Dispose()
     {
         if (Interlocked.Exchange(ref disposed, 1) != 0) return;

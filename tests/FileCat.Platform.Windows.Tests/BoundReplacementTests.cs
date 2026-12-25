@@ -8,6 +8,76 @@ namespace FileCat.Platform.Windows.Tests;
 public sealed class BoundReplacementTests
 {
     [Fact]
+    public void Reviewed_move_replace_restores_the_old_target_if_source_is_substituted_after_retirement()
+    {
+        Assert.SkipWhen(!OperatingSystem.IsWindows(), "Windows object-bound rename required.");
+        string root = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),
+            "filecat-bound-move-replace-" + Guid.NewGuid().ToString("N"))).FullName;
+        try
+        {
+            var files = new WindowsFileOperations();
+            string from = Directory.CreateDirectory(Path.Combine(root, "from")).FullName;
+            string to = Directory.CreateDirectory(Path.Combine(root, "to")).FullName;
+            string source = Path.Combine(from, "item.bin"), target = Path.Combine(to, "item.bin");
+            string retiredSource = Path.Combine(from, "original.bin");
+            byte[] incoming = [(byte)'I', 0, (byte)'i'];
+            byte[] old = [(byte)'O', 0, (byte)'o'];
+            byte[] substitute = [(byte)'S', 0, (byte)'s'];
+            File.WriteAllBytes(source, incoming);
+            File.WriteAllBytes(target, old);
+            var binding = new ReviewedMoveBinding(files.GetFileIdentity(source)!, files.GetFileIdentity(from)!,
+                files.GetFileIdentity(to)!);
+            var result = files.ReplaceReviewedCore(source, target, files.GetFileIdentity(target),
+                Convert.ToHexString(SHA256.HashData(old)), old.Length, TestContext.Current.CancellationToken,
+                afterRetire: () =>
+                {
+                    File.Move(source, retiredSource);
+                    File.WriteAllBytes(source, substitute);
+                }, reviewedMove: binding);
+            Assert.NotNull(result);
+            Assert.False(result.Published);
+            Assert.Null(result.RetainedPath);
+            Assert.Equal(old, File.ReadAllBytes(target));
+            Assert.Equal(substitute, File.ReadAllBytes(source));
+            Assert.Equal(incoming, File.ReadAllBytes(retiredSource));
+            Assert.Empty(Directory.GetFiles(to, ".filecat-replaced-*.bak"));
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
+    [Fact]
+    public void Reviewed_move_replace_refuses_a_changed_destination_folder_before_retirement()
+    {
+        Assert.SkipWhen(!OperatingSystem.IsWindows(), "Windows object-bound rename required.");
+        string root = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),
+            "filecat-bound-move-parent-" + Guid.NewGuid().ToString("N"))).FullName;
+        try
+        {
+            var files = new WindowsFileOperations();
+            string from = Directory.CreateDirectory(Path.Combine(root, "from")).FullName;
+            string to = Directory.CreateDirectory(Path.Combine(root, "to")).FullName;
+            string source = Path.Combine(from, "item.bin"), target = Path.Combine(to, "item.bin");
+            byte[] incoming = [(byte)'I', 0, (byte)'i'];
+            byte[] old = [(byte)'O', 0, (byte)'o'];
+            File.WriteAllBytes(source, incoming);
+            File.WriteAllBytes(target, old);
+            var binding = new ReviewedMoveBinding(files.GetFileIdentity(source)!, files.GetFileIdentity(from)!,
+                files.GetFileIdentity(to)!);
+            Directory.Move(to, to + ".reviewed");
+            Directory.CreateDirectory(to);
+            File.WriteAllBytes(target, old);
+            var result = files.ReplaceReviewedMoveIdentified(source, target, files.GetFileIdentity(target),
+                Convert.ToHexString(SHA256.HashData(old)), old.Length, binding, TestContext.Current.CancellationToken);
+            Assert.NotNull(result);
+            Assert.False(result.Published);
+            Assert.Equal(old, File.ReadAllBytes(target));
+            Assert.Equal(incoming, File.ReadAllBytes(source));
+            Assert.Empty(Directory.GetFiles(to, ".filecat-replaced-*.bak"));
+        }
+        finally { Directory.Delete(root, recursive: true); }
+    }
+
+    [Fact]
     public void Unchanged_target_is_replaced_and_same_metadata_substitute_survives()
     {
         Assert.SkipWhen(!OperatingSystem.IsWindows(), "Windows object-bound rename required.");

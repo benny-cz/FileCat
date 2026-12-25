@@ -1,3 +1,5 @@
+// l10n-file: technical (the listing of the benchmark, which only a developer runs)
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.App.Services;
@@ -30,8 +32,8 @@ public sealed class SyntheticListingProvider(ResourceProvider inner, string root
     public override LocationCapabilities GetCapabilities(Location location) =>
         IsSynthetic(location) ? LocationCapabilities.Enumerate : inner.GetCapabilities(location);
 
-    public override string ExplainUnavailable(Location location, LocationCapabilities capability) =>
-        IsSynthetic(location) ? "This is a synthetic benchmark listing." : inner.ExplainUnavailable(location, capability);
+    public override LocalizedText ExplainUnavailable(Location location, LocationCapabilities capability) =>
+        IsSynthetic(location) ? LocalizedText.Foreign("This is a synthetic benchmark listing.") : inner.ExplainUnavailable(location, capability);
 
     public override Location? GetChildLocation(Location parent, in EntryData entry) =>
         IsSynthetic(parent) ? null : inner.GetChildLocation(parent, entry);

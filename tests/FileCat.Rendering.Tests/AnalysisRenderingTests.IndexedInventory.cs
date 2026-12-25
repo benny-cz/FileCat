@@ -75,7 +75,7 @@ public sealed partial class AnalysisRenderingTests
             Assert.Contains("Offline imported observations", provenance.Text); Assert.Contains("unverified", provenance.Text);
             Assert.Equal(privileged, provenance.Text!.Contains("Privileged-derived metadata", StringComparison.Ordinal));
             Assert.Equal(before, File.ReadAllBytes(input)); Assert.False(Directory.Exists(Path.Combine(fixture.Root, "source-must-not-be-created")));
-            window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, "Close analysis")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Click(window, "Close analysis");
             await Until(() => window.SessionCount == 0);
             Assert.DoesNotContain(window.GetVisualDescendants().OfType<Button>(), b => b.IsEffectivelyVisible && Equals(b.Content, "Keep open"));
         }

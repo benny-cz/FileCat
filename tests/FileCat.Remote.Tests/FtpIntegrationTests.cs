@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
 using FileCat.Core.State;
 using FileCat.Remote.Ftp;
@@ -204,6 +205,14 @@ internal sealed class TestFtpServer : IDisposable
                         b"type=file;size=1;unix.mode=0755; duplicate.txt\r\n"
                     )
                     self.push_dtp_data(data, isproducer=False, cmd="MLSD")
+        # A legacy LIST can omit a name that MLSD and direct reads still expose.
+        omit_from_list = os.environ.get("FILECAT_FTP_OMIT_FROM_LIST")
+        if omit_from_list:
+            from pyftpdlib.filesystems import AbstractedFS
+            class IncompleteListFS(AbstractedFS):
+                def format_list(self, basedir, listing, ignore_err=True):
+                    return super().format_list(basedir, [name for name in listing if name != omit_from_list], ignore_err)
+            Handler.abstracted_fs = IncompleteListFS
         # FILECAT_FTP_BIND: another loopback address, and FILECAT_FTP_PASSIVE "first-last": the ports data connections use,
         # so a relay on 127.0.0.1 can stand between the client and every connection (release issue I42's latency runs).
         passive = os.environ.get("FILECAT_FTP_PASSIVE")
@@ -238,7 +247,8 @@ internal sealed class TestFtpServer : IDisposable
         string? mutateOnRename = null, string? failAfterBackupRename = null, string? failAfterStagePublish = null,
         string? failAfterBackupCleanup = null, int virtualListingCount = 0, bool virtualSelfLines = false, bool emptyFolders550 = false,
         (int Lines, int Length)? virtualPadding = null, string? permissionListing = null, string? dataCertificatePem = null,
-        string? workingFolderReply = null, double dataCloseDelaySeconds = 0, string? bindAddress = null, (int First, int Last)? passivePorts = null)
+        string? workingFolderReply = null, double dataCloseDelaySeconds = 0, string? bindAddress = null, (int First, int Last)? passivePorts = null,
+        string? omitFromList = null)
     {
         if (dataCertificatePem is not null && certificatePem is null)
             throw new ArgumentException("A data certificate requires a control certificate.", nameof(dataCertificatePem));
@@ -279,6 +289,7 @@ internal sealed class TestFtpServer : IDisposable
         if (virtualListingCount > 0) start.Environment["FILECAT_FTP_VIRTUAL_LISTING"] = virtualListingCount.ToString(System.Globalization.CultureInfo.InvariantCulture);
         if (virtualSelfLines) start.Environment["FILECAT_FTP_VIRTUAL_SELF"] = "1";
         if (emptyFolders550) start.Environment["FILECAT_FTP_EMPTY_550"] = "1";
+        if (omitFromList is not null) start.Environment["FILECAT_FTP_OMIT_FROM_LIST"] = omitFromList;
         if (virtualPadding is { } padding)
             start.Environment["FILECAT_FTP_VIRTUAL_PADDED"] = FormattableString.Invariant($"{padding.Lines}:{padding.Length}");
         if (permissionListing is not null)
@@ -395,6 +406,7 @@ internal sealed class FtpInteraction : IRemoteInteraction
     public HostKeyDecision CertificateAnswer { get; set; } = HostKeyDecision.Reject;
     public bool AllowPlain { get; set; }
     public List<CertificateCheck> CertificateQuestions { get; } = [];
+    public List<string> Notices { get; } = [];
     public int PlainQuestions { get; private set; }
 
     public HostKeyDecision DecideHostKey(RemoteProfile profile, HostKeyCheck check) => HostKeyDecision.Reject;
@@ -412,11 +424,20 @@ internal sealed class FtpInteraction : IRemoteInteraction
         PlainQuestions++;
         return AllowPlain;
     }
+
+    public void Inform(RemoteProfile profile, LocalizedText message) => Notices.Add(message);
 }
 
 public sealed class FtpIntegrationTests : IDisposable
 {
-    private readonly string _state = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "filecat-ftp-state", Guid.NewGuid().ToString("N")[..8])).FullName;
+    private readonly string _state = CreateState();
+
+    private static string CreateState()
+    {
+        string path = Path.Combine(Path.GetTempPath(), "filecat-ftp-state", Guid.NewGuid().ToString("N")[..8]);
+        return (OperatingSystem.IsWindows() ? Directory.CreateDirectory(path) : Directory.CreateDirectory(path,
+            UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute)).FullName;
+    }
 
     [Theory]
     [InlineData(RemoteProtocols.Ftp)]
@@ -737,12 +758,21 @@ public sealed class FtpIntegrationTests : IDisposable
                 Assert.Throws<CertificateRejectedException>(() => connections.Lease(profile.Id, ct).Dispose());
                 var question = Assert.Single(interaction.CertificateQuestions);
                 Assert.Equal((CertificateStatus.Unknown, sha), (question.Status, question.Certificate.Sha256));
-                Assert.Contains(question.Certificate.Problems, p => p.Contains("self-signed", StringComparison.Ordinal));
+                Assert.Contains(question.Certificate.Problems, p => p.ToString().Contains("self-signed", StringComparison.Ordinal));
                 interaction.CertificateAnswer = HostKeyDecision.AcceptAndRemember;
-                using (var lease = connections.Lease(profile.Id, ct))
+                try
                 {
+                    using var lease = connections.Lease(profile.Id, ct);
                     using (var s = lease.Channel.CreateNew("/secret.txt")) s.Write("over TLS"u8);
                     Assert.Equal("over TLS", File.ReadAllText(Path.Combine(server.Root, "secret.txt")));
+                }
+                catch (CertificateRejectedException error)
+                {
+                    string pinPath = Path.Combine(_state, "trusted_certificates");
+                    Assert.Fail($"{error.Message}; trust questions: " +
+                        string.Join(", ", interaction.CertificateQuestions.Select(q => q.Status)) +
+                        "; notices: " + string.Join(" | ", interaction.Notices) +
+                        "; saved pins: " + (File.Exists(pinPath) ? File.ReadAllText(pinPath) : "(missing)"));
                 }
             }
             // A new session trusts the pinned certificate without asking.

@@ -1,4 +1,5 @@
 using FileCat.App.Views;
+using FileCat.Core.Localization;
 using FileCat.Core.Search;
 
 namespace FileCat.App.Tests;
@@ -36,7 +37,7 @@ public sealed class FindFeedbackTests
     public void Access_failures_and_deliberate_ignores_have_different_qualifications()
     {
         var denied = Feedback(finished: true, complete: false,
-            log: [new SearchLogEntry(SearchLogKind.Inaccessible, "C:\\work\\private", "Access denied")]);
+            log: [new SearchLogEntry(SearchLogKind.Inaccessible, "C:\\work\\private", LocalizedText.Rendered("Access denied"))]);
         Assert.Equal("No matches in examined portion · coverage limited", denied.Headline);
         Assert.Contains("1 not searched (1 inaccessible)", denied.Qualifications);
         Assert.True(denied.HasLog);
@@ -75,7 +76,7 @@ public sealed class FindFeedbackTests
     [Fact]
     public void An_emptied_result_list_does_not_claim_the_search_found_no_matches()
     {
-        var feedback = FindFeedback.Create(true, true, 0, 2, 3, 4, null, [], false, Scope);
+        var feedback = FindFeedback.Create(true, true, 0, 2, 3, 4, null, [], false, LocalizedText.Rendered(Scope));
         Assert.Equal("No results in the list", feedback.Headline);
         Assert.Contains("Matches were found", feedback.EmptyExplanation);
     }
@@ -83,6 +84,6 @@ public sealed class FindFeedbackTests
     private static FindFeedback Feedback(bool finished, bool complete, int resultCount = 0,
         IReadOnlyList<SearchLogEntry>? log = null, bool regexTimedOut = false, string? currentFolder = null,
         bool stoppedEarly = false) =>
-        FindFeedback.Create(finished, complete, resultCount, 2, 3, resultCount, currentFolder, log ?? [], regexTimedOut, Scope,
+        FindFeedback.Create(finished, complete, resultCount, 2, 3, resultCount, currentFolder, log ?? [], regexTimedOut, LocalizedText.Rendered(Scope),
             stoppedEarly: stoppedEarly);
 }

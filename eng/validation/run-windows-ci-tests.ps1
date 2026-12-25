@@ -12,7 +12,10 @@ $pageViews = 'FullyQualifiedName~FileCat.Platform.Windows.Tests.PageViewTests'
 $projects = @(
     $platform,
     'tests/FileCat.Remote.Tests/FileCat.Remote.Tests.csproj',
-    'tests/FileCat.Rendering.Tests/FileCat.Rendering.Tests.csproj'
+    'tests/FileCat.Rendering.Tests/FileCat.Rendering.Tests.csproj',
+    'tests/FileCat.Terminal.Tests/FileCat.Terminal.Tests.csproj',
+    'tests/FileCat.Application.Tests/FileCat.Application.Tests.csproj',
+    'tests/FileCat.Localization.Tests/FileCat.Localization.Tests.csproj'
 )
 $results = [Collections.Generic.List[object]]::new()
 
@@ -37,20 +40,28 @@ try {
 finally {
     Pop-Location
 }
-. (Join-Path $PSScriptRoot 'Enter-MediumIntegrityTestProcess.ps1')
+# A runner that sets FILECAT_CI_SESSION_SHELL_TOKEN=1 runs the projects under the session shell's own medium token (see
+# there); others lower this process's token.
+. (Join-Path $PSScriptRoot 'Invoke-WithSessionShellToken.ps1')
+$sessionShell = Test-SessionShellTokenRoute
+if (-not $sessionShell) { . (Join-Path $PSScriptRoot 'Enter-MediumIntegrityTestProcess.ps1') }
+$dotnet = (Get-Command dotnet -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
 
 Push-Location $repo
 try {
     foreach ($project in $projects) {
         $started = [DateTimeOffset]::UtcNow
         Write-Host "::group::Windows tests: $project"
-        if ($project -eq $platform) {
-            & dotnet test $project -c Release --no-build --filter "FullyQualifiedName!~FileCat.Platform.Windows.Tests.PageViewTests" --logger 'trx;LogFileName=results.trx' --blame-hang-timeout 4m --blame-hang-dump-type mini
-        }
+        $arguments = @('test', $project, '-c', 'Release', '--no-build')
+        if ($project -eq $platform) { $arguments += @('--filter', 'FullyQualifiedName!~FileCat.Platform.Windows.Tests.PageViewTests') }
+        # Methods with the trait Gate=release run once per release candidate, not here.
+        elseif ($project -match 'Terminal|Application|Localization') { $arguments += @('--filter', 'Gate!=release') }
+        $arguments += @('--logger', 'trx;LogFileName=results.trx', '--blame-hang-timeout', '4m', '--blame-hang-dump-type', 'mini')
+        if ($sessionShell) { $code = Invoke-WithSessionShellToken -FilePath $dotnet -ArgumentList $arguments }
         else {
-            & dotnet test $project -c Release --no-build --logger 'trx;LogFileName=results.trx' --blame-hang-timeout 4m --blame-hang-dump-type mini
+            & $dotnet @arguments
+            $code = $LASTEXITCODE
         }
-        $code = $LASTEXITCODE
         Write-Host "::endgroup::"
         $results.Add([ordered]@{
             Project = $project

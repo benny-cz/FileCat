@@ -1,5 +1,6 @@
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -87,7 +88,7 @@ public sealed class DeleteJournalBatchTests
 
     private static Job RemovalJob(JobKind kind, IEnumerable<string> paths) =>
         new(new JobRequest { Kind = kind, Sources = paths.Select(path => ItemRef.ForFileSystemPath(path, EntryKind.File)).ToArray() },
-            "Remove files", "local", [], []);
+            LocalizedText.Rendered("Remove files"), "local", [], []);
 
     private static IEnumerable<string?> IntentPaths(JobJournal journal, string operation) =>
         JobJournal.ReadAll(journal.Path).Where(record => record.Type == "intent" && record.Get("op") == operation)

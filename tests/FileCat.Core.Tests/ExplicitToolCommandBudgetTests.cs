@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
 using FileCat.Core.Tools;
 namespace FileCat.Core.Tests;
@@ -25,12 +26,12 @@ public sealed class ExplicitToolCommandBudgetTests(ITestOutputHelper output)
             string exe=Path.Combine(Environment.SystemDirectory,upper?"CMD.EXE":"cmd.exe");string input=Path.Combine(root,"owned.bin");File.WriteAllBytes(input,[1,2,3]);
             string prefix="> receipt.txt echo ";int overhead=ToolLauncher.CommandLineLength(exe,["/d","/v:off","/s","/c",prefix]);int count=mode=="short"?64:mode=="large"?9000:8192-overhead+(mode=="one-over"?1:0);
             string[] args=["/d","/v:off","/s","/c",prefix+new string('X',count)];var tool=new ToolDefinition{Name="Owned explicit command processor",Executable=exe,Arguments=args.ToList()};var context=new ToolContext([input],root);
-            IReadOnlyList<(string Executable,IReadOnlyList<string> Arguments)>? plan=null;Exception? failure=null;string? warning=null;
+            IReadOnlyList<(string Executable,IReadOnlyList<string> Arguments)>? plan=null;Exception? failure=null;LocalizedText? warning = null;
             try{plan=ToolLauncher.Plan(tool,context,root,out warning);}catch(Exception ex){failure=ex;}
             bool refused=mode is "one-over" or "large";NativeResult? native=null;byte[]? receipt=null;
             if(!refused&&plan is {Count:1}){native=Run(plan[0].Executable,plan[0].Arguments,root);receipt=File.Exists(Path.Combine(root,"receipt.txt"))?File.ReadAllBytes(Path.Combine(root,"receipt.txt")):null;}
             byte[] expected=Encoding.ASCII.GetBytes(new string('X',count)+"\r\n");
-            output.WriteLine(JsonSerializer.Serialize(new{Case=mode,UppercaseExecutable=upper,ActualExpectedRefusal=refused,ActualCommandLineLength=ToolLauncher.CommandLineLength(exe,args),ActualPlanCount=plan?.Count??0,ActualErrorType=failure?.GetType().FullName,ActualErrorMessage=failure?.Message,ActualErrorStack=failure?.StackTrace,ActualWarning=warning,ActualNative=native,ActualReceiptBytes=receipt?.Length,ActualReceiptSHA256=receipt is null?null:Hash(receipt),ActualExpectedReceiptBytes=expected.Length,ActualExpectedReceiptSHA256=Hash(expected),ActualFullBytesExact=receipt is not null&&receipt.SequenceEqual(expected),ActualInputCharacters=count,ActualInputUnchanged=File.ReadAllBytes(input).SequenceEqual(new byte[]{1,2,3}),ActualCommandProcessor=exe,ActualOwnedFixtureRoot=root,NoOrdinaryToolUIInjectionSecurityOrCandidateClaim=true}));
+            output.WriteLine(JsonSerializer.Serialize(new{Case=mode,UppercaseExecutable=upper,ActualExpectedRefusal=refused,ActualCommandLineLength=ToolLauncher.CommandLineLength(exe,args),ActualPlanCount=plan?.Count??0,ActualErrorType=failure?.GetType().FullName,ActualErrorMessage=failure?.Message,ActualErrorStack=failure?.StackTrace,ActualWarning=warning?.ToString(),ActualNative=native,ActualReceiptBytes=receipt?.Length,ActualReceiptSHA256=receipt is null?null:Hash(receipt),ActualExpectedReceiptBytes=expected.Length,ActualExpectedReceiptSHA256=Hash(expected),ActualFullBytesExact=receipt is not null&&receipt.SequenceEqual(expected),ActualInputCharacters=count,ActualInputUnchanged=File.ReadAllBytes(input).SequenceEqual(new byte[]{1,2,3}),ActualCommandProcessor=exe,ActualOwnedFixtureRoot=root,NoOrdinaryToolUIInjectionSecurityOrCandidateClaim=true}));
             if(refused){Assert.IsType<ToolLaunchException>(failure);Assert.Null(plan);Assert.Null(native);Assert.False(File.Exists(Path.Combine(root,"receipt.txt")));return;}
             Assert.Null(failure);Assert.NotNull(plan);Assert.Single(plan);Assert.Equal(args,plan[0].Arguments);Assert.Null(warning);Assert.NotNull(native);Assert.Equal(0,native.Exit);Assert.True(native.Exited);Assert.Equal(expected,receipt);
             if(mode=="boundary")Assert.Equal(8192,ToolLauncher.CommandLineLength(exe,args));

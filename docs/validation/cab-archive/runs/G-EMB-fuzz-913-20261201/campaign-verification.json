@@ -1,0 +1,108 @@
+{
+  "candidate": "9139963aafb1d02eb913b4e3a4c66b12f89d7228",
+  "transports": 4,
+  "cpu_hours_by_family": {
+    "cab-embedded": 24.441
+  },
+  "cpu_hours_by_target": {
+    "pe-cabinet-locator": 7.938,
+    "cfb-msi": 6.283,
+    "cab-host-reader": 10.22
+  },
+  "executions": 472098546,
+  "targets_below_floor": [],
+  "families_below_floor": [],
+  "reach": {
+    "cab-embedded": {
+      "host-external": 6043183,
+      "host-overlay": 105510948,
+      "host-resource": 8991100,
+      "host-budget": 107194,
+      "host-stream": 22282022
+    }
+  },
+  "reach_below_floor": {},
+  "floors_met": true,
+  "runs": [
+    {
+      "image": "cab-fuzz-913",
+      "run": "pe-cabinet-locator-long-913-3",
+      "target": "pe-cabinet-locator",
+      "family": "cab-embedded",
+      "cpu_seconds": 28578.006832,
+      "executions": 27164309,
+      "accepted": 27164309,
+      "refused": 0,
+      "oracle_skipped": 0,
+      "methods": 83,
+      "seeds": 7,
+      "slow_units": 0,
+      "reach": {
+        "host-overlay": 98723966,
+        "host-resource": 1516636,
+        "host-budget": 107194
+      },
+      "transport_sha256": "60a6d85d414918cab7c7adc87b8aaae415d8e5aaa13aab84c0625b25a1db29a3"
+    },
+    {
+      "image": "cab-fuzz-913",
+      "run": "cfb-msi-long-913-3",
+      "target": "cfb-msi",
+      "family": "cab-embedded",
+      "cpu_seconds": 22618.740435,
+      "executions": 114422883,
+      "accepted": 49079621,
+      "refused": 65343262,
+      "oracle_skipped": 0,
+      "methods": 78,
+      "seeds": 5,
+      "slow_units": 0,
+      "reach": {
+        "host-stream": 3433005
+      },
+      "transport_sha256": "006345a148a70e12c2c06346c036cd031298e2259e2333b032c9e0865cef589a"
+    },
+    {
+      "image": "cab-fuzz-913",
+      "run": "cab-host-reader-long-913-3",
+      "target": "cab-host-reader",
+      "family": "cab-embedded",
+      "cpu_seconds": 17394.071188,
+      "executions": 125370121,
+      "accepted": 25190672,
+      "refused": 100179449,
+      "oracle_skipped": 0,
+      "methods": 246,
+      "seeds": 5,
+      "slow_units": 0,
+      "reach": {
+        "host-resource": 376383,
+        "host-overlay": 1230828,
+        "host-external": 1668817,
+        "host-stream": 9192221
+      },
+      "transport_sha256": "279aa23066ebbc8f888304f6d33ae8e3d0a80451a4802961dd727d55c177fee0"
+    },
+    {
+      "image": "cab-fuzz-913",
+      "run": "cab-host-reader-long-913-4",
+      "target": "cab-host-reader",
+      "family": "cab-embedded",
+      "cpu_seconds": 19397.311201,
+      "executions": 205141233,
+      "accepted": 22305919,
+      "refused": 182835314,
+      "oracle_skipped": 0,
+      "methods": 246,
+      "seeds": 5,
+      "slow_units": 0,
+      "reach": {
+        "host-resource": 7098081,
+        "host-overlay": 5556154,
+        "host-external": 4374366,
+        "host-stream": 9656796
+      },
+      "transport_sha256": "67d2a0c369181825da8328580daaacd7d49b9d944bfd58cd2f2a3d3b48e019af"
+    }
+  ]
+}

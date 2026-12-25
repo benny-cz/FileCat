@@ -6,6 +6,9 @@ on:
 permissions:
   contents: read
 
+env:
+  FILECAT_UI_LANGUAGE: en # Scripts match FileCat's English texts.
+
 jobs:
   native-arm64:
     runs-on: windows-11-arm

@@ -1,4 +1,6 @@
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -17,7 +19,7 @@ internal static class ArchiveJournaledSidecar
     {
         ArgumentNullException.ThrowIfNull(facts); ArgumentNullException.ThrowIfNull(manifest);
         if (purpose is not (ArchiveManifestPurpose.AssessedSource or ArchiveManifestPurpose.ExpectedOutput) || manifest.Profile != facts.Profile)
-            throw new ArgumentException("This preparation requires an assessed-source or expected-output manifest with its exact profile.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.ThisPreparationRequiresAssessedSourceExpectedText);
         return WriteManifestCore(journal, facts, reservation, create, purpose, manifest, ct);
     }
 
@@ -27,7 +29,7 @@ internal static class ArchiveJournaledSidecar
     {
         ArgumentNullException.ThrowIfNull(facts); ArgumentNullException.ThrowIfNull(verification);
         if (verification.Stage != facts.FinalizedStage || verification.Stage.Identity != facts.StageIdentity || verification.Stage.Length > facts.StageMaximumLength || facts.Phase != ArchiveTransactionPhase.Verifying ||
-            verification.ObservedManifest.Profile != facts.Profile) throw new ArgumentException("The observed manifest differs from the verified native stage.");
+            verification.ObservedManifest.Profile != facts.Profile) throw Fault.New<ArgumentException>(ArchivesMsg.ObservedManifestDiffersFromVerifiedNativeText);
         return WriteManifestCore(journal, facts, reservation, create, ArchiveManifestPurpose.VerifiedOutput, verification.ObservedManifest, ct);
     }
 
@@ -58,11 +60,11 @@ internal static class ArchiveJournaledSidecar
         var reserved = facts.Sidecars.SingleOrDefault(s => s.Role == ArchiveSidecarRole.OriginEvidence);
         if (scope.Nonce != facts.Nonce || scope.Profile != facts.Profile || scope.Operation != (facts.Original is null ? ArchiveOriginOperation.Create : ArchiveOriginOperation.Update) ||
             scope.Sources != records.Count || reserved?.OriginSources != scope.Sources)
-            throw new ArgumentException("Origin evidence differs from its durable transaction scope.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.OriginEvidenceDiffersFromItsDurableText);
         var frozen = records.ToArray();
         _ = ArchiveOriginEvidenceWriter.EncodedLength(scope, frozen, ct);
         if (facts.Original is not null && (frozen.Length == 0 || frozen[0]?.Source != facts.Original || frozen[0].Kind != ArchiveOriginSourceKind.OriginalArchive))
-            throw new ArgumentException("Origin evidence is not bound to the reviewed original archive.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.OriginEvidenceNotBoundToReviewedText);
         return Write(journal, facts, reservation, create, ArchiveSidecarRole.OriginEvidence, stream =>
         {
             using var writer = new ArchiveOriginEvidenceWriter(stream, scope, ct);
@@ -102,7 +104,7 @@ internal static class ArchiveJournaledSidecar
             sidecar is null || sidecar.Identity is not null || sidecar.Path != reservation.Path || sidecar.MaximumLength != reservation.MaximumLength ||
             reservation.Nonce != facts.Nonce || reservation.ParentIdentity != facts.ParentIdentity ||
             reservation.Kind != (role == ArchiveSidecarRole.OriginEvidence ? ArchiveArtifactKind.Provenance : ArchiveArtifactKind.Manifest))
-            throw new ArgumentException("The native sidecar creation differs from its durable reservation.");
+            throw Fault.New<ArgumentException>(ArchivesMsg.NativeSidecarCreationDiffersFromItsText);
         // Require the already-flushed initial reservation before the native factory can create an object.
         journal.RequireCurrentArchiveTransaction(facts);
         T? file = null;
@@ -127,5 +129,5 @@ internal static class ArchiveJournaledSidecar
         }
     }
 
-    private static ArchiveWriteException Changed() => new(ArchiveWriteReason.NeedsReview, "Private archive evidence is incomplete or changed; retain its transaction artifacts for review.");
+    private static ArchiveWriteException Changed() => new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.PrivateArchiveEvidenceIncompleteChangedRetainText);
 }

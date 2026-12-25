@@ -1,32 +1,36 @@
 using System.Collections.Immutable;
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Elevation;
 
 namespace FileCat.App.ViewModels;
+
+/// <summary>What the status line says about a Fast NTFS scan while it shows no count.</summary>
+internal enum FastNtfsScanState { Failed, Declined, Stopped, WaitingForAuthorization, Pausing }
 
 internal sealed record FastNtfsScopeReview(string Selection, string Volume, AnalysisComponentPreset Components);
 
 public sealed partial class DiskSpaceViewModel
 {
-    private const string StandardOnly = "Use standard analysis here.";
-    internal const string FastNtfsFolderExclusionsReason = "Fast NTFS reads the whole volume. Use standard analysis to apply folder exclusions.";
+    internal static LocalizedText FastNtfsFolderExclusionsReason => DiskUsageMsg.FastNtfsReadsWholeVolumeText;
 #if FILECAT_FAST_NTFS_QUALIFICATION
     private const bool InstalledFastNtfsQualification = true;
 #else
     private const bool InstalledFastNtfsQualification = false;
 #endif
-    private string? _fastHelperProblem = "Checking the installed read-only NTFS helper…";
+    private LocalizedText? _fastHelperProblem = DiskUsageMsg.CheckingNtfsHelperText;
     private bool _fastHelperCheckStarted;
     private bool _fastNtfs;
 
-    private string? FastNtfsConfigurationProblem => _services is null ? "Open a new live analysis to choose a scan."
-        : !OperatingSystem.IsWindows() ? "Fast NTFS scan requires Windows and a local NTFS volume. " + StandardOnly
-        : _services.Paths.IsPortable ? "Fast NTFS scan requires the installed Windows edition. " + StandardOnly
+    private LocalizedText? FastNtfsConfigurationProblem => _services is null ? DiskUsageMsg.OpenNewLiveAnalysisText
+        : !OperatingSystem.IsWindows() ? Fmt.Sentences(DiskUsageMsg.FastNtfsRequiresNtfsVolumeText, DiskUsageMsg.UseStandardAnalysisHereText)
+        : _services.Paths.IsPortable ? Fmt.Sentences(DiskUsageMsg.FastNtfsRequiresInstalledEditionText, DiskUsageMsg.UseStandardAnalysisHereText)
         : !_indexedStorage && !InstalledFastNtfsQualification ? new AnalysisCapabilities().For(AnalysisVerb.FastNtfs).Reason
         : AnalysisAdmission.Refusal();
 
-    internal string? FastNtfsUnavailableReason => FastNtfsConfigurationProblem ?? _fastHelperProblem;
+    internal LocalizedText? FastNtfsUnavailableReason => FastNtfsConfigurationProblem ?? _fastHelperProblem;
     internal bool FastNtfsInUse => _fastNtfs && _session is not null;
     internal bool CanPause => Running && (_rescanSession ?? _session)?.CanPause == true;
 
@@ -36,7 +40,7 @@ public sealed partial class DiskSpaceViewModel
         _fastHelperCheckStarted = true;
         using var actual = _actualWork.Enter();
         var token = _selectionLifetime.Token;
-        string? problem;
+        LocalizedText? problem;
         try
         {
             problem = await AnalysisIo.Run(_services.Io, PathUtil.GetDeviceKey(AppContext.BaseDirectory), _token =>
@@ -44,7 +48,7 @@ public sealed partial class DiskSpaceViewModel
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or InvalidOperationException)
-        { problem = "The installed read-only NTFS helper could not be verified. " + StandardOnly; }
+        { problem = Fmt.Sentences(DiskUsageMsg.NtfsHelperNotVerifiedText, DiskUsageMsg.UseStandardAnalysisHereText); }
         if (_disposed) return;
         _fastHelperProblem = problem;
         Changed?.Invoke();

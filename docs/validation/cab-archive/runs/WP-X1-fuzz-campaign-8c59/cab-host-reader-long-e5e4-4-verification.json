@@ -1,0 +1,21 @@
+{
+  "image": "cab-fuzz-candidate-e5e4",
+  "run": "cab-host-reader-long-e5e4-4",
+  "target": "cab-host-reader",
+  "family": "cab-embedded",
+  "cpu_seconds": 14572.159437,
+  "executions": 99842133,
+  "accepted": 28283745,
+  "refused": 71558388,
+  "oracle_skipped": 0,
+  "methods": 253,
+  "seeds": 5,
+  "slow_units": 0,
+  "reach": {
+    "host-resource": 1825573,
+    "host-overlay": 105244567,
+    "host-external": 764708,
+    "host-stream": 5306677
+  },
+  "transport_sha256": "7a6029b5541e1222edb013cd6e132d0857c84b493360565fab2c3a1abc91f443"
+}

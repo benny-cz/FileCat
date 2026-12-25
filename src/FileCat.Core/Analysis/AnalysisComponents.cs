@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -8,13 +10,19 @@ public sealed record AnalysisComponentFacts(string ComponentId, string BasisId,
 
 public static class AnalysisComponents
 {
+    [Technical]
     internal const string NamedStreamComponent = "named-data-streams", NamedStreamBasis = "ntfs-named-stream-allocation-v1";
+    [Technical]
     internal const string NamedStreamMethod = "NTFS FileStreamInformation named data stream allocation";
+    [Technical]
     internal const string ResourceForkComponent = "resource-fork", ResourceForkBasis = "apfs-resource-fork-allocation-v1";
+    [Technical]
     internal const string ResourceForkMethod = "APFS fgetattrlist resource fork allocation";
+    [Technical]
     internal const string DarwinTotalAllocationBasis = "darwin-stat-total-blocks-v1", LinuxAllocationBasis = "linux-statx-blocks-v1";
+    [Technical]
     internal const string WindowsPrimaryAllocationBasis = "windows-primary-allocation-v1";
-    public const string UnmeasuredExplanation = "Detailed scans can record named streams on NTFS and resource forks on APFS. Separate extended attribute allocation is unavailable.";
+    public static LocalizedText UnmeasuredExplanation => AnalysisMsg.UnmeasuredExplanationText;
 
     internal static bool IsExtraAllocation(StorageFact fact) =>
         fact.ObjectId is not null && fact.Includes.IsEmpty &&
@@ -28,14 +36,15 @@ public static class AnalysisComponents
         .Select(g => new AnalysisComponentFacts(g.Key.ComponentId, g.Key.BasisId,
             g.GroupBy(f => f.Measurement.State).ToImmutableDictionary(states => states.Key, states => (ulong)states.Count()))).ToImmutableArray();
 
-    public static string Describe(AnalysisSnapshot snapshot)
+    public static LocalizedText Describe(AnalysisSnapshot snapshot)
     {
         ulong known = 0, unavailable = 0;
         foreach (var component in Summarize(snapshot))
         foreach (var state in component.States)
             if (state.Key == MeasurementState.Known) known = checked(known + state.Value); else unavailable = checked(unavailable + state.Value);
-        return (snapshot.Policy.ComponentPreset == "detailed" ? "Detailed allocation" : "Standard allocation") +
-            $" · recorded component facts: {known:N0} known, {unavailable:N0} unavailable. " +
-            (snapshot.Policy.ComponentPreset == "detailed" ? UnmeasuredExplanation : "Named streams and resource forks are not separately measured.");
+        var facts = Fmt.List([AnalysisMsg.CountKnownText(checked((long)known)), AnalysisMsg.CountUnavailableText(checked((long)unavailable))], ListKind.Plain);
+        return snapshot.Policy.ComponentPreset == "detailed"
+            ? Fmt.Sentences(AnalysisMsg.DetailedAllocationComponentFactsText(facts), UnmeasuredExplanation)
+            : Fmt.Sentences(AnalysisMsg.StandardAllocationComponentFactsText(facts), AnalysisMsg.StreamsAndForksNotMeasuredText);
     }
 }

@@ -1,0 +1,26 @@
+  Determining projects to restore...
+  Restored {mac-home}/FileCatValidation/cab-lzx-ff598-20261129/source/src/FileCat.Archives.Rar15/FileCat.Archives.Rar15.csproj (in 71 ms).
+  Restored {mac-home}/FileCatValidation/cab-lzx-ff598-20261129/source/src/FileCat.Core/FileCat.Core.csproj (in 84 ms).
+  Restored {mac-home}/FileCatValidation/cab-lzx-ff598-20261129/source/src/ThirdParty/SharpCompress/FileCat.SharpCompress.csproj (in 84 ms).
+  Restored {mac-home}/FileCatValidation/cab-lzx-ff598-20261129/source/src/FileCat.Recovery/FileCat.Recovery.csproj (in 86 ms).
+  Restored {mac-home}/FileCatValidation/cab-lzx-ff598-20261129/source/tests/FileCat.CoreCrashHarness/FileCat.CoreCrashHarness.csproj (in 87 ms).
+  Restored {mac-home}/FileCatValidation/cab-lzx-ff598-20261129/source/src/FileCat.Archives/FileCat.Archives.csproj (in 95 ms).
+  Restored {mac-home}/FileCatValidation/cab-lzx-ff598-20261129/source/tests/FileCat.WorkerProbe/FileCat.WorkerProbe.csproj (in 96 ms).
+  Restored {mac-home}/FileCatValidation/cab-lzx-ff598-20261129/source/tests/FileCat.Core.Tests/FileCat.Core.Tests.csproj (in 141 ms).
+  FileCat.Core -> {mac-home}/FileCatValidation/cab-lzx-ff598-20261129/source/src/FileCat.Core/bin/Release/net10.0/FileCat.Core.dll
+  FileCat.Archives.Rar15 -> {mac-home}/FileCatValidation/cab-lzx-ff598-20261129/source/src/FileCat.Archives.Rar15/bin/Release/net10.0/FileCat.Archives.Rar15.dll
+  FileCat.SharpCompress -> {mac-home}/FileCatValidation/cab-lzx-ff598-20261129/source/src/ThirdParty/SharpCompress/bin/Release/net10.0/FileCat.SharpCompress.dll
+  FileCat.Archives -> {mac-home}/FileCatValidation/cab-lzx-ff598-20261129/source/src/FileCat.Archives/bin/Release/net10.0/FileCat.Archives.dll
+  FileCat.Recovery -> {mac-home}/FileCatValidation/cab-lzx-ff598-20261129/source/src/FileCat.Recovery/bin/Release/net10.0/FileCat.Recovery.dll
+  FileCat.CoreCrashHarness -> {mac-home}/FileCatValidation/cab-lzx-ff598-20261129/source/tests/FileCat.CoreCrashHarness/bin/Release/net10.0/FileCat.CoreCrashHarness.dll
+  obj/Release/net10.0/FileCatArchiveWorker: replacing existing signature
+  FileCat.WorkerProbe -> {mac-home}/FileCatValidation/cab-lzx-ff598-20261129/source/tests/FileCat.WorkerProbe/bin/Release/net10.0/FileCat.WorkerProbe.dll
+  FileCat.Core.Tests -> {mac-home}/FileCatValidation/cab-lzx-ff598-20261129/source/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll
+Test run for {mac-home}/FileCatValidation/cab-lzx-ff598-20261129/source/tests/FileCat.Core.Tests/bin/Release/net10.0/FileCat.Core.Tests.dll (.NETCoreApp,Version=v10.0)
+VSTest version 18.0.1 (arm64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+Results File: {mac-home}/FileCatValidation/cab-lzx-ff598-20261129/reports/cab-lzx-mac-ff598.trx
+
+Passed!  - Failed:     0, Passed:    44, Skipped:     0, Total:    44, Duration: 7 m 28 s - FileCat.Core.Tests.dll (net10.0)

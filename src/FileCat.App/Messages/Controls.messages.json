@@ -1,0 +1,2083 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Controls",
+  "messages": {
+    "ColumnName": {
+      "text": "Name",
+      "role": "column",
+      "note": "The heading of a column of the file list: the name of a file, a folder or another item.",
+      "deferred": true
+    },
+    "ColumnExtension": {
+      "text": "Ext",
+      "role": "column",
+      "note": "The heading of a narrow column: a file's extension, the letters after the last period of its name. Shortened.",
+      "deferred": true
+    },
+    "ColumnSize": {
+      "text": "Size",
+      "role": "column",
+      "note": "The heading of a column: how large a file is.",
+      "deferred": true
+    },
+    "ColumnModified": {
+      "text": "Modified",
+      "role": "column",
+      "note": "The heading of a column: when a file or folder was last changed.",
+      "deferred": true
+    },
+    "ColumnCreated": {
+      "text": "Created",
+      "role": "column",
+      "note": "The heading of a column: when a file or folder was made.",
+      "deferred": true
+    },
+    "ColumnAttributes": {
+      "text": "Attr",
+      "role": "column",
+      "note": "The heading of a narrow column: the letters of a file's attributes, such as R for read-only. Shortened.",
+      "deferred": true
+    },
+    "ColumnDetails": {
+      "text": "Details",
+      "role": "column",
+      "note": "The heading of a column: what the item's place says about it, such as a packed file's method.",
+      "deferred": true
+    },
+    "ColumnKind": {
+      "text": "Kind",
+      "role": "column",
+      "note": "The heading of a column: what an item is, such as a file, a folder or an alternate data stream.",
+      "deferred": true
+    },
+    "ColumnFolder": {
+      "text": "Folder",
+      "role": "column",
+      "note": "The heading of a column: the folder that holds the item.",
+      "deferred": true
+    },
+    "ColumnDuplicates": {
+      "text": "Duplicates",
+      "role": "column",
+      "note": "The heading of a column in the results of a search for equal files: which group of equal files a file belongs to.",
+      "deferred": true
+    },
+    "ColumnWorkingSet": {
+      "text": "Working set",
+      "role": "column",
+      "note": "The heading of a column in the list of working sets: the set's name. A working set is a named list of items that a person collects.",
+      "deferred": true
+    },
+    "ColumnItems": {
+      "text": "Items",
+      "role": "column",
+      "note": "The heading of a column in the list of working sets: how many items a set holds.",
+      "deferred": true
+    },
+    "ColumnChanged": {
+      "text": "Changed",
+      "role": "column",
+      "note": "The heading of a column in the list of working sets: when a set was last changed.",
+      "deferred": true
+    },
+    "ColumnRecoveryState": {
+      "text": "State",
+      "role": "column",
+      "note": "The heading of a column in the list of deleted files that FileCat found on a drive: how much of a file can come back.",
+      "deferred": true
+    },
+    "ColumnEvidence": {
+      "text": "Evidence",
+      "role": "column",
+      "note": "The heading of a column in the list of deleted files that FileCat found on a drive: what FileCat's judgment of a file rests on.",
+      "deferred": true
+    },
+    "ColumnWhatItSays": {
+      "text": "What it says",
+      "role": "column",
+      "note": "The heading of a column in the list of a file's streams and attributes: what a stream or an attribute holds, in short.",
+      "deferred": true
+    },
+    "ColumnTime": {
+      "text": "Time",
+      "role": "column",
+      "note": "The heading of a column in a drive's change journal: when something happened.",
+      "deferred": true
+    },
+    "ColumnWhatHappened": {
+      "text": "What happened",
+      "role": "column",
+      "note": "The heading of a column in a drive's change journal: what happened to a file, such as “renamed”.",
+      "deferred": true
+    },
+    "ColumnDeletedFrom": {
+      "text": "Deleted from",
+      "role": "column",
+      "note": "The heading of a column in the Recycle Bin: the folder that an item was deleted from.",
+      "deferred": true
+    },
+    "ColumnDeleted": {
+      "text": "Deleted",
+      "role": "column",
+      "note": "The heading of a column in the Recycle Bin: when an item was deleted.",
+      "deferred": true
+    },
+    "ColumnRegistryType": {
+      "text": "Type",
+      "role": "column",
+      "note": "The heading of a column in the Registry: the type of a value, such as REG_SZ.",
+      "deferred": true
+    },
+    "ColumnRegistryData": {
+      "text": "Data",
+      "role": "column",
+      "note": "The heading of a column in the Registry: what a value holds.",
+      "deferred": true
+    },
+    "UnknownColumnDescription": {
+      "text": "A column's value for every item",
+      "role": "tooltip",
+      "note": "Explains a column that FileCat knows nothing more about, below the list from which a column is added.",
+      "deferred": true
+    },
+    "VersionColumnDescription": {
+      "text": "Program and library versions (.exe, .dll, and similar)",
+      "role": "tooltip",
+      "note": "Explains the column “Version”.",
+      "deferred": true
+    },
+    "DimensionsColumnDescription": {
+      "text": "Picture sizes in pixels",
+      "role": "tooltip",
+      "note": "Explains the column “Dimensions”.",
+      "deferred": true
+    },
+    "LinkTargetColumnDescription": {
+      "text": "Where links and junctions point; on Windows also the program an app alias starts and a WSL link's path",
+      "role": "tooltip",
+      "note": "Explains the column “Link target”.",
+      "deferred": true
+    },
+    "OriginColumnDescription": {
+      "text": "Where files came from (downloaded from the internet, say)",
+      "role": "tooltip",
+      "note": "Explains the column “Origin”.",
+      "deferred": true
+    },
+    "PermissionsColumnDescription": {
+      "text": "The mode bits: what owner, group, and others may read, write, and run. ACLs, where present, are not shown",
+      "role": "tooltip",
+      "note": "Explains the column “Permissions” on Linux and macOS. Mode bits: the permissions as ls writes them. ACL: access control list, further permissions of a file.",
+      "safety": true,
+      "deferred": true
+    },
+    "WindowsOwnerColumnDescription": {
+      "text": "The account each item belongs to (a user, group, or service; not who created or last changed it)",
+      "role": "tooltip",
+      "note": "Explains the column “Owner” on Windows.",
+      "safety": true,
+      "deferred": true
+    },
+    "UnixOwnerColumnDescription": {
+      "text": "The user account each item belongs to (not who created or last changed it)",
+      "role": "tooltip",
+      "note": "Explains the column “Owner” on Linux and macOS.",
+      "safety": true,
+      "deferred": true
+    },
+    "GroupColumnDescription": {
+      "text": "The group each item belongs to",
+      "role": "tooltip",
+      "note": "Explains the column “Group” on Linux and macOS.",
+      "safety": true,
+      "deferred": true
+    },
+    "HiddenDataColumnDescription": {
+      "text": {
+        "windows": "Alternate data streams and extended attributes beside each item's contents; 2+ means at least two",
+        "macOS": "Extended attributes and resource forks beside each item's contents; 2+ means at least two",
+        "linux": "Extended attributes (xattrs) beside each item's contents; 2+ means at least two"
+      },
+      "args": { "system": { "type": "enum", "of": "FileCat.Core.Localization.HostSystem", "members": ["windows", "macOS", "linux"] } },
+      "select": "system",
+      "role": "tooltip",
+      "note": "Explains the column “Extra data”, which shows how many streams and attributes an item has. The column writes “2+” for two or more.",
+      "deferred": true
+    },
+    "AllocatedColumnDescription": {
+      "text": "Reported allocation of the file or directory object; not recursive contents, exclusive ownership or deletion savings",
+      "role": "tooltip",
+      "note": "Explains the column “Allocated”: the space on the disk that the file system reports for the item alone. Deleting the item may free less, because items can share space.",
+      "deferred": true
+    },
+    "HardLinksColumnDescription": {
+      "text": "Observed names for a regular file; does not measure shared extents",
+      "role": "tooltip",
+      "note": "Explains the column “Hard links”: how many names a file has on its disk. Extents: pieces of a disk that files can share without being hard links.",
+      "deferred": true
+    },
+    "ReparseTypeColumnDescription": {
+      "text": "Links, junctions and filter-managed items (cloud files, WOF compression, deduplication) by their Windows reparse type; none for ordinary items",
+      "role": "tooltip",
+      "note": "Explains the column “Reparse type”. “none” is what the column shows for an ordinary item. WOF: Windows' compression of system files.",
+      "deferred": true
+    },
+    "VerifiedColumnDescription": {
+      "text": "Whether files match the checksums and signatures beside them (large ones wait for File → Verify)",
+      "role": "tooltip",
+      "note": "Explains the column “Verified”. “File → Verify” is a menu and its command.",
+      "quotes": ["App.MainMenu.File"],
+      "deferred": true
+    },
+    "BirthTimeHelp": {
+      "text": "When the item was made. For an item on disk: its birth time, as its file system records it; blank where the file system keeps none.",
+      "role": "tooltip",
+      "note": "The first line of the help of the column “Created” on Linux. Birth time: when the file was made on this disk."
+    },
+    "BirthTimeOfCopies": {
+      "text": "Programs can set the modification time but not the birth time, so a copy is born when it was copied.",
+      "role": "tooltip",
+      "note": "In the help of the column “Created” on Linux."
+    },
+    "FileDetailsShowAllTimes": {
+      "text": "File → File-system details… shows all four of an item's times.",
+      "role": "tooltip",
+      "note": "In the help of the column “Created” on Linux. “File → File-system details…” is a menu and its command, which has no key here.",
+      "quotes": ["App.MainMenu.File", "Core.CommandTitles.FileRecord"]
+    },
+    "FileDetailsShowAllTimesWithKey": {
+      "text": "File → File-system details… ({key}) shows all four of an item's times.",
+      "args": { "key": "key" },
+      "role": "tooltip",
+      "note": "In the help of the column “Created” on Linux. “File → File-system details…” is a menu and its command; {key}: the command's key.",
+      "quotes": ["App.MainMenu.File", "Core.CommandTitles.FileRecord"]
+    },
+    "ReparseTypeHelp": {
+      "text": "What Windows does when the item is opened: follow a link, or let a filter supply the data.",
+      "role": "tooltip",
+      "note": "The first line of the help of the column “Reparse type”; a list of the commonest types follows."
+    },
+    "PointsToAnotherFileOrFolder": {
+      "text": "points to another file or folder, on any drive or computer",
+      "role": "label",
+      "note": "In the help of the column “Reparse type”: what the type “Symbolic link” means. Follows “Symbolic link — ”."
+    },
+    "OpensAnotherFolderInItsPlace": {
+      "text": "opens another folder, or a drive, in its place",
+      "role": "label",
+      "note": "In the help of the column “Reparse type”: what the type “Junction or volume mount” means. Follows “Junction or volume mount — ”."
+    },
+    "SyncAppSuppliesData": {
+      "text": "a sync app such as OneDrive supplies the data",
+      "role": "label",
+      "note": "In the help of the column “Reparse type”: what the type “Cloud-managed item” means. Follows “Cloud-managed item — ”."
+    },
+    "DataKeptInChunkStore": {
+      "text": "the data is kept in the volume's chunk store",
+      "role": "label",
+      "note": "In the help of the column “Reparse type”: what the type “Data Deduplication” means. Follows “Data Deduplication — ”. Chunk store: where Windows keeps the pieces that several files share."
+    },
+    "RunsAppFromPackage": {
+      "text": "runs an app installed from a package",
+      "role": "label",
+      "note": "In the help of the column “Reparse type”: what the type “App execution alias” means. Follows “App execution alias — ”."
+    },
+    "NotReparsePoint": {
+      "text": "not a reparse point; files WOF compresses show none too, as WOF hides its tag",
+      "role": "label",
+      "note": "In the help of the column “Reparse type”: what the value “none” means. Follows “none — ”. WOF: Windows' compression of system files; it does not tell programs about the mark that it puts on a file."
+    },
+    "PointAtReparseType": {
+      "text": "Point at a value for what it means, its tag number and its Windows name.",
+      "role": "tooltip",
+      "note": "In the help of the column “Reparse type”: hold the mouse pointer over a value of the column."
+    },
+    "FileDetailsShowReparseData": {
+      "text": "File → File-system details… shows an item's reparse data and WOF backing.",
+      "role": "tooltip",
+      "note": "In the help of the column “Reparse type”. “File → File-system details…” is a menu and its command, which has no key here. WOF backing: how Windows keeps a compressed system file.",
+      "quotes": ["App.MainMenu.File", "Core.CommandTitles.FileRecord"]
+    },
+    "FileDetailsShowReparseDataWithKey": {
+      "text": "File → File-system details… ({key}) shows an item's reparse data and WOF backing.",
+      "args": { "key": "key" },
+      "role": "tooltip",
+      "note": "In the help of the column “Reparse type”. “File → File-system details…” is a menu and its command; {key}: the command's key. WOF backing: how Windows keeps a compressed system file.",
+      "quotes": ["App.MainMenu.File", "Core.CommandTitles.FileRecord"]
+    },
+    "AttributeReadOnly": {
+      "text": "read-only",
+      "role": "label",
+      "note": "In the help of the column “Attr”: what the letter R means. Follows “R — ”.",
+      "safety": true
+    },
+    "AttributeHidden": {
+      "text": "hidden",
+      "role": "label",
+      "note": "In the help of the column “Attr”: what the letter H means. Follows “H — ”."
+    },
+    "AttributeSystem": {
+      "text": "system",
+      "role": "label",
+      "note": "In the help of the column “Attr”: what the letter S means, a file of the operating system. Follows “S — ”."
+    },
+    "AttributeArchive": {
+      "text": "archive: marked for backup",
+      "role": "label",
+      "note": "In the help of the column “Attr”: what the letter A means, Windows' attribute “archive”. Follows “A — ”."
+    },
+    "AttributeCompressed": {
+      "text": "compressed by NTFS",
+      "role": "label",
+      "note": "In the help of the column “Attr”: what the letter C means. Follows “C — ”."
+    },
+    "AttributeEncrypted": {
+      "text": "encrypted by EFS",
+      "role": "label",
+      "note": "In the help of the column “Attr”: what the letter E means. Follows “E — ”. EFS: Windows' encryption of files.",
+      "safety": true
+    },
+    "AttributeWindowsLink": {
+      "text": "link: a symbolic link, junction or WSL link",
+      "role": "label",
+      "note": "In the help of the column “Attr” on Windows: what the letter L means. Follows “L — ”."
+    },
+    "AttributeReparsePoint": {
+      "text": "another reparse point; {column} says which",
+      "args": { "column": "msg" },
+      "role": "label",
+      "note": "In the help of the column “Attr” on Windows: what the letter P means. Follows “P — ”. {column}: the title of another column, “Reparse type”."
+    },
+    "AttributeOffline": {
+      "text": "offline: its data is not on this computer",
+      "role": "label",
+      "note": "In the help of the column “Attr”: what the letter O means. Follows “O — ”."
+    },
+    "AttributeSymbolicLink": {
+      "text": "symbolic link",
+      "role": "label",
+      "note": "In the help of the column “Attr” on Linux and macOS: what the letter L means. Follows “L — ”."
+    },
+    "ClickToSort": {
+      "text": "Click to sort by it; click again to reverse.",
+      "role": "tooltip",
+      "note": "In the tooltip of a column's heading. “It” is the column; reverse: the other direction."
+    },
+    "FullName": {
+      "text": "Full name",
+      "role": "label",
+      "note": "Before a colon and an item's whole name, in the tooltip of a name that is cut off or that holds invisible characters.",
+      "deferred": true
+    },
+    "ShowsCompleteFocusedRow": {
+      "text": "{inspect} shows the complete focused row.",
+      "args": { "inspect": { "type": "key", "chord": "Ctrl+Shift+I" } },
+      "role": "tooltip",
+      "note": "The last line of a tooltip that is too long to be shown whole. The focused row: the row of the file list with the cursor."
+    },
+    "ListingColumns": {
+      "text": "Listing columns",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the scroll bar that moves the columns of the file list."
+    },
+    "RenameSelectedItem": {
+      "text": "Rename selected item",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the text box in the file list in which a person changes an item's name."
+    },
+    "PicturesThumbnailGrid": {
+      "text": "Pictures, thumbnail grid",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the file list while it shows the files as pictures in rows and columns."
+    },
+    "FileList": {
+      "text": "File list",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the list of files in a panel."
+    },
+    "LocationCannotBeListed": {
+      "text": "This location cannot be listed.",
+      "role": "status",
+      "note": "In place of a panel's list, when the reason is not known. A line about the keys follows.",
+      "deferred": true
+    },
+    "RetryOrGoUp": {
+      "text": "{refresh} retries · {back} goes up",
+      "args": { "refresh": { "type": "command", "id": "nav.refresh" }, "back": { "type": "key", "chord": "Back" } },
+      "role": "status",
+      "note": "Below the reason why a folder could not be shown, in place of the panel's list.",
+      "deferred": true
+    },
+    "LoadingListing": {
+      "text": "Loading…",
+      "role": "status",
+      "note": "In place of a panel's list while the files arrive.",
+      "deferred": true
+    },
+    "EscStops": {
+      "text": "({esc} stops)",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "status",
+      "note": "Follows a text that says what is being loaded, after two spaces: the key ends the loading.",
+      "deferred": true
+    },
+    "NoMatchingItems": {
+      "text": "No matching items.\n{back} edits quick search; {esc} shows all items.",
+      "args": { "back": { "type": "key", "chord": "Back" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "status",
+      "note": "In place of a panel's list, when no name begins with what the person has typed. Quick search: typing letters in the panel to find a name."
+    },
+    "NoItemsMatchFilter": {
+      "text": "No items match the filter “{filter}”.\n{esc} clears the filter.",
+      "args": { "filter": { "type": "text", "example": "*.jpg" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "status",
+      "note": "In place of a panel's list. {filter}: the filter as the person has typed it."
+    },
+    "NoWorkingSets": {
+      "text": "No working sets yet.\n{create} creates one; {add} adds marked items to a set.",
+      "args": { "create": { "type": "command", "id": "file.mkdir" }, "add": { "type": "command", "id": "file.addToWorkingSet" } },
+      "role": "status",
+      "note": "In place of the list of working sets. {create}: the key that makes a folder elsewhere and a working set here. {add}: the key of the command that adds the marked items to a set."
+    },
+    "SupplementaryInventoryNotInspected": {
+      "text": "Supplementary inventory not inspected.",
+      "role": "status",
+      "note": "In place of the list of a file's streams and attributes, when FileCat has not looked for them."
+    },
+    "LocationEmpty": {
+      "text": "This location is empty.",
+      "role": "status",
+      "note": "In place of a panel's list, when a folder or another place holds nothing."
+    },
+    "DefaultValueName": {
+      "text": "(Default)",
+      "role": "label",
+      "note": "The value of a Registry key that has no name, as Windows' Registry Editor shows it.",
+      "deferred": true
+    },
+    "GoToParentLocation": {
+      "text": "Go to parent location",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the row “..” of the file list, which leads to the folder that holds this one."
+    },
+    "FocusedItem": {
+      "text": "Focused item",
+      "role": "report",
+      "note": "The first line of the window that shows everything about one row of the file list; a colon and the item's name follow.",
+      "deferred": true
+    },
+    "ObservedKind": {
+      "text": "Observed kind",
+      "role": "report",
+      "note": "In the window that shows everything about one row of the file list; a colon and the kind follow, such as “Symbolic link”.",
+      "deferred": true
+    },
+    "ObservedReparseTag": {
+      "text": "Observed reparse tag: {tag}",
+      "args": { "tag": { "type": "code", "example": "0xA000000C" } },
+      "role": "report",
+      "note": "In the window that shows everything about one row of the file list, on Windows. {tag}: the number that tells what kind of link or placeholder the item is."
+    },
+    "FileDetailsNotInspected": {
+      "text": "File-system details: Not inspected; this view uses cached listing facts.",
+      "role": "report",
+      "note": "In the window that shows everything about one row of the file list: it shows what the list knows already and asks the file system nothing."
+    },
+    "ValueNotYetDisplayed": {
+      "text": "(not yet displayed)",
+      "role": "report",
+      "note": "In the window that shows everything about one row of the file list, in place of a column's value that FileCat has not read yet.",
+      "deferred": true
+    },
+    "InspectionLimited": {
+      "text": "The inspection display is limited to {limit}.",
+      "args": { "limit": { "type": "size", "style": "binaryWhole", "example": "1048576" } },
+      "role": "report",
+      "note": "The last line of the window that shows everything about one row of the file list, when there is more than it shows."
+    },
+    "RenameEditorHostFixed": {
+      "text": "The rename editor host cannot change during a rename.",
+      "role": "error",
+      "note": "A fault inside FileCat: the text box in which a person renames an item cannot be moved while it is open."
+    },
+    "ItemNoLongerVisible": {
+      "text": "This item is no longer visible. Review marked items to inspect hidden marks.",
+      "role": "error",
+      "note": "The answer to a screen reader that asked for a row that a filter hides now. “Review marked items” is a command.",
+      "quotes": ["Core.CommandTitles.ReviewMarks", "App.Find.ReviewMarkedItems"]
+    },
+    "FinishRenamingFirst": {
+      "text": "Finish renaming before opening another item.",
+      "role": "error"
+    },
+    "ListingChangedWhileActivating": {
+      "text": "The listing changed while activating this item. Review the current items again.",
+      "role": "error",
+      "note": "The answer to a screen reader that asked FileCat to open an item."
+    },
+    "ItemHiddenWhileActivating": {
+      "text": "This item became hidden while activating it. Review marked items to inspect hidden marks.",
+      "role": "error",
+      "note": "The answer to a screen reader that asked FileCat to open an item. “Review marked items” is a command.",
+      "quotes": ["Core.CommandTitles.ReviewMarks", "App.Find.ReviewMarkedItems"]
+    },
+    "FocusChangedWhileActivating": {
+      "text": "Focus changed while activating this item. Review the current focus before opening it.",
+      "role": "error",
+      "note": "The answer to a screen reader that asked FileCat to open an item."
+    },
+    "ListingItemUnavailable": {
+      "text": "This listing item is no longer available.",
+      "role": "error",
+      "note": "The answer to a screen reader that asked for a row of a list that has been replaced."
+    },
+    "SelectionTooLargeForAccessibility": {
+      "text": "This selection is too large for one native accessibility array. Use the Review marked items command to review the complete selected set in pages, including hidden marks.",
+      "role": "error",
+      "note": "The answer to a screen reader that asked for all marked items at once. “Review marked items” is a command.",
+      "quotes": ["Core.CommandTitles.ReviewMarks", "App.Find.ReviewMarkedItems"]
+    },
+    "UseListNavigation": {
+      "text": "Use list navigation and marking actions to change the focused item or selection.",
+      "role": "error",
+      "note": "The answer to a screen reader that tried to write into the file list."
+    },
+    "NoHorizontalOverflow": {
+      "text": "The file list has no horizontal overflow to scroll.",
+      "role": "error",
+      "note": "The answer to a screen reader that tried to scroll the columns: all of them are in view."
+    },
+    "NoLocationLoaded": {
+      "text": "No location loaded",
+      "role": "accessibleName",
+      "note": "What a screen reader says about a file list that shows no folder yet.",
+      "deferred": true
+    },
+    "FileListWithoutLocation": {
+      "text": "File list, no location loaded",
+      "role": "accessibleName",
+      "note": "What a screen reader calls a file list that shows no folder yet."
+    },
+    "PanelListName": {
+      "text": { "source": "Panel {number}, source, {path}", "target": "Panel {number}, target, {path}", "none": "Panel {number}, panel, {path}" },
+      "args": {
+        "role": { "type": "enum", "of": "FileCat.App.Controls.PanelRole", "members": ["source", "target", "none"] },
+        "number": { "type": "number", "style": "plain", "example": "1" },
+        "path": { "type": "path", "max": 32767 }
+      },
+      "select": "role",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the file list of a panel. Source: the panel that commands take files from; target: the one that they copy to; the third text is for a panel that is neither. {path}: the folder that it shows.",
+      "safety": true
+    },
+    "PanelPicturesName": {
+      "text": {
+        "source": "Panel {number}, source, pictures grid, {path}",
+        "target": "Panel {number}, target, pictures grid, {path}",
+        "none": "Panel {number}, panel, pictures grid, {path}"
+      },
+      "args": {
+        "role": { "type": "enum", "of": "FileCat.App.Controls.PanelRole", "members": ["source", "target", "none"] },
+        "number": { "type": "number", "style": "plain", "example": "1" },
+        "path": { "type": "path", "max": 32767 }
+      },
+      "select": "role",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the file list of a panel while it shows the files as pictures. Source: the panel that commands take files from; target: the one that they copy to; the third text is for a panel that is neither. {path}: the folder that it shows.",
+      "safety": true
+    },
+    "ListNotAvailable": {
+      "text": "Not available.",
+      "role": "accessibleHelp",
+      "note": "A screen reader says it about a file list whose folder could not be read; the reason and what to do follow.",
+      "deferred": true
+    },
+    "LocationNotRead": {
+      "text": "The location could not be read.",
+      "role": "accessibleHelp",
+      "note": "Follows “Not available.” when the reason is not known.",
+      "deferred": true
+    },
+    "RefreshOrEditLocation": {
+      "text": "Use Refresh to try again or edit Location.",
+      "role": "accessibleHelp",
+      "note": "Follows the reason why a folder could not be read. “Refresh” is a command; “Location” is the box with the folder's path.",
+      "deferred": true
+    },
+    "ListLoading": {
+      "text": "Loading.",
+      "role": "accessibleHelp",
+      "note": "A screen reader says it about a file list whose files are arriving; what FileCat is doing and the key that ends it follow.",
+      "deferred": true
+    },
+    "ItemsStillArriving": {
+      "text": "Items are still arriving.",
+      "role": "accessibleHelp",
+      "deferred": true
+    },
+    "EscapeStopsListing": {
+      "text": "{esc} stops listing.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "accessibleHelp",
+      "note": "The key ends the reading of a folder.",
+      "deferred": true
+    },
+    "ListingIncomplete": {
+      "text": "Listing incomplete.",
+      "role": "accessibleHelp",
+      "note": "A screen reader says it about a file list that shows a part of a folder; the reason follows.",
+      "deferred": true
+    },
+    "OnlyPartShown": {
+      "text": "Only part of this location is shown.",
+      "role": "accessibleHelp",
+      "note": "Follows “Listing incomplete.” when the reason is not known.",
+      "deferred": true
+    },
+    "UseRefreshToTryAgain": {
+      "text": "Use Refresh to try again.",
+      "role": "accessibleHelp",
+      "note": "Follows the reason why a folder is not complete. “Refresh” is a command.",
+      "deferred": true
+    },
+    "ListRefreshing": {
+      "text": "Refreshing.",
+      "role": "accessibleHelp",
+      "note": "A screen reader says it about a file list that FileCat reads again; what FileCat is doing follows.",
+      "deferred": true
+    },
+    "CurrentItemsRemain": {
+      "text": "Current items remain available.",
+      "role": "accessibleHelp",
+      "note": "Follows “Refreshing.”: the list still shows what it showed before.",
+      "deferred": true
+    },
+    "RefreshFailed": {
+      "text": "Refresh failed.",
+      "role": "accessibleHelp",
+      "note": "A screen reader says it about a file list that FileCat could not read again; the reason follows.",
+      "deferred": true
+    },
+    "PreviousItemsShown": {
+      "text": "Previously listed items are shown. Use Refresh to try again.",
+      "role": "accessibleHelp",
+      "note": "Follows the reason why a folder could not be read again. “Refresh” is a command.",
+      "deferred": true
+    },
+    "ItemCount": {
+      "text": { "one": "{count} item", "other": "{count} items" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "How many items a folder holds, inside the sentence “12 visible rows, 340 items.”",
+      "deferred": true
+    },
+    "VisibleRowsOfItems": {
+      "text": { "one": "{rows} visible row, {items}.", "other": "{rows} visible rows, {items}." },
+      "args": { "rows": "count", "items": { "type": "msg", "example": "340 items" } },
+      "plural": "rows",
+      "role": "accessibleHelp",
+      "note": "A screen reader says it about a file list. {items}: how many items the folder holds, with the word; more than the rows when some are hidden.",
+      "deferred": true
+    },
+    "ListNoMatchingItems": {
+      "text": "No matching items. {back} edits quick search; {esc} shows all items.",
+      "args": { "back": { "type": "key", "chord": "Back" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "accessibleHelp",
+      "note": "A screen reader says it about a file list when no name begins with what the person has typed.",
+      "deferred": true
+    },
+    "ListNoItemsMatchFilter": {
+      "text": "No items match the filter. Clear the filter to show other items.",
+      "role": "accessibleHelp",
+      "deferred": true
+    },
+    "AllItemsHidden": {
+      "text": "All items are hidden. Enable Show hidden items to display them.",
+      "role": "accessibleHelp",
+      "note": "“Show hidden items” is a command.",
+      "deferred": true
+    },
+    "ListEmpty": {
+      "text": "Empty location.",
+      "role": "accessibleHelp",
+      "note": "A screen reader says it about a file list whose folder holds nothing.",
+      "deferred": true
+    },
+    "NoMarkedItems": {
+      "text": "No marked items. Commands use the focused item.",
+      "role": "accessibleHelp",
+      "note": "A screen reader says it about a file list. The focused item: the one with the cursor.",
+      "deferred": true
+    },
+    "MarkedItemsWithHidden": {
+      "text": {
+        "one": "{count} marked item, {hidden} hidden by filtering or Show hidden items.",
+        "other": "{count} marked items, {hidden} hidden by filtering or Show hidden items."
+      },
+      "args": { "count": "count", "hidden": { "type": "number", "example": "3" } },
+      "plural": "count",
+      "role": "accessibleHelp",
+      "note": "A screen reader says it about a file list. {hidden}: how many of the marked items the list does not show. “Show hidden items” is a command.",
+      "deferred": true
+    },
+    "ListFilter": {
+      "text": "Filter: {filter}.",
+      "args": { "filter": { "type": "text", "example": "*.jpg" } },
+      "role": "accessibleHelp",
+      "note": "A screen reader says it about a file list. {filter}: the filter as the person has typed it.",
+      "deferred": true
+    },
+    "NoFilter": {
+      "text": "No filter.",
+      "role": "accessibleHelp",
+      "note": "A screen reader says it about a file list that shows all items.",
+      "deferred": true
+    },
+    "QuickSearchShowsMatches": {
+      "text": "Quick search shows only the matching items; {esc} shows all.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "accessibleHelp",
+      "note": "Quick search: typing letters in the panel to find a name.",
+      "deferred": true
+    },
+    "SortedAscending": {
+      "text": "Sort: {field}, ascending.",
+      "args": { "field": { "type": "msg", "example": "Name" } },
+      "role": "accessibleHelp",
+      "note": "A screen reader says it about a file list. {field}: what the list is sorted by, such as “Name” or “Modified”.",
+      "deferred": true
+    },
+    "SortedDescending": {
+      "text": "Sort: {field}, descending.",
+      "args": { "field": { "type": "msg", "example": "Name" } },
+      "role": "accessibleHelp",
+      "note": "A screen reader says it about a file list. {field}: what the list is sorted by, such as “Name” or “Modified”.",
+      "deferred": true
+    },
+    "ReviewMarkedItemsHelp": {
+      "text": "The Review marked items command opens the complete selection, including hidden and offscreen marks.",
+      "role": "accessibleHelp",
+      "note": "“Review marked items” is a command.",
+      "quotes": ["Core.CommandTitles.ReviewMarks", "App.Find.ReviewMarkedItems"],
+      "deferred": true
+    },
+    "PictureTilesHelp": {
+      "text": "Arrow keys move among picture tiles; thumbnails load for visible supported pictures only.",
+      "role": "accessibleHelp",
+      "note": "Help of the file list while it shows the files as pictures.",
+      "deferred": true
+    },
+    "UpDownMoveFocus": {
+      "text": "{up} and {down} move focus.",
+      "args": { "up": { "type": "key", "chord": "Up" }, "down": { "type": "key", "chord": "Down" } },
+      "role": "accessibleHelp",
+      "note": "Help of the file list: the arrow keys move the cursor.",
+      "deferred": true
+    },
+    "ShiftMarksInsertToggles": {
+      "text": "Shift with movement marks or unmarks; {insert} toggles the focused mark.",
+      "args": { "insert": { "type": "command", "id": "mark.toggleDown" } },
+      "role": "accessibleHelp",
+      "note": "Help of the file list: moving the cursor while Shift is held marks the items on the way.",
+      "deferred": true
+    },
+    "LeftRightScrollColumns": {
+      "text": "{left} and {right} scroll the columns; Shift with the wheel also scrolls columns.",
+      "args": { "left": { "type": "key", "chord": "Left" }, "right": { "type": "key", "chord": "Right" } },
+      "role": "accessibleHelp",
+      "note": "Help of the file list when its columns are wider than the panel.",
+      "deferred": true
+    },
+    "LocationInView": {
+      "text": "{location} ({scheme} view: {session})",
+      "args": {
+        "location": { "type": "msg", "example": "C:\\Data\\a.zip" },
+        "scheme": { "type": "code", "example": "registry" },
+        "session": { "type": "text", "example": "64-bit" }
+      },
+      "role": "label",
+      "note": "Where an item of a search result lies, when the same path can mean several places. {scheme}: FileCat's name for the kind of place; {session}: which connection or view of it.",
+      "deferred": true
+    },
+    "ArchiveOccurrence": {
+      "text": "archive occurrence {number}",
+      "args": { "number": { "type": "number", "example": "2" } },
+      "role": "label",
+      "note": "Follows an item's place and a comma: an archive can hold several members of one name; this is the second, the third and so on.",
+      "deferred": true
+    },
+    "ContentMayDownload": {
+      "text": "cloud placeholder or offline; opening may download content",
+      "role": "label",
+      "note": "In a list of facts about a row that a screen reader says: the file's contents are not on this computer.",
+      "deferred": true
+    },
+    "ItemUnavailable": {
+      "text": "unavailable",
+      "role": "label",
+      "note": "In a list of facts about a row that a screen reader says: the item cannot be opened now.",
+      "deferred": true
+    },
+    "ProtectedContent": {
+      "text": "protected content",
+      "role": "label",
+      "note": "In a list of facts about a row that a screen reader says: the item is encrypted, such as a member of an archive with a password.",
+      "safety": true,
+      "deferred": true
+    },
+    "GitStatusName": {
+      "text": {
+        "clean": "Git clean",
+        "untracked": "Git untracked",
+        "added": "Git added",
+        "modified": "Git changed",
+        "conflict": "Git conflict",
+        "unknown": "Git state unknown"
+      },
+      "args": {
+        "status": {
+          "type": "enum",
+          "of": "FileCat.App.Services.GitStatusKind",
+          "members": ["clean", "untracked", "added", "modified", "conflict", "unknown"]
+        }
+      },
+      "select": "status",
+      "role": "label",
+      "note": "What Git says about a file, in its tooltip and in a list of facts that a screen reader says. Untracked: not in the repository; conflict: two changes that Git could not merge; unknown: FileCat could not find out.",
+      "deferred": true
+    },
+    "GitTrackedFilesClean": {
+      "text": "Git tracked files clean",
+      "role": "label",
+      "note": "What Git says about a folder: none of the files in it that the repository holds has changed; there may be others.",
+      "deferred": true
+    },
+    "ItemNoLongerAvailable": {
+      "text": "Item no longer available",
+      "role": "accessibleHelp",
+      "note": "What a screen reader says about a row of a list that has been replaced."
+    },
+    "ModifiedAt": {
+      "text": "modified {time}",
+      "args": { "time": { "type": "msg", "example": "21/12/2026 10:15:00" } },
+      "role": "label",
+      "note": "In a list of facts about a row that a screen reader says: when the item was last changed. {time}: a date and mostly a time.",
+      "deferred": true
+    },
+    "ItemMarked": {
+      "text": "marked",
+      "role": "label",
+      "note": "In a list of facts about a row that a screen reader says: the item is marked for the next command.",
+      "deferred": true
+    },
+    "ItemNotMarked": {
+      "text": "not marked",
+      "role": "label",
+      "note": "In a list of facts about a row that a screen reader says: the item is not marked for the next command.",
+      "deferred": true
+    },
+    "ItemLocationFact": {
+      "text": "location: {location}",
+      "args": { "location": { "type": "msg", "example": "C:\\Data" } },
+      "role": "label",
+      "note": "In a list of facts about a row that a screen reader says: the folder that holds a found item.",
+      "deferred": true
+    },
+    "ItemVerification": {
+      "text": "verification: {result}",
+      "args": { "result": { "type": "msg", "example": "Match" } },
+      "role": "label",
+      "note": "In a list of facts about a row that a screen reader says: whether the file matches the checksum or the signature beside it. {result}: the text of the column “Verified”.",
+      "deferred": true
+    },
+    "HiddenByFiltering": {
+      "text": "hidden by filtering or Show hidden items",
+      "role": "label",
+      "note": "The last of the facts about a row that a screen reader says: the list does not show the item now. “Show hidden items” is a command.",
+      "deferred": true
+    },
+    "RowPosition": {
+      "text": "{row} of {count}",
+      "args": { "row": { "type": "number", "example": "3" }, "count": { "type": "number", "example": "120" } },
+      "role": "label",
+      "note": "The last of the facts about a row that a screen reader says: the third of 120 rows.",
+      "deferred": true
+    },
+    "RowIsMarked": {
+      "text": "Marked.",
+      "role": "accessibleHelp",
+      "note": "The state of a row that a screen reader says: the item is marked for the next command.",
+      "deferred": true
+    },
+    "RowIsNotMarked": {
+      "text": "Not marked.",
+      "role": "accessibleHelp",
+      "note": "The state of a row that a screen reader says: the item is not marked for the next command.",
+      "deferred": true
+    },
+    "RowIsFocused": {
+      "text": "Focused.",
+      "role": "accessibleHelp",
+      "note": "The state of a row that a screen reader says: the cursor is on it.",
+      "deferred": true
+    },
+    "RowHiddenByFiltering": {
+      "text": "Hidden by filtering or Show hidden items.",
+      "role": "accessibleHelp",
+      "note": "The state of a row that a screen reader says: the list does not show the item now. “Show hidden items” is a command.",
+      "deferred": true
+    },
+    "RowPositionSentence": {
+      "text": "{row} of {count}.",
+      "args": { "row": { "type": "number", "example": "3" }, "count": { "type": "number", "example": "120" } },
+      "role": "accessibleHelp",
+      "note": "The state of a row that a screen reader says: the third of 120 rows.",
+      "deferred": true
+    },
+    "ItemOfPreviousListing": {
+      "text": "This item belongs to a previous listing and cannot be acted on.",
+      "role": "accessibleHelp",
+      "note": "What a screen reader says about a row of a list that has been replaced."
+    },
+    "RowKindName": {
+      "text": {
+        "parentNavigation": "parent navigation",
+        "folder": "folder",
+        "drive": "drive",
+        "server": "server",
+        "share": "share",
+        "registryKey": "Registry key",
+        "registryValue": "Registry value",
+        "file": "file"
+      },
+      "args": {
+        "kind": {
+          "type": "enum",
+          "of": "FileCat.App.Controls.AutomationRowKind",
+          "members": ["parentNavigation", "folder", "drive", "server", "share", "registryKey", "registryValue", "file"]
+        }
+      },
+      "select": "kind",
+      "role": "label",
+      "note": "What a row of the file list is, in a list of facts that a screen reader says. Parent navigation: the row “..”, which leads to the folder that holds this one. Share: a folder that a server offers.",
+      "deferred": true
+    },
+    "TileParent": {
+      "text": "UP",
+      "role": "label",
+      "note": "On the tile of the row “..” when the list shows the files as pictures, below an arrow. Short, in capital letters."
+    },
+    "TileFolder": {
+      "text": "FOLDER",
+      "role": "label",
+      "note": "On the tile of a folder when the list shows the files as pictures. Short, in capital letters."
+    },
+    "TileOffline": {
+      "text": "OFFLINE",
+      "role": "label",
+      "note": "On the tile of a file whose contents are not on this computer, when the list shows the files as pictures. Short, in capital letters."
+    },
+    "TileFile": {
+      "text": "FILE",
+      "role": "label",
+      "note": "On the tile of a file without an extension, when the list shows the files as pictures. Short, in capital letters."
+    },
+    "ParentFolder": {
+      "text": "Parent folder",
+      "role": "label",
+      "note": "Below the tile of the row “..” when the list shows the files as pictures, and in the quick view of that row: it leads to the folder that holds this one."
+    },
+    "OpeningMayRequireDownload": {
+      "text": "Opening may require a download",
+      "role": "label",
+      "note": "Below the tile of a file whose contents are not on this computer."
+    },
+    "PictureTileFolder": {
+      "text": "Folder",
+      "role": "label",
+      "note": "Below the tile of a folder when the list shows the files as pictures; in the quick view before “ · ” and the folder's size.",
+      "deferred": true
+    },
+    "PictureTileFile": {
+      "text": "File",
+      "role": "label",
+      "note": "Below the tile of a file whose size is not known, when the list shows the files as pictures."
+    },
+    "MovePanelBoundary": {
+      "text": "Move the panel boundary with the arrow keys.",
+      "role": "error",
+      "note": "The answer to a screen reader that tried to set the place of the line between the two panels."
+    },
+    "FolderSuggestions": {
+      "text": "Folder suggestions",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the list of folders that opens below a box while a person types a path."
+    },
+    "OperationSpeedGraph": {
+      "text": "Operation speed over the last 90 seconds",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the graph of how fast files are copied."
+    },
+    "ColumnNeedsWeightAndMinimum": {
+      "text": "Every column needs a positive weight and a minimum.",
+      "role": "error",
+      "note": "A fault inside FileCat: a table of permissions was built with wrong widths."
+    },
+    "DecoderMadeNoProgress": {
+      "text": "The selected decoder made no progress.",
+      "role": "error",
+      "note": "The viewer could not turn the bytes of a file into text with the encoding that the person chose."
+    },
+    "TextViewerName": {
+      "text": "Text viewer",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the area in which the viewer shows a file as text."
+    },
+    "ViewerReadOnly": {
+      "text": "The viewer is read-only.",
+      "role": "error",
+      "note": "The answer to a screen reader that tried to write into the text viewer."
+    },
+    "HexViewName": {
+      "text": "Hex view",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the area in which the viewer shows a file's bytes as hexadecimal numbers."
+    },
+    "HexViewReadOnly": {
+      "text": "The hex view is read-only.",
+      "role": "error",
+      "note": "The answer to a screen reader that tried to write into the view of a file's bytes."
+    },
+    "BytesOfBothFiles": {
+      "text": "Bytes of both files",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the area in which two files are compared byte by byte."
+    },
+    "ComparisonReadOnly": {
+      "text": "The comparison is read-only.",
+      "role": "error",
+      "note": "The answer to a screen reader that tried to write into the comparison of two files."
+    },
+    "DialogName": {
+      "text": "{title} dialog",
+      "args": { "title": "msg" },
+      "role": "accessibleName",
+      "note": "What a screen reader calls a dialog. {title}: the dialog's title, such as “Copy”."
+    },
+    "DialogContent": {
+      "text": "{title} content",
+      "args": { "title": "msg" },
+      "role": "accessibleName",
+      "note": "What a screen reader calls the part of a dialog that can be scrolled. {title}: the dialog's title, such as “Copy”."
+    },
+    "CloseDialog": {
+      "text": "Close dialog",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the button with a cross in the corner of a dialog."
+    },
+    "CloseDialogHelp": {
+      "text": "Cancel this dialog without applying changes. {esc} also closes it.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "accessibleHelp"
+    },
+    "CloseDialogTip": {
+      "text": "Close dialog ({esc})",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "tooltip",
+      "note": "The tooltip of the button with a cross in the corner of a dialog."
+    },
+    "ResizeDialog": {
+      "text": "Resize dialog",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the corner of a dialog that changes its size."
+    },
+    "ResizeDialogHelp": {
+      "text": "Drag to resize, or use arrow keys. Hold Shift for larger steps. Double-click or press {home} to restore the default size.",
+      "args": { "home": { "type": "key", "chord": "Home" } },
+      "role": "accessibleHelp"
+    },
+    "ResizeDialogTip": {
+      "text": "Drag or use arrow keys to resize · Shift for larger steps · Double-click or {home} to restore the default size",
+      "args": { "home": { "type": "key", "chord": "Home" } },
+      "role": "tooltip"
+    },
+    "FullPath": {
+      "text": "Full path",
+      "role": "label",
+      "note": "Before a colon and the whole path of the panel's folder, in the tooltip of the path line.",
+      "deferred": true
+    },
+    "BrowsesAncestors": {
+      "text": "{ancestors} browses ancestors",
+      "args": { "ancestors": { "type": "command", "id": "nav.ancestors" } },
+      "role": "tooltip",
+      "note": "In the tooltip of the path line: the key opens a menu of the folders above this one.",
+      "deferred": true
+    },
+    "EditsLocation": {
+      "text": "{edit} edits",
+      "args": { "edit": { "type": "key", "chord": "Ctrl+L" } },
+      "role": "tooltip",
+      "note": "In the tooltip of the path line: the key lets a person type a path.",
+      "deferred": true
+    },
+    "ClickToEdit": {
+      "text": "click to edit",
+      "role": "label",
+      "note": "In the tooltip of the path line, between “ · ”: a click lets a person type a path.",
+      "deferred": true
+    },
+    "CtrlClickCopies": {
+      "text": "{ctrl}+click copies it",
+      "args": { "ctrl": "key" },
+      "role": "label",
+      "note": "In the tooltip of the path line, between “ · ”. It: the path up to the folder below the pointer. {ctrl}: the name of the key Ctrl, held during the click.",
+      "deferred": true
+    },
+    "MiddleClickOpensTab": {
+      "text": "middle click opens it in a new tab",
+      "role": "label",
+      "note": "In the tooltip of the path line, between “ · ”. It: the folder below the pointer. Middle click: with the middle button of the mouse.",
+      "deferred": true
+    },
+    "GoToFolder": {
+      "text": "Go to {path}",
+      "args": { "path": { "type": "path", "max": 32767 } },
+      "role": "tooltip",
+      "note": "In the tooltip of the path line: what a click on this part of the path does.",
+      "deferred": true
+    },
+    "CurrentLocationUnavailable": {
+      "text": "Current location unavailable",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the path line of a panel that shows no folder yet."
+    },
+    "CurrentLocation": {
+      "text": "Current location: {location}",
+      "args": { "location": { "type": "path", "max": 32767 } },
+      "role": "accessibleName",
+      "note": "What a screen reader calls the path line of a panel. {location}: the path, or another place such as “Results: Flat: sample”."
+    },
+    "PathLineHelp": {
+      "text": "{ancestors} opens the keyboard-accessible ancestor menu; {edit} edits the full location.",
+      "args": { "ancestors": { "type": "command", "id": "nav.ancestors" }, "edit": { "type": "key", "chord": "Ctrl+L" } },
+      "role": "accessibleHelp",
+      "note": "Help of the path line. Ancestors: the folders above this one."
+    },
+    "CopiedSelectedBytes": {
+      "text": {
+        "sourceText": "Copied {size} selected as source text (decoded characters; original tabs and line endings).",
+        "displayedText": "Copied {size} selected as displayed text (tabs expanded and control characters shown as symbols).",
+        "hexBytes": "Copied {size} selected as hex bytes.",
+        "printableBytes": "Copied {size} selected as displayed ASCII text (nonprintable bytes shown as dots)."
+      },
+      "args": {
+        "form": {
+          "type": "enum",
+          "of": "FileCat.App.Controls.ContentCopyRepresentation",
+          "members": ["sourceText", "displayedText", "hexBytes", "printableBytes"]
+        },
+        "size": { "type": "size", "style": "exact" }
+      },
+      "select": "form",
+      "role": "status",
+      "note": "The result of a copy in the viewer. The person had selected the bytes; “as …” says in which form they went to the clipboard.",
+      "deferred": true
+    },
+    "CopiedVisibleBytes": {
+      "text": {
+        "sourceText": "Copied {size} in the captured visible lines as source text (decoded characters; original tabs and line endings).",
+        "displayedText": "Copied {size} in the captured visible lines as displayed text (tabs expanded and control characters shown as symbols).",
+        "hexBytes": "Copied {size} in the captured visible lines as hex bytes.",
+        "printableBytes": "Copied {size} in the captured visible lines as displayed ASCII text (nonprintable bytes shown as dots)."
+      },
+      "args": {
+        "form": {
+          "type": "enum",
+          "of": "FileCat.App.Controls.ContentCopyRepresentation",
+          "members": ["sourceText", "displayedText", "hexBytes", "printableBytes"]
+        },
+        "size": { "type": "size", "style": "exact" }
+      },
+      "select": "form",
+      "role": "status",
+      "note": "The result of a copy in the viewer. Nothing was selected, so the lines on the screen were copied; captured: as they were when the copy began.",
+      "deferred": true
+    },
+    "CopiedFirstSelectedBytes": {
+      "text": {
+        "sourceText": "Copied the first {copied} of {requested} selected as source text (decoded characters; original tabs and line endings).",
+        "displayedText": "Copied the first {copied} of {requested} selected as displayed text (tabs expanded and control characters shown as symbols).",
+        "hexBytes": "Copied the first {copied} of {requested} selected as hex bytes.",
+        "printableBytes": "Copied the first {copied} of {requested} selected as displayed ASCII text (nonprintable bytes shown as dots)."
+      },
+      "args": {
+        "form": {
+          "type": "enum",
+          "of": "FileCat.App.Controls.ContentCopyRepresentation",
+          "members": ["sourceText", "displayedText", "hexBytes", "printableBytes"]
+        },
+        "copied": "number",
+        "requested": { "type": "size", "style": "exact" }
+      },
+      "select": "form",
+      "role": "status",
+      "note": "The result of a copy in the viewer, when more was selected than FileCat copies. {copied}: a number of bytes; {requested}: a size such as “2,000,000 bytes”.",
+      "deferred": true
+    },
+    "CopiedFirstVisibleBytes": {
+      "text": {
+        "sourceText": "Copied the first {copied} of {requested} in the captured visible lines as source text (decoded characters; original tabs and line endings).",
+        "displayedText": "Copied the first {copied} of {requested} in the captured visible lines as displayed text (tabs expanded and control characters shown as symbols).",
+        "hexBytes": "Copied the first {copied} of {requested} in the captured visible lines as hex bytes.",
+        "printableBytes": "Copied the first {copied} of {requested} in the captured visible lines as displayed ASCII text (nonprintable bytes shown as dots)."
+      },
+      "args": {
+        "form": {
+          "type": "enum",
+          "of": "FileCat.App.Controls.ContentCopyRepresentation",
+          "members": ["sourceText", "displayedText", "hexBytes", "printableBytes"]
+        },
+        "copied": "number",
+        "requested": { "type": "size", "style": "exact" }
+      },
+      "select": "form",
+      "role": "status",
+      "note": "The result of a copy in the viewer, when the visible lines hold more than FileCat copies. {copied}: a number of bytes; {requested}: a size such as “2,000,000 bytes”.",
+      "deferred": true
+    },
+    "IncompleteCopyOfSelection": {
+      "text": {
+        "sourceText": "INCOMPLETE READING: copied {copied} of {requested} selected as source text (decoded characters; original tabs and line endings).",
+        "displayedText": "INCOMPLETE READING: copied {copied} of {requested} selected as displayed text (tabs expanded and control characters shown as symbols).",
+        "hexBytes": "INCOMPLETE READING: copied {copied} of {requested} selected as hex bytes.",
+        "printableBytes": "INCOMPLETE READING: copied {copied} of {requested} selected as displayed ASCII text (nonprintable bytes shown as dots)."
+      },
+      "args": {
+        "form": {
+          "type": "enum",
+          "of": "FileCat.App.Controls.ContentCopyRepresentation",
+          "members": ["sourceText", "displayedText", "hexBytes", "printableBytes"]
+        },
+        "copied": "number",
+        "requested": { "type": "size", "style": "exact" }
+      },
+      "select": "form",
+      "role": "status",
+      "note": "The result of a copy in the viewer, when a part of the selected bytes could not be read. {copied}: a number of bytes; {requested}: a size such as “2,000 bytes”.",
+      "deferred": true
+    },
+    "IncompleteCopyOfVisibleLines": {
+      "text": {
+        "sourceText": "INCOMPLETE READING: copied {copied} of {requested} in the captured visible lines as source text (decoded characters; original tabs and line endings).",
+        "displayedText": "INCOMPLETE READING: copied {copied} of {requested} in the captured visible lines as displayed text (tabs expanded and control characters shown as symbols).",
+        "hexBytes": "INCOMPLETE READING: copied {copied} of {requested} in the captured visible lines as hex bytes.",
+        "printableBytes": "INCOMPLETE READING: copied {copied} of {requested} in the captured visible lines as displayed ASCII text (nonprintable bytes shown as dots)."
+      },
+      "args": {
+        "form": {
+          "type": "enum",
+          "of": "FileCat.App.Controls.ContentCopyRepresentation",
+          "members": ["sourceText", "displayedText", "hexBytes", "printableBytes"]
+        },
+        "copied": "number",
+        "requested": { "type": "size", "style": "exact" }
+      },
+      "select": "form",
+      "role": "status",
+      "note": "The result of a copy in the viewer, when a part of the visible lines could not be read. {copied}: a number of bytes; {requested}: a size such as “2,000 bytes”.",
+      "deferred": true
+    },
+    "SourceEndedBeforeRange": {
+      "text": "The source ended or could not be read before the requested range was complete.",
+      "role": "status",
+      "deferred": true
+    },
+    "ClipboardBudgetLimitsCopy": {
+      "text": "The clipboard budget also limits a copy to the first {limit} ({rounded}).",
+      "args": { "limit": { "type": "size", "style": "exact" }, "rounded": { "type": "size", "style": "binaryWhole" } },
+      "role": "status",
+      "note": "{limit} and {rounded}: the same size, as “1,048,576 bytes” and as “1 MiB”.",
+      "deferred": true
+    },
+    "ClipboardLimitReached": {
+      "text": "Clipboard limit: {limit} ({rounded}); the remaining bytes were not copied.",
+      "args": { "limit": { "type": "size", "style": "exact" }, "rounded": { "type": "size", "style": "binaryWhole" } },
+      "role": "status",
+      "note": "{limit} and {rounded}: the same size, as “1,048,576 bytes” and as “1 MiB”.",
+      "deferred": true
+    },
+    "CopyEndsAtCharacterBoundary": {
+      "text": "The prefix ends at a decoded character boundary.",
+      "role": "status",
+      "note": "The prefix: the first part of the text, which was copied. It does not end inside a character.",
+      "deferred": true
+    },
+    "CopyCanceledAfterPublishing": {
+      "text": "Copy was canceled after a clipboard write began. The clipboard backend may already have received that captured result.",
+      "role": "status",
+      "deferred": true
+    },
+    "CopyCanceled": {
+      "text": "Copy canceled. No new clipboard result was published.",
+      "role": "status",
+      "deferred": true
+    },
+    "SourceChangedBeforeCopy": {
+      "text": "The source changed before Copy. Review the current content and copy again.",
+      "role": "status",
+      "deferred": true
+    },
+    "SourceChangedDuringCopy": {
+      "text": "The source changed during Copy. Nothing was copied; review the current content and try again.",
+      "role": "status",
+      "deferred": true
+    },
+    "SourceTextContainsNul": {
+      "text": "Source text contains U+0000 (NUL). Native text clipboards can stop at NUL, so it was not copied. Choose Copy displayed text for visible symbols, or Hex mode for original byte values.",
+      "role": "status",
+      "note": "NUL: the character with the number zero. “Copy displayed text” is a button of the viewer.",
+      "quotes": ["App.Viewer.CopyDisplayedText"],
+      "deferred": true
+    },
+    "NoBytesCopied": {
+      "text": "INCOMPLETE READING: no bytes could be copied from the requested range.",
+      "role": "status",
+      "deferred": true
+    },
+    "SourceEndedBeforeLength": {
+      "text": "The source ended before its reported length.",
+      "role": "status",
+      "note": "The file is shorter than it says.",
+      "deferred": true
+    },
+    "StopCopy": {
+      "text": "Stop copy",
+      "role": "button",
+      "note": "A button beside the message that a copy is being read."
+    },
+    "CopyResultName": {
+      "text": "Copy result and completeness",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the text that says what a copy in the viewer put on the clipboard, and whether it is all."
+    },
+    "DismissCopyResult": {
+      "text": "Dismiss copy result",
+      "role": "button",
+      "note": "A button that hides the text about the last copy."
+    },
+    "BytesOfSideSelected": {
+      "text": {
+        "left": { "one": "Left file, offset {offset}, {count} selected byte.", "other": "Left file, offset {offset}, {count} selected bytes." },
+        "right": { "one": "Right file, offset {offset}, {count} selected byte.", "other": "Right file, offset {offset}, {count} selected bytes." }
+      },
+      "args": {
+        "side": { "type": "enum", "of": "FileCat.App.Controls.ComparedSide", "members": ["left", "right"] },
+        "offset": "code",
+        "count": "count"
+      },
+      "plural": "count",
+      "select": "side",
+      "role": "announcement",
+      "note": "A screen reader says it about the comparison of two files' bytes. {offset}: where the selection begins, such as 0x1F.",
+      "deferred": true
+    },
+    "NoByteRangeSelected": {
+      "text": "No byte range selected. Use Select byte range to choose a side, offset and count, or select bytes with the pointer.",
+      "role": "announcement",
+      "note": "A screen reader says it about the comparison of two files' bytes. “Select byte range” is a button.",
+      "quotes": ["App.Compare.SelectByteRange"],
+      "deferred": true
+    },
+    "BytesSelectedAt": {
+      "text": { "left": "Left file: {size} selected at {place}.", "right": "Right file: {size} selected at {place}." },
+      "args": {
+        "side": { "type": "enum", "of": "FileCat.App.Controls.ComparedSide", "members": ["left", "right"] },
+        "size": { "type": "size", "style": "exact" },
+        "place": "msg"
+      },
+      "select": "side",
+      "role": "status",
+      "note": "Below the comparison of two files' bytes. {place}: the offset of the selected byte, or of the first and the last one, such as 0x10–0x1F.",
+      "deferred": true
+    },
+    "CopiesThemAsHex": {
+      "text": "{copy} copies them as hex; the context menu has more.",
+      "args": { "copy": { "type": "key", "chord": "Ctrl+C" } },
+      "role": "status",
+      "note": "Follows “Left file: 16 bytes selected at 0x10–0x1F.”",
+      "deferred": true
+    },
+    "CopyAsHex": {
+      "text": "Copy as hex",
+      "role": "menuItem",
+      "note": "In the menu of the comparison of two files' bytes: copies the selected bytes as hexadecimal numbers."
+    },
+    "CopyAsText": {
+      "text": "Copy as text",
+      "role": "menuItem",
+      "note": "In the menu of the comparison of two files' bytes: copies the selected bytes as characters."
+    },
+    "CopyOffset": {
+      "text": "Copy offset",
+      "role": "menuItem",
+      "note": "In the menu of the comparison of two files' bytes: copies the number of the first selected byte."
+    },
+    "SelectAllOnThisSide": {
+      "text": "Select all on this side",
+      "role": "menuItem",
+      "note": "In the menu of the comparison of two files' bytes: selects the whole left or the whole right file."
+    },
+    "SourceChangedBeforeCompareCopy": {
+      "text": "The source changed before Copy. Compare the files again.",
+      "role": "error"
+    },
+    "SourceChangedDuringCompareCopy": {
+      "text": "The source changed during Copy. Compare the files again.",
+      "role": "error"
+    },
+    "NoBytesReadFromSelection": {
+      "text": "No bytes could be read from the selected range. Nothing was copied.",
+      "role": "status",
+      "deferred": true
+    },
+    "CopiedFirstOfSelected": {
+      "text": "Copied the first {copied} of the {selected} selected.",
+      "args": { "copied": { "type": "size", "style": "exact" }, "selected": { "type": "size", "style": "exact" } },
+      "role": "status",
+      "note": "{copied} and {selected}: sizes such as “1,024 bytes”.",
+      "deferred": true
+    },
+    "CopiedFirstOfSelectedRestUnread": {
+      "text": "Copied the first {copied} of the {selected} selected (the rest could not be read).",
+      "args": { "copied": { "type": "size", "style": "exact" }, "selected": { "type": "size", "style": "exact" } },
+      "role": "status",
+      "note": "{copied} and {selected}: sizes such as “1,024 bytes”.",
+      "deferred": true
+    },
+    "BytesCopiedAsText": {
+      "text": "Copied {size} as text.",
+      "args": { "size": { "type": "size", "style": "exact" } },
+      "role": "status",
+      "note": "{size}: a size such as “16 bytes”.",
+      "deferred": true
+    },
+    "BytesCopiedAsHex": {
+      "text": "Copied {size} as hex.",
+      "args": { "size": { "type": "size", "style": "exact" } },
+      "role": "status",
+      "note": "{size}: a size such as “16 bytes”. As hex: as hexadecimal numbers.",
+      "deferred": true
+    },
+    "SourceHasNoRevision": {
+      "text": "The source has no revision evidence; compare again if it may have changed.",
+      "role": "status",
+      "note": "Follows “Copied 16 bytes as hex.” FileCat cannot tell whether the file has changed since the comparison.",
+      "deferred": true
+    },
+    "BytesCouldNotBeCopied": {
+      "text": "The bytes could not be copied: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "{detail}: why, as a sentence.",
+      "deferred": true
+    },
+    "CopiedOffset": {
+      "text": "Copied the offset {offset}.",
+      "args": { "offset": "code" },
+      "role": "status",
+      "note": "{offset}: a number such as 0x1F.",
+      "deferred": true
+    },
+    "HexVerticalPosition": {
+      "text": "Hex vertical position",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the vertical scroll bar of the view of a file's bytes."
+    },
+    "HexHorizontalPosition": {
+      "text": "Hex horizontal position",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the horizontal scroll bar of the view of a file's bytes."
+    },
+    "NoContent": {
+      "text": "No content",
+      "role": "announcement",
+      "note": "A screen reader says it about a viewer that shows no file yet.",
+      "deferred": true
+    },
+    "ReadOnlyInspection": {
+      "text": "Read-only inspection",
+      "role": "label",
+      "note": "In a list of facts about the view of a file's bytes that a screen reader says: nothing can be changed here.",
+      "deferred": true
+    },
+    "ByteEditingAvailable": {
+      "text": "Byte editing available",
+      "role": "label",
+      "note": "In a list of facts about the hex editor that a screen reader says.",
+      "deferred": true
+    },
+    "ByteEditingBlocked": {
+      "text": "Byte editing blocked: {reason}",
+      "args": { "reason": "msg" },
+      "role": "label",
+      "note": "In a list of facts about the hex editor that a screen reader says. {reason}: such as “A save is running”.",
+      "deferred": true
+    },
+    "EditingUnavailable": {
+      "text": "Editing is unavailable",
+      "role": "label",
+      "note": "Follows “Byte editing blocked:” when the reason is not known.",
+      "deferred": true
+    },
+    "ModifiedBytesUnsaved": {
+      "text": { "one": "{count} modified byte, unsaved", "other": "{count} modified bytes, unsaved" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "In a list of facts about the hex editor that a screen reader says.",
+      "deferred": true
+    },
+    "NoUnsavedChanges": {
+      "text": "no unsaved changes",
+      "role": "label",
+      "note": "In a list of facts about the hex editor that a screen reader says.",
+      "deferred": true
+    },
+    "FindFeedback": {
+      "text": "Find: {feedback}",
+      "args": { "feedback": "msg" },
+      "role": "label",
+      "note": "In a list of facts about the hex editor that a screen reader says. {feedback}: what the search has found, such as “2 distinct matches visited”.",
+      "deferred": true
+    },
+    "SelectedBytesRange": {
+      "text": "Selected bytes {start} through {end}, {size}",
+      "args": { "start": "number", "end": "number", "size": { "type": "size", "style": "exact" } },
+      "role": "label",
+      "note": "The first of the facts about the view of a file's bytes that a screen reader says. {start} and {end}: the offsets of the first and the last byte.",
+      "deferred": true
+    },
+    "NoByteSelection": {
+      "text": "No byte selection",
+      "role": "label",
+      "note": "The first of the facts about the view of a file's bytes that a screen reader says.",
+      "deferred": true
+    },
+    "TypingInTextColumn": {
+      "text": "active typing column: text (ASCII)",
+      "role": "label",
+      "note": "In a list of facts about the hex editor that a screen reader says: what a person types goes to the column with the characters.",
+      "deferred": true
+    },
+    "TypingInHexColumn": {
+      "text": "active typing column: hex",
+      "role": "label",
+      "note": "In a list of facts about the hex editor that a screen reader says: what a person types goes to the column with the hexadecimal numbers.",
+      "deferred": true
+    },
+    "ReadOnlyByteInspection": {
+      "text": "read-only byte inspection",
+      "role": "label",
+      "note": "In a list of facts about the view of a file's bytes that a screen reader says.",
+      "deferred": true
+    },
+    "PendingFirstNibble": {
+      "text": "pending first nibble {digit}, type the second digit",
+      "args": { "digit": "code" },
+      "role": "label",
+      "note": "In a list of facts about the hex editor that a screen reader says. Nibble: one of the two hexadecimal digits of a byte; {digit}: the one already typed.",
+      "deferred": true
+    },
+    "ViewportPosition": {
+      "text": "viewport begins at byte {byte}, horizontal position {position}.",
+      "args": { "byte": "number", "position": { "type": "number", "style": "plain" } },
+      "role": "label",
+      "note": "The last of the facts about the view of a file's bytes that a screen reader says; its period ends the list. Viewport: the part of the file on the screen.",
+      "deferred": true
+    },
+    "HexCursor": {
+      "text": "Offset {offset} of {length}, byte {value} hex; row {row}: {bytes}.",
+      "args": { "offset": "number", "length": "number", "value": "code", "row": "code", "bytes": "code" },
+      "role": "announcement",
+      "note": "A screen reader says it about the view of a file's bytes. {value}: the byte below the cursor, such as 4D; {row}: the offset of its row; {bytes}: all bytes of the row.",
+      "deferred": true
+    },
+    "HexCursorNotLoaded": {
+      "text": "Offset {offset} of {length}, byte not loaded yet; row {row}: {bytes}.",
+      "args": { "offset": "number", "length": "number", "row": "code", "bytes": "code" },
+      "role": "announcement",
+      "note": "A screen reader says it about the view of a file's bytes, while the byte below the cursor is still being read. {row}: the offset of its row; {bytes}: the bytes of the row that are there.",
+      "deferred": true
+    },
+    "IncompleteReading": {
+      "text": "Incomplete reading: {reason}",
+      "args": { "reason": "msg" },
+      "role": "announcement",
+      "note": "A screen reader says it about a viewer. {reason}: why the file could not be read to its end, as a sentence.",
+      "deferred": true
+    },
+    "TextVerticalPosition": {
+      "text": "Text vertical position",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the vertical scroll bar of the text viewer."
+    },
+    "TextHorizontalPosition": {
+      "text": "Text horizontal position",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the horizontal scroll bar of the text viewer."
+    },
+    "SourceChangedSelectionEnded": {
+      "text": "The source changed; the previous selection ended. Select again, or explicitly choose Copy visible source text.",
+      "role": "status",
+      "note": "“Copy visible source text” is a button of the viewer.",
+      "quotes": ["App.Viewer.CopyVisibleSourceText"],
+      "deferred": true
+    },
+    "EncodingChangedSelectionEnded": {
+      "text": "The encoding changed; the previous selection ended. Select again, or explicitly choose Copy visible source text.",
+      "role": "status",
+      "note": "“Copy visible source text” is a button of the viewer.",
+      "quotes": ["App.Viewer.CopyVisibleSourceText"],
+      "deferred": true
+    },
+    "FileChangedSelectionEnded": {
+      "text": "The file changed; the previous selection ended. Select again, or explicitly choose Copy visible source text.",
+      "role": "status",
+      "note": "“Copy visible source text” is a button of the viewer.",
+      "quotes": ["App.Viewer.CopyVisibleSourceText"],
+      "deferred": true
+    },
+    "ContentEndedBeforeLength": {
+      "text": "The content ended before its reported length.",
+      "role": "status",
+      "note": "The file is shorter than it says.",
+      "deferred": true
+    },
+    "LoadingContent": {
+      "text": "Loading…",
+      "role": "status",
+      "note": "In the text viewer, in place of the lines that are still being read."
+    },
+    "FileIsEmpty": {
+      "text": "The file is empty.",
+      "role": "status"
+    },
+    "LoadingCurrentContent": {
+      "text": "Loading current content…",
+      "role": "announcement",
+      "note": "A screen reader says it about the text viewer while the file is being read.",
+      "deferred": true
+    },
+    "ContentUpdating": {
+      "text": "The current content is updating; wait for it before copying.",
+      "role": "announcement",
+      "deferred": true
+    },
+    "SelectedSourceBytes": {
+      "text": "Selected source bytes {start} through {end}, {size}",
+      "args": { "start": "number", "end": "number", "size": { "type": "size", "style": "exact" } },
+      "role": "label",
+      "note": "The first of the facts about the text viewer that a screen reader says. {start} and {end}: the offsets of the first and the last byte in the file.",
+      "deferred": true
+    },
+    "NoSelectionCopiesVisibleLines": {
+      "text": "No selection; Copy visible source text copies the visible lines",
+      "role": "label",
+      "note": "The first of the facts about the text viewer that a screen reader says. “Copy visible source text” is a button.",
+      "quotes": ["App.Viewer.CopyVisibleSourceText"],
+      "deferred": true
+    },
+    "LinesWrapped": {
+      "text": "wrapped.",
+      "role": "label",
+      "note": "The last of the facts about the text viewer that a screen reader says; its period ends the list. Long lines are continued in the next row.",
+      "deferred": true
+    },
+    "LinesUnwrapped": {
+      "text": "unwrapped, horizontal position {position} of {maximum}.",
+      "args": { "position": { "type": "number", "style": "plain" }, "maximum": { "type": "number", "style": "plain" } },
+      "role": "label",
+      "note": "The last of the facts about the text viewer that a screen reader says; its period ends the list. Long lines are not continued in the next row.",
+      "deferred": true
+    },
+    "ExcerptLimited": {
+      "text": {
+        "one": "[Accessible displayed excerpt limited to {count} character; navigate to inspect more.]",
+        "other": "[Accessible displayed excerpt limited to {count} characters; navigate to inspect more.]"
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "announcement",
+      "note": "Below the text that a screen reader gets from the text viewer, when the rest is left out."
+    },
+    "NoSelectedContentVisible": {
+      "text": "No selected content in the current viewport.",
+      "role": "announcement",
+      "note": "A screen reader says it about the text viewer. Viewport: the part of the file on the screen."
+    },
+    "OpenFullViewer": {
+      "text": "Open full viewer ({view})",
+      "args": { "view": { "type": "command", "id": "file.view" } },
+      "role": "button",
+      "note": "A button of the quick view, which shows the file below the cursor in the other panel: opens the viewer."
+    },
+    "CancelPreview": {
+      "text": "Cancel preview",
+      "role": "button",
+      "note": "A button of the quick view: ends the reading of the file."
+    },
+    "RetryPreview": {
+      "text": "Retry preview",
+      "role": "button",
+      "note": "A button of the quick view: reads the file again."
+    },
+    "QuickViewName": {
+      "text": "Quick view",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the panel that shows the file below the cursor of the other panel."
+    },
+    "OpenFocusedFileInViewer": {
+      "text": "Open focused file in full viewer",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the button “Open full viewer” of the quick view. The focused file: the one below the cursor."
+    },
+    "CancelQuickPreview": {
+      "text": "Cancel quick preview",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the button “Cancel preview” of the quick view."
+    },
+    "RetryQuickPreview": {
+      "text": "Retry quick preview",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the button “Retry preview” of the quick view."
+    },
+    "ThumbnailName": {
+      "text": "Thumbnail",
+      "role": "accessibleName",
+      "note": "What a screen reader calls the small picture of a file in the quick view."
+    },
+    "LoadingPreviewOf": {
+      "text": "Loading preview of “{name}”…",
+      "args": { "name": "name" },
+      "role": "status",
+      "note": "In the quick view, while the file is being read."
+    },
+    "SizeIsLowerBound": {
+      "text": "at least {size} (lower bound)",
+      "args": { "size": { "type": "size", "style": "unit" } },
+      "role": "label",
+      "note": "In the quick view, after “Folder · ”: some files of the folder could not be counted.",
+      "deferred": true
+    },
+    "SpaceComputesSize": {
+      "text": "{mark} in the source panel computes its size",
+      "args": { "mark": { "type": "command", "id": "mark.toggle" } },
+      "role": "label",
+      "note": "In the quick view, after “Folder · ”. The source panel: the one with the cursor.",
+      "deferred": true
+    },
+    "QuickViewShowsFileContents": {
+      "text": "Quick view shows file contents. {close} closes it; the panel's location stays the copy destination.",
+      "args": { "close": { "type": "command", "id": "panel.quickView" } },
+      "role": "status",
+      "note": "In the quick view, when the cursor is on a folder.",
+      "deferred": true,
+      "safety": true
+    },
+    "PlaceholderNotDownloaded": {
+      "text": "This is a cloud placeholder; quick view does not download it. Press {view} to open it explicitly.",
+      "args": { "view": { "type": "command", "id": "file.view" } },
+      "role": "status",
+      "note": "Cloud placeholder: a file of OneDrive, for example, whose contents are not on this computer.",
+      "deferred": true
+    },
+    "NoPreviewFromProvider": {
+      "text": "This provider cannot supply a preview for this item (for example an encrypted archive entry). Open full viewer ({view}) for the provider's explanation.",
+      "args": { "view": { "type": "command", "id": "file.view" } },
+      "role": "status",
+      "note": "Provider: the part of FileCat that reads an archive or a server. “Open full viewer” is a button.",
+      "deferred": true
+    },
+    "PreviewFileEmpty": {
+      "text": "This file is empty. Open full viewer ({view}) for its details.",
+      "args": { "view": { "type": "command", "id": "file.view" } },
+      "role": "status",
+      "note": "“Open full viewer” is a button.",
+      "deferred": true
+    },
+    "BinaryShownAsHex": {
+      "text": "binary, shown as hex",
+      "role": "label",
+      "note": "In the quick view, after a file's size, date and “ · ”: the file is no text, so its bytes are shown as hexadecimal numbers.",
+      "deferred": true
+    },
+    "PreviewLimited": {
+      "text": "Automatic picture preview is limited to {limit}; this file is {size}. Hex bytes are shown. Open full viewer ({view}) for more detail.",
+      "args": {
+        "limit": { "type": "size", "style": "binaryWhole" },
+        "size": { "type": "size", "style": "unit" },
+        "view": { "type": "command", "id": "file.view" }
+      },
+      "role": "notification",
+      "note": "“Open full viewer” is a button."
+    },
+    "NoThumbnailAvailable": {
+      "text": "No thumbnail is available for this file. Hex bytes are shown; Open full viewer ({view}) for more detail.",
+      "args": { "view": { "type": "command", "id": "file.view" } },
+      "role": "notification",
+      "note": "“Open full viewer” is a button."
+    },
+    "CannotPreview": {
+      "text": "Cannot preview: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "In the quick view. {detail}: why, as a sentence.",
+      "deferred": true
+    },
+    "DecodedPictureFacts": {
+      "text": "{format}, {width} × {height} ({view} shows the picture)",
+      "args": { "format": "code", "width": "number", "height": "number", "view": { "type": "command", "id": "file.view" } },
+      "role": "label",
+      "note": "In the quick view, after a file's size, date and “ · ”. {format}: such as PNG; {width} × {height}: in pixels.",
+      "deferred": true
+    },
+    "ShellThumbnailOfPicture": {
+      "text": "Shell thumbnail ({view} shows the picture)",
+      "args": { "view": { "type": "command", "id": "file.view" } },
+      "role": "label",
+      "note": "In the quick view, after a file's size, date and “ · ”. Shell thumbnail: the small picture that Windows made of the file.",
+      "deferred": true
+    },
+    "ShellThumbnailOfFile": {
+      "text": "Shell thumbnail ({view} shows the bytes)",
+      "args": { "view": { "type": "command", "id": "file.view" } },
+      "role": "label",
+      "note": "In the quick view, after a file's size, date and “ · ”. Shell thumbnail: the small picture that Windows made of the file.",
+      "deferred": true
+    },
+    "PicturePreviewFailed": {
+      "text": "Picture preview failed: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "In the quick view. {detail}: why, as a sentence. “Hex bytes are shown; …” follows."
+    },
+    "HexBytesShown": {
+      "text": "Hex bytes are shown; Open full viewer ({view}) for more detail.",
+      "args": { "view": { "type": "command", "id": "file.view" } },
+      "role": "notification",
+      "note": "In the quick view, after the reason why the picture could not be shown. “Open full viewer” is a button."
+    },
+    "PreviewCanceled": {
+      "text": "Preview canceled. Retry it or choose another file.",
+      "role": "status",
+      "deferred": true
+    },
+    "ItemHasNoContent": {
+      "text": "This item has no viewable content",
+      "role": "error"
+    },
+    "CannotOpenFullViewer": {
+      "text": "Cannot open full viewer: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "In the quick view. {detail}: why, as a sentence."
+    },
+    "PageReaderHelp": {
+      "text": "{tab} moves into the page. {source} shows the same file as text.",
+      "args": { "tab": { "type": "key", "chord": "Tab" }, "source": { "type": "key", "chord": "F4" } },
+      "role": "accessibleHelp",
+      "note": "Help of the area in which the viewer shows a web page."
+    },
+    "PageDidNotLoad": {
+      "text": {
+        "one": "The page did not finish loading within {seconds} second: its page process may not have started.",
+        "other": "The page did not finish loading within {seconds} seconds: its page process may not have started."
+      },
+      "args": { "seconds": "count" },
+      "plural": "seconds",
+      "role": "error",
+      "note": "Page process: the part of the web engine that draws the page."
+    },
+    "PagesCannotBeDrawn": {
+      "text": "Pages cannot be drawn on this display.",
+      "role": "error"
+    },
+    "NoWebEngine": {
+      "text": "No web engine is available here.",
+      "role": "error",
+      "note": "Web engine: the part of the system that draws web pages."
+    },
+    "WebEngineCouldNotStart": {
+      "text": "The web engine could not start: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "{detail}: why, as a sentence."
+    },
+    "PageCouldNotBeShown": {
+      "text": "The page could not be shown: {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: why, in the words of the web engine or as a text of FileCat such as “its page process ended unexpectedly”."
+    },
+    "PagesNotDrawnElevated": {
+      "text": "Web pages are not drawn while FileCat runs as administrator or root: the page view would keep its data in the ordinary account's folder, which that account's programs can change. Open the page in an ordinary FileCat window to see it drawn.",
+      "role": "error",
+      "safety": true
+    },
+    "WebView2NotInstalled": {
+      "text": "Web pages are drawn by Microsoft Edge WebView2, which is not installed (it comes with Windows 11; for Windows 10 it is a free download from Microsoft).",
+      "role": "error"
+    },
+    "PagesNeedX11": {
+      "text": "Web pages are drawn in X11 windows, and this display is not one.",
+      "role": "error"
+    },
+    "PagesNotDrawnHere": {
+      "text": "Web pages are not drawn on this system.",
+      "role": "error"
+    },
+    "AppArmorProfileMissing": {
+      "text": "Web page preview is unavailable because this system restricts sandbox user namespaces and FileCat has no AppArmor profile. Install FileCat's Debian package, or ask an administrator to load its supplied AppArmor profile.",
+      "role": "error",
+      "note": "AppArmor: a part of Ubuntu that limits what a program may do."
+    },
+    "PageSandboxTurnedOff": {
+      "text": "Web page preview is unavailable because {variable} turns WebKitGTK's page sandbox off. Start FileCat without it.",
+      "args": { "variable": { "type": "code", "example": "WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS" } },
+      "role": "error",
+      "note": "{variable}: the name of an environment variable."
+    },
+    "NoPageSandboxInDocker": {
+      "text": "Web page preview is unavailable inside a Docker container, where WebKitGTK does not start its page sandbox.",
+      "role": "error"
+    },
+    "NoPageSandboxInSnap": {
+      "text": "Web page preview is unavailable inside a Snap, where WebKitGTK does not start its page sandbox.",
+      "role": "error",
+      "note": "Snap: a kind of package on Linux that runs a program apart from the system."
+    },
+    "NoPageSandboxFromFlatpak": {
+      "text": "Web page preview is unavailable because this system's Flatpak gave WebKitGTK no sandbox for its pages.",
+      "role": "error"
+    },
+    "WebKitGtkSandboxNotVerified": {
+      "text": "The web engine (WebKitGTK) could not enable and verify its process sandbox.",
+      "role": "error"
+    },
+    "WebKitGtkDidNotStart": {
+      "text": "The web engine (WebKitGTK) did not start.",
+      "role": "error"
+    },
+    "GtkCouldNotStart": {
+      "text": "GTK, which WebKitGTK needs, could not start: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "{detail}: why, as a sentence."
+    },
+    "NothingServedHere": {
+      "text": "Nothing is served here.",
+      "role": "error",
+      "note": "The page asked for a file before the viewer had a page. Follows “The page could not be shown:”."
+    },
+    "OnlyPageFolderServed": {
+      "text": "Not served: only the page and the files in its folder are.",
+      "role": "error",
+      "note": "The page asked for a file outside its folder, which FileCat does not give it. Follows “The page could not be shown:”."
+    },
+    "PageProcessUsedTooMuchMemory": {
+      "text": "its page process used more memory than it may and was ended",
+      "role": "label",
+      "note": "Follows “The page could not be shown:”. Its: the web engine's.",
+      "deferred": true
+    },
+    "PageProcessEnded": {
+      "text": "its page process ended unexpectedly",
+      "role": "label",
+      "note": "Follows “The page could not be shown:”. Its: the web engine's.",
+      "deferred": true
+    },
+    "WebKitGtkOnLinuxOnly": {
+      "text": "Web pages are drawn by WebKitGTK on Linux only.",
+      "role": "error"
+    },
+    "WebKitGtkNotInstalled": {
+      "text": "Web pages are drawn by WebKitGTK, which is not installed (the {package} package, {fedoraPackage} on Fedora).",
+      "args": { "package": { "type": "code", "example": "libwebkit2gtk-4.1-0" }, "fedoraPackage": { "type": "code", "example": "webkit2gtk4.1" } },
+      "role": "error",
+      "note": "{package} and {fedoraPackage}: the names of the package that is missing."
+    },
+    "GtkNotInstalled": {
+      "text": "GTK 3, which WebKitGTK needs, is not installed.",
+      "role": "error"
+    },
+    "WebKitGtkTooOld": {
+      "text": "This WebKitGTK is too old for FileCat's page view: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "{detail}: the system's own words about what is missing."
+    },
+    "WebKitGtkHasNoProxySettings": {
+      "text": "This WebKitGTK cannot keep pages off the web (no proxy settings).",
+      "role": "error"
+    },
+    "WebKitGtkCannotEnableSandbox": {
+      "text": "This WebKitGTK cannot verify and enable its web-process sandbox.",
+      "role": "error"
+    },
+    "WebKitGtkCannotTurnScriptsOff": {
+      "text": "This WebKitGTK cannot turn scripts off.",
+      "role": "error"
+    },
+    "PageNotKeptOffWeb": {
+      "text": "The page could not be kept off the web.",
+      "role": "error",
+      "note": "FileCat shows a page only when it can stop it from reading anything from the internet."
+    },
+    "PageNotKeptOffWebBecause": {
+      "text": "The page could not be kept off the web: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "FileCat shows a page only when it can stop it from reading anything from the internet. {detail}: why, in the words of the web engine."
+    },
+    "WebKitOnMacOnly": {
+      "text": "Web pages are drawn by WKWebView on macOS only.",
+      "role": "error"
+    },
+    "WebKitNotAvailable": {
+      "text": "WebKit is not available on this Mac.",
+      "role": "error"
+    },
+    "WebKitTooOld": {
+      "text": "This macOS's WebKit is too old for FileCat's page view.",
+      "role": "error"
+    },
+    "PageViewNotSetUp": {
+      "text": "FileCat's page view could not be set up.",
+      "role": "error"
+    },
+    "WebKitNotReached": {
+      "text": "WebKit could not be reached: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "{detail}: the system's own words."
+    },
+    "NoPageFindConfiguration": {
+      "text": "This WebKit has no page find configuration.",
+      "role": "error",
+      "note": "This version of WebKit cannot search in a page."
+    },
+    "IncreaseNumber": {
+      "text": "Increase",
+      "role": "accessibleName",
+      "note": "Button with an arrow in a number box: it makes the number larger."
+    },
+    "DecreaseNumber": {
+      "text": "Decrease",
+      "role": "accessibleName",
+      "note": "Button with an arrow in a number box: it makes the number smaller."
+    }
+  }
+}

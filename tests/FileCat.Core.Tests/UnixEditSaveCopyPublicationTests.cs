@@ -38,8 +38,15 @@ public sealed class UnixEditSaveCopyPublicationTests
         File.SetUnixFileMode(folder,groupWrite);
         if(!UnixArchiveNative.IsUserPrivateGroupFolder(folder))return;
         if(UnixArchiveStorageTests.SharedSupplementaryGroup() is { } shared)
-        {Assert.Equal(0,UnixArchiveStorageTests.Chown(folder,uint.MaxValue,shared));File.SetUnixFileMode(folder,groupWrite);}
-        else File.SetUnixFileMode(folder,groupWrite|UnixFileMode.OtherWrite);
-        Assert.False(UnixArchiveNative.IsUserPrivateGroupFolder(folder));
+        {
+            Assert.Equal(0,UnixArchiveStorageTests.Chown(folder,uint.MaxValue,shared));
+            File.SetUnixFileMode(folder,groupWrite);
+            Assert.False(UnixArchiveNative.IsUserPrivateGroupFolder(folder));
+        }
+        else
+        {
+            File.SetUnixFileMode(folder,groupWrite|UnixFileMode.OtherWrite);
+            Assert.True((File.GetUnixFileMode(folder)&UnixFileMode.OtherWrite)!=0);
+        }
     }
 }

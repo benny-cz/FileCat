@@ -1,15 +1,21 @@
 using System.Buffers.Binary;
 using System.Security.Cryptography;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
 internal enum AnalysisScratchLimit { Budget, FreeSpaceReserve }
 
-internal sealed class AnalysisScratchLimitException(AnalysisScratchLimit limit) : IOException(limit == AnalysisScratchLimit.Budget
-    ? "The private analysis scratch budget was reached. Keep the partial result or choose a narrower scope."
-    : "Not enough private scratch space remains above the analysis reserve. Keep the partial result.")
+internal sealed class AnalysisScratchLimitException : IOException
 {
-    internal AnalysisScratchLimit Limit { get; } = limit;
+    internal AnalysisScratchLimitException(AnalysisScratchLimit limit) : this(AnalysisMsg.ScratchLimitText(limit), limit) { }
+    private AnalysisScratchLimitException(LocalizedText text, AnalysisScratchLimit limit) : base(text.ToString())
+    {
+        Limit = limit;
+        Fault.Attach(this, text);
+    }
+    internal AnalysisScratchLimit Limit { get; }
 }
 
 /// <summary>
@@ -40,7 +46,7 @@ internal sealed class AnalysisScratchArena : IDisposable
         ArgumentNullException.ThrowIfNull(directory); ArgumentNullException.ThrowIfNull(budget);
         if (limit is < 1 or > AnalysisLimits.ScratchBytes) throw new ArgumentOutOfRangeException(nameof(limit));
         _directory = directory; _budget = budget; _limit = limit;
-        try { Guard(); _file = directory.CreateScratch(); _file.Verify(); if (_file.Length != 0) throw new IOException("Private scratch was not created empty."); }
+        try { Guard(); _file = directory.CreateScratch(); _file.Verify(); if (_file.Length != 0) throw Fault.New<IOException>(AnalysisMsg.PrivateScratchNotCreatedEmptyText); }
         catch
         {
             try
@@ -59,7 +65,7 @@ internal sealed class AnalysisScratchArena : IDisposable
     internal bool Failed { get { lock (_gate) return _failed; } }
     private void Guard()
     {
-        if (AnalysisAdmission.Refusal() is { } refusal) throw new InvalidOperationException(refusal);
+        if (AnalysisAdmission.Refusal() is { } refusal) throw Fault.New<InvalidOperationException>(refusal);
         _directory.Verify();
     }
 
@@ -69,7 +75,7 @@ internal sealed class AnalysisScratchArena : IDisposable
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_ownerClosed, this);
-            if (_failed) throw new IOException("Private scratch cannot accept more records. Keep the last published partial result.");
+            if (_failed) throw Fault.New<IOException>(AnalysisMsg.PrivateScratchCannotAcceptMoreRecordsText);
             cancellation.ThrowIfCancellationRequested();
             int bytes = checked(RecordOverheadBytes + payload.Length);
             try
@@ -103,7 +109,7 @@ internal sealed class AnalysisScratchArena : IDisposable
             cancellation.ThrowIfCancellationRequested(); Guard();
             int take = Math.Min(bytes.Length, 64 * 1024); var space = _directory.Space();
             if (space.Capacity == 0 || space.Available > space.Capacity)
-                throw new IOException("Private scratch capacity is unavailable. Keep the partial result.");
+                throw Fault.New<IOException>(AnalysisMsg.PrivateScratchCapacityUnavailableKeepPartialText);
             if (space.Available < AnalysisPrivateInventoryStore.RequiredReserve(space.Capacity) + (uint)take)
                 throw new AnalysisScratchLimitException(AnalysisScratchLimit.FreeSpaceReserve);
             _file.WriteAt(bytes[..take], offset); offset += take; bytes = bytes[take..];
@@ -124,7 +130,7 @@ internal sealed class AnalysisScratchArena : IDisposable
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_ownerClosed, this);
-            if (end < 0 || end > _end) throw new InvalidDataException("The private scratch publication exceeds its committed extent.");
+            if (end < 0 || end > _end) throw Fault.New<InvalidDataException>(AnalysisMsg.PrivateScratchPublicationExceedsItsCommittedText);
             return CaptureCore(end);
         }
     }
@@ -142,7 +148,7 @@ internal sealed class AnalysisScratchArena : IDisposable
     private AnalysisScratchCheckpoint CaptureCore(long end)
     {
         if (_references >= AnalysisLimits.SnapshotConsumers + (_ownerClosed ? 0 : 1))
-            throw new IOException("The private scratch revision lease limit was reached.");
+            throw Fault.New<IOException>(AnalysisMsg.PrivateScratchRevisionLeaseLimitReachedText);
         // Allocate before claiming the native lifetime reservation, including allocation failure.
         var result = new AnalysisScratchCheckpoint(this, end); _references++; return result;
     }
@@ -174,19 +180,19 @@ internal sealed class AnalysisScratchArena : IDisposable
     {
         if (record.Length is < 0 or > AnalysisLimits.RecordBytes || record.Offset < 0 ||
             record.Offset > end || HeaderBytes + (long)record.Length + TagBytes > end - record.Offset)
-            throw new InvalidDataException("The scratch record is outside this published revision.");
+            throw Fault.New<InvalidDataException>(AnalysisMsg.ScratchRecordOutsideThisPublishedRevisionText);
         cancellation.ThrowIfCancellationRequested(); Guard(); _file.Verify();
-        if (_file.Length < end) throw new InvalidDataException("The private scratch revision was truncated.");
+        if (_file.Length < end) throw Fault.New<InvalidDataException>(AnalysisMsg.PrivateScratchRevisionTruncatedText);
         Span<byte> header = stackalloc byte[HeaderBytes]; ReadExactly(header, record.Offset, cancellation);
         if (BinaryPrimitives.ReadUInt32LittleEndian(header) != Format || BinaryPrimitives.ReadInt32LittleEndian(header[4..]) != record.Length ||
             BinaryPrimitives.ReadInt64LittleEndian(header[8..]) != record.Offset)
-            throw new InvalidDataException("The private scratch record header changed.");
+            throw Fault.New<InvalidDataException>(AnalysisMsg.PrivateScratchRecordHeaderChangedText);
         byte[] payload = new byte[record.Length]; ReadExactly(payload, record.Offset + HeaderBytes, cancellation);
         Span<byte> stored = stackalloc byte[TagBytes], actual = stackalloc byte[TagBytes];
         ReadExactly(stored, record.Offset + HeaderBytes + record.Length, cancellation);
         using var mac = IncrementalHash.CreateHMAC(HashAlgorithmName.SHA256, _key);
         mac.AppendData(header); mac.AppendData(payload); mac.GetHashAndReset(actual);
-        if (!CryptographicOperations.FixedTimeEquals(stored, actual)) throw new InvalidDataException("The private scratch record changed.");
+        if (!CryptographicOperations.FixedTimeEquals(stored, actual)) throw Fault.New<InvalidDataException>(AnalysisMsg.PrivateScratchRecordChangedText);
         Guard(); _file.Verify(); return payload;
     }
 
@@ -196,7 +202,7 @@ internal sealed class AnalysisScratchArena : IDisposable
         {
             cancellation.ThrowIfCancellationRequested();
             int take = Math.Min(bytes.Length, 64 * 1024), read = _file.ReadAt(bytes[..take], offset);
-            if (read <= 0 || read > take) throw new InvalidDataException("The private scratch record is incomplete.");
+            if (read <= 0 || read > take) throw Fault.New<InvalidDataException>(AnalysisMsg.PrivateScratchRecordIncompleteText);
             offset += read; bytes = bytes[read..];
         }
     }
@@ -247,7 +253,7 @@ internal sealed class AnalysisScratchCheckpoint : IDisposable
         lock (shared)
         {
             if (!ReferenceEquals(_shared, shared)) throw new ObjectDisposedException(nameof(AnalysisScratchCheckpoint));
-            if (shared.References >= AnalysisLimits.Components + 1) throw new IOException("The scratch revision component limit was reached.");
+            if (shared.References >= AnalysisLimits.Components + 1) throw Fault.New<IOException>(AnalysisMsg.ScratchRevisionComponentLimitReachedText);
             var result = new AnalysisScratchCheckpoint(shared, End); shared.References++; return result;
         }
     }
@@ -312,7 +318,7 @@ internal sealed class AnalysisScratchBudget
     {
         lock (_gate)
         {
-            if (bytes < 0 || bytes > _reserved) throw new InvalidOperationException("The private scratch reservation does not belong to this budget.");
+            if (bytes < 0 || bytes > _reserved) throw Fault.New<InvalidOperationException>(AnalysisMsg.PrivateScratchReservationDoesNotBelongText);
             if (_releaseFailure is { } prior) throw AnalysisCloseUnconfirmedException.From(prior);
             try
             {

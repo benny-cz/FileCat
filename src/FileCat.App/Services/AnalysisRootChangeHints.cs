@@ -1,12 +1,16 @@
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
+using State = FileCat.App.Services.AnalysisRootChangeState;
 
 namespace FileCat.App.Services;
+
+/// <summary>What FileCat knows about changes of one scanned location since its scan.</summary>
+internal enum AnalysisRootChangeState { Watching, PossiblyStale, WatchLost, SourceUnverified, IdentityMismatch, Unmonitored }
 
 /// <summary>Bounded direct-child change hints for explicitly selected native roots.</summary>
 internal sealed class AnalysisRootChangeHints : IDisposable
 {
-    internal enum State { Watching, PossiblyStale, WatchLost, SourceUnverified, IdentityMismatch, Unmonitored }
-
     // The limit is process wide. No recursive watches are installed, including
     // on Linux where recursive watching can allocate a watch per directory.
     private const int MaximumWatches = 8;
@@ -15,7 +19,7 @@ internal sealed class AnalysisRootChangeHints : IDisposable
     private readonly List<RootHint> _roots = [];
     private int _version;
     private int _describedVersion = -1;
-    private string? _description;
+    private LocalizedText? _description, _staleDescription;
     private bool _disposed;
 
     private sealed class RootHint(string label, State state, Action changed)
@@ -104,7 +108,7 @@ internal sealed class AnalysisRootChangeHints : IDisposable
         Interlocked.Decrement(ref s_active);
     }
 
-    internal string? Describe()
+    internal LocalizedText? Describe()
     {
         lock (_gate)
         {
@@ -113,22 +117,21 @@ internal sealed class AnalysisRootChangeHints : IDisposable
             if (version == _describedVersion) return _description;
             var state = _roots.Select(root => (root.Label, Status: root.Current)).ToArray();
             var changed = state.Where(root => root.Status is State.PossiblyStale or State.WatchLost or State.IdentityMismatch or State.SourceUnverified)
-                .Select(root => root.Label + (root.Status switch
-                {
-                    State.WatchLost => " (change notifications were interrupted)",
-                    State.IdentityMismatch => " (source identity changed)",
-                    State.SourceUnverified => " (source could not be revalidated)",
-                    _ => ""
-                })).ToArray();
-            string detail = changed.Length == 0 ? "" :
-                "Possibly stale: " + string.Join(", ", changed.Take(6)) + (changed.Length > 6 ? $" and {changed.Length - 6} more." : ".") +
-                " Refresh a folder or rescan the locations to record new observations. ";
+                .Select(root => root.Status == State.PossiblyStale ? LocalizedText.Of(MessageArg.Name(root.Label, 256)) : DiskUsageServicesMsg.LocationChangeText(root.Label, root.Status)).ToArray();
+            _staleDescription = changed.Length == 0 ? null : DiskUsageServicesMsg.PossiblyStaleLocationsText(
+                Fmt.List(changed, changed.Length > 6 ? ListKind.And : ListKind.Plain, 6, Math.Max(0, changed.Length - 6)));
             int monitored = state.Count(root => root.Status is State.Watching or State.PossiblyStale);
-            _description = detail + (monitored == 0 ? "Live change hints are unavailable for these locations." :
-                $"Direct changes watched at {monitored:N0} of {state.Length:N0} selected locations. Other changes can go undetected.");
+            _description = Fmt.Sentences(_staleDescription, monitored == 0 ? DiskUsageServicesMsg.ChangeHintsUnavailableText
+                : DiskUsageServicesMsg.DirectChangesWatchedText(monitored, state.Length));
             _describedVersion = version;
             return _description;
         }
+    }
+
+    /// <summary>Only the locations that may be stale, or null (M-03: the standing watch notice belongs in the details).</summary>
+    internal LocalizedText? DescribeStale()
+    {
+        lock (_gate) return Describe() is null ? null : _staleDescription;
     }
 
     public void Dispose()

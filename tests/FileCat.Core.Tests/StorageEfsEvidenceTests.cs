@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Text.Json;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -54,7 +55,7 @@ public sealed class StorageEfsEvidenceTests
                 EfsConsent = seed.EfsConsent,
             },
         };
-        var job = new Job(request, "EFS admission fixture", "fixture", [], []);
+        var job = new Job(request, LocalizedText.Rendered("EFS admission fixture"), "fixture", [], []);
         job.SetState(JobState.Queued);
         job.SealAdmission();
         Assert.Equal(JobStartDisposition.Started, job.TryStart());
@@ -173,7 +174,7 @@ public sealed class StorageEfsEvidenceTests
         Assert.Equal(approval.Evidence, call.Intent.EfsReviewedKey);
         Assert.True(call.TryAdmit());
         var observed = new StorageEfsObservedKey(unexpectedKey ? new string('B', 40) : approval.CertificateSha1, StorageEfsKeyState.MatchedAvailable);
-        var problem = unexpectedKey ? new StorageProblem(StorageReasonKind.PermissionOrPolicy, "efs-recovery-review-required", "Windows associated a different key.", true) : null;
+        var problem = unexpectedKey ? new StorageProblem(StorageReasonKind.PermissionOrPolicy, "efs-recovery-review-required", LocalizedText.Rendered("Windows associated a different key."), true) : null;
         var effect = unexpectedKey ? StorageEffect.Uncertain : StorageEffect.Changed;
         writer.FlushResult(call, new(before, before with { Efs = StorageObservationState.Enabled }, effect, problem)
         {

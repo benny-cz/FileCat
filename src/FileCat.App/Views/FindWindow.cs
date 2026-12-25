@@ -10,10 +10,13 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using FileCat.App.Controls;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.Core.Commands;
+using FileCat.Core.Jobs;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Search;
 using Location = FileCat.Core.Resources.Location;
@@ -42,7 +45,8 @@ public sealed partial class FindWindow : Window, IViewActions
     [
         CommandIds.View, CommandIds.ViewAlternate, CommandIds.Edit, CommandIds.HexEdit, CommandIds.Copy, CommandIds.Move,
         CommandIds.Delete, CommandIds.DeletePermanent, CommandIds.Properties, CommandIds.UserMenu, CommandIds.OpenWithSystem, CommandIds.OpenWith,
-        CommandIds.FileRecord, CommandIds.HiddenData, CommandIds.StorageAttributes, CommandIds.PermissionsOwnership,
+        CommandIds.FileRecord, CommandIds.HiddenData, CommandIds.StorageAttributes, CommandIds.EfsProtection, CommandIds.EfsFileBackup,
+        CommandIds.PermissionsOwnership,
         CommandIds.Reveal, CommandIds.CopyNames, CommandIds.CopyPaths, CommandIds.CopyUncPaths, CommandIds.CopyToClipboard,
         CommandIds.CutToClipboard, CommandIds.MarkToggleDown, CommandIds.MarkAll, CommandIds.MarkNone, CommandIds.MarkInvert,
         CommandIds.MarkInvertAll, CommandIds.MarkSelectMask, CommandIds.MarkUnselectMask, CommandIds.MarkSameExt,
@@ -68,7 +72,6 @@ public sealed partial class FindWindow : Window, IViewActions
     private readonly FileListControl _list = new() { IsActivePanel = true };
     private readonly TextBlock _placeholder = new()
     {
-        Text = "Found items appear here. Enter searches; Ctrl+I keeps only the items a new search finds too, Ctrl+S removes them, and Ctrl+W adds its finds.",
         Classes = { "muted" },
         TextWrapping = TextWrapping.Wrap,
         HorizontalAlignment = HorizontalAlignment.Center,
@@ -79,42 +82,42 @@ public sealed partial class FindWindow : Window, IViewActions
     private TabViewModel? _tab;
     private CommandScope? _scope;
 
-    private readonly TextBox _names = new() { PlaceholderText = "* (a word finds names containing it; masks: *.cs;*.txt|*test*)" };
-    private readonly TextBox _lookIn = new() { PlaceholderText = "Folders to search, separated by semicolons" };
-    private readonly TextBox _text = new() { PlaceholderText = "Text inside files (optional)" };
-    private readonly CheckBox _subfolders = new() { Content = "Subfolders", IsChecked = true };
-    private readonly CheckBox _hidden = new() { Content = "Hidden items" };
-    private readonly CheckBox _matchCase = new() { Content = "Match case" };
-    private readonly CheckBox _wholeWords = new() { Content = "Whole words" };
-    private readonly CheckBox _regex = new() { Content = "Regular expression" };
-    private readonly CheckBox _unicode = new() { Content = "Unicode" };
-    private readonly CheckBox _hex = new() { Content = "Hex" };
-    private readonly CheckBox _archives = new() { Content = "Inside archives" };
-    private readonly Button _find = new() { Content = "Find", Classes = { "primary" } };
-    private readonly Button _stop = new() { Content = "Stop", IsEnabled = false };
-    private readonly Button _skip = new() { Content = "Skip current folder", IsEnabled = false };
-    private readonly Button _logButton = new() { Content = "Log", IsEnabled = false };
+    private readonly TextBox _names = new() { PlaceholderText = FindMsg.NamesPlaceholder };
+    private readonly TextBox _lookIn = new() { PlaceholderText = FindMsg.LookInPlaceholder };
+    private readonly TextBox _text = new() { PlaceholderText = FindMsg.TextPlaceholder };
+    private readonly CheckBox _subfolders = new() { Content = FindMsg.Subfolders, IsChecked = true };
+    private readonly CheckBox _hidden = new() { Content = FindMsg.HiddenItems };
+    private readonly CheckBox _matchCase = new() { Content = FindMsg.MatchCase };
+    private readonly CheckBox _wholeWords = new() { Content = FindMsg.WholeWords };
+    private readonly CheckBox _regex = new() { Content = FindMsg.RegularExpression };
+    private readonly CheckBox _unicode = new() { Content = FindMsg.Unicode };
+    private readonly CheckBox _hex = new() { Content = FindMsg.Hex };
+    private readonly CheckBox _archives = new() { Content = FindMsg.InsideArchives };
+    private readonly Button _find = new() { Content = FindMsg.Find, Classes = { "primary" } };
+    private readonly Button _stop = new() { Content = FindMsg.Stop, IsEnabled = false };
+    private readonly Button _skip = new() { Content = FindMsg.SkipCurrentFolder, IsEnabled = false };
+    private readonly Button _logButton = new() { Content = FindMsg.Log, IsEnabled = false };
     private readonly TextBlock _advancedSummary = new() { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
-    private readonly Button _advancedButton = new() { Content = "Advanced…" };
-    private readonly Button _advancedReset = new() { Content = "Reset" };
+    private readonly Button _advancedButton = new() { Content = FindMsg.AdvancedButton };
+    private readonly Button _advancedReset = new() { Content = FindMsg.Reset };
     private AdvancedSearchCriteria _advanced = new();
     private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock _qualifications = new() { Classes = { "small" }, TextWrapping = TextWrapping.Wrap, IsVisible = false };
     private readonly TextBlock _archiveContentNotice = new()
     {
-        Text = "Inside archives is ignored when Containing has text. This search checks local file contents only; archive member names and contents are not searched.",
+        Text = FindMsg.ArchiveContentsNotSearched,
         Classes = { "small" }, TextWrapping = TextWrapping.Wrap, IsVisible = false,
     };
     private readonly TextBlock _activity = new() { Classes = { "small", "muted" }, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly Border _emptyResults = new() { IsVisible = false };
     private readonly TextBlock _emptyHeadline = new() { TextWrapping = TextWrapping.Wrap, FontSize = 18 };
     private readonly TextBlock _emptyExplanation = new() { TextWrapping = TextWrapping.Wrap };
-    private readonly Button _editCriteria = new() { Content = "Edit criteria" };
-    private readonly Button _emptyLog = new() { Content = "Review search log", IsVisible = false };
+    private readonly Button _editCriteria = new() { Content = FindMsg.EditCriteria };
+    private readonly Button _emptyLog = new() { Content = FindMsg.ReviewSearchLog, IsVisible = false };
     private readonly TextBlock _error = new() { Classes = { "error" }, IsVisible = false, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(10, 4, 10, 0) };
     private readonly TextBlock _message = new() { Classes = { "small" }, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock _scopeNotice = new() { Classes = { "small" }, TextWrapping = TextWrapping.Wrap, IsVisible = false };
-    private readonly Button _useLocalHome = new() { Content = "Use local home", IsVisible = false };
+    private readonly Button _useLocalHome = new() { Content = FindMsg.UseLocalHome, IsVisible = false };
     private readonly Grid _scopeHost = new() { ColumnDefinitions = new ColumnDefinitions("*,Auto"), Margin = new Thickness(10, 6, 10, 0), IsVisible = false };
     private readonly Panel _lookInHost = new();
     private readonly PathCompletion _completion;
@@ -128,12 +131,12 @@ public sealed partial class FindWindow : Window, IViewActions
     private RefineMode _mode;
     private int _appended;
     private SearchSession? _session;
-    private string _searchScope = string.Empty;
+    private LocalizedText _searchScope = LocalizedText.Empty;
     private SearchCriteria? _startedCriteria;
     private string[] _startedIgnoredFolders = [];
     private DateTime _startedAtUtc;
     private CancellationTokenSource? _cts;
-    private DateTime _lastRefresh;
+    private long _lastRefresh; // a Stopwatch stamp: a wall-clock step back held new finds back for as long as the step
     private int _shownCount = -1;
     private bool _closed;
     // Duplicates: what makes files alike (asked before the search), the groups found, and their comparison's cancel.
@@ -172,7 +175,7 @@ public sealed partial class FindWindow : Window, IViewActions
         _requiresLocalChoice = within is null && origin is not null && !origin.IsFileSystem;
         _panel = new PanelViewModel(vm.Workspace, vm.Services);
         _within = within?.Snapshot();
-        Title = within is null ? "Find files" : "Find within results";
+        Title = within is null ? FindMsg.FindFilesTitle : FindMsg.FindWithinTitle;
         Width = 1040; Height = 720; MinWidth = 640; MinHeight = 420;
         WindowFit.Attach(this);
         try { Icon = new WindowIcon(Avalonia.Platform.AssetLoader.Open(new Uri("avares://FileCat/Assets/filecat.ico"))); } catch (Exception) { }
@@ -180,24 +183,24 @@ public sealed partial class FindWindow : Window, IViewActions
         _list.FontSize = vm.ListFontSize;
         _list.ComfortableRows = vm.ComfortableDensity;
         Classes.Set("comfortable", vm.ComfortableDensity);
-        AutomationName(_list, "Found items");
-        AutomationName(_names, "Names");
-        AutomationName(_lookIn, within is null ? "Look in" : "Search within");
-        AutomationName(_scopeNotice, "Find scope guidance");
-        AutomationName(_useLocalHome, "Choose local home as Find scope");
-        AutomationName(_text, "Containing");
-        AutomationName(_logButton, "Search log");
-        AutomationName(_status, "Find completion");
-        AutomationName(_qualifications, "Search qualifications");
-        AutomationName(_archiveContentNotice, "Archive content search limitation");
-        AutomationName(_activity, "Search progress");
-        AutomationName(_emptyResults, "Search result summary");
+        AutomationName(_list, FindMsg.FoundItems);
+        AutomationName(_names, FindMsg.Names);
+        AutomationName(_lookIn, within is null ? FindMsg.LookIn : FindMsg.SearchWithin);
+        AutomationName(_scopeNotice, FindMsg.ScopeGuidance);
+        AutomationName(_useLocalHome, FindMsg.ChooseLocalHome);
+        AutomationName(_text, FindMsg.Containing);
+        AutomationName(_logButton, FindMsg.SearchLog);
+        AutomationName(_status, FindMsg.Completion);
+        AutomationName(_qualifications, FindMsg.SearchQualifications);
+        AutomationName(_archiveContentNotice, FindMsg.ArchiveSearchLimitation);
+        AutomationName(_activity, FindMsg.SearchProgress);
+        AutomationName(_emptyResults, FindMsg.ResultSummary);
         AutomationProperties.SetLiveSetting(_status, AutomationLiveSetting.Off);
         AutomationProperties.SetLiveSetting(_qualifications, AutomationLiveSetting.Off);
 
         var history = _services.History;
         _names.Text = history.SearchNames.FirstOrDefault() ?? "*";
-        _lookIn.Text = _within is not null ? $"{within!.Title} ({_within.Count:N0} items)"
+        _lookIn.Text = _within is not null ? FindMsg.WithinSet(within!.Title, _within.Count)
             : _requiresLocalChoice ? string.Empty : root;
         _lookIn.IsReadOnly = _within is not null;
         _hidden.IsChecked = _services.Settings.ShowHidden;
@@ -341,37 +344,37 @@ public sealed partial class FindWindow : Window, IViewActions
             }
             row++;
         }
-        Row("Named:", _names, HistoryButton(_names, () => _services.History.SearchNames, "Earlier names"));
+        Row(FindMsg.NamedLabel, _names, HistoryButton(_names, () => _services.History.SearchNames, FindMsg.EarlierNamesText));
         var lookInButtons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         if (_within is null)
         {
-            lookInButtons.Children.Add(HistoryButton(_lookIn, () => _services.History.SearchFolders, "Earlier folders"));
-            var local = new Button { Content = "Local drives" };
-            var all = new Button { Content = "All drives" };
-            ToolTip.SetTip(local, "Searches every local drive");
-            ToolTip.SetTip(all, "Searches every local and network drive");
+            lookInButtons.Children.Add(HistoryButton(_lookIn, () => _services.History.SearchFolders, FindMsg.EarlierFoldersText));
+            var local = new Button { Content = FindMsg.LocalDrives };
+            var all = new Button { Content = FindMsg.AllDrives };
+            ToolTip.SetTip(local, FindMsg.LocalDrivesHelp);
+            ToolTip.SetTip(all, FindMsg.AllDrivesHelp);
             local.Click += (_, _) => _lookIn.Text = string.Join("; ", Drives(network: false));
             all.Click += (_, _) => _lookIn.Text = string.Join("; ", Drives(network: true));
             lookInButtons.Children.Add(local);
             lookInButtons.Children.Add(all);
         }
         _lookInHost.Children.Add(_lookIn);
-        Row(_within is null ? "Look in:" : "Search within:", _lookInHost, lookInButtons);
+        Row(_within is null ? FindMsg.LookInLabel : FindMsg.SearchWithinLabel, _lookInHost, lookInButtons);
         // Each field's options under it, as in Salamander: where to look, then how to read the text.
         var where = new WrapPanel { ItemSpacing = 12, LineSpacing = 4 };
         foreach (var box in new[] { _subfolders, _hidden, _archives }) where.Children.Add(box);
         Row(string.Empty, where);
-        Row("Containing:", _text, HistoryButton(_text, () => _services.History.SearchTexts, "Earlier texts"));
+        Row(FindMsg.ContainingLabel, _text, HistoryButton(_text, () => _services.History.SearchTexts, FindMsg.EarlierTextsText));
         var options = new WrapPanel { ItemSpacing = 12, LineSpacing = 4 };
         foreach (var box in new[] { _matchCase, _wholeWords, _regex, _unicode, _hex }) options.Children.Add(box);
-        ToolTip.SetTip(_archives, "Also finds names inside ZIP, 7z, RAR, TAR, and the other archives FileCat opens (not their contents, and not archives inside archives)");
-        ToolTip.SetTip(_unicode, "Also finds the text where a file keeps it as UTF-16 (either byte order) or UTF-8: in programs, fonts, the Registry's files, and other binary files, not only in text files");
-        ToolTip.SetTip(_hex, "The text is bytes: hex pairs (4D 5A) and text in quotes (\"MZ\")");
-        ToolTip.SetTip(_wholeWords, "No letter, digit, or underscore right before or after the text");
+        ToolTip.SetTip(_archives, FindMsg.InsideArchivesHelp); // CAB-F-01
+        ToolTip.SetTip(_unicode, FindMsg.UnicodeHelp);
+        ToolTip.SetTip(_hex, FindMsg.HexHelp);
+        ToolTip.SetTip(_wholeWords, FindMsg.WholeWordsHelp);
         if (_within is not null) _subfolders.IsEnabled = false;
         Row(string.Empty, options);
-        ToolTip.SetTip(_advancedReset, "Clears the advanced criteria");
-        Row("Advanced:", _advancedSummary, new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { _advancedButton, _advancedReset } });
+        ToolTip.SetTip(_advancedReset, FindMsg.ResetHelp);
+        Row(FindMsg.AdvancedLabel, _advancedSummary, new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { _advancedButton, _advancedReset } });
         _advancedButton.Click += (_, _) => _ = EditAdvancedAsync();
         _advancedReset.Click += (_, _) => SetAdvanced(new AdvancedSearchCriteria());
         SetAdvanced(_advanced);
@@ -399,7 +402,7 @@ public sealed partial class FindWindow : Window, IViewActions
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             Content = new StackPanel { Children = { _scopeHost, grid } },
         };
-        AutomationName(fields, "Find criteria fields");
+        AutomationName(fields, FindMsg.CriteriaFields);
         void FitFields() => fields.MaxHeight = Math.Max(112, ClientSize.Height - 300);
         FitFields();
         SizeChanged += (_, _) => FitFields();
@@ -411,16 +414,16 @@ public sealed partial class FindWindow : Window, IViewActions
     }
 
     /// <summary>A small button that lists a field's history; choosing an entry puts it in the field.</summary>
-    private static Button HistoryButton(TextBox box, Func<IReadOnlyList<string>> history, string name)
+    private static Button HistoryButton(TextBox box, Func<IReadOnlyList<string>> history, LocalizedText name)
     {
         var button = new Button { Content = "▾", Padding = new Thickness(8, 2), VerticalAlignment = VerticalAlignment.Stretch };
         AutomationName(button, name);
-        ToolTip.SetTip(button, name + " (Up and Down in the box go through them too)");
+        ToolTip.SetTip(button, FindMsg.EarlierHelp(name));
         button.Click += (_, _) =>
         {
             var flyout = new MenuFlyout();
             var entries = history();
-            if (entries.Count == 0) flyout.Items.Add(new MenuItem { Header = "(nothing yet)", IsEnabled = false });
+            if (entries.Count == 0) flyout.Items.Add(new MenuItem { Header = FindMsg.NothingYet, IsEnabled = false });
             foreach (var entry in entries.Take(25))
             {
                 var item = new MenuItem { Header = entry };
@@ -470,7 +473,7 @@ public sealed partial class FindWindow : Window, IViewActions
         _wholeWords.IsEnabled = !hex;
         _regex.IsEnabled = !hex;
         _unicode.IsEnabled = !hex;
-        _text.PlaceholderText = hex ? "Bytes: hex pairs (4D 5A 90) and text in quotes (\"MZ\")" : "Text inside files (optional)";
+        _text.PlaceholderText = hex ? FindMsg.BytesPlaceholder : FindMsg.TextPlaceholder;
     }
 
     // ---- Menus -------------------------------------------------------------------------------------------------
@@ -478,40 +481,40 @@ public sealed partial class FindWindow : Window, IViewActions
     private void BuildMenu()
     {
         _menu.Items.Clear();
-        _menu.Items.Add(Submenu("_Files", FileItems()));
-        _menu.Items.Add(Submenu("_Edit", [
-            CommandItem(CommandIds.MarkAll, "Select all"), CommandItem(CommandIds.MarkNone, "Unselect all"),
-            CommandItem(CommandIds.MarkInvert, "Invert selection"), CommandItem(CommandIds.MarkSelectMask, "Select…"),
-            CommandItem(CommandIds.MarkUnselectMask, "Unselect…"), CommandItem(CommandIds.ReviewMarks, "Review marked items…"), new Separator(),
-            FindActionItem(CommandIds.FindHideSelected, "Hide selected items", HideSelected, () => _tab is not null, "find.hideSelected"),
-            ActionItem("Hide duplicate names", null, HideDuplicateNames, () => _tab is not null, "find.hideDuplicates"),
+        _menu.Items.Add(Submenu(FindMsg.FilesMenu, FileItems()));
+        _menu.Items.Add(Submenu(FindMsg.EditMenu, [
+            CommandItem(CommandIds.MarkAll, FindMsg.SelectAll), CommandItem(CommandIds.MarkNone, FindMsg.UnselectAll),
+            CommandItem(CommandIds.MarkInvert, FindMsg.InvertSelection), CommandItem(CommandIds.MarkSelectMask, FindMsg.SelectByMask),
+            CommandItem(CommandIds.MarkUnselectMask, FindMsg.UnselectByMask), CommandItem(CommandIds.ReviewMarks, FindMsg.ReviewMarkedItems), new Separator(),
+            FindActionItem(CommandIds.FindHideSelected, FindMsg.HideSelected, HideSelected, () => _tab is not null, "find.hideSelected"),
+            ActionItem(FindMsg.HideDuplicateNames, null, HideDuplicateNames, () => _tab is not null, "find.hideDuplicates"),
             new Separator(),
-            ActionItem("Select all but one in each group", null, SelectAllButOnePerGroup, () => _groups.Count > 0, "find.allButOne"),
+            ActionItem(FindMsg.SelectAllButOne, null, SelectAllButOnePerGroup, () => _groups.Count > 0, "find.allButOne"),
         ]));
-        _menu.Items.Add(Submenu("F_ind", [
-            FindActionItem(CommandIds.FindRun, "Find", () => StartSearch(RefineMode.Replace), icon: "find.run"),
-            FindActionItem(CommandIds.FindIntersect, "Keep only items found again", () => StartSearch(RefineMode.Intersect), () => _set is not null, "find.keepAgain"),
-            FindActionItem(CommandIds.FindSubtract, "Remove items found again", () => StartSearch(RefineMode.Subtract), () => _set is not null, "find.removeAgain"),
-            FindActionItem(CommandIds.FindAppend, "Add new finds", () => StartSearch(RefineMode.Append), () => _set is not null, "find.addNew"),
+        _menu.Items.Add(Submenu(FindMsg.FindMenu, [
+            FindActionItem(CommandIds.FindRun, FindMsg.Find, () => StartSearch(RefineMode.Replace), icon: "find.run"),
+            FindActionItem(CommandIds.FindIntersect, FindMsg.KeepFoundAgain, () => StartSearch(RefineMode.Intersect), () => _set is not null, "find.keepAgain"),
+            FindActionItem(CommandIds.FindSubtract, FindMsg.RemoveFoundAgain, () => StartSearch(RefineMode.Subtract), () => _set is not null, "find.removeAgain"),
+            FindActionItem(CommandIds.FindAppend, FindMsg.AddNewFinds, () => StartSearch(RefineMode.Append), () => _set is not null, "find.addNew"),
             new Separator(),
-            FindActionItem(CommandIds.FindStopOrClose, "Stop", Stop, () => IsSearching, "find.stop"),
-            FindActionItem(CommandIds.FindSkipCurrent, "Skip current folder", () => _session?.SkipCurrentFolder(), () => IsSearching, "find.skipFolder"),
+            FindActionItem(CommandIds.FindStopOrClose, FindMsg.Stop, Stop, () => IsSearching, "find.stop"),
+            FindActionItem(CommandIds.FindSkipCurrent, FindMsg.SkipCurrentFolder, () => _session?.SkipCurrentFolder(), () => IsSearching, "find.skipFolder"),
             new Separator(),
-            ActionItem("Find duplicates…", null, () => _ = FindDuplicatesAsync(), icon: "find.duplicates"),
+            ActionItem(FindMsg.FindDuplicatesMenu, null, () => _ = FindDuplicatesAsync(), icon: "find.duplicates"),
             new Separator(),
-            ActionItem("Show in panel", null, ShowInPanel, () => _set is not null, CommandIds.OpenInTarget),
-            ActionItem("Search log…", null, () => _ = ShowLogAsync(), () => _session?.Log.Count > 0, "find.log"),
-            ActionItem("Search access-denied folders as administrator…", null, () => _ = RetryDeniedFoldersAsync(),
+            ActionItem(FindMsg.ShowInPanel, null, ShowInPanel, () => _set is not null, CommandIds.OpenInTarget),
+            ActionItem(FindMsg.SearchLogMenu, null, () => _ = ShowLogAsync(), () => _session?.Log.Count > 0, "find.log"),
+            ActionItem(FindMsg.SearchDeniedAsAdministrator, null, () => _ = RetryDeniedFoldersAsync(),
                 () => _vm.CanRequestAdministratorTask && _session is { Finished: true } session && session.DeniedFolders.Count > 0, "find.log"),
         ]));
-        _menu.Items.Add(Submenu("_View", [
-            CommandItem(CommandIds.SortName), ActionItem("Sort by folder", null, () => _tab?.SortByMetadata(ColumnSpec.FolderSortKey), () => _tab is not null, "find.sortFolder"),
+        _menu.Items.Add(Submenu(FindMsg.ViewMenu, [
+            CommandItem(CommandIds.SortName), ActionItem(FindMsg.SortByFolder, null, () => _tab?.SortByMetadata(ColumnSpec.FolderSortKey), () => _tab is not null, "find.sortFolder"),
             CommandItem(CommandIds.SortExtension), CommandItem(CommandIds.SortTime),
-            CommandItem(CommandIds.SortSize), CommandItem(CommandIds.SortNone), new Separator(), CommandItem(CommandIds.Refresh, "Check the items again"),
+            CommandItem(CommandIds.SortSize), CommandItem(CommandIds.SortNone), new Separator(), CommandItem(CommandIds.Refresh, FindMsg.CheckAgain),
         ]));
         var logOnErrors = new MenuItem
         {
-            Header = "Show the log after a search that could not read something",
+            Header = FindMsg.ShowLogAfterSearch,
             ToggleType = MenuItemToggleType.CheckBox,
             IsChecked = _services.Settings.SearchLogOnErrors,
         };
@@ -521,12 +524,12 @@ public sealed partial class FindWindow : Window, IViewActions
             logOnErrors.IsChecked = _services.Settings.SearchLogOnErrors;
             _services.SaveSettings();
         };
-        _menu.Items.Add(Submenu("_Options", [
-            FindActionItem(CommandIds.FindAdvanced, "Advanced criteria…", () => _ = EditAdvancedAsync(), icon: CommandIds.QuickFilter),
-            ActionItem("Ignored folders…", null, () => _ = EditIgnoredFoldersAsync(), icon: "find.ignored"),
+        _menu.Items.Add(Submenu(FindMsg.OptionsMenu, [
+            FindActionItem(CommandIds.FindAdvanced, FindMsg.AdvancedCriteriaMenu, () => _ = EditAdvancedAsync(), icon: CommandIds.QuickFilter),
+            ActionItem(FindMsg.IgnoredFoldersMenu, null, () => _ = EditIgnoredFoldersAsync(), icon: "find.ignored"),
             new Separator(),
-            ActionItem("Save search…", null, () => _ = SaveSearchAsync(), icon: CommandIds.SaveWorkspace),
-            ActionItem("Saved searches…", null, () => _ = LoadSearchAsync(), icon: CommandIds.LoadWorkspace),
+            ActionItem(FindMsg.SaveSearchMenu, null, () => _ = SaveSearchAsync(), icon: CommandIds.SaveWorkspace),
+            ActionItem(FindMsg.SavedSearchesMenu, null, () => _ = LoadSearchAsync(), icon: CommandIds.LoadWorkspace),
             new Separator(),
             logOnErrors,
         ]));
@@ -539,13 +542,14 @@ public sealed partial class FindWindow : Window, IViewActions
     {
         List<Control> items =
         [
-            FindActionItem(CommandIds.FindOpen, "Open", OpenFocused, () => _tab is not null, CommandIds.Open),
-            FindActionItem(CommandIds.FindShowInPanel, "Show in the active panel", () => FocusInPanel(enter: false), () => _tab is not null, CommandIds.GoTo),
+            FindActionItem(CommandIds.FindOpen, FindMsg.Open, OpenFocused, () => _tab is not null, CommandIds.Open),
+            FindActionItem(CommandIds.FindShowInPanel, FindMsg.ShowInActivePanel, () => FocusInPanel(enter: false), () => _tab is not null, CommandIds.GoTo),
             CommandItem(CommandIds.View), CommandItem(CommandIds.ViewAlternate), CommandItem(CommandIds.Edit), new Separator(),
             CommandItem(CommandIds.Copy), CommandItem(CommandIds.Move), CommandItem(CommandIds.Delete), CommandItem(CommandIds.DeletePermanent),
             new Separator(),
             CommandItem(CommandIds.Properties), CommandItem(CommandIds.PermissionsOwnership), CommandItem(CommandIds.FileRecord), CommandItem(CommandIds.HiddenData),
-            CommandItem(CommandIds.UserMenu), CommandItem(CommandIds.Checksum), CommandItem(CommandIds.StorageAttributes), CommandItem(CommandIds.Pack),
+            CommandItem(CommandIds.UserMenu), CommandItem(CommandIds.Checksum), CommandItem(CommandIds.StorageAttributes), .. EfsItems(),
+            CommandItem(CommandIds.Pack),
             new Separator(),
             CommandItem(CommandIds.CopyNames), CommandItem(CommandIds.CopyPaths), CommandItem(CommandIds.CopyToClipboard),
             CommandItem(CommandIds.AddToWorkingSet),
@@ -553,6 +557,10 @@ public sealed partial class FindWindow : Window, IViewActions
         if (openWith is not null) items.Insert(1, openWith);
         return items;
     }
+
+    /// <summary>EFS protection and key backup follow NTFS compression where the main menu lists them.</summary>
+    private IEnumerable<Control> EfsItems() =>
+        new[] { CommandIds.EfsProtection, CommandIds.EfsFileBackup }.Where(_vm.AdvertisesEfsCommand).Select(id => (Control)CommandItem(id));
 
     private static MenuItem Submenu(string header, List<Control> items)
     {
@@ -572,48 +580,43 @@ public sealed partial class FindWindow : Window, IViewActions
         return top;
     }
 
-    private MenuItem ActionItem(string header, string? gesture, Action run, Func<bool>? available = null, string? icon = null)
+    private MenuItem ActionItem(string header, string? gesture, Action run, Func<bool>? available = null, [Technical] string? icon = null)
     {
         var item = new MenuItem { Header = header, Icon = MenuIcon(icon) };
-        if (gesture is not null) item.InputGesture = KeyGesture.Parse(gesture);
+        if (KeyChord.TryParse(gesture, out var chord)) MenuKeyText.SetChord(item, chord);
         item.Click += (_, _) => run();
         if (available is not null) item.Tag = new Func<(bool, string?)>(() => (available(), null));
         return item;
     }
 
-    private MenuItem FindActionItem(string id, string header, Action run, Func<bool>? available = null, string? icon = null)
+    private MenuItem FindActionItem(string id, string header, Action run, Func<bool>? available = null, [Technical] string? icon = null)
     {
         var item = ActionItem(header, null, run, available, icon);
         var chord = _services.Keymap.GetChords(id).FirstOrDefault();
-        if (chord.Key is not null) item.InputGesture = KeyMapper.ToGesture(chord);
+        MenuKeyText.SetChord(item, chord);
         return item;
     }
 
     private void UpdateShortcutHints()
     {
-        string Hint(string id) => _services.Keymap.GetGestureText(id) is { Length: > 0 } gesture ? gesture : "the Find menu";
-        _placeholder.Text = $"Found items appear here. {Hint(CommandIds.FindRun)} searches; " +
-            $"{Hint(CommandIds.FindIntersect)} keeps only items found again, " +
-            $"{Hint(CommandIds.FindSubtract)} removes them from the list, and " +
-            $"{Hint(CommandIds.FindAppend)} adds new finds.";
-        ToolTip.SetTip(_find, $"{Hint(CommandIds.FindRun)} searches · {Hint(CommandIds.FindIntersect)} keeps matching results · " +
-            $"{Hint(CommandIds.FindSubtract)} removes matching results · {Hint(CommandIds.FindAppend)} adds new finds");
-        ToolTip.SetTip(_stop, Hint(CommandIds.FindStopOrClose));
-        ToolTip.SetTip(_advancedButton, $"Attributes, size, and times ({Hint(CommandIds.FindAdvanced)})");
+        _placeholder.Text = FindMsg.PlaceholderWithKeys();
+        ToolTip.SetTip(_find, FindMsg.FindHelp());
+        ToolTip.SetTip(_stop, LocalizedText.Of(MessageArg.Command(CommandIds.FindStopOrClose)).ToString());
+        ToolTip.SetTip(_advancedButton, FindMsg.AdvancedHelp());
     }
 
     private MenuItem CommandItem(string id, string? header = null)
     {
         var def = _services.Commands.Get(id);
-        var item = new MenuItem { Header = header ?? def?.Title ?? id, Icon = MenuIcon(id) };
+        var item = new MenuItem { Header = header ?? def?.ShownTitle ?? id, Icon = MenuIcon(id) };
         var chord = _services.Keymap.GetChords(id).FirstOrDefault();
         // Find's effective binding wins over the inherited panel gesture in this window.
-        if (chord.Key is not null && !IsFindCommand(_services.Keymap.Resolve(chord, CommandContext.FindResults, CommandContext.Find))
-            && KeyMapper.ToGesture(chord) is { } gesture) item.InputGesture = gesture;
+        if (chord.Key is not null && !IsFindCommand(_services.Keymap.Resolve(chord, CommandContext.FindResults, CommandContext.Find)))
+            MenuKeyText.SetChord(item, chord);
         item.Click += (_, _) => Run(id);
         item.Tag = new Func<(bool, string?)>(() =>
         {
-            if (_scope is null) return (false, "Search first: these act on the items found.");
+            if (_scope is null) return (false, FindMsg.SearchFirst);
             var availability = _vm.GetAvailability(id, _scope);
             return (availability.Enabled, availability.Reason);
         });
@@ -627,7 +630,7 @@ public sealed partial class FindWindow : Window, IViewActions
     {
         var openWith = _scope is { } scope
             ? ContextMenuFactory.OpenWithItem(_vm, MainViewModel.OpenWithTarget(_tab, invokedStoreIndex), scope) : null;
-        var menu = new ContextMenu { ItemsSource = BuildFileItems(openWith).Concat([new Separator(), FindActionItem(CommandIds.FindHideSelected, "Hide selected items", HideSelected, icon: "find.hideSelected")]).ToList() };
+        var menu = new ContextMenu { ItemsSource = BuildFileItems(openWith).Concat([new Separator(), FindActionItem(CommandIds.FindHideSelected, FindMsg.HideSelected, HideSelected, icon: "find.hideSelected")]).ToList() };
         foreach (var item in menu.Items.OfType<MenuItem>())
             if (item.Tag is Func<(bool Enabled, string? Reason)> state)
             {
@@ -664,10 +667,10 @@ public sealed partial class FindWindow : Window, IViewActions
     private void SetAdvanced(AdvancedSearchCriteria advanced)
     {
         _advanced = advanced;
-        string summary = advanced.Summary();
-        _advancedSummary.Text = summary.Length == 0 ? "none" : summary;
-        _advancedSummary.Classes.Set("muted", summary.Length == 0);
-        _advancedReset.IsEnabled = summary.Length > 0;
+        var summary = advanced.Summary();
+        _advancedSummary.Text = summary.IsEmpty ? FindMsg.NoAdvancedCriteria : summary;
+        _advancedSummary.Classes.Set("muted", summary.IsEmpty);
+        _advancedReset.IsEnabled = !summary.IsEmpty;
     }
 
     private async Task EditAdvancedAsync()
@@ -683,7 +686,7 @@ public sealed partial class FindWindow : Window, IViewActions
         _services.Settings.SearchIgnoredFolders = edited;
         _services.SaveSettings();
         int on = edited.Count(e => e.Enabled);
-        ShowNotification(on == 0 ? "Find searches every folder." : $"Find skips {Formatters.Plural(on, "folder", "folders")} from the next search on.");
+        ShowNotification(on == 0 ? FindMsg.SearchesEveryFolderText : FindMsg.SkipsFoldersText(on));
     }
 
     /// <summary>Puts saved criteria in the window (where to search only when they say, and not within results).</summary>
@@ -715,47 +718,50 @@ public sealed partial class FindWindow : Window, IViewActions
         UpdateScopeNotice();
     }
 
-    private static string OriginDescription(Location origin) => origin.Scheme switch
+    /// <summary>What the panel showed when Find was opened, or null for a provider that has no words of its own.</summary>
+    private static FindOrigin? OriginOf(Location origin) => origin.Scheme switch
     {
-        Schemes.Sftp => "SFTP folder",
-        Schemes.Ftp => "FTP folder",
-        Schemes.Zip or Schemes.Archive => "folder inside an archive",
-        Schemes.Computer => "This PC view",
-        Schemes.Network => "network share list",
-        Schemes.Mtp => "portable-device folder",
-        _ => "current " + origin.Scheme + " view",
+        Schemes.Sftp => FindOrigin.SftpFolder,
+        Schemes.Ftp => FindOrigin.FtpFolder,
+        Schemes.Zip or Schemes.Archive => FindOrigin.ArchiveFolder,
+        Schemes.Computer => FindOrigin.Computer,
+        Schemes.Network => FindOrigin.NetworkShares,
+        Schemes.Mtp => FindOrigin.PortableDevice,
+        _ => null,
     };
 
     private void UpdateScopeNotice()
     {
+        LocalizedText notice;
         if (_within is not null)
         {
-            _scopeNotice.Text = _loadedSearchName is { } name
-                ? $"Loaded saved search \"{Formatters.SafeName(name)}\". The search remains within this result-set snapshot; its saved folders do not replace that scope."
-                : "Find will search only this result-set snapshot.";
+            notice = _loadedSearchName is { } name
+                ? Fmt.Sentences(FindMsg.LoadedSearchText(name), FindMsg.StaysWithinSnapshotText)
+                : FindMsg.OnlyThisSnapshotText;
         }
         else if (_requiresLocalChoice)
         {
-            string origin = OriginDescription(_origin!);
-            _scopeNotice.Text = _loadedSearchName is { } name && _loadedSearchHasScope
-                ? $"Opened from the {origin}. Loaded saved search \"{Formatters.SafeName(name)}\"; Look in now names its local folders. Find will not search the original provider."
+            string scheme = _origin!.Scheme;
+            var origin = OriginOf(_origin);
+            var openedFrom = origin is { } known ? FindMsg.OpenedFromText(known) : FindMsg.OpenedFromViewText(scheme);
+            notice = _loadedSearchName is { } name && _loadedSearchHasScope
+                ? Fmt.Sentences(openedFrom, FindMsg.LoadedSearchNamesFoldersText(name), FindMsg.NotOriginalProviderText)
                 : _loadedSearchName is { } noScopeName
                     ? _localChoiceMade
-                        ? $"Opened from the {origin}. Loaded saved search \"{Formatters.SafeName(noScopeName)}\" without folders; Look in keeps your previously chosen local scope."
-                        : $"Opened from the {origin}. Loaded saved search \"{Formatters.SafeName(noScopeName)}\", but it has no local folders. Choose a local scope before searching."
+                        ? Fmt.Sentences(openedFrom, FindMsg.LoadedSearchKeepsScopeText(noScopeName))
+                        : Fmt.Sentences(openedFrom, FindMsg.LoadedSearchHasNoFoldersText(noScopeName), FindMsg.ChooseScopeFirstText)
                 : _localChoiceMade
-                    ? $"Opened from the {origin}. Find will search the local folders shown in Look in, not the original provider."
-                    : $"Find cannot search the {origin}. Choose local folders in Look in, choose drives, or use local home before searching.";
+                    ? Fmt.Sentences(openedFrom, FindMsg.SearchesLocalFoldersText)
+                    : Fmt.Sentences(origin is { } place ? FindMsg.CannotSearchText(place) : FindMsg.CannotSearchViewText(scheme), FindMsg.ChooseWhereToSearchText);
         }
         else
         {
-            _scopeNotice.Text = _loadedSearchName is { } name
-                ? _loadedSearchHasScope
-                    ? $"Loaded saved search \"{Formatters.SafeName(name)}\". Look in shows its search folders instead of the previously open folder."
-                    : $"Loaded saved search \"{Formatters.SafeName(name)}\". Look in still shows the previously open folder."
-                : string.Empty;
+            notice = _loadedSearchName is { } name
+                ? Fmt.Sentences(FindMsg.LoadedSearchText(name), _loadedSearchHasScope ? FindMsg.LookInShowsSearchFoldersText : FindMsg.LookInShowsPreviousFolderText)
+                : LocalizedText.Empty;
         }
-        _scopeNotice.IsVisible = !string.IsNullOrEmpty(_scopeNotice.Text);
+        _scopeNotice.Text = notice;
+        _scopeNotice.IsVisible = !notice.IsEmpty;
         _scopeNotice.Classes.Set("warning", _requiresLocalChoice && !_localChoiceMade);
         _scopeHost.IsVisible = _scopeNotice.IsVisible;
         _useLocalHome.IsVisible = _requiresLocalChoice && !_localChoiceMade;
@@ -766,12 +772,12 @@ public sealed partial class FindWindow : Window, IViewActions
     {
         if (_dialogs.IsOpen) return;
         var saved = _services.Settings.SavedSearches;
-        var r = await _dialogs.PromptAsync(new PromptOptions("Save search", "Name for these criteria (a saved search with the same name is replaced):")
+        var r = await _dialogs.PromptAsync(new PromptOptions(FindMsg.SaveSearchTitle, FindMsg.SaveSearchQuestion)
         {
             Text = saved.FirstOrDefault(s => s.LoadOnOpen)?.Name ?? string.Empty,
-            Validate = text => string.IsNullOrWhiteSpace(text) ? "Enter a name." : null,
-            CheckboxText = "Load it whenever Find opens",
-            ConfirmText = "Save",
+            Validate = text => string.IsNullOrWhiteSpace(text) ? FindMsg.EnterName : null,
+            CheckboxText = FindMsg.LoadWheneverOpens,
+            ConfirmText = DialogContractsMsg.Save,
         });
         if (r is null) return;
         string name = r.Text.Trim();
@@ -780,7 +786,7 @@ public sealed partial class FindWindow : Window, IViewActions
         saved.Add(new SavedSearch { Name = name, Criteria = Criteria, LoadOnOpen = r.Checked });
         saved.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.CurrentCultureIgnoreCase));
         _services.SaveSettings();
-        ShowNotification($"Saved the search \"{name}\"" + (r.Checked ? "; it loads whenever Find opens." : "."));
+        ShowNotification(r.Checked ? FindMsg.SavedSearchLoadsText(name) : FindMsg.SavedSearchText(name));
     }
 
     /// <summary>Saved searches: Enter loads one, Ctrl+Delete deletes, Insert marks the one loaded when Find opens.</summary>
@@ -790,15 +796,15 @@ public sealed partial class FindWindow : Window, IViewActions
         var saved = _services.Settings.SavedSearches;
         if (saved.Count == 0)
         {
-            ShowNotification("No saved searches yet: Options → Save search keeps the criteria shown.");
+            ShowNotification(FindMsg.NoSavedSearchesText);
             return;
         }
         var items = saved.Select(s => new ChoiceItem(s.Name, FindDialogs.Describe(s.Criteria)) { Pinned = s.LoadOnOpen }).ToList();
-        var r = await _dialogs.ChooseAsync(new ChoiceOptions("Saved searches", items)
+        var r = await _dialogs.ChooseAsync(new ChoiceOptions(FindMsg.SavedSearchesTitle, items)
         {
             AllowDelete = true,
             AllowPin = true,
-            Hint = "Enter loads · Ctrl+Del deletes · Insert marks the search loaded whenever Find opens · Esc closes",
+            Hint = FindMsg.SavedSearchesHint(),
         });
         var list = saved.ToList();
         bool changed = false;
@@ -812,7 +818,7 @@ public sealed partial class FindWindow : Window, IViewActions
         if (r.Index >= 0) Apply(list[r.Index].Criteria, list[r.Index].Name);
         foreach (int index in r.Deleted.OrderByDescending(i => i)) saved.Remove(list[index]);
         if (changed || r.Deleted.Count > 0) _services.SaveSettings();
-        if (r.Index >= 0) ShowNotification($"Loaded \"{list[r.Index].Name}\". Enter searches.");
+        if (r.Index >= 0) ShowNotification(FindMsg.LoadedSearchPressText(list[r.Index].Name));
     }
 
     /// <summary>
@@ -825,7 +831,7 @@ public sealed partial class FindWindow : Window, IViewActions
         ShowError(null);
         if (_requiresLocalChoice && !_localChoiceMade)
         {
-            ShowError("Choose local folders in Look in before searching; Find cannot search the original provider.");
+            ShowError(FindMsg.ChooseLocalFolders);
             return;
         }
         if (mode != RefineMode.Replace && _set is null) mode = RefineMode.Replace;
@@ -851,9 +857,10 @@ public sealed partial class FindWindow : Window, IViewActions
         _grouping?.Cancel();
         _groups = [];
         _duplicates = mode == RefineMode.Replace ? duplicates : null;
-        var title = TitleOf(criteria);
+        var (subject, what) = SubjectOf(criteria);
+        string title = TextDirection.StripIsolates(FindMsg.SearchTitle(subject, what));
         var provenance = retry is null ? query!.Describe() :
-            $"Administrator retry of {Formatters.Plural(retry.Folders.Length, "access-denied folder", "access-denied folders")} · {query!.Describe()}";
+            Fmt.Parts(FindMsg.AdministratorRetryText(retry.Folders.Length), query!.Describe());
         _searchScope = provenance;
         // Refinement matches are private scratch data; only the displayed set needs a provider location.
         var found = mode == RefineMode.Replace
@@ -867,17 +874,17 @@ public sealed partial class FindWindow : Window, IViewActions
             _set = found;
             _refineScratch = null;
             ShowSet(found);
-            Title = (_within is null ? "Find: " : "Find within results: ") + found.Title[("Search ".Length)..];
+            Title = _within is null ? FindMsg.WindowTitle(subject, what) : FindMsg.WindowTitleWithin(subject, what);
         }
         else
         {
             _refineScratch = found;
-            _set!.Provenance += mode switch
+            _set!.Provenance = Fmt.Clauses(_set.Provenance, mode switch
             {
-                RefineMode.Intersect => "; kept only those also matching " + query.Describe(),
-                RefineMode.Subtract => "; removed those matching " + query.Describe(),
-                _ => "; added " + query.Describe(),
-            };
+                RefineMode.Intersect => FindMsg.KeptOnlyMatchingText(query.Describe()),
+                RefineMode.Subtract => FindMsg.RemovedMatchingText(query.Describe()),
+                _ => FindMsg.AddedMatchingText(query.Describe()),
+            });
         }
         _session = new SearchSession(query!, found, _services.Io);
         _cts = new CancellationTokenSource();
@@ -891,11 +898,9 @@ public sealed partial class FindWindow : Window, IViewActions
         OnTick();
     }
 
-    private static string TitleOf(SearchCriteria c)
-    {
-        var what = c.Text.Length > 0 ? $"\"{c.Text}\"" : string.IsNullOrWhiteSpace(c.Names) ? "*" : c.Names;
-        return $"Search {what}";
-    }
+    /// <summary>What the titles of this search name: the text that was looked for, otherwise the names.</summary>
+    private static (FindSubject Subject, string What) SubjectOf(SearchCriteria c) =>
+        c.Text.Length > 0 ? (FindSubject.Text, c.Text) : (FindSubject.Names, string.IsNullOrWhiteSpace(c.Names) ? "*" : c.Names);
 
     private void ShowSet(ResultSet set)
     {
@@ -913,7 +918,7 @@ public sealed partial class FindWindow : Window, IViewActions
             _tab.Navigate(location, record: false);
         }
         _shownCount = 0;
-        _lastRefresh = DateTime.UtcNow;
+        _lastRefresh = System.Diagnostics.Stopwatch.GetTimestamp();
     }
 
     private void Stop()
@@ -941,7 +946,7 @@ public sealed partial class FindWindow : Window, IViewActions
         _grouping = grouping;
         var token = grouping.Token;
         var items = found.Snapshot().Select(s => s.Item).ToList();
-        _status.Text = $"Comparing {Formatters.Plural(items.Count(i => !i.IsContainer), "file", "files")}…";
+        _status.Text = FindMsg.ComparingFiles(items.Count(i => !i.IsContainer));
         _comparing = true;
         UpdateButtons();
         UpdateStorageAvailability();
@@ -955,22 +960,24 @@ public sealed partial class FindWindow : Window, IViewActions
             }
             catch (OperationCanceledException)
             {
-                _status.Text = "Comparing stopped; the list shows everything found.";
+                _status.Text = FindMsg.ComparingStopped;
                 return;
             }
             if (_closed || !ReferenceEquals(found, _set)) return;
-            var groups = _services.ResultSets.Create(found.Title.Replace("Search", "Duplicates", StringComparison.Ordinal),
-                found.Provenance + "; duplicates by " + Describe(alike));
+            var (subject, what) = SubjectOf(_startedCriteria ?? Criteria);
+            var groups = _services.ResultSets.Create(FindMsg.DuplicatesTitle(subject, what),
+                Fmt.Clauses(found.Provenance, FindMsg.DuplicatesByText(BasisOf(alike))));
             groups.FullFolders = true;
             groups.ShowsGroups = true;
             var relative = found.Snapshot().ToDictionary(s => s.Item, s => s.Relative);
             for (int g = 0; g < result.Groups.Count; g++)
             {
                 var group = result.Groups[g];
+                string note = Fmt.Parts(FindMsg.GroupNumberText(g + 1), DialogContractsMsg.FilesText(group.Count));
                 foreach (var item in group)
                 {
                     groups.Add(item, relative.GetValueOrDefault(item, string.Empty));
-                    groups.SetNote(item, $"group {g + 1} · {group.Count} files");
+                    groups.SetNote(item, note);
                 }
             }
             groups.IsComplete = true;
@@ -982,21 +989,21 @@ public sealed partial class FindWindow : Window, IViewActions
             _tab!.Listing.Sort = new Core.Listing.SortSpec(Core.Listing.SortField.None);
             Refresh(force: true);
             int files = result.Groups.Sum(g => g.Count);
-            _status.Text = result.Groups.Count == 0
-                ? "No duplicates among the found files."
-                : $"{Formatters.Plural(result.Groups.Count, "group", "groups")} of duplicates · {Formatters.Plural(files, "file", "files")}";
-            UpdateEmptyResults(new FindFeedback(_status.Text, string.Empty, string.Empty, _status.Text,
-                "Comparison scope: " + _searchScope, false));
+            var outcome = result.Groups.Count == 0
+                ? FindMsg.NoDuplicatesText
+                : Fmt.Parts(FindMsg.GroupsOfDuplicatesText(result.Groups.Count), DialogContractsMsg.FilesText(files));
+            _status.Text = outcome;
+            UpdateEmptyResults(new FindFeedback(outcome, LocalizedText.Empty, LocalizedText.Empty, outcome,
+                FindMsg.ComparisonScopeText(_searchScope), false));
             if (result.Unreadable.Count > 0)
-                ShowNotification($"{Formatters.Plural(result.Unreadable.Count, "file", "files")} could not be read and were left out: {string.Join(", ", result.Unreadable.Take(3).Select(Path.GetFileName))}{(result.Unreadable.Count > 3 ? ", …" : "")}", true);
+                ShowNotification(FindMsg.UnreadableLeftOutText(result.Unreadable.Count,
+                    Fmt.ListOfNames(result.Unreadable.Select(path => Path.GetFileName(path)), ListKind.Plain, 3, result.Unreadable.Count - 3)), true);
             else if (result.SameFile.Count > 0 || result.Links.Count > 0)
             {
-                var notes = new List<string>();
-                if (result.SameFile.Count > 0)
-                    notes.Add($"{Formatters.Plural(result.SameFile.Count, "name was", "names were")} left out as other names of a listed file (a hard link, or a path through a junction): not copies");
-                if (result.Links.Count > 0)
-                    notes.Add($"{Formatters.Plural(result.Links.Count, "link", "links")} to files left out: a link is not a copy");
-                ShowNotification(string.Join("; ", notes) + ".", false);
+                var links = result.Links.Count > 0 ? FindMsg.LinksLeftOutText(result.Links.Count) : null;
+                ShowNotification(result.SameFile.Count == 0 ? links!
+                    : links is null ? FindMsg.NamesLeftOutText(result.SameFile.Count)
+                    : Fmt.Clauses(FindMsg.NamesLeftOutAndText(result.SameFile.Count), links), false);
             }
         }
         finally
@@ -1012,13 +1019,12 @@ public sealed partial class FindWindow : Window, IViewActions
         }
     }
 
-    private static string Describe(DuplicateCriteria alike)
+    private static DuplicateBasis BasisOf(DuplicateCriteria alike)
     {
-        var parts = new List<string>();
-        if ((alike & DuplicateCriteria.Name) != 0) parts.Add("name");
-        if ((alike & DuplicateCriteria.Content) != 0) parts.Add("content");
-        else if ((alike & DuplicateCriteria.Size) != 0) parts.Add("size");
-        return string.Join(" and ", parts);
+        bool name = (alike & DuplicateCriteria.Name) != 0;
+        if ((alike & DuplicateCriteria.Content) != 0) return name ? DuplicateBasis.NameAndContent : DuplicateBasis.Content;
+        if ((alike & DuplicateCriteria.Size) != 0) return name ? DuplicateBasis.NameAndSize : DuplicateBasis.Size;
+        return DuplicateBasis.Name;
     }
 
     /// <summary>Marks every duplicate but the first of its group (the copies to delete or move away).</summary>
@@ -1032,7 +1038,7 @@ public sealed partial class FindWindow : Window, IViewActions
             if (listing.GetVisible(row).Kind == EntryKind.Parent) continue;
             listing.SetMark(row, extra.Contains(listing.GetItemRef(listing.GetStoreIndex(row))));
         }
-        ShowNotification($"Selected {Formatters.Plural(extra.Count, "extra copy", "extra copies")}; the first file of each group stays unselected.");
+        ShowNotification(FindMsg.SelectedExtraCopiesText(extra.Count));
     }
 
     private void OnTick()
@@ -1068,8 +1074,8 @@ public sealed partial class FindWindow : Window, IViewActions
                 else
                 {
                     _message.Text = session.NativePredicateUnexamined + session.ExtraDataUnexamined > 0
-                        ? "The criteria could not be checked for every subject, so the list was left as it was."
-                        : "The search stopped before it finished, so the list was left as it was.";
+                        ? FindMsg.NotCheckedForAll
+                        : FindMsg.StoppedListLeft;
                 }
             }
             Refresh(force: true);
@@ -1078,7 +1084,7 @@ public sealed partial class FindWindow : Window, IViewActions
             {
                 _duplicates = null;
                 if (_set.IsComplete) _ = GroupDuplicatesAsync(alike);
-                else _message.Text = "The search stopped before it finished, so duplicates were not compared.";
+                else _message.Text = FindMsg.StoppedDuplicatesNotCompared;
             }
             if (session.Log.Count > 0 && _services.Settings.SearchLogOnErrors && !_closed) _ = ShowLogAsync();
         }
@@ -1096,9 +1102,9 @@ public sealed partial class FindWindow : Window, IViewActions
     {
         if (_tab is null || _set is null) return;
         int count = _set.Count;
-        if (!force && (count == _shownCount || (_shownCount > 0 && DateTime.UtcNow - _lastRefresh < TimeSpan.FromMilliseconds(900)))) return;
+        if (!force && (count == _shownCount || (_shownCount > 0 && System.Diagnostics.Stopwatch.GetElapsedTime(_lastRefresh) < TimeSpan.FromMilliseconds(900)))) return;
         _shownCount = count;
-        _lastRefresh = DateTime.UtcNow;
+        _lastRefresh = System.Diagnostics.Stopwatch.GetTimestamp();
         _tab.Refresh();
     }
 
@@ -1115,10 +1121,10 @@ public sealed partial class FindWindow : Window, IViewActions
         AutomationProperties.SetLiveSetting(_qualifications, s.Finished ? AutomationLiveSetting.Polite : AutomationLiveSetting.Off);
         _status.Text = feedback.Headline;
         _qualifications.Text = feedback.Qualifications;
-        _qualifications.IsVisible = feedback.Qualifications.Length > 0;
+        _qualifications.IsVisible = !feedback.Qualifications.IsEmpty;
         _activity.Text = feedback.Activity;
         _logButton.IsEnabled = log.Count > 0;
-        _logButton.Content = log.Count > 0 ? $"Log ({log.Count:N0})" : "Log";
+        _logButton.Content = log.Count > 0 ? FindMsg.LogCount(log.Count) : FindMsg.Log;
         UpdateEmptyResults(feedback);
     }
 
@@ -1164,13 +1170,13 @@ public sealed partial class FindWindow : Window, IViewActions
         if (log.Count == 0) return;
         var items = log.Select(e => new ChoiceItem(e.Path, e.Kind switch
         {
-            SearchLogKind.Inaccessible => "Not accessible" + (e.Detail is null ? string.Empty : ": " + e.Detail),
-            SearchLogKind.Ignored => "On the ignore list",
-            SearchLogKind.Skipped => "Skipped while searching",
-            SearchLogKind.Warning => "Search warning" + (e.Detail is null ? string.Empty : ": " + e.Detail),
-            _ => "No longer exists",
+            SearchLogKind.Inaccessible => e.Detail is null ? FindMsg.NotAccessible : FindMsg.NotAccessibleBecause(e.Detail),
+            SearchLogKind.Ignored => FindMsg.OnIgnoreList,
+            SearchLogKind.Skipped => FindMsg.SkippedWhileSearching,
+            SearchLogKind.Warning => e.Detail is null ? FindMsg.SearchWarning : FindMsg.SearchWarningBecause(e.Detail),
+            _ => FindMsg.NoLongerExists,
         })).ToList();
-        var r = await _dialogs.ChooseAsync(new ChoiceOptions("Search log", items) { Hint = "Skipped items and warnings · Enter shows it in the active panel · Esc closes" });
+        var r = await _dialogs.ChooseAsync(new ChoiceOptions(FindMsg.SearchLogTitle, items) { Hint = FindMsg.SearchLogHint() });
         if (r.Index < 0) return;
         var entry = log[r.Index];
         if (entry.Parent is { } parent)
@@ -1191,13 +1197,13 @@ public sealed partial class FindWindow : Window, IViewActions
         var folders = await Task.Run(() => session.DeniedFolders.Where(folder =>
             AdministratorWindow.LocalVolume(folder.Folder) is not null).Distinct().ToArray());
         if (_closed || _session != session) return;
-        if (folders.Length == 0) { ShowNotification("There are no access-denied local folders to retry."); return; }
+        if (folders.Length == 0) { ShowNotification(FindMsg.NoDeniedFoldersText); return; }
         await _vm.RequestAdministratorTaskAsync(new(AdministratorTaskKind.Search)
         {
             Paths = folders.Select(folder => folder.Folder).ToArray(),
             Search = new(criteria, capturedAt, ignored, folders),
-        }, "Search as administrator",
-            $"Retry the original criteria in {Formatters.Plural(folders.Length, "access-denied local folder", "access-denied local folders")}.",
+        }, FindMsg.SearchAsAdministrator,
+            FindMsg.RetryCriteriaInFoldersText(folders.Length),
             _dialogs);
     }
 
@@ -1247,7 +1253,7 @@ public sealed partial class FindWindow : Window, IViewActions
     private void ShowInPanel()
     {
         if (_set is null) return;
-        _vm.OpenResultSet(_set, IsSearching ? _cts : null);
+        _vm.OpenResultSet(_set, IsSearching ? _cts : null, searchFinished: !IsSearching);
         if (_vm.View.TopLevel is Window main) main.Activate();
         _vm.View.FocusActivePanel();
     }
@@ -1260,7 +1266,7 @@ public sealed partial class FindWindow : Window, IViewActions
         int hidden = _set.Remove(selection);
         _tab.Refresh();
         UpdateStatus();
-        ShowNotification($"{Formatters.Plural(hidden, "item was", "items were")} hidden from the list. Nothing was deleted.");
+        ShowNotification(FindMsg.HiddenFromListText(hidden));
     }
 
     /// <summary>Keeps the first item of each name and hides the others.</summary>
@@ -1272,7 +1278,7 @@ public sealed partial class FindWindow : Window, IViewActions
         int hidden = _set.Remove(repeats);
         _tab.Refresh();
         UpdateStatus();
-        ShowNotification(hidden == 0 ? "No name is listed twice." : $"{Formatters.Plural(hidden, "item with a repeated name was", "items with repeated names were")} hidden. Nothing was deleted.");
+        ShowNotification(hidden == 0 ? FindMsg.NoNameTwiceText : FindMsg.RepeatedNamesHiddenText(hidden));
     }
 
     private async Task DragAsync(PointerPressedEventArgs press)
@@ -1294,7 +1300,7 @@ public sealed partial class FindWindow : Window, IViewActions
         try { await DragExport.StartAsync(this, press, items); }
         catch (Exception ex) when (ex is IOException or InvalidOperationException)
         {
-            ShowNotification("Dragging could not start: " + Formatters.SafeName(ex.Message), true);
+            ShowNotification(FindMsg.DraggingNotStartedText(ErrorText.ForPeople(ex)), true);
         }
     }
 
@@ -1303,6 +1309,9 @@ public sealed partial class FindWindow : Window, IViewActions
     private void OnPreviewKeyDown(object? sender, KeyEventArgs e)
     {
         if (_dialogs.IsOpen || KeyMapper.IsModifierKey(e.Key)) return;
+        // An open menu has the keys: Esc closes the menu, not the Find window and its results (RC rehearsal,
+        // 18 December 2026: Files menu open, one Esc closed both). Once the menu is closed, Esc closes the window.
+        if (_menu.IsOpen || _menu.Items.OfType<MenuItem>().Any(item => item.IsSubMenuOpen)) return;
         if (_completion.Shown.Count > 0 && e.Key is Key.Escape or Key.Enter or Key.Up or Key.Down or Key.Tab) return;
         bool inList = _tab is not null && (_list.IsFocused || _list.IsKeyboardFocusWithin);
         if (!inList && e.Key == Key.Enter && FocusManager?.GetFocusedElement() is Button) return;
@@ -1371,7 +1380,7 @@ public sealed partial class FindWindow : Window, IViewActions
 
     public void ShowContextMenu() => ShowListMenu(default);
 
-    public void ShowNotification(string message, bool isError = false)
+    public void ShowNotification(LocalizedText message, bool isError = false)
     {
         _message.Text = message;
         _message.Classes.Set("error", isError);

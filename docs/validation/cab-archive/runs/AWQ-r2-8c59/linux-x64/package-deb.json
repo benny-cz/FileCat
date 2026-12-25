@@ -1,0 +1,45 @@
+{
+  "schema": "filecat-cab-evidence/1",
+  "caseId": "package-deb",
+  "rid": "linux-x64",
+  "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+  "result": "passed",
+  "routeOutcome": "passed",
+  "packageKind": "deb",
+  "packageSha256": "d43553adba5570ccde0543fafdac4610ef1bac77b5402d295ee8372d7acba87a",
+  "workerSha256": "4c3eadbeb841ed05b783d5e99cef523658b9189a898965e1179629ac03207927",
+  "extractionInventory": {
+    "packageSha256": "d43553adba5570ccde0543fafdac4610ef1bac77b5402d295ee8372d7acba87a",
+    "workerFile": "FileCat",
+    "workerSha256": "4c3eadbeb841ed05b783d5e99cef523658b9189a898965e1179629ac03207927",
+    "verification": "passed",
+    "workerPath": "/opt/filecat/FileCat",
+    "method": "data.tar member hashed (7-Zip 24.01 opened the zstd member); the installed route lane hashed the same bytes at the install path"
+  },
+  "sources": [
+    {
+      "file": "filecat_1.0.0-dev_amd64.deb",
+      "sha256": "d43553adba5570ccde0543fafdac4610ef1bac77b5402d295ee8372d7acba87a"
+    },
+    {
+      "file": "FileCat",
+      "sha256": "4c3eadbeb841ed05b783d5e99cef523658b9189a898965e1179629ac03207927"
+    },
+    {
+      "file": "linux-package-route-8c59.trx",
+      "sha256": "3de539e7cc2ed63b4ef2ee59114ef24ad52ed0b997389cfe2289820018325953"
+    },
+    {
+      "file": "linux-deb-location-8c59.trx",
+      "sha256": "f9903ecd34947bfac0a914060b42b135542a0035895c1e08877c201e9df86172"
+    },
+    {
+      "file": "linux-package-route-8c59.json",
+      "sha256": "8aea5245274973f891c408dd363d6c877d206009edc1cb41eb105600720ee053"
+    },
+    {
+      "file": "sbom-1.0.0-dev-linux-x64-deb.spdx.json",
+      "sha256": "2d796314796f9b48b427fbd5c4f1ffb5a539f7c522d57ddb1f1bf195eb6327d6"
+    }
+  ]
+}

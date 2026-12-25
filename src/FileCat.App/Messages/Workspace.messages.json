@@ -1,0 +1,96 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Workspace",
+  "messages": {
+    "Target": {
+      "text": "TARGET",
+      "role": "label",
+      "note": "Badge in the heading of the panel that copies and moves go to. In capital letters where the language has them.",
+      "safety": true
+    },
+    "NoTarget": {
+      "text": "no target ▾",
+      "role": "label",
+      "note": "Button in the heading of the active panel when copies and moves have no panel to go to; it opens a choice. The triangle stays at the end.",
+      "safety": true
+    },
+    "SetAsTarget": {
+      "text": "Set as target",
+      "role": "label",
+      "note": "Button in the heading of a panel: copies and moves of the active panel go there from now on.",
+      "safety": true
+    },
+    "OtherPanelIsTarget": {
+      "text": "Panel {panel} copies and moves here ({copy}, {move}). With two panels the other panel is always the target.",
+      "args": {
+        "panel": { "type": "number", "example": "1" },
+        "copy": { "type": "command", "id": "file.copy" },
+        "move": { "type": "command", "id": "file.move" }
+      },
+      "role": "tooltip",
+      "note": "{copy} and {move}: keys, such as F5 and F6.",
+      "safety": true
+    },
+    "NoTargetTip": {
+      "text": "{copy} and {move} have no panel to copy and move to. Click to choose one ({choose}), or click “Set as target” on another panel.",
+      "args": {
+        "copy": { "type": "command", "id": "file.copy" },
+        "move": { "type": "command", "id": "file.move" },
+        "choose": { "type": "command", "id": "panel.chooseTarget" }
+      },
+      "role": "tooltip",
+      "note": "{copy}, {move} and {choose}: keys, such as F5, F6 and Shift+F12.",
+      "quotes": ["App.Workspace.SetAsTarget"],
+      "safety": true
+    },
+    "TargetTip": {
+      "text": "{copy} and {move} copy and move to panel {panel}. Click to choose another target ({choose}), or click “Set as target” on another panel.",
+      "args": {
+        "copy": { "type": "command", "id": "file.copy" },
+        "move": { "type": "command", "id": "file.move" },
+        "panel": { "type": "number", "example": "2" },
+        "choose": { "type": "command", "id": "panel.chooseTarget" }
+      },
+      "role": "tooltip",
+      "note": "{copy}, {move} and {choose}: keys, such as F5, F6 and Shift+F12.",
+      "quotes": ["App.Workspace.SetAsTarget"],
+      "safety": true
+    },
+    "IsTargetTip": {
+      "text": "Panel {panel} copies and moves here ({copy}, {move}). “Set as target” on another panel changes that.",
+      "args": {
+        "panel": { "type": "number", "example": "1" },
+        "copy": { "type": "command", "id": "file.copy" },
+        "move": { "type": "command", "id": "file.move" }
+      },
+      "role": "tooltip",
+      "note": "{copy} and {move}: keys, such as F5 and F6.",
+      "quotes": ["App.Workspace.SetAsTarget"],
+      "safety": true
+    },
+    "SetAsTargetTip": {
+      "text": "Make this panel the target of panel {panel}: {copy} and {move} there copy and move here.",
+      "args": {
+        "panel": { "type": "number", "example": "1" },
+        "copy": { "type": "command", "id": "file.copy" },
+        "move": { "type": "command", "id": "file.move" }
+      },
+      "role": "tooltip",
+      "note": "{copy} and {move}: keys, such as F5 and F6.",
+      "deferred": true,
+      "safety": true
+    },
+    "WorkingHereTip": {
+      "text": "(Working in this panel, {copy} and {move} go to panel {panel}.)",
+      "args": {
+        "copy": { "type": "command", "id": "file.copy" },
+        "move": { "type": "command", "id": "file.move" },
+        "panel": { "type": "number", "example": "2" }
+      },
+      "role": "tooltip",
+      "note": "Follows the tip of the button “Set as target”. {copy} and {move}: keys, such as F5 and F6.",
+      "deferred": true
+    }
+  }
+}

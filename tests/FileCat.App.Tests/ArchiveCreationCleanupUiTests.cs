@@ -11,6 +11,7 @@ using FileCat.App.ViewModels;
 using FileCat.App.Views;
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Tests;
 
@@ -49,6 +50,15 @@ public sealed class ArchiveCreationCleanupUiTests
         Assert.True(Assert.Single(RecoveryReviewStore.Load(f.Services.Paths.JournalDirectory)).ClosureConfirmed);
         Assert.Contains(JobJournal.ReadAll(f.Job.JournalPath), record => record.Type == "end");
     }
+    [AvaloniaFact]
+    public async Task The_kept_cleanup_report_is_English_and_only_the_shown_one_names_its_language()
+    {
+        using var f = await Fixture.Create(ArchiveWriteFormat.Tar, "approve");
+        using IArchiveRetainedCleanupReview review = new ArchiveCreationCleanupReview(
+            new Lease(f, f.Job.JournalPath, TestContext.Current.CancellationToken), f.Archive);
+        ReportLanguageLineTests.KeptInEnglish(() => review.Report(review.CompletedText));
+    }
+
     private static async Task Wait(Func<bool> ready)
     {
         var timer = Stopwatch.StartNew();
@@ -75,7 +85,7 @@ public sealed class ArchiveCreationCleanupUiTests
                     .Select(role => { string path = Path.Combine(root, "." + role); File.WriteAllBytes(path, new byte[512]);
                         return new ArchiveSidecarFacts(role, path, 512, role.ToString(), new(role.ToString(), 512, Hash(path)), role == ArchiveSidecarRole.OriginEvidence ? 0 : null); }).ToArray();
                 using var writer = JobJournal.Create(services.Paths.JournalDirectory, new Job(new JobRequest { Kind = JobKind.ArchiveUpdate,
-                    Archive = new(archive, null, [], Profile: profile) }, "created archive cleanup", "owned", [], []));
+                    Archive = new(archive, null, [], Profile: profile) }, LocalizedText.Rendered("created archive cleanup"), "owned", [], []));
                 ArchiveTransactionFacts current = null!;
                 foreach (var (sequence, phase) in new[] { (1,ArchiveTransactionPhase.Reserved),(2,ArchiveTransactionPhase.Rebuilding),(3,ArchiveTransactionPhase.Finalizing),
                     (4,ArchiveTransactionPhase.Verifying),(5,ArchiveTransactionPhase.Verifying) })

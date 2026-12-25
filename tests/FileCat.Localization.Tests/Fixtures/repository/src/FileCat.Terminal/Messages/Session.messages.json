@@ -1,0 +1,9 @@
+{
+  "component": "FileCat.Terminal",
+  "area": "Session",
+  "messages": {
+    "TypedWordDelete": { "text": "delete", "role": "typedWord", "note": "The word that confirms deleting." },
+    "TypedWordMoveAndReplace": { "text": "move and replace", "role": "typedWord", "note": "The words that confirm replacing by a move." },
+    "TypedWordPlain": { "text": "PLAIN", "role": "typedWord", "note": "The word that confirms storing a password unencrypted." }
+  }
+}

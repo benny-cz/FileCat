@@ -1,0 +1,4689 @@
+{
+  "schema": "filecat-cab-test-run/1",
+  "lane": "WP-W10-suites",
+  "rid": "linux-x64",
+  "testedCommit": "e5e4a4f476d8cf620c65c4773e82c294ecf016a7",
+  "testedTree": "66a39776dda9ec733bd4f275f16c2e20243ed7d9",
+  "sourcePacketSha256": "4e4b65f8c27dde9449ff5108674746be5df57f33e7353d9bbfa9281581191879",
+  "inventorySha256": "3c51ca0305adcf4c4ad8ab9dc6e3dcfb027c47967e8e90a86e77868a6f6f2ab6",
+  "suites": [
+    {
+      "project": "FileCat.App.Tests",
+      "selection": "full",
+      "assemblySha256": "fbb6ba2a9668c2ce169bb93558f1e3a9da288fbfe4eb90332e5b3f77a65cf25d",
+      "trxSha256": "745cdaaf8efb6ed98eea449014ddae32d788e6a53dc83925bc07e585e3ce42fb",
+      "exitCode": 0,
+      "total": 4373,
+      "passed": 3903,
+      "skipped": 470,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-APP-KIND-ARMS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABBROWSINGUI-F3-ON-A-MEMBER-SHOWS-ITS-TEXT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABBROWSINGUI-NOTES-SHOW-IN-THE-BANNER-AND-LEAVE-THE-LISTING-COMPLETE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCOMMANDTEXT-TEST-ARCHIVE-INTEGRITY-IS-DESCRIBED-AND-FOUND-BY-ITS-KEYWORDS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCOMMANDTEXT-UNPACK-IS-FOUND-BY-CAB",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINFOVIEWUI-F3-ON-A-CABINET-FILE-OPENS-THE-INFO-VIEW-BY-ITSELF-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINFOVIEWUI-F3-ON-A-CABINET-FILE-OPENS-THE-INFO-VIEW-BY-ITSELF-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINFOVIEWUI-F3-ON-A-CABINET-FILE-OPENS-THE-INFO-VIEW-BY-ITSELF-3",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINFOVIEWUI-THE-INFO-VIEW-OF-A-NESTED-CABINET-HAS-THE-SIGNATURE-SECTION",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSETUI-UNPACK-OF-A-LATER-CABINET-SHOWS-ITS-NOTE-AND-EXTRACTS-NOTHING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSETUI-UNPACK-OF-A-SELECTION-THAT-HOLDS-A-WHOLE-SET-EXTRACTS-EACH-FILE-ONCE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTUI-A-MIXED-SELECTION-SUBMITS-ONE-JOB-PER-FORMAT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTUI-A-NESTED-CABINET-RECEIVES-THE-COPY-FIRST-NOTICE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTUI-AN-OPEN-CABINET-WITH-A-DIFFERENT-SUFFIX-KEEPS-ITS-TESTER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTUI-WITH-NOTHING-TESTABLE-SELECTED-THE-NOTICE-IS-CAB-T-10",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-CABCOMMANDTEXTTESTS-ENTER-DESCRIBES-EMBEDDED-CABINETS-AND-HAS-ITS-SEARCH-WORDS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-CABCOMMANDTEXTTESTS-ENTER-IS-DESCRIBED-AND-FOUND-BY-ITS-KEYWORDS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETUITESTS-CHANGE-COMMANDS-ARE-UNAVAILABLE-WITH-CAB-H-08-IN-THE-HOST-LISTING-AND-THE-NESTED-REASON-INSIDE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETUITESTS-CHANGE-COMMANDS-ARE-UNAVAILABLE-WITH-THE-HOST-AND-NESTED-READ-ONLY-REASONS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETUITESTS-CTRL-PGDN-ON-A-FILE-WITHOUT-A-CABINET-SHOWS-THE-REASON-AND-STAYS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETUITESTS-CTRL-PGDN-ON-A-PROGRAM-FILE-WITH-A-CABINET-OPENS-THE-HOST-LISTING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETUITESTS-CTRL-PGDN-STOPS-ITS-CABINET-SEARCH-WHEN-THE-TAB-MOVES-ON",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETUITESTS-ENTER-ON-EXE-AND-MSI-KEEPS-ITS-MEANING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETUITESTS-F3-ON-A-MEMBER-SHOWS-THE-CABINET-S-INFO-VIEW-WITHOUT-A-WINDOWS-STATE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETUITESTS-TESTING-INSIDE-AN-EMBEDDED-CABINET-SHOWS-CAB-T-14",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETUITESTS-UNPACK-AND-FIND-DO-NOT-LOOK-INSIDE-PROGRAM-FILES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-UI-INFO-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-UI-RESTORE-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-FINDTOOLTIP-THE-INSIDE-ARCHIVES-TOOLTIP-NAMES-CAB",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-LISTINGNOTESUI-COMPLETED-LISTINGS-EXPOSE-BOUNDED-NOTES-ON-THE-LIST-AUTOMATION-PEER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-LISTINGNOTESUI-THE-BANNER-SHOWS-THE-LAST-ISSUE-WHEN-THERE-IS-ONE-AND-THE-NOTES-OTHERWISE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-LISTINGNOTESUI-THE-DETAILS-COLUMN-CAN-BE-CHOSEN-FOR-ANY-PANEL-AND-IS-IN-NO-DEFAULT-SET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R3-CABBROWSINGUITESTS-A-CONTROL-CHARACTER-IN-A-NAME-IS-SHOWN-AS-AN-ESCAPE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R3-CABBROWSINGUITESTS-A-RESTORED-TAB-AND-A-HISTORY-ENTRY-INSIDE-A-CABINET-REOPEN-IT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R3-CABBROWSINGUITESTS-COMPARE-DIRECTORIES-ACCEPTS-A-LISTING-WITH-NOTES-FIXTURE-NOTES-ALL",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R3-CABBROWSINGUITESTS-COMPARE-DIRECTORIES-RUNS-BETWEEN-A-CABINET-AND-A-FOLDER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R3-CABBROWSINGUITESTS-CTRL-PGDN-OPENS-A-CABINET-UNDER-ANOTHER-EXTENSION",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R3-CABBROWSINGUITESTS-F6-OUT-OF-A-CABINET-IS-REFUSED-WITH-THE-EXISTING-TEXT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R3-CABBROWSINGUITESTS-QUICK-VIEW-SHOWS-THE-FOCUSED-MEMBER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R3-CABBROWSINGUITESTS-UNPACK-ASKS-BEFORE-EXTRACTING-A-CABINET-WITH-A-LISTING-WARNING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R3-CABBROWSINGUITESTS-UNPACK-EXTRACTS-THE-CABINET-UNDER-THE-CURSOR",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R3-CABBROWSINGUITESTS-UNPACK-OF-A-CABINET-WITH-NOTES-ASKS-NOTHING-FIXTURE-NOTES-ALL",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABBROWSINGUITESTS-COMPARE-DIRECTORIES-ACCEPTS-A-LISTING-WITH-NOTES-FIXTURE-SET-NOTES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABBROWSINGUITESTS-UNPACK-OF-A-CABINET-WITH-NOTES-ASKS-NOTHING-FIXTURE-SET-NOTES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-ACCESSIBILITYTESTS-EVERY-COMMAND-IS-REACHABLE-FROM-THE-KEYBOARD",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTUITESTS-A-CONTROL-CHARACTER-IN-A-REPORT-LINE-IS-SHOWN-AS-AN-ESCAPE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTUITESTS-A-MIXED-SELECTION-GIVES-ONE-JOB-FOR-ZIPS-AND-ONE-FOR-CABINETS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTUITESTS-INSIDE-A-CABINET-THE-COMMAND-TESTS-THAT-CABINET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTUITESTS-INSIDE-A-NESTED-CABINET-THE-NOTICE-IS-CAB-T-14",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTUITESTS-ONLY-A-CABINET-IN-AN-ARCHIVE-OR-A-HOST-LISTING-COUNTS-AS-NESTED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTUITESTS-TEST-SORTS-A-SELECTION-BY-WHERE-ITS-CABINETS-ARE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTUITESTS-TESTING-SELECTED-CABINETS-SUBMITS-ONE-JOB-AND-SHOWS-ITS-RESULT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R6-CABINFOVIEWUITESTS-THE-MEMBER-DETAILS-ARE-READ-OUT-WITH-THE-ROW",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINETTRUSTWIRINGTESTS-THE-VERIFIER-IS-SET-ON-WINDOWS-WHEN-THE-HELPER-EXISTS-AND-NOWHERE-ELSE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-APP-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-APP-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-APP-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-APP-04",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-APP-05",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-APP-06",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-APP-07",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-ARCHIVECREATIONWORKFLOWTESTS-CREATE-DIALOG-DISPATCHES-EXPLICIT-FORMATS-AND-JOB-OWNED-PASSWORDS-FORMAT-CAB-MODE-0",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-ARCHIVECREATIONWORKFLOWTESTS-EVERY-7Z-METHOD-AND-FILTER-MAPS-TO-EXPLICIT-EFFECTIVE-OPTIONS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-ARCHIVECREATIONWORKFLOWTESTS-ORDINARY-COMPOSITION-ONLY-OFFERS-REGISTERED-FORMATS-AND-CANCEL-CLEARS-PASSWORD-TEXT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-ARCHIVELINKEDTABREFRESHTESTS-TABS-SHOWN-THROUGH-A-LINK-ARE-COMPARED-ON-THEIR-DEVICE-QUEUE-AND-THEN-REFRESHED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-ARCHIVEVANISHEDFOLDERUITESTS-A-TAB-IN-A-FOLDER-THAT-VANISHED-GOES-TO-THE-NEAREST-ONE-WITH-CAB-N-09",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-CABCOMMANDTEXTTESTS-PACK-IS-DESCRIBED-FOR-EVERY-FORMAT-AND-FOUND-BY-CAB",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-CABCREATIONDIALOGTESTS-A-REFUSED-UPDATE-SHOWS-ITS-TEXT-AND-THE-DIALOG-RETURNS-WITH-CAB-P-06",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-CABCREATIONDIALOGTESTS-CAB-IS-OFFERED-AFTER-RAR5-WITH-THE-EXTENSION-CAB",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-CABCREATIONDIALOGTESTS-CHOICES-FOLLOW-UI-TEXT-SECTION-3-WITH-THE-DEFAULT-FIRST",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-CABCREATIONDIALOGTESTS-LIMITS-THAT-THE-MEASURED-SELECTION-BREAKS-SHOW-IN-THE-PROBLEM-LINE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-CABCREATIONDIALOGTESTS-NAMES-TAB-ORDER-AND-HELP-TEXTS-ARE-THOSE-OF-UI-TEXT-SECTION-3",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-CABCREATIONDIALOGTESTS-OTHER-REFUSALS-ARE-MESSAGES-OF-THE-JOB",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-CABCREATIONDIALOGTESTS-ROWS-FOLLOW-THE-METHOD",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-CABCREATIONDIALOGTESTS-THE-DEFAULT-IS-LZX-WITH-A-2-MIB-WINDOW-AT-NORMAL",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-CABCREATIONDIALOGTESTS-THE-LEVEL-STAYS-WHEN-THE-NEW-METHOD-OFFERS-IT-AND-BECOMES-NORMAL-OTHERWISE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-CABCREATIONDIALOGTESTS-THE-WINDOW-CHOICE-SURVIVES-A-CHANGE-OF-METHOD-AND-BACK",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-CABMEMBERCOMMANDUITESTS-A-READ-ONLY-CABINET-GIVES-ITS-REASON-ON-EVERY-CHANGE-COMMAND",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-CABMEMBERCOMMANDUITESTS-A-REFUSED-COMMAND-SHOWS-THE-ATTACHED-TEXT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-CABMEMBERCOMMANDUITESTS-F5-F6-F2-F8-INSIDE-A-CABINET-REACH-THE-BACKEND-WITH-THE-PRESERVE-PROFILE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-CABMEMBERCOMMANDUITESTS-F7-INSIDE-A-CABINET-IS-UNAVAILABLE-AND-SAYS-WHY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-CABSIGNEDCHANGEUITESTS-F2-ON-A-SIGNED-CABINET-WARNS-FIRST-AND-ASKS-IN-THE-JOB",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-CABSIGNEDCHANGEUITESTS-F4-COMMIT-ON-A-SIGNED-CABINET-WARNS-FIRST-AND-ASKS-IN-THE-JOB",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-CABSIGNEDCHANGEUITESTS-F5-INTO-ON-A-SIGNED-CABINET-WARNS-FIRST-AND-ASKS-IN-THE-JOB",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-CABSIGNEDCHANGEUITESTS-F6-INTO-ON-A-SIGNED-CABINET-WARNS-FIRST-AND-ASKS-IN-THE-JOB",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-CABSIGNEDCHANGEUITESTS-F8-ON-A-SIGNED-CABINET-WARNS-FIRST-AND-ASKS-IN-THE-JOB",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-CABSIGNEDCHANGEUITESTS-PACK-ONTO-ON-A-SIGNED-CABINET-WARNS-FIRST-AND-ASKS-IN-THE-JOB",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-CABSIGNEDCHANGEUITESTS-SAVE-COPY-OF-AN-EDIT-SESSION-OF-A-CABINET-ADDS-CAB-RV-09-AND-ASKS-NOTHING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-CABSIGNEDCHANGEUITESTS-STARTING-AN-EDIT-OF-A-MEMBER-OF-A-SIGNED-CABINET-SHOWS-CAB-RV-08E",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-CABSIGNEDCHANGEUITESTS-THE-HINT-IS-ABSENT-FOR-AN-UNSIGNED-CABINET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-REC-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-REC-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-VIEW-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-VIEW-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-VIEW-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-VIEW-05",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-VIEW-06",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-VIEW-07",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-VIEW-08",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-VIEW-10",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-VIEW-11",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-X4-ARCHIVEPRODUCTIONCOMPOSITIONTESTS-ORDINARY-STARTUP-REGISTERS-THE-LISTED-ROUTES-OF-THIS-RUNTIME-AND-NOTHING-ELSE",
+          "outcome": "Passed"
+        }
+      ]
+    },
+    {
+      "project": "FileCat.Core.Tests",
+      "selection": "full",
+      "assemblySha256": "795484a15dd2153cb81d385afbe7e4d0a6248f959b4dd191cb162cfb4abdb184",
+      "trxSha256": "140addbd6d30afd5522d12c4fae1503d1fc22560a0c5cbe47618ba065fb09dec",
+      "exitCode": 0,
+      "total": 13682,
+      "passed": 13084,
+      "skipped": 598,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-ARCHIVE-FUZZ-FILECAT-CAB-LZX15-CAB",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-ARCHIVE-FUZZ-FILECAT-CAB-LZX21-CAB",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-ARCHIVE-FUZZ-FILECAT-CAB-MSZIP-CAB",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-ARCHIVE-FUZZ-FILECAT-CAB-NAMES-CAB",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-ARCHIVE-FUZZ-FILECAT-CAB-RESERVE-CAB",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-ARCHIVE-FUZZ-FILECAT-CAB-STORED-CAB",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-ARCHIVE-FUZZ-FILECAT-CABSET-MSZIP-1-CAB",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-ARCHIVECABCOMPATIBILITY-A-LOCATION-WITH-THE-SESSION-CAB-OR-EMBEDDEDCABINETS-KEEPS-IT-IN-JSON",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-ARCHIVECABCOMPATIBILITY-AN-UNKNOWN-SESSION-NAME-FALLS-BACK-TO-THE-FILE-NAME-AND-CHANGES-NOTHING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-ARCHIVECABCOMPATIBILITY-LOCATIONS-WRITTEN-BEFORE-CAB-OPEN-AS-BEFORE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-ARCHIVEFORMAT-A-CABINET-IS-KNOWN-BY-ITS-SUFFIX-AND-BY-ITS-SIGNATURE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-ARCHIVEFORMAT-DAMAGED-ARCHIVES-OF-EVERY-FORMAT-REPORT-DAMAGE-NEVER-OTHER-ERRORS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-ARCHIVEOPENNOFOLLOW-A-DIRECTORY-AND-A-FIFO-ARE-REFUSED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-ARCHIVEOPENNOFOLLOW-A-LINK-IN-AN-EARLIER-COMPONENT-IS-FOLLOWED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-ARCHIVEOPENNOFOLLOW-A-LINK-IN-THE-FINAL-COMPONENT-IS-REFUSED-AND-THE-EXISTING-OPENER-STILL-FOLLOWS-IT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-ARCHIVEOPENNOFOLLOW-A-REGULAR-FILE-OPENS-AND-IS-VERIFIED-LIKE-OPENSHARED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-ARCHIVEOPENNOFOLLOW-CABINET-LOOKUPS-USE-THE-OPEN-FLAGS-OF-THE-LINUX-ARCHITECTURE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-ARCHIVEVOLUMEREDISCOVERY-A-READER-WITH-IVOLUMEREDISCOVERY-IS-ASKED-AND-ONE-WITHOUT-IS-NOT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-ARCHIVEVOLUMEREDISCOVERY-REDISCOVERED-PATHS-ARE-COMPARED-BY-THE-SAFETY-COMPARER-AND-TOKENS-STILL-COUNT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-AUTHENTICODESIGNATURE-A-CAB-SIGNATURE-NEEDS-ONE-BOUNDED-SIGNEDDATA-ENVELOPE-TO-SUPPLY-A-DIGEST",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-AUTHENTICODESIGNATURE-READ-FILLS-THE-FACTS-THE-PE-INSPECTOR-SHOWS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-AUTHENTICODESIGNATURE-THE-TOTAL-SIGNATURE-LIMIT-APPLIES-TO-CAB-AND-PRESERVES-THE-PE-LIMIT-BEHAVIOR",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABAUTHENTICODEDIGEST-CASES-FILECAT-DOES-NOT-COMPARE-SAY-WHY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABAUTHENTICODEDIGEST-THE-DIGEST-COVERS-THE-FOUR-RANGES-OF-FORMAT-A-9-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABAUTHENTICODEDIGEST-THE-DIGEST-COVERS-THE-FOUR-RANGES-OF-FORMAT-A-9-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABAUTHENTICODEDIGEST-THE-DIGEST-COVERS-THE-FOUR-RANGES-OF-FORMAT-A-9-3",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABAUTHENTICODEDIGEST-THE-DIGEST-COVERS-THE-FOUR-RANGES-OF-FORMAT-A-9-4",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABAUTHENTICODEDIGEST-WINDOWS-OWN-SIGNED-CABINETS-MATCH-THEIR-SIGNED-DIGEST",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-CABBITREADER-A-WORD-COUNTS-ONLY-WHEN-BOTH-OF-ITS-BYTES-ARE-IN-THE-PAYLOAD",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABBITREADER-BYTES-MODE-READS-EACH-BYTE-MOST-SIGNIFICANT-BIT-FIRST",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABBITREADER-PEEK-DOES-NOT-CONSUME-AND-BITS-BEYOND-THE-PAYLOAD-READ-AS-ZERO",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABBITREADER-POSITION-COUNTS-WHOLE-WORDS-FROM-THE-START-AND-ALIGNWORD-SKIPS-TO-THE-BOUNDARY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABBITREADER-READ-TAKES-0-TO-32-BITS-IN-STEPS-OF-AT-MOST-16",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABBITREADER-WORDS-MODE-READS-16-BIT-LITTLE-ENDIAN-WORDS-MOST-SIGNIFICANT-BIT-FIRST",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCHECKSUM-A-DATA-BLOCK-RESERVE-BELONGS-TO-THE-SECOND-PASS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCHECKSUM-EVERY-RECORD-OF-EVERY-MAKECAB-FIXTURE-HAS-THE-CHECKSUM-IT-CARRIES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCHECKSUM-ONE-TWO-AND-THREE-TRAILING-BYTES-FOLD-WITH-THE-FIRST-BYTE-HIGHEST",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCHECKSUM-THE-THREE-MAKECAB-VECTORS-HAVE-THEIR-CHECKSUMS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSTANTS-CONSTANTS-HAVE-THE-PLANNED-VALUES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-A-CABINET-INSIDE-A-ZIP-AND-INSIDE-A-7Z-OPENS-THROUGH-THE-SPOOL",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-A-CABINET-S-TREE-COMPARES-EQUAL-TO-ITS-EXTRACTED-COPY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-A-LOCATION-WITH-THE-SESSION-CAB-SURVIVES-JSON-AND-REOPENS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-A-MEMBER-OPENS-AS-CONTENT-AND-READS-AT-ANY-OFFSET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-A-READ-OPERATION-BOUNDS-REVERSE-AND-ALTERNATING-FOLDER-ACCESS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-A-ZIP-AND-A-CABINET-INSIDE-A-CABINET-OPEN-THROUGH-THE-SPOOL",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-AN-ELEVATED-FILECAT-REFUSES-A-NESTED-CABINET-WITH-THE-EXISTING-TEXT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-ANALYSIS-COUNTS-CAB-FILES-IN-THE-ARCHIVE-FAMILY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-CANCEL-OR-CLOSE-INTERRUPTS-A-SMALL-LATE-MEMBER-IN-THE-REAL-PROVIDER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-COPYING-A-DIRECTORY-OUT-OF-A-CABINET-WITH-NOTES-COMPLETES-WITHOUT-AN-ISSUE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-COPYING-MEMBERS-OUT-GIVES-BYTES-AND-TIMES-AND-APPLIES-NO-ATTRIBUTE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-EXTRACTING-FROM-A-MARKED-CABINET-MARKS-EVERY-FILE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-FIND-DOES-NOT-SEARCH-A-FILE-THAT-DOES-NOT-OPEN-AS-A-CABINET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-FIND-INSIDE-ARCHIVES-FINDS-MEMBER-NAMES-OF-A-CABINET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-FIND-REPORTS-BOTH-ENTRIES-OF-A-DUPLICATE-NAME",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-FIND-REPORTS-THE-LISTED-NAMES-OF-A-CUT-FILE-TABLE-WITH-ITS-WARNING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-FIND-REPORTS-THE-NAMES-OF-A-DAMAGED-CABINET-WITHOUT-AN-ISSUE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-HIDDEN-AND-SYSTEM-ATTRIBUTES-NEITHER-HIDE-NOR-FLAG-ROWS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-MEMBERS-ARE-STAGED-FOR-DRAGGING-WITH-TIME-AND-DOWNLOAD-MARK",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-NOTES-DO-NOT-REACH-FIND",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-NOTES-DO-NOT-REACH-THE-FILE-LIST-EXPORT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-NOTES-DO-NOT-REACH-THE-TREE-COMPARISON",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-THE-FILE-LIST-OF-A-CABINET-EXPORTS-NAMES-SIZES-AND-TIMES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-THE-PANEL-LISTS-DIRECTORIES-IMPLIED-BY-NAMES-WITH-SIZES-TIMES-AND-DETAILS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCORPUS-CORPUS-RECORD-IS-UNCHANGED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCORPUS-CORPUS-RECORD-NAMES-THE-ITEMS-OF-THE-PLAN",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABEFS-AN-EFS-PROTECTED-CABINET-READS-FORWARD-AND-REFUSES-EXTRACTION-DRAG-AND-A-DISK-SPOOL",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-CABEFS-AN-EFS-PROTECTED-LATER-CABINET-OF-A-SET-REFUSES-THE-SAME",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-CABFIXTUREINPUTS-A-LINE-OF-LINES-IS-55-BYTES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABFIXTUREINPUTS-INPUTS-HAVE-THEIR-RECORDED-LENGTHS-AND-HASHES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABFIXTUREINPUTS-THE-SPARSE-GENERATOR-REPRODUCES-CORPUS-ITEM-C6",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABFIXTURES-EVERY-COMMITTED-CABINET-MATCHES-ITS-RECORD",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABFIXTURES-THE-COMMITTED-CABINETS-HAVE-THE-PROPERTIES-THEIR-TESTS-RELY-ON",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABFIXTURES-THE-RECORD-S-STRUCTURE-EQUALS-A-FRESH-PARSE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABFOLDERDECODER-A-BLOCK-OF-ZERO-OR-MORE-THAN-32768-BYTES-IS-DAMAGE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABFOLDERDECODER-A-CHECKSUM-MISMATCH-STOPS-AT-ITS-BLOCK-AND-BLOCKS-WITHOUT-A-CHECKSUM-ARE-COUNTED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABFOLDERDECODER-A-METHOD-IT-CANNOT-DECODE-IS-REFUSED-AT-CONSTRUCTION-WITHOUT-A-WINDOW",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABFOLDERDECODER-A-PAYLOAD-OF-65535-BYTES-IS-ACCEPTED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABFOLDERDECODER-PADPENDING-PASSES-THE-LZX-DECODER-S-PROPERTY-THROUGH",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABFOLDERDECODER-PRODUCED-CONSUMED-LASTCONSUMED-LASTPAYLOADLENGTH-AND-BLOCKS-COUNT-WHAT-THE-BLOCKS-SAY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABFOLDERDECODER-RESERVED-TYPECOMPRESS-BITS-ARE-IGNORED-WHEN-READING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABFOLDERDECODER-STORED-BLOCKS-NEED-CBDATA-EQUAL-TO-CBUNCOMP",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABFOLDERDECODER-THE-EXPANSION-RULE-STOPS-A-CAB-FOLDER-AFTER-64-MIB-ABOVE-1000-TO-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABFOLDERDECODER-THE-EXPANSION-TEXT-IS-THE-EXISTING-SENTENCE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABHEADER-A-36-BYTE-CABINET-HAS-NO-CAB-FOLDERS-AND-NO-FILES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABHEADER-A-FILE-THAT-IS-NOT-A-CABINET-SAYS-WHY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABHEADER-A-VERSION-OTHER-THAN-1-3-IS-NOT-A-CABINET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABHEADER-AN-INSTALLSHIELD-CABINET-IS-NAMED-AS-SUCH",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABHEADER-CANCELLATION-IS-SEEN-WITHIN-1024-ENTRIES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABHEADER-COUNTS-LARGER-THAN-THE-FILE-ARE-REFUSED-BEFORE-ANYTHING-IS-SIZED-FROM-THEM",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABHEADER-ENTRIES-KEEP-EVERY-FIELD-AND-THE-NAME-BYTES-AS-STORED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABHEADER-EVERY-MAKECAB-FIXTURE-READS-TO-ITS-RECORDED-HEADER-AND-TABLES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABHEADER-LOOKSLIKECABINET-NEEDS-26-BYTES-MSCF-AND-03-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABHEADER-OPTIONAL-FIELDS-ARE-READ-IN-THE-ORDER-RESERVE-PREVIOUS-NEXT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABHEADER-READING-NEVER-TOUCHES-A-BYTE-AT-OR-AFTER-THE-LIMIT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABHEADER-RESERVED-FIELDS-UNKNOWN-FLAGS-AND-A-WRONG-CBCABINET-DO-NOT-STOP-READING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABHEADER-RESERVES-OF-ANY-SIZE-THAT-FITS-ARE-READ-AND-60001-IS-A-STRICT-REFUSAL",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABHEADER-TABLEBYTES-COUNTS-THE-TWO-TABLES-AS-STORED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABHEADER-THE-FILE-TABLE-IS-READ-THROUGH-THE-READ-BUFFER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABHEADER-THE-FILE-TABLE-STOPS-AT-THE-FIRST-BAD-ENTRY-AND-KEEPS-THE-EARLIER-ONES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINSPECTOR-A-BROKEN-REFERENCE-HAS-A-STATUS-AND-NO-SIGNATURE-AREA-FIELDS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINSPECTOR-A-CHANGED-SIGNED-CABINET-SHOWS-THAT-ITS-CONTENT-CHANGED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINSPECTOR-A-HEADER-THAT-CANNOT-BE-READ-GIVES-A-WARNING-AND-NO-SECTIONS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINSPECTOR-A-SIGNATURE-THAT-CANNOT-BE-READ-ADDS-THE-PE-INSPECTOR-S-WARNING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINSPECTOR-A-SIGNED-CABINET-SHOWS-WHAT-THE-FILE-SAYS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINSPECTOR-AN-UNFINISHED-WINDOWS-CHECK-REPORTS-ITS-OUTCOME-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINSPECTOR-AN-UNFINISHED-WINDOWS-CHECK-REPORTS-ITS-OUTCOME-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINSPECTOR-AN-UNFINISHED-WINDOWS-CHECK-REPORTS-ITS-OUTCOME-3",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINSPECTOR-AN-UNFINISHED-WINDOWS-CHECK-REPORTS-ITS-OUTCOME-4",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINSPECTOR-DATA-BLOCKS-ARE-NEVER-DECODED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINSPECTOR-NAMES-ATTRIBUTES-TRAILING-DATA-AND-LIST-DAMAGE-HAVE-THEIR-FIELDS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINSPECTOR-SET-FIELDS-FLAGS-RESERVED-FIELDS-AND-RESERVES-HAVE-THEIR-FIELDS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINSPECTOR-SIXTY-FOUR-CAB-FOLDERS-ARE-LISTED-AND-THE-REST-COUNTED-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINSPECTOR-SIXTY-FOUR-CAB-FOLDERS-ARE-LISTED-AND-THE-REST-COUNTED-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINSPECTOR-THE-REPORT-HAS-THE-FORMAT-LINE-AND-THE-THREE-SECTIONS-IN-ORDER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINSPECTOR-TWO-SIGNATURES-ADD-THE-SIGNATURES-FIELD-AND-THE-NESTED-PREFIX",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINTEROP-CORPUS-R-BYTES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABINTEROP-CORPUS-R-VARIANTS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-A-CLEAR-HEADER-BIT-TURNS-TRANSLATION-OFF",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-A-CODE-SET-MUST-BE-COMPLETE-OR-EMPTY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-A-COMPLETE-FRAME-DOES-NOT-FINISH-AN-UNFINISHED-LZX-BLOCK",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-A-MATCH-MAY-NOT-CROSS-THE-END-OF-ITS-FRAME-OR-OF-ITS-LZX-BLOCK",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-A-MATCH-OFFSET-IS-AT-LEAST-1-AT-MOST-W-MINUS-3-AND-WITHIN-THE-BYTES-PRODUCED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-A-SIZE-FIELD-OF-0-IS-REFUSED-AND-0XFFFFFF-IS-ACCEPTED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-A-WINDOW-EXPONENT-OUTSIDE-15-TO-21-IS-AN-ARGUMENT-ERROR",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-ALIGNED-BLOCKS-SEND-THE-ALIGNED-TREE-FIRST-AND-USE-IT-FROM-THREE-FOOTER-BITS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-AN-UNCOMPRESSED-BLOCK-CONTINUES-ACROSS-FRAMES-WITHOUT-PADDING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-BYTES-AFTER-A-FRAME-ARE-IGNORED-AND-COUNTED-OUT-BY-LASTCONSUMED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-DECODING-ALLOCATES-NOTHING-AFTER-CONSTRUCTION",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-FRAMES-SHORTER-THAN-32768-BYTES-BEFORE-THE-LAST-ARE-DECODED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-NEEDING-A-BIT-BEYOND-THE-PAYLOAD-IS-REFUSED-AND-LOOKING-AHEAD-IS-NOT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-PADPENDING-IS-TRUE-ONLY-WHILE-AN-ODD-UNCOMPRESSED-BLOCK-S-BYTE-IS-UNCONSUMED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-SIXTY-FOUR-BLOCK-HEADERS-IN-ONE-FRAME-DECODE-AND-SIXTY-FIVE-DO-NOT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-THE-DECODER-S-ARRAYS-TOTAL-AT-MOST-2-4-MIB-AT-WINDOW-21",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-THE-PADDING-BYTE-OF-AN-ODD-BLOCK-THAT-ENDS-A-FRAME-IS-THE-FIRST-BYTE-OF-THE-NEXT-PAYLOAD",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-TRANSLATION-CHANGES-THE-OUTPUT-AND-NEVER-THE-WINDOW",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-TREE-LENGTHS-ARE-OLD-MINUS-CODE-AND-PERSIST-BETWEEN-BLOCKS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-TREE-RUNS-PAST-THE-RANGE-AND-CODE-19-BEFORE-A-CODE-ABOVE-16-ARE-REFUSED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-UNCOMPRESSED-BLOCKS-PAD-1-TO-16-BITS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-UNTRANSLATE-FOLLOWS-THE-BLOCK-COUNT-THE-LAST-TEN-BYTES-AND-AN-UNSIGNED-SIZE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-VECTOR-1-THE-MAKECAB-UNCOMPRESSED-BLOCK-DECODES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-VECTOR-2-ABC-DECODES-AT-EVERY-WINDOW",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-VECTOR-3-THE-MAKECAB-VERBATIM-BLOCK-DECODES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-VECTOR-6-AN-UNCOMPRESSED-BYTE-THEN-A-VERBATIM-BLOCK-DECODES-TO-AAAA",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-VECTOR-7-THE-REFUSALS-HAVE-THEIR-KEYS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-VECTOR-8-EVERY-MAKECAB-WINDOW-DECODES-TO-ITS-INPUTS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABLZXDECODER-VECTORS-4-AND-5-DECODE-THE-SAME-47-BYTES-FROM-A-VERBATIM-AND-AN-ALIGNED-BLOCK",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABMSZIPCODEC-A-BLOCK-WITHOUT-CK-IS-REFUSED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABMSZIPCODEC-A-CUT-BLOCK-AND-A-WRONG-LENGTH-ARE-DAMAGE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABMSZIPCODEC-A-MATCH-AT-DISTANCE-32768-REACHES-THE-FIRST-BYTE-OF-THE-PREVIOUS-BLOCK",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABMSZIPCODEC-A-PAYLOAD-OF-65535-BYTES-WITH-A-FULL-HISTORY-DECODES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABMSZIPCODEC-A-STREAM-THE-INFLATER-REJECTS-IS-THE-SAME-DAMAGE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABMSZIPCODEC-BLOCKS-THAT-REFER-BACK-NEED-THE-CARRIED-HISTORY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABMSZIPCODEC-BYTES-AFTER-THE-DEFLATE-STREAM-ARE-TOLERATED-AND-LASTCONSUMED-STOPS-BEFORE-THEM",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABMSZIPCODEC-THE-DECODER-DRIVES-THE-VENDORED-INFLATER-AND-CHANGES-NO-VENDORED-FILE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABMSZIPCODEC-THE-FIRST-BLOCK-OF-A-CAB-FOLDER-HAS-NO-HISTORY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABMSZIPCODEC-THE-MAKECAB-VECTOR-DECODES-TO-ITS-45-BYTES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABNAMES-A-NAME-OF-255-BYTES-ENCODES-AND-ONE-OF-256-DOES-NOT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABNAMES-A-NEIGHBOUR-NAME-IS-ONE-SAFE-PATH-SEGMENT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABNAMES-A-RENAME-KEEPS-THE-BYTES-OF-EVERY-SEGMENT-IT-DOES-NOT-CHANGE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABNAMES-A-RENAME-SETS-OR-DROPS-THE-FLAG-BY-WHAT-THE-NAME-THEN-HOLDS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABNAMES-A-RENAME-THAT-WOULD-MIX-TWO-ENCODINGS-STORES-THE-WHOLE-NAME-AS-UTF-8",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABNAMES-A-RENAMED-NAME-LONGER-THAN-255-BYTES-IS-REFUSED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABNAMES-BACKSLASHES-BECOME-SLASHES-AND-SLASHES-STAY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABNAMES-BYTES-80-TO-9F-MAP-BY-THE-FIXED-TABLE-AND-THE-REST-ONE-TO-ONE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABNAMES-DECODING-IS-THE-SAME-UNDER-ANY-CULTURE-AND-WITHOUT-CODE-PAGE-PROVIDERS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABNAMES-ENCODING-THEN-DECODING-RETURNS-THE-RAW-PATH",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABNAMES-ENCODING-USES-ASCII-WITHOUT-THE-FLAG-AND-UTF-8-WITH-IT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABNAMES-FLAGGED-NAMES-DECODE-AS-STANDARD-UTF-8-WITH-FOUR-BYTE-SEQUENCES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABNAMES-INVALID-UTF-8-UNDER-THE-FLAG-FALLS-BACK-AND-SAYS-SO",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABNAMES-UNFLAGGED-HIGH-BYTES-ARE-REPORTED-AS-LEGACY-BYTES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-A-BAD-RANGE-INDEX-OR-MARKER-FAILS-THAT-FILE-ONLY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-A-BLOCK-THAT-CLAIMS-AN-IMPOSSIBLE-SIZE-IS-DAMAGE-FROM-THERE-ON",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-A-CAB-FOLDER-WHOSE-FILES-NEED-MORE-THAN-16-MIB-USES-THE-CURSOR",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-A-CAB-FOLDER-WHOSE-RUN-CANNOT-FIT-FAILS-ITS-FILES-WITH-CAB-E-RUN",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-A-CABINET-WITH-RESERVES-READS-LIKE-ANY-OTHER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-A-CONTROL-CHARACTER-THAT-THE-INDEX-LETS-PASS-IS-LISTED-AND-READABLE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-A-CUT-FILE-TABLE-LISTS-THE-EARLIER-ENTRIES-WITH-WARNING-CAB-N-07",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-A-FILE-THAT-DOES-NOT-OPEN-AS-A-CABINET-FAILS-THE-LISTING-WITH-ITS-REASON",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-A-FLAGGED-NAME-THAT-IS-NOT-UTF-8-SHOWS-THE-1252-READING-WITH-NOTE-CAB-N-05",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-A-LATER-RECORD-THAT-CROSSES-THE-NEXT-PHYSICAL-RUN-KEEPS-OTHER-FILES-READABLE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-A-QUANTUM-CAB-FOLDER-FOLLOWS-THE-DECODER-S-PRESENCE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-A-SECOND-OPEN-ENDS-THE-STREAM-HANDED-OUT-BEFORE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-A-SIGNED-CABINET-LISTS-COMPLETELY-WITH-NOTE-CAB-N-06",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-A-SMALL-CAB-FOLDER-IS-DECODED-ONCE-WHATEVER-THE-ORDER-OF-ITS-FILES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-AN-ODD-UNCOMPRESSED-BLOCK-THAT-ENDS-A-FRAME-READS-WITH-ITS-BYTE-IN-THE-NEXT-PAYLOAD",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-BLOCKS-UP-TO-65535-PAYLOAD-BYTES-ARE-DECODED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-BLOCKS-WITHOUT-A-CHECKSUM-READ-NORMALLY-AND-SAY-NOTHING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-BYTES-A-BLOCK-S-DECODER-DOES-NOT-NEED-ARE-IGNORED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-CANCELLATION-AND-DISPOSAL-ARE-SEEN-BEFORE-EVERY-BLOCK",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-DAMAGE-IN-A-BLOCK-FAILS-THE-FILES-IT-REACHES-AND-NO-OTHERS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-DAMAGE-IN-A-CACHED-CAB-FOLDER-KEEPS-THE-EARLIER-FILES-READABLE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-DAMAGE-UNDER-THE-CURSOR-DISCARDS-IT-AND-AN-EARLIER-FILE-DECODES-AGAIN-FROM-THE-START",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-DUPLICATE-NAMES-ARE-BOTH-LISTED-AND-READ-BY-OCCURRENCE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-EMPTY-FILES-AND-A-CABINET-WITHOUT-FILES-READ-AS-EMPTY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-EVERY-MAKECAB-FIXTURE-LISTS-ITS-MEMBERS-AND-READS-THEIR-BYTES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-FORMAT-IS-CAB-D-20-AND-THE-READER-SHARES-ONE-CURSOR",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-FRAMES-SHORTER-THAN-32768-BEFORE-THE-LAST-ARE-READ",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-LOCAL-TIMES-THAT-DO-NOT-EXIST-OR-OCCUR-TWICE-USE-THE-STANDARD-OFFSET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-MEMBERS-CARRY-PATH-SIZE-PACKED-SIZE-TIME-AND-DETAILS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-NOTES-KEEP-THEIR-ORDER-AND-ONLY-TWO-CONDITIONS-WARN",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-OPEN-RETURNS-AT-ONCE-AND-THE-FIRST-READ-POSITIONS-THE-READER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-OPENING-A-FILE-OF-ANOTHER-CAB-FOLDER-DROPS-THE-CACHE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-OVERLAPS-GAPS-UNKNOWN-BITS-AND-TRAILING-BYTES-READ-EACH-FILE-FROM-ITS-OWN-RANGE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-READING-A-WHOLE-CABINET-ALLOCATES-TABLES-BUFFERS-ONE-DECODER-AT-A-TIME-AND-THE-CACHE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-READING-IN-ARCHIVE-ORDER-DECODES-EACH-CAB-FOLDER-ONCE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-THE-CACHE-HOLDS-WHAT-THE-FILES-NEED-AND-GROWS-WITH-THE-BYTES-DECODED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-THE-LISTING-READS-NO-BLOCK-HEADER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-THE-PROVIDER-OPENS-A-CABINET-BY-NAME-WITH-CABDISKFILES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-TIMES-ARE-LOCAL-CLOCK-TIMES-AND-INVALID-FIELDS-GIVE-NONE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-UNDECODABLE-DATA-IN-A-CABINET-WITH-RESERVES-ADDS-THE-ENCRYPTION-HINT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-UNFLAGGED-HIGH-BYTES-SHOW-THE-1252-READING-WITH-NOTE-CAB-N-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-UNSAFE-NAMES-ARE-LISTED-UNAVAILABLE-BY-THE-EXISTING-RULES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-UNSUPPORTED-METHODS-LIST-AND-REFUSE-CONTENT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-A-LATER-RECORD-THAT-CROSSES-THE-NEXT-PHYSICAL-RUN-KEEPS-EARLIER-FACTS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-A-MAKECAB-CABINET-WITHOUT-SET-FLAGS-HAS-NO-FINDING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-A-RUN-THAT-REACHES-INTO-THE-NEXT-RUN-OR-PAST-THE-FILE-IS-DAMAGED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-BLOCK-FACTS-COUNT-SIZES-DATA-BYTES-AND-OVERSIZED-BLOCKS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-BLOCKS-AT-THE-FDI-LIMIT-PASS-AND-ONE-BYTE-MORE-IS-OVERSIZEDBLOCK",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-CAB-FOLDERS-THAT-SHARE-A-START-ARE-ALL-DAMAGED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-CANCELLATION-IS-SEEN-WITHIN-4096-RECORDS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-EACH-BLOCK-LEVEL-FIXTURE-NAMES-EXACTLY-ITS-RULE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-EACH-HEADER-LEVEL-FIXTURE-NAMES-EXACTLY-ITS-RULE-AND-PLACE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-ONLY-BLOCK-HEADERS-ARE-WALKED-THROUGH-THE-READ-BUFFER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-RUNS-THAT-CAN-LIE-ONE-AFTER-ANOTHER-ARE-SOUND",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-RUNS-THAT-DAMAGEDRUNS-REFUSES-ARE-NOT-WALKED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-TEXT-GIVES-THE-CAB-RO-TEXT-OF-EACH-RULE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-THE-FIRST-MATCHING-ROW-IN-TABLE-ORDER-WINS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-THE-FIRST-MATCHING-ROW-OF-LEVEL-B-WINS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-THE-PLACE-IS-THE-FIRST-ENTRY-OR-CAB-FOLDER-THAT-BREAKS-THE-RULE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABRULES-WIREREASON-IS-INVALIDARCHIVE-FOR-TWO-RULES-AND-UNSUPPORTEDFEATURE-FOR-THE-REST",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSET-A-BAD-CHECKSUM-IN-ONE-FRAGMENT-NAMES-THE-LOGICAL-BLOCK",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSET-A-CABINET-CLAIMING-THE-START-OF-A-SET-HAS-TO-HAVE-INDEX-ZERO",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSET-A-CABINET-PAST-THE-ENTRY-BUDGET-IS-OPENED-ONCE-HOWEVER-MANY-WALKS-NAME-IT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSET-A-FIRST-REACHABLE-CABINET-WITHOUT-CONTINUATION-ENTRIES-READS-ITS-FIRST-CAB-FOLDER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSET-A-LINK-OR-CHANGED-SIBLING-IS-REFUSED-AND-A-STABLE-REFUSAL-DOES-NOT-REDO-THE-LISTING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSET-A-LOGICAL-BLOCK-CAN-HAVE-FRAGMENTS-IN-THREE-CABINETS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSET-A-MISSING-LATER-CABINET-GIVES-WARNING-CAB-N-02-AND-FAILS-ONLY-THE-FILES-THAT-NEED-IT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSET-A-SET-STOPS-AT-ITS-ENTRY-AND-TABLE-BUDGETS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSET-AN-EXACT-NAME-WINS-AND-AMBIGUOUS-FOLDED-NAMES-ARE-REFUSED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSET-AN-UNQUALIFIED-PATH-READS-THE-SELECTED-CABINET-WITHOUT-OPENING-ITS-SIBLINGS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSET-ANY-OTHER-CABINET-OF-A-SET-LISTS-NOTHING-AND-NAMES-THE-FIRST",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSET-FIND-OVER-A-DIRECTORY-WITH-A-WHOLE-SET-REPORTS-EACH-FILE-ONCE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSET-INCONSISTENT-CONTINUATION-ENTRIES-BREAK-ONLY-THE-FOLDER-AT-THE-BOUNDARY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSET-REDISCOVERY-OF-A-LIVE-SET-REFUSES-A-CHANGED-PARENT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSET-THE-DIRECTORY-NAME-AND-CHARACTER-BUDGETS-REFUSE-ALL-IMPLICIT-LOOKUPS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSET-THE-FIRST-REACHABLE-CABINET-LISTS-EVERY-FILE-OF-THE-SET-ONCE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSIGNATURELOCATOR-A-BROKEN-SIGNATURE-REFERENCE-IS-REPORTED-UNREADABLE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSIGNATURELOCATOR-A-LONGER-RESERVE-THAT-BEGINS-WITH-0-AND-16-STILL-REFERS-TO-A-SIGNATURE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSIGNATURELOCATOR-OTHER-RESERVES-ARE-NOT-SIGNATURES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSIGNATURELOCATOR-THE-LAYOUT-OF-FORMAT-A-9-IS-FOUND-WHEN-EVERY-FIELD-AGREES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTBUILDER-BUILDSET-SPLITS-BLOCKS-AND-WRITES-CONTINUATION-ENTRIES-BY-FORMAT-A-8",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTBUILDER-HAND-ASSEMBLED-DEFLATE-BLOCKS-INFLATE-WITH-THE-RUNTIME-S-INFLATER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTBUILDER-THE-BUILDER-REPRODUCES-THE-STORED-MAKECAB-CABINET-BYTE-FOR-BYTE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTBUILDER-THE-BUILDER-S-CHECKSUM-GIVES-THE-THREE-MAKECAB-VECTORS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTBUILDER-THE-LZX-STREAM-WRITER-REPRODUCES-VECTORS-1-AND-2-BYTE-FOR-BYTE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTBUILDER-THE-PARSER-READS-BACK-WHAT-THE-BUILDER-WROTE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTBUILDER-THE-SIGNED-FIXTURE-HAS-THE-LAYOUT-OF-FORMAT-A-9",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTBUILDER-TOKEN-MODE-CODES-ARE-COMPLETE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTBUILDER-WINDOWS-EXTRACTS-WHAT-THE-BUILDERS-BUILD",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-CABTESTCOMMAND-A-CUT-TABLE-TESTS-THE-EARLIER-MEMBERS-AND-A-TRUE-EMPTY-HAS-ITS-OWN-NOTE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTCOMMAND-A-FAILED-BLOCK-PRESERVES-PRIOR-SUCCESSES-AND-REPORTS-UNOWNED-DAMAGE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTCOMMAND-A-SIGNED-CABINET-REPORTS-ITS-SIGNATURE-AND-TEST-STILL-CHECKS-ONLY-CABINET-DATA",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTCOMMAND-AN-INCOMPLETE-SET-COUNTS-A-LOST-CONTINUATION-AS-NOT-CHECKED-AND-REPORTS-IT-ONCE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTCOMMAND-AN-OVERSIZED-FRAGMENTED-BLOCK-IS-COUNTED-ONCE-AFTER-REASSEMBLY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTCOMMAND-CAB-FOLDERS-WITHOUT-DATA-ARE-TESTED-WITHOUT-A-DECODER-EACH",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTCOMMAND-CANCELLATION-AFTER-A-BLOCK-ENDS-THE-TEST-WITHOUT-A-REPORT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTCOMMAND-CANTEST-FOLLOWS-THE-NAME-ONLY-AND-READS-NO-FILE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTCOMMAND-EVERY-FILE-IS-TESTED-AND-PROGRESS-COUNTS-DECODED-BYTES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTCOMMAND-STORED-FILES-USE-INTERSECTING-BLOCKS-AND-MSZIP-FILES-USE-ALL-REQUIRED-HISTORY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTCOMMAND-THE-FIRST-TWO-HUNDRED-MEMBER-DETAILS-ARE-RETAINED-AND-EVERY-MEMBER-IS-COUNTED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTCOMMAND-UNOWNED-FOLDER-DAMAGE-IS-BOUNDED-AND-DOES-NOT-REPORT-AN-EMPTY-CABINET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTEXT-EVERY-TEXT-OF-CABTEXTS-EQUALS-UI-TEXT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTEXT-NO-SOURCE-LINE-CITES-A-TEXT-ID-THAT-UI-TEXT-DOES-NOT-ASSIGN",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTEXT-SHORTNAME-KEEPS-39-AND-40-UNITS-AND-NEVER-SPLITS-A-SURROGATE-PAIR",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTEXT-SIZES-USE-THE-APPLICATION-S-WORDING-IN-THE-INVARIANT-CULTURE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTEXT-TEXTS-FIT-THEIR-MAXIMUM",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTEXT-THE-METHOD-FORM-COVERS-EVERY-VALUE-OF-TYPECOMPRESS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABWORKERPLACEMENT-THE-WORKER-PROJECT-COMPILES-NO-FILE-OF-THE-BROWSING-FOLDER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABWORKERPLACEMENT-VALIDATION-CONSOLE-AND-HARNESS-ACCESS-IS-EXPLICIT-AND-BUILDABLE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABWORKERPLACEMENT-WORKER-SIDE-CAB-FILES-USE-NO-PATH-PROBING-AND-NO-HOST-OR-SIGNATURE-CODE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CORE-FORMAT-ARMS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CORE-FORMAT-LEGACY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CORE-FORMAT-WIRE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CORE-KIND-ARMS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CORE-KIND-ORDER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CORE-KIND-SESSION",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CORE-KIND-TOKEN",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CORE-TEXT-ORACLE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-CABLOCALLANETESTS-AN-IEXPRESS-PACKAGE-LISTS-ITS-CABINET-AND-READS-ITS-FILES",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-A-CHAIN-THAT-NEEDS-MORE-THAN-64-FAT-SECTORS-READS-TO-ITS-BYTES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-A-COMPOUND-FILE-THAT-IS-NO-INSTALLER-PACKAGE-THROWS-NOTANINSTALLERPACKAGEEXCEPTION",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-A-FRAGMENTED-4095-BYTE-MINI-STREAM-READS-THROUGH-ALL-64-MINI-SECTORS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-A-LOOPED-DIRECTORY-TREE-CANNOT-HANG-THE-READER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-A-MINI-INDEX-OUTSIDE-THE-ROOT-MINI-STREAM-IS-REFUSED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-A-SHORT-OR-LOOPING-STREAM-CHAIN-IS-REFUSED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-A-SHORT-ROOT-MINI-STREAM-CHAIN-IS-REFUSED-WHEN-ITS-CHILD-IS-READ",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-A-STREAM-SHORTER-THAN-ITS-SIZE-FAILS-WHERE-ITS-CHAIN-ENDS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-CHAIN-STEPS-ARE-CHARGED-TO-THE-BUDGET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-DECLARED-SIZES-ARE-CHECKED-AGAINST-THE-FILE-BEFORE-ANY-CHAIN-INDEX-IS-ALLOCATED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-HEADER-VALUES-OUTSIDE-THE-RULES-ARE-REFUSED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-MINI-AND-ORDINARY-STREAMS-WITH-THE-SAME-NUMERICAL-START-USE-SEPARATE-ALLOCATION-TABLES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-MINI-STREAMS-WHOSE-ROOT-CHAIN-IS-BROKEN-WALK-IT-ONCE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-MORE-THAN-16384-ENTRIES-AND-CHAINS-ABOVE-THE-LIMIT-ARE-REFUSED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-SECTOR-NUMBERS-OUTSIDE-THE-FILE-AND-LOOPING-CHAINS-END-WITH-AN-ERROR",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-STREAMS-IN-ORDINARY-SECTORS-AND-IN-THE-MINI-STREAM-READ-TO-THEIR-BYTES-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-STREAMS-IN-ORDINARY-SECTORS-AND-IN-THE-MINI-STREAM-READ-TO-THEIR-BYTES-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-STREAMS-IN-ORDINARY-SECTORS-AND-IN-THE-MINI-STREAM-READ-TO-THEIR-BYTES-3",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-STREAMS-IN-ORDINARY-SECTORS-AND-IN-THE-MINI-STREAM-READ-TO-THEIR-BYTES-4",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-STREAMS-IN-ORDINARY-SECTORS-IN-FRAGMENTS-AND-IN-THE-MINI-STREAM-READ-TO-THEIR-BYTES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-STREAMS-INSIDE-STORAGES-ARE-NOT-LISTED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-TWO-STREAM-MAPS-THAT-FIT-SEPARATELY-CANNOT-EXCEED-THE-RETAINED-INDEX-BUDGET-TOGETHER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-VERSION-3-AND-VERSION-4-FILES-LIST-THEIR-ROOT-STREAMS-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-COMPOUNDFILEREADERTESTS-VERSION-3-AND-VERSION-4-FILES-LIST-THEIR-ROOT-STREAMS-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-HOSTBUDGETTESTS-CHAIN-STEPS-ARE-REFUSED-ONCE-THEY-WOULD-PASS-16777216",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-HOSTBUDGETTESTS-EXHAUSTED-IS-SET-BY-THE-FIRST-REFUSAL-AND-STAYS-SET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-HOSTBUDGETTESTS-READS-ARE-REFUSED-ONCE-THEY-WOULD-PASS-THE-LARGER-OF-64-MIB-AND-TWICE-THE-FILE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-HOSTBUDGETTESTS-RETAINED-INDICES-ARE-BOUNDED-ACROSS-LIVE-MAPS-AND-RELEASED-ON-DISPOSAL",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-HOSTBUDGETTESTS-THE-4097TH-CANDIDATE-IS-REFUSED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-MSICABINETINDEXTESTS-A-NAME-IN-ANOTHER-CODE-PAGE-IS-RETURNED-WITH-U-FFFD-FOR-EACH-HIGH-BYTE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-MSICABINETINDEXTESTS-EXTERNAL-NAMES-COME-IN-ROW-ORDER-WITHOUT-EXACT-REPEATS-AND-STREAM-NAMES-ARE-LEFT-OUT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-MSICABINETINDEXTESTS-EXTERNAL-NAMES-COME-IN-ROW-ORDER-WITHOUT-REPEATS-AND-STREAM-NAMES-ARE-LEFT-OUT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-MSICABINETINDEXTESTS-INCONSISTENT-MEDIA-SCHEMA-IS-UNUSABLE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-MSICABINETINDEXTESTS-MALFORMED-UTF8-IN-CODE-PAGES-ZERO-AND-65001-IS-REPLACED-PER-HIGH-BYTE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-MSICABINETINDEXTESTS-POOLS-TABLES-AND-ROW-COUNTS-ABOVE-THEIR-LIMITS-MAKE-THE-TABLE-UNUSABLE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-MSICABINETINDEXTESTS-SCHEMA-STRINGS-ARE-COMPARED-WITHOUT-DECODING-EACH-REFERENCE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-MSICABINETINDEXTESTS-STREAM-NAMES-DECODE-BY-THE-THREE-RANGES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-MSICABINETINDEXTESTS-THE-COMMITTED-PACKAGE-HAS-EXACTLY-THE-RECORDED-STREAMS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-MSICABINETINDEXTESTS-THE-MEDIA-TABLE-IS-READ-WITH-TWO-AND-FOUR-BYTE-SEQUENCE-COLUMNS-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-MSICABINETINDEXTESTS-THE-MEDIA-TABLE-IS-READ-WITH-TWO-AND-FOUR-BYTE-SEQUENCE-COLUMNS-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-MSICABINETINDEXTESTS-THE-MEDIA-TABLE-IS-READ-WITH-TWO-AND-FOUR-BYTE-SEQUENCE-COLUMNS-3",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-MSICABINETINDEXTESTS-THE-MEDIA-TABLE-IS-READ-WITH-TWO-AND-FOUR-BYTE-SEQUENCE-COLUMNS-4",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-MSICABINETINDEXTESTS-THREE-BYTE-STRING-REFERENCES-AND-LONG-STRINGS-ARE-READ",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-MSICABINETINDEXTESTS-UNREADABLE-TABLES-GIVE-NULL",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-A-CABINET-IN-AN-RCDATA-RESOURCE-IS-FOUND-WITH-NAME-RANGE-AND-DETAILS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-A-CANDIDATE-MUST-PARSE-INSIDE-ITS-OWN-RANGE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-A-RANGE-THAT-AN-EARLIER-RESOURCE-ALREADY-HAD-IS-SKIPPED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-A-RESOURCE-WALK-CUT-AT-ITS-ENTRY-LIMIT-STILL-SCANS-THE-OVERLAY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-A-ZERO-RECORD-FOLDER-AT-ITS-END-IS-VALID-AFTER-AN-INVALID-OVERLAY-SIZE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-AN-OVERLAY-WITHOUT-RESOURCES-IS-FOUND-EVEN-WHEN-THE-CERTIFICATE-OFFSET-IS-OUTSIDE-THE-FILE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-CABINETS-IN-THE-OVERLAY-ARE-FOUND-AND-DECOYS-SKIPPED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-CANCELLATION-IS-CHECKED-BEFORE-HOST-READS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-CANCELLATION-IS-SEEN-PER-ENTRY-PER-64-KIB-AND-PER-CANDIDATE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-CANDIDATES-AND-READS-COUNT-AGAINST-THE-BUDGET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-CANDIDATES-COUNT-AGAINST-THE-SHARED-BUDGET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-HEADERS-THAT-LIE-GIVE-AN-EMPTY-LIST",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-NAMES-FOLLOW-THE-TABLE-OF-EMBEDDED-2-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-PE32-AND-PE32-PLUS-IMAGES-ARE-READ-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-PE32-AND-PE32-PLUS-IMAGES-ARE-READ-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-READS-COUNT-AGAINST-THE-SHARED-BUDGET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-RESOURCE-LOOPS-AND-HUGE-COUNTS-END-WITHIN-25000-ENTRIES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-SIXTY-FOUR-CABINETS-ARE-LISTED-AND-THE-CUT-IS-FLAGGED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-THE-OVERLAY-ENDS-AT-THE-CERTIFICATE-TABLE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-THE-OVERLAY-IS-SCANNED-THROUGH-64-KIB-READS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E1-PECABINETLOCATORTESTS-THE-SCAN-COVERS-16-MIB-AND-A-FOUND-CABINET-DOES-NOT-USE-IT-UP",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-A-CUT-OVERLAY-WITH-NO-CANDIDATES-REPORTS-THE-CUT-WITHOUT-A-MEMBER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-A-FILE-WITHOUT-CABINETS-FAILS-WITH-CAB-H-01-AND-A-COMPOUND-FILE-THAT-IS-NO-PACKAGE-WITH-CAB-H-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-A-HARD-LINK-TO-THE-PACKAGE-IS-NOT-FOLLOWED-AS-AN-EXTERNAL-CABINET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-A-MEMBER-COPIED-OUT-IS-AN-ORDINARY-CABINET-FILE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-A-MEMBER-OPENS-THROUGH-THE-EXISTING-NESTED-ARCHIVE-SPOOL",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-A-MINI-STREAM-CABINET-READS-THROUGH-ITS-SECTOR-CHAIN",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-A-PACKAGE-WHOSE-MEDIA-TABLE-HAS-NO-ROWS-NAMES-NO-CABINET-BESIDE-IT-AND-HAS-NO-CAB-H-05",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-A-PROGRAM-FILE-LISTS-ITS-CABINETS-AND-EACH-OPENS-AS-A-NESTED-CABINET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-A-VERSION-3-CABINET-STREAM-OF-MORE-THAN-2097152-SECTORS-IS-LISTED-THROUGH-ONE-RETAINED-CHAIN",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-AN-ELEVATED-FILECAT-GETS-NOTE-CAB-H-07-AND-CANNOT-ENTER-A-MEMBER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-AN-EMBEDDED-CABINET-WITH-A-SHORT-CHAIN-IS-NOT-LISTED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-AN-EMBEDDED-MINI-CABINET-WITH-A-SHORT-ROOT-CHAIN-IS-NOT-LISTED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-AN-INSTALLER-PACKAGE-LISTS-ITS-STREAMS-AND-THE-CABINETS-BESIDE-IT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-AT-MOST-64-CABINETS-ARE-LISTED-AND-THE-CUT-IS-A-WARNING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-BYSIGNATURE-GIVES-EMBEDDEDCABINETS-FOR-MZ-AND-COMPOUND-FILES-AFTER-EVERY-EXISTING-TEST",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-EXACTLY-64-CABINET-STREAMS-AND-A-LATER-STREAM-THAT-IS-NO-CABINET-GIVE-NO-CAB-H-04",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-EXTERNAL-CABINETS-FOLLOW-NEIGHBOUR-RULES-AND-REDISCOVERY-DETECTS-CHANGES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-EXTERNAL-CABINETS-FOLLOW-THE-NEIGHBOUR-RULES-AND-EACH-FAILURE-IS-NOTE-CAB-H-06",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-FORTY-PACKAGE-STREAMS-AND-THIRTY-NEIGHBOURS-SHARE-THE-SIXTY-FOUR-CABINET-LIMIT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-REDISCOVERY-REFUSES-A-REPLACED-PARENT-AND-RETAINS-THE-OPENED-CABINET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-SIXTY-FOUR-CABINETS-ARE-COMPLETE-AND-A-SIXTY-FIFTH-CUTS-THE-LIST",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-SIXTY-FOUR-EXTERNAL-NAMES-ARE-TRIED-WHETHER-OR-NOT-THEY-OPEN",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-THE-HOST-FILE-AND-ITS-EXTERNAL-CABINETS-ARE-VOLUMES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-UNREADABLE-TABLES-KEEP-THE-PACKAGE-S-STREAMS-WITH-NOTE-CAB-H-05",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-UNREADABLE-TABLES-KEEP-THE-PACKAGE-STREAMS-WITH-NOTE-CAB-H-05",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETHOSTREADERTESTS-UNSAFE-MISSING-AND-INVALID-EXTERNAL-NAMES-ADD-NOTES-WITHOUT-FOLLOWING-THEM",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETWRITEREFUSALTESTS-NO-LOCATION-OF-EITHER-KIND-OFFERS-A-WRITE-CAPABILITY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETWRITEREFUSALTESTS-THE-HOST-KIND-HAS-NO-WRITE-PROFILE-AND-NO-FORMAT-MAPS-TO-IT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EMBEDDEDCABINETWRITEREFUSALTESTS-THE-REASONS-ARE-CAB-H-08-FOR-THE-HOST-AND-THE-EXISTING-ONE-INSIDE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EXTERNAL-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EXTERNAL-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-EXTERNAL-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-HOST-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-HOST-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-HOST-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-HOST-04",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-HOST-05",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-HOST-06",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-HOST-07",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-HOST-08",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-E2-HOST-09",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-FUZZ-FRIEND-ASSEMBLY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-L1-CABASSESSMENTPIPELINETESTS-THE-VERIFICATION-WORKER-ALSO-SENDS-THE-WITNESS-RECORD",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-L1-CABLZXCODETESTS-LENGTHS-ARE-COMPLETE-AND-WITHIN-16-7-AND-15-BITS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-L1-CABLZXCODETESTS-LENGTHS-PERSIST-BETWEEN-BLOCKS-AND-ACROSS-AN-UNCOMPRESSED-BLOCK",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-L1-CABLZXCODETESTS-LENGTHS-REPRODUCES-THE-SIX-WORKED-EXAMPLES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-L1-CABLZXCODETESTS-NO-USED-ELEMENT-AND-ONE-USED-ELEMENT-GIVE-TWO-CODES-OF-LENGTH-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-L1-CABLZXCODETESTS-TREES-ARE-SENT-WITH-OPERATIONS-17-18-AND-19-AS-SPECIFIED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-L1-CABLZXENCODERTESTS-ENCODE-CAN-BE-CALLED-AGAIN-ON-THE-SAME-INSTANCE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-L1-CABLZXENCODERTESTS-THE-FRAME-GUARD-EMITS-THE-UNIT-OF-AN-OVERSIZED-FRAME-UNCOMPRESSED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-L4-CABFDIACCEPTANCETESTS-WINDOWS-EXTRACTS-EVERY-WINDOW-AND-BOTH-LEVELS",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-L4-CABFDIACCEPTANCETESTS-WINDOWS-EXTRACTS-THE-FRAME-GUARD-CABINET",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-L4-CABLZXCODETESTS-SENDING-A-TREE-REPRODUCES-THE-WORKED-EXAMPLE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-L4-CABLZXENCODERTESTS-A-LENGTH-OF-ONE-BYTE-AND-OF-EXACTLY-ONE-FRAME-ENCODE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-L4-CABLZXENCODERTESTS-A-LITERAL-ONLY-PARSE-ROUND-TRIPS-AT-EVERY-WINDOW",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-L4-CABLZXENCODERTESTS-AN-ALIGNED-BLOCK-IS-WRITTEN-EXACTLY-WHEN-IT-IS-CHEAPER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-L4-CABLZXENCODERTESTS-AN-ODD-LAST-UNIT-WRITTEN-UNCOMPRESSED-ENDS-WITH-ITS-PADDING-BYTE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-L4-CABLZXENCODERTESTS-ARGUMENTS-OUTSIDE-THEIR-RANGES-ARE-REFUSED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-L4-CABLZXENCODERTESTS-BLOCKS-JOIN-SPLIT-AND-CLOSE-BY-THE-COST-RULES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-L4-CABLZXENCODERTESTS-CANCELLATION-IS-SEEN-DURING-MATCH-SEARCH-AND-PARSING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-L4-CABLZXENCODERTESTS-DATA-THAT-CODES-DO-NOT-SHRINK-GOES-INTO-UNCOMPRESSED-BLOCKS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-L4-CABLZXENCODERTESTS-EACH-UNIT-IS-PARSED-FROM-THE-END-STATE-OF-THE-UNIT-BEFORE-IT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-L4-CABLZXENCODERTESTS-EVERY-FRAME-BELOW-BLOCK-32768-IS-TRANSLATED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-L4-CABLZXENCODERTESTS-EVERY-FRAME-BUT-THE-LAST-IS-32768-BYTES-AND-EVERY-PAYLOAD-AT-MOST-36864",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-L4-CABLZXENCODERTESTS-INPUT-IS-READ-A-UNIT-AT-A-TIME-AND-OUTPUT-WRITTEN-AT-LEAST-ONCE-PER-CLOSED-BLOCK-UNITFRAMES-2-BLOCKUNITS-4-OPTIMAL-TRUE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-L4-CABLZXENCODERTESTS-INPUT-IS-READ-A-UNIT-AT-A-TIME-AND-OUTPUT-WRITTEN-AT-LEAST-ONCE-PER-CLOSED-BLOCK-UNITFRAMES-4-BLOCKUNITS-16-OPTIMAL-FALSE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-L4-CABLZXENCODERTESTS-THE-ENCODER-S-CABINETS-PASS-THE-STRICT-CATALOG",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-L4-CABLZXENCODERTESTS-TRANSLATE-AND-UNTRANSLATE-ARE-INVERSE-AND-STOP-AT-BLOCK-32768",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-L5-CABLZXMATCHFINDERTESTS-A-SEARCH-VISITS-AT-MOST-ITS-DEPTH-AND-STOPS-BEYOND-THE-LARGEST-OFFSET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-L5-CABLZXMATCHFINDERTESTS-EVERY-REPORTED-MATCH-IS-REAL-AND-AT-MOST-THE-WINDOW-MINUS-4-AWAY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-L5-CABLZXMATCHFINDERTESTS-LENGTHS-INCREASE-AND-EACH-OFFSET-IS-THE-SMALLEST-FOR-ITS-LENGTH-OR-LONGER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-L5-CABLZXMATCHFINDERTESTS-NO-MATCH-CROSSES-A-FRAME-END-OR-EXCEEDS-257-BYTES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-L5-CABLZXMATCHFINDERTESTS-THE-CACHE-KEEPS-ITS-SHORTEST-AND-LONGEST-HALVES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-L5-CABLZXMATCHFINDERTESTS-THE-TWO-BYTE-TABLE-GIVES-THE-MOST-RECENT-POSITION-OF-A-PAIR",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-LISTINGNOTES-A-READER-S-NOTES-ARE-KEPT-APART-FROM-WARNINGS-AND-LEAVE-THE-LISTING-COMPLETE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-LISTINGNOTES-A-READER-WITHOUT-NOTES-LISTS-EXACTLY-AS-BEFORE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-LISTINGNOTES-A-SINK-WITHOUT-REPORTNOTE-RECEIVES-NOTHING-FOR-A-NOTE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-LISTINGNOTES-ENUMERATEASYNC-REPORTS-NOTES-FOR-THE-ROOT-ONLY-AND-AFTER-THE-WARNINGS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-LISTINGNOTES-MEMBER-DETAILS-SHOW-IN-THE-DETAILS-TEXT-AND-A-LINK-TARGET-COMES-FIRST",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-LISTINGNOTES-MEMBERDETAILS-IS-LEFT-OUT-OF-JSON-WHEN-NULL",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-LISTINGNOTES-NOTES-ARE-READ-AFTER-THE-LISTING-WAS-ENUMERATED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-LISTINGNOTES-THE-PANEL-S-LISTING-KEEPS-NOTES-AND-CLEARS-THEM-LIKE-ISSUES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-PROVIDERARCHIVETESTEXECUTOR-A-LATER-CABINET-IS-COVERED-ONLY-BY-A-COMPLETED-DIRECT-TEST-OF-ITS-SET-FALSE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-PROVIDERARCHIVETESTEXECUTOR-A-LATER-CABINET-IS-COVERED-ONLY-BY-A-COMPLETED-DIRECT-TEST-OF-ITS-SET-TRUE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-PROVIDERARCHIVETESTEXECUTOR-A-NAMED-PROVIDER-PRESERVES-DISPATCH-AND-A-LATE-SOURCE-ERROR-CONTROLS-THE-RESULT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-PROVIDERARCHIVETESTEXECUTOR-AN-OPERATING-SYSTEM-MESSAGE-IN-A-SOURCE-ERROR-IS-ESCAPED-AND-CAPPED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-PROVIDERARCHIVETESTEXECUTOR-MATCHING-PATHS-WITH-CHANGED-VOLUME-EVIDENCE-DO-NOT-ESTABLISH-COVERAGE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R1-CABLZXENCODERTESTS-MEMORY-IS-WITHIN-THE-CONSTANT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R1-CABLZXENCODERTESTS-PARAMETERS-HAVE-THE-RECORDED-VALUES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R1-CABLZXENCODERTESTS-PRICES-START-AT-8-10-AND-7-AND-AN-UNUSED-ELEMENT-COSTS-THE-LONGEST-LENGTH-PLUS-ONE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R1-CABLZXENCODERTESTS-THE-STREAM-HEADER-CARRIES-BIT-1-AND-12000000",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R1-CABTEXTTESTS-A-NAME-IS-SHORTENED-IN-THE-MIDDLE-TO-80-CHARACTERS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R1-CABTEXTTESTS-NUMBERS-ARE-GROUPED-BY-THE-INVARIANT-CULTURE-AND-COUNT-FROM-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R2-CABLZXDECODERTESTS-A-RESET-DECODER-STARTS-A-NEW-CAB-FOLDER-WHATEVER-ITS-WINDOW",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R3-CABCONSUMERTESTS-A-CABINET-THAT-VANISHES-BEFORE-ITS-REPLAY-KEY-IS-TAKEN-RELEASES-ITS-READER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R3-CABCONSUMERTESTS-NARROWING-A-RESULT-SET-KEEPS-MATCHING-MEMBERS-OF-A-CABINET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R3-CABCONSUMERTESTS-WITHIN-AN-OPERATION-A-CABINET-REWRITTEN-IN-PLACE-WITH-ITS-LENGTH-AND-TIME-GETS-A-NEW-LISTING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R3-CABCONSUMERTESTS-WITHOUT-A-FILE-IDENTITY-A-COPY-JOB-KEEPS-ITS-LISTING-BETWEEN-ITS-FOLDER-LISTINGS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R3-CABCONSUMERTESTS-WITHOUT-A-FILE-IDENTITY-DRAG-STAGING-KEEPS-ITS-LISTING-WHILE-IT-READS-AND-ENDS-IT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R3-CABCONSUMERTESTS-WITHOUT-A-FILE-IDENTITY-ONE-OPERATION-READS-MANY-FILES-IN-REVERSE-FROM-ONE-LISTING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R3-CABCONSUMERTESTS-WITHOUT-A-FILE-IDENTITY-ONLY-A-LASTING-OPERATION-THAT-HAS-NOT-ENDED-KEEPS-ITS-LISTING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R3-CABCONSUMERTESTS-WITHOUT-A-FILE-IDENTITY-THE-COPY-JOB-AND-THE-TREE-COMPARISON-KEEP-THEIR-LISTING-WHILE-THEY-READ-AND-END-IT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R3-CABCONSUMERTESTS-WITHOUT-A-FILE-IDENTITY-THE-READ-OPERATION-STILL-BOUNDS-REVERSE-ACCESS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R3-CABLAYOUTMEMORYTESTS-A-READER-KEEPS-AT-MOST-ITS-ESTIMATE-AND-THE-ARCHIVE-INDEX-COUNTS-IT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-ARCHIVEVOLUMEREDISCOVERYTESTS-RAR-VOLUME-SETS-ARE-REDISCOVERED-EXACTLY-AS-BEFORE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABCONSUMERTESTS-A-VOLUME-WITH-AN-IDENTITY-AND-NO-CHANGE-TOKEN-IS-COMPARED-BY-ITS-IDENTITY-BEFORE-ITS-ROWS-ARE-PUBLISHED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABFATVOLUMETESTS-A-7Z-AND-A-SINGLE-AND-MULTIPART-RAR-READ-FROM-A-FAT-VOLUME-THROUGH-THE-PROVIDER",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-R4-CABFATVOLUMETESTS-A-SET-ON-A-FAT-VOLUME-RESOLVES-AND-EVERY-FILE-READS",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-R4-CABFATVOLUMETESTS-CORPUS-R-READS-FROM-A-FAT-VOLUME-THROUGH-THE-PROVIDER-AS-FILECAT-OPENS-IT",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-A-CABINET-REPLACED-OR-ADDED-AFTER-LISTING-REFUSES-REUSE-OF-THE-LISTING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-A-CABINET-WHOSE-PREVIOUS-CABINET-IS-MISSING-IS-THE-FIRST-REACHABLE-ONE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-A-CONTINUATION-WITH-ANOTHER-METHOD-IS-DAMAGE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-A-CYCLE-ENDS-AT-THE-REPEATED-FILE-AND-A-CHAIN-OF-1025-IS-INCOMPLETE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-A-JOINED-PAYLOAD-ABOVE-65535-BYTES-IS-DAMAGE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-A-NEIGHBOUR-NAME-MUST-BE-ONE-SAFE-PATH-SEGMENT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-A-NEIGHBOUR-THAT-CANNOT-BE-OPENED-MAKES-THE-SET-INCOMPLETE-AND-NEVER-FAILS-THE-LISTING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-A-NEIGHBOUR-WITH-ANOTHER-SETID-INDEX-OR-FLAG-IS-NOT-THE-EXPECTED-CABINET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-A-SET-AT-ITS-ENTRY-BUDGET-IS-LISTED-FOUND-AND-TESTED-AS-FAR-AS-IT-WAS-READ",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-A-SET-RESOLVES-WITH-THE-FALLBACKS-OF-VOLUMES-WITHOUT-128-BIT-FILE-IDS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-A-SINGLE-CASE-INSENSITIVE-MATCH-IS-TAKEN-AND-TWO-ARE-AMBIGUOUS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-AN-EARLIER-CABINET-THAT-DOES-NOT-LEAD-BACK-MAKES-THE-OPENED-CABINET-ITS-OWN-FIRST",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-ARCHIVELENGTH-IS-THE-SUM-OF-THE-CABINETS-AND-BOUNDS-THE-EXPANSION-OF-A-MEMBER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-CANCELLATION-IS-SEEN-BEFORE-EVERY-NEIGHBOUR-IS-OPENED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-CONTINUED-ENTRIES-ARE-CONFIRMED-BY-POSITION-AND-A-MISMATCH-IS-DAMAGE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-ENTRIES-THAT-CONTINUE-INTO-A-MISSING-PART-ARE-UNAVAILABLE-BEFORE-ANY-READ",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-ENTRIES-THAT-CROSS-ONE-BOUNDARY-PAIR-IN-ORDER-WITH-THE-NEXT-CABINET-S",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-EVERY-CABINET-BETWEEN-TWO-PARTS-OF-A-FILE-IS-NEEDED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-EVERY-CABINET-OF-A-LISTED-SET-STAYS-OPEN-AND-IS-REPORTED-AS-A-VOLUME",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-FILES-THAT-CROSS-CABINETS-READ-WHOLE-AND-SPLIT-BLOCKS-ARE-JOINED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-FILES-THAT-END-IN-A-FOUND-CABINET-READ-ALTHOUGH-THEIR-CAB-FOLDER-S-END-IS-MISSING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-FIND-OVER-AN-INCOMPLETE-SET-REPORTS-THE-LISTED-NAMES-WITH-ITS-WARNING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-LINKS-DIRECTORIES-AND-SPECIAL-FILES-ARE-NOT-NEIGHBOURS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-NEIGHBOURS-ARE-LOOKED-UP-IN-THE-NAMING-CABINET-S-DIRECTORY-ONLY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-THE-WALK-BACK-FOLLOWS-SZCABINETPREV-ALSO-WHERE-IT-SKIPS-CABINETS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-THREE-FRAGMENTS-FORM-ONE-BLOCK-AND-COUNTS-ARE-PER-CABINET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTCOMMANDTESTS-A-CAB-FOLDER-BROKEN-AT-A-BOUNDARY-OF-A-COMPLETE-SET-FAILS-ITS-FILES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTCOMMANDTESTS-A-CAB-FOLDER-WHOSE-RUN-CANNOT-FIT-IS-REPORTED-FILE-BY-FILE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTCOMMANDTESTS-A-CABINET-WITHOUT-FILES-SAYS-SO",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTCOMMANDTESTS-A-DAMAGED-FILE-LIST-IS-REPORTED-AND-THE-LISTED-FILES-ARE-TESTED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTCOMMANDTESTS-A-FILE-THAT-DOES-NOT-OPEN-AS-A-CABINET-GIVES-ITS-READING-ERROR",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTCOMMANDTESTS-A-LATER-CABINET-TESTED-ALONE-WARNS-THAT-NOTHING-WAS-TESTED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTCOMMANDTESTS-A-LATER-CABINET-TESTED-WITH-ITS-FIRST-CABINET-IS-COVERED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTCOMMANDTESTS-A-SET-IS-TESTED-THROUGH-ITS-FIRST-REACHABLE-CABINET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTCOMMANDTESTS-A-SET-MEMBER-WHOSE-FILE-TABLE-IS-DAMAGED-REPORTS-ITS-CONTINUATION-ENTRIES-AS-DAMAGE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTCOMMANDTESTS-A-SIGNED-CABINET-IS-TESTED-AND-ADDS-CAB-T-13",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTCOMMANDTESTS-A-SOUND-CABINET-REPORTS-EVERY-FILE-PASSED-AND-THE-JOB-COMPLETES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTCOMMANDTESTS-AN-INCOMPLETE-SET-GIVES-ONE-LINE-WITH-THE-SET-S-REASON",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTCOMMANDTESTS-AN-UNSUPPORTED-CAB-FOLDER-IS-WALKED-FOR-DAMAGE-AND-FILE-RANGES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTCOMMANDTESTS-CABINETS-GET-THE-PROVIDER-EXECUTOR-AND-ZIPS-KEEP-THEIRS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTCOMMANDTESTS-DAMAGE-IN-BLOCKS-THAT-HOLD-NO-FILE-GETS-ONE-LINE-FOR-ITS-CAB-FOLDER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTCOMMANDTESTS-DAMAGED-FILES-ARE-NAMED-AND-THEIR-ROOT-FAILS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTCOMMANDTESTS-EACH-FILE-TAKES-THE-LEVEL-OF-THE-BLOCKS-THAT-HOLD-IT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTCOMMANDTESTS-FILES-IN-BLOCKS-WITHOUT-A-CHECKSUM-ARE-DECODED-ONLY-AND-THE-JOB-WARNS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTCOMMANDTESTS-MANY-SMALL-CAB-FOLDERS-SHARE-ONE-DECODER-STATE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTCOMMANDTESTS-MEMBER-AND-UNOWNED-FOLDER-DETAILS-USE-ONE-BUDGET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTCOMMANDTESTS-MORE-THAN-200-LINES-END-IN-A-COUNT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTCOMMANDTESTS-OVERSIZED-BLOCKS-ARE-NOTED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTCOMMANDTESTS-PROGRESS-REPORTS-THE-BYTES-DECODED-AND-CANCELLATION-ENDS-THE-JOB-AS-CANCELED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTCOMMANDTESTS-THE-LINES-COME-IN-THE-ORDER-OF-UI-TEXT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTCOMMANDTESTS-UNDECODABLE-DATA-IN-A-CABINET-WITH-RESERVES-ADDS-THE-HINT-TO-ITS-LINE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTCOMMANDTESTS-UNOWNED-FOLDER-DAMAGE-IS-BOUNDED-AND-STILL-FAILS-ITS-ARCHIVE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTCOMMANDTESTS-UNSAFE-AND-DUPLICATE-NAMES-ARE-TESTED-FOR-CONTENT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTCOMMANDTESTS-UNSUPPORTED-COMPRESSION-IS-REPORTED-AS-NOT-CHECKED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-CABTESTCOMMANDTESTS-WITHOUT-A-WRITE-PROFILE-FOR-CAB-NO-NOTE-FOR-CHANGES-IS-GIVEN",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-PROVIDERARCHIVETESTEXECUTORTESTS-A-COVERED-REPORT-DEPENDS-ON-THE-JOB-S-SOURCES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-PROVIDERARCHIVETESTEXECUTORTESTS-A-SOURCE-WHOSE-TEST-THROWS-FAILS-ITS-ROOT-AND-THE-NEXT-SOURCE-IS-TESTED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-PROVIDERARCHIVETESTEXECUTORTESTS-EACH-REPORT-BECOMES-TOTALS-ITEMS-LINES-AND-A-ROOT-OUTCOME",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-PROVIDERARCHIVETESTEXECUTORTESTS-FINAL-STATE-COUNTS-AN-ARCHIVE-ERROR-AFTER-THE-ISSUE-RETENTION-LIMIT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-PROVIDERARCHIVETESTEXECUTORTESTS-THE-EXECUTOR-HOLDS-NO-ZIP-CODE-AND-NO-CAB-CODE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-PROVIDERARCHIVETESTEXECUTORTESTS-THE-SUMMARY-IS-CAB-T-20-OVER-ALL-REPORTS-OR-CAB-T-21",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-TEST-UNCHECKSUMMED-MIDDLE-FRAGMENT-LZX",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-TEST-UNCHECKSUMMED-MIDDLE-FRAGMENT-MSZIP",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R5-TEST-UNCHECKSUMMED-MIDDLE-FRAGMENT-STORED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R6-AUTHENTICODESIGNATURETESTS-A-BLOB-THAT-IS-NOT-PKCS-7-THROWS-AND-KEEPS-WHAT-WAS-APPENDED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R6-AUTHENTICODESIGNATURETESTS-A-NESTED-SIGNATURE-GETS-THE-PREFIX-AND-RAISES-THE-COUNT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R6-AUTHENTICODESIGNATURETESTS-IT-READS-ONE-CONTENTINFO-AND-IGNORES-WHAT-FOLLOWS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R6-CABAUTHENTICODEDIGESTTESTS-BYTES-OUTSIDE-THE-RANGES-DO-NOT-CHANGE-IT-AND-BYTES-INSIDE-DO",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R6-CABAUTHENTICODEDIGESTTESTS-CANCELLATION-IS-SEEN-WHILE-HASHING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R6-CABAUTHENTICODEDIGESTTESTS-SHA-1-SHA-256-SHA-384-AND-SHA-512-ARE-COMPUTED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R6-CABINSPECTORTESTS-CONTENT-SHORTER-THAN-ITS-LENGTH-GIVES-THE-CATALOG-DETAIL",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R6-CABINSPECTORTESTS-DAMAGED-CABINETS-GIVE-A-REPORT-WITH-WARNINGS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R6-CABINSPECTORTESTS-EVERY-METHOD-HAS-ITS-FORM",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R6-CABINSPECTORTESTS-IT-APPLIES-TO-CABINET-CONTENT-UNDER-ANY-NAME-AND-TO-NOTHING-ELSE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R6-CABINSPECTORTESTS-THE-SIGNATURE-AREA-IS-READ-UP-TO-4-MIB",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R6-CABINSPECTORTESTS-THE-STATUS-WITHOUT-A-WINDOWS-RESULT-FOLLOWS-THE-TABLE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R6-INSPECTORFUZZTESTS-DAMAGED-FILES-GIVE-REPORTS-WITH-WARNINGS-NEVER-EXCEPTIONS-FORMAT-CAB",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R6-INSPECTORFUZZTESTS-DAMAGED-FILES-GIVE-REPORTS-WITH-WARNINGS-NEVER-EXCEPTIONS-FORMAT-CAB-SIGNED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R6-PESIGNATURETABLETESTS-A-SIGNATURE-AFTER-EIGHT-OTHER-ENTRIES-IS-STILL-READ",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R6-PESIGNATURETABLETESTS-A-TABLE-OF-MANY-SMALL-ENTRIES-STOPS-AT-THE-ENTRY-BOUND",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R6-PESIGNATURETABLETESTS-EIGHT-SIGNATURES-IN-THE-FIRST-ENTRY-END-THE-TABLE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R6-SIGNTOOL-UNRESERVED",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-R7-ARCHIVEFORMATTESTS-ARCHIVES-NEST-IN-BOTH-DIRECTIONS-AND-OPEN-BY-SIGNATURE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-A-BROKEN-REFERENCE-AND-A-HEX-OVERLAY-DO-NOT-START-A-CHECK",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-A-BROKEN-SIGNATURE-REFERENCE-ASKS-NOTHING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-A-CABINET-THE-HELPER-FINDS-ON-NO-LOCAL-VOLUME-GIVES-THE-STATE-OF-ONE-THAT-IS-NOT-LOCAL",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-A-CHECK-THAT-DID-NOT-FINISH-GIVES-ITS-REASON",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-A-CHECK-THE-HELPER-DECLINED-FOR-A-DISTRUSTED-CERTIFICATE-SAYS-SO",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-A-CHECK-THE-HELPER-DECLINED-SAYS-WINDOWS-MIGHT-ADD-A-ROOT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-A-MODIFIED-HEX-OVERLAY-THAT-FORWARDS-THE-PATH-ASKS-NOTHING",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-CHECKED-WITHOUT-A-LEASE-IS-NO-CHECK-AND-NEVER-AN-ACCEPTANCE",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-EACH-ROW-OF-THE-TABLE-AFTER-A-WINDOWS-CHECK-GIVES-ITS-STATUS",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-LISTING-COPYING-AND-TESTING-NEVER-ASK-THE-VERIFIER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-NESTED-EMBEDDED-AND-NETWORK-CABINETS-ASK-NOTHING",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-THE-INSPECTOR-PASSES-THE-HASH-OF-THE-AREA-IT-READ",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-THE-LINES-FOLLOW-WHAT-IS-SHOWN",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-S1-CABINSPECTORTRUSTTESTS-TRUSTSTATUS-IS-THE-PURE-MAPPING-OF-BOTH-TABLES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-SIGNATURETRUSTANSWERTESTS-FORMAT-WRITES-THE-LINE-OF-THE-HELPER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-SIGNATURETRUSTANSWERTESTS-TRYPARSE-ACCEPTS-EXACTLY-THAT-SHAPE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-S1-SIGNTOOL-BAD-DIGEST",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-W1-A-CHANGED-OPTION-CHANGES-DIGESTS-AND-IS-NOT-ACCEPTED-BY-READERS-OF-THE-OTHER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-ARCHIVETRANSFORMWIRETESTS-BAD-HEADER-COUNTS-AND-SHAPE-REFUSE-BEFORE-ANY-FOLLOWING-RECORD-IS-READ-FIELD-BOUND",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-ARCHIVETRANSFORMWIRETESTS-BAD-HEADER-COUNTS-AND-SHAPE-REFUSE-BEFORE-ANY-FOLLOWING-RECORD-IS-READ-FIELD-COUNT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-ARCHIVETRANSFORMWIRETESTS-BAD-HEADER-COUNTS-AND-SHAPE-REFUSE-BEFORE-ANY-FOLLOWING-RECORD-IS-READ-FIELD-CREATE-EDITS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-ARCHIVETRANSFORMWIRETESTS-BAD-HEADER-COUNTS-AND-SHAPE-REFUSE-BEFORE-ANY-FOLLOWING-RECORD-IS-READ-FIELD-DICTIONARY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-ARCHIVETRANSFORMWIRETESTS-BAD-HEADER-COUNTS-AND-SHAPE-REFUSE-BEFORE-ANY-FOLLOWING-RECORD-IS-READ-FIELD-FLAG",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-ARCHIVETRANSFORMWIRETESTS-BAD-HEADER-COUNTS-AND-SHAPE-REFUSE-BEFORE-ANY-FOLLOWING-RECORD-IS-READ-FIELD-FORMAT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-ARCHIVETRANSFORMWIRETESTS-BAD-HEADER-COUNTS-AND-SHAPE-REFUSE-BEFORE-ANY-FOLLOWING-RECORD-IS-READ-FIELD-LEVEL",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-ARCHIVETRANSFORMWIRETESTS-BAD-HEADER-COUNTS-AND-SHAPE-REFUSE-BEFORE-ANY-FOLLOWING-RECORD-IS-READ-FIELD-SCHEMA",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-ARCHIVETRANSFORMWIRETESTS-BAD-HEADER-COUNTS-AND-SHAPE-REFUSE-BEFORE-ANY-FOLLOWING-RECORD-IS-READ-FIELD-TRAILING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-ARCHIVETRANSFORMWIRETESTS-BAD-HEADER-COUNTS-AND-SHAPE-REFUSE-BEFORE-ANY-FOLLOWING-RECORD-IS-READ-FIELD-TRUNCATE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-ARCHIVETRANSFORMWIRETESTS-BAD-HEADER-COUNTS-AND-SHAPE-REFUSE-BEFORE-ANY-FOLLOWING-RECORD-IS-READ-FIELD-UNKNOWN-FORMAT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-ARCHIVETRANSFORMWIRETESTS-BAD-HEADER-COUNTS-AND-SHAPE-REFUSE-BEFORE-ANY-FOLLOWING-RECORD-IS-READ-FIELD-VERSION",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-ARCHIVEWORKERSECRETTESTS-REAL-WORKER-PIPE-CONSUMES-THE-GRANT-FOR-ITS-BOUND-ROLE-AND-EXITS-WITHOUT-A-PASSWORD-RECEIPT-ROLE-ASSESS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-ARCHIVEWORKERSECRETTESTS-REAL-WORKER-PIPE-CONSUMES-THE-GRANT-FOR-ITS-BOUND-ROLE-AND-EXITS-WITHOUT-A-PASSWORD-RECEIPT-ROLE-TRANSFORM",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-ARCHIVEWORKERSECRETTESTS-REAL-WORKER-PIPE-CONSUMES-THE-GRANT-FOR-ITS-BOUND-ROLE-AND-EXITS-WITHOUT-A-PASSWORD-RECEIPT-ROLE-VERIFY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-ARCHIVEWRITEBOUNDARYTESTS-UNKNOWN-PROFILES-AND-INEFFECTIVE-OPTIONS-ARE-REFUSED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-ARCHIVEWRITEPROFILEV2TESTS-EVERY-TRUNCATED-EXTENSION-UNKNOWN-VERSION-RESERVED-FIELD-AND-JSON-OMISSION-REFUSES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-ARCHIVEWRITEPROFILEV2TESTS-INDEPENDENT-FIXED-VECTORS-DEFINE-THE-COMPLETE-V2-OPTION-ORDER-VECTOR-0",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-ARCHIVEWRITEPROFILEV2TESTS-INDEPENDENT-FIXED-VECTORS-DEFINE-THE-COMPLETE-V2-OPTION-ORDER-VECTOR-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-ARCHIVEWRITEPROFILEV2TESTS-INDEPENDENT-FIXED-VECTORS-DEFINE-THE-COMPLETE-V2-OPTION-ORDER-VECTOR-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-ARCHIVEWRITEPROFILEV2TESTS-LEGACY-PROFILE-BYTES-AND-JSON-KEYS-STAY-UNCHANGED-AND-CANNOT-ACCEPT-OMITTED-NEW-OPTIONS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-CABBUDGETTESTS-A-TRANSFORM-MAY-READ-THE-SOURCE-FIVE-TIMES-AND-EACH-INPUT-ONCE-ONEMOREOFTHEORIGINAL-FALSE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-CABBUDGETTESTS-A-TRANSFORM-MAY-READ-THE-SOURCE-FIVE-TIMES-AND-EACH-INPUT-ONCE-ONEMOREOFTHEORIGINAL-TRUE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-CABBUDGETTESTS-AN-ASSESSMENT-OF-A-CABINET-MAY-READ-FOUR-TIMES-ITS-LENGTH",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-CABBUDGETTESTS-THE-DRY-RUN-CHARGES-THE-CATALOG-FIGURE-THE-WORKER-HOLDS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-CABBUDGETTESTS-THE-SMALLEST-CABINET-OUTPUT-IS-36-BYTES-LENGTH-35",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-CABBUDGETTESTS-THE-SMALLEST-CABINET-OUTPUT-IS-36-BYTES-LENGTH-36",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-CABBUDGETTESTS-THE-TEN-FORMATS-KEEP-THEIR-PASS-COUNTS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-FORCAB-MAPS-THE-EXPONENT-TO-BYTES-AND-0-TO-0",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-ONLY-THE-COMBINATIONS-OF-THE-VALIDATION-TABLE-ARE-PROFILES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-60",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-61",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-62",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-63",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-64",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-65",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-66",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-67",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-68",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-69",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-70",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-71",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-72",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-73",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-74",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-75",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-76",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-77",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-78",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-PROFILE-COPY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-RESERVED-SLOTS-MUST-BE-ZERO-WHEN-DECODING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-THE-FOUR-VECTORS-OF-THE-PLAN-ARE-THE-ENCODING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-THE-REFLECTION-JSON-OF-A-PROFILE-KEEPS-THE-PERSISTED-NAMES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W1-THE-SMALLEST-OUTPUT-OF-A-CABINET-TRANSFORM-IS-36-BYTES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-ARCHIVEWRITERSCALETESTS-AN-LZX-UPDATE-AT-THE-ENTRY-LIMIT-WITH-THE-LONGEST-NAMES-PASSES-THE-DRY-RUN-AND-THE-WORKER",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-W10-BUDGET-ALIASES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-BUDGET-LZX-WORKSPACE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-BUDGET-REPLACEMENT-ALIASES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-BUDGET-RETAINED-CAP",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-BUDGET-STRICT-MANIFEST",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-BUDGET-WORKER-REQUEST",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-ENCODE-LZX2-C1",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-W10-ENCODE-LZX2-C3",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-W10-ENCODE-LZX3-C1",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-W10-ENCODE-LZX3-C3",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-W10-ENCODE-MSZIP3-C1",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-W10-ENCODE-MSZIP3-C3",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-W10-ENCODE-STORED-C1",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-W10-ENCODE-STORED-C3",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-W10-LZX-PROGRESS",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-W10-MEMBER-MEMORY-LONG",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-W10-MEMBER-MEMORY-SHORT",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-W10-SCALE-LZX",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-W10-SCALE-MSZIP",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-W10-SCALE-STORED",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-W10-STRICT-CPU-15",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-W10-STRICT-CPU-21",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-W10-WORKER-CPU-LIMIT-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-WORKER-CPU-LIMIT-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-WORKER-OVERRUN-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-WORKER-OVERRUN-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-WORKER-SLOW-START",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-WORKER-STALL-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-WORKER-STALL-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-WORKER-TIMEOUT-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W10-WORKER-TIMEOUT-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-CAPTURE-WIRE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-EDIT-PROJECTION",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-04",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-05",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-06",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-07",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-08",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-09",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-10",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-11",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-12",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-ENGINES-13",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-OBSERVATION",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-PATH-EDIT-PROJECTION",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-PINNED-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-PINNED-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-PINNED-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-PINNED-04",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-PLANNERS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-UNIX-CAPTURE-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-UNIX-CAPTURE-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-UNIX-CAPTURE-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-UNIX-CAPTURE-04",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-CONSTRUCTOR",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-HELLO",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-RECORD",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-REFUSAL-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-REFUSAL-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-REFUSAL-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-REFUSAL-04",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-REFUSAL-05",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-REFUSAL-06",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-REFUSAL-07",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-REFUSAL-08",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-REFUSAL-09",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-REFUSAL-10",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W2-WIRE-REFUSAL-11",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVECABFEATURESTESTS-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVECABFEATURESTESTS-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVECABFEATURESTESTS-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVECABMETADATATESTS-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVECABMETADATATESTS-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVECABMETADATATESTS-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVEPROVIDERWRITINGTESTS-READ-ONLY-ARCHIVES-EXPLAIN-THE-SPECIFIC-REASON-WITHOUT-READING-THE-ARCHIVE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVEWITNESSWIRETESTS-A-CABINET-S-ASSESSMENT-CARRIES-IT-EXACTLY-ONCE-AFTER-THE-LAST-MEMBER-VARIANT-BEFORE-CATALOG",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVEWITNESSWIRETESTS-A-CABINET-S-ASSESSMENT-CARRIES-IT-EXACTLY-ONCE-AFTER-THE-LAST-MEMBER-VARIANT-BETWEEN-MEMBERS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVEWITNESSWIRETESTS-A-CABINET-S-ASSESSMENT-CARRIES-IT-EXACTLY-ONCE-AFTER-THE-LAST-MEMBER-VARIANT-DUPLICATE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVEWITNESSWIRETESTS-A-CABINET-S-ASSESSMENT-CARRIES-IT-EXACTLY-ONCE-AFTER-THE-LAST-MEMBER-VARIANT-IN-ORDER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVEWITNESSWIRETESTS-A-CABINET-S-ASSESSMENT-CARRIES-IT-EXACTLY-ONCE-AFTER-THE-LAST-MEMBER-VARIANT-MISSING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVEWITNESSWIRETESTS-A-CABINET-S-ASSESSMENT-CARRIES-IT-EXACTLY-ONCE-AFTER-THE-LAST-MEMBER-VARIANT-REFUSED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVEWITNESSWIRETESTS-A-CABINET-S-ASSESSMENT-CARRIES-IT-EXACTLY-ONCE-AFTER-THE-LAST-MEMBER-VARIANT-REFUSED-MEMBER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVEWITNESSWIRETESTS-A-CABINET-S-ASSESSMENT-CARRIES-IT-EXACTLY-ONCE-AFTER-THE-LAST-MEMBER-VARIANT-WRONG-COUNT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVEWITNESSWIRETESTS-EVERY-OTHER-FORMAT-S-CONVERSATION-FAULTS-WHEN-IT-ARRIVES-FORMAT-BZIP2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVEWITNESSWIRETESTS-EVERY-OTHER-FORMAT-S-CONVERSATION-FAULTS-WHEN-IT-ARRIVES-FORMAT-GZIP",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVEWITNESSWIRETESTS-EVERY-OTHER-FORMAT-S-CONVERSATION-FAULTS-WHEN-IT-ARRIVES-FORMAT-RAR5",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVEWITNESSWIRETESTS-EVERY-OTHER-FORMAT-S-CONVERSATION-FAULTS-WHEN-IT-ARRIVES-FORMAT-SEVENZIP",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVEWITNESSWIRETESTS-EVERY-OTHER-FORMAT-S-CONVERSATION-FAULTS-WHEN-IT-ARRIVES-FORMAT-TAR",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVEWITNESSWIRETESTS-EVERY-OTHER-FORMAT-S-CONVERSATION-FAULTS-WHEN-IT-ARRIVES-FORMAT-TARBZIP2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVEWITNESSWIRETESTS-EVERY-OTHER-FORMAT-S-CONVERSATION-FAULTS-WHEN-IT-ARRIVES-FORMAT-TARGZIP",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVEWITNESSWIRETESTS-EVERY-OTHER-FORMAT-S-CONVERSATION-FAULTS-WHEN-IT-ARRIVES-FORMAT-TARZSTD",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVEWITNESSWIRETESTS-EVERY-OTHER-FORMAT-S-CONVERSATION-FAULTS-WHEN-IT-ARRIVES-FORMAT-ZIP",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVEWITNESSWIRETESTS-EVERY-OTHER-FORMAT-S-CONVERSATION-FAULTS-WHEN-IT-ARRIVES-FORMAT-ZSTD",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVEWITNESSWIRETESTS-THE-ASSESSMENT-AND-VERIFICATION-HELLOS-CARRY-RECORD-SCHEMA-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVEWITNESSWIRETESTS-THE-RECORD-IS-KIND-9-WITH-SCHEMA-COUNT-AND-44-BYTES-PER-WITNESS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVEWITNESSWIRETESTS-THE-TEN-FORMATS-ARE-ASSESSED-AND-VERIFIED-AS-BEFORE-FORMAT-7Z",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVEWITNESSWIRETESTS-THE-TEN-FORMATS-ARE-ASSESSED-AND-VERIFIED-AS-BEFORE-FORMAT-GZIP",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVEWITNESSWIRETESTS-THE-TEN-FORMATS-ARE-ASSESSED-AND-VERIFIED-AS-BEFORE-FORMAT-RAR5",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVEWITNESSWIRETESTS-THE-TEN-FORMATS-ARE-ASSESSED-AND-VERIFIED-AS-BEFORE-FORMAT-TAR",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVEWITNESSWIRETESTS-THE-TEN-FORMATS-ARE-ASSESSED-AND-VERIFIED-AS-BEFORE-FORMAT-ZIP",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVEWITNESSWIRETESTS-VERIFICATION-REQUIRES-EACH-REQUIRED-WITNESS-AND-A-CHECKSUM-ON-EVERY-ENCODED-BLOCK",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-ARCHIVEWITNESSWIRETESTS-WITNESSES-ARE-OUTSIDE-THE-MANIFEST-ITS-DIGESTS-THE-SIDECAR-AND-THE-JOURNAL",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-CABASSESSMENTPIPELINETESTS-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-CABASSESSMENTPIPELINETESTS-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-CABASSESSMENTPIPELINETESTS-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-CABASSESSMENTPIPELINETESTS-04",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-CABASSESSMENTPIPELINETESTS-05",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-CABASSESSMENTPIPELINETESTS-06",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-CABASSESSMENTPIPELINETESTS-A-REAL-WORKER-ASSESSES-A-CABINET-WITH-MEMBERS-FEATURES-AND-WITNESSES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-CABASSESSMENTPIPELINETESTS-A-REAL-WORKER-REFUSES-EACH-REFUSAL-FIXTURE-WITH-ITS-WIRE-REASON",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-REFUSAL-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-REFUSAL-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-04",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-05",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-06",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-07",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-08",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-09",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-10",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-11",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-12",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-13",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-14",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-15",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-16",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-17",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-18",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-19",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-20",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-STRICT-21",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-WITNESS-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-WITNESS-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-WITNESS-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-WITNESS-04",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-WITNESS-05",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W3-WITNESS-06",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-04",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-05",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-06",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-07",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-08",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-09",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-10",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-11",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-12",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-13",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-14",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-15",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-16",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-CABARCHIVEWRITERTESTS-A-CREATED-CABINET-HAS-THE-STANDARD-LAYOUT-AND-THE-HEADER-IT-WAS-GIVEN",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-CABARCHIVEWRITERTESTS-A-HEADER-RESERVE-AND-ITS-FLAG-ARE-WRITTEN-AS-GIVEN",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-CABARCHIVEWRITERTESTS-A-RAW-CAB-FOLDER-WITHOUT-DATA-TAKES-THE-OFFSET-OF-THE-NEXT-CAB-FOLDER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-CABARCHIVEWRITERTESTS-ALL-EMPTY-FILES-GIVE-ONE-CAB-FOLDER-WITHOUT-DATA-AND-NO-FILES-GIVE-36-BYTES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-CABARCHIVEWRITERTESTS-COMPLETE-REFUSES-A-LENGTH-ABOVE-THE-MAXIMUM",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-CABARCHIVEWRITERTESTS-ENDFOLDER-REQUIRES-THE-PLANNED-BLOCK-COUNT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-CABARCHIVEWRITERTESTS-EVERY-BLOCK-IT-ENCODES-CARRIES-ITS-CHECKSUM",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-CABARCHIVEWRITERTESTS-RAW-RECORDS-ARE-COPIED-WITH-THEIR-RESERVES-AND-WRITEBLOCK-NEEDS-NO-DATA-RESERVE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-CABARCHIVEWRITERTESTS-STORED-AND-MSZIP-CABINETS-PASS-THE-STRICT-CATALOG-AND-READ-BACK",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-CABARCHIVEWRITERTESTS-THE-STAGE-IS-WRITTEN-ONCE-IN-ORDER-PLUS-ONE-REWRITE-OF-THE-HEADER-AND-CAB-FOLDER-ARRAY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-CABMSZIPCODECTESTS-A-FRAME-OF-ONE-BYTE-AND-OF-32768-BYTES-ENCODE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-CABMSZIPCODECTESTS-FIVE-INCOMPRESSIBLE-FRAMES-STAY-WITHIN-32775-BYTES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-CABMSZIPCODECTESTS-LEVELS-1-2-AND-3-ROUND-TRIP-AND-3-IS-NOT-LARGER-THAN-1-ON-TEXT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-CABMSZIPCODECTESTS-THE-STORED-FALLBACK-IS-ONE-FINAL-STORED-BLOCK",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W4-FDI-WORST",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-W5-ARCHIVECABTRANSFORMPLANTESTS-A-CABINET-WHOSE-WORST-CASE-PASSES-THE-FORMAT-LIMIT-IS-REFUSED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-ARCHIVECABTRANSFORMPLANTESTS-A-CHANGE-BEYOND-THE-PROCESSING-CEILING-IS-REFUSED-BEFORE-IT-STARTS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-ARCHIVECABTRANSFORMPLANTESTS-A-CREATED-CABINET-HAS-FLAGS-0-ICABINET-0-AND-THE-SETID-OF-ITS-CONTENT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-ARCHIVECABTRANSFORMPLANTESTS-A-JOB-THAT-ENCODES-NO-LZX-DATA-IS-NEVER-REFUSED-FOR-PROCESSOR-TIME",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-ARCHIVECABTRANSFORMPLANTESTS-A-NEW-NAME-LONGER-THAN-255-BYTES-IS-REFUSED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-ARCHIVECABTRANSFORMPLANTESTS-A-RENAMED-FILE-GETS-THE-NAME-OF-TRYRENAME-AND-KEEPS-EVERYTHING-ELSE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-ARCHIVECABTRANSFORMPLANTESTS-A-REPLACEMENT-TAKES-THE-REPLACED-FILE-S-POSITION",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-ARCHIVECABTRANSFORMPLANTESTS-A-REPLACEMENT-THAT-MAKES-A-CAB-FOLDER-TOO-LARGE-IS-REFUSED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-ARCHIVECABTRANSFORMPLANTESTS-AN-INPUT-LARGER-THAN-A-CAB-FOLDER-IS-REFUSED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-ARCHIVECABTRANSFORMPLANTESTS-AN-UNCHANGED-CAB-FOLDER-WITHOUT-DATA-STAYS-RAW-WITH-ITS-FILES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-ARCHIVECABTRANSFORMPLANTESTS-DIRECTORIES-WITH-FILES-ARE-IMPLICIT-AND-EMPTY-ONES-ARE-OMITTED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-ARCHIVECABTRANSFORMPLANTESTS-ENTRIES-FOLLOW-THEIR-CAB-FOLDERS-WITH-RUNNING-OFFSETS-AND-UNCHANGED-FILES-KEEP-EVERY-FIELD",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-ARCHIVECABTRANSFORMPLANTESTS-EXTRACPU-COUNTS-ONLY-LZX-ENCODING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-ARCHIVECABTRANSFORMPLANTESTS-FACTS-COUNT-WHAT-THE-REVIEW-STATES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-ARCHIVECABTRANSFORMPLANTESTS-METADATA-OF-NEW-AND-REPLACED-FILES-FOLLOWS-THE-ATTRIBUTE-AND-TIME-TABLE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-ARCHIVECABTRANSFORMPLANTESTS-MORE-THAN-1024-CAB-FOLDERS-ARE-REFUSED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-ARCHIVECABTRANSFORMPLANTESTS-MORE-THAN-65535-FILES-ARE-REFUSED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-ARCHIVECABTRANSFORMPLANTESTS-NAMESPACE-RULES-ARE-THE-EXISTING-ONES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-ARCHIVECABTRANSFORMPLANTESTS-NEW-FILES-SORTED-BY-ENCODED-NAME-BYTES-FORM-ONE-CAB-FOLDER-AFTER-THE-OTHERS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-ARCHIVECABTRANSFORMPLANTESTS-OUTPUT-CAB-FOLDERS-ARE-NUMBERED-FROM-0-IN-RULE-ORDER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-ARCHIVECABTRANSFORMPLANTESTS-OUTPUTBOUND-FOLLOWS-ITS-FORMULA",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-ARCHIVECABTRANSFORMPLANTESTS-PACK-TAKES-TYPECOMPRESS-FROM-THE-PROFILE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-ARCHIVECABTRANSFORMPLANTESTS-PACKING-BEYOND-THE-PROCESSING-CEILING-IS-REFUSED-BEFORE-IT-STARTS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-ARCHIVECABTRANSFORMPLANTESTS-PLANNING-IS-A-PURE-FUNCTION-OF-ITS-INPUTS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-ARCHIVECABTRANSFORMPLANTESTS-REFUSALS-ARE-REPORTED-IN-THE-ORDER-07-06-01-02-03-11-05-04-10",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-ARCHIVECABTRANSFORMPLANTESTS-RESERVES-IN-CAB-FOLDERS-OR-BLOCKS-ALLOW-ONLY-WHAT-KEEPS-EVERY-CAB-FOLDER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-ARCHIVECABTRANSFORMPLANTESTS-THE-EXPECTED-MANIFEST-AND-WITNESS-LIST-ARE-COMPLETE-BEFORE-ANY-WORK",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-ARCHIVECABTRANSFORMPLANTESTS-THE-HEADER-KEEPS-SET-FIELDS-AND-RESERVES-AND-A-SIGNED-SOURCE-LOSES-SIGNATURE-AND-RESERVE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-ARCHIVECABTRANSFORMPLANTESTS-THE-NEW-CAB-FOLDER-TAKES-THE-METHOD-OF-THE-LAST-SOURCE-CAB-FOLDER-WITH-BLOCKS-THAT-FILECAT-WRITES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-ARCHIVECABTRANSFORMPLANTESTS-THE-PROFILE-RULES-HOLD",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-ARCHIVECABTRANSFORMPLANTESTS-UNCHANGED-CAB-FOLDERS-ARE-RAW-TOUCHED-ONES-ENCODED-WITH-THEIR-TYPECOMPRESS-AND-EMPTIED-ONES-DROPPED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-ARCHIVECABTRANSFORMPLANTESTS-VANISHEDDIRECTORIES-REPORTS-THE-SOURCE-DIRECTORIES-WITHOUT-A-FILE-THAT-THE-REQUEST-DID-NOT-NAME",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-ARCHIVECABTRANSFORMPLANTESTS-WITH-NO-CAB-FOLDER-LEFT-ONE-CAB-FOLDER-WITHOUT-DATA-IS-CREATED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-ARCHIVECABTRANSFORMPLANTESTS-WITH-NO-FILE-LEFT-THE-RAW-CAB-FOLDERS-STAY-AND-WITHOUT-THEM-THE-HEADER-ALONE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-ARCHIVECABTRANSFORMPLANTESTS-ZERO-LENGTH-FILES-WITHOUT-A-CAB-FOLDER-ARE-ATTACHED-TO-THE-LAST-OUTPUT-CAB-FOLDER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-BUDGET-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-CABLZXENCODERTESTS-A-FULL-LENGTH-MATCH-IS-TAKEN-AND-ITS-POSITIONS-ARE-NOT-EXPANDED-PERIOD-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-CABLZXENCODERTESTS-A-FULL-LENGTH-MATCH-IS-TAKEN-AND-ITS-POSITIONS-ARE-NOT-EXPANDED-PERIOD-3",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-CABLZXENCODERTESTS-A-GREEDY-PARSE-ROUND-TRIPS-AT-EVERY-WINDOW",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-CABLZXENCODERTESTS-A-TOKEN-STORES-THE-PARSER-S-CHOICE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-CABLZXENCODERTESTS-BOTH-LEVELS-ROUND-TRIP-AT-EVERY-WINDOW",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-CABLZXENCODERTESTS-OUTPUT-IS-IDENTICAL-ACROSS-RUNS-AND-PLATFORMS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-CABLZXENCODERTESTS-THE-EMITTED-ELEMENTS-ARE-THE-ELEMENTS-THE-PARSER-COUNTED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-CABLZXENCODERTESTS-THE-PARSE-NEVER-COSTS-MORE-THAN-LITERALS-UNDER-ITS-OWN-PRICES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-04",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-05",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-06",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-07",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-08",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-09",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-10",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-11",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-12",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-13",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-14",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-15",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-16",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-17",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-18",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-19",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-20",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-21",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-22",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-23",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-24",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-25",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-26",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-27",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-28",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-29",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-30",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-31",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-32",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-33",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W5-PLAN-34",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-ARCHIVEWITNESSWIRETESTS-THE-CALLERS-PASS-WHAT-THE-PLAN-REQUIRES-CALLER-TRANSFORM",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-CABREWRITEENGINETESTS-A-CAB-FOLDER-WITHOUT-CHECKSUMS-IS-ENCODED-WITH-THEM-AND-A-RAW-ONE-KEEPS-NONE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-CABREWRITEENGINETESTS-A-HEADER-RESERVE-SETID-AND-ICABINET-ARE-KEPT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-CABREWRITEENGINETESTS-A-SIGNED-SOURCE-GIVES-THE-UNSIGNED-SHAPE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-CABREWRITEENGINETESTS-A-SOURCE-THAT-CHANGES-AFTER-STEP-1-IS-SOURCECHANGED-WHERE-IT-IS-READ-AGAIN",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-CABREWRITEENGINETESTS-A-SOURCE-THAT-IS-NOT-THE-ASSESSED-ONE-IS-SOURCECHANGED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-CABREWRITEENGINETESTS-NINETY-SIX-MIB-OF-ZEROS-PACKED-WITH-LZX-PASS-FILECAT-S-OWN-EXPANSION-CHECK-LEVEL-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-CABREWRITEENGINETESTS-NINETY-SIX-MIB-OF-ZEROS-PACKED-WITH-LZX-PASS-FILECAT-S-OWN-EXPANSION-CHECK-LEVEL-3",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-CABREWRITEENGINETESTS-THE-RETURNED-MANIFEST-CARRIES-THE-HASHES-OBSERVED-WHILE-WRITING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-CABREWRITEENGINETESTS-THE-SOURCE-IS-READ-IN-AT-MOST-FOUR-PASSES-AND-EACH-INPUT-ONCE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-CABREWRITEENGINETESTS-THE-WORKER-DERIVES-THE-CAB-FOLDER-PLAN-FROM-THE-REQUEST-ALONE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-CABREWRITEENGINETESTS-TOUCHING-EVERY-CAB-FOLDER-READS-EACH-FROM-ITS-OWN-FILES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-04",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-05",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-06",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-07",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-08",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-09",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-10",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-11",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-12",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-13",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-14",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-15",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-16",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-17",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-18",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-19",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-20",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-21",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-22",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-23",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-24",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-25",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-26",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-27",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-28",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-29",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-30",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W6-REWRITE-RULE7-REENCODED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-ARCHIVECABCOMPATIBILITYTESTS-A-SESSION-RECORD-WITH-AN-UNKNOWN-FORMAT-NAME-IS-KEPT-AS-UNSUPPORTED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-ARCHIVECABCOMPATIBILITYTESTS-AN-UNKNOWN-PROFILE-FORMAT-NUMBER-IS-REFUSED-EVERYWHERE-IT-IS-DECODED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-ARCHIVECABCOMPATIBILITYTESTS-NUMBERS-THAT-MUST-NOT-MOVE-HAVE-NOT-MOVED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-ARCHIVECABCOMPATIBILITYTESTS-THE-NEW-VALUES-ARE-THE-PLANNED-ONES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-ARCHIVECAPTUREDINPUTSTESTS-A-FOLDER-CREATION-IN-A-CABINET-IS-REFUSED-AT-ADMISSION-WITH-CAB-OP-08",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-ARCHIVEWITNESSWIRETESTS-THE-CALLERS-PASS-WHAT-THE-PLAN-REQUIRES-CALLER-SNAPSHOT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABNATIVEJOBTESTS-A-CABINET-REPLACED-BETWEEN-REVIEW-AND-EXECUTION-IS-NOT-CHANGED-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABNATIVEJOBTESTS-A-CABINET-REPLACED-BETWEEN-REVIEW-AND-EXECUTION-IS-NOT-CHANGED-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABNATIVEJOBTESTS-A-CHANGE-THAT-RECOMPRESSES-LZX-FOR-A-MINUTE-OR-MORE-SAYS-SO-FIRST-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABNATIVEJOBTESTS-A-CHANGE-THAT-RECOMPRESSES-LZX-FOR-A-MINUTE-OR-MORE-SAYS-SO-FIRST-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABNATIVEJOBTESTS-A-CHANGE-THAT-RECOMPRESSES-LZX-FOR-A-MINUTE-OR-MORE-SAYS-SO-FIRST-3",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABNATIVEJOBTESTS-A-FAILED-PUBLICATION-RECORDS-NO-SOURCE-DELETE-INTENT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABNATIVEJOBTESTS-A-MOVE-INTO-A-CABINET-REMOVES-THE-STORED-SOURCES-AND-LEAVES-OMITTED-DIRECTORIES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABNATIVEJOBTESTS-A-REFUSED-RETAINED-SNAPSHOT-IS-WORDED-AND-RESERVES-NOTHING-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABNATIVEJOBTESTS-A-REFUSED-RETAINED-SNAPSHOT-IS-WORDED-AND-RESERVES-NOTHING-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABNATIVEJOBTESTS-A-REFUSED-RETAINED-SNAPSHOT-IS-WORDED-AND-RESERVES-NOTHING-3",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABNATIVEJOBTESTS-A-REFUSED-RETAINED-SNAPSHOT-IS-WORDED-AND-RESERVES-NOTHING-4",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABNATIVEJOBTESTS-A-REFUSED-SOURCE-ENDS-THE-JOB-WITH-ITS-REASON-AND-STARTS-NO-TRANSFORM-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABNATIVEJOBTESTS-A-REFUSED-SOURCE-ENDS-THE-JOB-WITH-ITS-REASON-AND-STARTS-NO-TRANSFORM-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABNATIVEJOBTESTS-A-REFUSED-SOURCE-ENDS-THE-JOB-WITH-ITS-REASON-AND-STARTS-NO-TRANSFORM-3",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABNATIVEJOBTESTS-A-REFUSED-SOURCE-ENDS-THE-JOB-WITH-ITS-REASON-AND-STARTS-NO-TRANSFORM-4",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABNATIVEJOBTESTS-A-REFUSED-SOURCE-ENDS-THE-JOB-WITH-ITS-REASON-AND-STARTS-NO-TRANSFORM-5",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABNATIVEJOBTESTS-A-SOURCE-KEPT-FOR-ANOTHER-REASON-KEEPS-THE-EXISTING-MOVE-SUMMARY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABNATIVEJOBTESTS-AN-ALL-EXCLUDED-MOVE-CHANGES-NOTHING-WITH-AND-WITHOUT-A-CONFLICT-POLICY-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABNATIVEJOBTESTS-AN-ALL-EXCLUDED-MOVE-CHANGES-NOTHING-WITH-AND-WITHOUT-A-CONFLICT-POLICY-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABNATIVEJOBTESTS-AN-ALL-EXCLUDED-MOVE-CHANGES-NOTHING-WITH-AND-WITHOUT-A-CONFLICT-POLICY-3",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABNATIVEJOBTESTS-AN-ALL-EXCLUDED-MOVE-CHANGES-NOTHING-WITH-AND-WITHOUT-A-CONFLICT-POLICY-4",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABNATIVEJOBTESTS-AN-OMISSION-BESIDE-AN-EXCLUDED-OR-FAILED-CHILD-KEEPS-THE-EXISTING-OUTCOME-OF-THEIR-PARENT-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABNATIVEJOBTESTS-AN-OMISSION-BESIDE-AN-EXCLUDED-OR-FAILED-CHILD-KEEPS-THE-EXISTING-OUTCOME-OF-THEIR-PARENT-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABNATIVEJOBTESTS-CANCELLATION-BEFORE-SAVING-KEEPS-THE-ORIGINAL-AND-LEAVES-NO-STAGE-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABNATIVEJOBTESTS-CANCELLATION-BEFORE-SAVING-KEEPS-THE-ORIGINAL-AND-LEAVES-NO-STAGE-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABNATIVEJOBTESTS-CANCELLATION-BEFORE-SAVING-KEEPS-THE-ORIGINAL-AND-LEAVES-NO-STAGE-3",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABNATIVEJOBTESTS-CANCELLATION-BEFORE-SAVING-KEEPS-THE-ORIGINAL-AND-LEAVES-NO-STAGE-4",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABNATIVEJOBTESTS-CANCELLATION-BEFORE-SAVING-KEEPS-THE-ORIGINAL-AND-LEAVES-NO-STAGE-5",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABNATIVEJOBTESTS-COMMITTED-INPUTS-AND-OMITTED-DIRECTORIES-ARE-DISJOINT-ON-BOTH-PLAN-PATHS-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABNATIVEJOBTESTS-COMMITTED-INPUTS-AND-OMITTED-DIRECTORIES-ARE-DISJOINT-ON-BOTH-PLAN-PATHS-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABNATIVEJOBTESTS-REPLACING-A-MEMBER-PROJECTS-THE-ATTRIBUTES-OF-ITS-SOURCE-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABNATIVEJOBTESTS-REPLACING-A-MEMBER-PROJECTS-THE-ATTRIBUTES-OF-ITS-SOURCE-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABNATIVEJOBTESTS-REPLACING-A-MEMBER-PROJECTS-THE-ATTRIBUTES-OF-ITS-SOURCE-3",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABPROVIDERNOTESTESTS-A-SIGNED-CABINET-THAT-CAN-BE-CHANGED-GETS-CAB-N-06W-AND-ANY-OTHER-CAB-N-06",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABPROVIDERWRITINGTESTS-A-CABINET-ON-A-COMPOSED-ROUTE-IS-A-WRITE-TARGET-WITH-THE-PRESERVE-PROFILE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABPROVIDERWRITINGTESTS-A-CABINET-THAT-WAS-NEVER-LISTED-KEEPS-THE-CAPABILITIES-OF-ITS-ROUTE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABPROVIDERWRITINGTESTS-A-LEVEL-B-OR-D-REFUSAL-IS-NOT-KNOWN-UNTIL-A-JOB-S-ASSESSMENT-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABPROVIDERWRITINGTESTS-A-LEVEL-B-OR-D-REFUSAL-IS-NOT-KNOWN-UNTIL-A-JOB-S-ASSESSMENT-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABPROVIDERWRITINGTESTS-A-LISTED-CABINET-WITH-A-HEADER-LEVEL-REFUSAL-WITHHOLDS-AND-EXPLAINS-EACH-CAPABILITY-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABPROVIDERWRITINGTESTS-A-LISTED-CABINET-WITH-A-HEADER-LEVEL-REFUSAL-WITHHOLDS-AND-EXPLAINS-EACH-CAPABILITY-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABPROVIDERWRITINGTESTS-CARRIESSIGNATURE-IS-TRUE-ONLY-FOR-A-LISTED-CABINET-WITH-A-SIGNATURE-AREA",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABPROVIDERWRITINGTESTS-CREATE-DIRECTORY-IS-NEVER-GRANTED-AND-EXPLAINS-CAB-OP-08",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABPROVIDERWRITINGTESTS-READERKIND-AND-THE-SESSION-SHAPE-KNOW-CAB",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABPROVIDERWRITINGTESTS-THE-REFUSAL-COMES-BEFORE-THE-VOLUME-AND-INCOMPLETE-LISTING-REASONS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABPROVIDERWRITINGTESTS-WITHOUT-A-ROUTE-A-CABINET-IS-READ-ONLY-WITH-THE-ROUTE-REASON",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABREFUSALWORDINGTESTS-A-HEADER-LEVEL-REASON-IS-KNOWN-TO-THE-READER-WITHOUT-A-WORKER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABREFUSALWORDINGTESTS-ATTACHED-RETURNS-THE-ATTACHED-TEXT-AND-NULL-WITHOUT-ONE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABREFUSALWORDINGTESTS-EXPLAINCABREFUSAL-ATTACHES-THE-TEXT-ONLY-TO-A-REFUSED-CABINET-ASSESSMENT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABREFUSALWORDINGTESTS-EXPLAINREFUSAL-FOLLOWS-ITS-FOUR-STEPS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABREFUSALWORDINGTESTS-EXPLAINREFUSAL-WORDS-EACH-FIXTURE-WITH-ITS-TEXT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABREFUSALWORDINGTESTS-ONLY-A-REFUSED-SOURCE-ASSESSMENT-GETS-THE-TEXT-LIMB-BUDGET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABREFUSALWORDINGTESTS-ONLY-A-REFUSED-SOURCE-ASSESSMENT-GETS-THE-TEXT-LIMB-TRANSFORM",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABREFUSALWORDINGTESTS-ONLY-A-REFUSED-SOURCE-ASSESSMENT-GETS-THE-TEXT-LIMB-VERIFICATION",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABREFUSALWORDINGTESTS-ONLY-A-REFUSED-SOURCE-ASSESSMENT-GETS-THE-TEXT-LIMB-ZIP",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABREFUSALWORDINGTESTS-THE-LOG-LINE-NAMES-RULE-AND-PLACE-AND-NEVER-A-FILE-NAME",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABREFUSALWORDINGTESTS-THE-TARGET-REVIEW-WORDS-A-REFUSED-ASSESSMENT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABREVIEWTESTS-A-DIRECTORY-UNDER-WHOSE-NAME-THE-RESULT-HOLDS-A-FILE-IS-NOT-OMITTED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABREVIEWTESTS-A-JOB-THAT-ENCODES-LZX-FOR-A-MINUTE-OR-MORE-STATES-THE-TIME",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABREVIEWTESTS-A-SELECTION-OF-DIRECTORIES-WITHOUT-FILES-IS-REFUSED-BEFORE-ANY-QUESTION",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABREVIEWTESTS-BLOCKS-WITHOUT-A-CHECKSUM-IN-A-RECOMPRESSED-CAB-FOLDER-ADD-THEIR-LINE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABREVIEWTESTS-CABFACTS-GIVES-THE-FACTS-OF-THE-PLAN-AND-KEEPS-NOTHING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABREVIEWTESTS-DIRECTORIES-THAT-DISAPPEAR-ARE-COUNTED-AND-NAMED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABREVIEWTESTS-DIRECTORIES-WITHOUT-FILES-ARE-COUNTED-LISTED-AND-NEED-THEIR-CONSENT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABREVIEWTESTS-NAMES-STORED-AGAIN-AS-UTF-8-ARE-COUNTED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABREVIEWTESTS-PLANNER-REFUSALS-SURFACE-BEFORE-ANY-CAB-QUESTION",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABREVIEWTESTS-THE-CAB-PARTS-FOLLOW-THE-EXISTING-PARTS-IN-ONE-DECISION",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABREVIEWTESTS-THE-CHANGE-PART-IS-ASKED-ONLY-WHEN-ONE-OF-ITS-FOUR-LINES-APPLIES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABREVIEWTESTS-THE-COST-LINE-STATES-COPIED-RECOMPRESSED-REMOVED-AND-NEW-CAB-FOLDERS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABREVIEWTESTS-THE-OTHER-FORMATS-ASK-NO-CAB-QUESTION-AND-IGNORE-THE-CONSENTS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABREVIEWTESTS-THE-SUMMARY-GAINS-THE-COST-LINE-AND-THE-COUNT-OF-DIRECTORIES-LEFT-OUT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABREVIEWTESTS-TIMES-OUTSIDE-1980-TO-2107-ARE-COUNTED-AND-NEED-THEIR-CONSENT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABSIGNEDCHANGETESTS-AN-UNSIGNED-CABINET-IS-NOT-ASKED-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABSIGNEDCHANGETESTS-AN-UNSIGNED-CABINET-IS-NOT-ASKED-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABSIGNEDCHANGETESTS-DECLINING-CANCELS-THE-JOB-AND-CHANGES-NOTHING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABSIGNEDCHANGETESTS-PLANNING-A-SIGNED-CABINET-NEEDS-NO-CONSENT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABSIGNEDCHANGETESTS-PREPARATION-OF-A-SIGNED-CABINET-WITHOUT-THE-CONSENT-IS-REFUSED-BEFORE-ANYTHING-IS-CREATED-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABSIGNEDCHANGETESTS-PREPARATION-OF-A-SIGNED-CABINET-WITHOUT-THE-CONSENT-IS-REFUSED-BEFORE-ANYTHING-IS-CREATED-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABSIGNEDCHANGETESTS-PREPARATION-OF-A-SIGNED-CABINET-WITHOUT-THE-CONSENT-IS-REFUSED-BEFORE-ANYTHING-IS-CREATED-3",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABSIGNEDCHANGETESTS-PREPARATION-OF-A-SIGNED-CABINET-WITHOUT-THE-CONSENT-IS-REFUSED-BEFORE-ANYTHING-IS-CREATED-4",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABSIGNEDCHANGETESTS-PREPARATION-OF-A-SIGNED-CABINET-WITHOUT-THE-CONSENT-IS-REFUSED-BEFORE-ANYTHING-IS-CREATED-5",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABSIGNEDCHANGETESTS-PREPARATION-OF-A-SIGNED-CABINET-WITHOUT-THE-CONSENT-IS-REFUSED-BEFORE-ANYTHING-IS-CREATED-6",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABSIGNEDCHANGETESTS-PREPARATION-OF-A-SIGNED-CABINET-WITHOUT-THE-CONSENT-IS-REFUSED-BEFORE-ANYTHING-IS-CREATED-7",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABSIGNEDCHANGETESTS-REMOVESSIGNATURE-FOLLOWS-THE-SIGNATURE-BIT-OF-THE-SOURCE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABSIGNEDCHANGETESTS-THE-ANSWER-IS-NEVER-STORED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABSIGNEDCHANGETESTS-THE-QUESTION-IS-ASKED-FOR-THE-BYTES-JUST-ASSESSED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABSIGNEDCHANGETESTS-THE-QUESTION-IS-CAB-RV-01-A-DECISION-OF-ITS-OWN-ASKED-BEFORE-THE-COMBINED-REVIEW",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABSIGNEDCHANGETESTS-WITH-THE-CONSENT-EACH-OPERATION-GIVES-AN-UNSIGNED-CABINET-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABSIGNEDCHANGETESTS-WITH-THE-CONSENT-EACH-OPERATION-GIVES-AN-UNSIGNED-CABINET-2",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABSIGNEDCHANGETESTS-WITH-THE-CONSENT-EACH-OPERATION-GIVES-AN-UNSIGNED-CABINET-3",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABSIGNEDCHANGETESTS-WITH-THE-CONSENT-EACH-OPERATION-GIVES-AN-UNSIGNED-CABINET-4",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABSIGNEDCHANGETESTS-WITH-THE-CONSENT-EACH-OPERATION-GIVES-AN-UNSIGNED-CABINET-5",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABSIGNEDCHANGETESTS-WITH-THE-CONSENT-EACH-OPERATION-GIVES-AN-UNSIGNED-CABINET-6",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-CABTESTCOMMANDTESTS-A-CABINET-FILECAT-WOULD-NOT-CHANGE-GETS-THE-NOTE-FOR-CHANGES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-EDIT-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-HEADER-REFUSAL-CAB-ROUTE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-QUALIFIED-CAB-ROUTE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-REF-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-REF-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-REF-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-REF-04",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-REF-05",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-SIGN-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-SIGN-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-SIGN-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-SIGN-04",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-SIGN-05",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-SIGNED-CAB-ROUTE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-SIGNTOOL-RESIGN",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-W7-TEST-TRAILING-DATA-NOTE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-UNIX-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-UNIX-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-UNIX-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-UNIX-04",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-UNIX-05",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-UNIX-06",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-UNIX-07",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-UNIX-08",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-UNIX-09",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-UNIX-10",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-UNIX-11",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-UNIX-12",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-UNIX-13",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-UNIX-14",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-UNIX-15",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-UNIX-16",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-UNIX-17",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-UNQUALIFIED-CAB-ROUTE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-ARCHIVELINKEDEDITINDEXTESTS-A-CABINET-LISTED-THROUGH-A-FOLDER-LINK-SERVES-ITS-EDIT-FROM-THE-OPEN-LISTING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-ARCHIVELINKEDEDITINDEXTESTS-A-ZIP-LISTED-THROUGH-A-FOLDER-LINK-SERVES-ITS-EDIT-FROM-THE-OPEN-LISTING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-ARCHIVELOCALPATHTESTS-A-FOLDER-LINK-MATCHES-WHILE-IT-LEADS-TO-THE-REVIEWED-FOLDER-AND-NEVER-AFTER-IT-IS-POINTED-ELSEWHERE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-ARCHIVELOCALPATHTESTS-ANOTHER-ARCHIVE-FOLDER-OR-SPELLING-NEVER-MATCHES-THE-REVIEWED-ARCHIVE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-ARCHIVEVANISHEDFOLDERTESTS-NEARESTEXISTINGFOLDER-IS-THE-LONGEST-PREFIX-THE-INDEX-STILL-HAS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-CORE-01",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-CORE-02",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W8-CORE-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-X4-ARCHIVEWRITEROUTESTESTS-THIS-BUILD-LISTS-EXACTLY-THE-OWNER-S-ROUTES",
+          "outcome": "Passed"
+        }
+      ]
+    },
+    {
+      "project": "FileCat.Remote.Tests",
+      "selection": "full",
+      "assemblySha256": "69bb31c047b324ae5c137ec56d3ed3e01cd30cf026c02bdf84bff59e7fe12f9c",
+      "trxSha256": "93e11207dbcfaf19d3bb3bc25ce1c2047b3da0af6ca31a3c0d8e3a26ac85d10a",
+      "exitCode": 0,
+      "total": 2820,
+      "passed": 2746,
+      "skipped": 74,
+      "failed": 0,
+      "cases": []
+    },
+    {
+      "project": "FileCat.Rendering.Tests",
+      "selection": "full",
+      "assemblySha256": "01644f98b0066c072df62237a9cfcb4aa99f7fb17d98f3d656a52e50d500ca6b",
+      "trxSha256": "5493c7464bee05d9a6d2cfa044034f36a0e542b93f0c17072d73a5b689b160fd",
+      "exitCode": 0,
+      "total": 1005,
+      "passed": 995,
+      "skipped": 10,
+      "failed": 0,
+      "cases": []
+    }
+  ]
+}

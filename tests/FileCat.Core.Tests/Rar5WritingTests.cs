@@ -64,7 +64,7 @@ public sealed class Rar5WritingTests
         Assert.Empty(raw.Warnings);
         Assert.Equal(manifest.Members.Select(x => x.Content.Method), raw.Members.Select(x => x.Method));
         using var reader = RarReader.Open([new MemoryStream(stage.ToArray(), writable: false)], false, Ct);
-        var warnings = new List<string>(); var actual = reader.List(warnings.Add, Ct).ToArray();
+        var warnings = new List<string>(); var actual = reader.List(warning => warnings.Add(warning), Ct).ToArray();
         Assert.Empty(warnings); Assert.Equal(entries.Select(x => x.Name), actual.Select(x => x.Path));
         for (int index = 0; index < entries.Count; index++)
         {

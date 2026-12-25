@@ -5,6 +5,7 @@ using FileCat.Core.Edit;
 using FileCat.Core.Content;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 using FileCat.Core.Verification;
@@ -23,7 +24,7 @@ public sealed class ElevatedSecurityBoundaryTests
         {
             foreach (var entry in entries) Entries.Add(entry);
         }
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 
     [Fact]
@@ -57,13 +58,13 @@ public sealed class ElevatedSecurityBoundaryTests
         var hosts = new HostKeyTrust(Path.Combine(trust, "known_hosts"), []);
         Assert.Equal(HostKeyStatus.Unavailable, hosts.Check("owned.invalid", 22, key).Status);
         Assert.Throws<IOException>(() => hosts.Remember("owned.invalid", 22, key));
-        var cert = new CertificateInfo("owned", "owned", DateTime.UtcNow, DateTime.UtcNow.AddDays(1), new string('a', 64), ["self-signed"]);
+        var cert = new CertificateInfo("owned", "owned", DateTime.UtcNow, DateTime.UtcNow.AddDays(1), new string('a', 64), [LocalizedText.Rendered("self-signed")]);
         var certificates = new CertificateTrust(Path.Combine(trust, "ftps.txt"));
         Assert.Equal(CertificateStatus.Unknown, certificates.Check("owned.invalid", 21, cert).Status);
         Assert.Throws<IOException>(() => certificates.Remember("owned.invalid", 21, cert.Sha256));
 
         var cache = new VerificationCache(cacheFile);
-        cache.Put("owned", new VerificationResult(VerificationState.NotChecked, "owned", []));
+        cache.Put("owned", new VerificationResult(VerificationState.NotChecked, LocalizedText.Rendered("owned"), []));
         Assert.Equal("OWNED-CACHE-SENTINEL", File.ReadAllText(cacheFile));
         Assert.Null(cache.Get("forged"));
         string verificationLink = Path.Combine(root, "verification-linked.txt");

@@ -1,0 +1,13 @@
+{
+  "rid": "win-x64",
+  "suites": [
+    {
+      "name": "FileCat.Core.Tests",
+      "project": "FileCat.Core.Tests",
+      "filter": "(FullyQualifiedName~CabSigntoolLaneTests)"
+    }
+  ],
+  "environment": {
+    "FILECAT_CAB_SIGNTOOL": "C:\\Program Files (x86)\\Windows Kits\\10\\bin\\10.0.26100.0\\x64\\signtool.exe"
+  }
+}

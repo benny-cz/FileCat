@@ -1,0 +1,251 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Hex",
+  "messages": {
+    "UnsavedTitle": {
+      "text": "Unsaved hex edits",
+      "role": "title",
+      "note": "Title of the question before FileCat exits while files are open in the hex editor with changes that are not saved.",
+      "safety": true
+    },
+    "UnsavedLine": {
+      "text": "{file} — {state}",
+      "args": {
+        "file": { "type": "path", "max": 32000, "example": "C:\\Data\\image.bin" },
+        "state": { "type": "msg", "example": "3 modified bytes" }
+      },
+      "role": "label",
+      "note": "A line of a list. {state}: what is not saved, for example “3 modified bytes” or “saving”.",
+      "safety": true,
+      "deferred": true
+    },
+    "UnsavedIntro": {
+      "text": "These hex editors have work that is not saved:",
+      "role": "dialogBody",
+      "note": "A list of files follows.",
+      "safety": true,
+      "deferred": true
+    },
+    "Review": {
+      "text": "Review",
+      "role": "button",
+      "note": "Button: goes to the first hex editor with unsaved changes; FileCat stays open. The other buttons: Keep FileCat open, Discard edits and exit.",
+      "safety": true
+    },
+    "DiscardAndExit": {
+      "text": "Discard edits and exit",
+      "role": "button",
+      "note": "Button: closes FileCat without saving the changes in the hex editors.",
+      "safety": true
+    },
+    "SaveStillRunning": {
+      "text": "A hex save is still running; FileCat can close when it finishes.",
+      "role": "notification",
+      "safety": true
+    },
+    "NothingToRecover": {
+      "text": "No interrupted hex saves need recovery.",
+      "role": "notification",
+      "safety": true
+    },
+    "UnreadableJournal": {
+      "text": "Unreadable journal {name}",
+      "args": { "name": { "type": "name", "max": 400, "example": "3f2a.fcj" } },
+      "role": "label",
+      "note": "A row of a list. A journal is a file in which FileCat keeps what it was changing. {name}: its file name.",
+      "safety": true
+    },
+    "InterruptedTitle": {
+      "text": "Interrupted hex saves",
+      "role": "title",
+      "note": "Title of a list of files whose saving in the hex editor stopped before it ended.",
+      "safety": true
+    },
+    "InterruptedHint": {
+      "text": "{enter} reviews a readable save: finish it, restore the original bytes, or discard the journal. Unreadable evidence is kept.",
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "hint",
+      "safety": true
+    },
+    "JournalUnverified": {
+      "text": "The journal {journal} cannot be verified: {detail}",
+      "args": {
+        "journal": { "type": "path", "example": "C:\\Users\\me\\AppData\\Local\\FileCat\\hex\\3f2a.fcj" },
+        "detail": { "type": "msg", "example": "The checksum does not match." }
+      },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences that say what went wrong.",
+      "safety": true
+    },
+    "JournalKept": {
+      "text": "It was kept for inspection; FileCat cannot safely retire unreadable recovery evidence.",
+      "role": "status",
+      "note": "Follows a sentence that says that a journal cannot be read. A journal is a file in which FileCat keeps what it was changing.",
+      "safety": true,
+      "deferred": true
+    },
+    "RestoreOriginal": {
+      "text": "Restore original bytes",
+      "role": "button",
+      "note": "Button: writes the bytes back that the file had before saving began. The other buttons: Finish saving, Discard journal.",
+      "safety": true
+    },
+    "FinishSaving": {
+      "text": "Finish saving",
+      "role": "button",
+      "note": "Button: writes the changed bytes that were not written yet. The other buttons: Restore original bytes, Discard journal.",
+      "safety": true
+    },
+    "OpenInEditor": {
+      "text": "That file is open in a hex editor. Use Finish saving or Restore original bytes there, or close the editor first.",
+      "role": "notification",
+      "safety": true,
+      "quotes": ["App.Hex.FinishSaving", "App.Hex.RestoreOriginal"]
+    },
+    "DiscardJournal": {
+      "text": "Discard journal",
+      "role": "button",
+      "note": "Button: deletes the record of an interrupted save, with its copy of the original bytes. The file stays as it is.",
+      "safety": true
+    },
+    "ChangedRanges": {
+      "text": { "one": "{count} changed range", "other": "{count} changed ranges" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "A range is a run of neighboring bytes of a file.",
+      "safety": true,
+      "deferred": true
+    },
+    "RecordedRanges": {
+      "text": {
+        "one": "the save recorded {written} of {total} range as written before it stopped.",
+        "other": "the save recorded {written} of {total} ranges as written before it stopped."
+      },
+      "args": { "written": "number", "total": "count" },
+      "plural": "total",
+      "role": "label",
+      "note": "Ends a line such as “4,096 bytes · 3 changed ranges · …”. A range is a run of neighboring bytes of a file.",
+      "safety": true,
+      "deferred": true
+    },
+    "DiscardingMeans": {
+      "text": "Discarding deletes the journal (with its copy of the original bytes) and leaves the file as it is.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "StateNow": {
+      "text": "Now: {state}.",
+      "args": { "state": { "type": "msg", "example": "2 of 3 ranges new" } },
+      "role": "dialogBody",
+      "note": "{state}: how much of an interrupted save is in the file, for example “every range already has the new bytes”.",
+      "safety": true,
+      "deferred": true
+    },
+    "ChoicesMean": {
+      "text": "Finish saving writes the remaining new bytes; Restore original bytes writes the journaled originals back. Both first check that this is the same file and that every byte is either original or new, then flush and read back before removing the journal.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true,
+      "quotes": ["App.Hex.FinishSaving", "App.Hex.RestoreOriginal"]
+    },
+    "RecoverTitle": {
+      "text": "Recover interrupted hex save",
+      "role": "title",
+      "note": "Title of the window in which a person decides about a save that stopped before it ended.",
+      "safety": true
+    },
+    "LeaveMixedTitle": {
+      "text": "Leave the file mixed?",
+      "role": "title",
+      "note": "Title of a question: the file holds partly the old and partly the new bytes.",
+      "safety": true
+    },
+    "LeaveMixedBody": {
+      "text": "The file keeps its current mix of original and new bytes, and the journal's copy of the original bytes is deleted. This cannot be undone.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "JournalDiscarded": {
+      "text": "The recovery journal was discarded; the file was not changed.",
+      "role": "notification",
+      "safety": true
+    },
+    "Recovering": {
+      "text": "Verifying and recovering the hex save…",
+      "role": "notification",
+      "safety": true
+    },
+    "OriginalRestored": {
+      "text": "Original bytes restored and verified; the recovery journal was removed.",
+      "role": "notification",
+      "safety": true
+    },
+    "SaveFinished": {
+      "text": "Save finished and verified; the recovery journal was removed.",
+      "role": "notification",
+      "safety": true
+    },
+    "RecoveryStoppedTitle": {
+      "text": "Recovery stopped safely",
+      "role": "title",
+      "note": "Title of a message: the recovery of an interrupted save stopped before it changed anything else.",
+      "safety": true
+    },
+    "JournalKeptForRetry": {
+      "text": "The journal is kept for a later retry.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "Blocked": {
+      "text": "blocked: {reason}",
+      "args": { "reason": { "type": "msg", "example": "The file was replaced." } },
+      "role": "label",
+      "note": "Begins in lower case because it stands inside a line. {reason}: one or more whole sentences.",
+      "safety": true,
+      "deferred": true
+    },
+    "AllNew": {
+      "text": "every range already has the new bytes",
+      "role": "label",
+      "note": "Begins in lower case because it stands inside a line, for example after “Now:”. A range is a run of neighboring bytes of a file.",
+      "safety": true,
+      "deferred": true
+    },
+    "AllOriginal": {
+      "text": "every range still has the original bytes",
+      "role": "label",
+      "note": "Begins in lower case because it stands inside a line, for example after “Now:”. A range is a run of neighboring bytes of a file.",
+      "safety": true,
+      "deferred": true
+    },
+    "RangesNew": {
+      "text": { "one": "{done} of {total} range new", "other": "{done} of {total} ranges new" },
+      "args": { "done": "number", "total": "count" },
+      "plural": "total",
+      "role": "label",
+      "note": "How many of the changed ranges of a file have the new bytes. A range is a run of neighboring bytes.",
+      "safety": true,
+      "deferred": true
+    },
+    "PartlyWritten": {
+      "text": { "one": "{count} partly written", "other": "{count} partly written" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "A part of a list about the changed ranges of a file: how many hold both old and new bytes.",
+      "safety": true,
+      "deferred": true
+    },
+    "JournalNotDeleted": {
+      "text": "The journal could not be deleted: {detail}",
+      "args": { "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences that say what went wrong.",
+      "safety": true
+    }
+  }
+}

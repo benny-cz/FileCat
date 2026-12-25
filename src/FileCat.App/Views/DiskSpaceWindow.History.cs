@@ -1,3 +1,4 @@
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.Core.Analysis;
 
@@ -28,7 +29,7 @@ public sealed partial class DiskSpaceWindow
         try
         {
             return await AddPreparedIndexedSessionAsync(source.AcquireAsync, source.Entry.View.Metric, null, source.Entry.View, cancellation,
-                services, historyNotice: "Historical observations · protected from automatic retention while this view is open. Save a named copy to keep them independently.", additionalOwner: source);
+                services, historyNotice: DiskUsageWindowMsg.HistoryKeptWhileOpenText, additionalOwner: source, tabRole: AnalysisTabRole.History);
         }
         catch { await source.DisposeAsync(); throw; }
     }

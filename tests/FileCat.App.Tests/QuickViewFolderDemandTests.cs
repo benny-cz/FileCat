@@ -9,6 +9,7 @@ using FileCat.App.ViewModels;
 using FileCat.App.Views;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 using Location = FileCat.Core.Resources.Location;
@@ -92,7 +93,7 @@ public sealed class QuickViewFolderDemandTests(ITestOutputHelper output)
             var debounce = (Avalonia.Threading.DispatcherTimer)typeof(QuickViewPane).GetField("_debounce", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(pane)!;
             if (delayed) debounce.Stop(); // Controlled first-delivery delay, with real unchanged row events.
             string Caption() => ((TextBlock)typeof(QuickViewPane).GetField("_info", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(pane)!).Text ?? "";
-            string expected = $"Folder · {Formatters.SizeWithUnit(bytes)}";
+            string expected = $"Folder · {Fmt.Size(bytes)}";
             if (!pending) await Wait(() => Caption() == expected);
             bool unchanged = true;
             bool positiveControl = false;
@@ -100,7 +101,7 @@ public sealed class QuickViewFolderDemandTests(ITestOutputHelper output)
             if (activeChange)
             {
                 listing.SetComputedSize("counted", bytes, true, Directory.GetLastWriteTimeUtc(counted).Ticks, lowerBound: true);
-                string lower = $"Folder · at least {Formatters.SizeWithUnit(bytes)} (lower bound)";
+                string lower = $"Folder · at least {Fmt.Size(bytes)} (lower bound)";
                 await Wait(() => Caption() == lower);
                 samples.Add(Caption());
                 Assert.NotEqual(initialKey, Key());
@@ -108,7 +109,7 @@ public sealed class QuickViewFolderDemandTests(ITestOutputHelper output)
                 expectedHashes = new[] { Hash(payload), Hash(other) };
                 Assert.Equal(bytes + 2345, DirectorySizer.Compute(counted, null, TestContext.Current.CancellationToken).Bytes);
                 listing.SetComputedSize("counted", bytes + 2345, true, Directory.GetLastWriteTimeUtc(counted).Ticks);
-                string changed = $"Folder · {Formatters.SizeWithUnit(bytes + 2345)}";
+                string changed = $"Folder · {Fmt.Size(bytes + 2345)}";
                 await Wait(() => Caption() == changed);
                 samples.Add(Caption());
                 Assert.True(listing.FocusName("sibling"));
@@ -153,7 +154,15 @@ public sealed class QuickViewFolderDemandTests(ITestOutputHelper output)
             services?.Dispose();
             Assert.Equal(expectedHashes, new[] { Hash(payload), Hash(other) });
             Assert.Equal(parent, Path.GetDirectoryName(Path.GetFullPath(root)));
-            Directory.Delete(root, recursive: true);
+            // The folder watcher may release its Windows handle just after tab shutdown. Keep the
+            // fixture's byte assertions above, then allow that native close to finish before removal.
+            var cleanup = System.Diagnostics.Stopwatch.StartNew();
+            while (Directory.Exists(root))
+            {
+                try { Directory.Delete(root, recursive: true); }
+                catch (IOException) when (cleanup.Elapsed < TimeSpan.FromSeconds(5))
+                { await Task.Delay(50); }
+            }
             if (record is not null) output.WriteLine(JsonSerializer.Serialize(record));
         }
     }

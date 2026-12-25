@@ -1,3 +1,4 @@
+// l10n-file: technical (diagnostics of the confined worker's own process on its standard error; the parent words what a person reads)
 using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
@@ -55,7 +56,7 @@ internal static unsafe partial class MacArchiveIsolation
         return action(startup);
     }
 
-    internal static ArchiveWriteException Unavailable(string message) => new(ArchiveWriteReason.WorkerUnavailable, message);
+    private static ArchiveWriteException Unavailable(string message) => new(ArchiveWriteReason.WorkerUnavailable, message);
 
     private static void VerifyEnvironment()
     {

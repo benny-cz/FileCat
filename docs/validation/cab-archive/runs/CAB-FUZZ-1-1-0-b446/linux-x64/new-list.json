@@ -1,0 +1,54 @@
+{
+  "schema": "filecat-fuzz-mixed-candidate/1",
+  "candidate": "b4469c440f13378f8738658e2f747c9bdcf8acb2",
+  "runs": [
+    {
+      "image": "cab-fuzz-candidate-b446",
+      "run": "cab-reader-long-c4-1",
+      "target": "cab-reader",
+      "minimum_cpu_seconds": 14400,
+      "testedCommit": "b4469c440f13378f8738658e2f747c9bdcf8acb2",
+      "changedBuildInputs": []
+    },
+    {
+      "image": "cab-fuzz-candidate-b446",
+      "run": "cab-test-long-c4-1",
+      "target": "cab-test",
+      "minimum_cpu_seconds": 9000,
+      "testedCommit": "b4469c440f13378f8738658e2f747c9bdcf8acb2",
+      "changedBuildInputs": []
+    },
+    {
+      "image": "cab-fuzz-candidate-b446",
+      "run": "cab-lzx-tokens-long-c4-1",
+      "target": "cab-lzx-tokens",
+      "minimum_cpu_seconds": 14400,
+      "testedCommit": "b4469c440f13378f8738658e2f747c9bdcf8acb2",
+      "changedBuildInputs": []
+    },
+    {
+      "image": "cab-fuzz-candidate-b446",
+      "run": "cab-inspector-long-c4-1",
+      "target": "cab-inspector",
+      "minimum_cpu_seconds": 9000,
+      "testedCommit": "b4469c440f13378f8738658e2f747c9bdcf8acb2",
+      "changedBuildInputs": []
+    },
+    {
+      "image": "cab-fuzz-candidate-b446",
+      "run": "authenticode-signature-long-c4-1",
+      "target": "authenticode-signature",
+      "minimum_cpu_seconds": 9000,
+      "testedCommit": "b4469c440f13378f8738658e2f747c9bdcf8acb2",
+      "changedBuildInputs": []
+    },
+    {
+      "image": "cab-fuzz-candidate-b446",
+      "run": "publication-races-long-c4-1",
+      "target": "publication-races",
+      "minimum_cpu_seconds": 7200,
+      "testedCommit": "b4469c440f13378f8738658e2f747c9bdcf8acb2",
+      "changedBuildInputs": []
+    }
+  ]
+}

@@ -1,7 +1,9 @@
 using FileCat.App.Services;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Threading;
+using FileCat.App.Messages;
 
 namespace FileCat.App.ViewModels;
 
@@ -14,7 +16,7 @@ public sealed partial class MainViewModel
     internal void StopStorageHistoryDiscovery()
     {
         _storageHistoryReading?.Cancel(); _storageAccounting?.Stop();
-        if (Operations.IsStorageHistoryLoading) Operations.StorageHistoryStatus = "Stopping history work; waiting for the current read to retire…";
+        if (Operations.IsStorageHistoryLoading) Operations.StorageHistoryStatus = StorageDiscoveryMsg.Stopping;
     }
 
     internal async Task LoadStorageHistoryPageAsync(bool restart = false)
@@ -27,7 +29,7 @@ public sealed partial class MainViewModel
         }
         using var stop = _storageHistoryReading = CancellationTokenSource.CreateLinkedTokenSource(Services.Io.StoppingToken);
         Operations.IsStorageHistoryLoading = true;
-        Operations.StorageHistoryStatus = "Reading a bounded storage history page; accounting/verification is still in progress…";
+        Operations.StorageHistoryStatus = StorageDiscoveryMsg.Reading;
         try
         {
             using var interactive = await StorageAccounting.EnterInteractiveAsync(stop.Token);
@@ -49,14 +51,11 @@ public sealed partial class MainViewModel
             {
                 if (row.RetainedReview)
                 {
-                    Operations.AddReviewedRecovery(new(row.FileName, "Retained storage history", nameof(JobKind.StorageTransform),
-                        DateTime.MinValue, "Verification required", string.Empty, false) { StorageRetainedLeaf = row.FileName });
+                    Operations.AddReviewedRecovery(RecoveryReviewRecord.OfStorage(row.FileName, StorageDiscoveryMsg.RetainedHistoryText,
+                        DateTime.MinValue, "Verification required", confirmed: false) with { StorageRetainedLeaf = row.FileName });
                 }
-                else Operations.AddInterrupted(Services.Jobs.StorageHistoryCandidate(row.FileName) with
-                {
-                    Title = "Storage changes — " + (row.Action is { } action ? StorageOperationText.Action(action) : "verification required"),
-                    SourceCount = row.RootCount ?? 0,
-                });
+                else Operations.AddInterrupted(Services.Jobs.StorageHistoryCandidate(row.FileName).Titled(row.Action is { } action
+                    ? StorageDiscoveryMsg.ChangesText(StorageOperationText.Action(action)) : StorageDiscoveryMsg.ChangesNotVerifiedText) with { SourceCount = row.RootCount ?? 0 });
             }
             _storageHistoryAfter = page.Continuation;
             if (!page.More)
@@ -66,9 +65,8 @@ public sealed partial class MainViewModel
             }
             Operations.HasMoreStorageHistory = !_storageHistoryAtEnd || Operations.StorageRowsOmitted;
             Operations.StorageHistoryStatus = Operations.StorageDescriptorCount == 0 && _storageHistoryAtEnd ? string.Empty
-                : $"{Operations.StorageDescriptorCount:N0} storage history rows retained (maximum 64). " +
-                  "Opening a row verifies its exact evidence; the accounting result is shown separately." +
-                  (Operations.StorageRowsOmitted ? " Older rows remain in evidence; use More or Refresh to browse again." : "");
+                : Fmt.Sentences(StorageDiscoveryMsg.RowsRetainedText(Operations.StorageDescriptorCount, 64), StorageDiscoveryMsg.OpeningVerifiesText,
+                    Operations.StorageRowsOmitted ? StorageDiscoveryMsg.OlderRowsRemainText : null);
             if (Operations.StorageDescriptorCount > 0) Operations.IsOpen = true;
             Operations.UpdateSummary();
         }
@@ -77,7 +75,7 @@ public sealed partial class MainViewModel
             if (EditSessionsActive)
             {
                 Operations.HasMoreStorageHistory = true;
-                Operations.StorageHistoryStatus = "Storage history discovery stopped; retained evidence is unchanged. More resumes the last completed page.";
+                Operations.StorageHistoryStatus = StorageDiscoveryMsg.Stopped;
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
@@ -86,7 +84,7 @@ public sealed partial class MainViewModel
             if (EditSessionsActive)
             {
                 Operations.HasMoreStorageHistory = true;
-                Operations.StorageHistoryStatus = "Storage history discovery could not finish: " + Formatters.SafeName(ex.Message) + " Use Refresh to rescan; retained evidence is unchanged.";
+                Operations.StorageHistoryStatus = Fmt.Sentences(StorageDiscoveryMsg.NotFinishedText(ErrorText.ForPeople(ex)), StorageDiscoveryMsg.RefreshRescansText);
             }
         }
         finally

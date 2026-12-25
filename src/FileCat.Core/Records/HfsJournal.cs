@@ -1,9 +1,30 @@
 using System.Buffers.Binary;
-using System.Globalization;
 using System.Text;
 using FileCat.Core.Inspect;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Records;
+
+/// <summary>The parts of an HFS+ volume that lead to its journal.</summary>
+internal enum HfsStructure { VolumeHeader, WrappedVolumeHeader, JournalInfoBlock, JournalHeader }
+
+/// <summary>What an HFS+ volume says about itself in one number (hfs_format.h, kHFSVolume…Bit).</summary>
+internal enum HfsVolumeAttribute : uint
+{
+    HardwareLock = 1u << 7,
+    Unmounted = 1u << 8,
+    SparedBlocks = 1u << 9,
+    NoCacheRequired = 1u << 10,
+    BootVolumeInconsistent = 1u << 11,
+    CatalogNodeIdsReused = 1u << 12,
+    Journaled = 1u << 13,
+    Inconsistent = 1u << 14,
+    SoftwareLock = 1u << 15,
+    ContentProtection = 1u << 30,
+    UnusedNodeFix = 1u << 31,
+}
 
 /// <summary>
 /// An HFS+ volume's journal as the volume itself describes it (D-56), read through a delegate over the volume (offset,
@@ -26,7 +47,7 @@ public static class HfsJournal
     {
         var summary = new HfsJournalSummary();
         try { Walk(read, summary); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { summary.Problems.Add("The volume could not be read: " + ex.Message); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { summary.Problems.Add(RecordsMsg.VolumeCouldNotBeReadText(ErrorText.ForPeople(ex))); }
         return summary;
     }
 
@@ -44,12 +65,12 @@ public static class HfsJournal
     private static void Walk(Func<long, int, byte[]> read, HfsJournalSummary s)
     {
         byte[] header = read(1024, 512);
-        if (header.Length < 512) { s.Problems.Add(Truncated("volume header", header.Length, 512)); return; }
+        if (header.Length < 512) { s.Problems.Add(Truncated(HfsStructure.VolumeHeader, header.Length, 512)); return; }
         if (BinaryPrimitives.ReadUInt16BigEndian(header) == 0x4244) // "BD": an HFS volume, which may wrap an HFS+ one
         {
             if (BinaryPrimitives.ReadUInt16BigEndian(header.AsSpan(124)) != 0x482B)
             {
-                s.Problems.Add("This is an HFS (Mac OS Standard) volume, which keeps no journal.");
+                s.Problems.Add(RecordsMsg.HfsVolumeKeepsNoJournalText);
                 return;
             }
             // The wrapped volume starts at the wrapper's first allocation block (drAlBlSt, in 512-byte sectors) plus its
@@ -57,17 +78,17 @@ public static class HfsJournal
             uint wrapperBlock = BinaryPrimitives.ReadUInt32BigEndian(header.AsSpan(20));
             if (wrapperBlock == 0 || wrapperBlock % 512 != 0)
             {
-                s.Problems.Add($"The HFS wrapper's allocation block size ({wrapperBlock:N0} bytes) is not a multiple of 512: the wrapper is damaged.");
+                s.Problems.Add(RecordsMsg.HfsWrapperDamagedText(wrapperBlock));
                 return;
             }
             s.VolumeOffset = BinaryPrimitives.ReadUInt16BigEndian(header.AsSpan(28)) * 512L + BinaryPrimitives.ReadUInt16BigEndian(header.AsSpan(126)) * (long)wrapperBlock;
             header = read(s.VolumeOffset + 1024, 512);
-            if (header.Length < 512) { s.Problems.Add(Truncated("volume header (inside its HFS wrapper)", header.Length, 512)); return; }
+            if (header.Length < 512) { s.Problems.Add(Truncated(HfsStructure.WrappedVolumeHeader, header.Length, 512)); return; }
         }
         ushort signature = BinaryPrimitives.ReadUInt16BigEndian(header);
         if (signature is not (0x482B or 0x4858))
         {
-            s.Problems.Add($"The volume header's signature is 0x{signature:X4}, not HFS+'s (“H+”) or HFSX's (“HX”).");
+            s.Problems.Add(RecordsMsg.SignatureNotOfHfsPlusText($"0x{signature:X4}"));
             return;
         }
         s.Kind = signature == 0x482B ? "HFS+" : "HFSX";
@@ -79,22 +100,21 @@ public static class HfsJournal
         s.TotalBlocks = BinaryPrimitives.ReadUInt32BigEndian(header.AsSpan(44));
         if (s.BlockSize is < 512 or > 1u << 30 || (s.BlockSize & (s.BlockSize - 1)) != 0)
         {
-            s.Problems.Add($"The allocation block size ({s.BlockSize:N0} bytes) is not a power of two from 512 bytes: the volume header is damaged.");
+            s.Problems.Add(RecordsMsg.HfsBlockSizeDamagedText(s.BlockSize));
             return;
         }
         if (!s.Journaled) return;
         if (s.InfoBlock == 0 || s.InfoBlock >= s.TotalBlocks)
         {
-            s.Problems.Add(s.InfoBlock == 0
-                ? "The volume is marked journaled, but its header names no journal info block."
-                : $"The journal info block (allocation block {s.InfoBlock:N0}) lies past the volume's {s.TotalBlocks:N0} blocks.");
+            s.Problems.Add(s.InfoBlock == 0 ? RecordsMsg.HeaderNamesNoJournalInfoBlockText
+                : RecordsMsg.JournalInfoBlockPastVolumeText(s.InfoBlock, s.TotalBlocks));
             return;
         }
 
         // The journal info block: flags, the device's signature (32 bytes), the journal's offset and size, and for a
         // journal on another device, the UUID that names it.
         byte[] info = read(s.VolumeOffset + (long)s.InfoBlock * s.BlockSize, 512);
-        if (info.Length < 89) { s.Problems.Add(Truncated("journal info block", info.Length, 89)); return; }
+        if (info.Length < 89) { s.Problems.Add(Truncated(HfsStructure.JournalInfoBlock, info.Length, 89)); return; }
         uint flags = BinaryPrimitives.ReadUInt32BigEndian(info);
         s.InfoFlags = flags;
         ulong offset = BinaryPrimitives.ReadUInt64BigEndian(info.AsSpan(36)), size = BinaryPrimitives.ReadUInt64BigEndian(info.AsSpan(44));
@@ -106,13 +126,13 @@ public static class HfsJournal
         }
         if ((flags & InFileSystem) == 0)
         {
-            s.Problems.Add($"The journal info block says the journal is neither in this file system nor on another device (flags 0x{flags:X8}).");
+            s.Problems.Add(RecordsMsg.JournalNeitherHereNorElsewhereText($"0x{flags:X8}"));
             return;
         }
         ulong volumeBytes = (ulong)s.TotalBlocks * s.BlockSize;
         if (offset >= volumeBytes || size == 0 || size > volumeBytes - offset)
         {
-            s.Problems.Add($"The journal info block puts a journal of {size:N0} bytes at byte {offset:N0}, which does not fit in the volume's {volumeBytes:N0} bytes.");
+            s.Problems.Add(RecordsMsg.JournalDoesNotFitInVolumeText(ReportValues.Within(size), ReportValues.Within(offset), ReportValues.Within(volumeBytes)));
             return;
         }
         s.JournalOffset = (long)offset;
@@ -121,14 +141,14 @@ public static class HfsJournal
 
         // The journal header, in the byte order of the computer that last wrote it: its magic number says which.
         byte[] raw = read(s.VolumeOffset + (long)offset, 512);
-        if (raw.Length < 48) { s.Problems.Add(Truncated("journal header", raw.Length, 48)); return; }
+        if (raw.Length < 48) { s.Problems.Add(Truncated(HfsStructure.JournalHeader, raw.Length, 48)); return; }
         uint little = BinaryPrimitives.ReadUInt32LittleEndian(raw);
         bool big;
         if (little is JournalMagic or OldJournalMagic) big = false;
         else if (BinaryPrimitives.ReadUInt32BigEndian(raw) is JournalMagic or OldJournalMagic) big = true;
         else
         {
-            s.Problems.Add($"The journal header's magic number (bytes {Convert.ToHexString(raw, 0, 4)}) is “JNLx” in neither byte order: it is not a journal header, or it is damaged.");
+            s.Problems.Add(RecordsMsg.JournalMagicNumberWrongText(Convert.ToHexString(raw, 0, 4)));
             return;
         }
         uint U32(int at) => big ? BinaryPrimitives.ReadUInt32BigEndian(raw.AsSpan(at)) : BinaryPrimitives.ReadUInt32LittleEndian(raw.AsSpan(at));
@@ -139,102 +159,104 @@ public static class HfsJournal
         var h = new HfsJournalHeader(big, U32(0), U32(4), I64(8), I64(16), I64(24), (int)U32(32), U32(36), Checksum(summed), (int)U32(40), U32(44));
         s.Header = h;
         if (h.Endian != EndianMagic)
-            s.Problems.Add($"The journal header's endian field is 0x{h.Endian:X8}, not 0x12345678 in the byte order its magic number gives.");
+            s.Problems.Add(RecordsMsg.JournalEndianFieldWrongText($"0x{h.Endian:X8}"));
         if (h.HeaderSize is < 512 or > 65536 || (h.HeaderSize & (h.HeaderSize - 1)) != 0)
-            s.Problems.Add($"The journal header's block size ({h.HeaderSize:N0} bytes) is not a sector size: the header is damaged.");
+            s.Problems.Add(RecordsMsg.JournalBlockSizeDamagedText(h.HeaderSize));
         if (h.BlockListHeaderSize <= 0 || h.BlockListHeaderSize > h.Size)
-            s.Problems.Add($"The journal header's block list header size ({h.BlockListHeaderSize:N0} bytes) does not fit in the journal: the header is damaged.");
+            s.Problems.Add(RecordsMsg.JournalBlockListSizeDamagedText(h.BlockListHeaderSize));
         if (h.Size != s.JournalSize)
-            s.Problems.Add($"The journal header gives the journal {h.Size:N0} bytes; the journal info block {s.JournalSize:N0}.");
+            s.Problems.Add(RecordsMsg.JournalSizesDifferText(h.Size, s.JournalSize.GetValueOrDefault()));
         if (!h.InRange)
-            s.Problems.Add($"The journal header's start (byte {h.Start:N0}) or end (byte {h.End:N0}) lies outside the journal past its header block: the header is damaged.");
+            s.Problems.Add(RecordsMsg.JournalRangeDamagedText(h.Start, h.End));
     }
 
     /// <summary>The summary as the "Journal (HFS+)" section of a volume's record.</summary>
     public static InspectionSection Section(HfsJournalSummary s)
     {
-        var fields = new List<(string, string)>();
+        var fields = new List<InspectionField>();
         if (s.Kind is not null)
         {
-            fields.Add(("Volume", $"{s.Kind} version {s.Version} · allocation blocks of {RecordText.Bytes(s.BlockSize)} · last mounted by {MountedBy(s.LastMountedVersion)}"));
-            if (s.VolumeOffset > 0) fields.Add(("Wrapper", $"an HFS volume, with this HFS+ volume in it from byte {s.VolumeOffset:N0}"));
-            fields.Add(("Attributes", AttributeText(s.Attributes)));
-            fields.Add(("Journaled", s.Journaled ? "yes (volume attribute bit 13)" : "no (volume attribute bit 13 is clear)"));
+            fields.Add((RecordsMsg.VolumeText, Fmt.Parts(RecordsMsg.HfsVersionText(s.Kind, s.Version),
+                RecordsMsg.AllocationBlocksOfText(RecordText.Bytes(s.BlockSize)), RecordsMsg.LastMountedByText(MountedBy(s.LastMountedVersion)))));
+            if (s.VolumeOffset > 0) fields.Add((RecordsMsg.HfsWrapperText, RecordsMsg.HfsWrapperValueText(s.VolumeOffset)));
+            fields.Add((RecordsMsg.AttributesText, AttributeText(s.Attributes)));
+            fields.Add((RecordsMsg.JournaledText, s.Journaled ? RecordsMsg.JournaledYesText : RecordsMsg.JournaledNoText));
         }
         if (s.InfoFlags is { } flags)
-            fields.Add(("Journal info block", $"allocation block {s.InfoBlock:N0} (byte {s.VolumeOffset + (long)s.InfoBlock * s.BlockSize:N0}) · flags 0x{flags:X8}: {FlagText(flags)}"));
+            fields.Add((RecordsMsg.JournalInfoBlockText, Fmt.Parts(RecordsMsg.AllocationBlockAtText(s.InfoBlock, s.VolumeOffset + (long)s.InfoBlock * s.BlockSize),
+                RecordsMsg.FlagsAndMeaningText($"0x{flags:X8}", FlagText(flags)))));
         if (s.InfoFlags is { } where && (where & OnOtherDevice) != 0)
-            fields.Add(("Journal", "on another device" + (s.ExternalUuid is { Length: > 0 } uuid ? $" (journal UUID {uuid})" : "")
-                + (s.JournalSize is { } external ? $", {RecordText.Bytes(external)}" : "") + ": its header is there, not on this volume"));
+        {
+            string? uuid = s.ExternalUuid is { Length: > 0 } id ? id : null;
+            var external = s.JournalSize is { } bytes ? RecordText.Bytes(bytes) : null;
+            fields.Add((RecordsMsg.JournalText, (uuid, external) switch
+            {
+                (null, null) => RecordsMsg.JournalElsewhereText,
+                (null, not null) => RecordsMsg.JournalElsewhereWithSizeText(external),
+                (not null, null) => RecordsMsg.JournalElsewhereWithIdText(uuid),
+                _ => RecordsMsg.JournalElsewhereWithIdAndSizeText(uuid, external),
+            }));
+        }
         else if (s.JournalOffset is { } offset && s.JournalSize is { } size)
-            fields.Add(("Journal", $"byte {s.VolumeOffset + offset:N0} of the volume, {RecordText.Bytes(size)}"
-                + ((s.InfoFlags.GetValueOrDefault() & NeedsInit) != 0 ? " · made anew at the next mount, so its header is not read" : "")));
+            fields.Add((RecordsMsg.JournalText, Fmt.Parts(RecordsMsg.JournalAtText(s.VolumeOffset + offset, RecordText.Bytes(size)),
+                (s.InfoFlags.GetValueOrDefault() & NeedsInit) != 0 ? RecordsMsg.JournalMadeAnewText : null)));
         if (s.Header is { } h)
         {
-            string order = h.BigEndian ? "big-endian (written by a PowerPC Mac)" : "little-endian (written by an Intel or Apple silicon Mac)";
-            fields.Add(("Header", $"{order} · magic “{(h.OldStyle ? "JHDR" : "JNLx")}” · header block of {h.HeaderSize:N0} bytes · block list headers of {h.BlockListHeaderSize:N0} bytes"));
+            fields.Add((RecordsMsg.JournalHeaderText, Fmt.Parts(h.BigEndian ? RecordsMsg.WrittenByPowerPcText : RecordsMsg.WrittenByIntelOrAppleSiliconText,
+                RecordsMsg.MagicNumberText(h.OldStyle ? "JHDR" : "JNLx"), RecordsMsg.HeaderBlockOfText(h.HeaderSize), RecordsMsg.BlockListHeadersOfText(h.BlockListHeaderSize))));
             if (h.InRange)
-                fields.Add(("To replay", h.HasTransactions
-                    ? $"{RecordText.Bytes(h.Waiting)} of transactions, from byte {h.Start:N0} to byte {h.End:N0} of the journal{(h.End < h.Start ? " (around its end)" : "")}: not yet marked as written in place, so a mount after a crash would replay them"
-                    : $"nothing: the journal is empty (its start and end are both byte {h.Start:N0})"));
-            fields.Add(("Sequence number", h.Sequence.ToString("N0", CultureInfo.CurrentCulture)));
-            fields.Add(("Checksum", h.OldStyle ? $"0x{h.Checksum:X8}, not checked (an old-style header)"
-                : h.ChecksumMatches ? $"0x{h.Checksum:X8}, correct"
-                : $"0x{h.Checksum:X8}, wrong: the header's bytes give 0x{h.ComputedChecksum:X8} (it was changed or damaged)"));
+                fields.Add((RecordsMsg.ToReplayText, !h.HasTransactions ? RecordsMsg.JournalEmptyText(h.Start)
+                    : h.End < h.Start ? RecordsMsg.TransactionsToReplayAroundEndText(RecordText.Bytes(h.Waiting), h.Start, h.End)
+                    : RecordsMsg.TransactionsToReplayText(RecordText.Bytes(h.Waiting), h.Start, h.End)));
+            fields.Add((RecordsMsg.SequenceNumberText, ReportValues.Count(h.Sequence)));
+            fields.Add((RecordsMsg.HeaderChecksumText, h.OldStyle ? RecordsMsg.ChecksumNotCheckedText($"0x{h.Checksum:X8}")
+                : h.ChecksumMatches ? RecordsMsg.ChecksumCorrectText($"0x{h.Checksum:X8}")
+                : RecordsMsg.ChecksumWrongText($"0x{h.Checksum:X8}", $"0x{h.ComputedChecksum:X8}")));
         }
-        var lines = new List<string>();
-        foreach (string problem in s.Problems) lines.AddRange(RecordText.Wrap(problem, 110, "⚠ "));
-        if (s.Header is not null)
-            lines.AddRange(RecordText.Wrap("The journal keeps each change to the file system's own structures (its catalog, extents, attributes, and allocation bitmap) until the change is written in place; a mount after a crash replays what it still holds. While the volume is mounted, transactions waiting in it are normal."));
-        return new InspectionSection("Journal (HFS+)", fields) { Lines = lines };
+        var lines = new List<LocalizedText>();
+        foreach (var problem in s.Problems) lines.AddRange(RecordText.Wrap(problem, 110, "⚠ "));
+        if (s.Header is not null) lines.AddRange(RecordText.Wrap(RecordsMsg.JournalKeepsEachChangeText));
+        return new InspectionSection(RecordsMsg.JournalOfVolumeText, fields) { Lines = lines };
     }
 
-    private static string Truncated(string what, int got, int needed) => got == 0
-        ? $"The {what} could not be read: the volume ends before it."
-        : $"Only {got:N0} of the {what}'s {needed:N0} bytes could be read: the volume ends inside it.";
+    private static LocalizedText Truncated(HfsStructure structure, int got, int needed) =>
+        got == 0 ? RecordsMsg.HfsStructureMissingText(structure) : RecordsMsg.HfsStructureCutShortText(structure, got, needed);
 
     /// <summary>The four characters of lastMountedVersion, and who writes them.</summary>
-    private static string MountedBy(uint version)
+    private static LocalizedText MountedBy(uint version)
     {
         Span<byte> bytes = stackalloc byte[4];
         BinaryPrimitives.WriteUInt32BigEndian(bytes, version);
-        string text = Ascii(bytes) is { Length: 4 } chars ? $"“{chars}”" : $"0x{version:X8}";
-        string? who = version switch
+        if (Ascii(bytes) is not { Length: 4 } signature) return ReportValues.Code($"0x{version:X8}");
+        var who = version switch
         {
-            0x3130_2E30 => "Mac OS X or macOS, not journaled", // "10.0"
-            0x4846_534A => "Mac OS X or macOS, journaled", // "HFSJ"
-            0x4653_4B21 => "a journal replay that failed", // "FSK!"
-            0x6673_636B => "fsck_hfs", // "fsck"
-            0x382E_3130 => "Mac OS 8.1 to 9.2.2", // "8.10"
+            0x3130_2E30 => RecordsMsg.MountedByMacNotJournaledText, // "10.0"
+            0x4846_534A => RecordsMsg.MountedByMacJournaledText, // "HFSJ"
+            0x4653_4B21 => RecordsMsg.MountedByFailedReplayText, // "FSK!"
+            0x6673_636B => ReportValues.Code("fsck_hfs"), // "fsck"
+            0x382E_3130 => RecordsMsg.MountedByClassicMacOsText, // "8.10"
             _ => null,
         };
-        return who is null ? text : $"{text} ({who})";
+        return who is null ? RecordsMsg.MountSignatureText(signature) : RecordsMsg.MountSignatureMeaningText(signature, who);
     }
 
-    private static readonly (uint Bit, string Text)[] AttributeNames =
-    [
-        (1u << 7, "locked by hardware"), (1u << 8, "unmounted cleanly"), (1u << 9, "bad blocks spared"),
-        (1u << 10, "needs no cache (a RAM or ROM disk)"), (1u << 11, "boot volume inconsistent"), (1u << 12, "catalog node IDs reused"),
-        (1u << 13, "journaled"), (1u << 14, "inconsistent (damage found while it was mounted)"), (1u << 15, "locked by software"),
-        (1u << 30, "content protection"), (1u << 31, "unused catalog nodes zeroed"),
-    ];
-
-    private static string AttributeText(uint attributes)
+    private static LocalizedText AttributeText(uint attributes)
     {
-        var words = AttributeNames.Where(a => (attributes & a.Bit) != 0).Select(a => a.Text).ToList();
-        uint known = AttributeNames.Aggregate(0u, (all, a) => all | a.Bit);
-        if ((attributes & ~known) != 0) words.Add($"other bits 0x{attributes & ~known:X}");
-        return $"0x{attributes:X8}: {(words.Count > 0 ? string.Join(", ", words) : "none")}";
+        var known = Enum.GetValues<HfsVolumeAttribute>();
+        var words = known.Where(a => (attributes & (uint)a) != 0).Select(RecordsMsg.HfsVolumeAttributeNameText).ToList();
+        uint others = attributes & ~known.Aggregate(0u, (all, a) => all | (uint)a);
+        if (others != 0) words.Add(RecordsMsg.OtherBitsText($"0x{others:X}"));
+        return Fmt.LabelValue(ReportValues.Code($"0x{attributes:X8}"), words.Count > 0 ? Fmt.List(words, ListKind.Plain) : InspectMsg.NoneText);
     }
 
-    private static string FlagText(uint flags)
+    private static LocalizedText FlagText(uint flags)
     {
-        var words = new List<string>();
-        if ((flags & InFileSystem) != 0) words.Add("the journal is in this file system");
-        if ((flags & OnOtherDevice) != 0) words.Add("the journal is on another device");
-        if ((flags & NeedsInit) != 0) words.Add("it is to be made anew at the next mount");
-        if ((flags & ~7u) != 0) words.Add($"other bits 0x{flags & ~7u:X}");
-        return words.Count > 0 ? string.Join(", ", words) : "none";
+        var words = new List<LocalizedText>();
+        if ((flags & InFileSystem) != 0) words.Add(RecordsMsg.JournalInThisFileSystemText);
+        if ((flags & OnOtherDevice) != 0) words.Add(RecordsMsg.JournalOnAnotherDeviceText);
+        if ((flags & NeedsInit) != 0) words.Add(RecordsMsg.JournalToBeMadeAnewText);
+        if ((flags & ~7u) != 0) words.Add(RecordsMsg.OtherBitsText($"0x{flags & ~7u:X}"));
+        return words.Count > 0 ? Fmt.List(words, ListKind.Plain) : InspectMsg.NoneText;
     }
 
     /// <summary>Printable ASCII up to the first zero, or null when anything else comes before it.</summary>
@@ -255,6 +277,7 @@ public static class HfsJournal
 public sealed class HfsJournalSummary
 {
     /// <summary>"HFS+", or "HFSX" (its case-sensitive variant); null when no HFS+ volume header was read.</summary>
+    [Technical]
     public string? Kind { get; internal set; }
 
     public int Version { get; internal set; }
@@ -291,7 +314,7 @@ public sealed class HfsJournalSummary
     public HfsJournalHeader? Header { get; internal set; }
 
     /// <summary>What stopped the reading, or what is wrong in what was read.</summary>
-    public List<string> Problems { get; } = [];
+    public List<LocalizedText> Problems { get; } = [];
 }
 
 /// <summary>An HFS+ journal's header (vfs_journal.c's journal_header) in the byte order it was written in.</summary>

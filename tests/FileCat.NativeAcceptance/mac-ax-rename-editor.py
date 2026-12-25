@@ -250,7 +250,7 @@ def run(bundle, report_path, narrow):
 
         def proposed():
             found = nodes()
-            summary = "2 of 2 names change · includes 1 hidden marked items"
+            summary = "2 of 2 names change · includes 1 hidden marked item"
             detail = next((n["value"] for n in found if n["role"] == "AXTextField" and
                            n["name"] == "Full old and new paths of selected rename"), "")
             included = any(n["role"] == "AXCheckBox" and n["name"] == hidden_name and
@@ -337,7 +337,7 @@ def run(bundle, report_path, narrow):
 
         def edited():
             found = nodes()
-            summary = "2 of 2 names change · includes 1 hidden marked items"
+            summary = "2 of 2 names change · includes 1 hidden marked item"
             detail = next((n["value"] for n in found if n["role"] == "AXTextField" and
                            n["name"] == "Full old and new paths of selected rename"), "")
             if (any(n["name"].startswith(summary + " · names come from the editor") for n in found) and

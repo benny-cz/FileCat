@@ -1,0 +1,423 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Archives",
+  "area": "Cab",
+  "messages": {
+    "DirectoryNotChecked": {
+      "text": "the directory of the named cabinet could not be checked",
+      "role": "label",
+      "note": "Stands in parentheses in “This set of cabinets is not complete here (…).” and at the end of “The package names the cabinet “x.cab” beside it, but it cannot be opened: …”.",
+      "deferred": true
+    },
+    "TooManyCabinets": {
+      "text": { "one": "the set has more than {count} cabinet", "other": "the set has more than {count} cabinets" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Stands in parentheses in “This set of cabinets is not complete here (…).”. A cabinet is a CAB archive; a set is an archive split into several of them.",
+      "deferred": true
+    },
+    "TooManyEntries": {
+      "text": "the set has more entries than FileCat lists",
+      "role": "label",
+      "note": "Stands in parentheses in “This set of cabinets is not complete here (…).”. The entries are the files and groups of files of all cabinets of the set.",
+      "deferred": true
+    },
+    "NeighbourNameNotFollowed": {
+      "text": "the set names a neighbouring cabinet in a way FileCat does not follow",
+      "role": "label",
+      "note": "Stands in parentheses in “This set of cabinets is not complete here (…).”. The name of the next or the previous cabinet is no plain file name.",
+      "deferred": true
+    },
+    "EarlierPartsDoNotLeadBack": {
+      "text": "the cabinets it names as earlier parts do not lead back to it",
+      "role": "label",
+      "note": "Stands in parentheses in “This set of cabinets is not complete here (…).”. “It” is the cabinet that was opened; each cabinet of a set names the one before it and the one after it.",
+      "deferred": true
+    },
+    "SeveralFilesMatch": {
+      "text": "more than one file matches “{name}”",
+      "args": { "name": "name" },
+      "role": "label",
+      "note": "Stands in parentheses in “This set of cabinets is not complete here (…).”. {name}: the file name of a cabinet.",
+      "deferred": true
+    },
+    "CabinetNotFound": {
+      "text": "“{name}” was not found",
+      "args": { "name": "name" },
+      "role": "label",
+      "note": "Stands in parentheses in “This set of cabinets is not complete here (…).”. {name}: the file name of a cabinet.",
+      "deferred": true
+    },
+    "CabinetNotOpened": {
+      "text": "“{name}” could not be opened as a regular file",
+      "args": { "name": "name" },
+      "role": "label",
+      "note": "Stands in parentheses in “This set of cabinets is not complete here (…).”. {name}: the file name of a cabinet. A regular file is no folder, link or device.",
+      "deferred": true
+    },
+    "NotExpectedCabinet": {
+      "text": "“{name}” is not the cabinet the set expects",
+      "args": { "name": "name" },
+      "role": "label",
+      "note": "Stands in parentheses in “This set of cabinets is not complete here (…).”. {name}: the file name of a cabinet.",
+      "deferred": true
+    },
+    "NotChangedBecauseOfDamage": {
+      "text": "FileCat does not change this cabinet, because of the damage reported above.",
+      "role": "status",
+      "note": "A line of the report of an archive test. A cabinet is a CAB archive.",
+      "deferred": true
+    },
+    "CompoundFileWithoutPackage": {
+      "text": "“{name}” is a compound file, but not a Windows Installer package (.msi). FileCat looks for cabinets only in Windows programs and .msi packages.",
+      "args": { "name": "name" },
+      "role": "error",
+      "note": "A compound file holds several streams like files in folders. Cabinets are CAB archives.",
+      "ref": "CAB-H-02"
+    },
+    "InternalKeyNames": {
+      "text": "The files inside these cabinets are named by the installer's internal keys, not by the names they get when installed.",
+      "role": "status",
+      "note": "Cabinets are CAB archives, here inside an installer package (.msi).",
+      "deferred": true,
+      "ref": "CAB-H-03"
+    },
+    "MoreCabinetsThanExamined": {
+      "text": "This file holds more cabinets, or more places that look like cabinets, than FileCat examines. The list may be incomplete.",
+      "role": "error",
+      "note": "Cabinets are CAB archives, here inside a program or an installer package.",
+      "deferred": true,
+      "ref": "CAB-H-04"
+    },
+    "PackageTablesNotRead": {
+      "text": "This package's tables could not be read, so cabinets stored beside it are not listed.",
+      "role": "status",
+      "note": "An installer package (.msi) is a small database; its tables name the cabinets (CAB archives) that belong to it.",
+      "deferred": true,
+      "ref": "CAB-H-05"
+    },
+    "NamedCabinetNotOpened": {
+      "text": "The package names the cabinet “{name}” beside it, but it cannot be opened: {reason}.",
+      "args": { "name": "name", "reason": "msg" },
+      "role": "status",
+      "note": "The package is an installer package (.msi). {name}: the file name of a cabinet (CAB archive) in the same folder. {reason}: a few words, for example “it was not found”.",
+      "deferred": true,
+      "ref": "CAB-H-06"
+    },
+    "SeveralFilesMatchItsName": {
+      "text": "more than one file matches its name",
+      "role": "label",
+      "note": "Stands at the end of “The package names the cabinet “x.cab” beside it, but it cannot be opened: …”.",
+      "deferred": true
+    },
+    "CabinetBesideNotFound": {
+      "text": "it was not found",
+      "role": "label",
+      "note": "Stands at the end of “The package names the cabinet “x.cab” beside it, but it cannot be opened: …”.",
+      "deferred": true
+    },
+    "CabinetBesideNotOpened": {
+      "text": "it could not be opened as a regular file",
+      "role": "label",
+      "note": "Stands at the end of “The package names the cabinet “x.cab” beside it, but it cannot be opened: …”. A regular file is no folder, link or device.",
+      "deferred": true
+    },
+    "FileBesideIsNoCabinet": {
+      "text": "it is not a cabinet",
+      "role": "label",
+      "note": "Stands at the end of “The package names the cabinet “x.cab” beside it, but it cannot be opened: …”. A cabinet is a CAB archive.",
+      "deferred": true
+    },
+    "CabinetNameNotFollowed": {
+      "text": "its name is not one FileCat follows",
+      "role": "label",
+      "note": "Stands at the end of “The package names the cabinet “x.cab” beside it, but it cannot be opened: …”. The name is no plain file name, or it is the package's own.",
+      "deferred": true
+    },
+    "ElevatedDoesNotOpenInPlace": {
+      "text": {
+        "administrator": "FileCat runs as administrator and cannot open these cabinets in place. Copy one to a folder with {f5} and open the copy.",
+        "root": "FileCat runs as root and cannot open these cabinets in place. Copy one to a folder with {f5} and open the copy."
+      },
+      "args": {
+        "account": { "type": "enum", "of": "FileCat.Core.State.ElevatedAccount", "members": ["administrator", "root"] },
+        "f5": { "type": "key", "chord": "F5" }
+      },
+      "select": "account",
+      "role": "status",
+      "note": "Cabinets are CAB archives, here inside a program or an installer package. {f5}: the key that copies.",
+      "deferred": true,
+      "ref": "CAB-H-07"
+    },
+    "HostReadOnly": {
+      "text": "Cabinets inside a program or installer package are read-only: FileCat never changes those files.",
+      "role": "status",
+      "note": "Cabinets are CAB archives. “Those files” are the program and the package.",
+      "deferred": true,
+      "ref": "CAB-H-08"
+    },
+    "ResourceDetails": {
+      "text": "Resource {type}/{name}, language {language}",
+      "args": { "type": "msg", "name": "name", "language": "name" },
+      "role": "label",
+      "note": "Where in a program a cabinet (CAB archive) is stored: a program keeps its resources by type, name and language. {type}: “RCDATA”, “type 24” or the type's own name; {language}: the number or the name of a language, for example 1033.",
+      "deferred": true,
+      "ref": "CAB-H-10"
+    },
+    "ResourceType": {
+      "text": "type {number}",
+      "args": { "number": { "type": "number", "style": "plain" } },
+      "role": "label",
+      "note": "Stands in “Resource {type}/{name}, language {language}”: the number of a kind of resources in a program.",
+      "deferred": true
+    },
+    "AppendedData": {
+      "text": "Appended data at offset {offset}",
+      "args": { "offset": { "type": "number", "style": "plain" } },
+      "role": "label",
+      "note": "Where in a program a cabinet (CAB archive) is stored: behind the program itself. {offset}: the position of its first byte in the file.",
+      "deferred": true,
+      "ref": "CAB-H-11"
+    },
+    "PackageStream": {
+      "text": "Stream of the package, {size}",
+      "args": { "size": { "type": "size", "style": "unit" } },
+      "role": "label",
+      "note": "Where a cabinet (CAB archive) is stored: a stream is a part of an installer package (.msi), like a file in it.",
+      "deferred": true,
+      "ref": "CAB-H-12"
+    },
+    "FileBesidePackage": {
+      "text": "File beside the package, named by its Media table",
+      "role": "label",
+      "note": "Where a cabinet (CAB archive) is stored: in the folder of the installer package (.msi). “Media” is the name of a table in the package; do not translate it.",
+      "deferred": true,
+      "ref": "CAB-H-12x"
+    },
+    "CabinetsInProgram": {
+      "text": "Cabinets in a program file",
+      "role": "label",
+      "note": "The kind of a list: the cabinets (CAB archives) that a program contains.",
+      "deferred": true,
+      "ref": "CAB-H-13"
+    },
+    "CabinetsInPackage": {
+      "text": "Cabinets in an installer package",
+      "role": "label",
+      "note": "The kind of a list: the cabinets (CAB archives) that an installer package (.msi) contains.",
+      "deferred": true,
+      "ref": "CAB-H-14"
+    },
+    "NotAnInstallerPackage": {
+      "text": "Not a Windows Installer package.",
+      "role": "error"
+    },
+    "CabinetNeighbourMustOneFileName": {
+      "text": "A cabinet neighbour must be one file name.",
+      "role": "error"
+    },
+    "CabinetNeighbourNotRegularFile": {
+      "text": "The cabinet neighbour is not a regular file.",
+      "role": "error"
+    },
+    "CabinetNeighboursMetadataUnavailable": {
+      "text": "The cabinet neighbour's metadata is unavailable.",
+      "role": "error"
+    },
+    "CabinetNeighbourCouldNotOpened": {
+      "text": "The cabinet neighbour could not be opened.",
+      "role": "error"
+    },
+    "FileAttributesUnavailableCabinet": {
+      "text": "File attributes are unavailable for a cabinet.",
+      "role": "error"
+    },
+    "FileIdentityUnavailableCabinet": {
+      "text": "File identity is unavailable for a cabinet.",
+      "role": "error"
+    },
+    "CabinetNeighbourUnavailable": {
+      "text": "The cabinet neighbour is unavailable.",
+      "role": "error"
+    },
+    "CabinetNeighbourChangedBeforeItCould": {
+      "text": "The cabinet neighbour changed before it could be read.",
+      "role": "error"
+    },
+    "CabFoldersRunsNotContiguous": {
+      "text": "A CAB folder's runs are not contiguous.",
+      "role": "error"
+    },
+    "CompoundFileHeaderCutShort": {
+      "text": "The compound-file header is cut short.",
+      "role": "error"
+    },
+    "CompoundFileSignatureMissing": {
+      "text": "The compound-file signature is missing.",
+      "role": "error"
+    },
+    "CompoundFileHeaderHasUnsupportedSector": {
+      "text": "The compound-file header has unsupported sector settings.",
+      "role": "error"
+    },
+    "CompoundFileAllocationTableTooLarge": {
+      "text": "The compound-file allocation table is too large.",
+      "role": "error"
+    },
+    "CompoundFileFatSectorInvalid": {
+      "text": "The compound-file FAT sector is invalid.",
+      "role": "error"
+    },
+    "CompoundFileFatTooLarge": {
+      "text": "The compound-file FAT is too large.",
+      "role": "error"
+    },
+    "CompoundFileDifatChainInvalid": {
+      "text": "The compound-file DIFAT chain is invalid.",
+      "role": "error"
+    },
+    "CompoundFileFatCountDifatChain": {
+      "text": "The compound-file FAT count or DIFAT chain differs from its header.",
+      "role": "error"
+    },
+    "CompoundFileDirectoryEmpty": {
+      "text": "The compound-file directory is empty.",
+      "role": "error"
+    },
+    "CompoundFileDirectoryChainTooLong": {
+      "text": "The compound-file directory chain is too long or loops.",
+      "role": "error"
+    },
+    "CompoundFileDirectoryHasMoreThan": {
+      "text": "The compound-file directory has more than {limit} entries.",
+      "args": { "limit": "count" },
+      "role": "error",
+      "note": "A compound file is the format of Windows Installer packages (.msi); its directory is the list of the streams in it."
+    },
+    "CompoundFileSiblingPointsOutsideDirectory": {
+      "text": "A compound-file sibling points outside the directory.",
+      "role": "error"
+    },
+    "CompoundFileStreamNameInvalid": {
+      "text": "A compound-file stream name is invalid.",
+      "role": "error"
+    },
+    "CompoundFileStreamEndsBeforeIts": {
+      "text": "A compound-file stream ends before its declared size.",
+      "role": "error"
+    },
+    "CompoundFileChainExceedsItsLimit": {
+      "text": "A compound-file chain exceeds its limit.",
+      "role": "error"
+    },
+    "CompoundFileStreamDoesNotFit": {
+      "text": "A compound-file stream does not fit its allocation space.",
+      "role": "error"
+    },
+    "CompoundFileIndexBudgetExhausted": {
+      "text": "The compound-file index budget is exhausted.",
+      "role": "error"
+    },
+    "CompoundFileChainPointsOutsideIts": {
+      "text": "A compound-file chain points outside its allocation space.",
+      "role": "error"
+    },
+    "CompoundFileStreamChainLoops": {
+      "text": "A compound-file stream chain loops.",
+      "role": "error"
+    },
+    "CompoundFileMiniStreamsUnusable": {
+      "text": "The compound-file mini streams are unusable.",
+      "role": "error"
+    },
+    "CompoundFileMiniFatTooLarge": {
+      "text": "The compound-file mini FAT is too large.",
+      "role": "error"
+    },
+    "MiniSectorHasNoMiniFat": {
+      "text": "A mini-sector has no mini FAT entry.",
+      "role": "error"
+    },
+    "MiniFatEntryNotDataSector": {
+      "text": "A mini FAT entry is not a data sector.",
+      "role": "error"
+    },
+    "MiniFatEntryPointsOutsideMini": {
+      "text": "A mini FAT entry points outside the mini FAT.",
+      "role": "error"
+    },
+    "CompoundFileChainPointsOutsideFile": {
+      "text": "A compound-file chain points outside the file.",
+      "role": "error"
+    },
+    "SectorHasNoFatEntry": {
+      "text": "A sector has no FAT entry.",
+      "role": "error"
+    },
+    "FatEntryNotDataSector": {
+      "text": "A FAT entry is not a data sector.",
+      "role": "error"
+    },
+    "FatEntryPointsOutsideFile": {
+      "text": "A FAT entry points outside the file.",
+      "role": "error"
+    },
+    "CompoundFileSectorOutsideFile": {
+      "text": "A compound-file sector is outside the file.",
+      "role": "error"
+    },
+    "CompoundFileReadOutsideFile": {
+      "text": "A compound-file read is outside the file.",
+      "role": "error"
+    },
+    "CompoundFileReadBudgetExhausted": {
+      "text": "The compound-file read budget is exhausted.",
+      "role": "error"
+    },
+    "CompoundFileChainStepBudgetExhausted": {
+      "text": "The compound-file chain-step budget is exhausted.",
+      "role": "error"
+    },
+    "CompoundFileStreamSizeTooLarge": {
+      "text": "A compound-file stream size is too large.",
+      "role": "error"
+    },
+    "MiniSectorLiesOutsideRootMini": {
+      "text": "A mini-sector lies outside the root mini stream.",
+      "role": "error"
+    },
+    "RootMiniStreamEndsBeforeIts": {
+      "text": "The root mini stream ends before its declared size.",
+      "role": "error"
+    },
+    "StreamCannotSeekBeforeItsStart": {
+      "text": "A stream cannot seek before its start.",
+      "role": "error"
+    },
+    "HostReadBudgetExhausted": {
+      "text": "The host read budget is exhausted.",
+      "role": "error"
+    },
+    "HostCandidateBudgetExhausted": {
+      "text": "The host candidate budget is exhausted.",
+      "role": "error"
+    },
+    "InstallerPackageChangedWhileItBeing": {
+      "text": "The installer package changed while it was being read.",
+      "role": "error"
+    },
+    "PackagesCabinetNeighbourhoodChanged": {
+      "text": "The package's cabinet neighbourhood changed.",
+      "role": "error"
+    },
+    "MsiStringReferenceOutsideItsPool": {
+      "text": "An MSI string reference is outside its pool.",
+      "role": "error"
+    },
+    "PeRangeLiesOutsideFile": {
+      "text": "A PE range lies outside the file.",
+      "role": "error"
+    }
+  }
+}

@@ -5,6 +5,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.App.Views;
@@ -49,7 +50,14 @@ public sealed class RememberedAdministratorTransferTests
             File.WriteAllText(paths.WorkspaceFile, workspace);
             File.WriteAllText(paths.WorkspaceFile + ".bak", workspace);
             var packet = new WorkspaceTransfer([new([local], 0, null)], new(0, false, 1, []), 0);
-            var appearance = AppearanceTransferV1.Capture(new AppSettings { Theme = "Terminal", FontSize = 17 }, ThemeManager.Names);
+            var sourceAppearance = new AppSettings { Theme = "Terminal", FontSize = 17, FontFamily = "Consolas" };
+            sourceAppearance.Appearance.ContentFontFamily = "Consolas";
+            sourceAppearance.Appearance.PresetOverrides["Classic"] = new() { ["TextArchive"] = "#123456" };
+            sourceAppearance.Appearance.HighlightRules.Add(new PanelHighlightRule
+            {
+                Id = "rule-" + new string('a', 32), Name = "Reports", Glob = "*.log", NameColor = "#123456",
+            });
+            var appearance = AppearanceTransferV2.Capture(sourceAppearance);
             var first = AppServices.CreateForPathsWithAdministratorRegistry(paths, store);
             var firstVm = new MainViewModel(first);
             var window = new MainWindow(firstVm, null) { Width = 1200, Height = 800 };
@@ -98,6 +106,10 @@ public sealed class RememberedAdministratorTransferTests
             {
                 Assert.Equal("Terminal", reopened.Settings.Theme);
                 Assert.Equal(17, reopened.Settings.FontSize);
+                Assert.Equal("Consolas", reopened.Settings.FontFamily);
+                Assert.Equal("Consolas", reopened.Settings.Appearance.ContentFontFamily);
+                Assert.Equal("#123456", reopened.Settings.Appearance.PresetOverrides["Classic"]["TextArchive"]);
+                Assert.Equal("*.log", reopened.Settings.Appearance.HighlightRules.Single().Glob);
                 Assert.Null(reopened.Settings.Editor);
                 var vm = new MainViewModel(reopened);
                 using var prepared = vm.PrepareRememberedWorkspace();
@@ -132,7 +144,8 @@ public sealed class RememberedAdministratorTransferTests
             // Existing separately stored preferences remain readable and migrate together on update.
             var legacyPaths = AppPaths.Resolve("Legacy", overrideRoot: root);
             string legacyScope = AdministratorTransferPreferences.ProfileScope(identity.User!.Value, legacyPaths.SettingsDirectory);
-            store.Save(legacyScope + ".appearance", appearance.Encode(), AppearanceTransferV1.MaxCharacters);
+            var legacyAppearance = AppearanceTransferV1.Capture(new AppSettings { Theme = "Terminal", FontSize = 17 }, ThemeManager.Names);
+            store.Save(legacyScope + ".appearance", legacyAppearance.Encode(), AppearanceTransferV1.MaxCharacters);
             store.Save(legacyScope + ".workspace", packet.Encode(), WorkspaceTransfer.MaxCharacters);
             using (var legacy = AppServices.CreateForPathsWithAdministratorRegistry(legacyPaths, store))
             {
@@ -182,7 +195,7 @@ public sealed class RememberedAdministratorTransferTests
     private static async Task ApplyCombinedAsync(MainViewModel vm, Window window, string text, bool sessionOnly)
     {
         var settings = SettingsDialog.ShowAsync(vm);
-        Click(AppearanceTransferDialog.ActionLabel);
+        Click(SettingsMsg.CopyBetweenSessions);
         Click("Use copied appearance and workspace");
         window.GetVisualDescendants().OfType<TextBox>()
             .Single(box => AutomationProperties.GetName(box) == "Appearance and workspace text").Text = text;

@@ -1,0 +1,349 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "InterruptedJobText",
+  "messages": {
+    "Destination": {
+      "text": "Destination: {path}",
+      "args": { "path": { "type": "path", "max": 32000 } },
+      "role": "dialogBody",
+      "note": "A line of the review before an interrupted copy or move goes on: the folder that the items go to.",
+      "safety": true,
+      "deferred": true
+    },
+    "AllFilesMatch": {
+      "text": "Files matching: All files",
+      "role": "dialogBody",
+      "note": "A line of the review before an interrupted copy or move goes on: no filter limits which files it takes.",
+      "deferred": true
+    },
+    "FilesMatching": {
+      "text": "Files matching: {filter}",
+      "args": { "filter": { "type": "text", "max": 32000, "example": "*.txt;*.md" } },
+      "role": "dialogBody",
+      "note": "A line of the review before an interrupted copy or move goes on. {filter}: the patterns that a person typed.",
+      "deferred": true
+    },
+    "ResolvedMatchingRules": {
+      "text": "Resolved matching rules: {rules}",
+      "args": { "rules": "msg" },
+      "role": "dialogBody",
+      "note": "Follows the line “Files matching: …”. {rules}: the patterns that the filter stands for, with saved filters written out.",
+      "deferred": true
+    },
+    "FolderLayoutFlat": {
+      "text": "Folder layout: Put selected roots directly into the destination",
+      "role": "dialogBody",
+      "note": "A line of the review before an interrupted copy or move goes on. Roots: the files and folders that were selected.",
+      "deferred": true,
+      "safety": true
+    },
+    "FolderLayoutKept": {
+      "text": "Folder layout: Keep recorded relative folders",
+      "role": "dialogBody",
+      "note": "A line of the review before an interrupted copy or move goes on. The recorded folders: those that each item was in below the place that was copied.",
+      "deferred": true,
+      "safety": true
+    },
+    "VerificationReadBack": {
+      "text": "Verification: Read back and compare copied content",
+      "role": "dialogBody",
+      "note": "A line of the review before an interrupted copy or move goes on.",
+      "deferred": true
+    },
+    "VerificationSize": {
+      "text": "Verification: Size and metadata",
+      "role": "dialogBody",
+      "note": "A line of the review before an interrupted copy or move goes on: copied files are checked by their size and dates only.",
+      "deferred": true
+    },
+    "TimestampsPreserved": {
+      "text": "Timestamps: Preserve",
+      "role": "dialogBody",
+      "note": "A copy keeps the dates of the source files. Stands in one line with “Attributes: Preserve”.",
+      "deferred": true
+    },
+    "TimestampsNotPreserved": {
+      "text": "Timestamps: Do not preserve",
+      "role": "dialogBody",
+      "note": "A copy does not keep the dates of the source files. Stands in one line with “Attributes: Do not preserve”.",
+      "deferred": true
+    },
+    "AttributesPreserved": {
+      "text": "Attributes: Preserve",
+      "role": "dialogBody",
+      "note": "A copy keeps the attributes of the source files, such as hidden and read-only.",
+      "deferred": true
+    },
+    "AttributesNotPreserved": {
+      "text": "Attributes: Do not preserve",
+      "role": "dialogBody",
+      "note": "A copy does not keep the attributes of the source files, such as hidden and read-only.",
+      "deferred": true
+    },
+    "SpeedUnlimited": {
+      "text": "Speed limit: Unlimited",
+      "role": "dialogBody",
+      "note": "How fast a copy may write. Stands in one line with “Start: Now”.",
+      "deferred": true
+    },
+    "SpeedLimited": {
+      "text": "Speed limit: {limit}/s",
+      "args": { "limit": { "type": "size", "style": "exact" } },
+      "role": "dialogBody",
+      "note": "How fast a copy may write. {limit}: a number of bytes, such as “1,048,576 bytes”; “/s” means per second.",
+      "deferred": true
+    },
+    "StartQueued": {
+      "text": "Start: Queue",
+      "role": "dialogBody",
+      "note": "When the operation starts: after the operations before it. The other value is “Start: Now”.",
+      "deferred": true
+    },
+    "StartNow": {
+      "text": "Start: Now",
+      "role": "dialogBody",
+      "note": "When the operation starts: at once, beside others that run. The other value is “Start: Queue”.",
+      "deferred": true
+    },
+    "ExistingItems": {
+      "text": {
+        "ask": "Existing items: Ask about each conflict.",
+        "skip": "Existing items: Skip existing files.",
+        "replace": "Existing items: Replace existing files.",
+        "replaceIfNewer": "Existing items: Replace only if newer.",
+        "keepBothRenameIncoming": "Existing items: Keep both; rename the incoming item.",
+        "keepBothRenameExisting": "Existing items: Keep both; rename the existing item."
+      },
+      "args": {
+        "policy": {
+          "type": "enum",
+          "of": "FileCat.Core.Jobs.ConflictPolicy",
+          "members": ["ask", "skip", "replace", "replaceIfNewer", "keepBothRenameIncoming", "keepBothRenameExisting"]
+        }
+      },
+      "select": "policy",
+      "role": "dialogBody",
+      "note": "A line of the review before an interrupted copy or move goes on: what happens to files that the destination holds already.",
+      "safety": true,
+      "deferred": true
+    },
+    "ExistingItemsSkippedByRecovery": {
+      "text": "Existing items: Skip existing files (recovery policy).",
+      "role": "dialogBody",
+      "note": "Recovery policy: an interrupted operation that goes on always skips the files that the destination holds already.",
+      "safety": true,
+      "deferred": true
+    },
+    "SkippedFilesAreKept": {
+      "text": "Existing files are kept; skipping does not verify their contents. Existing folders can receive missing descendants. Same-item aliases and incompatible file/folder types still use the existing safe decisions.",
+      "role": "dialogBody",
+      "note": "Follows “Existing items: Skip existing files.” Same-item aliases: two names of one file. A file cannot replace a folder of its name.",
+      "safety": true,
+      "deferred": true
+    },
+    "ConflictsUseSelectedPolicy": {
+      "text": "Existing folders can receive missing descendants; conflicts are resolved using the policy just selected.",
+      "role": "dialogBody",
+      "note": "Follows a sentence such as “Existing items: Replace existing files.”",
+      "safety": true,
+      "deferred": true
+    },
+    "SkippedDestinationKeepsSource": {
+      "text": "A skipped destination does not authorize deleting a remaining source.",
+      "role": "dialogBody",
+      "note": "About a move: a source file whose destination was skipped is not deleted.",
+      "safety": true,
+      "deferred": true
+    },
+    "MappingForEveryRoot": {
+      "text": "Source → destination mapping for every available root:",
+      "role": "dialogBody",
+      "note": "Heading of a list with lines such as “C:\\\\Work\\\\Report.txt → D:\\\\Copy\\\\Report.txt”. Root: a file or folder that was selected.",
+      "safety": true,
+      "deferred": true
+    },
+    "NewTransferAction": {
+      "text": { "copy": "Action: Start a new copy", "move": "Action: Start a new move" },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.Jobs.JobKind", "members": ["copy", "move"] } },
+      "select": "kind",
+      "role": "dialogBody",
+      "note": "The first of the key choices that a person approves, in one line with “2 of 3 recorded source roots available”.",
+      "safety": true,
+      "deferred": true
+    },
+    "ContinuedTransferAction": {
+      "text": { "copy": "Action: Continue the recorded copy", "move": "Action: Continue the recorded move" },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.Jobs.JobKind", "members": ["copy", "move"] } },
+      "select": "kind",
+      "role": "dialogBody",
+      "note": "The first of the key choices that a person approves, in one line with “2 of 3 recorded source roots available”.",
+      "safety": true,
+      "deferred": true
+    },
+    "RecordedRootsAvailable": {
+      "text": { "one": "{available} of {total} recorded source root available", "other": "{available} of {total} recorded source roots available" },
+      "args": { "available": "number", "total": "count" },
+      "plural": "total",
+      "role": "label",
+      "note": "Stands after “Action: Continue the recorded copy · ”. Source root: a file or folder that the operation was to copy or move.",
+      "safety": true,
+      "deferred": true
+    },
+    "SourceToTargetName": {
+      "text": "Source → target name: {name} → {target}",
+      "args": { "name": { "type": "name", "max": 400 }, "target": { "type": "path", "max": 32000 } },
+      "role": "dialogBody",
+      "note": "One of the key choices that a person approves: the name of the item and the name, with a folder where it has one, that it gets.",
+      "safety": true,
+      "deferred": true
+    },
+    "ExistingItemsInShort": {
+      "text": {
+        "ask": "Existing items: Ask about each conflict",
+        "skip": "Existing items: Skip existing files",
+        "replace": "Existing items: Replace existing files",
+        "replaceIfNewer": "Existing items: Replace only if newer",
+        "keepBothRenameIncoming": "Existing items: Keep both; rename incoming",
+        "keepBothRenameExisting": "Existing items: Keep both; rename existing"
+      },
+      "args": {
+        "policy": {
+          "type": "enum",
+          "of": "FileCat.Core.Jobs.ConflictPolicy",
+          "members": ["ask", "skip", "replace", "replaceIfNewer", "keepBothRenameIncoming", "keepBothRenameExisting"]
+        }
+      },
+      "select": "policy",
+      "role": "dialogBody",
+      "note": "One of the key choices that a person approves, in one line with “Verification: Size and metadata”. Incoming: the item that is copied; existing: the one that the destination holds.",
+      "safety": true,
+      "deferred": true
+    },
+    "VerificationReadBackInShort": {
+      "text": "Verification: Read back copied content",
+      "role": "dialogBody",
+      "note": "One of the key choices that a person approves. The other value is “Verification: Size and metadata”.",
+      "deferred": true
+    },
+    "WarnNewlyReviewedTransfer": {
+      "text": "Original mapping and options are incomplete; this starts a newly reviewed transfer",
+      "role": "dialogBody",
+      "note": "A warning in a list above the button that starts the operation; it has no final period.",
+      "safety": true,
+      "deferred": true
+    },
+    "WarnUnavailableRoots": {
+      "text": {
+        "one": "{count} unavailable recorded source root will be omitted",
+        "other": "{count} unavailable recorded source roots will be omitted"
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "A warning in a list above the button that starts the operation; it has no final period. Source root: a file or folder that was selected.",
+      "safety": true,
+      "deferred": true
+    },
+    "WarnPartialFilesDeleted": {
+      "text": { "one": "First delete {count} interrupted partial file", "other": "First delete {count} interrupted partial files" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "A warning in a list above the button that starts the operation; it has no final period. Partial file: a copy that was cut short.",
+      "safety": true,
+      "deferred": true
+    },
+    "WarnSkippedFilesNotVerified": {
+      "text": "Skipped existing files are kept, and their contents are not verified",
+      "role": "dialogBody",
+      "note": "A warning in a list above the button that starts the operation; it has no final period.",
+      "safety": true,
+      "deferred": true
+    },
+    "WarnFilesReplaced": {
+      "text": "Existing destination files may be replaced",
+      "role": "dialogBody",
+      "note": "A warning in a list above the button that starts the operation; it has no final period.",
+      "safety": true,
+      "deferred": true
+    },
+    "WarnFilesReplacedWhenNewer": {
+      "text": "Existing destination files may be replaced when the source is newer",
+      "role": "dialogBody",
+      "note": "A warning in a list above the button that starts the operation; it has no final period.",
+      "safety": true,
+      "deferred": true
+    },
+    "WarnExistingItemsRenamed": {
+      "text": "Existing destination items may be renamed to keep both copies",
+      "role": "dialogBody",
+      "note": "A warning in a list above the button that starts the operation; it has no final period.",
+      "safety": true,
+      "deferred": true
+    },
+    "WarnMovedSourcesRemoved": {
+      "text": "Successfully moved source items are removed from their original location",
+      "role": "dialogBody",
+      "note": "A warning in a list above the button that starts the operation; it has no final period.",
+      "safety": true,
+      "deferred": true
+    },
+    "WarnSkippedDestinationKeepsSource": {
+      "text": "A skipped destination does not authorize deleting its remaining source",
+      "role": "dialogBody",
+      "note": "A warning in a list above the button that starts a move; it has no final period.",
+      "safety": true,
+      "deferred": true
+    },
+    "WarnStagedFilesUnchecked": {
+      "text": {
+        "one": "Manual review: {count} staged file could not be fully checked",
+        "other": "Manual review: {count} staged files could not be fully checked"
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "A warning in a list above the button that starts the operation; it has no final period. Staged file: a temporary file that a copy writes first.",
+      "safety": true,
+      "deferred": true
+    },
+    "WarnCopiesDiffer": {
+      "text": {
+        "one": "Manual review: {count} copied file differs from the source",
+        "other": "Manual review: {count} copied files differ from the source"
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "A warning in a list above the button that starts the operation; it has no final period.",
+      "safety": true,
+      "deferred": true
+    },
+    "WarnReviewLimitReached": {
+      "text": "Review limit reached; other affected files may be unknown",
+      "role": "dialogBody",
+      "note": "A warning in a list above a button; it has no final period.",
+      "safety": true,
+      "deferred": true
+    },
+    "CopiedFilesDiffer": {
+      "text": {
+        "one": "{count} file this operation may have copied differs from the source but not as a copy cut short does (changed since, or its source changed since). FileCat leaves them as they are; compare them with their sources yourself:",
+        "other": "{count} files this operation may have copied differ from the source but not as a copy cut short does (changed since, or its source changed since). FileCat leaves them as they are; compare them with their sources yourself:"
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "Heading of a list of paths.",
+      "safety": true,
+      "deferred": true
+    },
+    "NotEveryFileChecked": {
+      "text": "Not every file this operation copied could be checked or listed here; after this, compare the destination with the source.",
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    }
+  }
+}

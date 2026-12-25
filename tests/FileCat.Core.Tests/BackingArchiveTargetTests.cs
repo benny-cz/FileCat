@@ -5,6 +5,7 @@ using System.Text.Json;
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -61,7 +62,7 @@ public sealed class BackingArchiveTargetTests(ITestOutputHelper output)
             {
                 Assert.Equal(JobState.Failed, job.State);
                 Assert.Empty(decisions);
-                Assert.Contains(job.Issues, i => i.Message.Contains("source image or container file", StringComparison.Ordinal));
+                Assert.Contains(job.Issues, i => i.Message.ToString().Contains("source image or container file", StringComparison.Ordinal));
             }
             else
             {
@@ -128,7 +129,7 @@ public sealed class BackingArchiveTargetTests(ITestOutputHelper output)
             {
                 Assert.Equal(JobState.Failed, job.State); Assert.Equal(0, job.BytesDone);
                 Assert.Equal([archive], Directory.GetFiles(destination));
-                Assert.Contains(job.Issues, i => i.Message.Contains("source image or container file", StringComparison.Ordinal));
+                Assert.Contains(job.Issues, i => i.Message.ToString().Contains("source image or container file", StringComparison.Ordinal));
             }
             else
             {
@@ -148,6 +149,6 @@ public sealed class BackingArchiveTargetTests(ITestOutputHelper output)
     {
         public List<EntryData> Entries { get; } = [];
         public void AddBatch(ReadOnlySpan<EntryData> entries) => Entries.AddRange(entries.ToArray());
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 }

@@ -9,8 +9,10 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Media.TextFormatting;
 using Avalonia.Threading;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.Core.Content;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.App.Controls;
@@ -20,7 +22,7 @@ namespace FileCat.App.Controls;
 /// segment maps those bytes to shaped display positions. Reflow does not change the selected source.
 /// Layout and semantic state are committed before events; painting never reads or changes content state.
 /// </summary>
-public sealed class TextViewer : Control
+public sealed class TextViewer : Control, ILayoutReportText
 {
     internal const int MaxLineBytes = 16 * 1024;
     private const double Gutter = 8;
@@ -34,7 +36,7 @@ public sealed class TextViewer : Control
     private int _topSub;
     private long? _targetOffset, _selStart, _selEnd;
     private int _selStartColumn, _selEndColumn;
-    private string? _selectionEnded;
+    private LocalizedText? _selectionEnded;
     private long _sourceGeneration, _readerAttachment;
     private readonly Dictionary<long, (long Start, int Column)> _previousSegments = [];
     private ContentRevision? _observedRevision;
@@ -42,7 +44,7 @@ public sealed class TextViewer : Control
     private bool _wrap = true, _updatingScroll, _committing, _commitPending, _layoutIncomplete;
     private readonly DispatcherTimer _barSeekTimer = new() { Interval = TimeSpan.FromMilliseconds(32) };
     private long? _pendingBarOffset;
-    private string? _layoutError;
+    private LocalizedText? _layoutError;
     private double _horizontalOffset;
     private Size _viewportSize;
     private readonly List<Row> _rows = [];
@@ -52,18 +54,20 @@ public sealed class TextViewer : Control
     private double _cachedWrapWidth = -1;
     private readonly Dictionary<TextSourceSegment, (int Start, int End)[]> _highlightRanges = [];
     private readonly List<Rect> _selectionGeometry = [], _highlightGeometry = [];
-    private Typeface _typeface = new(new FontFamily("Cascadia Mono,Consolas,Menlo,DejaVu Sans Mono,monospace"));
-    private Typeface _bold = new(new FontFamily("Cascadia Mono,Consolas,Menlo,DejaVu Sans Mono,monospace"), FontStyle.Normal, FontWeight.Bold);
+    private Typeface _typeface = new(new FontFamily(Services.ContentFontPolicy.UsualFamilies));
+    private Typeface _bold = new(new FontFamily(Services.ContentFontPolicy.UsualFamilies), FontStyle.Normal, FontWeight.Bold);
     private double _fontSize = 13, _charWidth = 8, _rowHeight = 18;
     private string? _highlight;
     private bool _highlightCase;
     private IBrush _text = Brushes.Black, _muted = Brushes.Gray, _bg = Brushes.White, _hit = Brushes.Yellow, _hitText = Brushes.Black, _sel = Brushes.LightBlue, _selectionText = Brushes.Black;
     private IBrush _accent = Brushes.SteelBlue, _warning = Brushes.DarkOrange;
     private TextViewerAutomationPeer? _automationPeer;
-    private string _semanticValue = "No content", _semanticStatus = "No content";
+    private string _semanticValue = ControlsMsg.NoContent;
+    private LocalizedText _semanticStatus = ControlsMsg.NoContentText;
     private bool _reportStyle, _fontsResolved;
+    private string? _contentFontName;
 
-    private sealed record SegmentLayout(TextSourceSegment Segment, TextLayout Layout, string? ReadError)
+    private sealed record SegmentLayout(TextSourceSegment Segment, TextLayout Layout, LocalizedText? ReadError)
     {
         internal TextLayout? SelectionLayout { get; set; }
         internal TextLayout? HighlightLayout { get; set; }
@@ -89,8 +93,8 @@ public sealed class TextViewer : Control
         ClipToBounds = true;
         _vbar = new ScrollBar { Orientation = Avalonia.Layout.Orientation.Vertical, AllowAutoHide = false };
         _hbar = new ScrollBar { Orientation = Avalonia.Layout.Orientation.Horizontal, AllowAutoHide = false, IsVisible = false };
-        AutomationProperties.SetName(_vbar, "Text vertical position");
-        AutomationProperties.SetName(_hbar, "Text horizontal position");
+        AutomationProperties.SetName(_vbar, ControlsMsg.TextVerticalPosition);
+        AutomationProperties.SetName(_hbar, ControlsMsg.TextHorizontalPosition);
         _vbar.PropertyChanged += (_, e) =>
         {
             if (e.Property == RangeBase.ValueProperty && !_updatingScroll && _reader is not null)
@@ -126,11 +130,12 @@ public sealed class TextViewer : Control
     public (long Start, long Length) Selection => _selStart is { } a && _selEnd is { } b ? (Math.Min(a, b), Math.Abs(b - a)) : (TopOffset, 0);
     internal long SourceGeneration => _sourceGeneration;
     internal PagedReader? Reader => _reader;
-    internal string? SelectionEnded => _selectionEnded;
+    internal LocalizedText? SelectionEnded => _selectionEnded;
     internal double HorizontalOffset => _horizontalOffset;
     internal Rect ContentViewport => new(0, 0, Math.Max(0, _viewportSize.Width - VerticalBarWidth), Math.Max(0, _viewportSize.Height - HorizontalBarHeight));
+    [DisplayText]
     internal string SemanticValue => _semanticValue;
-    internal string SemanticStatus => _semanticStatus;
+    internal LocalizedText SemanticStatus => _semanticStatus;
 
     public bool ReportStyle
     {
@@ -177,7 +182,7 @@ public sealed class TextViewer : Control
         _wheelRows.Reset();
         CancelPendingBarSeek();
         if (_reader is not null && _pageLoaded is not null) _reader.PageLoaded -= _pageLoaded;
-        RetireSelection("The source changed; the previous selection ended. Select again, or explicitly choose Copy visible source text.");
+        RetireSelection(ControlsMsg.SourceChangedSelectionEndedText);
         _sourceGeneration++;
         _layoutFormat++;
         long attachment = ++_readerAttachment;
@@ -209,7 +214,7 @@ public sealed class TextViewer : Control
     {
         if (_encoding.CodePage == encoding.CodePage && _start == preambleLength) return;
         CancelPendingBarSeek();
-        RetireSelection("The encoding changed; the previous selection ended. Select again, or explicitly choose Copy visible source text.");
+        RetireSelection(ControlsMsg.EncodingChangedSelectionEndedText);
         _sourceGeneration++; _layoutFormat++; _previousSegments.Clear();
         _encoding = encoding; _unit = TextDecoding.UnitSize(encoding);
         _start = Math.Clamp(preambleLength, 0, Math.Max(0, _reader?.Length ?? 0));
@@ -222,7 +227,7 @@ public sealed class TextViewer : Control
     public void SourceChanged()
     {
         CancelPendingBarSeek();
-        RetireSelection("The file changed; the previous selection ended. Select again, or explicitly choose Copy visible source text.");
+        RetireSelection(ControlsMsg.FileChangedSelectionEndedText);
         _sourceGeneration++; _layoutFormat++; _previousSegments.Clear();
         _observedRevision = _reader?.Revision; _observedLength = _reader?.Length ?? 0;
         _topLine = Math.Clamp(_topLine, _start, Math.Max(_start, _observedLength));
@@ -239,7 +244,20 @@ public sealed class TextViewer : Control
 
     public void ResolveBrushes()
     {
-        IBrush B(string k, IBrush f) => this.TryFindResource(k, ActualThemeVariant, out var v) && v is IBrush b ? b : f;
+        var family = ThemeManager.ContentFontFamily;
+        if (_contentFontName != family.Name)
+        {
+            _wheelRows.Reset();
+            CancelPendingBarSeek();
+            long anchor = VisibleAnchor();
+            _typeface = new Typeface(family);
+            _bold = new Typeface(family, FontStyle.Normal, FontWeight.Bold);
+            _contentFontName = family.Name;
+            _fontsResolved = false;
+            MeasureFont();
+            _targetOffset = anchor;
+        }
+        IBrush B(string key, IBrush fallback) => this.TryFindResource(key, ActualThemeVariant, out var v) && v is IBrush b ? b : fallback;
         _text = B("FcText", Brushes.Black); _muted = B("FcTextMuted", Brushes.Gray);
         _bg = B("FcPanel", Brushes.White); _hit = B("FcSearchHit", Brushes.Yellow);
         _hitText = B("FcOnSearchHit", Brushes.Black);
@@ -314,7 +332,7 @@ public sealed class TextViewer : Control
         int want = (int)Math.Min(MaxLineBytes + 16, reader.Length - pos);
         var buffer = new byte[want];
         if (!reader.TryRead(pos, buffer, out int n)) return false;
-        if (n == 0) { _layoutError = reader.ReadError ?? "The content ended before its reported length."; return true; }
+        if (n == 0) { _layoutError = reader.ReadError ?? ControlsMsg.ContentEndedBeforeLengthText; return true; }
         int nl = -1, nlLen = 0;
         for (int i = 0; i + _unit <= n && i <= MaxLineBytes; i += _unit)
         {
@@ -332,7 +350,7 @@ public sealed class TextViewer : Control
             if (_previousSegments.Count >= 128) _previousSegments.Remove(_previousSegments.Keys.First());
             _previousSegments[segment.Next] = (pos, initialColumn);
         }
-        if (n < want && segment.Next < reader.Length && nl < 0) _layoutError = reader.ReadError ?? "The content ended before its reported length.";
+        if (n < want && segment.Next < reader.Length && nl < 0) _layoutError = reader.ReadError ?? ControlsMsg.ContentEndedBeforeLengthText;
         return true;
     }
 
@@ -407,8 +425,8 @@ public sealed class TextViewer : Control
             // previous rows authorize Copy or describe that new reader while its commit is deferred.
             _commitPending = true;
             _rows.Clear(); _highlightRanges.Clear(); _selectionGeometry.Clear(); _highlightGeometry.Clear();
-            _semanticValue = _reader is null ? "No content" : "Loading current content…";
-            _semanticStatus = _reader is null ? "No content" : "The current content is updating; wait for it before copying.";
+            _semanticValue = _reader is null ? ControlsMsg.NoContent : ControlsMsg.LoadingCurrentContent;
+            _semanticStatus = _reader is null ? ControlsMsg.NoContentText : ControlsMsg.ContentUpdatingText;
             return;
         }
         _committing = true;
@@ -416,7 +434,7 @@ public sealed class TextViewer : Control
         {
             if (_reader is not null && (_reader.Revision != _observedRevision || _reader.Length != _observedLength))
             {
-                RetireSelection("The file changed; the previous selection ended. Select again, or explicitly choose Copy visible source text.");
+                RetireSelection(ControlsMsg.FileChangedSelectionEndedText);
                 _sourceGeneration++; _layoutFormat++; _previousSegments.Clear();
                 _observedRevision = _reader.Revision; _observedLength = _reader.Length;
             }
@@ -629,12 +647,23 @@ public sealed class TextViewer : Control
                 selected.TextLines[row.Sub].Draw(dc, origin);
             }
         }
-        string? notice = _layoutError ?? (_layoutIncomplete ? "Loading…" : _reader is { Length: 0 } ? "The file is empty." : null);
-        if (notice is not null && _rows.Count < VisibleRows)
-        {
-            var text = new FormattedText(notice, CultureInfo.CurrentCulture, FlowDirection.LeftToRight, _typeface, _fontSize, _muted);
-            dc.DrawText(text, new Point(Gutter, _rows.Count * _rowHeight));
-        }
+        if (Notice is { } notice) dc.DrawText(Formatted(notice), new Point(Gutter, _rows.Count * _rowHeight));
+    }
+
+    /// <summary>What stands below the last row in place of text: a problem, that the file is still read, or that it is empty.</summary>
+    [DisplayText]
+    private string? Notice => _rows.Count >= VisibleRows ? null
+        : _layoutError is { } error ? error : _layoutIncomplete ? ControlsMsg.LoadingContent : _reader is { Length: 0 } ? ControlsMsg.FileIsEmpty : null;
+
+    private FormattedText Formatted([DisplayText] string notice) =>
+        new(notice, Loc.Language.Culture, FlowDirection.LeftToRight, _typeface, _fontSize, _muted);
+
+    /// <summary>The notice alone: the rest is the file's content.</summary>
+    IEnumerable<LayoutReportedText> ILayoutReportText.ReportTexts()
+    {
+        if (Notice is not { } notice) return [];
+        var text = Formatted(notice);
+        return [new LayoutReportedText(notice, new Rect(Gutter, _rows.Count * _rowHeight, text.Width, text.Height), Trimmed: false, IsData: false)];
     }
 
     private void AddRangeGeometry(List<Rect> target, Row row, int from, int to, double y)
@@ -861,7 +890,7 @@ public sealed class TextViewer : Control
         PublishState(); InvalidateVisual(); PositionChanged?.Invoke();
     }
     private void ClearSelection() { _selStart = _selEnd = null; }
-    private void RetireSelection(string reason) { if (HasSelection) _selectionEnded = reason; ClearSelection(); }
+    private void RetireSelection(LocalizedText reason) { if (HasSelection) _selectionEnded = reason; ClearSelection(); }
 
     private int ColumnAtByte(long offset) => _rows.Select(r => r.Segment)
         .FirstOrDefault(s => offset >= s.Start && offset <= s.ContentEnd)?.ColumnAtByte(offset) ?? 0;
@@ -924,20 +953,23 @@ public sealed class TextViewer : Control
         if (_commitPending) return;
         CommitDecorationGeometry();
         var (start, length) = Selection;
-        _semanticStatus = _reader is null ? "No content" :
-            $"{(HasSelection ? $"Selected source bytes {start:N0} through {start + length - 1:N0}, {length:N0} bytes" : "No selection; Copy visible source text copies the visible lines")}; {_encoding.WebName}; {(_wrap ? "wrapped" : $"unwrapped, horizontal position {_horizontalOffset:0} of {_hbar.Maximum:0}")}.";
-        if (_selectionEnded is not null) _semanticStatus = _selectionEnded + " " + _semanticStatus;
-        if (_layoutError is not null) _semanticStatus += " Incomplete reading: " + _layoutError;
-        else if (_layoutIncomplete) _semanticStatus += " Loading current content…";
+        var facts = _reader is null ? ControlsMsg.NoContentText : Fmt.Clauses(
+            HasSelection ? ControlsMsg.SelectedSourceBytesText(start, start + length - 1, length) : ControlsMsg.NoSelectionCopiesVisibleLinesText,
+            LocalizedText.Of(MessageArg.Code(_encoding.WebName)),
+            _wrap ? ControlsMsg.LinesWrappedText : ControlsMsg.LinesUnwrappedText(Whole(_horizontalOffset), Whole(_hbar.Maximum)));
+        _semanticStatus = Fmt.Sentences(_selectionEnded, facts, _layoutError is not null ? ControlsMsg.IncompleteReadingText(_layoutError)
+            : _layoutIncomplete ? ControlsMsg.LoadingCurrentContentText : null);
         // Text platforms and assistive clients may treat NUL as a terminator. The semantic excerpt
         // uses the same explicit control symbols as the painted view; source Copy remains separate.
         string visible = GetSemanticText();
         int excerptEnd = Math.Min(8192, visible.Length);
         if (excerptEnd < visible.Length && excerptEnd > 0 && char.IsHighSurrogate(visible[excerptEnd - 1]) && char.IsLowSurrogate(visible[excerptEnd])) excerptEnd--;
-        _semanticValue = _reader is null ? "No content" : visible.Length > 0 ?
-            (visible.Length <= 8192 ? visible : visible[..excerptEnd] + "\n[Accessible displayed excerpt limited to 8,192 characters; navigate to inspect more.]") :
-            _layoutError ?? (_layoutIncomplete ? "Loading current content…" : _reader.Length == 0 ? "The file is empty." : "No selected content in the current viewport.");
+        _semanticValue = _reader is null ? ControlsMsg.NoContent : visible.Length > 0 ?
+            (visible.Length <= 8192 ? visible : visible[..excerptEnd] + "\n" + ControlsMsg.ExcerptLimited(8192)) :
+            _layoutError is { } error ? error : _layoutIncomplete ? ControlsMsg.LoadingCurrentContent : _reader.Length == 0 ? ControlsMsg.FileIsEmpty : ControlsMsg.NoSelectedContentVisible;
         _automationPeer?.AnnounceContent(); ContentChanged?.Invoke();
+
+        static long Whole(double position) => (long)Math.Round(position, MidpointRounding.AwayFromZero);
     }
     /// <summary>Word wrapping policy: concatenating the pieces preserves every character.</summary>
     internal static IEnumerable<string> Segments(string line, int cols, bool wrap)

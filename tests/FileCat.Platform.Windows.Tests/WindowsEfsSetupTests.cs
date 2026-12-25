@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 
@@ -36,11 +37,11 @@ public sealed class WindowsEfsSetupTests
     [InlineData(true)]
     public void Failed_or_canceled_setup_records_a_retained_artifact_even_without_a_recovery_dialog(bool canceled)
     {
-        var job = new Job(new JobRequest { Kind = JobKind.StorageTransform }, "EFS setup", "local", [], []);
+        var job = new Job(new JobRequest { Kind = JobKind.StorageTransform }, LocalizedText.Rendered("EFS setup"), "local", [], []);
         const string retained = @"C:\owned\FileCat.EfsSetup\setup-retained.tmp";
         var setup = new StorageEfsSetupResult(null, true, canceled,
-            new(StorageReasonKind.Unknown, canceled ? "efs-setup-canceled" : "efs-setup-streams", "Setup stopped.", true),
-            new(StorageReasonKind.Unknown, "efs-setup-cleanup", "The setup artifact could not be removed.", true),
+            new(StorageReasonKind.Unknown, canceled ? "efs-setup-canceled" : "efs-setup-streams", LocalizedText.Rendered("Setup stopped."), true),
+            new(StorageReasonKind.Unknown, "efs-setup-cleanup", LocalizedText.Rendered("The setup artifact could not be removed."), true),
             retained, new StorageObjectIdentity(7, "held-object"));
         WindowsStorageTransforms.RecordSetupCleanupIssue(job, setup);
         var issue = Assert.Single(job.ReadIssues(0, 1));

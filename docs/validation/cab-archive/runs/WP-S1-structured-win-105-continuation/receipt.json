@@ -1,0 +1,43 @@
+{
+  "lane": "CABS-fuzz/structured-mutation/win-x64",
+  "target": "cab-trust-answer",
+  "sourceCommit": "105280f58fc93d79ec5e4a48d7849a4ce9be22e5",
+  "sourceTree": "5312b554aa85212b194d0d9103064c0713800165",
+  "sourcePacketSha256": "b93953445d487118d996207ad3fe311b8b4e5445e8f6ffd3e862112c11e9b8ed",
+  "harnessDllSha256": "c39642652b5114e5effd91acd05eb159361d318a7e47bb6631af43a2f2116051",
+  "machine": "win-x64 / Windows 11 10.0.26320",
+  "seedCount": 27,
+  "passes": [
+    {
+      "randomSeed": 2026113060,
+      "elapsedWallSeconds": 7200.0021534,
+      "processCpuSeconds": 6907.265625,
+      "calls": 6151149002,
+      "accepted": 280826746,
+      "refused": 5870322256,
+      "reportSha256": "58346c84868f4084b9a4fef4beb85e0344b5d67358bbc40a4538f99728e0fe66",
+      "archive": "cab-trust-answer-pass2.tar.gz",
+      "archiveSha256": "d05b5581dada99f7b6406162c8f332f56471122f57b590c5f1136847989a152b"
+    },
+    {
+      "randomSeed": 2026113061,
+      "elapsedWallSeconds": 9000.0225387,
+      "processCpuSeconds": 8548.328125,
+      "calls": 6568513366,
+      "accepted": 299871741,
+      "refused": 6268641625,
+      "reportSha256": "b718f7895620f5d9421fb7dfa7946f09af70a7bd314870c4f6b1b569cfef3329",
+      "archive": "cab-trust-answer-pass3.tar.gz",
+      "archiveSha256": "11a7c5f2e939dcd5533e52e8564479fcf7ce3528dab6fd34f78d92fc230f6cba"
+    }
+  ],
+  "seedsArchive": "cab-trust-answer-seeds.tar.gz",
+  "seedsArchiveSha256": "09190c0324a201829b1a3fe9f56e9fbab796b1f08f162083c8d535639cc7627d",
+  "verifier": "eng/validation/archive-writing/verify_structured_lanes.py",
+  "minimumCpuHours": 4,
+  "verifiedCpuHours": 4.293,
+  "verifiedCalls": 12719662368,
+  "failures": 0,
+  "oracleSkipped": 0,
+  "passed": true
+}

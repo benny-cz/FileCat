@@ -1,3 +1,5 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Compare;
@@ -11,6 +13,9 @@ public enum CompareCriteria
     Content = 4,
 }
 
+/// <param name="NameIssues">Items (a pair or a one-sided name, as the other counts count them) with a name the other side
+/// may take for another (C-02): names that may collide there, a name it already resolves to another entry, or two names
+/// it did not confirm as one file. They are marked, whatever else they are, and counted here as well.</param>
 public sealed record DirectoryCompareResult(
     IReadOnlySet<string> LeftMarks,
     IReadOnlySet<string> RightMarks,
@@ -18,26 +23,34 @@ public sealed record DirectoryCompareResult(
     int Different,
     int LeftOnly,
     int RightOnly,
-    int Unknown)
+    int Unknown,
+    int NameIssues = 0)
 {
-    public string Describe(CompareCriteria criteria, TimeSpan tolerance)
+    public LocalizedText Describe(CompareCriteria criteria, TimeSpan tolerance)
     {
-        var how = new List<string> { "name" };
-        if ((criteria & CompareCriteria.Size) != 0) how.Add("size");
-        if ((criteria & CompareCriteria.Time) != 0) how.Add(tolerance > TimeSpan.Zero ? $"time ±{tolerance.TotalSeconds:0.#} s" : "time");
-        if ((criteria & CompareCriteria.Content) != 0) how.Add("content");
-        var s = $"Comparison ({string.Join(", ", how)}): {Different} differ · {LeftOnly} only left · {RightOnly} only right · {Same} same";
-        if (Unknown > 0) s += $" · {Unknown} could not be compared (marked)";
-        return s;
+        var how = new List<LocalizedText> { CompareMsg.CriterionNameText };
+        if ((criteria & CompareCriteria.Size) != 0) how.Add(CompareMsg.CriterionSizeText);
+        if ((criteria & CompareCriteria.Time) != 0)
+            how.Add(tolerance > TimeSpan.Zero ? CompareMsg.CriterionTimeWithinText(tolerance) : CompareMsg.CriterionTimeText);
+        if ((criteria & CompareCriteria.Content) != 0) how.Add(CompareMsg.CriterionContentText);
+        return CompareMsg.ComparisonResultText(Fmt.List(how, ListKind.Plain), Fmt.Parts(
+            CompareMsg.CountDifferText(Different), CompareMsg.CountOnlyLeftText(LeftOnly), CompareMsg.CountOnlyRightText(RightOnly),
+            CompareMsg.CountSameText(Same),
+            Unknown > 0 ? CompareMsg.CountNotComparedText(Unknown) : null,
+            NameIssues > 0 ? CompareMsg.CountNameIssuesText(NameIssues) : null));
     }
 }
+
+/// <summary>The two folders whose listings a comparison pairs, and how their names pair (C-02).</summary>
+public sealed record ComparedFolders(Location Left, Location Right, NameEquivalence Names);
 
 /// <summary>
 /// Two-panel compare-and-mark (plan §16.2, OPS-008): non-recursive; folders compare by presence; files by
 /// name plus the chosen criteria with timestamp tolerance at the coarser filesystem's known precision.
 /// A content check reads both files. A pair the criteria cannot decide (content that cannot be read, a size or time a
-/// listing does not give) is marked and counted as not compared, never as the same; names pair as
-/// <see cref="NamePairing"/> says.
+/// listing does not give) is marked and counted as not compared, never as the same. Names pair exactly, and with the
+/// folders given, as <see cref="NameEquivalence"/> decides with lookups on each side (C-02); a name that either side may
+/// resolve to another file, or that may collide there, is flagged: marked and counted.
 /// </summary>
 public static class DirectoryCompare
 {
@@ -48,19 +61,34 @@ public static class DirectoryCompare
         TimeSpan tolerance,
         Func<string, string, bool?>? contentEqual,
         CancellationToken ct,
-        bool caseInsensitiveNames = true)
-        => CompareAsync(left, right, criteria, tolerance, contentEqual is null ? null : (l, r) => Task.FromResult(contentEqual(l, r)), ct, caseInsensitiveNames).GetAwaiter().GetResult();
+        ComparedFolders? folders = null)
+        => CompareAsync(left, right, criteria, tolerance, contentEqual is null ? null : (l, r) => Task.FromResult(contentEqual(l, r)), ct, folders).GetAwaiter().GetResult();
 
+    /// <param name="folders">The two folders listed, for name equivalence; null pairs names by their exact spelling only.</param>
+    /// <param name="io">Where each folder's name checks run: on that folder's device worker, as its listing did (C2 review).
+    /// Null runs them on the calling thread: call it where I/O may block.</param>
     public static async Task<DirectoryCompareResult> CompareAsync(
         IReadOnlyList<EntryData> left, IReadOnlyList<EntryData> right, CompareCriteria criteria, TimeSpan tolerance,
-        Func<string, string, Task<bool?>>? contentEqual, CancellationToken ct, bool caseInsensitiveNames = true)
+        Func<string, string, Task<bool?>>? contentEqual, CancellationToken ct, ComparedFolders? folders = null, ComparisonIo? io = null)
     {
         var leftMarks = new HashSet<string>(StringComparer.Ordinal);
         var rightMarks = new HashSet<string>(StringComparer.Ordinal);
-        int same = 0, diff = 0, leftOnly = 0, rightOnly = 0, unknown = 0;
-        foreach (var (l, r) in NamePairing.Pair(left, right, caseInsensitiveNames))
+        int same = 0, diff = 0, leftOnly = 0, rightOnly = 0, unknown = 0, nameIssues = 0;
+        var pairs = folders is null ? NameEquivalence.Exact(left, right)
+            : io is null ? folders.Names.Pair(folders.Left, left, folders.Right, right, ct)
+            : await folders.Names.PairAsync(folders.Left, left, folders.Right, right, (folder, work) => io.ReviewAsync(folder, work, ct), ct)
+                .ConfigureAwait(false);
+        foreach (var pair in pairs)
         {
             ct.ThrowIfCancellationRequested();
+            var (l, r) = (pair.Left, pair.Right);
+            // Flagged, not held back: a comparison has no target. It is marked on each side it is on.
+            if (pair.IntoRight is { Flags: true } || pair.IntoLeft is { Flags: true })
+            {
+                nameIssues++;
+                if (l is { } flaggedLeft) leftMarks.Add(flaggedLeft.Name);
+                if (r is { } flaggedRight) rightMarks.Add(flaggedRight.Name);
+            }
             if (r is not { } re)
             {
                 leftMarks.Add(l!.Value.Name);
@@ -104,7 +132,7 @@ public static class DirectoryCompare
                     break;
             }
         }
-        return new DirectoryCompareResult(leftMarks, rightMarks, same, diff, leftOnly, rightOnly, unknown);
+        return new DirectoryCompareResult(leftMarks, rightMarks, same, diff, leftOnly, rightOnly, unknown, nameIssues);
     }
 
     /// <summary>
@@ -226,7 +254,7 @@ public static class DirectoryCompare
         {
             ct.ThrowIfCancellationRequested();
             int n = await read(offset + total, buffer, total).ConfigureAwait(false);
-            if (n < 0 || n > buffer.Length - total) throw new InvalidDataException("Content returned an invalid byte count.");
+            if (n < 0 || n > buffer.Length - total) throw Fault.New<InvalidDataException>(CompareMsg.ContentReturnedInvalidByteCountText);
             if (n == 0) break;
             total += n;
         }

@@ -56,7 +56,7 @@ internal static class ArchiveEditCreationCrashCases
                     Assert.Contains(copying.UnsupportedReason, new[] { EditSessionStore.CopyingElsewhereReason, EditSessionStore.UncheckedReason });
                 else Assert.Equal(EditSessionStore.CopyingElsewhereReason, copying.UnsupportedReason);
                 Assert.Throws<NotSupportedException>(() => observer.RemoveInterruptedCopy(copying, ct));
-                var claim = copying with { UnsupportedReason = EditSessionStore.InterruptedCreationReason };
+                var claim = copying with { UnsupportedKind = EditUnsupportedKind.InterruptedCreation };
                 // A removal through a row that claims the copy was interrupted is refused, or, before the marker, waits for
                 // the storage gate the creation still holds (given up here after 2 s): nothing is removed either way.
                 using (var brief = CancellationTokenSource.CreateLinkedTokenSource(ct))
@@ -92,7 +92,7 @@ internal static class ArchiveEditCreationCrashCases
             { await Task.Delay(100, ct); interrupted = Listed(); }
             TestContext.Current.TestOutputHelper?.WriteLine($"Listed as interrupted {clock.ElapsedMilliseconds} ms after the kill.");
             Assert.False(interrupted.IsSupported);
-            Assert.Equal(EditSessionStore.InterruptedCreationReason, interrupted.UnsupportedReason);
+            Assert.Equal((EditUnsupportedKind.InterruptedCreation, EditSessionStore.InterruptedCreationReason), (interrupted.UnsupportedKind, interrupted.UnsupportedReason));
             string folder = Path.Combine(root, id);
             Assert.False(File.Exists(Path.Combine(folder, "session.json")));
             if (point is "copy" or "abandon" or "publish")
@@ -162,7 +162,8 @@ internal static class ArchiveEditCreationCrashCases
                 .CreateRemote("owned", "owned", "/refused.txt", refused, refused.GetRevision()!.Value, null, ct));
             Assert.Contains("no room", error.Message, StringComparison.Ordinal);
         }
-        Assert.Equal(EditSessionStore.CopyingElsewhereReason, Assert.Single(observer.LoadAll()).UnsupportedReason);
+        var copying = Assert.Single(observer.LoadAll());
+        Assert.Equal((EditUnsupportedKind.CopyingElsewhere, EditSessionStore.CopyingElsewhereReason), (copying.UnsupportedKind, copying.UnsupportedReason));
         using var fits = new MemoryContentSource("fits.txt", bytes);
         var made = Limited(held + need).CreateRemote("owned", "owned", "/fits.txt", fits, fits.GetRevision()!.Value, null, ct);
         Assert.True(made.IsSupported);

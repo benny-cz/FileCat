@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
-using System.Globalization;
-using System.Text;
+using System.Runtime.CompilerServices;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -35,13 +36,13 @@ public sealed class AnalysisCapturedComparisonReport : AnalysisCapturedOutput
     {
         ArgumentNullException.ThrowIfNull(io); ArgumentNullException.ThrowIfNull(previous); ArgumentNullException.ThrowIfNull(current);
         ArgumentNullException.ThrowIfNull(comparison); AnalysisComparisonView.Validate(view);
-        if (!Enum.IsDefined(format) || comparison.Metric != view.Metric) throw new ArgumentException("Choose the applied comparison metric and a supported report format.");
+        if (!Enum.IsDefined(format) || comparison.Metric != view.Metric) throw Fault.New<ArgumentException>(AnalysisMsg.ChooseAppliedComparisonMetricSupportedReportText);
         AnalysisSnapshotLease? before = null, now = null; AnalysisComparisonResult.ReadLease? rows = null; long reservation = 0;
         try
         {
             before = previous.Retain(); now = current.Retain(); rows = comparison.Retain();
             if (rows.Identity(true) != before.Snapshot.Identity || rows.Identity(false) != now.Snapshot.Identity)
-                throw new InvalidOperationException("Comparison report inputs must match the captured accounting revision.");
+                throw Fault.New<InvalidOperationException>(AnalysisMsg.ComparisonReportInputsMustMatchCapturedText);
             AnalysisInventoryFormat.Reserve(checked(256 * 1024L + rows.Rows.Length * 32L), ref reservation);
             if (entire) view = view with { Cohort = AnalysisComparisonCohort.All, Query = "", ShowUnknown = false };
             var oldSnapshot = before.Snapshot; var currentSnapshot = now.Snapshot; var held = rows;
@@ -65,74 +66,33 @@ public sealed class AnalysisCapturedComparisonReport : AnalysisCapturedOutput
     protected override Task<AnalysisExportReceipt> ExportCoreAsync(string name, AnalysisIoDevices devices,
         Func<AnalysisExportDestination> createDestination, bool redactPaths, CancellationToken cancellation)
     {
+        // l10n: technical (extensions of file names)
         string extension = Format switch { AnalysisReportFormat.Markdown => ".md", AnalysisReportFormat.Html => ".html", _ => ".csv" };
         AnalysisExportDestination.ValidateName(name);
-        if (!name.EndsWith(extension, StringComparison.Ordinal)) throw new ArgumentException("The comparison report format and filename extension differ.");
+        if (!name.EndsWith(extension, StringComparison.Ordinal)) throw Fault.New<ArgumentException>(AnalysisMsg.ComparisonReportFormatFilenameExtensionDifferText);
         return AnalysisInventoryFormat.ExportNewAsync(Io, devices, name, createDestination,
             (sink, token) => AnalysisInventoryFormat.WritePreparedPipeAsync(sink, Io, devices,
                 (stream, stop) => WriteAsync(stream, redactPaths, stop), token), cancellation);
     }
 
-    private async Task WriteAsync(Stream output, bool redact, CancellationToken cancellation)
+    private Task WriteAsync(Stream output, bool redact, CancellationToken cancellation)
     {
         var previous = _previous!.Snapshot; var current = _current!.Snapshot;
-        using var writer = new StreamWriter(output, new UTF8Encoding(false, true), 64 * 1024, leaveOpen: true);
-        string scope = Scope == AnalysisReportScope.EntireResult ? "Entire unfiltered comparison" : "Captured filtered comparison";
-        var compatible = _summary.Compatibility;
-        string context = $"{scope}; {AnalysisHumanReport.MetricName(View.Metric)}. {AnalysisHumanReport.MetricDefinition(View.Metric)} " +
-            $"Previous observations UTC: {Interval(previous.Identity)}; current observations UTC: {Interval(current.Identity)}. " +
-            $"Same policy: {compatible.SamePolicy}; same basis: {compatible.SameBasis}; same scope: {compatible.SameScope}; verified identity context: {compatible.VerifiedIdentityContext}. " +
-            $"Previous coverage: {previous.Coverage}; freshness: {previous.Freshness}. Current coverage: {current.Coverage}; freshness: {current.Freshness}. " +
-            $"Full input totals (not sums of displayed rows): previous {Totals(_summary.PreviousTotals)}; current {Totals(_summary.CurrentTotals)}; net observed change {Delta(_summary.NetChange)}. " +
-            $"Cohort: {View.Cohort}; order: {View.Order}; query side: {View.QuerySide}; case sensitive: {View.CaseSensitive}; uncertain query cohort: {View.ShowUnknown}. " +
-            "Query: " + (redact ? "omitted" : AnalysisHumanReport.Safe(View.Query.Length == 0 ? "none" : View.Query)) + ". " +
-            $"Declared item rows: {Rows}; matching accounting rows: {MatchingRows}. " +
-            (DetailLimited ? "Detail is limited to the first 5,000 ranked rows; choose full-result CSV for all accounting rows. " : "") +
-            (redact ? "Names, paths, source identifiers and query text are omitted throughout. " : "Sensitive displayed paths are included; exact raw values remain in machine inventories. ") +
-            (_owner!.Taint.HasFlag(AnalysisTaint.PrivilegedDerived) ? "Contains privileged-derived observations. " : "") +
-            (_owner.Taint.HasFlag(AnalysisTaint.ImportedUnverified) ? "Contains imported, unverified observations. " : "") +
-            "Shared aliases stay in one accounting row. Attribution movement is not new consumption or freed storage. Unknown values are not zero; unchanged metadata does not prove unchanged contents. Paths are escaped display text and may be abbreviated. No separate insight results or file contents are included. Reports do not authenticate sources or grant file actions.";
-        string[] headings = ["Change", "Previous paths", "Current paths", "Previous value / state", "Current value / state", "Signed difference", "Relative change", "Evidence", "Notes"];
-        if (Format == AnalysisReportFormat.Csv)
-        {
-            await Line(Csv(["row_kind", "format_version", "export_scope", "metric", "change", "previous_paths", "current_paths", "previous_value", "previous_state", "current_value", "current_state", "signed_delta", "relative_percent", "comparison_evidence", "previous_observed_utc", "current_observed_utc", "paths_redacted", "spreadsheet_safe", "declared_item_rows", "notes"]));
-            await Line(Csv(Record("metadata", null, context)));
-        }
-        else if (Format == AnalysisReportFormat.Html)
-        {
-            await Line("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>FileCat comparison report</title><style>body{font:1rem system-ui,sans-serif;margin:2rem;color:#171717;background:#fff}table{border-collapse:collapse}td,th{border:1px solid #777;padding:.5rem;overflow-wrap:anywhere}</style></head><body><h1>FileCat comparison report</h1><p>" + AnalysisHumanReport.Html(context) + "</p><table><thead><tr>" + string.Concat(headings.Select(value => "<th>" + AnalysisHumanReport.Html(value) + "</th>")) + "</tr></thead><tbody>");
-        }
-        else await Line("# FileCat comparison report\n\n" + AnalysisHumanReport.Markdown(context) + "\n\n| " + string.Join(" | ", headings) + " |\n| " + string.Join(" | ", headings.Select(_ => "---")) + " |");
+        return AnalysisComparisonReportForm.WriteAsync(output, new(Scope, View, _summary.Compatibility,
+            new(previous.Identity, previous.Coverage, previous.Freshness, _summary.PreviousTotals), new(current.Identity, current.Coverage, current.Freshness, _summary.CurrentTotals),
+            _summary.NetChange, (ulong)Rows, (ulong)MatchingRows, _owner!.Taint, Indexed: false), ReportRowsAsync(redact, cancellation), Format, redact, cancellation);
+    }
+    private async IAsyncEnumerable<AnalysisComparisonReportRow> ReportRowsAsync(bool redact, [EnumeratorCancellation] CancellationToken cancellation)
+    {
+        await Task.CompletedTask;
         foreach (var row in _rows)
         {
             cancellation.ThrowIfCancellationRequested();
-            string note = redact ? "Recorded identities and detailed source explanations omitted." : AnalysisHumanReport.Safe(row.Explanation);
-            if (Format == AnalysisReportFormat.Csv) await Line(Csv(Record("item", row, note)));
-            else
-            {
-                string[] cells = [Change(row.Change), Paths(row.Previous, redact), Paths(row.Current, redact), Value(row.Previous), Value(row.Current), Delta(row.Delta), Relative(row), row.Evidence.ToString(), note];
-                await Line(Format == AnalysisReportFormat.Html ? "<tr>" + string.Concat(cells.Select(value => "<td>" + AnalysisHumanReport.Html(value) + "</td>")) + "</tr>"
-                    : "| " + string.Join(" | ", cells.Select(AnalysisHumanReport.Markdown)) + " |");
-            }
+            yield return new(row.Change, Paths(row.Previous, redact), Paths(row.Current, redact), row.Previous?.Value, row.Current?.Value, row.Delta, row.RelativePercent, row.Evidence, row.Explanation);
         }
-        if (Format == AnalysisReportFormat.Html) await Line("</tbody></table></body></html>");
-        await writer.FlushAsync(cancellation).ConfigureAwait(false);
-        Task Line(string value) => writer.WriteLineAsync(value.AsMemory(), cancellation);
-        string[] Record(string kind, AnalysisComparisonRow? row, string notes) => [kind, "1", scope, AnalysisHumanReport.MetricName(View.Metric), row is null ? "" : Change(row.Change),
-            Paths(row?.Previous, redact), Paths(row?.Current, redact), Number(row?.Previous), row?.Previous?.Value.State.ToString() ?? "Not observed", Number(row?.Current), row?.Current?.Value.State.ToString() ?? "Not observed",
-            row is null ? Delta(_summary.NetChange) : Delta(row.Delta), row is null ? "" : Relative(row), row?.Evidence.ToString() ?? "", Interval(previous.Identity), Interval(current.Identity), redact ? "true" : "false", "true", Rows.ToString(CultureInfo.InvariantCulture), notes];
     }
-    private static string Csv(IEnumerable<string> values) => string.Join(',', values.Select(AnalysisHumanReport.CsvCell));
-    private static string Interval(SessionIdentity value) => value.StartedUtc.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture) + " – " + value.ObservedUtc.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture);
-    private static string Number(AnalysisComparisonEntity? value) => value?.Value.IsKnown == true ? value.Value.Value!.Value.ToString(CultureInfo.InvariantCulture) : "";
-    private static string Value(AnalysisComparisonEntity? value) => value is null ? "Not observed" : value.Value.IsKnown ? Number(value) : value.Value.State.ToString();
-    private static string Delta(AnalysisDelta? delta) => delta is not { } d ? "Unknown" : (d.Magnitude == 0 ? "" : d.Negative ? "-" : "+") + d.Magnitude.ToString(CultureInfo.InvariantCulture);
-    private static string Relative(AnalysisComparisonRow row) => row.Delta is null ? "Unknown" : row.RelativePercent is { } value ? value.ToString("G17", CultureInfo.InvariantCulture) + "%" : "New / zero baseline";
-    private static string Change(AnalysisChange change) => change switch { AnalysisChange.NoObservedMetadataChange => "No observed metadata change", AnalysisChange.PreviouslyUnknown => "Previously unknown", AnalysisChange.Attribution => "Attribution movement", _ => change.ToString() };
-    private static string Totals(AnalysisTotals value) => (value.CompatibleBasis ? value.Known.ToString(CultureInfo.InvariantCulture) + " known; " + value.IdentityUnverified.ToString(CultureInfo.InvariantCulture) + " identity-unverified" : "Incomparable bases") +
-        "; missing " + string.Join(", ", value.Missing.OrderBy(pair => pair.Key).Select(pair => pair.Key + ": " + pair.Value.ToString(CultureInfo.InvariantCulture)));
-    private static string Paths(AnalysisComparisonEntity? entity, bool redact) => redact || entity is null ? "" : string.Join("; ", entity.Paths.Take(32).Select(AnalysisHumanReport.Safe)) +
-        (entity.Paths.Length > 32 ? $" [first 32 of {entity.Paths.Length.ToString(CultureInfo.InvariantCulture)} displayed aliases; use the machine inventory for all raw names]" : "");
+    private static AnalysisComparisonReportPaths Paths(AnalysisComparisonEntity? entity, bool redact) => redact || entity is null ? AnalysisComparisonReportPaths.None
+        : new([.. entity.Paths.Take(32).Select(AnalysisHumanReport.Safe)], (ulong)entity.Paths.Length);
     protected override ValueTask ReleaseAsync()
     {
         var failures = new List<Exception>();

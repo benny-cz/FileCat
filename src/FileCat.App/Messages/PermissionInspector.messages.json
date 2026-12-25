@@ -1,0 +1,151 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "PermissionInspector",
+  "messages": {
+    "FlatpakChangesNothing": {
+      "text": "Permissions cannot be changed in FileCat's Flatpak, which sees every other account as nobody.",
+      "role": "error",
+      "note": "“nobody” is the name of an account.",
+      "safety": true
+    },
+    "NoStandardToken": {
+      "text": "Read-only: this sign-in has no standard-user token. Change permissions after signing in with a standard token.",
+      "role": "error",
+      "safety": true
+    },
+    "AdministratorWindowReadOnly": {
+      "text": "Read-only in an administrator window. Change permissions from your usual FileCat window.",
+      "role": "error",
+      "safety": true
+    },
+    "RootReadOnly": {
+      "text": "Read-only while FileCat runs as root. Change permissions from an ordinary FileCat window.",
+      "role": "error",
+      "safety": true
+    },
+    "PrivilegedReadFailed": {
+      "text": "This administrator window could not complete its privileged read: {detail}",
+      "args": { "detail": { "type": "msg", "example": "Access is denied." } },
+      "role": "error",
+      "note": "{detail}: one or more whole sentences that say what went wrong.",
+      "safety": true
+    },
+    "TooManyObjects": {
+      "text": "Select at most {limit} objects for one permissions review.",
+      "args": { "limit": { "type": "count", "example": "128" } },
+      "role": "error",
+      "safety": true
+    },
+    "FocusOrMarkAgain": {
+      "text": "The selection has changed. Focus or mark the objects again.",
+      "role": "error",
+      "safety": true
+    },
+    "NoMountIdentity": {
+      "text": "The drive listing has no captured mount identity. Open the mounted folder and use its background menu.",
+      "role": "error",
+      "safety": true
+    },
+    "DriveOffline": {
+      "text": "This drive is offline or has no mounted filesystem.",
+      "role": "error",
+      "safety": true
+    },
+    "OnlyFileSystemPlaces": {
+      "text": "Only file-system places have permissions to inspect here.",
+      "role": "notification",
+      "safety": true
+    },
+    "PlaceStillOpening": {
+      "text": "{place} is still opening. Inspect its permissions from its background menu.",
+      "args": { "place": { "type": "msg", "example": "Documents" } },
+      "role": "notification",
+      "note": "{place}: the name of a place in the list of places.",
+      "safety": true
+    },
+    "PlaceTabChanged": {
+      "text": "The place's tab changed before its permissions opened.",
+      "role": "notification",
+      "safety": true
+    },
+    "AlreadyOpening": {
+      "text": "A permissions inspection is already opening.",
+      "role": "notification",
+      "safety": true
+    },
+    "SelectionChangedOpenAgain": {
+      "text": "The original selection changed. Open its permissions again.",
+      "role": "notification",
+      "safety": true
+    },
+    "InspectSelectedTitle": {
+      "text": "Inspect selected permissions",
+      "role": "title",
+      "note": "Title of the window in which the permissions of the marked items are looked at. Nothing is changed there.",
+      "safety": true
+    },
+    "IncludeAll": {
+      "text": "Include all {count} selected objects",
+      "args": { "count": "count" },
+      "role": "choice",
+      "note": "In a list: also the files that a filter hides. The next entry takes only the visible ones.",
+      "safety": true
+    },
+    "HiddenMarks": {
+      "text": { "one": "{count} hidden mark", "other": "{count} hidden marks" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Beside an entry of a list: marked files that a filter hides.",
+      "safety": true
+    },
+    "VisibleOnly": {
+      "text": "Visible items only ({count})",
+      "args": { "count": "count" },
+      "role": "choice",
+      "note": "In a list: without the marked files that a filter hides.",
+      "safety": true
+    },
+    "NoVisibleObjects": {
+      "text": "There are no visible selected objects.",
+      "role": "notification",
+      "safety": true
+    },
+    "SelectLinkTarget": {
+      "text": "This is a link. Select its target separately to inspect that object.",
+      "role": "error",
+      "safety": true
+    },
+    "NoReader": {
+      "text": "This provider has no permissions reader for the selected object.",
+      "role": "error",
+      "safety": true
+    },
+    "SelectionChangedWhileOpening": {
+      "text": "The selection changed while opening permissions.",
+      "role": "notification",
+      "safety": true
+    },
+    "NoLocalPath": {
+      "text": "The retained locator has no admitted local filesystem path.",
+      "role": "error",
+      "safety": true
+    },
+    "OpenOwningWorkspace": {
+      "text": "Open the owning workspace and close any other dialog before inspecting permissions.",
+      "role": "error",
+      "safety": true
+    },
+    "OwningWorkspaceChanged": {
+      "text": "The owning workspace changed during inspection.",
+      "role": "error",
+      "safety": true
+    },
+    "NotCorroborated": {
+      "text": "The retained object and mount could not be corroborated. Select the current file or folder in a panel to start a fresh review.",
+      "role": "error",
+      "safety": true
+    }
+  }
+}

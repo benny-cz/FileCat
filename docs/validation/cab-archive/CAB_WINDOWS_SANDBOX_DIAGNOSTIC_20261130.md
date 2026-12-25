@@ -1,0 +1,9 @@
+# Windows Sandbox setup and CAB route diagnostic
+
+The exact-source Windows setup package was installed in a disposable Windows Sandbox after the older VMware guest booted into a recovery environment without VMware Tools. The [diagnostic record](runs/WP-W10-windows-sandbox-105/diagnostic.json) binds the source packet, package, installed worker, W-04 cabinet, tool output, and [standard-user route TRX](runs/WP-W10-windows-sandbox-105/route-standard.trx), SHA-256 `9def5777164ccd594a05fd932bdc2b84300fe4f1baf94f825e1bfbfafb9050bd`.
+
+The installer exited 0, and `C:\Program Files\FileCat\FileCat.exe` matched the package worker SHA-256 `0d9faf3203688ab62036e496ad15fbe5ae725906becabd25b5d21b9d9c679189`. The native route was run under a newly created standard user. All 11 selected cases failed before a write because the Sandbox filesystem refused the TxF source hold with Win32 error 6832. The prior administrator-context attempt correctly refused elevated archive writes. These are environment refusals, so this run **does not qualify the installed Windows route**.
+
+The same Sandbox reported `bsdtar 3.8.9 / libarchive 3.8.9`; `tar.exe` failed W-04 with `LZX decompression failed (-25)` after extracting six files. It reproduces the Windows host tool's failure and does not change matrix W acceptance. The setup log, tar output, sandbox scripts and original result files remain in `{repo}\.tmp\cab-final-f7755c9-results\windows-sandbox-105` and `{repo}\.tmp\cab-win-sandbox-105-input`. The Sandbox session was stopped after the outputs were copied to host storage. No host FileCat installation was changed.
+
+A later Sandbox run on a native NTFS virtual disk passed the full installed-package selection under a medium-integrity standard user. Its [receipt and raw TRX](CAB_PACKAGE_ROUTES_20261130.md) qualify the installed Windows route. This first run remains a diagnostic of the Sandbox overlay filesystem.

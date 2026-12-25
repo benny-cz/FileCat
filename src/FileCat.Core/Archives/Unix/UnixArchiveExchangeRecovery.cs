@@ -1,4 +1,6 @@
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives.Unix;
 
@@ -30,12 +32,13 @@ internal sealed class UnixArchiveExchangeRecovery : IDisposable
         catch (Exception error) when (error is InvalidOperationException or ArgumentException)
         {
             journal.Dispose();
-            throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "The journal lacks a complete matching Unix exchange record; retain every artifact.", error);
+            throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.JournalLacksCompleteMatchingUnixExchangeText, error);
         }
         catch { journal.Dispose(); throw; }
     }
 
-    internal sealed record Inspection(bool Published, IReadOnlyList<string> Present, IReadOnlyList<string> Absent, string PrivateDirectory);
+    internal sealed record Inspection(bool Published, IReadOnlyList<string> Present, IReadOnlyList<string> Absent,
+        string PrivateDirectory, bool PrivateDirectoryPresent);
 
     /// <summary>
     /// Observe the current names and the remaining recorded objects without writing anything, for user review. The same
@@ -43,16 +46,16 @@ internal sealed class UnixArchiveExchangeRecovery : IDisposable
     /// </summary>
     internal Inspection Inspect(CancellationToken ct)
     {
-        if (Facts.IsResolved) return new(Facts.WasPublished, [], [], Facts.PrivateDirectoryPath);
+        if (Facts.IsResolved) return new(Facts.WasPublished, [], [], Facts.PrivateDirectoryPath, false);
         if (Facts.Phase == ArchiveExchangeUpdatePhase.NeedsReview)
-            throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "This archive update was recorded as needing review; its files are retained.");
+            throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.ThisArchiveUpdateRecordedAsNeedingText);
         using var target = UnixArchiveDirectory.Open(Path.GetDirectoryName(Facts.ArchivePath)!);
-        if (target.Identity.ToString() != Facts.PublicParentIdentity) throw Review("The archive folder is no longer the recorded folder.");
+        if (target.Identity.ToString() != Facts.PublicParentIdentity) throw Review(ArchivesMsg.ArchiveFolderNoLongerRecordedFolderText);
         string privateLeaf = Path.GetFileName(Facts.PrivateDirectoryPath);
         if (target.ObserveName(privateLeaf) is null)
         {
-            if (Facts.CleanedCount != Facts.CleanupCount) throw Review("The private stage folder is missing before its recorded cleanup finished.");
-            return new(Facts.WasPublished, [], [], Facts.PrivateDirectoryPath);
+            if (Facts.CleanedCount != Facts.CleanupCount) throw Review(ArchivesMsg.PrivateStageFolderMissingBeforeItsText);
+            return new(Facts.WasPublished, [], [], Facts.PrivateDirectoryPath, false);
         }
         using var privateDirectory = target.OpenPrivateStageDirectory(privateLeaf, Facts.PrivateDirectoryIdentity);
         bool published = Facts.WasPublished;
@@ -62,7 +65,7 @@ internal sealed class UnixArchiveExchangeRecovery : IDisposable
             var atPrivate = privateDirectory.ObserveName(Path.GetFileName(Facts.StagePath))?.ToString();
             if (atPublic == Facts.Original.Identity && atPrivate == Facts.Stage.Identity) published = false;
             else if (Facts.Phase == ArchiveExchangeUpdatePhase.ExchangeIntent && atPublic == Facts.Stage.Identity && atPrivate == Facts.Original.Identity) published = true;
-            else throw Review("The archive name and the private stage name do not match either recorded side of the exchange.");
+            else throw Review(ArchivesMsg.ArchiveNamePrivateStageNameDoText);
         }
         var present = new List<string>(); var absent = new List<string>();
         for (int i = Facts.CleanedCount; i < Facts.CleanupCount; i++)
@@ -71,7 +74,7 @@ internal sealed class UnixArchiveExchangeRecovery : IDisposable
             string path = i < Facts.Sidecars.Count ? Facts.Sidecars[i].Path : Facts.StagePath;
             (privateDirectory.ObserveName(Path.GetFileName(path)) is null ? absent : present).Add(path);
         }
-        return new(published, present.AsReadOnly(), absent.AsReadOnly(), Facts.PrivateDirectoryPath);
+        return new(published, present.AsReadOnly(), absent.AsReadOnly(), Facts.PrivateDirectoryPath, true);
     }
 
     /// <summary>Classify, reconcile and clean. Returns the resolved facts or throws after recording NeedsReview.</summary>
@@ -79,17 +82,17 @@ internal sealed class UnixArchiveExchangeRecovery : IDisposable
     {
         if (Facts.IsResolved) return Facts;
         if (Facts.Phase == ArchiveExchangeUpdatePhase.NeedsReview)
-            throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, "This archive update was recorded as needing review; its files are retained.");
+            throw new ArchiveWriteException(ArchiveWriteReason.NeedsReview, ArchivesMsg.ThisArchiveUpdateRecordedAsNeedingText);
         try
         {
             using var target = UnixArchiveDirectory.Open(Path.GetDirectoryName(Facts.ArchivePath)!);
-            if (target.Identity.ToString() != Facts.PublicParentIdentity) throw Review("The archive folder is no longer the recorded folder.");
+            if (target.Identity.ToString() != Facts.PublicParentIdentity) throw Review(ArchivesMsg.ArchiveFolderNoLongerRecordedFolderText);
             string privateLeaf = Path.GetFileName(Facts.PrivateDirectoryPath), stageLeaf = Path.GetFileName(Facts.StagePath);
             string archiveLeaf = Path.GetFileName(Facts.ArchivePath);
             if (target.ObserveName(privateLeaf) is null)
             {
                 // Only a completed cleanup may lack its folder: the final record was not yet appended.
-                if (Facts.CleanedCount != Facts.CleanupCount) throw Review("The private stage folder is missing before its recorded cleanup finished.");
+                if (Facts.CleanedCount != Facts.CleanupCount) throw Review(ArchivesMsg.PrivateStageFolderMissingBeforeItsText);
                 Append(Facts.Advance(ArchiveExchangeUpdatePhase.Completed)); return Facts;
             }
             using var privateDirectory = target.OpenPrivateStageDirectory(privateLeaf, Facts.PrivateDirectoryIdentity);
@@ -103,7 +106,7 @@ internal sealed class UnixArchiveExchangeRecovery : IDisposable
                 var observed = privateDirectory.ObserveName(leaf);
                 if (observed is not null)
                 {
-                    if (observed.Value.ToString() != expected.Version.Identity) throw Review("A recorded private object was replaced; retain it.");
+                    if (observed.Value.ToString() != expected.Version.Identity) throw Review(ArchivesMsg.RecordedPrivateObjectReplacedRetainItText);
                     using var file = privateDirectory.OpenOwnedForCleanup(leaf, expected.Version.Identity, expected.Version.Length);
                     file.DestroyOwned(expected.Version, expected.MetadataSha256, CancellationToken.None);
                 }
@@ -133,26 +136,26 @@ internal sealed class UnixArchiveExchangeRecovery : IDisposable
             Append(Facts.Advance(ArchiveExchangeUpdatePhase.NotPublished)); return;
         }
         if (!after || Facts.Phase != ArchiveExchangeUpdatePhase.ExchangeIntent)
-            throw Review("The archive name and the private stage name do not match either recorded side of the exchange.");
+            throw Review(ArchivesMsg.ArchiveNamePrivateStageNameDoText);
         // The swap happened. Confirm exact content and promised metadata on both sides before recording it.
         using var published = target.OpenSource(archiveLeaf, Facts.Stage.Length);
-        if (published.CaptureVersion(ct) != Facts.Stage) throw Review("The published archive differs from the verified stage.");
+        if (published.CaptureVersion(ct) != Facts.Stage) throw Review(ArchivesMsg.PublishedArchiveDiffersFromVerifiedStageText);
         string promised = ArchiveUnixUpdateMetadata.PromisedDigest(published.CaptureOuterMetadata(ct), published.ReadOrigin(ct));
-        if (promised != Facts.PromisedMetadataSha256) throw Review("The published archive's owner, permissions, ACL or marks differ from the reviewed original.");
+        if (promised != Facts.PromisedMetadataSha256) throw Review(ArchivesMsg.PublishedArchivesOwnerPermissionsAclMarksText);
         using var retired = privateDirectory.OpenOwnedForCleanup(stageLeaf, Facts.Original.Identity, Facts.Original.Length);
-        if (retired.CaptureVersion(ct) != Facts.Original) throw Review("The retained original differs from its reviewed version.");
+        if (retired.CaptureVersion(ct) != Facts.Original) throw Review(ArchivesMsg.RetainedOriginalDiffersFromItsReviewedText);
         Append(Facts.Advance(ArchiveExchangeUpdatePhase.Exchanged, published: Facts.Stage, retired: Facts.Original,
             retiredMetadata: retired.CaptureOuterMetadata(ct).Digest));
     }
 
     /// <summary>Close the journal with an ordinary end record once the exchange is resolved.</summary>
-    internal void Finish(string summary)
+    internal void Finish(LocalizedText summary)
     {
-        if (!Facts.IsResolved) throw new InvalidOperationException("Only a resolved exchange recovery can close its journal.");
+        if (!Facts.IsResolved) throw Fault.New<InvalidOperationException>(ArchivesMsg.OnlyResolvedExchangeRecoveryCanCloseText);
         Journal.Finish(JobState.Completed, summary);
     }
 
     private void Append(ArchiveExchangeUpdateFacts next) { Journal.ArchiveExchangeUpdate(next); Facts = next; }
-    private static ArchiveWriteException Review(string message) => new(ArchiveWriteReason.NeedsReview, message + " Every version is retained.");
+    private static ArchiveWriteException Review(LocalizedText text) => new(ArchiveWriteReason.NeedsReview, Fmt.Sentences(text, ArchivesMsg.EveryVersionRetainedText));
     public void Dispose() => journalLease.Dispose();
 }

@@ -52,7 +52,7 @@ public sealed class RenameReplaceTests
         Assert.NotEqual(JobState.Completed, job.State);
         Assert.Equal("renamed", File.ReadAllText(a));
         Assert.Equal("written meanwhile", File.ReadAllText(b));
-        Assert.Contains(job.Issues, i => i.Message.StartsWith("Not replaced:", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, i => i.Message.ToString().StartsWith("Not replaced:", StringComparison.Ordinal));
     }
 
     [Fact]

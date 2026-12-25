@@ -5,6 +5,7 @@ using FileCat.Archives;
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -98,7 +99,7 @@ public sealed class ArchiveBenchmark : IDisposable
     {
         public int Count;
         public void AddBatch(ReadOnlySpan<EntryData> entries) => Count += entries.Length;
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 
     /// <summary>Opening a fresh provider and listing every folder: the cost of reading the archive's structure.</summary>
@@ -304,6 +305,6 @@ public sealed class ArchiveBenchmark : IDisposable
     private sealed class CollectSink(List<EntryData> list) : IEnumerationSink
     {
         public void AddBatch(ReadOnlySpan<EntryData> entries) => list.AddRange(entries.ToArray());
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 }

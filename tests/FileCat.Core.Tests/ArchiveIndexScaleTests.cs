@@ -4,6 +4,7 @@ using System.IO.Compression;
 using FileCat.Archives;
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -20,7 +21,7 @@ public sealed class ArchiveIndexScaleTests
     {
         public int Entries;
         public void AddBatch(ReadOnlySpan<EntryData> entries) => Entries += entries.Length;
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 
     private static string Name(int i) => $"folder-{i % 1000:D4}/member-{i:D7}.txt";

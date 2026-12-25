@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -14,7 +16,7 @@ public sealed partial class AnalysisDatasetLease
         Func<AnalysisPrivateDirectory> createDirectory, CancellationToken cancellation = default)
     {
         AnalysisPrivateInventoryStore.ValidateName(name); ArgumentNullException.ThrowIfNull(createDirectory);
-        if (inventoryId == Guid.Empty) throw new ArgumentException("A generated inventory identity is required.", nameof(inventoryId));
+        if (inventoryId == Guid.Empty) throw Fault.Attach(new ArgumentException(AnalysisMsg.GeneratedInventoryIdentityRequired, nameof(inventoryId)), AnalysisMsg.GeneratedInventoryIdentityRequiredText);
         var devices = _device.Include(destinationDevice);
         return SaveAsync();
         async Task<AnalysisInventoryReceipt> SaveAsync()

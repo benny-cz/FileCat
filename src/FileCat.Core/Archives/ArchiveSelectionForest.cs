@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Archives;
 
 internal sealed record ArchiveSelectionSource(string Path, string MemberName, ArchiveSelectionKind Kind);
@@ -21,7 +24,7 @@ internal sealed class ArchiveSelectionForest : IArchiveSelectionTree, IArchiveSe
 
     internal static ArchiveCapturedSelection Capture(IReadOnlyList<ArchiveSelectionSource> requests,
         Func<string, IArchiveSelectionTree> open, CancellationToken ct, long retainedNameChars = 0, long retainedHeapBytes = 0,
-        Action<string>? visiting = null)
+        Action<string>? visiting = null, ArchiveCabEditDescriptor? cabEdit = null)
     {
         ArgumentNullException.ThrowIfNull(open);
         var forest = new ArchiveSelectionForest();
@@ -54,7 +57,7 @@ internal sealed class ArchiveSelectionForest : IArchiveSelectionTree, IArchiveSe
                 if (!parentNames.TryGetValue(parent, out var capturedParent))
                 {
                     if (parentNames.Count == MaximumParents) throw new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded,
-                        "The source selection exceeds the retained native parent-directory limit.");
+                        ArchivesMsg.SourceSelectionExceedsRetainedNativeParentText);
                     forest.RetainedNameChars = checked(forest.RetainedNameChars + 4L * parent.Length);
                     forest.RetainedHeapBytes = checked(forest.RetainedHeapBytes + 4096L + 8L * parent.Length);
                     forest.CheckBudget();
@@ -75,14 +78,14 @@ internal sealed class ArchiveSelectionForest : IArchiveSelectionTree, IArchiveSe
             }
             for (int i = 0; i < rootParents.Length; i++) forest.owners.Add(i + 1, parents[rootParents[i]]);
             // Capture takes exclusive ownership, including on failure.
-            return Transfer(forest, roots, ct, visiting);
+            return Transfer(forest, roots, ct, visiting, cabEdit);
         }
         catch { forest.Dispose(); throw; }
     }
 
     private static ArchiveCapturedSelection Transfer(ArchiveSelectionForest forest, ArchiveSelectionRoot[] roots, CancellationToken ct,
-        Action<string>? visiting)
-        => ArchiveCapturedSelection.Capture(forest, roots, ct, visiting);
+        Action<string>? visiting, ArchiveCabEditDescriptor? cabEdit)
+        => ArchiveCapturedSelection.Capture(forest, roots, ct, visiting, cabEdit);
 
     public ArchiveSelectionEntry InspectRoot(string leaf, CancellationToken ct) => throw Invalid();
     public ArchiveSelectionEntry InspectRoot(ArchiveSelectionRoot root, CancellationToken ct)
@@ -129,7 +132,7 @@ internal sealed class ArchiveSelectionForest : IArchiveSelectionTree, IArchiveSe
             try { tree.Dispose(); }
             catch (Exception ex) { (failures ??= []).Add(ex); }
         }
-        if (failures is not null) throw new AggregateException("Some native source roots could not be released.", failures);
+        if (failures is not null) throw Fault.Attach(new AggregateException(ArchivesMsg.SomeNativeSourceRootsCouldNot, failures), ArchivesMsg.SomeNativeSourceRootsCouldNotText);
     }
     private void Live() => ObjectDisposedException.ThrowIf(disposed, this);
     private void CheckBudget()
@@ -137,5 +140,5 @@ internal sealed class ArchiveSelectionForest : IArchiveSelectionTree, IArchiveSe
         if (RetainedNameChars > ArchiveWritePolicy.MaxRetainedNameChars || RetainedHeapBytes > ArchiveWritePolicy.MaxRetainedHeapBytes)
             throw ArchiveWriteBudget.Limit();
     }
-    private static ArchiveWriteException Invalid() => new(ArchiveWriteReason.InvalidRequest, "The native source-root selection is invalid.");
+    private static ArchiveWriteException Invalid() => new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.NativeSourceRootSelectionInvalidText);
 }

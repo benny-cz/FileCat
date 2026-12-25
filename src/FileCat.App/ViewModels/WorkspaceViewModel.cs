@@ -3,6 +3,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using FileCat.App.Services;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.ViewModels;
 
@@ -27,7 +29,8 @@ public sealed partial class WorkspaceViewModel : ObservableObject
     public List<TabState> RecentlyClosed { get; } = [];
 
     [ObservableProperty] private PanelViewModel? _activePanel;
-    [ObservableProperty] private string _layout = "Columns";
+    /// <summary>The direction of the outer split as the workspace file keeps it: "Rows" or "Columns".</summary>
+    [ObservableProperty, Technical] [property: Technical] private string _layout = "Columns";
     [ObservableProperty] private PanelViewModel? _maximizedPanel;
 
     public event Action? LayoutChanged;
@@ -238,15 +241,15 @@ public sealed partial class WorkspaceViewModel : ObservableObject
             var own = GetTarget(p);
             (p.RoleLabel, p.RoleTip) = active is null || Panels.Count < 2 ? (string.Empty, string.Empty)
                 : Panels.Count == 2 ? p.IsTarget
-                    ? ("TARGET", $"Panel {active.Number} copies and moves here (F5, F6). With two panels the other panel is always the target.")
+                    ? (WorkspaceMsg.Target, WorkspaceMsg.OtherPanelIsTarget(active.Number))
                     : (string.Empty, string.Empty)
                 : p.IsActive ? own is null
-                    ? ("no target ▾", "F5 and F6 have no panel to copy and move to. Click to choose one (Shift+F12), or click “Set as target” on another panel.")
-                    : ($"→ {own.Number} ▾", $"F5 and F6 copy and move to panel {own.Number}. Click to choose another target (Shift+F12), or click “Set as target” on another panel.")
+                    ? (WorkspaceMsg.NoTarget, WorkspaceMsg.NoTargetTip())
+                    : ($"→ {own.Number} ▾", WorkspaceMsg.TargetTip(own.Number))
                 : p.IsTarget
-                    ? ("TARGET", $"Panel {active.Number} copies and moves here (F5, F6). “Set as target” on another panel changes that.")
-                    : ("Set as target", $"Make this panel the target of panel {active.Number}: F5 and F6 there copy and move here." +
-                                        (own is null ? string.Empty : $" (Working in this panel, F5 and F6 go to panel {own.Number}.)"));
+                    ? (WorkspaceMsg.Target, WorkspaceMsg.IsTargetTip(active.Number))
+                    : (WorkspaceMsg.SetAsTarget, Fmt.Sentences(WorkspaceMsg.SetAsTargetTipText(active.Number),
+                        own is null ? null : WorkspaceMsg.WorkingHereTipText(own.Number)).ToString());
         }
         OnPropertyChanged(nameof(ActiveTarget));
     }

@@ -1,0 +1,12 @@
+{
+  "component": "FileCat.Setup",
+  "area": "Common",
+  "messages": {
+    "NeedsBuild": {
+      "text": "FileCat needs Windows build {build} or later.",
+      "args": { "build": { "type": "code", "example": "14393" } },
+      "role": "installer",
+      "note": "The placeholder holds a Windows build number."
+    }
+  }
+}

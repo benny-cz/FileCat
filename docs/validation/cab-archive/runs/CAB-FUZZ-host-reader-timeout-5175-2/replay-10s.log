@@ -1,0 +1,18 @@
+INFO: libFuzzer ignores flags that start with '--'
+INFO: Running with entropic power schedule (0xFF, 100).
+INFO: Seed: 3369806268
+INFO: Loaded 1 modules   (43 inline 8-bit counters): 43 [0x61f39e558fb0, 0x61f39e558fdb), 
+INFO: Loaded 1 PC tables (43 PCs): 43 [0x61f39e558fe0,0x61f39e559290), 
+INFO: 65536 Extra Counters
+{linux-home}/FileCatValidation/archive-writing-42829297/cab-fuzz-5175/libfuzzer-dotnet: Running 1 inputs 1 time(s) each.
+Running: {linux-home}/FileCatValidation/archive-writing-42829297/cab-fuzz-5175/replays/host-reader2/input
+Executed {linux-home}/FileCatValidation/archive-writing-42829297/cab-fuzz-5175/replays/host-reader2/input in 126 ms
+***
+*** NOTE: fuzzing was not performed, you have only
+***       executed the target code on a fixed set of inputs.
+***
+stat::number_of_executed_units: 1
+stat::average_exec_per_sec:     0
+stat::new_units_added:          0
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              27

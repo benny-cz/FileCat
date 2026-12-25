@@ -36,7 +36,7 @@ public sealed partial class AnalysisRenderingTests
             {
                 var model = new DiskSpaceViewModel(profile.Services, ImportedFixture(source.Memory!)); await model.RebuildAsync(true); await model.SaveNewAsync(name, token); window.AddSession(model);
             }
-            window.Show(); Frame(window); Click(window, indexed ? "Open saved analysis" : "Open saved…");
+            window.Show(); Frame(window); Click(window, "Open saved…");
             await Until(() => window.GetVisualDescendants().OfType<Button>().Any(b => b.IsEffectivelyVisible && Equals(b.Content, "Browse saved analyses")));
             var inspect = window.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && Equals(b.Content, "Inspect selected analysis")); Assert.False(inspect.IsEnabled);
             Click(window, "Browse saved analyses");

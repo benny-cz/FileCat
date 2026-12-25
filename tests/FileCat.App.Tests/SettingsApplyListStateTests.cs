@@ -409,7 +409,7 @@ public sealed class SettingsApplyListStateTests
     /// <summary>Settings → Columns on a profile: its second column removed, then OK.</summary>
     private static async Task RemoveSecondColumn(MainViewModel vm, Window window, int profile)
     {
-        var showing = vm.ShowSettingsAsync(SettingsDialog.ColumnsPage, profile);
+        var showing = vm.ShowSettingsAsync(SettingsPage.Columns, profile);
         Dispatcher.UIThread.RunJobs();
         window.UpdateLayout();
         var card = window.GetVisualDescendants().OfType<DialogCard>().Single();

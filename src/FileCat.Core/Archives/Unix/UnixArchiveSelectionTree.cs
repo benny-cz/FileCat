@@ -1,4 +1,5 @@
 using FileCat.Core.FileSystem;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.Archives.Unix;
@@ -48,7 +49,7 @@ internal sealed class UnixArchiveSelectionTree : IArchiveSelectionTree, IArchive
             {
                 ct.ThrowIfCancellationRequested(); if (depth > ArchiveWritePolicy.MaxNameChars) throw ArchiveWriteBudget.Limit();
                 if (selectedDirectories.Contains(facts.Identity.ToString()))
-                    throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "Choose an archive destination outside the selected source folders.");
+                    throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.ChooseArchiveDestinationOutsideSelectedSourceText);
                 var parent = UnixArchiveNative.SelectionAncestor(held);
                 var before = facts;
                 try { facts = UnixFiles.Stat(parent) ?? throw ArchiveCapturedSelection.Changed(); }

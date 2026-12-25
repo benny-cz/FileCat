@@ -1,0 +1,790 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "Search",
+  "messages": {
+    "SearchingFromOpenedArchiveFolderUnavailable": {
+      "text": "Searching from an opened archive folder is unavailable.",
+      "role": "error"
+    },
+    "ThisResultNotMemberLocalArchive": {
+      "text": "This result is not a member of a local archive; it cannot be rechecked.",
+      "role": "error"
+    },
+    "ArchiveProviderUnavailableItsMembersCannot": {
+      "text": "The archive provider is unavailable; its members cannot be rechecked.",
+      "role": "error"
+    },
+    "OnlyOpenedArchiveFolderCanSearched": {
+      "text": "Only an opened archive folder can be searched here.",
+      "role": "error"
+    },
+    "QuoteNotClosed": {
+      "text": "A quote is not closed.",
+      "role": "error"
+    },
+    "EnterBytesToFindHexPairs": {
+      "text": "Enter the bytes to find: hex pairs (4D 5A) or text in quotes.",
+      "role": "error"
+    },
+    "NetworkListSourcesNotOpened": {
+      "text": "Network list sources are not opened.",
+      "role": "error"
+    },
+    "ListFileDoesNotExist": {
+      "text": "The list file does not exist.",
+      "role": "error"
+    },
+    "LinkedNetworkInaccessibleListSourcesNot": {
+      "text": "Linked, network or inaccessible list sources are not opened.",
+      "role": "error"
+    },
+    "TestsOnlyWindowsOfflineAttributeBit": {
+      "text": "Tests only the Windows Offline attribute bit. It does not determine recall, residency, provider synchronization or all cloud-managed files.",
+      "role": "status",
+      "deferred": true
+    },
+    "TestsWindowsSparseFileAttributeItDoes": {
+      "text": "Tests the Windows SparseFile attribute. It does not measure current holes, nonzero data or physical savings.",
+      "role": "status",
+      "deferred": true
+    },
+    "TestsWindowsReparsePointAttributeIncluding": {
+      "text": "Tests the Windows ReparsePoint attribute, including unknown types. It does not follow targets or change recursion policy.",
+      "role": "status",
+      "deferred": true
+    },
+    "TestsWindowsCompressedAttributeItDoes": {
+      "text": "Tests the Windows Compressed attribute. It does not inspect Btrfs policy, APFS compression or dataset/volume state. Each folder's listing supplies the bit, and NTFS can still list a file with more than one name in its earlier state there until that name is opened.",
+      "role": "status",
+      "deferred": true
+    },
+    "TestsWindowsEncryptedEfsAttributeIt": {
+      "text": "Tests the Windows Encrypted (EFS) attribute. It does not inspect fscrypt, APFS volumes, BitLocker or dataset encryption. Each folder's listing supplies the bit, and NTFS can still list a file with more than one name in its earlier state there until that name is opened.",
+      "role": "status",
+      "deferred": true
+    },
+    "TestsFileSystemInfoAttributesReadOnlyProjection": {
+      "text": "Tests the FileSystemInfo.Attributes ReadOnly projection. It is not an effective-access or immutable-flag decision.",
+      "role": "status",
+      "deferred": true
+    },
+    "TestsFileSystemInfoAttributesProjectionThis": {
+      "text": "Tests the FileSystemInfo.Attributes projection for this platform; archive-member attributes are a separate scope.",
+      "role": "status",
+      "deferred": true
+    },
+    "FileCatHasNoQualifiedPredicateThis": {
+      "text": "FileCat has no qualified predicate for this attribute on the current platform.",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "SelectedScopeContainsNoLocalFilesystem": {
+      "text": "The selected scope contains no local filesystem subjects; archive/provider members do not supply this native attribute.",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "AttributeCannotBothRequiredExcludedOpen": {
+      "text": "An attribute cannot be both required and excluded. Open Advanced criteria and choose one state.",
+      "role": "error",
+      "quotes": ["App.Find.AdvancedCriteriaMenu"]
+    },
+    "ExtraDataCriterionRequiresLocalFilesystem": {
+      "text": "The extra-data criterion requires a local filesystem subject. Clear that criterion before searching only archive/provider members.",
+      "role": "error"
+    },
+    "WorkingSets": {
+      "text": "Working sets",
+      "role": "label",
+      "note": "The list of all working sets, as the place and the name of a panel. A working set is a saved list of items from many folders.",
+      "deferred": true
+    },
+    "WorkingSet": {
+      "text": "Working set",
+      "role": "label",
+      "note": "The kind of an entry in the list of working sets, and the name of one that no longer exists. A working set is a saved list of items from many folders."
+    },
+    "Results": {
+      "text": "Results",
+      "role": "label",
+      "note": "The name of a panel that shows found files."
+    },
+    "ThisListWorkingSetsF7Creates": {
+      "text": "This is the list of working sets: {f7} creates a set, Enter opens one.",
+      "args": { "f7": { "type": "key", "chord": "F7" } },
+      "role": "error"
+    },
+    "WorkingSetHoldsReferencesToItems": {
+      "text": "A working set holds references to items elsewhere: {f5} from another panel adds references; create or copy items into a real folder.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "error"
+    },
+    "ResultSetHoldsReferencesToItems": {
+      "text": "A result set holds references to items elsewhere; create or copy items into a real folder.",
+      "role": "error"
+    },
+    "ThisWorkingSetDeleted": {
+      "text": "This working set was deleted.",
+      "role": "error"
+    },
+    "ThisResultSetClosed": {
+      "text": "This result set was closed.",
+      "role": "error"
+    },
+    "Key": {
+      "text": "Key",
+      "role": "label",
+      "note": "The type of a found entry: a key of the Windows Registry (it holds other keys and values)."
+    },
+    "Value": {
+      "text": "Value",
+      "role": "label",
+      "note": "The type of a found entry: a value of the Windows Registry (a name with its data)."
+    },
+    "Folder": {
+      "text": "Folder",
+      "role": "label",
+      "note": "The type of a found entry: a folder."
+    },
+    "File": {
+      "text": "File",
+      "role": "label",
+      "note": "The type of a found entry: a file."
+    },
+    "ChooseAtLeastOneNameSize": {
+      "text": "Choose at least one of name, size, and content.",
+      "role": "error"
+    },
+    "ItsFileTypeCannotRead": {
+      "text": "Its file type cannot be read.",
+      "role": "error"
+    },
+    "FoldersOnly": {
+      "text": "folders only",
+      "role": "label",
+      "note": "An item of the line that sums up Find's criteria, for example “folders only · not hidden”.",
+      "deferred": true
+    },
+    "FilesOnly": {
+      "text": "files only",
+      "role": "label",
+      "note": "An item of the line that sums up Find's criteria, for example “files only · not hidden”.",
+      "deferred": true
+    },
+    "ConflictingAttributeStatesResolveAdvanced": {
+      "text": "conflicting attribute states — resolve in Advanced criteria",
+      "role": "label",
+      "note": "An item of the line that sums up Find's criteria: a saved search wants an attribute both set and not set.",
+      "quotes": ["App.Find.AdvancedCriteriaMenu"],
+      "deferred": true
+    },
+    "OlderExtraDataCriterionReplaceClear": {
+      "text": "older extra-data criterion — replace or clear before running",
+      "role": "label",
+      "note": "An item of the line that sums up Find's criteria: a saved search holds a criterion of an earlier version.",
+      "deferred": true
+    },
+    "SavedStreamsAttributesCriterionHasOlder": {
+      "text": "The saved streams/attributes criterion has an older or different platform scope. Open Advanced criteria and explicitly replace it with the displayed current scope, or clear it before running.",
+      "role": "error",
+      "quotes": ["App.Find.AdvancedCriteriaMenu"]
+    },
+    "EnterFolderToSearch": {
+      "text": "Enter a folder to search.",
+      "role": "error"
+    },
+    "ThisSystemKeepsNoStreamsAttributes": {
+      "text": "This system keeps no streams or attributes beside files: clear that criterion.",
+      "role": "error"
+    },
+    "SizeFilter": {
+      "text": "size filter",
+      "role": "label",
+      "note": "An item of the description of a search: it has a criterion for sizes.",
+      "deferred": true
+    },
+    "DateFilter": {
+      "text": "date filter",
+      "role": "label",
+      "note": "An item of the description of a search: it has a criterion for the time of the last change.",
+      "deferred": true
+    },
+    "CreationDateFilter": {
+      "text": "creation date filter",
+      "role": "label",
+      "note": "An item of the description of a search: it has a criterion for the time of creation.",
+      "deferred": true
+    },
+    "AttributeFilter": {
+      "text": "attribute filter",
+      "role": "label",
+      "note": "An item of the description of a search: it has a criterion for attributes.",
+      "deferred": true
+    },
+    "AllItems": {
+      "text": "all items",
+      "role": "label",
+      "note": "The description of a search without criteria, for example “all items in C:\\Data”.",
+      "deferred": true
+    },
+    "SizeAtLeastMoreThanSize": {
+      "text": "The size at least is more than the size at most, so nothing could match.",
+      "role": "error"
+    },
+    "TimeRangeEndsBeforeItStarts": {
+      "text": "The time range ends before it starts, so nothing could match.",
+      "role": "error"
+    },
+    "AttributeCannotBothRequiredExcluded": {
+      "text": "An attribute cannot be both required and excluded.",
+      "role": "error"
+    },
+    "QueryAdmission": {
+      "text": "Query admission",
+      "role": "label",
+      "note": "Stands in a search's log in place of a path: the search did not start, because its criteria cannot be used."
+    },
+    "FolderBecameLink": {
+      "text": "The folder became a link.",
+      "role": "status",
+      "deferred": true
+    },
+    "ThisResultCannotSearchedWithinOnly": {
+      "text": "This result cannot be searched within: only local files and archive members are supported.",
+      "role": "status",
+      "deferred": true
+    },
+    "ArchiveMemberContentsNotSearched": {
+      "text": "Archive member contents are not searched.",
+      "role": "status",
+      "deferred": true
+    },
+    "ArchiveMemberLookupUnavailable": {
+      "text": "The archive member lookup is unavailable.",
+      "role": "status",
+      "deferred": true
+    },
+    "ArchiveListingPartialThisMemberCould": {
+      "text": "The archive listing was partial; this member could not be rechecked.",
+      "role": "status",
+      "deferred": true
+    },
+    "LocalFilenameContainsUfffdMayAlias": {
+      "text": "A local filename contains U+FFFD and may alias invalid UTF-8 bytes. Ambiguous entries in this folder were skipped; rename them with a byte-preserving tool before searching them in FileCat.",
+      "role": "status",
+      "deferred": true
+    },
+    "SearchStoppedAtCountFolderDepth": {
+      "text": "Search stopped at the {count}-folder depth limit.",
+      "args": { "count": "count" },
+      "role": "status",
+      "deferred": true
+    },
+    "ArchiveMemberContentsCannotSearchedHere": {
+      "text": "Archive member contents cannot be searched here.",
+      "role": "status",
+      "deferred": true
+    },
+    "ArchiveMembersCreationTimeUnavailableCreation": {
+      "text": "The archive member's creation time is unavailable; creation-time criteria cannot be checked.",
+      "role": "status",
+      "deferred": true
+    },
+    "ArchiveMembersSizeUnknownSizeCriteria": {
+      "text": "The archive member's size is unknown; size criteria cannot be checked.",
+      "role": "status",
+      "deferred": true
+    },
+    "ArchiveMembersModificationTimeUnavailableInvalid": {
+      "text": "The archive member's modification time is unavailable or invalid; modification-time criteria cannot be checked.",
+      "role": "status",
+      "deferred": true
+    },
+    "NativeFilesystemAttributesSupplementaryData": {
+      "text": "Native filesystem attributes/supplementary data are unavailable for this archive/provider member; it is unexamined, not a negative match.",
+      "role": "status",
+      "deferred": true
+    },
+    "ItsFileSystemKeepsNoCreation": {
+      "text": "Its file system keeps no creation (birth) time; creation-time criteria cannot be checked.",
+      "role": "status",
+      "deferred": true
+    },
+    "Provenance": {
+      "text": "Working set: references to items in other places",
+      "role": "notification"
+    },
+    "NameCannotEmpty": {
+      "text": "The name cannot be empty.",
+      "role": "error"
+    },
+    "NameCannotContainControlCharacters": {
+      "text": "The name cannot contain control characters.",
+      "role": "error"
+    },
+    "WorkingSetWithThisNameAlready": {
+      "text": "A working set with this name already exists.",
+      "role": "error"
+    },
+    "AnotherFileCatSessionOwnsAccountFile": {
+      "text": "Another FileCat session owns account file changes; the working-set save was deferred.",
+      "role": "error"
+    },
+    "CharacterNotHexDigitWriteBytes": {
+      "text": "“{character}” is not a hex digit. Write bytes as hex pairs (4D 5A) and text in quotes (\"MZ\").",
+      "args": { "character": "code" },
+      "role": "error",
+      "note": "{character}: the character that the person typed. The words in parentheses are examples of what can be typed and stay as they are."
+    },
+    "TextHasOddNumberHexDigits": {
+      "text": "“{text}” has an odd number of hex digits; each byte is two digits.",
+      "args": { "text": "text" },
+      "role": "error",
+      "note": "{text}: the digits that the person typed."
+    },
+    "WorkingSetTitle": {
+      "text": "Working set: {title}",
+      "args": { "title": "name" },
+      "role": "label",
+      "note": "The place of a panel that shows a working set, where other panels show a path. {title}: the set's name.",
+      "deferred": true
+    },
+    "WorkingSetDeleted": {
+      "text": "Working set (deleted)",
+      "role": "label",
+      "note": "The place of a panel that shows a working set which was deleted since."
+    },
+    "ResultsTitle": {
+      "text": "Results: {title}",
+      "args": { "title": "name" },
+      "role": "label",
+      "note": "The place of a panel that shows found files, where other panels show a path. {title}: the name of the search.",
+      "deferred": true
+    },
+    "ResultsClosed": {
+      "text": "Results (closed)",
+      "role": "label",
+      "note": "The place of a panel that shows found files which FileCat no longer holds."
+    },
+    "MissingNotFolder": {
+      "text": "“{folder}” is not a folder.",
+      "args": { "folder": "path" },
+      "role": "error",
+      "note": "The start folder of a search. {folder}: the path as it was typed."
+    },
+    "RegularExpressionDetail": {
+      "text": "Regular expression: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "The pattern to search for is refused. {detail}: what is wrong with it, in the words of .NET."
+    },
+    "ArchiveCouldNotReadDetail": {
+      "text": "the archive could not be read: {detail}",
+      "args": { "detail": "msg" },
+      "role": "label",
+      "note": "Follows the path of an archive in a search's log: “Not searched (inaccessible): C:\\Data\\old.zip · the archive could not be read: …”. {detail}: what went wrong.",
+      "deferred": true
+    },
+    "ExtraDataPredicateUnexaminedDetail": {
+      "text": "Extra-data predicate unexamined: {detail}",
+      "args": { "detail": "msg" },
+      "role": "status",
+      "note": "A line of a search's log. {detail}: why the extra data of a file could not be examined.",
+      "deferred": true
+    },
+    "ListPathExceedsCountCharacters": {
+      "text": { "one": "A list path exceeds {count} character.", "other": "A list path exceeds {count} characters." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "error",
+      "note": "List path: a path in a text file that lists one path a line."
+    },
+    "ExtraDataPredicateCountCandidatesUnexamined": {
+      "text": {
+        "one": "Extra-data predicate: {count} candidate unexamined; inventory coverage is incomplete.",
+        "other": "Extra-data predicate: {count} candidates unexamined; inventory coverage is incomplete."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A note on the results of a search. Extra-data predicate: the condition that a file carries streams or extended attributes. Candidate: a file that met the other conditions."
+    },
+    "NativeAttributePredicatesCountArchiveProvider": {
+      "text": {
+        "one": "Native attribute predicates: {count} archive/provider candidate unexamined; coverage is incomplete.",
+        "other": "Native attribute predicates: {count} archive/provider candidates unexamined; coverage is incomplete."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A note on the results of a search. Native attribute predicates: conditions on attributes that only the system's own disks have. Candidate: a file in an archive or on a server that met the other conditions."
+    },
+    "SearchStoppedAfterCountFolders": {
+      "text": { "one": "Search stopped after {count} folder.", "other": "Search stopped after {count} folders." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "deferred": true
+    },
+    "OnlyItsFirstCountMembersSearched": {
+      "text": { "one": "only its first {count} member was searched", "other": "only its first {count} members were searched" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "Follows the path of an archive in a search's log: “Not searched (inaccessible): C:\\Data\\old.zip · only its first 200,000 members were searched”. Members: the files in an archive.",
+      "deferred": true
+    },
+    "UseAtMostCountCharacters": {
+      "text": { "one": "Use at most {count} character.", "other": "Use at most {count} characters." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "error",
+      "note": "The name of a working set is too long."
+    },
+    "AttributeName": {
+      "text": {
+        "archive": "Archive attribute (Windows)",
+        "system": "System attribute (Windows)",
+        "compressed": "Compressed attribute (Windows)",
+        "encrypted": "EFS attribute (Windows)",
+        "reparsePoint": "Reparse point attribute (Windows)",
+        "sparseFile": "Sparse attribute (Windows)",
+        "offline": "Offline attribute (Windows)",
+        "directory": "Folder",
+        "hidden": "Hidden (.NET attribute)",
+        "readOnly": "Read-only (.NET attribute)"
+      },
+      "args": {
+        "attribute": {
+          "type": "enum",
+          "of": "System.IO.FileAttributes",
+          "members": ["archive", "system", "compressed", "encrypted", "reparsePoint", "sparseFile", "offline", "directory", "hidden", "readOnly"]
+        }
+      },
+      "select": "attribute",
+      "role": "choice",
+      "note": "A criterion of Find: an attribute that a file has. “(Windows)”: only Windows keeps it. “(.NET attribute)”: .NET, which FileCat is built with, reports it on every system.",
+      "deferred": true
+    },
+    "AttributeNamed": {
+      "text": "{attribute} attribute",
+      "args": { "attribute": { "type": "code", "example": "NotContentIndexed" } },
+      "role": "choice",
+      "note": "A saved criterion of Find that FileCat does not offer. {attribute}: the attribute's technical name.",
+      "deferred": true
+    },
+    "AttributeUnknown": {
+      "text": "Unknown attribute bit 0x{bit}",
+      "args": { "bit": { "type": "code", "example": "40000000" } },
+      "role": "choice",
+      "note": "A saved criterion of Find that FileCat does not know. {bit}: the attribute's value as a hexadecimal number.",
+      "deferred": true
+    },
+    "AttributeWanted": {
+      "text": {
+        "archive": "archive",
+        "readOnly": "read-only",
+        "hidden": "hidden",
+        "system": "system",
+        "compressed": "Compressed attribute (Windows)",
+        "encrypted": "EFS attribute (Windows)",
+        "reparsePoint": "Reparse point attribute (Windows)",
+        "sparseFile": "Sparse attribute (Windows)",
+        "offline": "Offline attribute (Windows)"
+      },
+      "args": {
+        "attribute": {
+          "type": "enum",
+          "of": "System.IO.FileAttributes",
+          "members": ["archive", "readOnly", "hidden", "system", "compressed", "encrypted", "reparsePoint", "sparseFile", "offline"]
+        }
+      },
+      "select": "attribute",
+      "role": "label",
+      "note": "An item of the line that sums up Find's criteria, for example “files only · archive · not hidden”: the files have this attribute.",
+      "deferred": true
+    },
+    "AttributeUnwanted": {
+      "text": {
+        "archive": "not archive",
+        "readOnly": "not read-only",
+        "hidden": "not hidden",
+        "system": "not system",
+        "compressed": "not Compressed attribute (Windows)",
+        "encrypted": "not EFS attribute (Windows)",
+        "reparsePoint": "not Reparse point attribute (Windows)",
+        "sparseFile": "not Sparse attribute (Windows)",
+        "offline": "not Offline attribute (Windows)"
+      },
+      "args": {
+        "attribute": {
+          "type": "enum",
+          "of": "System.IO.FileAttributes",
+          "members": ["archive", "readOnly", "hidden", "system", "compressed", "encrypted", "reparsePoint", "sparseFile", "offline"]
+        }
+      },
+      "select": "attribute",
+      "role": "label",
+      "note": "An item of the line that sums up Find's criteria, for example “files only · archive · not hidden”: the files do not have this attribute.",
+      "deferred": true
+    },
+    "ModifiedInLast": {
+      "text": {
+        "seconds": { "one": "modified in the last {count} second", "other": "modified in the last {count} seconds" },
+        "minutes": { "one": "modified in the last {count} minute", "other": "modified in the last {count} minutes" },
+        "hours": { "one": "modified in the last {count} hour", "other": "modified in the last {count} hours" },
+        "days": { "one": "modified in the last {count} day", "other": "modified in the last {count} days" },
+        "weeks": { "one": "modified in the last {count} week", "other": "modified in the last {count} weeks" },
+        "months": { "one": "modified in the last {count} month", "other": "modified in the last {count} months" },
+        "years": { "one": "modified in the last {count} year", "other": "modified in the last {count} years" }
+      },
+      "args": {
+        "unit": {
+          "type": "enum",
+          "of": "FileCat.Core.Search.TimeUnit",
+          "members": ["seconds", "minutes", "hours", "days", "weeks", "months", "years"]
+        },
+        "count": "count"
+      },
+      "plural": "count",
+      "select": "unit",
+      "role": "label",
+      "note": "An item of the line that sums up Find's criteria, for example “files only · modified in the last 7 days”.",
+      "deferred": true
+    },
+    "CreatedInLast": {
+      "text": {
+        "seconds": { "one": "created in the last {count} second", "other": "created in the last {count} seconds" },
+        "minutes": { "one": "created in the last {count} minute", "other": "created in the last {count} minutes" },
+        "hours": { "one": "created in the last {count} hour", "other": "created in the last {count} hours" },
+        "days": { "one": "created in the last {count} day", "other": "created in the last {count} days" },
+        "weeks": { "one": "created in the last {count} week", "other": "created in the last {count} weeks" },
+        "months": { "one": "created in the last {count} month", "other": "created in the last {count} months" },
+        "years": { "one": "created in the last {count} year", "other": "created in the last {count} years" }
+      },
+      "args": {
+        "unit": {
+          "type": "enum",
+          "of": "FileCat.Core.Search.TimeUnit",
+          "members": ["seconds", "minutes", "hours", "days", "weeks", "months", "years"]
+        },
+        "count": "count"
+      },
+      "plural": "count",
+      "select": "unit",
+      "role": "label",
+      "note": "An item of the line that sums up Find's criteria, for example “files only · created in the last 7 days”.",
+      "deferred": true
+    },
+    "ModifiedFrom": {
+      "text": { "modified": "modified from {start}", "created": "created from {start}" },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.Search.SearchTimeKind", "members": ["modified", "created"] }, "start": "msg" },
+      "select": "kind",
+      "role": "label",
+      "note": "An item of the line that sums up Find's criteria: at this time or later. {start}: a date, with a time if one was given.",
+      "deferred": true
+    },
+    "ModifiedUntil": {
+      "text": { "modified": "modified until {end}", "created": "created until {end}" },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.Search.SearchTimeKind", "members": ["modified", "created"] }, "end": "msg" },
+      "select": "kind",
+      "role": "label",
+      "note": "An item of the line that sums up Find's criteria: at this time or earlier. {end}: a date, with a time if one was given.",
+      "deferred": true
+    },
+    "ModifiedBetween": {
+      "text": { "modified": "modified {start} – {end}", "created": "created {start} – {end}" },
+      "args": {
+        "kind": { "type": "enum", "of": "FileCat.Core.Search.SearchTimeKind", "members": ["modified", "created"] },
+        "start": "msg",
+        "end": "msg"
+      },
+      "select": "kind",
+      "role": "label",
+      "note": "An item of the line that sums up Find's criteria. {start} and {end}: dates, with a time if one was given.",
+      "deferred": true
+    },
+    "AtLeastBytes": {
+      "text": { "one": "at least {count} byte", "other": "at least {count} bytes" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "An item of the line that sums up Find's criteria: the least size of a file.",
+      "deferred": true
+    },
+    "AtLeastSize": {
+      "text": { "kB": "at least {size} KB", "mB": "at least {size} MB", "gB": "at least {size} GB" },
+      "args": {
+        "unit": { "type": "enum", "of": "FileCat.Core.Search.SizeUnit", "members": ["kB", "mB", "gB"] },
+        "size": { "type": "number", "style": "decimal2" }
+      },
+      "select": "unit",
+      "role": "label",
+      "note": "An item of the line that sums up Find's criteria: the least size of a file, in the unit that the person chose.",
+      "deferred": true
+    },
+    "AtMostBytes": {
+      "text": { "one": "at most {count} byte", "other": "at most {count} bytes" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "An item of the line that sums up Find's criteria: the greatest size of a file.",
+      "deferred": true
+    },
+    "AtMostSize": {
+      "text": { "kB": "at most {size} KB", "mB": "at most {size} MB", "gB": "at most {size} GB" },
+      "args": {
+        "unit": { "type": "enum", "of": "FileCat.Core.Search.SizeUnit", "members": ["kB", "mB", "gB"] },
+        "size": { "type": "number", "style": "decimal2" }
+      },
+      "select": "unit",
+      "role": "label",
+      "note": "An item of the line that sums up Find's criteria: the greatest size of a file, in the unit that the person chose.",
+      "deferred": true
+    },
+    "NamesProblem": {
+      "text": "Names: {problem}",
+      "args": { "problem": "msg" },
+      "role": "error",
+      "note": "“Names” is the label of a field in the Find window. {problem}: what is wrong with the text in it."
+    },
+    "ContainingHexProblem": {
+      "text": "Containing (hex): {problem}",
+      "args": { "problem": "msg" },
+      "role": "error",
+      "note": "“Containing” is the label of a field in the Find window, and hex says that it holds bytes. {problem}: what is wrong with the text in it.",
+      "quotes": ["App.Find.Containing"]
+    },
+    "OpenAdvancedCriteria": {
+      "text": "Open Advanced criteria and use Remove this criterion, or clear it before running.",
+      "role": "error",
+      "note": "Follows a sentence that says which criterion of Find cannot be used here. “Remove this criterion” is a button.",
+      "quotes": ["App.Find.AdvancedCriteriaMenu", "App.Find.RemoveCriterion"]
+    },
+    "NamesPattern": {
+      "text": "names “{pattern}”",
+      "args": { "pattern": "text" },
+      "role": "label",
+      "note": "An item of the description of a search, for example “names “*.txt”, size filter in C:\\Data”. {pattern}: the filter for names.",
+      "deferred": true
+    },
+    "BytesPattern": {
+      "text": "bytes {bytes}",
+      "args": { "bytes": { "type": "code", "example": "4D 5A" } },
+      "role": "label",
+      "note": "An item of the description of a search: the file holds these bytes. {bytes}: hexadecimal digits.",
+      "deferred": true
+    },
+    "TextPattern": {
+      "text": "text “{text}”",
+      "args": { "text": "text" },
+      "role": "label",
+      "note": "An item of the description of a search: the file holds this text.",
+      "deferred": true
+    },
+    "RegexPattern": {
+      "text": "regex “{text}”",
+      "args": { "text": "text" },
+      "role": "label",
+      "note": "An item of the description of a search: the file holds text that this regular expression matches.",
+      "deferred": true
+    },
+    "TextPatternWithNotes": {
+      "text": "text “{text}” ({notes})",
+      "args": { "text": "text", "notes": "msg" },
+      "role": "label",
+      "note": "An item of the description of a search: the file holds this text. {notes}: how it is looked for, for example “whole words”.",
+      "deferred": true
+    },
+    "RegexPatternWithNotes": {
+      "text": "regex “{text}” ({notes})",
+      "args": { "text": "text", "notes": "msg" },
+      "role": "label",
+      "note": "An item of the description of a search: the file holds text that this regular expression matches. {notes}: how it is looked for, for example “whole words”.",
+      "deferred": true
+    },
+    "WholeWords": {
+      "text": "whole words",
+      "role": "label",
+      "note": "How a text is looked for, in parentheses after it: only where it is a whole word.",
+      "deferred": true
+    },
+    "UnicodeToo": {
+      "text": "UTF-16 and UTF-8 too",
+      "role": "label",
+      "note": "How a text is looked for, in parentheses after it: also in these two encodings.",
+      "deferred": true
+    },
+    "WithinEarlierResults": {
+      "text": { "one": "{what} within {count} earlier result", "other": "{what} within {count} earlier results" },
+      "args": { "what": "msg", "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "The description of a search among the results of an earlier one. {what}: its criteria, for example “names “*.txt”, size filter”.",
+      "deferred": true
+    },
+    "InFolders": {
+      "text": "{what} in {folders}",
+      "args": { "what": "msg", "folders": "msg" },
+      "role": "label",
+      "note": "The description of a search. {what}: its criteria, for example “names “*.txt”, size filter”. {folders}: where it looked.",
+      "deferred": true
+    },
+    "InFoldersTopLevel": {
+      "text": "{what} in {folders} (top level only)",
+      "args": { "what": "msg", "folders": "msg" },
+      "role": "label",
+      "note": "The description of a search that does not enter subfolders. {what}: its criteria, for example “names “*.txt”, size filter”. {folders}: where it looked.",
+      "deferred": true
+    },
+    "InFoldersAndArchives": {
+      "text": "{what} in {folders}, inside archives too",
+      "args": { "what": "msg", "folders": "msg" },
+      "role": "label",
+      "note": "The description of a search. {what}: its criteria, for example “names “*.txt”, size filter”. {folders}: where it looked.",
+      "deferred": true
+    },
+    "InFoldersTopLevelAndArchives": {
+      "text": "{what} in {folders} (top level only), inside archives too",
+      "args": { "what": "msg", "folders": "msg" },
+      "role": "label",
+      "note": "The description of a search that does not enter subfolders. {what}: its criteria, for example “names “*.txt”, size filter”. {folders}: where it looked.",
+      "deferred": true
+    },
+    "LogLine": {
+      "text": {
+        "inaccessible": "Not searched (inaccessible): {path}",
+        "ignored": "Not searched (on the ignore list): {path}",
+        "skipped": "Not searched (skipped while searching): {path}",
+        "warning": "Search warning: {path}",
+        "gone": "No longer exists (not searched): {path}"
+      },
+      "args": {
+        "kind": { "type": "enum", "of": "FileCat.Core.Search.SearchLogKind", "members": ["inaccessible", "ignored", "skipped", "warning", "gone"] },
+        "path": { "type": "path", "max": 32000 }
+      },
+      "select": "kind",
+      "role": "status",
+      "note": "A line of a search's log. {path}: the folder or the file that it is about.",
+      "deferred": true
+    },
+    "WorkingSetName": {
+      "text": "Working set",
+      "role": "proposedName",
+      "note": "The name that FileCat proposes for a new working set (a list of items from many folders). A second one is called “Working set 2”."
+    },
+    "ListFileLargerThanLimit": {
+      "text": "The list file is larger than {limit}.",
+      "args": { "limit": { "type": "size", "style": "binaryWhole" } },
+      "role": "error",
+      "note": "List file: a text file that lists one path a line."
+    },
+    "ItemCount": {
+      "text": { "one": "{count} item", "other": "{count} items" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "In the list of working sets: how many items a set holds."
+    }
+  }
+}

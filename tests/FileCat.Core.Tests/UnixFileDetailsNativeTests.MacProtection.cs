@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Runtime.InteropServices;
 using FileCat.Core.Records;
+using FileCat.Tests;
 
 namespace FileCat.Core.Tests;
 
@@ -92,8 +93,8 @@ public sealed partial class UnixFileDetailsNativeTests
             Assert.Equal(ReportContentKind.MetadataOnly, report.ContentKind);
             Assert.DoesNotContain("filevault-report-must-not-read-this-sentinel", report.ToText());
             var section = Assert.Single(report.Technical.Sections, section => section.Title == title);
-            Assert.Contains(("FileVault", fileVault), section.Fields);
-            Assert.Contains(("Backing media encryption reported", backing), section.Fields);
+            Assert.Contains(("FileVault", fileVault), section.Fields.Shown());
+            Assert.Contains(("Backing media encryption reported", backing), section.Fields.Shown());
         }
     }
 }

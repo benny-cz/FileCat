@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -16,7 +18,7 @@ internal sealed class AnalysisMarkCounter : IDisposable
     internal AnalysisMarkCounter(ImmutableHashSet<ulong> ids)
     {
         ArgumentNullException.ThrowIfNull(ids);
-        if (ids.Count > AnalysisLimits.ReviewPaths || ids.Contains(0)) throw new ArgumentException("A bounded set of real captured path IDs is required.", nameof(ids));
+        if (ids.Count > AnalysisLimits.ReviewPaths || ids.Contains(0)) throw Fault.Attach(new ArgumentException(AnalysisMsg.BoundedSetRealCapturedPathIDs, nameof(ids)), AnalysisMsg.BoundedSetRealCapturedPathIDsText);
         Total = ids.Count; _ids = ids.GetEnumerator();
     }
     internal bool Next(out ulong id)
@@ -27,7 +29,7 @@ internal sealed class AnalysisMarkCounter : IDisposable
     internal void Count(AnalysisMarkPlace place) => _counts[(int)place]++;
     internal AnalysisSelectionVisibility Result(SessionIdentity identity)
     {
-        if (!Complete || _counts.Sum() != Total) throw new InvalidOperationException("The captured mark counts are incomplete.");
+        if (!Complete || _counts.Sum() != Total) throw Fault.New<InvalidOperationException>(AnalysisMsg.CapturedMarkCountsIncompleteText);
         return new(identity, Total, _counts[0], _counts[1], _counts[2], _counts[3]);
     }
     public void Dispose() => _ids.Dispose();

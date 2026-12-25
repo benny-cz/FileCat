@@ -1,7 +1,19 @@
 using System.ComponentModel;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows;
+
+/// <summary>Registers the existing Registry job executor for Windows hosts that do not construct WindowsPlatform.</summary>
+public static class WindowsRegistryJobs
+{
+    public static void Register()
+    {
+        if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
+        JobExecutors.ExtraExecutors[JobKind.Registry] = (job, _, _, journal) => new RegistryExecutor(job, journal);
+    }
+}
 
 /// <summary>
 /// One narrow, captured Registry plan per job. Every step records intent before mutating; each committed change
@@ -12,14 +24,14 @@ internal sealed class RegistryExecutor(Job job, JobJournal journal) : IJobExecut
     public void Execute()
     {
         var changes = job.Request.RegistryChanges.Count > 0 ? job.Request.RegistryChanges :
-            job.Request.Registry is { } single ? [single] : throw new InvalidOperationException("Missing Registry plan.");
+            job.Request.Registry is { } single ? [single] : throw Fault.New<InvalidOperationException>(WindowsMsg.MissingRegistryPlanText);
         job.AddTotals(changes.Count, changes.Sum(c => (long)(c.Desired?.Data.Length ?? 0)));
         bool independent = job.Request.IndependentSteps;
         for (int i = 0; i < changes.Count; i++)
         {
             job.Checkpoint();
             var change = changes[i];
-            job.SetCurrent(RegistryChangeRunner.Describe(change));
+            job.SetCurrentStep(RegistryChangeRunner.Describe(change));
             try
             {
                 var inverse = RegistryChangeRunner.Apply(change, this, job.Checkpoint, job.Token);
@@ -34,14 +46,12 @@ internal sealed class RegistryExecutor(Job job, JobJournal journal) : IJobExecut
             {
                 job.ItemFailed();
                 job.RootFailed(i);
-                string message = RegistryChangeRunner.IsAccessDenied(ex)
-                    ? "Access denied. An administrator retry can apply this change."
-                    : ex.Message;
+                var message = RegistryChangeRunner.IsAccessDenied(ex) ? WindowsMsg.RegistryAccessDeniedRetryText : ErrorText.ForPeople(ex);
                 job.AddIssue(new JobIssue(IssueSeverity.Error, RegistryChangeRunner.Describe(change), message, StepOutcome.Failed)
-                    { Cause = RegistryChangeRunner.IsAccessDenied(ex) ? "access" : ErrorText.Classify(ex) });
+                    { Cause = (RegistryChangeRunner.IsAccessDenied(ex) ? ErrorClass.Access : ErrorText.Classify(ex)).Token() });
                 if (independent || i + 1 == changes.Count) continue;
                 job.AddIssue(new JobIssue(IssueSeverity.Warning, "",
-                    $"The plan stopped here: {i} of {changes.Count} changes completed and {changes.Count - i - 1} later changes were not attempted.",
+                    WindowsMsg.RegistryPlanStoppedText(i, changes.Count, changes.Count - i - 1),
                     StepOutcome.CanceledBeforeChange));
                 for (int rest = i + 1; rest < changes.Count; rest++) job.RootFailed(rest);
                 return;
@@ -50,7 +60,7 @@ internal sealed class RegistryExecutor(Job job, JobJournal journal) : IJobExecut
     }
 
     int IRegistryStepLog.Intent(string op, string path, string? target) => journal.Intent(op, path, target);
-    void IRegistryStepLog.Done(int step, StepOutcome outcome, string? message) => journal.Done(step, outcome, message);
+    void IRegistryStepLog.Done(int step, StepOutcome outcome, [Technical] string? message) => journal.Done(step, outcome, message);
     void IRegistryStepLog.Issue(JobIssue issue) => job.AddIssue(issue);
 }
 

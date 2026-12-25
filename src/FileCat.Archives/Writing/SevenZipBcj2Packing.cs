@@ -15,7 +15,7 @@ internal static class SevenZipBcj2Packing
         ArgumentNullException.ThrowIfNull(openSource); ArgumentNullException.ThrowIfNull(output);
         SevenZipCodecEncoder.Validate(options, allowBcj2: true); ArchiveWritePolicy.ValidateDigest(sourceSha256);
         if (options.Filter != SevenZipFilter.Bcj2 || !output.CanWrite || length is <= 0 or > ArchiveWritePolicy.MaxPayloadBytes)
-            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "The BCJ2 folder packing request is invalid.");
+            throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, WritingMsg.Bcj2FolderPackingRequestInvalidText);
         var coders = new List<SevenZipCoder>(); var bindings = new List<SevenZipBinding>();
         var sizes = new List<long>(); var packed = new List<SevenZipPackedStream>();
         int[] leaves = new int[4]; Array.Fill(leaves, -1);
@@ -23,8 +23,8 @@ internal static class SevenZipBcj2Packing
         for (int stream = 0; stream < 4; stream++)
         {
             ct.ThrowIfCancellationRequested();
-            var lease = openSource() ?? throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "A BCJ2 source grant did not open.");
-            if (ReferenceEquals(lease, output)) throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "BCJ2 output cannot also be a source grant.");
+            var lease = openSource() ?? throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, WritingMsg.Bcj2SourceGrantDidNotOpenText);
+            if (ReferenceEquals(lease, output)) throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, WritingMsg.Bcj2OutputCannotAlsoSourceGrantText);
             using var source = lease;
             var measured = new SevenZipCodecEncoder.PackedSink(output, ct);
             var cipherTarget = encryption?.CreateCipher(measured, header: false, ArchiveWritePolicy.MaxPhysicalBytes, ct);
@@ -41,14 +41,14 @@ internal static class SevenZipBcj2Packing
             }
             if (observed.Sha256 != sourceSha256 || baseline is not null &&
                 (observed.Crc32 != baseline.Crc32 || !observed.Streams.SequenceEqual(baseline.Streams)))
-                throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, "The captured BCJ2 source changed between packing passes.");
+                throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.CapturedBcj2SourceChangedBetweenPackingText);
             baseline ??= observed;
             codecOutput.Finish();
             if (cipher is not null)
             {
                 cipher.Finish(); measured.Finish();
                 if (cipher.PlaintextBytes != codecOutput.Bytes || cipher.CiphertextBytes != measured.Bytes)
-                    throw new ArchiveWriteException(ArchiveWriteReason.VerificationFailed, "The BCJ2 cipher changed its declared extent.");
+                    throw new ArchiveWriteException(ArchiveWriteReason.VerificationFailed, WritingMsg.Bcj2CipherChangedItsDeclaredExtentText);
             }
             int previous = -1;
             if (cipherTarget is { } encrypted)

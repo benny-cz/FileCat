@@ -1,5 +1,6 @@
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.Tests;
 
@@ -12,7 +13,7 @@ internal static class ArchiveCreationPublicationCases
         var captured = new Dictionary<int, ArchiveRetainedBinding> { [1] = new(input, state) };
         var plan = ArchiveTarTransformPlan.Create(null, [state.Input(1)], [], [new("file", ArchiveMemberType.File, 1)], ct);
         string target = Path.Combine(root, "result.tar"); using var journal = JobJournal.Create(Path.Combine(root, "journals"),
-            new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = new(target, null, [], Profile: new(ArchiveWriteFormat.Tar)) }, "owned publication refusal", "owned", [], []));
+            new Job(new JobRequest { Kind = JobKind.ArchiveUpdate, Archive = new(target, null, [], Profile: new(ArchiveWriteFormat.Tar)) }, LocalizedText.Rendered("owned publication refusal"), "owned", [], []));
         using var prepared = await ArchiveJournaledContainerPreparation.PrepareAsync(journal, target, plan, null, captured, reserve, create, transform, verifier, ct);
         if (failure == "existing-target") File.WriteAllBytes(target, "existing occupant"u8.ToArray());
         if (failure == "changed-input") File.SetLastWriteTimeUtc(Path.Combine(root, "input"), DateTime.UnixEpoch.AddSeconds(1));
@@ -42,7 +43,7 @@ internal static class ArchiveCreationPublicationCases
             Assert.Equal("existing occupant"u8.ToArray(), File.ReadAllBytes(target));
             var refusal = Assert.IsType<ArchiveWriteException>(error); Assert.Equal(ArchiveWriteReason.PublicationUnavailable, refusal.Reason);
             Assert.Equal("Another file named “result.tar” appeared while the archive was being prepared. That file was kept and the new " +
-                "archive was not saved. Choose another name, then try again.", refusal.Data[ArchiveWriteMessages.UserMessageKey]);
+                "archive was not saved. Choose another name, then try again.", ArchiveWriteMessages.Attached(refusal));
         }
         Assert.Equal(failure is "changed-input" or "metadata-change" or "unsafe-directory" ? 0 : 1, claims);
         Assert.Throws<IOException>(() => journal.Finish(JobState.Completed, "uncertain creation cannot disappear"));

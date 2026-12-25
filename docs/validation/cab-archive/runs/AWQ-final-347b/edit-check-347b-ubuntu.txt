@@ -1,0 +1,6 @@
+edit-r35-ubuntu-evidence.tar.gz: edit-storage evidence, 1347 passed, 44 skipped, no failure, FILECAT_EDIT_NATIVE_REQUIRED=1 in force, linux, sha256 cd290a16d915b6f4ee75034efcd9f5e7b7c047149bf8e3db0dc36d7b452e60a3
+    FileCat.App.Tests-Edit: 717 of 730 passed, 13 skipped
+    FileCat.Core.Tests-Edit-NativeEditStorage: 630 of 661 passed, 31 skipped
+    pin Legacy_and_native_roots_keep_their_own_sessions_and_revisions: FileCat.Core.Tests.UnixEditStorageTests.Legacy_and_native_roots_keep_their_own_sessions_and_revisions Passed
+    pin Ordinary_startup_composes_native_storage_where_listed_and_the_legacy_store_elsewhere: FileCat.App.Tests.EditStoreCompositionTests.Ordinary_startup_composes_native_storage_where_listed_and_the_legacy_store_elsewhere Passed
+    pin This_build_lists_native_edit_storage_on_the_owner_s_routes_only: FileCat.Core.Tests.NativeEditStorageTests.This_build_lists_native_edit_storage_on_the_owner_s_routes_only Passed

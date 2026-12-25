@@ -1,6 +1,8 @@
+using FileCat.Core.Compare;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Selection;
 
@@ -29,10 +31,10 @@ public sealed class JobEngineTests : IDisposable
 
     private static async Task<Job> WaitAsync(Job job, int timeoutMs = 15000)
     {
-        var deadline = DateTime.UtcNow.AddMilliseconds(timeoutMs);
+        var clock = System.Diagnostics.Stopwatch.StartNew();
         while (!job.State.IsFinished())
         {
-            if (DateTime.UtcNow > deadline) throw new TimeoutException($"Job still {job.State}");
+            if (clock.ElapsedMilliseconds > timeoutMs) throw new TimeoutException($"Job still {job.State}");
             await Task.Delay(10);
         }
         return job;
@@ -94,7 +96,7 @@ public sealed class JobEngineTests : IDisposable
         var group = _jobs.SubmitSyncGroup([new JobRequest
         {
             Kind = JobKind.Copy, Sources = [Item(paths[0])], Destination = Location.FileSystem(_dst), Mode = QueueMode.Queue,
-        }], _src, _dst, "Reviewed transfer");
+        }], _src, _dst, LocalizedText.Foreign("Reviewed transfer"));
         var step = Assert.Single(group.Steps);
         Assert.Equal(JobState.Queued, step.State);
         Assert.False(_jobs.CanMoveEarlier(step));
@@ -161,12 +163,12 @@ public sealed class JobEngineTests : IDisposable
         Assert.Equal(5000, interrupted.SourceCount);
         Assert.Equal(64, interrupted.Sources.Count);
 
-        // The durable manifest lists every source, so the job can run again for the rest; closing removes it.
+        // The durable manifest lists every source; a close retains it until an owned retention pass.
         Assert.True(interrupted.SourcesKnown);
         var all = JournalRecovery.LoadSources(interrupted);
         Assert.Equal(sources.Select(s => s.FileSystemPath), all);
-        JournalRecovery.Close(interrupted, "test");
-        Assert.False(File.Exists(interrupted.ManifestPath));
+        JournalRecovery.Close(interrupted, LocalizedText.Rendered("test"));
+        Assert.True(File.Exists(interrupted.ManifestPath));
         Assert.Empty(JournalRecovery.Scan(Path.Combine(_dir.Path, "journal")));
     }
 
@@ -177,7 +179,7 @@ public sealed class JobEngineTests : IDisposable
         // or a first one not answering) scanned the journals at its start and showed a running job as interrupted, with
         // its partial files offered for deletion and its renames for finishing.
         var request = new JobRequest { Kind = JobKind.Copy, Sources = [ItemRef.ForFileSystemPath(Path.Combine(_src, "a.txt"), EntryKind.File)], Destination = Location.FileSystem(_dst) };
-        var job = new Job(request, "Copy", "device", [_src], [_dst]);
+        var job = new Job(request, LocalizedText.Rendered("Copy"), "device", [_src], [_dst]);
         string journals = Path.Combine(_dir.Path, "journal-live");
         using (var live = JobJournal.Create(journals, job))
         {
@@ -322,6 +324,61 @@ public sealed class JobEngineTests : IDisposable
     }
 
     /// <summary>File operations that call one folder a mount point, as a drive mounted inside a folder is on Linux and macOS.</summary>
+    /// <summary>As a bind mount: the folder at <paramref name="mountPoint"/> is the folder <paramref name="mounted"/>.</summary>
+    private sealed class BindMountedAt(string mountPoint, string mounted) : ReviewedReplacementTestFiles
+    {
+        public override string? GetFileIdentity(string path) =>
+            base.GetFileIdentity(string.Equals(Path.GetFullPath(path), mountPoint, StringComparison.Ordinal) ? mounted : path);
+    }
+
+    /// <summary>
+    /// A bind mount shows the source folder under a second path, which neither the paths nor their final paths reveal:
+    /// copying the source there copies it into itself, so the copy is refused by the folders' identities.
+    /// </summary>
+    [Fact]
+    public async Task Folder_cannot_be_copied_into_itself_under_another_path()
+    {
+        if (OperatingSystem.IsWindows()) Assert.Skip("Bind mounts and device-inode identities are Linux and macOS.");
+        string view = _dir.Dir("view");
+        File.WriteAllText(Path.Combine(_src, "a.txt"), "a");
+        var jobs = new JobManager(new BindMountedAt(Path.GetFullPath(view), _src), _providers, Path.Combine(_dir.Path, "journal-bind"));
+        var job = await WaitAsync(jobs.Submit(new JobRequest
+        {
+            Kind = JobKind.Copy, Sources = [Item(_src)], Destination = Location.FileSystem(view), Options = new TransferOptions(),
+        }));
+        Assert.Equal(JobState.Failed, job.State);
+        Assert.False(Directory.Exists(Path.Combine(view, "src")));
+        Assert.Contains(job.Issues, i => i.Message.ToString().StartsWith("A folder cannot be copied or moved into itself", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// The same with a real bind mount (gated): FILECAT_TEST_BIND_MOUNT names a folder whose "view" folder is a bind mount
+    /// of its "data" folder (Linux as root: mount --bind folder/data folder/view).
+    /// </summary>
+    [Fact]
+    public async Task A_folder_is_not_copied_into_itself_through_a_real_bind_mount()
+    {
+        string folder = Environment.GetEnvironmentVariable("FILECAT_TEST_BIND_MOUNT") ?? "";
+        if (folder.Length == 0) Assert.Skip("Set FILECAT_TEST_BIND_MOUNT to a folder whose \"view\" folder is a bind mount of its \"data\" folder.");
+        string data = Path.Combine(folder, "data"), view = Path.Combine(folder, "view");
+        var files = new UnixFileOperations();
+        Assert.Equal(files.GetFileIdentity(data), files.GetFileIdentity(view));
+        // A fresh folder each run: the mount may hold an earlier run's items.
+        string name = "sub-" + Guid.NewGuid().ToString("N")[..8];
+        string sub = Directory.CreateDirectory(Path.Combine(data, name)).FullName;
+        File.WriteAllText(Path.Combine(sub, "b.txt"), "b");
+        Assert.NotNull(SyncPlanner.Overlap(data, Path.Combine(view, name), files.GetFinalPath, files.GetFileIdentity));
+        var jobs = new JobManager(files, _providers, Path.Combine(_dir.Path, "journal-bind-real"));
+        var job = await WaitAsync(jobs.Submit(new JobRequest
+        {
+            Kind = JobKind.Copy, Sources = [Item(sub)], Destination = Location.FileSystem(Path.Combine(view, name)),
+            Options = new TransferOptions(),
+        }));
+        Assert.Equal(JobState.Failed, job.State);
+        Assert.False(Directory.Exists(Path.Combine(sub, name)));
+        Assert.Equal(["b.txt"], Directory.GetFileSystemEntries(sub).Select(Path.GetFileName));
+    }
+
     private sealed class MountedAt(string mountPoint) : PortableFileOperations, IFileSystemOperations
     {
         bool IFileSystemOperations.IsMountPoint(string path) => string.Equals(Path.GetFullPath(path), mountPoint, StringComparison.Ordinal);
@@ -347,7 +404,7 @@ public sealed class JobEngineTests : IDisposable
         Assert.False(File.Exists(Path.Combine(doomed, "a.txt")) || Directory.Exists(Path.Combine(doomed, "sub")));
         Assert.True(Directory.Exists(doomed));
         Assert.NotEqual(JobState.Completed, job.State);
-        Assert.Contains(job.Issues, i => i.Path == mount && i.Message.StartsWith("Another file system is mounted here", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, i => i.Path == mount && i.Message.ToString().StartsWith("Another file system is mounted here", StringComparison.Ordinal));
     }
 
     /// <summary>
@@ -365,7 +422,7 @@ public sealed class JobEngineTests : IDisposable
         var job = await WaitAsync(Submit(JobKind.Delete, [folder]));
         Assert.True(File.Exists(Path.Combine(mount, "on-the-mount.txt")));
         Assert.False(File.Exists(Path.Combine(folder, "beside.txt")));
-        Assert.Contains(job.Issues, i => i.Path == mount && i.Message.StartsWith("Another file system is mounted here", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, i => i.Path == mount && i.Message.ToString().StartsWith("Another file system is mounted here", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -526,7 +583,7 @@ public sealed class JobEngineTests : IDisposable
         string Line(string json) => $"{Crc32.HashToUInt32(System.Text.Encoding.UTF8.GetBytes(json)):x8} {json}\n";
         var completed = string.Concat(Enumerable.Range(2, 500).Select(n =>
             Line($"{{\"t\":\"intent\",\"n\":{n},\"op\":\"copy\",\"path\":\"f{n}\"}}") +
-            Line($"{{\"t\":\"done\",\"n\":{n}}}")));
+            Line($"{{\"t\":\"done\",\"n\":{n},\"outcome\":\"Committed\"}}")));
         File.WriteAllText(path,
             Line("{\"t\":\"begin\",\"id\":\"abcdef12\",\"kind\":\"Copy\",\"title\":\"Copy x\",\"created\":\"2026-01-01T00:00:00Z\",\"sources\":[\"a\"]}") +
             Line($"{{\"t\":\"stagedir\",\"path\":{System.Text.Json.JsonSerializer.Serialize(_dst)}}}") +
@@ -538,8 +595,9 @@ public sealed class JobEngineTests : IDisposable
         Assert.Equal(500, interrupted.CompletedSteps);
         Assert.Contains(staged, JournalRecovery.FindStagedLeftovers(interrupted));
         Assert.Contains(legacy, JournalRecovery.FindStagedLeftovers(interrupted));
-        JournalRecovery.Close(interrupted, "cleaned");
-        Assert.Empty(JournalRecovery.Scan(journalDir));
+        // A damaged record remains evidence. The claim cannot certify a safe closure from this history.
+        Assert.False(JournalRecovery.TryClose(interrupted, LocalizedText.Rendered("cleaned")));
+        Assert.Single(JournalRecovery.Scan(journalDir));
     }
 
     [Fact]
@@ -609,7 +667,7 @@ public sealed class JobEngineTests : IDisposable
     public void Undo_is_not_recorded_partially_for_huge_operations()
     {
         var request = new JobRequest { Kind = JobKind.Move, Sources = [Item(_src)], Destination = Location.FileSystem(_dst) };
-        var job = new Job(request, "Move", "local", [], []);
+        var job = new Job(request, LocalizedText.Rendered("Move"), "local", [], []);
         for (int i = 0; i <= Job.UndoLimit; i++) job.AddUndo(new UndoStep(UndoKind.MoveBack, "a", "b", 0, 0));
         Assert.True(job.UndoTruncated);
         Assert.Empty(job.UndoSteps);

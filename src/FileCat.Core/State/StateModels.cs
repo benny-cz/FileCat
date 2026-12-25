@@ -1,5 +1,7 @@
 using System.Text.Json.Serialization;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.State;
@@ -9,9 +11,12 @@ public sealed class ToolDefinition
 {
     public string Name { get; set; } = string.Empty;
     /// <summary>Absolute path of a real executable (not a .cmd/.bat launcher unless ShellMode).</summary>
+    [Technical]
     public string Executable { get; set; } = string.Empty;
     /// <summary>Argument tokens; placeholders such as {file}, {files}, {listfile}, {dir}, {target}.</summary>
+    [Technical]
     public List<string> Arguments { get; set; } = [];
+    [Technical]
     public string WorkingDirectory { get; set; } = "{dir}";
     /// <summary>Explicitly accepts running through a shell (enables .cmd/.bat with metacharacters).</summary>
     public bool ShellMode { get; set; }
@@ -19,6 +24,7 @@ public sealed class ToolDefinition
     /// <summary>For per-type associations: "view" (F3), "edit" (F4), or "open" (Enter).</summary>
     public string? Intent { get; set; }
     /// <summary>Optional masks for per-type associations ("*.log;*.txt").</summary>
+    [Technical]
     public string? Mask { get; set; }
     /// <summary>Items in a user-command submenu.</summary>
     public List<ToolDefinition>? Children { get; set; }
@@ -33,9 +39,12 @@ public sealed class SavedFilter
 public sealed class TerminalSettings
 {
     /// <summary>
-    /// "auto" (Windows: Windows Terminal, else PowerShell 7, else Windows PowerShell), "cmd", "powershell", "pwsh", "wt"
-    /// (Windows Terminal), or "posix".
+    /// "auto" (Windows: Open terminal opens Windows Terminal, else PowerShell 7, else Windows PowerShell; the command line
+    /// runs System32's cmd.exe directly, which Windows' default-terminal setting may host in Windows Terminal), "cmd",
+    /// "powershell", "pwsh", "wt" (Windows Terminal; the command line goes through it only where its parsing leaves the
+    /// line unchanged, H-19), or "posix".
     /// </summary>
+    [Technical]
     public string Shell { get; set; } = OperatingSystem.IsWindows() ? "auto" : "posix";
     public string? CustomExecutable { get; set; }
 
@@ -53,12 +62,34 @@ public sealed class TerminalSettings
 
 public sealed class ColumnProfile
 {
-    public string Name { get; set; } = "Details";
+    /// <summary>The names of the profiles that FileCat comes with, as the settings keep them.</summary>
+    [Tokens]
+    public static class BuiltInNames
+    {
+        public const string Details = "Details", Brief = "Brief", Full = "Full", Media = "Media", Links = "Links";
+    }
+
+    public string Name { get; set; } = BuiltInNames.Details;
     public List<ColumnSetting> Columns { get; set; } = [];
+
+    /// <summary>
+    /// A profile's name as people see it: the message of a built-in profile as long as it shows the columns it came with,
+    /// otherwise the stored name, which is the user's then.
+    /// </summary>
+    public static LocalizedText DisplayName(string name, bool hasBuiltInColumns) => (hasBuiltInColumns ? name : null) switch
+    {
+        BuiltInNames.Details => StateMsg.ColumnProfileDetailsText,
+        BuiltInNames.Brief => StateMsg.ColumnProfileBriefText,
+        BuiltInNames.Full => StateMsg.ColumnProfileFullText,
+        BuiltInNames.Media => StateMsg.ColumnProfileMediaText,
+        BuiltInNames.Links => StateMsg.ColumnProfileLinksText,
+        _ => LocalizedText.Of(MessageArg.Name(name, ushort.MaxValue)),
+    };
 }
 
 public sealed class ColumnSetting
 {
+    [Technical]
     public string Field { get; set; } = "name";
     public double Width { get; set; } = 100;
     public bool Visible { get; set; } = true;
@@ -81,6 +112,7 @@ public sealed class AppSettings : IVersionedState
     /// <summary>Finite, diagnostic-safe preferences. No private paths or inventories and no runtime approval.</summary>
     public Analysis.AnalysisPreferences AnalysisPreferences { get; set; } = new();
     /// <summary>The selected theme's stable identifier. "System" follows the operating system's appearance.</summary>
+    [Technical]
     public string Theme { get; set; } = "System";
     /// <summary>Animated theme light, edges, and glitches; off, they stand still. The system's reduce-motion setting also stops them.</summary>
     public bool ThemeAnimations { get; set; } = true;
@@ -105,14 +137,20 @@ public sealed class AppSettings : IVersionedState
     /// <summary>The place buttons above each panel: drives and everything else the location menu offers (D-52, D-53).</summary>
     public bool ShowDriveButtons { get; set; } = true;
     public bool ShowTabsAlways { get; set; } = true;
+    /// <summary>Existing interface font preference; N applies it without dropping legacy profile values.</summary>
     public string FontFamily { get; set; } = string.Empty;
+    /// <summary>Versioned desktop-only palette, rule and font customization. Older profiles use these defaults.</summary>
+    public AppearanceCustomization Appearance { get; set; } = new();
     public double FontSize { get; set; } = 13;
     /// <summary>Preferred text size in text, hex and comparison content; independent of list font size.</summary>
     public double ContentFontSize { get; set; } = 13;
     /// <summary>"Compact" retains the original chrome; "Comfortable" enlarges labels and targets without changing file icons.</summary>
+    [Technical]
     public string RowDensity { get; set; } = "Compact";
     /// <summary>"Culture" (system short date/time) or an invariant .NET format string.</summary>
+    [Technical]
     public string DateFormat { get; set; } = "Culture";
+    [Technical]
     public string SizeFormat { get; set; } = "Auto";
     public ToolDefinition? Editor { get; set; }
     public ToolDefinition? Viewer { get; set; }
@@ -145,9 +183,13 @@ public sealed class AppSettings : IVersionedState
     public int HistorySize { get; set; } = 200;
     /// <summary>The budget the page caches of every viewer, editor and comparison share, in MiB (plan §21.2).</summary>
     public int ContentCacheMiB { get; set; } = 64;
+    [Technical]
     public string DefaultVerify { get; set; } = "Native";
     public bool QuickSearchMatchAnywhere { get; set; }
+    /// <summary>Temporarily hide nonmatching panel rows while quick search is active. Defaults to the classic focus-only behavior.</summary>
+    public bool QuickSearchHidesNonmatchingItems { get; set; }
     public bool SingleInstance { get; set; } = true;
+    [Technical]
     public string ViewerEncoding { get; set; } = "Auto";
     public bool ViewerWrap { get; set; } = true;
     /// <summary>Last user-sized F3 viewer dimensions in logical pixels; omitted until a viewer is resized.</summary>
@@ -172,6 +214,7 @@ public sealed class AppSettings : IVersionedState
 public sealed class TabState
 {
     public Location? Location { get; set; }
+    public string? CustomName { get; set; }
     public bool Locked { get; set; }
     /// <summary>Locked tabs that return to their root when revisited (project roots).</summary>
     public bool ReturnToRoot { get; set; }
@@ -210,10 +253,12 @@ public sealed class WorkspaceState : IVersionedState
     public const int CurrentSchema = 1;
 
     public int SchemaVersion { get; set; } = CurrentSchema;
+    // l10n: stored-form (WorkspaceState.Name, as the workspace file keeps it)
     public string Name { get; set; } = "Default";
     public List<PanelState> Panels { get; set; } = [];
     public string? ActivePanelId { get; set; }
     /// <summary>"Columns" (side by side) or "Rows": how P2 laid out every panel, read when <see cref="Tree"/> is missing.</summary>
+    [Technical]
     public string Layout { get; set; } = "Columns";
     /// <summary>Where each panel is (ADR-18); a tree that does not show exactly the saved panels is ignored.</summary>
     public PanelLayoutNode? Tree { get; set; }
@@ -262,6 +307,7 @@ public sealed class HistoryState : IVersionedState
 [JsonSourceGenerationOptions(WriteIndented = true, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     UseStringEnumConverter = true, ReadCommentHandling = System.Text.Json.JsonCommentHandling.Skip, AllowTrailingCommas = true)]
 [JsonSerializable(typeof(AppSettings))]
+[JsonSerializable(typeof(AppearanceCustomization))]
 [JsonSerializable(typeof(WorkspaceState))]
 [JsonSerializable(typeof(HistoryState))]
 [JsonSerializable(typeof(Search.WorkingSetState))]

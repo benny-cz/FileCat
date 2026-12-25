@@ -28,19 +28,19 @@ public sealed partial class AnalysisRenderingTests
             {
                 var model = new DiskSpaceViewModel(profile.Services, ImportedFixture(source.Memory!)); await model.RebuildAsync(true); window.AddSession(model);
             }
-            window.Show(); Frame(window); Click(window, indexed ? "Save named analysis" : "Save…");
+            window.Show(); Frame(window); Click(window, "Save…");
             await Until(() => window.GetVisualDescendants().OfType<TextBox>().Any(t => t.IsEffectivelyVisible && AutomationLabel(t) == "Inventory filename"));
             IndexedPersistenceControl<TextBox>(window, "Inventory filename").Text = name;
             await Until(() => Visible("Save new inventory")?.IsEnabled == true); Click(window, "Save new inventory");
             string path = Path.Combine(profile.Services.Paths.AnalysisSnapshotsDirectory, name);
-            await Until(() => File.Exists(path) && Visible(indexed ? "Open saved analysis" : "Open saved…")?.IsEnabled == true);
-            Click(window, indexed ? "Open saved analysis" : "Open saved…"); await Until(() => Visible("Browse saved analyses") is not null); Click(window, "Browse saved analyses");
+            await Until(() => File.Exists(path) && Visible("Open saved…")?.IsEnabled == true);
+            Click(window, "Open saved…"); await Until(() => Visible("Browse saved analyses") is not null); Click(window, "Browse saved analyses");
             await Until(() => window.GetVisualDescendants().OfType<ComboBox>().Any(c => c.IsEffectivelyVisible && AutomationLabel(c) == "Saved analyses" && c.ItemCount == 1));
             IndexedPersistenceControl<ComboBox>(window, "Saved analyses").SelectedIndex = 0;
             await Until(() => Visible("Delete selected analysis…")?.IsEnabled == true); Click(window, "Delete selected analysis…");
             await Until(() => Visible("Keep analysis") is not null); Frame(window); Click(window, "Delete analysis");
-            await Until(() => !File.Exists(path) && Visible(indexed ? "Open saved analysis" : "Open saved…")?.IsEnabled == true);
-            Click(window, indexed ? "Save named analysis" : "Save…");
+            await Until(() => !File.Exists(path) && Visible("Open saved…")?.IsEnabled == true);
+            Click(window, "Save…");
             await Until(() => window.GetVisualDescendants().OfType<TextBox>().Any(t => t.IsEffectivelyVisible && AutomationLabel(t) == "Inventory filename"));
             Assert.NotEqual(name, IndexedPersistenceControl<TextBox>(window, "Inventory filename").Text);
             Click(window, "Cancel"); Assert.Equal(1, window.SessionCount); source.AssertPayloads();

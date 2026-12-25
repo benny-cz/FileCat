@@ -1,8 +1,9 @@
-using System.Globalization;
 using System.Runtime.InteropServices;
 using FileCat.Core.Archives;
 using FileCat.Core.Archives.Unix;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.Edit;
@@ -25,8 +26,6 @@ namespace FileCat.Core.Edit;
 internal static partial class UnixExactRemoval
 {
     private const int SetLease=1024,GetLease=1025,WriteLease=1,Unlock=2,SigIo=29;
-    // Every reason that another program holds the file for now starts so (IsInUse): a later attempt may succeed.
-    private const string InUse="another program ";
     private static int signalIgnored;
 
     /// <summary>Test seam: runs right before a reviewed name is set aside (an editor's save can be staged there).</summary>
@@ -40,18 +39,20 @@ internal static partial class UnixExactRemoval
         if(previous!=0&&previous!=1&&previous!=-1)_=Signal(SigIo,previous);
     }
 
-    /// <summary>Takes the write lease on Linux (elsewhere nothing). Null when held, otherwise why not.</summary>
-    internal static string? TakeLease(SafeFileHandle file,string what)
+    /// <summary>
+    /// Takes the write lease on Linux (elsewhere nothing). Null when held, otherwise why not; <paramref name="inUse"/> says
+    /// that another program holds the file for now, so a later attempt may succeed.
+    /// </summary>
+    internal static LocalizedText? TakeLease(SafeFileHandle file,RemovalSubject subject,out bool inUse)
     {
+        inUse=false;
         if(!OperatingSystem.IsLinux())return null;
         IgnoreLeaseBreakSignal();
         if(Fcntl(UnixArchiveNative.Fd(file),SetLease,WriteLease)==0)return null;
         int errno=Marshal.GetLastPInvokeError();
-        return errno==11 /* EAGAIN */?InUse+"has "+what+" open; close it, then try again"
-            :"FileCat could not check whether another program has "+what+" open (errno "+errno.ToString(CultureInfo.InvariantCulture)+")";
+        inUse=errno==11 /* EAGAIN */;
+        return inUse?EditMsg.RemovalInUseText(subject.Kind,subject.Name):EditMsg.RemovalNotCheckedText(subject.Kind,subject.Name,errno);
     }
-    /// <summary>Whether a reason from this class says that another program holds the file for now.</summary>
-    internal static bool IsInUse(string reason)=>reason.StartsWith(InUse,StringComparison.Ordinal);
     internal static void ReleaseLease(SafeFileHandle file){if(OperatingSystem.IsLinux())_=Fcntl(UnixArchiveNative.Fd(file),SetLease,Unlock);}
     // During a break F_GETLEASE answers the type the lease is being broken to, so only an unbroken lease answers F_WRLCK.
     private static bool Unbroken(SafeFileHandle file)=>!OperatingSystem.IsLinux()||Fcntl(UnixArchiveNative.Fd(file),GetLease,0)==WriteLease;
@@ -59,44 +60,45 @@ internal static partial class UnixExactRemoval
     /// <summary>
     /// Removes <paramref name="name"/> from <paramref name="directory"/> only while it binds <paramref name="held"/>, whose
     /// content the caller reviewed under the lease. Null when removed; otherwise why it was kept (it keeps its name, or
-    /// the reason names the private name it has).
+    /// the reason names the private name it has). <paramref name="inUse"/> says that another program opened the file.
     /// </summary>
-    internal static string? Unlink(SafeFileHandle directory,string name,SafeFileHandle held,string identity,string what,CancellationToken ct)
+    internal static LocalizedText? Unlink(SafeFileHandle directory,string name,SafeFileHandle held,string identity,RemovalSubject subject,out bool inUse,CancellationToken ct)
     {
-        if(!Unbroken(held))return InUse+"opened "+what+" while it was checked";
-        if(UnixFiles.StatChild(directory,name)?.Identity.ToString()!=identity)return what+" was replaced";
+        var (kind,shown)=subject;
+        inUse=!Unbroken(held);
+        if(inUse)return EditMsg.RemovalOpenedMeanwhileText(kind,shown);
+        if(UnixFiles.StatChild(directory,name)?.Identity.ToString()!=identity)return EditMsg.RemovalReplacedText(kind,shown);
         ct.ThrowIfCancellationRequested();
         BeforeSetAside.Value?.Invoke(name);
+        // l10n: technical (the name under which the item waits for its removal)
         string aside=".filecat-removing-"+Guid.NewGuid().ToString("N");
-        if(UnixArchiveNative.RenameExclusive(directory,name,aside)!=0)return Errno(what+" could not be set aside for removal");
+        if(UnixArchiveNative.RenameExclusive(directory,name,aside)!=0)return EditMsg.RemovalNotSetAsideText(kind,shown,Marshal.GetLastPInvokeError());
         if(UnixFiles.StatChild(directory,aside)?.Identity.ToString()!=identity||!Unbroken(held))
-            return UnixArchiveNative.RenameExclusive(directory,aside,name)==0?what+" changed during its removal and is kept"
-                :what+" changed during its removal and is kept as "+aside;
-        if(UnlinkAt(UnixArchiveNative.Fd(directory),aside,0)!=0)return Errno(what+" could not be removed")+"; it is kept as "+aside;
+            return UnixArchiveNative.RenameExclusive(directory,aside,name)==0?EditMsg.RemovalChangedText(kind,shown)
+                :EditMsg.RemovalChangedKeptAsText(kind,shown,aside);
+        if(UnlinkAt(UnixArchiveNative.Fd(directory),aside,0)!=0)return EditMsg.RemovalFailedKeptAsText(kind,shown,Marshal.GetLastPInvokeError(),aside);
         ulong left=ArchiveUnixOuterMetadata.Capture(held).Native.LinkCount;
         UnixArchiveNative.SyncDirectory(directory);
-        return left==0?null:what+" has another link, which is kept";
+        return left==0?null:EditMsg.RemovalHasAnotherLinkText(kind,shown);
     }
 
     /// <summary>Removes an empty folder's name from its held parent while the name binds the folder. Null when removed.</summary>
-    internal static string? RemoveFolder(SafeFileHandle parent,string name,string identity,string what)
+    internal static LocalizedText? RemoveFolder(SafeFileHandle parent,[Technical] string name,string identity,RemovalKind kind)
     {
-        if(UnixFiles.StatChild(parent,name)?.Identity.ToString()!=identity)return what+" was replaced";
+        if(UnixFiles.StatChild(parent,name)?.Identity.ToString()!=identity)return EditMsg.RemovalReplacedText(kind,"");
         if(UnlinkAt(UnixArchiveNative.Fd(parent),name,OperatingSystem.IsMacOS()?0x80:0x200 /* AT_REMOVEDIR */)!=0)
-            return Errno(what+" could not be removed");
-        if(UnixFiles.StatChild(parent,name)?.Identity.ToString()==identity)return what+" is still present";
+            return EditMsg.FolderNotRemovedText(kind,Marshal.GetLastPInvokeError());
+        if(UnixFiles.StatChild(parent,name)?.Identity.ToString()==identity)return EditMsg.FolderStillPresentText(kind);
         UnixArchiveNative.SyncDirectory(parent);
         return null;
     }
 
     /// <summary>A child that is not there (ENOENT) is null; any other failure to open it is an error, never "removed".</summary>
-    internal static SafeFileHandle? TryOpen(SafeFileHandle parent,string name,bool directory)
+    internal static SafeFileHandle? TryOpen(SafeFileHandle parent,[Technical] string name,bool directory)
     {
         try{return directory?UnixArchiveNative.ChildDirectory(parent,name):UnixArchiveNative.Child(parent,name);}
         catch(IOException error)when(error.HResult==2 /* ENOENT */){return null;}
     }
-
-    private static string Errno(string what)=>what+" (errno "+Marshal.GetLastPInvokeError().ToString(CultureInfo.InvariantCulture)+")";
 
     [LibraryImport("libc",EntryPoint="fcntl",SetLastError=true)]
     private static partial int Fcntl(int fd,int command,int argument);

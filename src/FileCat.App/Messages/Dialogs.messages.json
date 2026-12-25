@@ -1,0 +1,866 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "Dialogs",
+  "messages": {
+    "Ok": {
+      "text": "OK",
+      "role": "button",
+      "note": "The one button of a message: it has been read."
+    },
+    "ImportDefinitions": {
+      "text": { "association": "Import association text…", "command": "Import command text…", "filter": "Import filter text…" },
+      "args": { "list": { "type": "enum", "of": "FileCat.App.Views.DefinitionList", "members": ["association", "command", "filter"] } },
+      "select": "list",
+      "role": "button",
+      "note": "Button in the settings: reads the lines that define associations (which program opens which files), commands or filters from a text file."
+    },
+    "ExportDefinitions": {
+      "text": { "association": "Export association text…", "command": "Export command text…", "filter": "Export filter text…" },
+      "args": { "list": { "type": "enum", "of": "FileCat.App.Views.DefinitionList", "members": ["association", "command", "filter"] } },
+      "select": "list",
+      "role": "button",
+      "note": "Button in the settings: writes the lines that define associations (which program opens which files), commands or filters to a text file."
+    },
+    "ImportDefinitionsTitle": {
+      "text": {
+        "association": "Import association definitions from UTF-8 text",
+        "command": "Import command definitions from UTF-8 text",
+        "filter": "Import filter definitions from UTF-8 text"
+      },
+      "args": { "list": { "type": "enum", "of": "FileCat.App.Views.DefinitionList", "members": ["association", "command", "filter"] } },
+      "select": "list",
+      "role": "title",
+      "note": "Title of the window in which a person chooses the text file to read."
+    },
+    "ExportDefinitionsTitle": {
+      "text": {
+        "association": "Export association definitions as UTF-8 text",
+        "command": "Export command definitions as UTF-8 text",
+        "filter": "Export filter definitions as UTF-8 text"
+      },
+      "args": { "list": { "type": "enum", "of": "FileCat.App.Views.DefinitionList", "members": ["association", "command", "filter"] } },
+      "select": "list",
+      "role": "title",
+      "note": "Title of the window in which a person chooses the text file to write."
+    },
+    "DefinitionsImported": {
+      "text": {
+        "association": "Imported association text into this draft. Review it before applying Settings.",
+        "command": "Imported command text into this draft. Review it before applying Settings.",
+        "filter": "Imported filter text into this draft. Review it before applying Settings."
+      },
+      "args": { "list": { "type": "enum", "of": "FileCat.App.Views.DefinitionList", "members": ["association", "command", "filter"] } },
+      "select": "list",
+      "role": "status",
+      "note": "Draft: the text in the box, which the settings do not use before the person chooses OK."
+    },
+    "DefinitionsExported": {
+      "text": {
+        "association": "Exported association text to {path}.",
+        "command": "Exported command text to {path}.",
+        "filter": "Exported filter text to {path}."
+      },
+      "args": {
+        "list": { "type": "enum", "of": "FileCat.App.Views.DefinitionList", "members": ["association", "command", "filter"] },
+        "path": "path"
+      },
+      "select": "list",
+      "role": "status"
+    },
+    "DefinitionsFileName": {
+      "text": { "association": "filecat-association{extension}", "command": "filecat-command{extension}", "filter": "filecat-filter{extension}" },
+      "args": {
+        "list": { "type": "enum", "of": "FileCat.App.Views.DefinitionList", "members": ["association", "command", "filter"] },
+        "extension": { "type": "code", "example": ".txt" }
+      },
+      "select": "list",
+      "role": "proposedName",
+      "note": "The name that FileCat proposes for the text file with the definitions; the person can change it."
+    },
+    "ChooseLocalDefinitions": {
+      "text": "Choose a local UTF-8 text file.",
+      "role": "status",
+      "note": "Said when the chosen file is on a phone, a server or another place that is no folder of this computer."
+    },
+    "ChooseLocalExport": {
+      "text": "Choose a local file for export.",
+      "role": "status",
+      "note": "Said when the chosen place is on a phone, a server or another place that is no folder of this computer."
+    },
+    "CouldNotImportDefinitions": {
+      "text": "Could not import the text: {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: one or more whole sentences."
+    },
+    "CouldNotExportDefinitions": {
+      "text": "Could not export the text: {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: one or more whole sentences."
+    },
+    "DefinitionsTooLarge": {
+      "text": "The text exceeds the {limit} file-exchange limit.",
+      "args": { "limit": { "type": "size", "style": "binaryWhole" } },
+      "role": "error",
+      "note": "File exchange: writing the text of the box to a file and reading it from a file.",
+      "deferred": true
+    },
+    "DefinitionsFileTooLarge": {
+      "text": "The file exceeds the {limit} file-exchange limit.",
+      "args": { "limit": { "type": "size", "style": "binaryWhole" } },
+      "role": "error",
+      "note": "File exchange: writing the text of the box to a file and reading it from a file.",
+      "deferred": true
+    },
+    "LinuxExportKeepsFiles": {
+      "text": "This Linux export preserves existing files. Choose a new filename.",
+      "role": "status",
+      "note": "Said when a file with the chosen name exists: on Linux FileCat does not replace it here.",
+      "safety": true
+    },
+    "ReplaceDefinitionsTitle": {
+      "text": "Replace text export?",
+      "role": "title",
+      "note": "Title of the question that comes when the chosen file exists.",
+      "safety": true
+    },
+    "ReplaceDefinitionsQuestion": {
+      "text": {
+        "association": "Replace {path} with the current association text?",
+        "command": "Replace {path} with the current command text?",
+        "filter": "Replace {path} with the current filter text?"
+      },
+      "args": {
+        "list": { "type": "enum", "of": "FileCat.App.Views.DefinitionList", "members": ["association", "command", "filter"] },
+        "path": { "type": "path", "max": 32000 }
+      },
+      "select": "list",
+      "role": "question",
+      "note": "{path}: a file that exists. The text is that of the box in the settings.",
+      "safety": true
+    },
+    "ReplaceDefinitions": {
+      "text": "Replace file",
+      "role": "button",
+      "note": "Button: the file that exists is lost, and the new text takes its place.",
+      "safety": true
+    },
+    "OpenWithTitle": {
+      "text": "Open with…",
+      "role": "title",
+      "note": "Title of the dialog that chooses a program for one file (Linux and macOS)."
+    },
+    "OpenWithApplications": {
+      "text": "Applications",
+      "role": "accessibleName",
+      "note": "Name of the list of programs, for a screen reader."
+    },
+    "ApplicationFiles": {
+      "text": "Applications",
+      "role": "choice",
+      "note": "A kind of files in the system’s window that asks for a file: programs."
+    },
+    "OpenWithSearching": {
+      "text": "Looking for applications…",
+      "role": "status",
+      "note": "Shown in place of the list while FileCat asks the system which programs can open the file."
+    },
+    "OpenWithShowOther": {
+      "text": "Show other installed apps",
+      "role": "choice",
+      "note": "A check box: the list then also holds programs that are not registered for this kind of file."
+    },
+    "OpenWithChooseAnother": {
+      "text": "Choose another app…",
+      "role": "button",
+      "note": "Opens the system’s window, in which a person picks a program."
+    },
+    "OpenWithOpen": {
+      "text": "Open",
+      "role": "button",
+      "note": "Opens the file with the program that is chosen in the list."
+    },
+    "OpenWithChooseTitle": {
+      "text": "Choose an application",
+      "role": "title",
+      "note": "Title of the system’s window, in which a person picks a program."
+    },
+    "OpenWithFailed": {
+      "text": "Could not find applications. {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: one or more whole sentences."
+    },
+    "OpenWithSameName": {
+      "text": "{name} ({id})",
+      "args": {
+        "name": { "type": "name", "max": 400, "example": "Text Editor" },
+        "id": { "type": "text", "max": 400, "example": "org.gnome.TextEditor.desktop" }
+      },
+      "role": "choice",
+      "note": "A program in the list when another one has the same name. {id}: how the system names the program, or where it is.",
+      "deferred": true
+    },
+    "OpenWithDefault": {
+      "text": "{application} (system default)",
+      "args": { "application": { "type": "msg", "example": "Text Editor" } },
+      "role": "choice",
+      "note": "The program in the list with which the system opens this kind of file. {application}: its name.",
+      "deferred": true
+    },
+    "OpenWithTryAnother": {
+      "text": "No apps are registered for this file type. You can try another app.",
+      "role": "status"
+    },
+    "OpenWithNone": {
+      "text": "No apps are available for this file type.",
+      "role": "status"
+    },
+    "ListTitle": {
+      "text": "Create file list",
+      "role": "title",
+      "note": "Title of the dialog that writes the names of a folder’s files as lines of text."
+    },
+    "ListNamesAndFolders": {
+      "text": "Names and folders",
+      "role": "choice",
+      "note": "Name of a rule that comes with FileCat: a line with the name for each file and each folder.",
+      "deferred": true
+    },
+    "ListAllInfo": {
+      "text": "All info",
+      "role": "choice",
+      "note": "Name of a rule that comes with FileCat: each line has the type, the size, the time and the name.",
+      "deferred": true
+    },
+    "ListFilesOnly": {
+      "text": "Files only",
+      "role": "choice",
+      "note": "Name of a rule that comes with FileCat: a line with the name for each file, none for folders.",
+      "deferred": true
+    },
+    "ListFullPaths": {
+      "text": "Full paths",
+      "role": "choice",
+      "note": "Name of a rule that comes with FileCat: a line with the whole path for each file and each folder.",
+      "deferred": true
+    },
+    "ListFormatHint": {
+      "text": "For example, {fields} - to remove",
+      "args": { "fields": { "type": "code", "example": "{Filename}.{Ext}" } },
+      "role": "placeholderText",
+      "note": "In the empty box for the format of a line. {fields}: names of fields in braces, which FileCat fills in. “- to remove” stands for words that a person adds to every line."
+    },
+    "ListFormatName": {
+      "text": "Line format with file-list fields",
+      "role": "accessibleName",
+      "note": "Name of the box for the format of a line, for a screen reader. Fields: names in braces, such as “Size” in braces, which FileCat fills in."
+    },
+    "ListSubfolders": {
+      "text": "Include subfolders (do not follow links)",
+      "role": "choice",
+      "note": "A check box. Links: symbolic links and junctions to other folders."
+    },
+    "ListFiles": {
+      "text": "Files",
+      "role": "choice",
+      "note": "A check box: the list gets a line for each file."
+    },
+    "ListFolders": {
+      "text": "Folders",
+      "role": "choice",
+      "note": "A check box: the list gets a line for each folder."
+    },
+    "ListAllItems": {
+      "text": "All items in this folder",
+      "role": "choice",
+      "note": "What to list, first of two choices."
+    },
+    "ListSelectedItems": {
+      "text": "Selected or focused items",
+      "role": "choice",
+      "note": "What to list, second of two choices: the marked items, or the item under the cursor."
+    },
+    "ListOpenInViewer": {
+      "text": "Open in viewer",
+      "role": "choice",
+      "note": "Where the list goes, first of three choices: FileCat’s own window shows it."
+    },
+    "ListCopyToClipboard": {
+      "text": "Copy to clipboard",
+      "role": "choice",
+      "note": "Where the list goes, second of three choices."
+    },
+    "ListSaveAsTextFile": {
+      "text": "Save as text file…",
+      "role": "choice",
+      "note": "Where the list goes, third of three choices."
+    },
+    "ListExampleName": {
+      "text": "Example formatted line",
+      "role": "accessibleName",
+      "note": "Name of the box with an example of a line, for a screen reader."
+    },
+    "ListSaveRule": {
+      "text": "Save rule as…",
+      "role": "button",
+      "note": "Rule: a format of a line with its options, saved under a name."
+    },
+    "ListRemoveRule": {
+      "text": "Remove saved rule",
+      "role": "button",
+      "note": "Rule: a format of a line with its options, saved under a name."
+    },
+    "ListHelp": {
+      "text": "Choose fields above. Use {open} and {close} for literal braces; control characters in names are escaped.",
+      "args": { "open": { "type": "code", "example": "{{" }, "close": { "type": "code", "example": "}}" } },
+      "role": "status",
+      "note": "Fields: the buttons with names in braces. {open} and {close}: two braces, which stand for one brace in the list."
+    },
+    "ListFixFormat": {
+      "text": "Fix the format to see an example.",
+      "role": "status"
+    },
+    "ListSaveRuleTitle": {
+      "text": "Save file-list rule",
+      "role": "title",
+      "note": "Rule: a format of a line with its options, saved under a name."
+    },
+    "ListSaveRulePrompt": {
+      "text": "Give this reusable format a name:",
+      "role": "label"
+    },
+    "ListRuleNameLength": {
+      "text": "Use a name of 1–{max} characters.",
+      "args": { "max": { "type": "number", "example": "80" } },
+      "role": "error"
+    },
+    "ListRuleNameBuiltIn": {
+      "text": "That name belongs to a built-in rule.",
+      "role": "error",
+      "note": "Built-in rule: one that comes with FileCat."
+    },
+    "ListRulesFull": {
+      "text": "You can save up to {max} custom rules. Remove one first.",
+      "args": { "max": { "type": "number", "example": "50" } },
+      "role": "error",
+      "note": "Custom rules: those that a person saved."
+    },
+    "ListRuleSaved": {
+      "text": "Saved “{name}”. Select it here next time.",
+      "args": { "name": { "type": "name", "example": "My list" } },
+      "role": "status",
+      "note": "{name}: the name of the saved rule. Here: in the list above."
+    },
+    "ListNameTip": {
+      "text": "{field}: full name. Insert at the cursor.",
+      "args": { "field": { "type": "code", "example": "{Name}" } },
+      "role": "tooltip",
+      "note": "Over a button that writes the field into the format of a line. {field}: the name of the field in braces."
+    },
+    "ListFilenameTip": {
+      "text": "{field}: name without extension. Insert at the cursor.",
+      "args": { "field": { "type": "code", "example": "{Filename}" } },
+      "role": "tooltip",
+      "note": "Over a button that writes the field into the format of a line. {field}: the name of the field in braces."
+    },
+    "ListExtensionTip": {
+      "text": "{field}: extension without dot. Insert at the cursor.",
+      "args": { "field": { "type": "code", "example": "{Ext}" } },
+      "role": "tooltip",
+      "note": "Over a button that writes the field into the format of a line. {field}: the name of the field in braces."
+    },
+    "ListSizeTip": {
+      "text": "{field}: bytes. Insert at the cursor.",
+      "args": { "field": { "type": "code", "example": "{Size}" } },
+      "role": "tooltip",
+      "note": "Over a button that writes the field into the format of a line: the size of a file as a number of bytes. {field}: the name of the field in braces."
+    },
+    "ListModifiedTip": {
+      "text": "{field}: UTC modified time; {created} inserts creation time. Insert at the cursor.",
+      "args": { "field": { "type": "code", "example": "{Modified}" }, "created": { "type": "code", "example": "{Created}" } },
+      "role": "tooltip",
+      "note": "Over a button that writes the field into the format of a line. {field} and {created}: names of fields in braces."
+    },
+    "ListPathTip": {
+      "text": "{field}: full path. Insert at the cursor.",
+      "args": { "field": { "type": "code", "example": "{Path}" } },
+      "role": "tooltip",
+      "note": "Over a button that writes the field into the format of a line. {field}: the name of the field in braces."
+    },
+    "ListRelativePathTip": {
+      "text": "{field}: path from this folder. Insert at the cursor.",
+      "args": { "field": { "type": "code", "example": "{RelativePath}" } },
+      "role": "tooltip",
+      "note": "Over a button that writes the field into the format of a line. {field}: the name of the field in braces."
+    },
+    "ListTypeTip": {
+      "text": "{field}: {file} or {folder}. Insert at the cursor.",
+      "args": {
+        "field": { "type": "code", "example": "{Type}" },
+        "file": { "type": "code", "example": "File" },
+        "folder": { "type": "code", "example": "Folder" }
+      },
+      "role": "tooltip",
+      "note": "Over a button that writes the field into the format of a line. {field}: the name of the field in braces. {file} and {folder}: the two English words that the list holds for other programs."
+    },
+    "ListWhat": {
+      "text": "What to list",
+      "role": "label",
+      "note": "Before the list with “All items in this folder” and “Selected or focused items”."
+    },
+    "ListScopeHelp": {
+      "text": "Marked items take priority over the focused item. “All items” includes entries hidden by a panel filter.",
+      "role": "help",
+      "note": "“All items” stands for the choice “All items in this folder”. Focused item: the one under the cursor."
+    },
+    "ListFormat": {
+      "text": "Format each line",
+      "role": "label",
+      "note": "Before the list of the saved formats of a line."
+    },
+    "ListExample": {
+      "text": "Example",
+      "role": "label",
+      "note": "Above the box with an example of a line."
+    },
+    "ListSendTo": {
+      "text": "Send the list to",
+      "role": "label",
+      "note": "Before the list with “Open in viewer”, “Copy to clipboard” and “Save as text file…”."
+    },
+    "ListMetadataHelp": {
+      "text": "Metadata only. The export stops if a folder cannot be read; no partial list is copied or saved.",
+      "role": "help",
+      "note": "Metadata only: FileCat reads names, sizes and times, not the contents of the files."
+    },
+    "ListCreate": {
+      "text": "Create list",
+      "role": "button",
+      "note": "Writes the list and sends it to the chosen place."
+    },
+    "ListOpenFolder": {
+      "text": "Open a folder to preview a line.",
+      "role": "status"
+    },
+    "ListNothingVisible": {
+      "text": "No file or folder is visible yet. The selected format will be used for each exported entry.",
+      "role": "status"
+    },
+    "PackCompressOneFile": {
+      "text": "{format} (compress one file)",
+      "args": { "format": { "type": "code", "example": "gzip" } },
+      "role": "choice",
+      "note": "An entry in the list of archive formats: FileCat makes one compressed file of one file, not an archive.",
+      "deferred": true
+    },
+    "PackItems": {
+      "text": "Pack: {items}",
+      "args": { "items": { "type": "msg", "example": "3 files and 2 folders (1.5 GB)" } },
+      "role": "label",
+      "note": "First line of the dialog of the command Pack, which writes files into an archive. {items} can hold several counts.",
+      "deferred": true
+    },
+    "PackInto": {
+      "text": "Into:",
+      "role": "label",
+      "note": "Label of the box with the path of the archive that the files go into.",
+      "deferred": true
+    },
+    "PackIntoTarget": {
+      "text": "Into ({target}):",
+      "args": { "target": { "type": "msg", "example": "Target panel 2" } },
+      "role": "label",
+      "note": "Label of the box with the path of the archive that the files go into. {target} says whose folder it is, such as “Target panel 2” or “Custom path”.",
+      "deferred": true
+    },
+    "PackPathName": {
+      "text": "Archive path",
+      "role": "accessibleName",
+      "note": "Name of the box with the path of the archive, for a screen reader."
+    },
+    "PackFormat": {
+      "text": "Format:",
+      "role": "label",
+      "note": "Before the list of archive formats, such as ZIP and CAB."
+    },
+    "PackFormatName": {
+      "text": "Archive format",
+      "role": "accessibleName",
+      "note": "Name of the list of archive formats, for a screen reader."
+    },
+    "PackMethod": {
+      "text": "Compression method",
+      "role": "label",
+      "note": "Before the list of the ways to compress."
+    },
+    "PackMethodName": {
+      "text": "Compression method",
+      "role": "accessibleName",
+      "note": "Name of the list of the ways to compress, for a screen reader."
+    },
+    "PackSevenZipMethodName": {
+      "text": "7z compression method",
+      "role": "accessibleName",
+      "note": "Name of the list of the ways to compress a 7z archive, for a screen reader."
+    },
+    "PackLevel": {
+      "text": "Compression level",
+      "role": "label",
+      "note": "Before the list from “Fast” to “Smaller”."
+    },
+    "PackLevelName": {
+      "text": "Compression level",
+      "role": "accessibleName",
+      "note": "Name of the list from “Fast” to “Smaller”, for a screen reader."
+    },
+    "PackCabMethod": {
+      "text": "CAB method:",
+      "role": "label",
+      "note": "Before the list of the ways to compress a cabinet."
+    },
+    "PackCabMethodName": {
+      "text": "CAB method",
+      "role": "accessibleName",
+      "note": "Name of the list of the ways to compress a cabinet, for a screen reader."
+    },
+    "PackCabWindow": {
+      "text": "LZX window:",
+      "role": "label",
+      "note": "Before a list of sizes. LZX is a way to compress. Window: how far back it finds repeated data."
+    },
+    "PackCabWindowName": {
+      "text": "LZX window",
+      "role": "accessibleName",
+      "note": "Name of a list of sizes, for a screen reader. LZX is a way to compress. Window: how far back it finds repeated data."
+    },
+    "PackCabMethodHelp": {
+      "text": "LZX favors size and takes longer. MSZIP is fast. Stored does not compress. Windows reads all three.",
+      "role": "tooltip",
+      "note": "Explains the list of the ways to compress a cabinet: “LZX”, “MSZIP” and “Stored”. Also read by a screen reader.",
+      "ref": "CAB-P-04"
+    },
+    "PackCabWindowHelp": {
+      "text": "A larger window finds repeats that lie further apart. {largest} is the largest a cabinet allows.",
+      "args": { "largest": { "type": "size", "style": "binaryWhole", "example": "2097152" } },
+      "role": "tooltip",
+      "note": "Explains the list “LZX window”. {largest}: a size such as “2 MiB”. Also read by a screen reader.",
+      "ref": "CAB-P-05"
+    },
+    "PackCabHelpWindows": {
+      "text": "LZX favors size and takes longer; MSZIP is fast; Stored does not compress. FileCat records the files' read-only, hidden, system and archive attributes in the cabinet. Windows' own tools restore them; FileCat's extraction does not. Times are stored as local clock time in steps of two seconds. Folders without files are not stored.",
+      "role": "help",
+      "note": "Under the choices for a cabinet, on Windows. “LZX”, “MSZIP” and “Stored” are the ways to compress; “Stored” is a word of the list above.",
+      "safety": true,
+      "ref": "CAB-P-03"
+    },
+    "PackCabHelpUnix": {
+      "text": "LZX favors size and takes longer; MSZIP is fast; Stored does not compress. A file without write permission is recorded as read-only. Times are stored as local clock time in steps of two seconds. Folders without files are not stored.",
+      "role": "help",
+      "note": "Under the choices for a cabinet, on Linux and macOS. “LZX”, “MSZIP” and “Stored” are the ways to compress; “Stored” is a word of the list above.",
+      "safety": true,
+      "ref": "CAB-P-03u"
+    },
+    "PackCabExistingHelp": {
+      "text": "This cabinet exists. The files are added to it, compressed the way the cabinet already is; the method and level chosen here are not used.",
+      "role": "help",
+      "note": "In place of the explanation of the choices for a cabinet, when the chosen archive exists.",
+      "ref": "CAB-P-06"
+    },
+    "PackStored": {
+      "text": "Stored",
+      "role": "choice",
+      "note": "A way to write files into a cabinet: as they are, without compression."
+    },
+    "PackStore": {
+      "text": "Store (no compression)",
+      "role": "choice",
+      "note": "A way to write files into an archive: as they are."
+    },
+    "PackRarCompression": {
+      "text": "RAR5 compression",
+      "role": "choice",
+      "note": "A way to write files into a RAR5 archive; the other choice is “Store (no compression)”."
+    },
+    "PackUncompressed": {
+      "text": "Uncompressed",
+      "role": "choice",
+      "note": "The files of a TAR archive, or the list of contents of a 7z archive, are written as they are."
+    },
+    "PackZstandard": {
+      "text": "Zstandard (compatible reader required)",
+      "role": "choice",
+      "note": "A way to compress a 7z archive. Only some programs can open the result."
+    },
+    "PackNoFilter": {
+      "text": "None",
+      "role": "choice",
+      "note": "No preprocessing before the compression of a 7z archive."
+    },
+    "PackSwapBytes": {
+      "text": { "one": "Swap {count} byte", "other": "Swap {count} bytes" },
+      "args": { "count": { "type": "count", "example": "2" } },
+      "plural": "count",
+      "role": "choice",
+      "note": "A preprocessing before the compression of a 7z archive: the order of each {count} bytes is reversed."
+    },
+    "PackLevelNormal": {
+      "text": "Normal",
+      "role": "choice",
+      "note": "A level of compression."
+    },
+    "PackLevelFastest": {
+      "text": "Fastest",
+      "role": "choice",
+      "note": "A level of compression: the file gets larger than with “Fast”."
+    },
+    "PackLevelFast": {
+      "text": "Fast",
+      "role": "choice",
+      "note": "A level of compression between “Fastest” and “Normal”."
+    },
+    "PackLevelGood": {
+      "text": "Good",
+      "role": "choice",
+      "note": "A level of compression between “Normal” and “Best”."
+    },
+    "PackLevelBest": {
+      "text": "Best",
+      "role": "choice",
+      "note": "A level of compression: the smallest file, and it takes the longest."
+    },
+    "PackLevelSmaller": {
+      "text": "Smaller",
+      "role": "choice",
+      "note": "A level of compression: the file gets smaller than with “Normal”, and it takes longer."
+    },
+    "PackLevelMuchSlower": {
+      "text": "Smaller (much slower)",
+      "role": "choice",
+      "note": "A level of compression: the file gets smaller than with “Normal”, and it takes much longer."
+    },
+    "PackSevenZipOptions": {
+      "text": "7z options",
+      "role": "label",
+      "note": "Opens and closes a group of choices for a 7z archive."
+    },
+    "PackPreprocessing": {
+      "text": "Preprocessing:",
+      "role": "label",
+      "note": "Before a list of ways to change the data so that a 7z archive gets smaller."
+    },
+    "PackPreprocessingName": {
+      "text": "7z preprocessing",
+      "role": "accessibleName",
+      "note": "Name of a list of ways to change the data so that a 7z archive gets smaller, for a screen reader."
+    },
+    "PackDictionary": {
+      "text": "Dictionary:",
+      "role": "label",
+      "note": "Before a list of sizes: how much data the compression of a 7z archive looks back at."
+    },
+    "PackDictionaryName": {
+      "text": "7z dictionary",
+      "role": "accessibleName",
+      "note": "Name of a list of sizes, for a screen reader: how much data the compression of a 7z archive looks back at."
+    },
+    "PackDelta": {
+      "text": "Delta distance:",
+      "role": "label",
+      "note": "Before a number box. Delta: a way to change the data before compression; distance: a number of bytes."
+    },
+    "PackDeltaName": {
+      "text": "Delta distance",
+      "role": "accessibleName",
+      "note": "Name of a number box, for a screen reader. Delta: a way to change the data before compression; distance: a number of bytes."
+    },
+    "PackHeader": {
+      "text": "Header compression:",
+      "role": "label",
+      "note": "Before a list. Header: the list of contents of a 7z archive."
+    },
+    "PackHeaderName": {
+      "text": "7z header compression",
+      "role": "accessibleName",
+      "note": "Name of a list, for a screen reader. Header: the list of contents of a 7z archive."
+    },
+    "PackProtection": {
+      "text": "Protection:",
+      "role": "label",
+      "note": "Before a list: whether the archive gets a password.",
+      "safety": true
+    },
+    "PackProtectionName": {
+      "text": "Password protection",
+      "role": "accessibleName",
+      "note": "Name of a list, for a screen reader: whether the archive gets a password.",
+      "safety": true
+    },
+    "PackNoPassword": {
+      "text": "No password",
+      "role": "choice",
+      "note": "The archive is not encrypted.",
+      "safety": true
+    },
+    "PackProtectContents": {
+      "text": "Protect contents",
+      "role": "choice",
+      "note": "The contents of the files are encrypted; their names stay readable without the password.",
+      "safety": true
+    },
+    "PackProtectContentsAndNames": {
+      "text": "Protect contents and names",
+      "role": "choice",
+      "note": "The contents and the names of the files are encrypted.",
+      "safety": true
+    },
+    "PackPassword": {
+      "text": "Password:",
+      "role": "label",
+      "note": "Before the box for the password of the archive."
+    },
+    "PackPasswordName": {
+      "text": "Archive password",
+      "role": "accessibleName",
+      "note": "Name of the box for the password of the archive, for a screen reader."
+    },
+    "PackConfirmPassword": {
+      "text": "Confirm password:",
+      "role": "label",
+      "note": "Before the box in which a person types the password of the archive once more."
+    },
+    "PackConfirmPasswordName": {
+      "text": "Confirm archive password",
+      "role": "accessibleName",
+      "note": "Name of the box in which a person types the password of the archive once more, for a screen reader."
+    },
+    "PackExistingPasswordHelp": {
+      "text": "Enter the existing archive's password, or leave it empty for an unprotected archive. Its protection mode is preserved.",
+      "role": "help",
+      "note": "Protection mode: whether the contents, or the contents and the names, are encrypted.",
+      "safety": true
+    },
+    "PackIncluded": {
+      "text": "What is included",
+      "role": "label",
+      "note": "Opens and closes an explanation in the dialog of the command Pack."
+    },
+    "PackIncludedHelp": {
+      "text": "Regular files and folders are checked before writing; links are not followed. Unsupported inputs are reviewed or refused. An archive is not a complete backup of file permissions and security metadata. Creating it needs additional free disk space.",
+      "role": "help",
+      "note": "Inputs: the files and folders to pack.",
+      "safety": true
+    },
+    "PackChecking": {
+      "text": "Checking what will be packed…",
+      "role": "status"
+    },
+    "PackEstimateName": {
+      "text": "Size and space estimate",
+      "role": "accessibleName",
+      "note": "Name of the line with the size of the files and the free space that the archive needs, for a screen reader."
+    },
+    "PackCheckingDestination": {
+      "text": "Checking the archive destination…",
+      "role": "status",
+      "note": "Destination: the folder of the archive, and the archive itself when it exists.",
+      "deferred": true
+    },
+    "PackReviewExisting": {
+      "text": "Review the existing archive.",
+      "role": "accessibleHelp",
+      "note": "What the button Continue does, for a screen reader."
+    },
+    "PackFilename": {
+      "text": "Filename: {name}",
+      "args": { "name": { "type": "name", "max": 400, "example": "photos.zip" } },
+      "role": "label",
+      "note": "The name that the archive gets."
+    },
+    "PackPath": {
+      "text": "Archive path: {path}",
+      "args": { "path": { "type": "path", "max": 32000, "example": "D:\\\\Backup\\\\photos.zip" } },
+      "role": "label",
+      "note": "The whole path that the archive gets."
+    },
+    "PackExistingPath": {
+      "text": "Existing archive: {path}",
+      "args": { "path": { "type": "path", "max": 32000, "example": "D:\\\\Backup\\\\photos.zip" } },
+      "role": "label",
+      "note": "The whole path of the archive that the files are added to.",
+      "safety": true
+    },
+    "PackOtherFormats": {
+      "text": "Other formats are not offered here.",
+      "role": "status",
+      "note": "Under the list of archive formats. One or more sentences follow that say why.",
+      "deferred": true
+    },
+    "PackOneFileOnly": {
+      "text": "A compressed file holds exactly one file. To pack several items or a folder, choose {format}.",
+      "args": { "format": { "type": "code", "example": "TAR + gzip" } },
+      "role": "error",
+      "note": "{format}: an entry of the list of archive formats."
+    },
+    "PackDeltaRange": {
+      "text": "Delta distance must be a whole number from {min} to {max}.",
+      "args": { "min": { "type": "number", "example": "1" }, "max": { "type": "number", "example": "256" } },
+      "role": "error",
+      "note": "Delta distance: the name of a number box."
+    },
+    "PackPasswordMissing": {
+      "text": "Enter a password or choose No password.",
+      "role": "error",
+      "note": "“No password” is the choice in the list “Protection”.",
+      "safety": true,
+      "quotes": ["App.Dialogs.PackNoPassword"]
+    },
+    "PackPasswordsDiffer": {
+      "text": "The passwords do not match.",
+      "role": "error",
+      "note": "The password and its repetition are different."
+    },
+    "PackChooseFilename": {
+      "text": "Choose an archive filename.",
+      "role": "error"
+    },
+    "PackNamesOtherArchive": {
+      "text": "The name ends in {ending}, which names a {format} archive. Choose {format}, or give the compressed file a name ending in {expected}.",
+      "args": {
+        "ending": { "type": "code", "example": ".tar.gz" },
+        "format": { "type": "code", "example": "TAR + gzip" },
+        "expected": { "type": "code", "example": ".gz" }
+      },
+      "role": "error",
+      "note": "{format}: an entry of the list of archive formats. Compressed file: one that holds a single file, not an archive."
+    },
+    "PackEndingMismatch": {
+      "text": "The name ends in {ending}, but the selected format is {format}. Change the extension.",
+      "args": { "ending": { "type": "text", "example": ".zipx" }, "format": { "type": "msg", "example": "TAR + gzip" } },
+      "role": "error",
+      "note": "{format}: an entry of the list of archive formats."
+    },
+    "PackEndingOfOther": {
+      "text": "The name ends in {ending}, but the selected format is {format}. Change the extension or choose {other}.",
+      "args": {
+        "ending": { "type": "code", "example": ".zip" },
+        "format": { "type": "msg", "example": "TAR + gzip" },
+        "other": { "type": "msg", "example": "ZIP" }
+      },
+      "role": "error",
+      "note": "{format} and {other}: entries of the list of archive formats."
+    },
+    "PackCreationOptionsInvalid": {
+      "text": "Archive creation options are invalid.",
+      "role": "error",
+      "note": "Only a fault in FileCat can cause this: the dialog was asked for the password before it had valid options."
+    },
+    "PackOptionsInvalid": {
+      "text": "Archive options are invalid.",
+      "role": "error",
+      "note": "Only a fault in FileCat can cause this: the dialog was asked for the password before it had valid options."
+    }
+  }
+}

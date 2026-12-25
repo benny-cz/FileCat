@@ -1,17 +1,31 @@
 using System.Collections.Concurrent;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows.Mtp;
 
 /// <summary>A device in the list of phones and cameras.</summary>
 public sealed record MtpDeviceTag(string DeviceId, string Manufacturer) : IDisplayDetails
 {
-    public string KindText => "Portable device";
+    public string KindText => MtpMsg.PortableDevice;
     public string DetailsText => Manufacturer;
 }
 
 /// <summary>An object as listed: its device object ID (valid for this connection).</summary>
-public sealed record MtpObjectTag(string ObjectId, bool IsStorage);
+public sealed record MtpObjectTag(string ObjectId, bool IsStorage) : IProviderSourceIdentity
+{
+    public string SourceIdentity => ObjectId;
+}
+
+/// <summary>A change that a device can refuse a computer; the texts about it are chosen by it.</summary>
+internal enum DeviceChange { DeleteFiles, CreateFolders, AddFiles, RenameFiles, ChangeFiles }
+
+/// <summary>Capture the current device folder by object ID before presenting a terminal write review.</summary>
+public interface IMtpMutationDestination
+{
+    string CaptureDestinationIdentity(Location folder, LocationCapabilities needed, CancellationToken ct);
+}
 
 /// <summary>
 /// Phones, cameras, and players over MTP through Windows Portable Devices (P8). Locations name folders by path from
@@ -20,7 +34,7 @@ public sealed record MtpObjectTag(string ObjectId, bool IsStorage);
 /// a slash in their name, or sharing a name with a sibling, are shown but not acted on, since a path could not name them
 /// unambiguously.
 /// </summary>
-public sealed class MtpProvider : ResourceProvider
+public sealed class MtpProvider : ResourceProvider, ISelectedSourceReview, IMtpMutationDestination
 {
     private readonly ConcurrentDictionary<string, DeviceState> _devices = new(StringComparer.Ordinal);
 
@@ -43,10 +57,13 @@ public sealed class MtpProvider : ResourceProvider
     /// <summary>The list of connected phones, cameras, and players.</summary>
     public static Location Devices { get; } = new(Schemes.Mtp, string.Empty);
 
+    /// <summary>What the list of devices is called.</summary>
+    public static LocalizedText PlaceName => MtpMsg.PhonesAndCamerasText;
+
     public static bool IsDeviceList(Location location) => location.Scheme == Schemes.Mtp && location.Session is null;
 
     private DeviceState State(string deviceId) =>
-        _devices.GetOrAdd(deviceId, id => new DeviceState(WpdSession.ListDevices().FirstOrDefault(d => d.Id == id)?.Name ?? "Portable device"));
+        _devices.GetOrAdd(deviceId, id => new DeviceState(WpdSession.ListDevices().FirstOrDefault(d => d.Id == id)?.Name ?? MtpMsg.PortableDevice));
 
     /// <summary>The open session for a device, reopened after a disconnect.</summary>
     internal WpdSession Session(string deviceId)
@@ -66,13 +83,13 @@ public sealed class MtpProvider : ResourceProvider
 
     public override string GetDisplayPath(Location location)
     {
-        if (IsDeviceList(location)) return "Phones and cameras";
+        if (IsDeviceList(location)) return PlaceName;
         string name = State(location.Session!).Name;
         return location.Path.Length == 0 ? name : name + "\\" + location.Path.Replace('/', '\\');
     }
 
     public override string GetDisplayName(Location location) =>
-        IsDeviceList(location) ? "Phones and cameras"
+        IsDeviceList(location) ? PlaceName
         : location.Path.Length == 0 ? State(location.Session!).Name
         : location.Path[(location.Path.LastIndexOf('/') + 1)..];
 
@@ -86,16 +103,18 @@ public sealed class MtpProvider : ResourceProvider
 
     public override string? GetNameInParent(Location location) => IsDeviceList(location) ? null : GetDisplayName(location);
 
+    [return: Technical]
     public override string GetDeviceKey(Location location) => location.Session is { } id ? "mtp:" + id : "mtp";
 
     /// <summary>
     /// Inside a storage FileCat offers what the device can do there: reading always; creating, renaming and deleting as far
     /// as the device's driver lists them (an iPhone's lists deleting only) and the storage allows (a write-protected card
-    /// is read-only). The device level lists storages only.
+    /// is read-only). The device level can read its storages as folder roots but cannot write to them.
     /// </summary>
     public override LocationCapabilities GetCapabilities(Location location)
     {
-        if (IsDeviceList(location) || location.Path.Length == 0) return LocationCapabilities.Enumerate;
+        if (IsDeviceList(location)) return LocationCapabilities.Enumerate;
+        if (location.Path.Length == 0) return LocationCapabilities.Enumerate | LocationCapabilities.ReadContent;
         var (device, storage) = Allowed(location);
         return Offered(device, storage);
     }
@@ -136,7 +155,7 @@ public sealed class MtpProvider : ResourceProvider
     /// <summary>For tests: a device's answers, as if it had been opened and its storages listed.</summary>
     internal void Assume(string deviceId, DeviceAbilities abilities, IReadOnlyDictionary<string, StorageAccess> storages)
     {
-        var state = _devices.GetOrAdd(deviceId, _ => new DeviceState("Portable device"));
+        var state = _devices.GetOrAdd(deviceId, _ => new DeviceState(MtpMsg.PortableDevice));
         lock (state.Lock)
         {
             state.Abilities = abilities;
@@ -148,54 +167,59 @@ public sealed class MtpProvider : ResourceProvider
         LocationCapabilities.Recycle | LocationCapabilities.Rename | LocationCapabilities.TransferTarget | LocationCapabilities.MoveSource | LocationCapabilities.ExternalEdit;
 
     /// <summary>
-    /// Why a change is not offered inside a storage because the device or the storage does not allow it ("the device ..."),
-    /// or null when they do: then any other reason (no Recycle Bin, no moving off a device) is the general one.
+    /// Why a change is not offered inside a storage because the device or the storage does not allow it, or null when they
+    /// do: then any other reason (no Recycle Bin, no moving off a device) is the general one. The reason follows a colon
+    /// ("the device ..."); as a <paramref name="sentence"/> it stands alone ("The device ...").
     /// </summary>
-    internal string? Refusal(Location location, LocationCapabilities capability)
+    internal LocalizedText? Refusal(Location location, LocationCapabilities capability, bool sentence = false)
     {
         if (IsDeviceList(location) || location.Path.Length == 0) return null;
         var (device, storage) = Allowed(location);
-        return Refusal(device, storage, capability);
+        return Refusal(device, storage, capability, sentence);
     }
 
-    internal static string? Refusal(DeviceAbilities device, StorageAccess storage, LocationCapabilities capability)
+    internal static LocalizedText? Refusal(DeviceAbilities device, StorageAccess storage, LocationCapabilities capability, bool sentence = false)
     {
         if ((capability & Changes) == 0) return null;
         bool deleting = capability is LocationCapabilities.Delete or LocationCapabilities.Recycle or LocationCapabilities.MoveSource;
-        if (storage == StorageAccess.ReadOnly)
-            return "the device offers this storage read-only, so nothing on it can be added, renamed or deleted; copy files off it with F5.";
+        if (storage == StorageAccess.ReadOnly) return sentence ? MtpMsg.StorageReadOnlyText() : MtpMsg.StorageReadOnlyReasonText();
         if (storage == StorageAccess.ReadOnlyWithDeletion && !deleting)
-            return "the device offers this storage read-only apart from deleting, so nothing can be added to it or renamed; copy files off it with F5.";
-        string? refused = capability switch
+            return sentence ? MtpMsg.StorageAllowsDeletingText() : MtpMsg.StorageAllowsDeletingReasonText();
+        DeviceChange? refused = capability switch
         {
-            _ when deleting => device.Delete ? null : "delete its files",
-            LocationCapabilities.CreateDirectory => device.CreateFolders ? null : "create folders on it",
-            LocationCapabilities.TransferTarget or LocationCapabilities.CreateFile => device.CreateFiles ? null : "add files to it",
-            LocationCapabilities.Rename => device.Rename ? null : "rename its files",
-            LocationCapabilities.ExternalEdit => device.CreateFiles ? null : "change its files",
+            _ when deleting => device.Delete ? null : DeviceChange.DeleteFiles,
+            LocationCapabilities.CreateDirectory => device.CreateFolders ? null : DeviceChange.CreateFolders,
+            LocationCapabilities.TransferTarget or LocationCapabilities.CreateFile => device.CreateFiles ? null : DeviceChange.AddFiles,
+            LocationCapabilities.Rename => device.Rename ? null : DeviceChange.RenameFiles,
+            LocationCapabilities.ExternalEdit => device.CreateFiles ? null : DeviceChange.ChangeFiles,
             _ => null,
         };
-        if (refused is null) return null;
-        string offers = device switch
+        if (refused is not { } change) return null;
+        return device switch
         {
-            { CreateFolders: false, CreateFiles: false, Rename: false, Delete: true } => "; it offers its files to copy off and to delete, as iPhones do",
-            { CreateFolders: false, CreateFiles: false, Rename: false, Delete: false } => "; it offers its files to copy off only",
-            _ => string.Empty,
+            { CreateFolders: false, CreateFiles: false, Rename: false, Delete: true } =>
+                sentence ? MtpMsg.DeviceAllowsCopyAndDeleteText(change) : MtpMsg.DeviceAllowsCopyAndDeleteReasonText(change),
+            { CreateFolders: false, CreateFiles: false, Rename: false, Delete: false } =>
+                sentence ? MtpMsg.DeviceAllowsCopyText(change) : MtpMsg.DeviceAllowsCopyReasonText(change),
+            _ => sentence ? MtpMsg.DeviceRefusesText(change) : MtpMsg.DeviceRefusesReasonText(change),
         };
-        return $"the device does not let a computer {refused}{offers}.";
     }
 
-    public override string ExplainUnavailable(Location location, LocationCapabilities capability) => capability switch
+    public override LocalizedText ExplainUnavailable(Location location, LocationCapabilities capability) =>
+        WhyUnavailable(location, capability) ?? base.ExplainUnavailable(location, capability);
+
+    /// <summary>What devices say about a command they do not offer; null when only the general reason applies.</summary>
+    private LocalizedText? WhyUnavailable(Location location, LocationCapabilities capability) => capability switch
     {
-        _ when IsDeviceList(location) => "This is the list of phones and cameras: Enter opens a device.",
-        _ when location.Path.Length == 0 => "Open a storage (internal memory or a card) to work with files.",
-        _ when Refusal(location, capability) is { } why => char.ToUpperInvariant(why[0]) + why[1..],
-        LocationCapabilities.Recycle => "Phones and cameras have no Recycle Bin; items are deleted permanently after you confirm.",
-        LocationCapabilities.Watch => "Devices do not report changes; press Ctrl+R to refresh.",
-        LocationCapabilities.CreateFile => "Create the file in a folder on disk, then copy it to the device with F5.",
-        LocationCapabilities.MoveSource => "Moving off a device is not supported: copy with F5, then delete with F8.",
-        LocationCapabilities.ExternalEdit => "Copy the file to a folder on disk to edit it, then copy it back.",
-        _ => base.ExplainUnavailable(location, capability),
+        _ when IsDeviceList(location) => MtpMsg.DeviceListOpensDevicesText(),
+        _ when location.Path.Length == 0 => MtpMsg.DeviceNeedsStorageText,
+        _ when Refusal(location, capability, sentence: true) is { } why => why,
+        LocationCapabilities.Recycle => MtpMsg.DevicesHaveNoRecycleBinText,
+        LocationCapabilities.Watch => MtpMsg.DevicesDoNotReportChangesText(),
+        LocationCapabilities.CreateFile => MtpMsg.CreateFileOnDiskFirstText(),
+        LocationCapabilities.MoveSource => MtpMsg.MovingOffDeviceUnsupportedText(),
+        LocationCapabilities.ExternalEdit => MtpMsg.EditOnDiskText,
+        _ => null,
     };
 
     public override Task EnumerateAsync(Location location, IEnumerationSink sink, CancellationToken ct) => Task.Run(() =>
@@ -212,7 +236,7 @@ public sealed class MtpProvider : ResourceProvider
         var session = Session(deviceId);
         var children = session.Children(Resolve(location), ct);
         if (location.Path.Length == 0 && children.Count == 0)
-            sink.ReportIssue("The device shows no storage. Unlock it and allow this computer (Trust on an iPhone, File transfer in an Android phone's USB options), then press Ctrl+R.");
+            sink.ReportIssue(MtpMsg.DeviceShowsNoStorageText());
         var state = State(deviceId);
         var names = children.GroupBy(c => c.Name, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
         var batch = new List<EntryData>(children.Count);
@@ -231,16 +255,44 @@ public sealed class MtpProvider : ResourceProvider
                 });
             }
         }
-        if (names.Any(n => n.Value > 1)) sink.ReportIssue("Some items share a name with another item here; FileCat shows them but does not act on them.");
+        if (names.Any(n => n.Value > 1)) sink.ReportIssue(MtpMsg.SomeItemsShareNameText);
         if (batch.Count > 0) sink.AddBatch(batch.ToArray());
     }, ct);
+
+    /// <summary>Bind the selected rows to the same device objects and named parent path before a reviewed download.</summary>
+    public bool MatchesSelectedSources(IReadOnlyList<ItemRef> items, CancellationToken ct)
+    {
+        if (items.Count == 0 || items.Any(item => item.Parent.Scheme != Scheme ||
+            item.Parent.Session is null || string.IsNullOrEmpty(item.ProviderSourceIdentity) ||
+            item.Flags.HasFlag(EntryFlags.Unavailable))) return false;
+        foreach (var parent in items.Select(item => item.Parent).Distinct())
+        {
+            ct.ThrowIfCancellationRequested();
+            var session = Session(parent.Session!);
+            string current = Wpd.DeviceObjectId;
+            if (parent.Path.Length > 0)
+            {
+                foreach (string part in parent.Path.Split('/', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    ct.ThrowIfCancellationRequested();
+                    var matching = session.Children(current, ct).Where(child => child.Name == part && child.IsFolder).ToArray();
+                    if (matching.Length != 1) return false;
+                    current = matching[0].Id;
+                }
+            }
+            // Resolve may remember a folder from the old listing. A newly substituted folder at the same path
+            // must force a fresh review even when its children happen to have matching names and sizes.
+            if (!StringComparer.Ordinal.Equals(current, Resolve(parent))) return false;
+        }
+        return SelectedSourceReview.Matches(this, items, ct);
+    }
 
     private static string Join(string folder, string name) => folder.Length == 0 ? name : folder + "/" + name;
 
     /// <summary>The object ID of a folder location, looked up by name from the storages down (and remembered).</summary>
     internal string Resolve(Location location)
     {
-        string deviceId = location.Session ?? throw new DirectoryNotFoundException("No device.");
+        string deviceId = location.Session ?? throw Fault.New<DirectoryNotFoundException>(MtpMsg.NoDeviceText);
         var state = State(deviceId);
         var session = Session(deviceId);
         lock (state.Lock)
@@ -257,8 +309,8 @@ public sealed class MtpProvider : ResourceProvider
                 if (path.Length == 0) lock (state.Lock) Remember(state, children);
                 var matches = children.Where(c => c.Name == part).ToList();
                 if (matches.Count != 1)
-                    throw matches.Count == 0 ? new DirectoryNotFoundException($"\"{part}\" is no longer on the device.")
-                        : new IOException($"Several items on the device are named \"{part}\"; FileCat cannot tell them apart.");
+                    throw matches.Count == 0 ? Fault.New<DirectoryNotFoundException>(MtpMsg.DeviceFolderGoneText(part))
+                        : Fault.New<IOException>(MtpMsg.SeveralItemsNamedText(part));
                 found = matches[0].Id;
                 lock (state.Lock) state.Ids[next] = found;
             }
@@ -266,6 +318,68 @@ public sealed class MtpProvider : ResourceProvider
             id = found;
         }
         return id;
+    }
+
+    /// <summary>Walk the named folder chain afresh; a cached path alone cannot authorize a device write.</summary>
+    public string CaptureDestinationIdentity(Location folder, LocationCapabilities needed, CancellationToken ct)
+    {
+        if (folder.Scheme != Schemes.Mtp || folder.Session is null || folder.Path.Length == 0)
+            throw Fault.New<IOException>(MtpMsg.DeviceNeedsStorageForChangeText);
+        var session = Session(folder.Session);
+        // A reconnect may change a card's access. Re-read the storage list instead of trusting an earlier panel visit.
+        var storages = session.Children(Wpd.DeviceObjectId, ct);
+        var state = State(folder.Session);
+        lock (state.Lock)
+        {
+            state.Access.Clear();
+            Remember(state, storages);
+        }
+        if ((GetCapabilities(folder) & needed) != needed)
+            throw Fault.New<IOException>(WhyUnavailable(folder, needed) ?? base.ExplainUnavailable(folder, needed));
+        string id = Wpd.DeviceObjectId;
+        string path = string.Empty;
+        var observed = new List<(string Path, string Id)>();
+        foreach (var part in folder.Path.Split('/'))
+        {
+            ct.ThrowIfCancellationRequested();
+            if (part.Length == 0) throw Fault.New<IOException>(MtpMsg.DevicePathIncompleteText);
+            var matches = (path.Length == 0 ? storages : session.Children(id, ct))
+                .Where(child => child.IsFolder && child.Name == part).ToArray();
+            if (matches.Length != 1)
+                throw Fault.New<IOException>(MtpMsg.DeviceFolderChangedText(part));
+            id = matches[0].Id;
+            path = Join(path, part);
+            observed.Add((path, id));
+        }
+        ct.ThrowIfCancellationRequested();
+        if (!NamedParentChainMatches(folder, id, session.Get))
+            throw Fault.New<IOException>(MtpMsg.DeviceFolderChangedInReviewText);
+        // The worker's subsequent Find/Resolve must use the exact chain just validated, not an earlier listing's IDs.
+        lock (state.Lock)
+            foreach (var (part, objectId) in observed) state.Ids[part] = objectId;
+        return id;
+    }
+
+    internal bool MatchesDestinationIdentity(Location folder, string identity, LocationCapabilities needed, CancellationToken ct)
+    {
+        try
+        {
+            return StringComparer.Ordinal.Equals(CaptureDestinationIdentity(folder, needed, ct), identity);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or DirectoryNotFoundException)
+        { return false; }
+    }
+
+    /// <summary>A cheap per-file guard after the job's full fresh destination walk.</summary>
+    internal bool MatchesBoundDestinationIdentity(Location folder, string identity, LocationCapabilities needed)
+    {
+        try
+        {
+            if ((GetCapabilities(folder) & needed) != needed) return false;
+            return NamedParentChainMatches(folder, identity, Session(folder.Session!).Get);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        { return false; }
     }
 
     /// <summary>The object of an item in a folder location, or null when it is not there.</summary>
@@ -284,7 +398,7 @@ public sealed class MtpProvider : ResourceProvider
         {
             0 => null,
             1 => matches[0],
-            _ => throw new IOException($"Several items on the device are named \"{name}\"; FileCat cannot tell them apart."),
+            _ => throw Fault.New<IOException>(MtpMsg.SeveralItemsNamedText(name)),
         };
     }
 
@@ -300,7 +414,7 @@ public sealed class MtpProvider : ResourceProvider
         if (matches.Count <= 1) return matches.FirstOrDefault();
         var exact = matches.Where(m => m.Name == name).ToList();
         return exact.Count == 1 ? exact[0]
-            : throw new IOException($"Several items on the device are named \"{name}\" in different letter case; FileCat cannot tell which one is meant.");
+            : throw Fault.New<IOException>(MtpMsg.SeveralItemsInOtherCaseText(name));
     }
 
     /// <summary>Forgets remembered object IDs below a folder after a change there.</summary>
@@ -320,10 +434,55 @@ public sealed class MtpProvider : ResourceProvider
         return parent.WithPath(Join(parent.Path, entry.Name));
     }
 
+    /// <summary>A selected folder must still be the same object under the same named device path before walking it.</summary>
+    public override Location? GetChildLocation(ItemRef item)
+    {
+        if (item.Kind != EntryKind.Directory || item.Flags.HasFlag(EntryFlags.Unavailable) ||
+            item.Parent.Scheme != Scheme || string.IsNullOrEmpty(item.ProviderSourceIdentity)) return null;
+        try
+        {
+            if (!ParentPathCurrent(item.Parent) || Find(item.Parent, item.Name) is not { IsFolder: true } folder ||
+                !StringComparer.Ordinal.Equals(folder.Id, item.ProviderSourceIdentity)) return null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        { return null; }
+        if (item.Parent.Path.Split('/').Length >= 64) return null;
+        return item.Parent.WithPath(Join(item.Parent.Path, item.Name));
+    }
+
+    private bool ParentPathCurrent(Location parent)
+    {
+        if (parent.Session is null) return false;
+        var session = Session(parent.Session);
+        return NamedParentChainMatches(parent, Resolve(parent), session.Get);
+    }
+
+    /// <summary>Check the named ancestors by object ID without re-listing a potentially large photo folder per file.</summary>
+    internal static bool NamedParentChainMatches(Location parent, string parentId, Func<string, PortableObject?> get)
+    {
+        if (parent.Session is null) return false;
+        if (parent.Path.Length == 0) return parentId == Wpd.DeviceObjectId;
+        string[] names = parent.Path.Split('/');
+        if (names.Length > 64 || names.Any(name => name.Length == 0)) return false;
+        string id = parentId;
+        for (int i = names.Length - 1; i >= 0; i--)
+        {
+            if (get(id) is not { IsFolder: true, ParentId: { } ancestor } folder ||
+                !StringComparer.Ordinal.Equals(folder.Name, names[i])) return false;
+            id = ancestor;
+        }
+        return id == Wpd.DeviceObjectId;
+    }
+
     public override IContentSource? OpenContent(ItemRef item)
     {
-        var obj = Find(item.Parent, item.Name) ?? throw new FileNotFoundException("The file is no longer on the device.");
-        if (obj.IsFolder) throw new IOException("This is a folder.");
+        var obj = Find(item.Parent, item.Name) ?? throw Fault.New<FileNotFoundException>(MtpMsg.DeviceFileGoneText);
+        if (obj.IsFolder) throw Fault.New<IOException>(MtpMsg.DeviceItemIsFolderText);
+        if (item.ProviderSourceIdentity is { } identity &&
+            (!ParentPathCurrent(item.Parent) || !StringComparer.Ordinal.Equals(identity, obj.Id) ||
+             item.Size >= 0 && item.Size != obj.Size ||
+             item.Modified > 0 && item.Modified != obj.ModifiedUtc.Ticks))
+            throw Fault.New<IOException>(MtpMsg.DeviceFileChangedText);
         return new MtpContentSource(Session(item.Parent.Session!), obj);
     }
 

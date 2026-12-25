@@ -107,7 +107,7 @@ public sealed class ComparisonProviderAdmissionTests(ITestOutputHelper output)
             Assert.All(f.Provider.Sources, s => { Assert.Equal(1, s.Disposals); Assert.False(s.DisposedDuringOpen); });
             Assert.All(f.Provider.Calls, c => Assert.False(c.OnUiThread));
             if (outcome == "equal") Assert.StartsWith("Identical: every byte was compared", summary);
-            else if (outcome == "different") { Assert.StartsWith("1 differing byte ranges", summary); Assert.Single(differences); }
+            else if (outcome == "different") { Assert.StartsWith("1 differing byte range at", summary); Assert.Single(differences); }
             else Assert.All(f.Provider.Sources, s => { Assert.Equal(0, s.Metadata); Assert.Equal(0, s.Reads); });
             f.AssertHashes();
         }

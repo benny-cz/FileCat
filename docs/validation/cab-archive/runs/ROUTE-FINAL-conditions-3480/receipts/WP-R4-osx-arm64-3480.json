@@ -1,0 +1,629 @@
+{
+  "schema": "filecat-cab-test-run/1",
+  "lane": "WP-R4",
+  "rid": "osx-arm64",
+  "testedCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+  "testedTree": "b602bb93e6afa607fa5142b9f43a0ce7355c5f5c",
+  "sourcePacketSha256": "375ce76ea083ec76a845e944ac32c1c6b9bdb7107c440b65d7f3661b27bdbcf7",
+  "inventorySha256": "fe133dcca722c4a77405b045e2245ed310248d8dd3c61833080e666e21ce5c9a",
+  "suites": [
+    {
+      "project": "FileCat.App.Tests",
+      "selection": "wp-r4-app",
+      "assemblySha256": "fa74682930fd88ae2fd6df22e46dce5c63f853bf4d7e2060a4a399f646be68b5",
+      "trxSha256": "a91e020f6767a9849a1f8e185dee58a7c544dbc627706fb6ef1cb069aed1666a",
+      "exitCode": 0,
+      "total": 6,
+      "passed": 6,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-CABSETUI-UNPACK-OF-A-LATER-CABINET-SHOWS-ITS-NOTE-AND-EXTRACTS-NOTHING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSETUI-UNPACK-OF-A-SELECTION-THAT-HOLDS-A-WHOLE-SET-EXTRACTS-EACH-FILE-ONCE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R3-CABBROWSINGUITESTS-COMPARE-DIRECTORIES-ACCEPTS-A-LISTING-WITH-NOTES-FIXTURE-NOTES-ALL",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R3-CABBROWSINGUITESTS-UNPACK-OF-A-CABINET-WITH-NOTES-ASKS-NOTHING-FIXTURE-NOTES-ALL",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABBROWSINGUITESTS-COMPARE-DIRECTORIES-ACCEPTS-A-LISTING-WITH-NOTES-FIXTURE-SET-NOTES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABBROWSINGUITESTS-UNPACK-OF-A-CABINET-WITH-NOTES-ASKS-NOTHING-FIXTURE-SET-NOTES",
+          "outcome": "Passed"
+        }
+      ]
+    },
+    {
+      "project": "FileCat.Core.Tests",
+      "selection": "wp-r4-core",
+      "assemblySha256": "f0e5f282194f2e826d4c782828df3ed2c97e7a0cd60f8ff24ef61296ed7890a0",
+      "trxSha256": "ed512f97eced84783ca265e6127033a5f0c0cf4397f5c86aeeb47b048bdba36c",
+      "exitCode": 0,
+      "total": 174,
+      "passed": 170,
+      "skipped": 4,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-ARCHIVEOPENNOFOLLOW-A-DIRECTORY-AND-A-FIFO-ARE-REFUSED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-ARCHIVEOPENNOFOLLOW-A-LINK-IN-AN-EARLIER-COMPONENT-IS-FOLLOWED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-ARCHIVEOPENNOFOLLOW-A-LINK-IN-THE-FINAL-COMPONENT-IS-REFUSED-AND-THE-EXISTING-OPENER-STILL-FOLLOWS-IT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-ARCHIVEOPENNOFOLLOW-A-REGULAR-FILE-OPENS-AND-IS-VERIFIED-LIKE-OPENSHARED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-ARCHIVEOPENNOFOLLOW-CABINET-LOOKUPS-USE-THE-OPEN-FLAGS-OF-THE-LINUX-ARCHITECTURE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-ARCHIVEVOLUMEREDISCOVERY-A-READER-WITH-IVOLUMEREDISCOVERY-IS-ASKED-AND-ONE-WITHOUT-IS-NOT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-ARCHIVEVOLUMEREDISCOVERY-REDISCOVERED-PATHS-ARE-COMPARED-BY-THE-SAFETY-COMPARER-AND-TOKENS-STILL-COUNT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-A-CABINET-INSIDE-A-ZIP-AND-INSIDE-A-7Z-OPENS-THROUGH-THE-SPOOL",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-A-CABINET-S-TREE-COMPARES-EQUAL-TO-ITS-EXTRACTED-COPY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-A-LOCATION-WITH-THE-SESSION-CAB-SURVIVES-JSON-AND-REOPENS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-A-MEMBER-OPENS-AS-CONTENT-AND-READS-AT-ANY-OFFSET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-A-READ-OPERATION-BOUNDS-REVERSE-AND-ALTERNATING-FOLDER-ACCESS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-A-ZIP-AND-A-CABINET-INSIDE-A-CABINET-OPEN-THROUGH-THE-SPOOL",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-AN-ELEVATED-FILECAT-REFUSES-A-NESTED-CABINET-WITH-THE-EXISTING-TEXT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-ANALYSIS-COUNTS-CAB-FILES-IN-THE-ARCHIVE-FAMILY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-CANCEL-OR-CLOSE-INTERRUPTS-A-SMALL-LATE-MEMBER-IN-THE-REAL-PROVIDER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-COPYING-A-DIRECTORY-OUT-OF-A-CABINET-WITH-NOTES-COMPLETES-WITHOUT-AN-ISSUE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-COPYING-MEMBERS-OUT-GIVES-BYTES-AND-TIMES-AND-APPLIES-NO-ATTRIBUTE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-EXTRACTING-FROM-A-MARKED-CABINET-MARKS-EVERY-FILE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-FIND-DOES-NOT-SEARCH-A-FILE-THAT-DOES-NOT-OPEN-AS-A-CABINET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-FIND-INSIDE-ARCHIVES-FINDS-MEMBER-NAMES-OF-A-CABINET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-FIND-REPORTS-BOTH-ENTRIES-OF-A-DUPLICATE-NAME",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-FIND-REPORTS-THE-LISTED-NAMES-OF-A-CUT-FILE-TABLE-WITH-ITS-WARNING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-FIND-REPORTS-THE-NAMES-OF-A-DAMAGED-CABINET-WITHOUT-AN-ISSUE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-HIDDEN-AND-SYSTEM-ATTRIBUTES-NEITHER-HIDE-NOR-FLAG-ROWS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-MEMBERS-ARE-STAGED-FOR-DRAGGING-WITH-TIME-AND-DOWNLOAD-MARK",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-NOTES-DO-NOT-REACH-FIND",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-NOTES-DO-NOT-REACH-THE-FILE-LIST-EXPORT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-NOTES-DO-NOT-REACH-THE-TREE-COMPARISON",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-THE-FILE-LIST-OF-A-CABINET-EXPORTS-NAMES-SIZES-AND-TIMES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCONSUMER-THE-PANEL-LISTS-DIRECTORIES-IMPLIED-BY-NAMES-WITH-SIZES-TIMES-AND-DETAILS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-A-BAD-RANGE-INDEX-OR-MARKER-FAILS-THAT-FILE-ONLY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-A-BLOCK-THAT-CLAIMS-AN-IMPOSSIBLE-SIZE-IS-DAMAGE-FROM-THERE-ON",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-A-CAB-FOLDER-WHOSE-FILES-NEED-MORE-THAN-16-MIB-USES-THE-CURSOR",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-A-CAB-FOLDER-WHOSE-RUN-CANNOT-FIT-FAILS-ITS-FILES-WITH-CAB-E-RUN",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-A-CABINET-WITH-RESERVES-READS-LIKE-ANY-OTHER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-A-CONTROL-CHARACTER-THAT-THE-INDEX-LETS-PASS-IS-LISTED-AND-READABLE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-A-CUT-FILE-TABLE-LISTS-THE-EARLIER-ENTRIES-WITH-WARNING-CAB-N-07",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-A-FILE-THAT-DOES-NOT-OPEN-AS-A-CABINET-FAILS-THE-LISTING-WITH-ITS-REASON",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-A-FLAGGED-NAME-THAT-IS-NOT-UTF-8-SHOWS-THE-1252-READING-WITH-NOTE-CAB-N-05",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-A-LATER-RECORD-THAT-CROSSES-THE-NEXT-PHYSICAL-RUN-KEEPS-OTHER-FILES-READABLE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-A-QUANTUM-CAB-FOLDER-FOLLOWS-THE-DECODER-S-PRESENCE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-A-SECOND-OPEN-ENDS-THE-STREAM-HANDED-OUT-BEFORE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-A-SIGNED-CABINET-LISTS-COMPLETELY-WITH-NOTE-CAB-N-06",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-A-SMALL-CAB-FOLDER-IS-DECODED-ONCE-WHATEVER-THE-ORDER-OF-ITS-FILES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-AN-ODD-UNCOMPRESSED-BLOCK-THAT-ENDS-A-FRAME-READS-WITH-ITS-BYTE-IN-THE-NEXT-PAYLOAD",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-BLOCKS-UP-TO-65535-PAYLOAD-BYTES-ARE-DECODED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-BLOCKS-WITHOUT-A-CHECKSUM-READ-NORMALLY-AND-SAY-NOTHING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-BYTES-A-BLOCK-S-DECODER-DOES-NOT-NEED-ARE-IGNORED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-CANCELLATION-AND-DISPOSAL-ARE-SEEN-BEFORE-EVERY-BLOCK",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-DAMAGE-IN-A-BLOCK-FAILS-THE-FILES-IT-REACHES-AND-NO-OTHERS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-DAMAGE-IN-A-CACHED-CAB-FOLDER-KEEPS-THE-EARLIER-FILES-READABLE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-DAMAGE-UNDER-THE-CURSOR-DISCARDS-IT-AND-AN-EARLIER-FILE-DECODES-AGAIN-FROM-THE-START",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-DUPLICATE-NAMES-ARE-BOTH-LISTED-AND-READ-BY-OCCURRENCE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-EMPTY-FILES-AND-A-CABINET-WITHOUT-FILES-READ-AS-EMPTY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-EVERY-MAKECAB-FIXTURE-LISTS-ITS-MEMBERS-AND-READS-THEIR-BYTES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-FORMAT-IS-CAB-D-20-AND-THE-READER-SHARES-ONE-CURSOR",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-FRAMES-SHORTER-THAN-32768-BEFORE-THE-LAST-ARE-READ",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-LOCAL-TIMES-THAT-DO-NOT-EXIST-OR-OCCUR-TWICE-USE-THE-STANDARD-OFFSET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-MEMBERS-CARRY-PATH-SIZE-PACKED-SIZE-TIME-AND-DETAILS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-NOTES-KEEP-THEIR-ORDER-AND-ONLY-TWO-CONDITIONS-WARN",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-OPEN-RETURNS-AT-ONCE-AND-THE-FIRST-READ-POSITIONS-THE-READER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-OPENING-A-FILE-OF-ANOTHER-CAB-FOLDER-DROPS-THE-CACHE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-OVERLAPS-GAPS-UNKNOWN-BITS-AND-TRAILING-BYTES-READ-EACH-FILE-FROM-ITS-OWN-RANGE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-READING-A-WHOLE-CABINET-ALLOCATES-TABLES-BUFFERS-ONE-DECODER-AT-A-TIME-AND-THE-CACHE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-READING-IN-ARCHIVE-ORDER-DECODES-EACH-CAB-FOLDER-ONCE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-THE-CACHE-HOLDS-WHAT-THE-FILES-NEED-AND-GROWS-WITH-THE-BYTES-DECODED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-THE-LISTING-READS-NO-BLOCK-HEADER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-THE-PROVIDER-OPENS-A-CABINET-BY-NAME-WITH-CABDISKFILES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-TIMES-ARE-LOCAL-CLOCK-TIMES-AND-INVALID-FIELDS-GIVE-NONE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-UNDECODABLE-DATA-IN-A-CABINET-WITH-RESERVES-ADDS-THE-ENCRYPTION-HINT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-UNFLAGGED-HIGH-BYTES-SHOW-THE-1252-READING-WITH-NOTE-CAB-N-03",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-UNSAFE-NAMES-ARE-LISTED-UNAVAILABLE-BY-THE-EXISTING-RULES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABREADER-UNSUPPORTED-METHODS-LIST-AND-REFUSE-CONTENT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSET-A-BAD-CHECKSUM-IN-ONE-FRAGMENT-NAMES-THE-LOGICAL-BLOCK",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSET-A-CABINET-CLAIMING-THE-START-OF-A-SET-HAS-TO-HAVE-INDEX-ZERO",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSET-A-CABINET-PAST-THE-ENTRY-BUDGET-IS-OPENED-ONCE-HOWEVER-MANY-WALKS-NAME-IT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSET-A-FIRST-REACHABLE-CABINET-WITHOUT-CONTINUATION-ENTRIES-READS-ITS-FIRST-CAB-FOLDER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSET-A-LINK-OR-CHANGED-SIBLING-IS-REFUSED-AND-A-STABLE-REFUSAL-DOES-NOT-REDO-THE-LISTING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSET-A-LOGICAL-BLOCK-CAN-HAVE-FRAGMENTS-IN-THREE-CABINETS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSET-A-MISSING-LATER-CABINET-GIVES-WARNING-CAB-N-02-AND-FAILS-ONLY-THE-FILES-THAT-NEED-IT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSET-A-SET-STOPS-AT-ITS-ENTRY-AND-TABLE-BUDGETS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSET-AN-EXACT-NAME-WINS-AND-AMBIGUOUS-FOLDED-NAMES-ARE-REFUSED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSET-AN-UNQUALIFIED-PATH-READS-THE-SELECTED-CABINET-WITHOUT-OPENING-ITS-SIBLINGS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSET-ANY-OTHER-CABINET-OF-A-SET-LISTS-NOTHING-AND-NAMES-THE-FIRST",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSET-FIND-OVER-A-DIRECTORY-WITH-A-WHOLE-SET-REPORTS-EACH-FILE-ONCE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSET-INCONSISTENT-CONTINUATION-ENTRIES-BREAK-ONLY-THE-FOLDER-AT-THE-BOUNDARY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSET-REDISCOVERY-OF-A-LIVE-SET-REFUSES-A-CHANGED-PARENT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSET-THE-DIRECTORY-NAME-AND-CHARACTER-BUDGETS-REFUSE-ALL-IMPLICIT-LOOKUPS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABSET-THE-FIRST-REACHABLE-CABINET-LISTS-EVERY-FILE-OF-THE-SET-ONCE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTEXT-EVERY-TEXT-OF-CABTEXTS-EQUALS-UI-TEXT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTEXT-NO-SOURCE-LINE-CITES-A-TEXT-ID-THAT-UI-TEXT-DOES-NOT-ASSIGN",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTEXT-SHORTNAME-KEEPS-39-AND-40-UNITS-AND-NEVER-SPLITS-A-SURROGATE-PAIR",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTEXT-SIZES-USE-THE-APPLICATION-S-WORDING-IN-THE-INVARIANT-CULTURE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTEXT-TEXTS-FIT-THEIR-MAXIMUM",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTEXT-THE-METHOD-FORM-COVERS-EVERY-VALUE-OF-TYPECOMPRESS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R1-CABTEXTTESTS-A-NAME-IS-SHORTENED-IN-THE-MIDDLE-TO-80-CHARACTERS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R1-CABTEXTTESTS-NUMBERS-ARE-GROUPED-BY-THE-INVARIANT-CULTURE-AND-COUNT-FROM-1",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R3-CABCONSUMERTESTS-A-CABINET-THAT-VANISHES-BEFORE-ITS-REPLAY-KEY-IS-TAKEN-RELEASES-ITS-READER",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-R3-CABCONSUMERTESTS-NARROWING-A-RESULT-SET-KEEPS-MATCHING-MEMBERS-OF-A-CABINET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R3-CABCONSUMERTESTS-WITHIN-AN-OPERATION-A-CABINET-REWRITTEN-IN-PLACE-WITH-ITS-LENGTH-AND-TIME-GETS-A-NEW-LISTING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R3-CABCONSUMERTESTS-WITHOUT-A-FILE-IDENTITY-A-COPY-JOB-KEEPS-ITS-LISTING-BETWEEN-ITS-FOLDER-LISTINGS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R3-CABCONSUMERTESTS-WITHOUT-A-FILE-IDENTITY-DRAG-STAGING-KEEPS-ITS-LISTING-WHILE-IT-READS-AND-ENDS-IT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R3-CABCONSUMERTESTS-WITHOUT-A-FILE-IDENTITY-ONE-OPERATION-READS-MANY-FILES-IN-REVERSE-FROM-ONE-LISTING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R3-CABCONSUMERTESTS-WITHOUT-A-FILE-IDENTITY-ONLY-A-LASTING-OPERATION-THAT-HAS-NOT-ENDED-KEEPS-ITS-LISTING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R3-CABCONSUMERTESTS-WITHOUT-A-FILE-IDENTITY-THE-COPY-JOB-AND-THE-TREE-COMPARISON-KEEP-THEIR-LISTING-WHILE-THEY-READ-AND-END-IT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R3-CABCONSUMERTESTS-WITHOUT-A-FILE-IDENTITY-THE-READ-OPERATION-STILL-BOUNDS-REVERSE-ACCESS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-ARCHIVEVOLUMEREDISCOVERYTESTS-RAR-VOLUME-SETS-ARE-REDISCOVERED-EXACTLY-AS-BEFORE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABCONSUMERTESTS-A-VOLUME-WITH-AN-IDENTITY-AND-NO-CHANGE-TOKEN-IS-COMPARED-BY-ITS-IDENTITY-BEFORE-ITS-ROWS-ARE-PUBLISHED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABFATVOLUMETESTS-A-7Z-AND-A-SINGLE-AND-MULTIPART-RAR-READ-FROM-A-FAT-VOLUME-THROUGH-THE-PROVIDER",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-R4-CABFATVOLUMETESTS-A-SET-ON-A-FAT-VOLUME-RESOLVES-AND-EVERY-FILE-READS",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-R4-CABFATVOLUMETESTS-CORPUS-R-READS-FROM-A-FAT-VOLUME-THROUGH-THE-PROVIDER-AS-FILECAT-OPENS-IT",
+          "outcome": "NotExecuted"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-A-CABINET-REPLACED-OR-ADDED-AFTER-LISTING-REFUSES-REUSE-OF-THE-LISTING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-A-CABINET-WHOSE-PREVIOUS-CABINET-IS-MISSING-IS-THE-FIRST-REACHABLE-ONE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-A-CONTINUATION-WITH-ANOTHER-METHOD-IS-DAMAGE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-A-CYCLE-ENDS-AT-THE-REPEATED-FILE-AND-A-CHAIN-OF-1025-IS-INCOMPLETE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-A-JOINED-PAYLOAD-ABOVE-65535-BYTES-IS-DAMAGE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-A-NEIGHBOUR-NAME-MUST-BE-ONE-SAFE-PATH-SEGMENT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-A-NEIGHBOUR-THAT-CANNOT-BE-OPENED-MAKES-THE-SET-INCOMPLETE-AND-NEVER-FAILS-THE-LISTING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-A-NEIGHBOUR-WITH-ANOTHER-SETID-INDEX-OR-FLAG-IS-NOT-THE-EXPECTED-CABINET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-A-SET-AT-ITS-ENTRY-BUDGET-IS-LISTED-FOUND-AND-TESTED-AS-FAR-AS-IT-WAS-READ",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-A-SET-RESOLVES-WITH-THE-FALLBACKS-OF-VOLUMES-WITHOUT-128-BIT-FILE-IDS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-A-SINGLE-CASE-INSENSITIVE-MATCH-IS-TAKEN-AND-TWO-ARE-AMBIGUOUS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-AN-EARLIER-CABINET-THAT-DOES-NOT-LEAD-BACK-MAKES-THE-OPENED-CABINET-ITS-OWN-FIRST",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-ARCHIVELENGTH-IS-THE-SUM-OF-THE-CABINETS-AND-BOUNDS-THE-EXPANSION-OF-A-MEMBER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-CANCELLATION-IS-SEEN-BEFORE-EVERY-NEIGHBOUR-IS-OPENED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-CONTINUED-ENTRIES-ARE-CONFIRMED-BY-POSITION-AND-A-MISMATCH-IS-DAMAGE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-ENTRIES-THAT-CONTINUE-INTO-A-MISSING-PART-ARE-UNAVAILABLE-BEFORE-ANY-READ",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-ENTRIES-THAT-CROSS-ONE-BOUNDARY-PAIR-IN-ORDER-WITH-THE-NEXT-CABINET-S",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-EVERY-CABINET-BETWEEN-TWO-PARTS-OF-A-FILE-IS-NEEDED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-EVERY-CABINET-OF-A-LISTED-SET-STAYS-OPEN-AND-IS-REPORTED-AS-A-VOLUME",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-FILES-THAT-CROSS-CABINETS-READ-WHOLE-AND-SPLIT-BLOCKS-ARE-JOINED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-FILES-THAT-END-IN-A-FOUND-CABINET-READ-ALTHOUGH-THEIR-CAB-FOLDER-S-END-IS-MISSING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-FIND-OVER-AN-INCOMPLETE-SET-REPORTS-THE-LISTED-NAMES-WITH-ITS-WARNING",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-LINKS-DIRECTORIES-AND-SPECIAL-FILES-ARE-NOT-NEIGHBOURS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-NEIGHBOURS-ARE-LOOKED-UP-IN-THE-NAMING-CABINET-S-DIRECTORY-ONLY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-THE-WALK-BACK-FOLLOWS-SZCABINETPREV-ALSO-WHERE-IT-SKIPS-CABINETS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-R4-CABSETTESTS-THREE-FRAGMENTS-FORM-ONE-BLOCK-AND-COUNTS-ARE-PER-CABINET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-HEADER-REFUSAL-CAB-ROUTE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-QUALIFIED-CAB-ROUTE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-SIGNED-CAB-ROUTE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-W7-UNQUALIFIED-CAB-ROUTE",
+          "outcome": "Passed"
+        }
+      ]
+    }
+  ]
+}

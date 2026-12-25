@@ -1,0 +1,39 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/FileCat.Terminal/FileCat.Terminal.csproj" />
+    <ProjectReference Include="../FileCat.CoreCrashHarness/FileCat.CoreCrashHarness.csproj" />
+    <ProjectReference Include="../FileCat.WorkerProbe/FileCat.WorkerProbe.csproj" ReferenceOutputAssembly="false" />
+    <!-- Built for the PTY tests, which run the real terminal host (M-50). -->
+    <ProjectReference Include="../../src/FileCat.Terminal.PrivateHost/FileCat.Terminal.PrivateHost.csproj" ReferenceOutputAssembly="false" />
+    <!-- TerminalGuiTextAuditTests reads the types that the other hosts use. -->
+    <ProjectReference Include="../../src/FileCat.Terminal.CompatHost/FileCat.Terminal.CompatHost.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../../src/FileCat.Terminal.WindowsHost/FileCat.Terminal.WindowsHost.csproj" ReferenceOutputAssembly="false" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" PrivateAssets="all" />
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../ArchivePasswordReadFixture.cs" Link="ArchivePasswordReadFixture.cs" />
+    <Compile Include="../FileCat.Remote.Tests/FakeSftp.cs" Link="FakeSftp.cs" />
+    <None Include="../FileCat.Core.Tests/TestData/Archives/Tar.ContainsRar.tar"
+          Link="TestData/Archives/Tar.ContainsRar.tar" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../FileCat.Core.Tests/TestData/Recovery/fat12.img.gz"
+          Link="TestData/Recovery/fat12.img.gz" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../FileCat.Core.Tests/TestData/Recovery/disk-mbr.img.gz"
+          Link="TestData/Recovery/disk-mbr.img.gz" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Baseline\**" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="scenario-skip.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\TestUserFolders.cs" Link="TestUserFolders.cs" />
+    <Compile Include="..\ComponentCatalogs.cs" Link="ComponentCatalogs.cs" />
+    <Compile Include="..\Shared\CatalogForTests.cs" Link="Shared\CatalogForTests.cs" />
+    <Compile Include="..\Shared\ShownTexts.cs" Link="Shared\ShownTexts.cs" />
+  </ItemGroup>
+</Project>

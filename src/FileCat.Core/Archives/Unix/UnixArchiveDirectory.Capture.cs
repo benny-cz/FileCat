@@ -1,4 +1,5 @@
 using FileCat.Core.FileSystem;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives.Unix;
 
@@ -22,7 +23,7 @@ internal sealed partial class UnixArchiveDirectory
             VerifyNamespace();
             using var named = UnixArchiveNative.ChildDirectory(directory, leaf);
             if (UnixFiles.Stat(named) is not { IsDirectory: true } namedFacts || namedFacts.Identity != metadata.Identity)
-                throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, "The selected folder now identifies a different object.");
+                throw new ArchiveWriteException(ArchiveWriteReason.SourceChanged, ArchivesMsg.SelectedFolderNowIdentifiesDifferentObjectText);
             ct.ThrowIfCancellationRequested();
             return new(metadata.Identity.ToString(), Identity.ToString(), leaf, metadata.Digest, metadata.Origin,
                 new(metadata.Native.Modified.Seconds, checked((int)metadata.Native.Modified.Nanoseconds)), (int)(metadata.Native.Mode & 0x1ff));

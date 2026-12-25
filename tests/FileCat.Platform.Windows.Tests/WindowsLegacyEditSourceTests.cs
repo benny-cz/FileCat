@@ -5,6 +5,7 @@ using System.Text.Json.Nodes;
 using FileCat.Core.Archives;
 using FileCat.Core.Edit;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 using FileCat.Platform.Windows.Archives;
@@ -17,7 +18,7 @@ public sealed class WindowsLegacyEditSourceTests
     private sealed class Sink(List<EntryData> entries):IEnumerationSink
     {
         public void AddBatch(ReadOnlySpan<EntryData> batch){foreach(var entry in batch)entries.Add(entry);}
-        public void ReportIssue(string message)=>throw new IOException(message);
+        public void ReportIssue(LocalizedText message)=>throw new IOException(message);
     }
 
     [Fact]

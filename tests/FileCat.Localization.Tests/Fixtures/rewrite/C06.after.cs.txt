@@ -1,0 +1,15 @@
+using Avalonia.Controls;
+using FileCat.App.Messages;
+using FileCat.Core.Localization;
+
+namespace FileCat.App.Rules;
+
+static class C06
+{
+    static void Show(TextBlock block, int passed, int total, int folders)
+    {
+        block.Text = C06Msg.PassedTotalFilesPassedTest(passed, total);
+        block.Text = C06Msg.ThisItemCannotRecycled(Count.OneOrMany(total));
+        block.Text = $"{total} {(total == 1 ? "file" : "files")} in {folders} {(folders == 1 ? "folder" : "folders")} will be copied.";
+    }
+}

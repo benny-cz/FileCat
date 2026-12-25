@@ -34,8 +34,9 @@ public sealed partial class AnalysisRenderingTests
             _ = model.FocusedDisplayPath(out var boundary);
             Assert.Equal("This folder and its contents were skipped under the captured folder exclusion rules.", boundary);
             Frame(window);
+            // M-03: the compact table names its value column after the measure.
             Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), text => text.IsEffectivelyVisible &&
-                text.Text == "Value" && AutomationLabel(text) == "Active metric");
+                text.Text?.StartsWith(DiskSpaceViewModel.MeasureHeading(model.Tree!.Projection.Metric), StringComparison.Ordinal) == true && AutomationLabel(text) == "Measure");
         }
         finally { window.ForceClose(); await window.WaitForIndexedCloseAsync(); }
     }

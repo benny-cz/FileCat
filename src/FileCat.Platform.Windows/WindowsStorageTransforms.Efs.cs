@@ -3,8 +3,10 @@ using System.Runtime.InteropServices;
 using System.Security.Principal;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows;
@@ -18,20 +20,20 @@ internal sealed unsafe partial class WindowsStorageTransforms
         product is 0x30 or 0x31 /* Pro, Pro N */ or 0x04 or 0x1B /* Enterprise, Enterprise N */ or 0x79 or 0x7A /* Education, Education N */);
     /// <summary>Whether this Windows edition is one EFS changes are qualified on; Home and unlisted editions are not.</summary>
     internal static bool IsEfsEdition => EfsEdition.Value;
-    internal const string EfsEditionReason =
-        "Changing EFS protection in FileCat is qualified on Windows 11 Pro, Enterprise and Education; this Windows edition is not.";
+    internal static LocalizedText EfsEditionReason =>
+        Windows2Msg.EfsEditionReasonText;
 
     internal IStorageReviewLease InspectEfsRoot(StorageTarget target, StorageAction action, CancellationToken ct)
     {
         RequireEfsHost(action);
-        if (StoragePaths.Capture([target.Source])[0] != target) throw Refuse("target-spelling", "The EFS target does not match its captured original path.");
+        if (StoragePaths.Capture([target.Source])[0] != target) throw Refuse("target-spelling", Windows2Msg.EfsTargetDoesNotMatchItsText);
         StorageReviewResources.RequireRootInspection(target);
         string sid = EfsInvoker();
         using var path = Walk(target.Path, reviewLeaf: true, ct);
         using var windows = ProtectedWindowsPath(ct);
         var inspection = Inspect(path, windows.LeafFacts.Identity, ct, compressionPolicy: false);
         if (inspection.Basic.IsDirectory != (target.Source.Kind == Core.Resources.EntryKind.Directory))
-            throw Changed("kind-changed", "The selected item's kind changed; inspect the selection again.");
+            throw Changed("kind-changed", Windows2Msg.SelectedItemsKindChangedInspectSelectionText);
         return new Pin(this, target, inspection, action, path.TakeLeaf(), sid);
     }
 
@@ -51,19 +53,19 @@ internal sealed unsafe partial class WindowsStorageTransforms
         RequireEfsHost(consent.Action);
         var pin = RequirePin(root);
         try { StorageEfsConsent.Require(consent, consent.ReviewRevision, consent.Action, consent.Scope, consent.RootIdentities); }
-        catch (ArgumentException) { throw Refuse("efs-consent", "EFS needs fresh action/scope/revision-bound acknowledgment of concurrent link changes and, for encryption, all-stream decompression."); }
+        catch (ArgumentException) { throw Refuse("efs-consent", Windows2Msg.EfsNeedsFreshActionScopeRevisionText); }
         if (pin.InvokerSid is null || pin.Action != consent.Action || (uint)sourceIndex >= (uint)consent.RootIdentities.Length ||
             consent.RootIdentities[sourceIndex] != pin.Observation.Identity)
-            throw Refuse("efs-consent", "EFS needs separate identity-bound acknowledgment of the concurrent link-change boundary and, for encryption, all-stream decompression.");
-        if (EfsInvoker() != pin.InvokerSid) throw Changed("efs-invoker", "The invoking EFS user changed; create a new review.");
+            throw Refuse("efs-consent", Windows2Msg.EfsNeedsSeparateIdentityBoundAcknowledgmentText);
+        if (EfsInvoker() != pin.InvokerSid) throw Changed("efs-invoker", Windows2Msg.InvokingEfsUserChangedCreateNewText);
         if (recovery is not null && !recovery.Matches(consent, pin.InvokerSid))
-            throw Refuse("efs-recovery-scope", "The EFS recovery arrangement belongs to a different invoking user or review.");
+            throw Refuse("efs-recovery-scope", Windows2Msg.EfsRecoveryArrangementBelongsToDifferentText);
         NativePath? path = null, windows = null;
         try
         {
             path = Walk(pin.Target.Path, reviewLeaf: false, ct);
             if (path.LeafFacts.Identity != pin.Observation.Identity || Facts(pin.Handle.File, path.Volume.Binding, ct).Identity != pin.Observation.Identity)
-                throw Changed("review-stale", "The captured EFS path no longer names its live reviewed object.");
+                throw Changed("review-stale", Windows2Msg.CapturedEfsPathNoLongerNamesText);
             windows = ProtectedWindowsPath(ct);
             var observation = Inspect(path, windows.LeafFacts.Identity, ct, compressionPolicy: false).For(consent.Action);
             if (observation.Ineligible is { } excluded) throw new StorageInspectionException(excluded);
@@ -76,17 +78,18 @@ internal sealed unsafe partial class WindowsStorageTransforms
 
     internal StorageEfsAssociationSnapshot InspectEfsAssociations(IStorageObjectLease item, CancellationToken ct)
     {
-        if (item is not EfsPathBinding binding || !binding.IsFrom(this)) throw new ArgumentException("Inspect EFS associations through this adapter's live held binding.", nameof(item));
+        if (item is not EfsPathBinding binding || !binding.IsFrom(this)) throw Fault.Attach(new ArgumentException(Windows2Msg.InspectEfsAssociationsThroughThisAdapters, nameof(item)), Windows2Msg.InspectEfsAssociationsThroughThisAdaptersText);
         return binding.ReadAssociations(ct);
     }
 
     private void RequireEfsHost(StorageAction action)
     {
-        if (action is not (StorageAction.EncryptEfs or StorageAction.DecryptEfs)) throw new ArgumentException("Choose an EFS action.", nameof(action));
+        if (action is not (StorageAction.EncryptEfs or StorageAction.DecryptEfs)) throw Fault.Attach(new ArgumentException(Windows2Msg.ChooseEfsAction, nameof(action)), Windows2Msg.ChooseEfsActionText);
         if (!SupportsHost(_qualifyNativeArm64) || !EfsEdition.Value) throw Refuse("efs-build", EfsEditionReason);
     }
     // Windows' own software and TPM providers answer a silent check without waiting for hardware. A missing key there fails
     // at once; a TPM key that needs a PIN already reports interaction.
+    [Technical]
     internal static readonly HashSet<string> LocalKeyProviders = new(StringComparer.OrdinalIgnoreCase)
     {
         "Microsoft Base Cryptographic Provider v1.0", "Microsoft Enhanced Cryptographic Provider v1.0", "Microsoft Strong Cryptographic Provider",
@@ -106,35 +109,34 @@ internal sealed unsafe partial class WindowsStorageTransforms
         if (waiting is null) return null;
         string? name = association.Users.IsDefault ? null
             : association.Users.FirstOrDefault(user => user.CertificateSha1 == waiting.CertificateSha1)?.Display;
-        string certificate = string.IsNullOrWhiteSpace(name) ? waiting.CertificateSha1 : name.Trim() + " (" + waiting.CertificateSha1[..8] + "…)";
+        var certificate = string.IsNullOrWhiteSpace(name) ? LocalizedText.Of(MessageArg.Code(waiting.CertificateSha1))
+            : Windows2Msg.CertificateOfOwnerText(name.Trim(), waiting.CertificateSha1[..8]);
         return Problem(StorageReasonKind.PermissionOrPolicy, "efs-key-not-reachable",
-            "Windows needs the EFS key of certificate " + certificate + " to decrypt " + fileName + ", and FileCat could not reach that key " +
-            "without asking: " + KeyWaitReason(waiting) + ". If the key is on a smart card or security key, connect it and choose Retry. " +
-            "Decrypt anyway lets Windows wait for the key, which can take several minutes and may still fail. Skip leaves this file encrypted.");
+            Windows2Msg.EfsKeyNotReachableText(certificate, fileName, KeyWaitReason(waiting)));
     }
 
     private static bool IsSmartCardError(int? error) => error is { } code && (code & unchecked((int)0xFFFF0000)) == unchecked((int)0x80100000);
 
-    private static string KeyWaitReason(StorageEfsKeyEvidence key) => key.NativeError switch
+    private static LocalizedText KeyWaitReason(StorageEfsKeyEvidence key) => key.NativeError switch
     {
-        unchecked((int)0x8010002E) => "no smart card reader or security key is connected",
-        unchecked((int)0x8010000C) => "no smart card is inserted",
-        unchecked((int)0x80100069) => "the smart card was removed",
-        unchecked((int)0x8010001D) => "the Windows smart card service is not running",
-        _ when key.State == StorageEfsKeyState.InteractionRequired => "its key provider needs your interaction, such as a PIN",
+        unchecked((int)0x8010002E) => Windows2Msg.EfsNoSmartCardReaderText,
+        unchecked((int)0x8010000C) => Windows2Msg.EfsNoSmartCardText,
+        unchecked((int)0x80100069) => Windows2Msg.EfsSmartCardRemovedText,
+        unchecked((int)0x8010001D) => Windows2Msg.EfsSmartCardServiceStoppedText,
+        _ when key.State == StorageEfsKeyState.InteractionRequired => Windows2Msg.EfsKeyNeedsInteractionText,
         _ when key.ProviderName?.Contains("Smart Card", StringComparison.OrdinalIgnoreCase) == true =>
-            "its key is on a smart card or security key that is not available now",
-        _ when key.ProviderName is { } provider => "its key provider, " + provider + ", did not confirm the key without asking",
-        { } error => "its key provider did not answer (0x" + error.ToString("X8", System.Globalization.CultureInfo.InvariantCulture) + ")",
-        null => "its key provider did not answer",
+            Windows2Msg.EfsKeyOnAbsentCardText,
+        _ when key.ProviderName is { } provider => Windows2Msg.EfsKeyNotConfirmedByProviderText(provider),
+        { } error => Windows2Msg.EfsKeyProviderSilentWithCodeText($"0x{error:X8}"),
+        null => Windows2Msg.EfsKeyProviderSilentText,
     };
 
     private static string EfsInvoker()
     {
         using var charge = StorageNativeAllowance.RequireCurrent().ClaimScratch();
-        if (WindowsTokenAuthority.IsHighIntegrity) throw Refuse("efs-normal-user", "Run EFS as the normal invoking user; elevated or unestablished tokens are refused.");
+        if (WindowsTokenAuthority.IsHighIntegrity) throw Refuse("efs-normal-user", Windows2Msg.RunEfsAsNormalInvokingUserText);
         using var identity = WindowsIdentity.GetCurrent();
-        return identity.User?.Value ?? throw Refuse("efs-invoker-unknown", "The invoking EFS user's SID could not be established.");
+        return identity.User?.Value ?? throw Refuse("efs-invoker-unknown", Windows2Msg.InvokingEfsUsersSidCouldNotText);
     }
 
     private static void PromoteEfsGuards(NativePath path, string captured, CancellationToken ct)
@@ -160,7 +162,8 @@ internal sealed unsafe partial class WindowsStorageTransforms
                     NtFile.OpenReparsePoint | (facts.IsDirectory ? NtFile.DirectoryFile : NtFile.NonDirectoryFile | 0x400000 /* NO_RECALL */),
                     out file, caseSensitive: true);
                 if (status < 0) throw new StorageInspectionException(Problem(StorageReasonKind.PermissionOrPolicy, "efs-guard-open",
-                    "Acquire EFS rename/deletion guard at component " + i + ": " + NtFile.Error(status, "Exact held-relative open").Message));
+                    Windows2Msg.AcquireEfsGuardAtComponentText(i,
+                        ErrorText.ForPeople(NtFile.Error(status, Windows2Msg.ExactHeldRelativeOpenText)))));
                 EfsPathBinding.ValidateNode(Facts(file, path.Volume.Binding, ct), facts);
                 var replacement = new Held(file, charge); file = null; charge = null;
                 path.Nodes[i] = node with { Handle = replacement };
@@ -176,7 +179,7 @@ internal sealed unsafe partial class WindowsStorageTransforms
         private readonly NativePath _path, _windows;
         private readonly EfsPathBinding? _parent;
         private readonly EfsPathBinding _root;
-        private readonly NodeFacts _reviewedRoot;
+        private readonly NodeFacts _reviewedRoot, _admitted;
         private readonly StorageProblem? _cursorProblem;
         private readonly HashSet<EfsPathBinding> _children = [];
         private readonly StorageNativeAllowance _allowance;
@@ -208,33 +211,36 @@ internal sealed unsafe partial class WindowsStorageTransforms
             _resolveRecovery = resolveRecovery;
             _allowance = StorageNativeAllowance.RequireCurrent();
             Path = capturedPath ?? pin.Target.Path;
-            Identity = path.LeafFacts.Identity;
+            _admitted = path.LeafFacts;
+            Identity = _admitted.Identity;
             _apiPath = EfsApiPath(path, Path);
             parent?._children.Add(this);
         }
         public string Path { get; }
         public StorageObjectIdentity Identity { get; }
+        public long RewrittenBytes(StorageAction action) =>
+            _admitted.IsDirectory ? 0 : RewriteLength(action, _admitted.Attributes, _admitted.Size);
         public StorageEfsRecoveryApproval? RecoveryApproval => _recovery;
         internal bool IsFrom(WindowsStorageTransforms adapter) => ReferenceEquals(_pin.Adapter, adapter);
         internal StorageEfsAssociationSnapshot ReadAssociations(CancellationToken ct)
         {
             Check(); var before = Observe(ct);
             if (before.Ineligible is { } excluded) throw new StorageInspectionException(excluded);
-            if (before.Efs != StorageObservationState.Enabled) throw Refuse("efs-association-state", "The held item is not known to be EFS encrypted.");
+            if (before.Efs != StorageObservationState.Enabled) throw Refuse("efs-association-state", Windows2Msg.HeldItemNotKnownToEfsText);
             EnsureGuards(ct);
             return WindowsEfsAssociations.Read(_apiPath, Identity, _pin.InvokerSid!, _pin.Adapter._efsKeys, token =>
             {
                 var observed = Observe(token);
                 if (observed.Efs != StorageObservationState.Enabled || observed.Ineligible is not null)
-                    throw Changed("efs-association-changed", "The held encrypted item changed during its certificate query.");
+                    throw Changed("efs-association-changed", Windows2Msg.HeldEncryptedItemChangedDuringItsText);
             }, ct);
         }
         private void Check()
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
             if (!_pin.IsAlive || _parent is { _disposed: true } || !ReferenceEquals(StorageNativeAllowance.RequireCurrent(), _allowance))
-                throw Changed("review-pin", "The EFS path requires its original live review pin and native owner.");
-            if (EfsInvoker() != _pin.InvokerSid) throw Changed("efs-invoker", "The invoking EFS user changed.");
+                throw Changed("review-pin", Windows2Msg.EfsPathRequiresItsOriginalLiveText);
+            if (EfsInvoker() != _pin.InvokerSid) throw Changed("efs-invoker", Windows2Msg.InvokingEfsUserChangedText);
         }
         public StorageObservation Observe(CancellationToken ct)
         {
@@ -285,7 +291,7 @@ internal sealed unsafe partial class WindowsStorageTransforms
         public StorageMutationResult ApplyAdmitted(StorageAction action)
         {
             RequireAction(action);
-            var before = _prepared ?? throw new InvalidOperationException("Prepare the same EFS object before durable intent and atomic call admission.");
+            var before = _prepared ?? throw Fault.New<InvalidOperationException>(Windows2Msg.PrepareSameEfsObjectBeforeDurableText);
             _prepared = null; bool attempted = false;
             StorageObservation? observedAfter = null;
             StorageEfsResultKeys? observedKeys = null;
@@ -295,13 +301,13 @@ internal sealed unsafe partial class WindowsStorageTransforms
                 if (before.Ineligible is { } excluded) return new(before, before, StorageEffect.Skipped, excluded);
                 if (!NeedsChange(before.Efs, action)) return new(before, before, StorageEffect.AlreadySatisfied, null);
                 if (!_preparedNeeded) return new(before, before, StorageEffect.NotProcessed,
-                    Problem(StorageReasonKind.IdentityChanged, "new-preparation-required", "The EFS state changed after no-op preparation; no native call was attempted."));
+                    Problem(StorageReasonKind.IdentityChanged, "new-preparation-required", Windows2Msg.EfsStateChangedAfterNoOpText));
                 // Complete metadata again after preparation. Consent covers compressed streams added meanwhile.
                 var streamsBefore = WindowsEfsStreams.Read(_path.Leaf.File, Identity, before.IsDirectory, CancellationToken.None, includeSparseLayouts: true);
                 if (!WindowsEfsStreams.SameSparseLayouts(PreparedStreams, streamsBefore))
                     return new(before, before, StorageEffect.NotProcessed,
                         Problem(StorageReasonKind.IdentityChanged, "efs-sparse-preparation-changed",
-                            "The observed sparse stream layouts changed after preparation. No EFS call was attempted."));
+                            Windows2Msg.ObservedSparseStreamLayoutsChangedAfterText));
                 RequireRecoveryKey(action, CancellationToken.None);
                 RequireNativeStatus(before, CancellationToken.None);
                 before = Observe(CancellationToken.None);
@@ -312,7 +318,7 @@ internal sealed unsafe partial class WindowsStorageTransforms
                 var call = _invoke(_apiPath, action);
                 var after = observedAfter = Observe(CancellationToken.None);
                 if (after.Ineligible is not null || after.Efs is not (StorageObservationState.Enabled or StorageObservationState.Disabled))
-                    return Result(after, StorageEffect.Uncertain, after.Ineligible ?? Problem(StorageReasonKind.Unknown, "efs-postcondition-unknown", "The held EFS effect could not be established."));
+                    return Result(after, StorageEffect.Uncertain, after.Ineligible ?? Problem(StorageReasonKind.Unknown, "efs-postcondition-unknown", Windows2Msg.HeldEfsEffectCouldNotEstablishedText));
                 if (_recovery is { } recovery && after.Efs == StorageObservationState.Enabled)
                 {
                     var association = ReadAssociations(CancellationToken.None);
@@ -320,22 +326,20 @@ internal sealed unsafe partial class WindowsStorageTransforms
                     if (!observedKeys.Matches(recovery.Evidence))
                     {
                         var unexpected = association.Users.FirstOrDefault(user => user.Sid == recovery.InvokerSid && user.CertificateSha1 != recovery.CertificateSha1);
-                        string observed = unexpected is null ? "The resulting association could not be confirmed against the reviewed key."
-                            : "Windows associated an unexpected key for this user (" + unexpected.CertificateSha1 + ").";
+                        var observed = unexpected is null ? Windows2Msg.EfsAssociationNotConfirmedText : Windows2Msg.EfsUnexpectedKeyText(unexpected.CertificateSha1);
                         return Result(after, StorageEffect.Uncertain, Problem(StorageReasonKind.PermissionOrPolicy, "efs-recovery-review-required",
-                            observed + " The item is encrypted. Review its recovery arrangement before starting further work. Reviewed key " + recovery.CertificateSha1 + "."));
+                            Fmt.Sentences(observed, Windows2Msg.EfsItemEncryptedReviewText(recovery.CertificateSha1))));
                     }
                 }
                 var streamsAfter = WindowsEfsStreams.Read(_path.Leaf.File, Identity, after.IsDirectory, CancellationToken.None, includeSparseLayouts: true);
                 if (!WindowsEfsStreams.SameSparseLayouts(streamsBefore, streamsAfter))
                     return Result(after, StorageEffect.Uncertain, Problem(StorageReasonKind.Unknown, "efs-sparse-postcondition-changed",
-                        "A sparse stream's state, length or reported hole ranges changed. Review the file before continuing."));
+                        Windows2Msg.SparseStreamsStateLengthReportedHoleText));
                 if (!NeedsChange(after.Efs, action)) return Result(after, StorageEffect.Changed,
-                    call.Succeeded ? null : Problem(StorageReasonKind.TransientFailure, "efs-native-" + call.Error, "The desired held EFS state was observed after a failed native return."));
+                    call.Succeeded ? null : Problem(StorageReasonKind.TransientFailure, "efs-native-" + call.Error, Windows2Msg.DesiredHeldEfsStateObservedAfterText));
                 return Result(after, call.Succeeded ? StorageEffect.Uncertain : StorageEffect.Failed,
                     Problem(call.Succeeded ? StorageReasonKind.Unknown : StorageReasonKind.TransientFailure, "efs-postcondition",
-                        call.Succeeded ? "Windows returned success without the requested held EFS state. Another item might have changed; stop and inspect the scope."
-                            : "Windows did not establish the requested held EFS state (error " + call.Error + ")."));
+                        call.Succeeded ? Windows2Msg.EfsSuccessWithoutStateText : Windows2Msg.EfsDesiredStateNotEstablishedText(call.Error)));
             }
             catch (Exception error)
             {
@@ -343,14 +347,14 @@ internal sealed unsafe partial class WindowsStorageTransforms
                     return new(before, null, StorageEffect.NotProcessed, inspection.Problem);
                 return new(before, observedAfter, attempted ? StorageEffect.Uncertain : StorageEffect.NotProcessed,
                     Problem(StorageReasonKind.Unknown, attempted ? "efs-postcondition-unreadable" : "efs-precall-failed",
-                        attempted ? "The complete postcondition of the EFS call could not be verified: " + error.Message
-                            : "No EFS call was attempted: " + error.Message)) { NativeCallAttempted = attempted, EfsKeys = observedKeys };
+                        attempted ? Windows2Msg.EfsPostconditionNotVerifiedText(ErrorText.ForPeople(error))
+                            : Windows2Msg.EfsCallNotAttemptedText(ErrorText.ForPeople(error)))) { NativeCallAttempted = attempted, EfsKeys = observedKeys };
             }
             StorageMutationResult Result(StorageObservation after, StorageEffect effect, StorageProblem? issue) =>
                 new(before, after, effect, issue) { NativeCallAttempted = true, EfsKeys = observedKeys };
         }
         private void RequireAction(StorageAction action)
-        { if (action != _consent.Action) throw new ArgumentException("This EFS binding belongs to one acknowledged action.", nameof(action)); }
+        { if (action != _consent.Action) throw Fault.Attach(new ArgumentException(Windows2Msg.ThisEfsBindingBelongsToOne, nameof(action)), Windows2Msg.ThisEfsBindingBelongsToOneText); }
 
         private void EnsureGuards(CancellationToken ct)
         {
@@ -373,7 +377,7 @@ internal sealed unsafe partial class WindowsStorageTransforms
                 {
                     var observed = Observe(token);
                     if (observed.Efs != StorageObservationState.Enabled || observed.Ineligible is not null)
-                        throw Changed("efs-association-changed", "The held encrypted item changed during its certificate query.");
+                        throw Changed("efs-association-changed", Windows2Msg.HeldEncryptedItemChangedDuringItsText);
                 }, ct);
             }
             catch (StorageInspectionException) { return; } // The guarded preparation decides; this check only asks.
@@ -384,22 +388,22 @@ internal sealed unsafe partial class WindowsStorageTransforms
         private void RequireRecoveryKey(StorageAction action, CancellationToken ct)
         {
             if (!_requireRecovery || action != StorageAction.EncryptEfs) return;
-            var recovery = _recovery ?? throw Refuse("efs-recovery-required", "Review the actual EFS setup key and choose its recovery arrangement before encrypting an item.");
+            var recovery = _recovery ?? throw Refuse("efs-recovery-required", Windows2Msg.ReviewActualEfsSetupKeyChooseText);
             var evidence = _pin.Adapter._efsKeys.ProbeAssociatedCertificate(recovery.InvokerSid, recovery.CertificateSha1, ct);
             if (!recovery.Matches(evidence))
                 throw new StorageInspectionException(Problem(StorageReasonKind.PermissionOrPolicy, "efs-recovery-key-unavailable",
-                    "The reviewed EFS certificate's exact private key could not be matched for this user. A recovery declaration cannot replace that check."));
+                    Windows2Msg.ReviewedEfsCertificatesExactPrivateKeyText));
         }
         private void RequireNativeStatus(StorageObservation before, CancellationToken ct)
         {
             ct.ThrowIfCancellationRequested();
-            if (!EncryptionStatus(_apiPath, out uint status)) throw NativeFailure(Marshal.GetLastPInvokeError(), "Inspect EFS native status");
+            if (!EncryptionStatus(_apiPath, out uint status)) throw NativeFailure(Marshal.GetLastPInvokeError(), Windows2Msg.InspectEfsNativeStatusText);
             ct.ThrowIfCancellationRequested();
             uint expected = before.Efs == StorageObservationState.Enabled ? 1u : 0u;
             if (status == 5) throw new StorageInspectionException(Problem(StorageReasonKind.Unknown, "efs-status-5",
-                "Windows could not determine the EFS status for this path. No EFS call was attempted."));
+                Windows2Msg.WindowsCouldNotDetermineEfsStatusText));
             if (status != expected) throw new StorageInspectionException(Problem(status is 2 or 3 or 4 or 6 ? StorageReasonKind.WindowsLimitation : StorageReasonKind.PermissionOrPolicy,
-                "efs-status-" + status, "Windows EFS status " + status + " does not admit this change; no EFS call was attempted."));
+                "efs-status-" + status, Windows2Msg.EfsStatusRefusedText(status)));
         }
         private void ValidateSpelling(CancellationToken ct)
         {
@@ -411,7 +415,7 @@ internal sealed unsafe partial class WindowsStorageTransforms
         {
             if (current.Identity != original.Identity || current.IsDirectory != original.IsDirectory || current.CaseFlags != original.CaseFlags || current.DeletePending ||
                 (current.Attributes & (uint)FileAttributes.ReparsePoint) != 0 || ManagedAttributes(current.Attributes) || !current.IsDirectory && current.Links != 1)
-                throw Changed("efs-path-changed", "A held EFS item or ancestor changed identity, case mode, links or storage backing; stop and review the scope.");
+                throw Changed("efs-path-changed", Windows2Msg.HeldEfsItemAncestorChangedIdentityText);
         }
         public void Dispose()
         {
@@ -440,7 +444,7 @@ internal sealed unsafe partial class WindowsStorageTransforms
                 NtFile.OpenReparsePoint | (node.Facts.IsDirectory ? NtFile.DirectoryFile : 0), out var current, caseSensitive: i != 0);
             using (current)
             {
-                if (status < 0) throw Changed("efs-path-changed", "The captured EFS spelling could not be reopened without following links.");
+                if (status < 0) throw Changed("efs-path-changed", Windows2Msg.CapturedEfsSpellingCouldNotReopenedText);
                 EfsPathBinding.ValidateNode(Facts(current, path.Volume.Binding, ct), node.Facts);
             }
         }
@@ -453,19 +457,22 @@ internal sealed unsafe partial class WindowsStorageTransforms
         string root = EfsDeviceRoot(path);
         string raw = captured.StartsWith(@"\\?\", StringComparison.Ordinal) ? captured[4..] : captured;
         int prefix = raw.StartsWith("Volume{", StringComparison.OrdinalIgnoreCase) ? 45 : 3;
+        // l10n: technical (the kernel's notation of a path)
         string result = @"\\?\GLOBALROOT" + root + raw[prefix..].TrimEnd('\\');
-        if (result.Length > 32767) throw Refuse("efs-path-limit", "The physical EFS pathname exceeds the qualified bound.");
+        if (result.Length > 32767) throw Refuse("efs-path-limit", Windows2Msg.PhysicalEfsPathnameExceedsQualifiedBoundText);
         return result;
     }
     private static string EfsDeviceRoot(NativePath path)
     {
         Span<char> buffer = stackalloc char[256]; uint count;
         fixed (char* text = buffer) count = FinalPath(path.Nodes[0].Handle.File, text, (uint)buffer.Length, 10 /* NT | OPENED */);
-        if (count == 0 || count >= buffer.Length) throw Refuse("efs-device-root", "The held physical EFS volume root could not be established.");
-        string root = new(buffer[..(int)count]); const string start = @"\Device\HarddiskVolume";
+        if (count == 0 || count >= buffer.Length) throw Refuse("efs-device-root", Windows2Msg.HeldPhysicalEfsVolumeRootCouldText);
+        string root = new(buffer[..(int)count]);
+        // l10n: technical (the kernel's names of volumes)
+        const string start = @"\Device\HarddiskVolume";
         if (!root.StartsWith(start, StringComparison.Ordinal) || !root.EndsWith('\\') || root.Length <= start.Length + 1 ||
             root.AsSpan(start.Length, root.Length - start.Length - 1).IndexOfAnyExceptInRange('0', '9') >= 0)
-            throw Refuse("efs-device-root", "The held EFS device root is outside the qualified physical-volume grammar.");
+            throw Refuse("efs-device-root", Windows2Msg.HeldEfsDeviceRootOutsideQualifiedText);
         return root;
     }
     private static EfsNativeReturn InvokeEfs(string path, StorageAction action)

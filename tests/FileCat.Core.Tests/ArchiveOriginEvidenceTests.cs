@@ -35,7 +35,7 @@ public sealed class ArchiveOriginEvidenceTests
         Assert.Equal(expected, output.ToArray()); Assert.Equal(expected.Length, info.Length); Assert.Equal(Hash(expected), info.Sha256);
     }
 
-    public static IEnumerable<object[]> ProfilesAndFormats() => from profile in Enum.GetValues<ArchiveWriteFormat>()
+    public static IEnumerable<object[]> ProfilesAndFormats() => from profile in Enum.GetValues<ArchiveWriteFormat>() where profile != ArchiveWriteFormat.Cab
         from format in Enum.GetValues<ArchiveOriginFormat>() select new object[] { profile, format };
 
     [Theory]

@@ -1,0 +1,2 @@
+# FileCat's Flatpak starts only with this socket, and nobody installs its package for anything else.
+enable filecat-account-bridge.socket

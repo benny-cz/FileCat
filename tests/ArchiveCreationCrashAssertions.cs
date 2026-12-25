@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.Tests;
 
@@ -40,7 +41,7 @@ internal static class ArchiveCreationCrashAssertions
         var before = Snapshot(); string journals = Path.Combine(root, "journals");
         var interrupted = Assert.Single(await SettledJournals.ScanAsync(journals, keepFinished: 0, maxAge: TimeSpan.Zero));
         Assert.Null(interrupted.ArchiveTransactions.Problem); Assert.True(interrupted.ArchiveTransactions.RequiresReview);
-        Assert.False(JournalRecovery.TryClose(interrupted, "creation crash requires native object review"));
+        Assert.False(JournalRecovery.TryClose(interrupted, LocalizedText.Rendered("creation crash requires native object review")));
         var facts = Assert.Single(interrupted.ArchiveTransactions.Transactions);
         Assert.Equal(ArchiveTransactionFacts.SchemaVersion, facts.RecordVersion); Assert.NotNull(facts.VerifiedStage); Assert.Null(facts.Original);
         Assert.Equal(point switch
@@ -77,7 +78,7 @@ internal static class ArchiveCreationCrashAssertions
         Assert.DoesNotContain(JobJournal.ReadAll(interrupted.JournalPath), r => r.Type == "end");
         // Repeated scans and stale close attempts must not erase, rewrite, publish or prune any surviving object.
         Assert.Single(JournalRecovery.Scan(journals, keepFinished: 0, maxAge: TimeSpan.Zero));
-        Assert.False(JournalRecovery.TryClose(interrupted, "stale closure remains refused"));
+        Assert.False(JournalRecovery.TryClose(interrupted, LocalizedText.Rendered("stale closure remains refused")));
         Assert.Equal(before, Snapshot());
         return facts;
 

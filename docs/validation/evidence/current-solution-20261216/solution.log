@@ -1,0 +1,56 @@
+Test run for /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/tests/FileCat.App.Tests/bin/Debug/net10.0/FileCat.App.Tests.dll (.NETCoreApp,Version=v10.0)
+VSTest version 18.0.1 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+Results File: /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/.tmp/post-1-1-tests/current-solution-20261216/results/_BENNY-WORKSTATION_2026-12-16_17_15_39.trx
+
+Passed!  - Failed:     0, Passed:  4036, Skipped:   493, Total:  4529, Duration: 29 m 14 s - FileCat.App.Tests.dll (net10.0)
+Test run for /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/tests/FileCat.Application.Tests/bin/Debug/net10.0/FileCat.Application.Tests.dll (.NETCoreApp,Version=v10.0)
+VSTest version 18.0.1 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+Results File: /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/.tmp/post-1-1-tests/current-solution-20261216/results/_BENNY-WORKSTATION_2026-12-16_17_44_55.trx
+
+Passed!  - Failed:     0, Passed:    45, Skipped:     2, Total:    47, Duration: 2 s - FileCat.Application.Tests.dll (net10.0)
+Test run for /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/tests/FileCat.Core.Tests/bin/Debug/net10.0/FileCat.Core.Tests.dll (.NETCoreApp,Version=v10.0)
+VSTest version 18.0.1 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+Results File: /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/.tmp/post-1-1-tests/current-solution-20261216/results/_BENNY-WORKSTATION_2026-12-16_17_45_08.trx
+
+Passed!  - Failed:     0, Passed: 13513, Skipped:   656, Total: 14169, Duration: 29 m 54 s - FileCat.Core.Tests.dll (net10.0)
+Test run for /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/tests/FileCat.Platform.Windows.Tests/bin/Debug/net10.0/FileCat.Platform.Windows.Tests.dll (.NETCoreApp,Version=v10.0)
+VSTest version 18.0.1 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+Results File: /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/.tmp/post-1-1-tests/current-solution-20261216/results/_BENNY-WORKSTATION_2026-12-16_18_15_12.trx
+
+Passed!  - Failed:     0, Passed:   438, Skipped:  2479, Total:  2917, Duration: 1 s - FileCat.Platform.Windows.Tests.dll (net10.0)
+Test run for /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/tests/FileCat.Remote.Tests/bin/Debug/net10.0/FileCat.Remote.Tests.dll (.NETCoreApp,Version=v10.0)
+VSTest version 18.0.1 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+Results File: /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/.tmp/post-1-1-tests/current-solution-20261216/results/_BENNY-WORKSTATION_2026-12-16_18_15_21.trx
+
+Passed!  - Failed:     0, Passed:  2496, Skipped:   342, Total:  2838, Duration: 34 s - FileCat.Remote.Tests.dll (net10.0)
+Test run for /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/tests/FileCat.Rendering.Tests/bin/Debug/net10.0/FileCat.Rendering.Tests.dll (.NETCoreApp,Version=v10.0)
+VSTest version 18.0.1 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+Results File: /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/.tmp/post-1-1-tests/current-solution-20261216/results/_BENNY-WORKSTATION_2026-12-16_18_16_00.trx
+
+Passed!  - Failed:     0, Passed:  1143, Skipped:    14, Total:  1157, Duration: 9 m 5 s - FileCat.Rendering.Tests.dll (net10.0)
+Test run for /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/tests/FileCat.Terminal.Tests/bin/Debug/net10.0/FileCat.Terminal.Tests.dll (.NETCoreApp,Version=v10.0)
+VSTest version 18.0.1 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+Results File: /mnt/e/FileCat/.tmp/worktrees/post-1-1-implementation/.tmp/post-1-1-tests/current-solution-20261216/results/_BENNY-WORKSTATION_2026-12-16_18_25_09.trx
+
+Passed!  - Failed:     0, Passed:  1043, Skipped:    37, Total:  1080, Duration: 3 m 49 s - FileCat.Terminal.Tests.dll (net10.0)

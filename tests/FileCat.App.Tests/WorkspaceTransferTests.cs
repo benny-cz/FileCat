@@ -5,6 +5,7 @@ using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.Views;
 using FileCat.Core.Resources;
@@ -69,6 +70,28 @@ public sealed class WorkspaceTransferTests
         Assert.Null(CombinedTransfer.Decode(text.Insert(prefix.Length + 1, "\"Workspace\":\"duplicate\",")));
     }
 
+    [Fact]
+    public void Combined_transfer_keeps_a_v2_custom_profile_in_the_bounded_packet()
+    {
+        var source = new AppSettings { Theme = "Classic", FontFamily = "Consolas" };
+        source.Appearance.PresetOverrides["Classic"] = new() { ["TextArchive"] = "#123456" };
+        source.Appearance.HighlightRules.Add(new PanelHighlightRule
+        {
+            Id = "rule-" + new string('a', 32), Name = "Reports", Glob = "*.log", NameColor = "#123456",
+        });
+        var appearance = AppearanceTransferV2.Capture(source);
+        var workspace = new WorkspaceTransfer([new([@"C:\Data"], 0, null)], new(0, false, 1, []), 0);
+        string text = new CombinedTransfer(appearance, workspace).Encode();
+        var combined = Assert.IsType<CombinedTransfer>(CombinedTransfer.Decode(text));
+        Assert.IsType<AppearanceTransferV2>(combined.Appearance);
+        Assert.Equal(appearance.Encode(), combined.Appearance.Encode());
+        var imported = new AppSettings();
+        combined.Appearance.ApplyTo(imported);
+        Assert.Equal("#123456", imported.Appearance.PresetOverrides["Classic"]["TextArchive"]);
+        Assert.Equal("*.log", imported.Appearance.HighlightRules.Single().Glob);
+        Assert.Null(CombinedTransfer.Decode(text.Replace("#123456", "file:///font.ttf", StringComparison.Ordinal)));
+    }
+
     [AvaloniaFact]
     public async Task Normal_copy_uses_current_layout_and_local_tabs_without_saving()
     {
@@ -84,7 +107,7 @@ public sealed class WorkspaceTransferTests
             var before = Hashes(paths);
             vm.Workspace.LoadState(ThreePanels(firstFolder, secondFolder));
             var settings = SettingsDialog.ShowAsync(vm);
-            Click(window, AppearanceTransferDialog.ActionLabel);
+            Click(window, SettingsMsg.CopyBetweenSessions);
             Click(window, "Copy current workspace for administrator");
             string copied = Field(window, "Workspace text to copy").Text!;
             var packet = Assert.IsType<WorkspaceTransfer>(WorkspaceTransfer.Decode(copied));
@@ -103,7 +126,7 @@ public sealed class WorkspaceTransferTests
             var combined = Assert.IsType<CombinedTransfer>(
                 CombinedTransfer.Decode(Field(window, "Appearance and workspace text to copy").Text));
             Assert.Equal(packet.Encode(), combined.Workspace.Encode());
-            Assert.Equal(AppearanceTransferV1.Export(services.NormalAppearanceSettings.ReadSaved(), ThemeManager.Names),
+            Assert.Equal(AppearanceTransferV2.Export(services.NormalAppearanceSettings.ReadSaved()),
                 combined.Appearance.Encode());
             var imported = new AppSettings();
             combined.Appearance.ApplyTo(imported);
@@ -154,7 +177,7 @@ public sealed class WorkspaceTransferTests
                     [new([available, another], 1, 2), new([missing, link], 0, null), new([available], 0, null)],
                     new(null, true, 1, [new(null, false, 3, [new(0, false, 1, []), new(1, false, 2, [])]), new(2, false, 1, [])]), 1);
                 var settings = SettingsDialog.ShowAsync(vm);
-                Click(window, AppearanceTransferDialog.ActionLabel);
+                Click(window, SettingsMsg.CopyBetweenSessions);
                 Click(window, "Use copied workspace for this session");
                 var input = Field(window, "Workspace text");
                 input.Text = AppearanceTransferV1.Export(new AppSettings { Theme = "Terminal" }, ThemeManager.Names);

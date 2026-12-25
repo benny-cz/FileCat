@@ -79,7 +79,7 @@ public sealed class ApplyNamedBatchBudgetTests(ITestOutputHelper output)
             if (refused)
             {
                 Assert.NotNull(row.Problem); Assert.IsType<ToolLaunchException>(toolError); Assert.Null(toolCount);
-                Assert.NotNull(job); Assert.Equal(JobState.Failed, job.State); Assert.Contains(job.Issues, v => v.Message.StartsWith("Not run:", StringComparison.Ordinal));
+                Assert.NotNull(job); Assert.Equal(JobState.Failed, job.State); Assert.Contains(job.Issues, v => v.Message.ToString().StartsWith("Not run:", StringComparison.Ordinal));
                 Assert.Null(jobReceipt); Assert.Null(native);
             }
             else

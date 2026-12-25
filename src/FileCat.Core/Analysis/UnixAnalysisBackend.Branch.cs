@@ -1,4 +1,6 @@
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -27,7 +29,7 @@ public sealed unsafe partial class UnixAnalysisBackend
         AnalysisBranchComponent.Validate(components, windows: false);
         if (RootEntry.Kind != AnalysisKind.Directory || RootEntry.Cloud == true || !_identitySupported ||
             _mac && _modifiedPrecisionTicks != 1)
-            throw new NotSupportedException("This source cannot verify a branch refresh.");
+            throw Fault.New<NotSupportedException>(Analysis2Msg.ThisSourceCannotVerifyBranchRefreshText);
         ValidateReadScope(RootEntry);
 
         string relative = "";
@@ -58,7 +60,7 @@ public sealed unsafe partial class UnixAnalysisBackend
             finally { Close(descriptor); }
         }
 
-        throw new InvalidOperationException("A branch needs at least one directory component.");
+        throw Fault.New<InvalidOperationException>(Analysis2Msg.BranchNeedsAtLeastOneDirectoryText);
     }
 
     private UnixAnalysisBackend(UnixAnalysisBackend parent, int descriptor, AnalysisNativeHandle owner, Facts facts, string relative, string name)

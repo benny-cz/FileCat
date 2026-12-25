@@ -1,0 +1,425 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.App",
+  "area": "ArchiveMemberCommands",
+  "messages": {
+    "SignedCabinetChange": {
+      "text": "This cabinet is digitally signed. The change removes its signature; the job asks you to confirm that before it rebuilds the cabinet.",
+      "role": "dialogBody",
+      "note": "In the question before a CAB archive is changed, and in the dialog that copies or moves files into one. Job: the operation that starts after the question.",
+      "safety": true,
+      "deferred": true,
+      "ref": "CAB-RV-08"
+    },
+    "ProfileDiffers": {
+      "text": "The saved edit profile does not match this archive.",
+      "role": "error",
+      "note": "Profile: how FileCat writes the archive that an edited file comes from."
+    },
+    "UpdatingUnavailable": {
+      "text": "Updating this archive is unavailable here.",
+      "role": "notification"
+    },
+    "ArchiveGone": {
+      "text": "The archive file is no longer available. Refresh the folder.",
+      "role": "notification"
+    },
+    "ArchiveReadOnly": {
+      "text": "The archive file is read-only. Clear its read-only attribute to change it.",
+      "role": "notification"
+    },
+    "ReviewMembersTitle": {
+      "text": "Review archive members",
+      "role": "title",
+      "note": "Title of the dialog that shows a check of an archive while it runs. Members: the files and folders in an archive."
+    },
+    "CheckingMembers": {
+      "text": "Checking exact member identities and recursive folder scopes.",
+      "role": "status",
+      "note": "In the dialog “Review archive members”, while the check runs. Scope: what a folder in the archive holds, with its subfolders."
+    },
+    "CannotUpdate": {
+      "text": "Cannot update this archive: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences that say why."
+    },
+    "PasswordBox": {
+      "text": "Existing archive password",
+      "role": "accessibleName",
+      "note": "Name of the box for the password of an archive that exists; a screen reader says it."
+    },
+    "EnterPassword": {
+      "text": "Enter the archive's existing password.",
+      "role": "error",
+      "note": "Under the password box while it is empty."
+    },
+    "PasswordDidNotUnlock": {
+      "text": "The password did not unlock a verifiable archive. Try again, or cancel to leave it unchanged.",
+      "role": "dialogBody",
+      "note": "Verifiable: FileCat could read and check the whole archive.",
+      "safety": true
+    },
+    "PasswordForMembers": {
+      "text": "Enter the password to open this archive's protected members. It is kept only while its tabs or borrowed content remain open.",
+      "role": "dialogBody",
+      "note": "A ZIP archive with a password. Members: the files in an archive. Borrowed content: files of the archive that another program or window still uses.",
+      "safety": true
+    },
+    "PasswordToBrowse": {
+      "text": "Enter the password to browse and extract this archive. It is kept only while its tabs or borrowed content remain open.",
+      "role": "dialogBody",
+      "note": "Borrowed content: files of the archive that another program or window still uses.",
+      "safety": true
+    },
+    "PasswordToCheck": {
+      "text": "Enter the existing password to check this archive. Its protection will be preserved.",
+      "role": "dialogBody",
+      "safety": true
+    },
+    "PasswordTitle": {
+      "text": "Archive password",
+      "role": "title",
+      "note": "Title of the dialog that asks for the password of an archive that exists."
+    },
+    "Unlock": {
+      "text": "Unlock",
+      "role": "button",
+      "note": "Button of the dialog that asks for an archive's password: FileCat opens the archive with the password."
+    },
+    "CheckChangeTitle": {
+      "text": "Check archive change",
+      "role": "title",
+      "note": "Title of the dialog that shows a check of an archive while it runs."
+    },
+    "CheckingChange": {
+      "text": "Checking names, metadata preservation and the complete resulting member scope.",
+      "role": "status",
+      "note": "In the dialog “Check archive change”, while the check runs. Members: the files and folders in an archive."
+    },
+    "CannotMakeChange": {
+      "text": "Cannot make this archive change: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences that say why."
+    },
+    "CannotQueueChange": {
+      "text": "Cannot queue this archive change: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences that say why."
+    },
+    "SelectInOneFolder": {
+      "text": "Select members in one archive folder before removing them.",
+      "role": "notification",
+      "note": "Members: the files and folders in an archive."
+    },
+    "RefreshBeforeChanging": {
+      "text": "Refresh this archive before changing its members.",
+      "role": "notification",
+      "note": "Members: the files and folders in an archive.",
+      "deferred": true
+    },
+    "ReviewRemovalTitle": {
+      "text": "Review removal scope",
+      "role": "title",
+      "note": "Title of the dialog that shows a check while it runs: how much would be removed from the archive.",
+      "safety": true
+    },
+    "CountingMembers": {
+      "text": "Counting the exact stored members selected for removal.",
+      "role": "status",
+      "note": "In the dialog “Review removal scope”, while the check runs. Members: the files and folders in an archive."
+    },
+    "SelectedMoreThanOnce": {
+      "text": "A member was selected more than once.",
+      "role": "error",
+      "note": "Member: a file or a folder in an archive."
+    },
+    "RemoveTitle": {
+      "text": "Remove from archive",
+      "role": "title",
+      "note": "Title of the question whether to remove files and folders from an archive.",
+      "safety": true
+    },
+    "RemoveQuestion": {
+      "text": { "one": "Remove {count} stored entry from {archive}?", "other": "Remove {count} stored entries from {archive}?" },
+      "args": { "count": "count", "archive": { "type": "name", "max": 400 } },
+      "plural": "count",
+      "role": "question",
+      "note": "Stored entry: a file or a folder that the archive lists. {archive}: the file name of the archive.",
+      "safety": true,
+      "deferred": true
+    },
+    "RemoveScope": {
+      "text": {
+        "recycleBin": "Selected folders include all their descendants and stored directory records. Removed members do not go to the Recycle Bin. The whole archive will be rebuilt and checked.",
+        "macTrash": "Selected folders include all their descendants and stored directory records. Removed members do not go to the Trash. The whole archive will be rebuilt and checked.",
+        "trash": "Selected folders include all their descendants and stored directory records. Removed members do not go to the Trash. The whole archive will be rebuilt and checked."
+      },
+      "args": { "bin": { "type": "enum", "of": "FileCat.Core.Jobs.BinKind", "members": ["recycleBin", "macTrash", "trash"] } },
+      "select": "bin",
+      "role": "dialogBody",
+      "note": "Follows the question whether to remove entries from an archive. Members: the files and folders in an archive. Directory record: an entry of the archive that stands for a folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "FolderScope": {
+      "text": {
+        "one": "folder “{path}” ({entries} stored entry; directory records among them: {records})",
+        "other": "folder “{path}” ({entries} stored entries; directory records among them: {records})"
+      },
+      "args": { "path": { "type": "path", "max": 400 }, "entries": "count", "records": "number" },
+      "plural": "entries",
+      "role": "label",
+      "note": "A line of the list of what will be removed from an archive. Directory record: an entry of the archive that stands for a folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "CopyScope": {
+      "text": "“{path}” (copy {copy} of {copies})",
+      "args": { "path": { "type": "path", "max": 400 }, "copy": "ordinal", "copies": "number" },
+      "role": "label",
+      "note": "A line of the list of what will be removed from an archive, when the archive holds several files with this name.",
+      "safety": true,
+      "deferred": true
+    },
+    "RemoveEntriesJob": {
+      "text": { "one": "Remove {count} entry from “{archive}”", "other": "Remove {count} entries from “{archive}”" },
+      "args": { "count": "count", "archive": "name" },
+      "plural": "count",
+      "role": "title",
+      "note": "Title of an operation in the list of operations.",
+      "deferred": true,
+      "safety": true
+    },
+    "CannotRemoveMembers": {
+      "text": "Cannot remove these archive members: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "Members: the files and folders in an archive. {detail}: one or more whole sentences that say why."
+    },
+    "FolderChanged": {
+      "text": "The archive folder changed. Refresh it before creating a folder.",
+      "role": "notification"
+    },
+    "CreateFolderTitle": {
+      "text": "Create folder in archive",
+      "role": "title",
+      "note": "Title of the dialog that asks for the name of a new folder in an archive."
+    },
+    "FolderNameLabel": {
+      "text": "Folder name (use / for nested folders):",
+      "role": "label"
+    },
+    "WholeArchiveRebuilt": {
+      "text": "The whole archive will be rebuilt and checked.",
+      "role": "dialogBody",
+      "note": "Under the name box of a new folder, or after the question whether to rename: every change writes the archive anew.",
+      "safety": true,
+      "deferred": true
+    },
+    "EnterFolderName": {
+      "text": "Enter a folder name.",
+      "role": "error",
+      "note": "Under the name box while it holds no name."
+    },
+    "CreateFolderJob": {
+      "text": "Create folder “{name}” in archive",
+      "args": { "name": "name" },
+      "role": "title",
+      "note": "Title of an operation in the list of operations.",
+      "deferred": true
+    },
+    "RenameTitle": {
+      "text": "Rename in archive",
+      "role": "title",
+      "note": "Title of the dialog that asks for the new name of a file or a folder in an archive."
+    },
+    "NewNameForFolder": {
+      "text": {
+        "one": "New name for folder “{path}” ({entries} stored entry; directory records among them: {records}):",
+        "other": "New name for folder “{path}” ({entries} stored entries; directory records among them: {records}):"
+      },
+      "args": { "path": { "type": "path", "max": 400 }, "entries": "count", "records": "number" },
+      "plural": "entries",
+      "role": "label",
+      "note": "Above the name box. Directory record: an entry of the archive that stands for a folder."
+    },
+    "NewNameForFile": {
+      "text": "New name for “{path}”:",
+      "args": { "path": { "type": "path", "max": 400 } },
+      "role": "label",
+      "note": "Above the name box: the file is in an archive."
+    },
+    "NewNameForCopy": {
+      "text": "New name for “{path}” (copy {copy} of {copies}):",
+      "args": { "path": { "type": "path", "max": 400 }, "copy": "ordinal", "copies": "number" },
+      "role": "label",
+      "note": "Above the name box: the archive holds several files with this name."
+    },
+    "RenameWithinFolder": {
+      "text": "Rename within the same folder.",
+      "role": "error",
+      "note": "Under the name box when the new name holds a slash."
+    },
+    "RenameFolderQuestion": {
+      "text": {
+        "one": "Rename folder “{path}” ({entries} stored entry; directory records among them: {records}) to “{name}”?",
+        "other": "Rename folder “{path}” ({entries} stored entries; directory records among them: {records}) to “{name}”?"
+      },
+      "args": { "path": { "type": "path", "max": 32000 }, "entries": "count", "records": "number", "name": { "type": "name", "max": 400 } },
+      "plural": "entries",
+      "role": "question",
+      "note": "Directory record: an entry of the archive that stands for a folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "RenameFileQuestion": {
+      "text": "Rename “{path}” to “{name}”?",
+      "args": { "path": { "type": "path", "max": 32000 }, "name": { "type": "name", "max": 400 } },
+      "role": "question",
+      "note": "The file is in an archive.",
+      "safety": true,
+      "deferred": true
+    },
+    "RenameCopyQuestion": {
+      "text": "Rename “{path}” (copy {copy} of {copies}) to “{name}”?",
+      "args": { "path": { "type": "path", "max": 32000 }, "copy": "ordinal", "copies": "number", "name": { "type": "name", "max": 400 } },
+      "role": "question",
+      "note": "The archive holds several files with this name.",
+      "safety": true,
+      "deferred": true
+    },
+    "RenameFolderJob": {
+      "text": {
+        "one": "Rename folder “{path}” ({entries} stored entry; directory records among them: {records}) to “{name}”",
+        "other": "Rename folder “{path}” ({entries} stored entries; directory records among them: {records}) to “{name}”"
+      },
+      "args": { "path": "path", "entries": "count", "records": "number", "name": "name" },
+      "plural": "entries",
+      "role": "title",
+      "note": "Title of an operation in the list of operations. Directory record: an entry of the archive that stands for a folder.",
+      "deferred": true
+    },
+    "RenameFileJob": {
+      "text": "Rename “{path}” to “{name}”",
+      "args": { "path": "path", "name": "name" },
+      "role": "title",
+      "note": "Title of an operation in the list of operations: the file is in an archive.",
+      "deferred": true
+    },
+    "RenameCopyJob": {
+      "text": "Rename “{path}” (copy {copy} of {copies}) to “{name}”",
+      "args": { "path": "path", "copy": "ordinal", "copies": "number", "name": "name" },
+      "role": "title",
+      "note": "Title of an operation in the list of operations: the archive holds several files with this name.",
+      "deferred": true
+    },
+    "CannotRenameMember": {
+      "text": "Cannot rename this archive member: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "Member: a file or a folder in an archive. {detail}: one or more whole sentences that say why."
+    },
+    "MovingNotAvailable": {
+      "text": "Moving into {archive} is not available. Copy one file onto it with {copy} to replace its compressed contents; the file stays where it is.",
+      "args": { "archive": "name", "copy": { "type": "command", "id": "file.copy" } },
+      "role": "notification",
+      "note": "{archive}: a compressed file that holds one file, such as “notes.gz”.",
+      "safety": true,
+      "deferred": true
+    },
+    "HoldsOneFile": {
+      "text": "{archive} is a compressed file and holds exactly one file. To pack several items or a folder, create a TAR archive with compression ({pack}).",
+      "args": { "archive": "name", "pack": { "type": "command", "id": "file.pack" } },
+      "role": "notification",
+      "note": "{archive}: a compressed file such as “notes.gz”.",
+      "deferred": true
+    },
+    "ReplaceContentsTitle": {
+      "text": "Replace compressed contents",
+      "role": "title",
+      "note": "Title of the question whether another file replaces the one file that a compressed file holds.",
+      "safety": true
+    },
+    "ReplaceContentsQuestion": {
+      "text": "Replace the contents of {archive} with {name}? The compressed file keeps its name and still shows its contents as {shown}. The new contents are compressed and verified before they replace the old ones; the old contents are not kept.",
+      "args": { "archive": { "type": "name", "max": 400 }, "name": { "type": "name", "max": 400 }, "shown": { "type": "name", "max": 400 } },
+      "role": "dialogBody",
+      "note": "{archive}: a compressed file such as “notes.gz”. {shown}: the name of the file in it, such as “notes”.",
+      "safety": true
+    },
+    "ReplaceContents": {
+      "text": "Replace contents",
+      "role": "button",
+      "note": "Button of the question whether another file replaces the one file that a compressed file holds. The other button is “Cancel”.",
+      "safety": true
+    },
+    "ReplaceContentsJob": {
+      "text": "Replace the contents of “{archive}”",
+      "args": { "archive": "name" },
+      "role": "title",
+      "note": "Title of an operation in the list of operations.",
+      "deferred": true,
+      "safety": true
+    },
+    "CannotReplaceContents": {
+      "text": "Cannot replace the compressed contents: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "{detail}: one or more whole sentences that say why."
+    },
+    "ConflictChoiceUnavailable": {
+      "text": "For this archive choose Ask, Skip or Replace existing names. Automatic renaming and replacement by time are unavailable.",
+      "role": "notification",
+      "note": "Ask, Skip and Replace: the choices for names that exist already, in the dialog of Copy and Move.",
+      "quotes": ["App.OperationDialogs.Skip", "App.OperationDialogs.Replace"],
+      "safety": true
+    },
+    "SameArchiveName": {
+      "text": "Two selected items have the same archive name. Add them from their own folders.",
+      "role": "notification"
+    },
+    "ExistingFolderTitle": {
+      "text": "Existing archive folder",
+      "role": "title",
+      "note": "Title of the question whether the item goes into a folder that the archive has already."
+    },
+    "MoveIntoFolderQuestion": {
+      "text": "The destination is an existing archive folder. Move the selected item into “{folder}”?",
+      "args": { "folder": { "type": "path", "max": 32000 } },
+      "role": "question",
+      "safety": true,
+      "deferred": true
+    },
+    "CopyIntoFolderQuestion": {
+      "text": "The destination is an existing archive folder. Copy the selected item into “{folder}”?",
+      "args": { "folder": { "type": "path", "max": 32000 } },
+      "role": "question",
+      "safety": true
+    },
+    "MoveItemsJob": {
+      "text": { "one": "Move {count} item to “{archive}”", "other": "Move {count} items to “{archive}”" },
+      "args": { "count": "count", "archive": "name" },
+      "plural": "count",
+      "role": "title",
+      "note": "Title of an operation in the list of operations.",
+      "deferred": true
+    },
+    "AddItemsJob": {
+      "text": { "one": "Add {count} item to “{archive}”", "other": "Add {count} items to “{archive}”" },
+      "args": { "count": "count", "archive": "name" },
+      "plural": "count",
+      "role": "title",
+      "note": "Title of an operation in the list of operations.",
+      "deferred": true
+    },
+    "CannotAddInputs": {
+      "text": "Cannot add these archive inputs: {detail}",
+      "args": { "detail": "msg" },
+      "role": "notification",
+      "note": "Inputs: the files and folders that go into the archive. {detail}: one or more whole sentences that say why."
+    }
+  }
+}

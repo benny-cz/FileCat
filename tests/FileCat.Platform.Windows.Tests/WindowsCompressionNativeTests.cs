@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Elevation;
 using Microsoft.Win32.SafeHandles;
 
@@ -12,7 +13,7 @@ public sealed class WindowsCompressionNativeTests
         int status = NtFile.TryOpen(parent, name, rights | NtFile.ReadAttributes | NtFile.Synchronize, share, NtFile.Open,
             NtFile.OpenReparsePoint | (directory ? NtFile.DirectoryFile : NtFile.NonDirectoryFile), out var file, caseSensitive: true);
         if (status >= 0) return file;
-        file.Dispose(); throw NtFile.Error(status, "Open the disposable compression fixture");
+        file.Dispose(); throw NtFile.Error(status, LocalizedText.Rendered("Open the disposable compression fixture"));
     }
     private static void Check(WindowsCompression.CallResult call, ushort expected)
     {

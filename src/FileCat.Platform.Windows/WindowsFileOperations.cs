@@ -1,5 +1,8 @@
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 using static FileCat.Platform.Windows.Native.NativeMethods;
 
@@ -11,6 +14,8 @@ namespace FileCat.Platform.Windows;
 /// </summary>
 public partial class WindowsFileOperations : PortableFileOperations
 {
+    public override bool SupportsReviewedDirectoryCopy => true;
+    [Technical]
     private const string ZoneStream = ":Zone.Identifier";
     private const int MaxOriginMarkBytes = 64 * 1024;
 
@@ -18,14 +23,14 @@ public partial class WindowsFileOperations : PortableFileOperations
     {
         if (!WindowsIcons.IsLocal(path)) return base.HoldRegularFile(path, root);
         return Shell.LocalIconFileLease.TryOpen(path, Shell.LocalIconFileLease.ForTransfers, root)
-            ?? throw new IOException("The source path contains a link or cannot be held; it was not added to the archive.");
+            ?? throw Fault.New<IOException>(WindowsMsg.SourcePathContainsLinkCannotHeldText);
     }
 
     public override IDisposable HoldDirectory(string path, string? root = null)
     {
         if (!WindowsIcons.IsLocal(path)) return base.HoldDirectory(path, root);
         return Shell.LocalIconFileLease.TryOpenDirectory(path, Shell.LocalIconFileLease.ForTransfers, chosen: root)
-            ?? throw new IOException("The destination folder path contains a link or cannot be held; nothing was written there.");
+            ?? throw Fault.New<IOException>(WindowsMsg.DestinationFolderPathContainsLinkCannotText);
     }
 
     public override bool HeldDirectoryRedirected(IDisposable lease)
@@ -49,7 +54,9 @@ public partial class WindowsFileOperations : PortableFileOperations
         {
             // The folder itself could not be read: an I/O error the job retries or skips as any other (finding F-M4 of
             // f134ba37), never one that ends it.
-            throw new IOException(ex.Message, ex) { HResult = unchecked((int)0x80070000) | ex.NativeErrorCode };
+            var error = Fault.New<IOException>(ErrorText.ForPeople(ex), ex);
+            error.HResult = unchecked((int)0x80070000) | ex.NativeErrorCode;
+            throw error;
         }
     }
 
@@ -157,17 +164,17 @@ public partial class WindowsFileOperations : PortableFileOperations
             0x02200000 /* BACKUP_SEMANTICS | OPEN_REPARSE_POINT */, 0);
         int error = file.IsInvalid ? System.Runtime.InteropServices.Marshal.GetLastPInvokeError() : 0;
         ct.ThrowIfCancellationRequested();
-        if (file.IsInvalid) throw new IOException("The archive source could not be held to check its download mark.", new System.ComponentModel.Win32Exception(error));
+        if (file.IsInvalid) throw Fault.New<IOException>(WindowsMsg.ArchiveSourceCouldNotHeldToText, new System.ComponentModel.Win32Exception(error));
         var bound = ProtectedHexFile.Identity(file);
         if (identity is not null && bound.ToString() != identity)
-            throw new IOException("The archive source changed before its download mark could be checked.");
+            throw Fault.New<IOException>(WindowsMsg.ArchiveSourceChangedBeforeItsDownloadText);
         ArchiveOuterEfs.RequireClear(file, ArchiveOuterEfs.PackUnavailable);
         using var protection = (File.GetAttributes(file) & FileAttributes.Directory) == 0
             ? HoldArchivePackingInput(file) : null;
         string? mark = ReadOriginMark(path, stream =>
         {
             if (ProtectedHexFile.Identity(stream) != bound)
-                throw new IOException("The download mark does not belong to the captured archive source.");
+                throw Fault.New<IOException>(WindowsMsg.DownloadMarkDoesNotBelongToCapturedText);
             ArchiveOuterEfs.RequireClear(file, ArchiveOuterEfs.PackUnavailable);
             ArchiveOuterEfs.RequireClear(stream, ArchiveOuterEfs.PackUnavailable);
         }, ct);
@@ -186,13 +193,13 @@ public partial class WindowsFileOperations : PortableFileOperations
         catch (FileNotFoundException) { return null; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException)
         {
-            throw new IOException("The file's download mark could not be read; it cannot be treated as absent.", ex);
+            throw Fault.New<IOException>(WindowsMsg.FilesDownloadMarkCouldNotReadText, ex);
         }
         using (stream)
         {
             verify?.Invoke(stream.SafeFileHandle);
             if (stream.Length > MaxOriginMarkBytes)
-                throw new InvalidDataException("The file's download mark exceeds the supported 64 KiB limit.");
+                throw Fault.New<InvalidDataException>(WindowsMsg.FilesDownloadMarkExceedsSupportedSizeText(64L << 10));
             var bytes = new byte[MaxOriginMarkBytes + 1];
             int read = 0;
             while (read < bytes.Length)
@@ -205,7 +212,7 @@ public partial class WindowsFileOperations : PortableFileOperations
                 read += count;
             }
             if (read > MaxOriginMarkBytes)
-                throw new InvalidDataException("The file's download mark grew beyond the supported 64 KiB limit.");
+                throw Fault.New<InvalidDataException>(WindowsMsg.FilesDownloadMarkGrewBeyondSupportedText(64L << 10));
             using var reader = new StreamReader(new MemoryStream(bytes, 0, read, writable: false),
                 System.Text.Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
             return reader.ReadToEnd();

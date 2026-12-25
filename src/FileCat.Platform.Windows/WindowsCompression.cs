@@ -1,5 +1,7 @@
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows;
@@ -39,7 +41,7 @@ internal static unsafe partial class WindowsCompression
         {
             StorageAction.Compress => Default,
             StorageAction.RemoveCompression => None,
-            _ => throw new ArgumentOutOfRangeException(nameof(action), "This primitive only changes classic NTFS compression."),
+            _ => throw Fault.Attach(new ArgumentOutOfRangeException(nameof(action), WindowsMsg.ThisPrimitiveOnlyChangesClassicNtfs), WindowsMsg.ThisPrimitiveOnlyChangesClassicNtfsText),
         };
         // The opt-in device-loss fixture signals from another thread only if this synchronous SET has not returned
         // after a short delay. The controller must still observe an interrupted native result before claiming loss

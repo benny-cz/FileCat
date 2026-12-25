@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Analysis;
 
 public sealed partial class AnalysisSavedCatalog
@@ -5,7 +8,7 @@ public sealed partial class AnalysisSavedCatalog
     internal NamedWrite BeginNamedWrite(string name, Guid inventory, NamespaceCoverage coverage, AnalysisTaint taint, AnalysisSavedView view, CancellationToken cancellation)
     {
         AnalysisPrivateInventoryStore.ValidateName(name); ValidateView(view);
-        if (inventory == Guid.Empty) throw new ArgumentException("A generated inventory identity is required.", nameof(inventory));
+        if (inventory == Guid.Empty) throw Fault.Attach(new ArgumentException(AnalysisMsg.GeneratedInventoryIdentityRequired, nameof(inventory)), AnalysisMsg.GeneratedInventoryIdentityRequiredText);
         // A malformed existing catalog is refused before creating even a control file.
         using (Read(cancellation)) { }
         var held = store.OpenCatalogLock(cancellation);
@@ -25,13 +28,13 @@ public sealed partial class AnalysisSavedCatalog
             current.PendingDeletions.Any(p => p.Entry.InventoryId == inventory || p.Entry.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) ||
             current.PendingReplacements.Any(p => p.Previous.InventoryId == inventory || p.IncomingId == inventory || p.Previous.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) ||
             (!published && current.UnindexedNames.Any(n => n.Equals(name, StringComparison.OrdinalIgnoreCase))))
-            throw new IOException("That inventory name or identity already exists, or the catalog is full. Keep existing files and choose another name.");
-        if (published && !current.UnindexedNames.Contains(name, StringComparer.Ordinal)) throw Invalid("The newly published inventory is absent from the private directory.");
+            throw Fault.New<IOException>(AnalysisMsg.ThatInventoryNameIdentityAlreadyExistsText);
+        if (published && !current.UnindexedNames.Contains(name, StringComparer.Ordinal)) throw Invalid(AnalysisMsg.NewlyPublishedInventoryAbsentFromPrivateText);
     }
     private static void RequireBytes(AnalysisCatalogSnapshot current, Guid catalog, AnalysisSavedEntry entry)
     {
         byte[] preview = EncodeEntry(catalog, entry with { Bytes = AnalysisLimits.InventoryBytes });
-        if (current.MetadataBytes > TotalBytes - preview.Length) throw Invalid("The saved analysis catalog metadata budget is full.");
+        if (current.MetadataBytes > TotalBytes - preview.Length) throw Invalid(AnalysisMsg.SavedAnalysisCatalogMetadataBudgetFullText);
     }
     // Only a process-owned freshly published receipt may reach this entry point. The caller
     // retains the exact writer lease while pruning and then registering the new complete file.
@@ -55,9 +58,9 @@ public sealed partial class AnalysisSavedCatalog
             try
             {
                 if (_completed || receipt.InventoryId != planned.InventoryId || receipt.Name != planned.Name || receipt.Bytes is < 1 or > AnalysisLimits.InventoryBytes)
-                    throw Invalid("The published inventory receipt does not match this catalog write.");
+                    throw Invalid(AnalysisMsg.PublishedInventoryReceiptDoesNotMatchText);
                 held.Verify(); using var current = catalog.Read(cancellation);
-                if (current.CatalogId != identity) throw Invalid("The private catalog identity changed during save.");
+                if (current.CatalogId != identity) throw Invalid(AnalysisMsg.PrivateCatalogIdentityChangedDuringSaveText);
                 RequireCapacity(current, receipt.InventoryId, receipt.Name, published: true); RequireBytes(current, identity, planned);
                 held.Verify(); catalog.store.WriteMetadataNew(AnalysisPrivateNames.CatalogEntry(identity, receipt.InventoryId),
                     EncodeEntry(identity, planned with { Bytes = receipt.Bytes, SavedUtc = DateTimeOffset.UtcNow }), cancellation);

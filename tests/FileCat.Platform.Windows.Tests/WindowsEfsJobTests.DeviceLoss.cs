@@ -60,7 +60,7 @@ public sealed partial class WindowsEfsJobTests
             var result = Assert.IsType<StorageResultSnapshot>(interrupted.StorageResult);
             Assert.True(attempts.Count == 1, $"{interrupted.State}: " + string.Join(", ",
                 result.Reasons.Select(reason => reason.Problem.Code + " " + reason.Problem.Message)
-                    .Concat(interrupted.Issues.Select(issue => issue.Message))));
+                    .Concat(interrupted.Issues.Select(issue => issue.Message.ToString()))));
             Assert.Equal((action, true), attempts[0]);
             Assert.Equal(JobState.Failed, interrupted.State);
             Assert.Equal(new StorageOutcomeCounts(Uncertain: 1), result.Counts);

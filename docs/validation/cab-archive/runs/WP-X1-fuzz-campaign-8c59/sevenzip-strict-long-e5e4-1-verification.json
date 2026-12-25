@@ -1,0 +1,16 @@
+{
+  "image": "cab-fuzz-candidate-e5e4",
+  "run": "sevenzip-strict-long-e5e4-1",
+  "target": "sevenzip-strict",
+  "family": "sevenzip",
+  "cpu_seconds": 20216.344186,
+  "executions": 129342288,
+  "accepted": 649060,
+  "refused": 128693228,
+  "oracle_skipped": 0,
+  "methods": 257,
+  "seeds": 15,
+  "slow_units": 0,
+  "reach": {},
+  "transport_sha256": "1f2a537de373cdde4d244c0e8d4951edaee99be729ed85cc1924db039c775223"
+}

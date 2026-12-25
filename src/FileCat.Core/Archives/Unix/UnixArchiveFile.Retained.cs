@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Archives.Unix;
 
 internal sealed partial class UnixArchiveFile
@@ -70,7 +73,10 @@ internal sealed partial class UnixArchiveFile
         try { modified = new(metadata.Native.Modified.Seconds, checked((int)metadata.Native.Modified.Nanoseconds)); }
         catch (ArchiveWriteException ex) when (ex.Reason == ArchiveWriteReason.UnsupportedFeature) { } // Out of the admitted UTC range.
         return new(version, parent.Identity.ToString(), KnownName, metadata.Digest, metadata.Origin, modified,
-            (int)(metadata.Native.Mode & 0x1ff)); // New members capture ordinary bits; full native mode remains in the review digest.
+            (int)(metadata.Native.Mode & 0x1ff))
+        {
+            DosAttributes = 0x20 | ((metadata.Native.Mode & 0x80) == 0 ? 0x01 : 0),
+        }; // New members capture ordinary bits; full native mode remains in the review digest.
     }
     string IArchiveRetainedArtifact.ReviewCreation(ArchiveArtifactReservation reservation, CancellationToken ct)
     {
@@ -81,7 +87,7 @@ internal sealed partial class UnixArchiveFile
             if (!artifact || !createdWritable || createdKind != (UnixArchiveArtifactKind)reservation.Kind || namespaceChanged || rebuildClaimed || evidenceClaimed ||
                 maximum != reservation.MaximumLength || KnownName != reservation.LeafName ||
                 parent.Identity.ToString() != reservation.ParentIdentity || Length != 0 || position != 0)
-                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "The fresh stage differs from its reserved native creation scope.");
+                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.FreshStageDiffersFromItsReservedText);
             parent.VerifyNamespace(); parent.RequireName(KnownName, Identity); parent.CheckPrivate(held);
             return Identity.ToString();
         }
@@ -91,7 +97,7 @@ internal sealed partial class UnixArchiveFile
         lock (parent.Gate)
         {
             ((IArchiveRetainedArtifact)this).ReviewCreation(reservation, ct);
-            if (createdKind == UnixArchiveArtifactKind.Stage) throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "A manifest or provenance artifact is required.");
+            if (createdKind == UnixArchiveArtifactKind.Stage) throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.ManifestProvenanceArtifactRequiredText);
             evidenceClaimed = true; return this;
         }
     }
@@ -99,7 +105,7 @@ internal sealed partial class UnixArchiveFile
     {
         lock (parent.Gate)
         {
-            if (!evidenceClaimed || createdKind == UnixArchiveArtifactKind.Stage || namespaceChanged) throw new InvalidOperationException("The native artifact was not claimed for evidence writing.");
+            if (!evidenceClaimed || createdKind == UnixArchiveArtifactKind.Stage || namespaceChanged) throw Fault.New<InvalidOperationException>(ArchivesMsg.NativeArtifactNotClaimedEvidenceWritingText);
             var version = Seal(ct); var observed = ObserveRetained(ct); if (version != observed.Version) throw Changed(); return observed;
         }
     }
@@ -109,7 +115,7 @@ internal sealed partial class UnixArchiveFile
         {
             Writeable(); ct.ThrowIfCancellationRequested();
             if (!artifact || !createdWritable || createdKind != UnixArchiveArtifactKind.Stage || namespaceChanged || rebuildClaimed || maximum != exactMaximumLength || Length != 0 || position != 0)
-                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "A fresh empty stage with the exact reviewed output bound is required.");
+                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.FreshEmptyStageWithExactReviewedText);
             parent.VerifyNamespace(); parent.RequireName(KnownName, Identity); parent.CheckPrivate(held); rebuildClaimed = true; return this;
         }
     }
@@ -117,7 +123,7 @@ internal sealed partial class UnixArchiveFile
     {
         lock (parent.Gate)
         {
-            if (!rebuildClaimed) throw new InvalidOperationException("The native stage was not claimed for rebuilding.");
+            if (!rebuildClaimed) throw Fault.New<InvalidOperationException>(ArchivesMsg.NativeStageNotClaimedRebuildingText);
             var version = Seal(ct); var observed = ObserveRetained(ct); if (observed.Version != version) throw Changed();
             verificationSealed = true; return observed;
         }

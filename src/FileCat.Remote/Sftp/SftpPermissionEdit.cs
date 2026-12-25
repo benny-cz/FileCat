@@ -1,5 +1,7 @@
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
 using FileCat.Core.Resources;
+using FileCat.Remote.Messages;
 
 namespace FileCat.Remote.Sftp;
 
@@ -8,7 +10,7 @@ internal sealed class SftpPermissionEdit(SftpPermissionPathReview review, Permis
     : IDisposable
 {
     private SftpPermissionPathReview? _review = review;
-    private SftpPermissionPathReview Active => _review ?? throw new InvalidOperationException("Open a fresh SFTP permissions review.");
+    private SftpPermissionPathReview Active => _review ?? throw Fault.New<InvalidOperationException>(SftpMsg.OpenFreshPermissionsReviewText);
 
     internal uint PairedUser(uint user) => Active.UnchangedUser(user);
     internal bool ModeWritesRefused => Active.ModeWritesRefused;
@@ -16,16 +18,16 @@ internal sealed class SftpPermissionEdit(SftpPermissionPathReview review, Permis
 
     internal ReviewedPermissionOperation Prepare(PermissionDraft draft, SftpPermissionPlan accepted, bool acceptSetId, CancellationToken cancellation)
     {
-        var owned = Interlocked.Exchange(ref _review, null) ?? throw new InvalidOperationException("Open a fresh SFTP permissions review.");
+        var owned = Interlocked.Exchange(ref _review, null) ?? throw Fault.New<InvalidOperationException>(SftpMsg.OpenFreshPermissionsReviewText);
         try
         {
             cancellation.ThrowIfCancellationRequested();
             owned.Revalidate(cancellation);
             var plan = SftpPermissionMutation.Preview(owned, subject.Authority, draft);
             if (plan.NeedsSetIdConsent != accepted.NeedsSetIdConsent || !plan.Stages.SequenceEqual(accepted.Stages))
-                throw new SftpPermissionPathConflictException("The expected server changes differ from the review.");
+                throw Fault.New<SftpPermissionPathConflictException>(SftpMsg.ExpectedChangesDifferText);
             if (!acceptSetId && plan.NeedsSetIdConsent)
-                throw new RefusedOperationException("Accept the reviewed set-ID effects before applying the SFTP changes.");
+                throw Fault.New<RefusedOperationException>(SftpMsg.AcceptSetIdEffectsText);
             return SftpPermissionMutation.Prepare(owned, subject, source, plan, device);
         }
         catch { owned.Dispose(); throw; }

@@ -124,6 +124,10 @@ function OpenSettings($main) {
 }
 function CloseSettings($main) {
     Key 0x1B  # Escape cancels
+    # 1.2.0 asks before an implicit dismissal drops a changed draft ("Close Settings?"): Discard draft cancels it.
+    $discard = $null; $watch = [Diagnostics.Stopwatch]::StartNew()
+    while (-not $discard -and $watch.Elapsed.TotalSeconds -lt 3 -and (In $main 'Settings dialog')) { $discard = In $main 'Discard draft' 'Button'; if (-not $discard) { Start-Sleep -Milliseconds 150 } }
+    if ($discard) { $script:result.DiscardDraftAsked = $true; $discard.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
     Await { -not (In $main 'Settings dialog') } 'Settings to close' 8 | Out-Null
 }
 
@@ -247,21 +251,28 @@ try {
     if ($removeColumn.Current.IsEnabled -or $removeColumn.Current.HelpText -ne 'The Name column is required.') { throw "Remove column for Name: $($removeColumn.Current.HelpText)" }
     if ($upColumn.Current.IsEnabled -or $upColumn.Current.HelpText -ne 'The first column cannot move up.') { throw "Up column for Name: $($upColumn.Current.HelpText)" }
     $c.RemoveHover = Hover $removeColumn 'The Name column is required.'
-    # By keyboard to the limit: New profile pressed until no more can be made.
+    # By keyboard to the limit: New profile pressed until no more can be made. Each press moves the keyboard to the new
+    # profile's name, so New gets it back before the next one (a Space there would only be typed into the name).
     $new = In $dialog 'New profile' 'Button'
-    $new.SetFocus(); Start-Sleep -Milliseconds 400
-    [void](TakeSpeech)
     $presses = 0
-    while ($new.Current.IsEnabled -and $presses -lt 12) { Key 0x20; $presses++; Start-Sleep -Milliseconds 250 }
-    # The last press leaves the keyboard on the new profile's row, and NVDA hears why New stopped.
+    while ($new.Current.IsEnabled -and $presses -lt 12) {
+        $new.SetFocus(); Start-Sleep -Milliseconds 400
+        [void](TakeSpeech)
+        Key 0x20; $presses++; Start-Sleep -Milliseconds 250
+    }
+    # The last press leaves the keyboard in the tenth profile's name, and NVDA says with it why New stopped, once (O24).
     $limitSpeech = @(Hear 'Maximum profiles reached (10).')
+    Start-Sleep -Milliseconds 1500
+    $limitSpeech += @(TakeSpeech)
     $c.Limit = [ordered]@{
         Presses = $presses
         Profiles = @($profiles.FindAll($TreeScope::Children, [System.Windows.Automation.Condition]::TrueCondition)).Count
         New = State $new; Duplicate = State (In $dialog 'Duplicate profile' 'Button'); Focused = Focused; Spoken = $limitSpeech
     }
     if ($c.Limit.Profiles -ne 10) { throw "The limit stopped at $($c.Limit.Profiles) profiles" }
-    if ($c.Limit.Focused -notlike 'Alt+9*') { throw "At the limit the keyboard went to '$($c.Limit.Focused)'" }
+    if ($c.Limit.Focused -ne 'Profile name') { throw "At the limit the keyboard went to '$($c.Limit.Focused)'" }
+    $said = @($limitSpeech | Where-Object { $_.Contains('Maximum profiles reached (10).') })
+    if ($said.Count -ne 1 -or -not $said[0].Contains('Profile name')) { throw "The limit was said $($said.Count) times, or not with the name: $($limitSpeech -join ' / ')" }
     if ($c.Limit.New.Help -ne 'Maximum profiles reached (10).' -or $c.Limit.Duplicate.Help -ne 'Maximum profiles reached (10).') {
         throw "At the limit New says '$($c.Limit.New.Help)' and Duplicate '$($c.Limit.Duplicate.Help)'"
     }

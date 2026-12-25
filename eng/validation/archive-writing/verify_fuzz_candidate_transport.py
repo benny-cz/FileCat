@@ -6,7 +6,9 @@ packet binding, the clean image, the canary and replay proof, the short run, exa
 methods, instrumented types and the CPU floor. `campaign CANDIDATE LIST.json` verifies every listed transport and the plan's
 format-release floors (13.6): at least 24 CPU-hours per format family and for the shared stateful/protocol/recovery
 targets, and at least 2 CPU-hours in each target. `campaign CANDIDATE LIST.json TARGET...` holds only the named targets and
-their families to the floors (a family repeated on a later candidate after a change to its code). Test tooling, not an
+their families to the floors (a family repeated on a later candidate after a change to its code).
+`campaign-mixed CANDIDATE LIST.json TARGET...` additionally admits prior candidate-bound transports with an exact Git
+build-input diff and blob-bound, target-specific equivalence declaration for independent review. Test tooling, not an
 application dependency.
 """
 
@@ -14,6 +16,7 @@ import hashlib
 import io
 import json
 from pathlib import Path
+import subprocess
 import sys
 import tarfile
 
@@ -52,6 +55,29 @@ TARGETS = {
     "save-copy-intent": ("shared", ("EditSaveCopyIntent::Decode(",), False),
     "save-copy-receipt": ("shared", ("EditSaveCopyRecord::Decode(",), False),
     "manifest-member": ("shared", ("ArchiveAssessmentWire::ReadMember(",), False),
+    "cab-header": ("cab-read", ("CabHeader::Read(", "CabRules::ClassifyHeader(",
+                                "CabRules::DamagedRuns(", "CabNames::Decode("), False),
+    "cab-reader": ("cab-read", ("CabReader::", "CabFolderDecoder::ReadBlock("), True),
+    "cab-set": ("cab-read", ("CabSetResolver::Resolve(",), True),
+    "cab-mszip-decoder": ("cab-read", ("CabMszipDecoder::DecodeBlock(",), True),
+    "cab-lzx-decoder": ("cab-read", ("CabLzxDecoder::DecodeBlock(",), True),
+    "cab-lzx-tokens": ("cab-read", ("CabLzxDecoder::DecodeBlock(",), True),
+    "cab-test": ("cab-read", ("CabTester::Run(",), True),
+    "cab-inspector": ("cab-read", ("CabInspector::Inspect(", "CabAuthenticodeDigest::Compute("), False),
+    "authenticode-signature": ("cab-read", ("AuthenticodeSignature::Read(",
+                                          "CabAuthenticodeDigest::Compute("), False),
+    "cab-trust-answer": ("cab-signature", ("SignatureTrustAnswer::TryParse(",
+                                         "SignatureTrustAnswer::Format(", "CabInspector::TrustStatus("), False),
+    "cab-strict-catalog": ("cab-write", ("StrictCabCatalog::Read(", "CabRules::ClassifyBlocks("), True),
+    "cab-lzx-roundtrip": ("cab-write", ("CabLzxEncoder::Encode(", "CabLzxDecoder::DecodeBlock("), True),
+    "cab-mszip-roundtrip": ("cab-write", ("CabMszipEncoder::EncodeFrame(", "CabMszipDecoder::DecodeBlock("), True),
+    "cab-writer": ("cab-write", ("ArchiveCabTransformPlan::Create(", "CabRewriteEngine::Rebuild(",
+                                   "StrictCabCatalog::Read("), True),
+    "cab-plan-assessment": ("cab-write", ("ArchiveCabTransformPlan::Create(", "ArchiveCabFeatures::Validate(",
+                                             "ArchiveCabMetadata::Decode("), False),
+    "pe-cabinet-locator": ("cab-embedded", ("PeCabinetLocator::Find(",), True),
+    "cfb-msi": ("cab-embedded", ("CompoundFileReader::", "MsiCabinetIndex::"), True),
+    "cab-host-reader": ("cab-embedded", ("EmbeddedCabinetHostReader::",), True),
 }
 REQUIRED_TYPES = {
     "core": {"FileCat.Core.Archives.ArchiveWritePolicy", "FileCat.Core.Archives.ArchiveTransformWire",
@@ -67,13 +93,46 @@ REQUIRED_TYPES = {
                "SharpCompress.Compressors.Deflate.DeflateStream", "SharpCompress.Compressors.PPMd.PpmdStream",
                "SharpCompress.Compressors.ZStandard.Unsafe.Methods"},
 }
+REQUIRED_TYPES["core"].update({"FileCat.Core.Archives.Cab.CabHeader", "FileCat.Core.Archives.Cab.CabRules",
+                               "FileCat.Core.Archives.Cab.CabNames", "FileCat.Core.Archives.Cab.CabSignatureLocator",
+                               "FileCat.Core.Archives.Cab.CabAuthenticodeDigest",
+                               "FileCat.Core.Inspect.AuthenticodeSignature", "FileCat.Core.Inspect.CabInspector"})
+REQUIRED_TYPES["core"].add("FileCat.Core.Inspect.SignatureTrustAnswer")
+REQUIRED_TYPES["core"].update({"FileCat.Core.Archives.ArchiveCabTransformPlan",
+                               "FileCat.Core.Archives.ArchiveCabFeatures",
+                               "FileCat.Core.Archives.ArchiveCabMetadata"})
+REQUIRED_TYPES["tar"].update({"FileCat.Archives.Cab.PeCabinetLocator", "FileCat.Archives.Cab.CompoundFileReader",
+                              "FileCat.Archives.Cab.MsiCabinetIndex", "FileCat.Archives.Cab.EmbeddedCabinetHostReader"})
+REQUIRED_TYPES["tar"].update({"FileCat.Archives.Writing.CabMszipDecoder", "FileCat.Archives.Writing.CabLzxDecoder",
+                              "FileCat.Archives.Writing.CabFolderDecoder", "FileCat.Archives.Cab.CabReader",
+                              "FileCat.Archives.Cab.CabSetResolver", "FileCat.Archives.Cab.CabTester"})
+REQUIRED_TYPES["tar"].update({"FileCat.Archives.Writing.StrictCabCatalog", "FileCat.Archives.Writing.CabLzxEncoder",
+                              "FileCat.Archives.Writing.CabMszipEncoder", "FileCat.Archives.Writing.CabArchiveWriter",
+                              "FileCat.Archives.Writing.CabRewriteEngine"})
 # The runner's seed selection: request bytes for the structured targets, archives or records for the format/record readers.
 SEED_EXTENSIONS = {"tar-strict": ".tar", "sevenzip-strict": ".7z", "sevenzip-password": ".7z", "rar5-strict": ".rar",
                    "rar5-password": ".rar", "gzip-strict": ".gz", "bzip2-strict": ".bz2", "zstd-strict": ".zst",
                    **{target: ".json" for target in ("session-record", "capture-record", "save-copy-intent",
                                                      "save-copy-receipt", "journal-record", "journal-state")}}
-FAMILY_FLOOR = 24 * HOUR
+FAMILY_FLOORS = {"cab-signature": 2 * HOUR}
+DEFAULT_FAMILY_FLOOR = 24 * HOUR
 TARGET_FLOOR = 2 * HOUR
+REACH_BY_FAMILY = {
+    "shared": {"record-kind-9", "input-schema-4-attributes"},
+    "cab-read": {"lzx-verbatim", "lzx-aligned", "lzx-uncompressed-across-frames",
+                 "lzx-odd-uncompressed-at-frame-end", "lzx-e8-changed", "mszip-history",
+                 "set-split-joined", "folder-cache", "test-checked", "test-decoded-only", "test-damaged"},
+    "cab-embedded": {"host-resource", "host-overlay", "host-stream", "host-external", "host-budget"},
+    "cab-write": {"frame-guard", "class-unchanged", "class-emptied", "class-touched", "rule-7",
+                  "raw-and-encoded", *{"refusal-" + name for name in (
+                      "InvalidHeader", "SetMember", "UnknownHeaderFlags", "ReservedFieldInUse",
+                      "BrokenSignatureReference", "SignedWithExtraReserve", "TrailingData",
+                      "TooManyCabFolders", "UnknownCompressionMethod", "UnknownCompressionBits",
+                      "QuantumUnavailable", "NonStandardLayout", "InvalidArchive", "UnknownAttributes",
+                      "NameNotUtf8", "UnsafeName", "NameClash", "OverlappingFiles", "UnownedBytes",
+                      "OversizedBlock", "UnusedBlockBytes")}},
+}
+REACH_FLOOR = 1000
 
 
 def sha(data):
@@ -132,6 +191,10 @@ def verify(image, run, target, minimum_cpu_seconds, candidate):
         types = json.loads(file(f"instrumented-types-{kind}-clean.json"))
         key = {"core": "instrumented_core_types", "tar": "instrumented_tar_types", "codecs": "instrumented_codec_types"}[kind]
         assert types == prep[key]["clean"] and REQUIRED_TYPES[kind].issubset(types)
+        if kind == "tar" and family == "cab-write":
+            assert {"FileCat.Archives.Writing.StrictCabCatalog", "FileCat.Archives.Writing.CabLzxEncoder",
+                    "FileCat.Archives.Writing.CabMszipEncoder", "FileCat.Archives.Writing.CabArchiveWriter",
+                    "FileCat.Archives.Writing.CabRewriteEngine"}.issubset(types)
     canary_name, replay_name, short_name = index["qualification_runs"]
     result = json.loads(file("runs/" + run + "/result.json"))
     canary = json.loads(file("runs/" + canary_name + "/result.json"))
@@ -140,6 +203,13 @@ def verify(image, run, target, minimum_cpu_seconds, candidate):
     final = result["final_properties"]; report = result["managed_report"]
     assert result["terminal"] and not result.get("output_budget_failure") and slow_only(result["artifacts"])
     assert result["target"] == report["Target"] == target and result["phase"] == "clean"
+    reach = report.get("reach")
+    assert result.get("reach") == index.get("reach") == reach and isinstance(reach, dict)
+    # Embedded targets can observe up to 64 cabinets or streams per input call.
+    reach_per_call = 64 if target in ("pe-cabinet-locator", "cfb-msi", "cab-host-reader") else 1
+    assert all(isinstance(name, str) and type(count) is int and 0 <= count <= report["Calls"] * reach_per_call
+               for name, count in reach.items())
+    assert set(reach).issubset(REACH_BY_FAMILY.get(family, set()))
     assert final["MainPID"] == "0" and final["Result"] == "success" and final["ExecMainStatus"] == "0"
     assert int(final["CPUUsageNSec"]) >= minimum_cpu_seconds * 10**9 and int(final["MemoryPeak"]) <= 1073741824
     assert report["Calls"] == report["Accepted"] + report["Refused"] and report["Calls"] > 0
@@ -183,12 +253,11 @@ def verify(image, run, target, minimum_cpu_seconds, candidate):
             "cpu_seconds": int(final["CPUUsageNSec"]) / 10**9, "executions": report["Calls"],
             "accepted": report["Accepted"], "refused": report["Refused"], "oracle_skipped": report.get("OracleSkipped", 0),
             "methods": len(report["production_methods"]), "seeds": len(expected), "slow_units": len(result["artifacts"]),
+            "reach": reach,
             "transport_sha256": sidecar["sha256"]}
 
 
-def campaign(candidate, listing, only=()):
-    rows = [verify(item["image"], item["run"], item["target"], item["minimum_cpu_seconds"], candidate)
-            for item in json.loads(Path(listing).read_text())]
+def summarize_campaign(candidate, rows, only=()):
     assert len({(row["image"], row["run"]) for row in rows}) == len(rows)
     unknown = sorted(set(only) - set(TARGETS))
     assert not unknown, f"unknown targets: {unknown}"
@@ -202,12 +271,100 @@ def campaign(candidate, listing, only=()):
     for target, (family, _, _) in held.items():
         by_family[family] = by_family.get(family, 0) + by_target[target]
     short = sorted(target for target, seconds in by_target.items() if seconds < TARGET_FLOOR)
-    low = sorted(family for family, seconds in by_family.items() if seconds < FAMILY_FLOOR)
+    low = sorted(family for family, seconds in by_family.items()
+                 if seconds < FAMILY_FLOORS.get(family, DEFAULT_FAMILY_FLOOR))
+    reach = {family: {name: sum(row["reach"].get(name, 0) for row in rows if row["family"] == family)
+                      for name in names} for family, names in REACH_BY_FAMILY.items() if family in families}
+    reach_low = {family: sorted(name for name, count in counts.items() if count < REACH_FLOOR)
+                 for family, counts in reach.items()}
+    reach_low = {family: names for family, names in reach_low.items() if names}
     return {"candidate": candidate, "transports": len(rows),
             "cpu_hours_by_family": {family: round(seconds / HOUR, 3) for family, seconds in by_family.items()},
             "cpu_hours_by_target": {target: round(seconds / HOUR, 3) for target, seconds in by_target.items()},
             "executions": sum(row["executions"] for row in rows), "targets_below_floor": short,
-            "families_below_floor": low, "floors_met": not short and not low, "runs": rows}
+            "families_below_floor": low, "reach": reach, "reach_below_floor": reach_low,
+            "floors_met": not short and not low and not reach_low, "runs": rows}
+
+
+def campaign(candidate, listing, only=()):
+    rows = [verify(item["image"], item["run"], item["target"], item["minimum_cpu_seconds"], candidate)
+            for item in json.loads(Path(listing).read_text())]
+    return summarize_campaign(candidate, rows, only)
+
+
+# This is the build closure of the candidate fuzz harness. Its csproj links only these Core test helpers; unrelated
+# Core.Tests files and App changes are not compiled into the fuzz image. A changed csproj is itself an input change.
+LINKED_FIXTURES = {"CabTestBuilder.cs", "CabFixtureInputs.cs", "CabFixtures.cs", "CabTestParser.cs",
+                   "LzxTestStream.cs", "DeflateTestBits.cs", "CabSignedFixture.cs", "PeTestBuilder.cs",
+                   "CompoundFileTestWriter.cs", "MsiTestTableWriter.cs"}
+LINKED_FIXTURE_PATHS = {"tests/FileCat.Core.Tests/" + name for name in LINKED_FIXTURES}
+BUILD_INPUTS = {"Directory.Build.props", "Directory.Build.targets", "Directory.Packages.props",
+                "global.json", "NuGet.Config",
+                # eng/localization/tool compiles this file too.
+                "src/FileCat.Terminal/CellWidth.cs"}
+BUILD_INPUT_PREFIXES = ("src/FileCat.Core/", "src/FileCat.Archives/", "src/FileCat.Archives.Rar15/",
+                        "src/FileCat.Archives.Writing/", "src/ThirdParty/SharpCompress/",
+                        "eng/validation/archive-writing/ArchiveFuzzHarness/",
+                        # The libraries embed their messages, which eng/localization/tool compiles from these.
+                        "eng/localization/", "lang/")
+
+
+def fuzz_build_input(path):
+    return (path in BUILD_INPUTS or path.startswith(BUILD_INPUT_PREFIXES) or
+            path in LINKED_FIXTURE_PATHS)
+
+
+def git(*args):
+    return subprocess.check_output(["git", "-C", str(ROOT), *args])
+
+
+def commit(commit_id):
+    if len(commit_id) != 40 or any(char not in "0123456789abcdef" for char in commit_id):
+        raise ValueError("A candidate commit must be a full lowercase SHA-1")
+    return git("rev-parse", "--verify", commit_id + "^{commit}").decode().strip()
+
+
+def input_equivalence(tested, candidate, declared):
+    """Bind a per-target, reviewable exception to the exact Git diff and both blob identities.
+
+    The declaration records a human rationale; this function verifies identity and completeness, not whether that
+    rationale is true. An independent implementation review must decide that before a release gate passes.
+    """
+    assert commit(tested) == tested and commit(candidate) == candidate
+    subprocess.run(["git", "-C", str(ROOT), "merge-base", "--is-ancestor", tested, candidate], check=True)
+    changed = sorted(path.decode("utf-8", "surrogateescape") for path in
+                     git("diff", "--name-only", "-z", "--no-renames", tested, candidate).split(b"\0") if path)
+    inputs = sorted(path for path in changed if fuzz_build_input(path))
+    if not isinstance(declared, list) or any(not isinstance(item, dict) for item in declared):
+        raise ValueError("Input equivalence must list exact changed build inputs")
+    assert len({item.get("path") for item in declared}) == len(declared)
+    assert sorted(item.get("path") for item in declared) == inputs, "unreviewed fuzz build-input change"
+    for item in declared:
+        assert isinstance(item.get("reason"), str) and len(item["reason"].strip()) >= 20
+        for key, revision in (("testedBlob", tested), ("candidateBlob", candidate)):
+            blob = git("rev-parse", revision + ":" + item["path"]).decode().strip()
+            assert item.get(key) == blob, "equivalence blob changed"
+    return {"testedCommit": tested, "candidateCommit": candidate, "changedPaths": changed,
+            "changedBuildInputs": inputs, "declaredBuildInputs": declared,
+            "independentReviewRequired": bool(inputs)}
+
+
+def mixed_campaign(candidate, listing, only=()):
+    assert commit(candidate) == candidate
+    packet = json.loads(Path(listing).read_text())
+    assert packet["schema"] == "filecat-fuzz-mixed-candidate/1" and packet["candidate"] == candidate
+    assert isinstance(packet["runs"], list) and packet["runs"]
+    rows, equivalence = [], []
+    for item in packet["runs"]:
+        tested = item["testedCommit"]
+        row = verify(item["image"], item["run"], item["target"], item["minimum_cpu_seconds"], tested)
+        audit = input_equivalence(tested, candidate, item["changedBuildInputs"])
+        rows.append({**row, "testedCommit": tested})
+        equivalence.append({"target": item["target"], "run": item["run"], **audit})
+    result = summarize_campaign(candidate, rows, only)
+    result["inputEquivalence"] = equivalence
+    result["independentReviewRequired"] = any(item["independentReviewRequired"] for item in equivalence)
+    return result
 
 
 if __name__ == "__main__":
@@ -215,5 +372,8 @@ if __name__ == "__main__":
         print(json.dumps(verify(sys.argv[2], sys.argv[3], sys.argv[4], int(sys.argv[5]), sys.argv[6]), indent=2))
     elif sys.argv[1:2] == ["campaign"] and len(sys.argv) >= 4:
         print(json.dumps(campaign(sys.argv[2], sys.argv[3], sys.argv[4:]), indent=2))
+    elif sys.argv[1:2] == ["campaign-mixed"] and len(sys.argv) >= 4:
+        print(json.dumps(mixed_campaign(sys.argv[2], sys.argv[3], sys.argv[4:]), indent=2))
     else:
-        raise SystemExit("usage: verify IMAGE RUN TARGET MINIMUM_CPU_SECONDS CANDIDATE | campaign CANDIDATE LIST.json [TARGET...]")
+        raise SystemExit("usage: verify IMAGE RUN TARGET MINIMUM_CPU_SECONDS CANDIDATE | "
+                         "campaign CANDIDATE LIST.json [TARGET...] | campaign-mixed CANDIDATE LIST.json [TARGET...]")

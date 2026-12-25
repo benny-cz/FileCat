@@ -1,0 +1,10 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="FileCat.App.Rules.C13">
+  <StackPanel>
+    <TextBlock Text="Choose what to do with the file."/>
+    <Button x:Name="Close" Content="✕" ToolTip.Tip="Close the panel" AutomationProperties.Name="Close the panel"/>
+    <TextBox Text="{Binding Name}" PlaceholderText="Type a new name"/>
+    <TextBlock Text="Quick search: "/>
+  </StackPanel>
+</UserControl>

@@ -1,6 +1,8 @@
 using System.Runtime.CompilerServices;
 using System.Buffers.Binary;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Jobs;
 
@@ -47,7 +49,7 @@ internal sealed class StorageVisitLedger
         _limit = limit; _byteLimit = byteLimit;
         // Include capacity for both bounded reference/index lists, array headers and their small owner objects.
         long fixedBytes = ArrayOverhead + (long)BucketCount * sizeof(int) + 32 * 1024;
-        if (fixedBytes > byteLimit) throw new ArgumentOutOfRangeException(nameof(byteLimit), "The ledger needs its fixed bucket and owner capacity.");
+        if (fixedBytes > byteLimit) throw Fault.Attach(new ArgumentOutOfRangeException(nameof(byteLimit), JobsMsg.LedgerNeedsItsFixedBucketOwner), JobsMsg.LedgerNeedsItsFixedBucketOwnerText);
         _buckets = new int[BucketCount]; _bytes = fixedBytes;
     }
 
@@ -95,14 +97,14 @@ internal sealed class StorageVisitLedger
     {
         if (!Enum.IsDefined(effect)) throw new ArgumentOutOfRangeException(nameof(effect));
         ref var item = ref Require(receipt);
-        if (!item.Live || item.Effect is not null) throw new InvalidOperationException("Settle each admitted observation once while its held owner is live.");
+        if (!item.Live || item.Effect is not null) throw Fault.New<InvalidOperationException>(JobsMsg.SettleEachAdmittedObservationOnceWhileText);
         item.Effect = effect;
     }
 
     internal void Close(int receipt, bool subtreeComplete)
     {
         ref var item = ref Require(receipt);
-        if (!item.Live || item.Effect is null) throw new InvalidOperationException("Retire each settled held observation once.");
+        if (!item.Live || item.Effect is null) throw Fault.New<InvalidOperationException>(JobsMsg.RetireEachSettledHeldObservationOnceText);
         item.Complete = subtreeComplete; item.Live = false;
     }
 
@@ -140,6 +142,6 @@ internal sealed class StorageVisitLedger
     private static void Validate(StorageObjectIdentity identity)
     {
         if (identity is null || string.IsNullOrEmpty(identity.ObjectId) || identity.ObjectId.Length > 256 || identity.VolumeBinding is { Length: > 128 })
-            throw new ArgumentException("A visited object needs its bounded native identity.", nameof(identity));
+            throw Fault.Attach(new ArgumentException(JobsMsg.VisitedObjectNeedsItsBoundedNative, nameof(identity)), JobsMsg.VisitedObjectNeedsItsBoundedNativeText);
     }
 }

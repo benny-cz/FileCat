@@ -1,4 +1,5 @@
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Platform;
@@ -34,11 +35,12 @@ public class PortablePlatform : IPlatform
 {
     public PortablePlatform()
     {
-        Shell = new PortableShellServices();
+        Shell = OperatingSystem.IsLinux() && FlatpakSandbox.IsActive ? new FlatpakShellServices() : new PortableShellServices();
         // Linux and macOS keep download origins in extended attributes (quarantine on macOS).
         FileOperations = OperatingSystem.IsLinux() || OperatingSystem.IsMacOS() ? new UnixFileOperations() : new PortableFileOperations();
     }
 
+    [Technical]
     public virtual string Name => OperatingSystem.IsMacOS() ? "macOS" : OperatingSystem.IsLinux() ? "Linux" : "Portable";
     public IShellServices Shell { get; protected init; }
     public IFileSystemOperations FileOperations { get; protected init; }

@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -24,7 +26,7 @@ public sealed partial class AnalysisDatasetHierarchy
 
     private static AnalysisDatasetPage<AnalysisTreeItem> GeometryPage(State state, ulong parent, ulong offset, int maximum, CancellationToken token)
     {
-        if (parent == 0 && !state.Compatible) throw new InvalidOperationException("These locations report different allocation components. Choose one location to explore On disk.");
+        if (parent == 0 && !state.Compatible) throw Fault.New<InvalidOperationException>(AnalysisMsg.ChooseOneLocationForOnDiskText);
         state.Graph.RequireParent(parent, token); var index = state.Indexes[8]; var range = index.PrefixRange(Key(parent), token);
         if (offset > range.Count || maximum is < 1 or > AnalysisLimits.BatchRecords) throw new ArgumentOutOfRangeException(nameof(offset));
         var rows = ImmutableArray.CreateBuilder<AnalysisTreeItem>(); long bytes = 0;
@@ -48,7 +50,7 @@ public sealed partial class AnalysisDatasetHierarchy
             var row = Read(source, token, out bytes); var item = AnalysisIndexedChart.Row(row, Metric);
             // Account for the captured record decoded to create this small projection,
             // including bounded object metadata, not only its shortened display label.
-            bytes += 512L + item.Name.Length * 2L + (item.NameEvidence?.Length ?? 0) * 2L;
+            bytes += 512L + item.Name.Length * 2L + (item.NameEvidence?.ToString().Length ?? 0) * 2L;
             return item;
         }
 

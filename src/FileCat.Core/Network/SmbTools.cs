@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Network;
 
@@ -26,11 +28,13 @@ public sealed class SmbSignInRequiredException(string message) : UnauthorizedAcc
 public static partial class SmbTools
 {
     private const int MaxListedShares = 4096;
+    [Technical]
     private static readonly string[] ToolFolders = ["/usr/bin", "/bin", "/usr/local/bin", "/opt/homebrew/bin", "/usr/sbin", "/sbin"];
+    [Technical]
     private static readonly string[] SystemToolFolders = ["/usr/bin", "/bin", "/usr/sbin", "/sbin"];
 
     /// <summary>A tool by full path, from the absolute entries of PATH and the usual folders; null when it is not there.</summary>
-    public static string? Find(string name)
+    public static string? Find([Technical] string name)
     {
         var folders = (Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Where(Path.IsPathFullyQualified).Concat(ToolFolders);
@@ -46,7 +50,7 @@ public static partial class SmbTools
     /// An OS SMB helper used without an explicit executable choice. PATH and user-installed tool directories can be
     /// writable, so they must not select a program that receives share credentials or runs during network browsing.
     /// </summary>
-    internal static string? FindSystemTool(string name)
+    internal static string? FindSystemTool([Technical] string name)
     {
         if (Path.GetFileName(name) != name) return null;
         foreach (string folder in SystemToolFolders)
@@ -76,7 +80,7 @@ public static partial class SmbTools
         start.Environment["LC_ALL"] = "C";
         start.Environment["LANG"] = "C";
         if (environment is not null) foreach (var (key, value) in environment) start.Environment[key] = value;
-        using var process = Process.Start(start) ?? throw new IOException($"{Path.GetFileName(tool)} could not be started.");
+        using var process = Process.Start(start) ?? throw Fault.New<IOException>(NetworkMsg.NameCouldNotStartedText(Path.GetFileName(tool)));
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(limit);
         try
@@ -90,7 +94,7 @@ public static partial class SmbTools
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            throw new TimeoutException($"{Path.GetFileName(tool)} did not answer within {limit.TotalSeconds:0} seconds.");
+            throw Fault.New<TimeoutException>(NetworkMsg.ToolDidNotAnswerText(Path.GetFileName(tool), limit));
         }
         finally
         {
@@ -109,6 +113,9 @@ public static partial class SmbTools
         return text.ToString();
     }
 
+    /// <summary>What to do instead where FileCat opens no share itself: in its Flatpak, gvfs is the desktop's alone.</summary>
+    internal static LocalizedText OpenSharesElsewhere => NetworkMsg.OpenSharesElsewhereText;
+
     // ---- Share lists ------------------------------------------------------------------------------------------
 
     /// <summary>
@@ -117,6 +124,11 @@ public static partial class SmbTools
     /// </summary>
     public static async Task<IReadOnlyList<SmbShare>> ListSharesAsync(string server, NetworkCredentials? credentials, CancellationToken ct)
     {
+        if (Platform.FlatpakSandbox.IsActive)
+        {
+            var open = Mounts().Where(m => m.Server.Equals(server, StringComparison.OrdinalIgnoreCase)).Select(m => new SmbShare(m.Share, null)).ToList();
+            return open.Count > 0 ? open : throw Fault.New<IOException>(OpenSharesElsewhere);
+        }
         if (OperatingSystem.IsMacOS()) return await ListWithSmbutilAsync(server, credentials, ct).ConfigureAwait(false);
         Exception? failure = null;
         if (credentials is null && FindSystemTool("gio") is { } gio)
@@ -142,12 +154,12 @@ public static partial class SmbTools
             if (code == 0 || shares.Count > 0) return shares;
             failure = Failure(server, errors + output);
         }
-        throw failure ?? new IOException("Listing a server's shares needs gvfs (the gvfs-backends package) or Samba's smbclient.");
+        throw failure ?? Fault.New<IOException>(NetworkMsg.ListingServersSharesNeedsGvfsGvfsText);
     }
 
     private static async Task<IReadOnlyList<SmbShare>> ListWithSmbutilAsync(string server, NetworkCredentials? credentials, CancellationToken ct)
     {
-        string smbutil = FindSystemTool("smbutil") ?? throw new IOException("smbutil, which lists a Mac's view of a server's shares, is missing.");
+        string smbutil = FindSystemTool("smbutil") ?? throw Fault.New<IOException>(NetworkMsg.SmbutilWhichListsMacsViewServersText);
         // As a guest, then anonymously, never asking on a terminal (-N); a user's password goes through NetFS instead.
         Exception? failure = null;
         foreach (string how in credentials is null ? new[] { "-g", "-A" } : ["-g"])
@@ -165,14 +177,14 @@ public static partial class SmbTools
     {
         string text = said.Trim();
         if (Regex.IsMatch(text, "ACCESS_DENIED|LOGON_FAILURE|Password required|Authentication|authentication|EAUTH|syserr = Authentication|Permission denied", RegexOptions.IgnoreCase))
-            return new SmbSignInRequiredException($"{server} wants a user name and password.");
+            return Fault.New<SmbSignInRequiredException>(NetworkMsg.ServerWantsUserNamePasswordText(server));
         if (HasFailedConnectionLine(text) ||
             Regex.IsMatch(text, "HOST_UNREACHABLE|could not connect|Could not connect|No route to host|NT_STATUS_IO_TIMEOUT|Name or service not known|not found|Unable to find|timed out|failed to resolve", RegexOptions.IgnoreCase))
-            return new DirectoryNotFoundException($"{server} is not reachable, or it does not share files over SMB.");
+            return Fault.New<DirectoryNotFoundException>(NetworkMsg.ServerNotReachableItDoesNotText(server));
         // Only the last nonempty diagnostic line is shown. Splitting a bounded but line-dense
         // tool reply would still allocate one string per line during automatic network browsing.
         ReadOnlySpan<char> remaining = text;
-        string line = "no answer";
+        string line = NetworkMsg.NoAnswer;
         while (!remaining.IsEmpty)
         {
             int separator = remaining.LastIndexOf('\n');
@@ -281,7 +293,7 @@ public static partial class SmbTools
     private static void AddShare(List<SmbShare> shares, ReadOnlySpan<char> name, ReadOnlySpan<char> comment)
     {
         if (shares.Count == MaxListedShares)
-            throw new IOException($"The server listed more than {MaxListedShares} SMB shares.");
+            throw Fault.New<IOException>(NetworkMsg.ServerListedMoreThanCountSmbText(MaxListedShares));
         shares.Add(new SmbShare(name.ToString(), comment.IsEmpty ? null : comment.ToString()));
     }
 
@@ -372,7 +384,9 @@ public static partial class SmbTools
     /// </summary>
     public static async Task<string> MountWithGvfsAsync(string server, string share, NetworkCredentials? credentials, CancellationToken ct)
     {
-        string gio = FindSystemTool("gio") ?? throw new IOException("Opening a share needs gvfs (the gvfs-backends and gvfs-fuse packages); or mount it with mount.cifs and open its folder.");
+        if (Platform.FlatpakSandbox.IsActive) throw Fault.New<IOException>(OpenSharesElsewhere);
+        string gio = FindSystemTool("gio") ?? throw Fault.New<IOException>(NetworkMsg.OpeningShareNeedsGvfsGvfsBackendsText);
+        // l10n: technical (a share's address)
         string uri = $"smb://{server}/{Uri.EscapeDataString(share)}";
         (int Code, string Output, string Errors) run;
         if (credentials is null) run = await RunAsync(gio, ["mount", "-a", uri], TimeSpan.FromSeconds(30), ct).ConfigureAwait(false);
@@ -387,6 +401,6 @@ public static partial class SmbTools
             if (line.TrimStart().StartsWith("local path:", StringComparison.Ordinal))
                 return line[(line.IndexOf(':') + 1)..].Trim();
         return FindMount(server, share)
-               ?? throw new IOException("The share is open, but gvfs shows no folder for it: its FUSE part (the gvfs-fuse package) is not running.");
+               ?? throw Fault.New<IOException>(NetworkMsg.ShareOpenButGvfsShowsNoText);
     }
 }

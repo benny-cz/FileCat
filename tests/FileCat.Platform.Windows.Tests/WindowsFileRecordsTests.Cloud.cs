@@ -2,11 +2,13 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Permissions;
 using FileCat.Core.Records;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 using FileCat.Platform.Windows.Permissions;
+using FileCat.Tests;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows.Tests;
@@ -126,8 +128,8 @@ public sealed partial class WindowsFileRecordsTests
                 var report = Read(file, privileged);
                 TestContext.Current.TestOutputHelper?.WriteLine(Excerpt(report, "Item", "Reparse point", "Cloud placeholder", "Layout on disk"));
                 RequireNoFetch($"Legacy record, privileged={privileged}");
-                Assert.Contains("Supplementary data was omitted for this cloud-managed or offline item.", report.Warnings);
-                Assert.DoesNotContain(report.Sections, section => section.Title.StartsWith("Streams and attributes", StringComparison.Ordinal));
+                Assert.Contains("Supplementary data was omitted for this cloud-managed or offline item.", report.Warnings.Shown());
+                Assert.DoesNotContain(report.Sections, section => section.Title.ToString().StartsWith("Streams and attributes", StringComparison.Ordinal));
                 if ((File.GetAttributes(file) & FileAttributes.SparseFile) != 0)
                     Assert.Contains("stored ranges were not queried", Field(Section(report, "Layout on disk"), "Sparse"));
                 Assert.StartsWith("0x9000", Field(Section(report, "Reparse point"), "Tag"), StringComparison.Ordinal);
@@ -142,15 +144,15 @@ public sealed partial class WindowsFileRecordsTests
                 Assert.StartsWith(downloads, Field(cloud, "Downloads"), StringComparison.Ordinal);
                 Assert.StartsWith("always full (", Field(cloud, "Folders"), StringComparison.Ordinal);
                 Assert.Equal($"{identity.Length} bytes: its provider's own name for it (below)", Field(cloud, "Its identity"));
-                Assert.Contains(cloud.Lines, l => l.Contains("filecat-identity", StringComparison.Ordinal));
-                Assert.DoesNotContain(report.Warnings, w => w.StartsWith("Cloud Files", StringComparison.Ordinal));
+                Assert.Contains(cloud.Lines, l => l.ToString().Contains("filecat-identity", StringComparison.Ordinal));
+                Assert.DoesNotContain(report.Warnings, w => w.ToString().StartsWith("Cloud Files", StringComparison.Ordinal));
             }
 
             // It stayed a placeholder with nothing downloaded, and its provider was never asked for data.
             using (var handle = CreateFile(file, 0x0010_0080, 7, 0, 3, 0x0220_0000, 0))
             {
-                var problems = new List<string>();
-                var after = WindowsFileRecords.PlaceholderInfo(handle, problems, out string? failed);
+                var problems = new List<LocalizedText>();
+                var after = WindowsFileRecords.PlaceholderInfo(handle, problems, out var failed);
                 Assert.True(after is not null, failed);
                 Assert.Equal((0L, 0, 1), (after.OnDiskDataSize, after.PinState, after.InSyncState));
             }

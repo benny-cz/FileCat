@@ -4,6 +4,8 @@ using System.Text.Json.Serialization;
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Resources;
 using FileCat.Core.State;
 
@@ -44,8 +46,8 @@ public sealed record EditSessionRecord
 {
     public const int CurrentVersion = 2;
     public const int NativeStorageVersion = 3;
-    public const string ArchiveKind = "archive";
-    public const string RemoteKind = "sftp";
+    [Technical] public const string ArchiveKind = "archive";
+    [Technical] public const string RemoteKind = "sftp";
     public int Version { get; init; } = CurrentVersion;
     public string Id { get; init; } = "";
     /// <summary><see cref="ArchiveKind"/> (the default of records written before servers had sessions) or <see cref="RemoteKind"/>.</summary>
@@ -75,7 +77,8 @@ public sealed record EditSessionRecord
     public long StorageRevision { get; init; }
     public string PreviousRecordSha256 { get; init; } = "";
     [JsonIgnore] internal string StoredRecordSha256 { get; init; } = "";
-    [JsonIgnore] public string? UnsupportedReason { get; init; }
+    [JsonIgnore] public LocalizedText? UnsupportedReason { get; init; }
+    [JsonIgnore] public EditUnsupportedKind UnsupportedKind { get; init; }
     // A ZIP session recorded with a worker profile (a composed ZIP route) is native; every ZIP session without one keeps the
     // route it was made with.
     [JsonIgnore] public bool IsLegacyZip => !IsRemote && (Version == 1 || ArchiveFormat == ArchiveWriteFormat.Zip && ArchiveProfile is null);
@@ -91,7 +94,7 @@ public sealed record EditSessionRecord
         (LegacyAdoption is null && !LegacyAdoptionReady || Version==NativeStorageVersion&&LegacyAdoption is { IsValid:true }&&LegacyAdoption.SourceId!=Id) &&
         (!LegacyRetiring || LegacyAdoption is not null && LegacyAdoptionReady) &&
         Kind is ArchiveKind or RemoteKind && (!IsNativeArchive ||
-        (ArchiveFormat is ArchiveWriteFormat.Tar or ArchiveWriteFormat.TarGzip or ArchiveWriteFormat.TarBzip2 or ArchiveWriteFormat.TarZstd or ArchiveWriteFormat.Rar5 or ArchiveWriteFormat.SevenZip or ArchiveWriteFormat.Zip ||
+        (ArchiveFormat is ArchiveWriteFormat.Tar or ArchiveWriteFormat.TarGzip or ArchiveWriteFormat.TarBzip2 or ArchiveWriteFormat.TarZstd or ArchiveWriteFormat.Rar5 or ArchiveWriteFormat.SevenZip or ArchiveWriteFormat.Zip or ArchiveWriteFormat.Cab ||
             ArchiveStandalone.IsStandalone(ArchiveFormat) && MemberPath == ArchiveStandalone.MemberName) &&
         ArchiveProfile is not null && ArchiveProfile.Format == ArchiveFormat && MemberOccurrence == 0 &&
         !string.IsNullOrEmpty(ArchiveIdentity) && !string.IsNullOrEmpty(ArchiveParentIdentity) && !string.IsNullOrEmpty(WorkingIdentity) && !string.IsNullOrEmpty(WorkingDirectoryIdentity) &&
@@ -108,7 +111,7 @@ public sealed record EditSessionRecord
     public bool IsRemote => Kind == RemoteKind;
 
     /// <summary>The edited file's own name.</summary>
-    public string DisplayName => IsRemote ? RemotePath[(RemotePath.LastIndexOf('/') + 1)..] :
+    [JsonIgnore] public string DisplayName => IsRemote ? RemotePath[(RemotePath.LastIndexOf('/') + 1)..] :
         MemberPath.Length != 0 && !IsStandaloneMember ? Path.GetFileName(MemberPath) : Path.GetFileName(WorkingPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
 
     /// <summary>
@@ -119,10 +122,12 @@ public sealed record EditSessionRecord
     [JsonIgnore] private bool IsStandaloneMember => !IsRemote && ArchiveStandalone.IsStandalone(ArchiveFormat) && MemberPath == ArchiveStandalone.MemberName;
 
     /// <summary>Where it lives: the member in its archive, or the server and path.</summary>
-    public string DisplayContainer => IsRemote ? $"{ServerDisplay}:{RemotePath}" : $"{MemberDisplay} in {ArchivePath}";
+    [JsonIgnore] public LocalizedText DisplayContainer => IsRemote
+        ? LocalizedText.Of(MessageArg.Path(new PathValue(ServerDisplay + ":" + RemotePath, PathSyntax.Slash), ushort.MaxValue))
+        : EditMsg.MemberInArchiveText(new PathValue(MemberDisplay, PathSyntax.Slash), PathValue.Local(ArchivePath));
 
     /// <summary>What a commit writes to: the archive's file name, or the server.</summary>
-    public string DisplayTarget => IsRemote ? ServerDisplay : Path.GetFileName(ArchivePath);
+    [JsonIgnore] public string DisplayTarget => IsRemote ? ServerDisplay : Path.GetFileName(ArchivePath);
     public string MemberPath { get; init; } = "";
     /// <summary>The archive version the working copy is based on (updated after each commit).</summary>
     public ArchiveBaseline Baseline { get; init; } = new(0, 0, "");
@@ -179,13 +184,13 @@ public sealed class EditCommitCopy : IDisposable
         var pin = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         try
         {
-            const string refusal = ArchiveOuterEfs.EditSnapshotUnavailable;
+            var refusal = ArchiveOuterEfs.EditSnapshotUnavailable;
             ArchiveOuterEfs.RequireClear(pin.SafeFileHandle, refusal);
             _files = files;
             // Record the actual held identity, so later cleanup cannot use another file at this path.
             _identity = files is IEditCopyPublisher ? files.GetOpenedFileIdentity(pin.SafeFileHandle) : files?.GetFileIdentity(path);
             if (expectedIdentity is not null && _identity != expectedIdentity)
-                throw new IOException("The temporary edit copy was replaced before its protection was held.");
+                throw Fault.New<IOException>(EditMsg.TemporaryEditCopyReplacedBeforeItsText);
             if (sealCheckpoint is not null && files is IEditCopyPublisher native)
             {
                 _protection = native.HoldClearEditInput(pin.SafeFileHandle, refusal);
@@ -198,7 +203,7 @@ public sealed class EditCommitCopy : IDisposable
 
     private static void VerifySealedPayload(FileStream pin, string sha256, long length, Action check)
     {
-        if (pin.Length != length) throw new IOException("The temporary edit copy changed before its protection was held.");
+        if (pin.Length != length) throw Fault.New<IOException>(EditMsg.TemporaryEditCopyChangedBeforeItsText);
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         byte[] buffer = new byte[(int)Math.Min(1024 * 1024, length)];
         long remaining = length;
@@ -206,13 +211,13 @@ public sealed class EditCommitCopy : IDisposable
         {
             check();
             int count = pin.Read(buffer.AsSpan(0, (int)Math.Min(buffer.Length, remaining)));
-            if (count == 0) throw new IOException("The temporary edit copy ended during verification.");
+            if (count == 0) throw Fault.New<IOException>(EditMsg.TemporaryEditCopyEndedDuringVerificationText);
             hash.AppendData(buffer.AsSpan(0, count));
             remaining -= count;
         }
         check();
         if (pin.Length != length || Convert.ToHexString(hash.GetHashAndReset()) != sha256)
-            throw new IOException("The temporary edit copy changed before its protection was held.");
+            throw Fault.New<IOException>(EditMsg.TemporaryEditCopyChangedBeforeItsText);
         pin.Position = 0;
     }
     private Action? _released;
@@ -258,10 +263,10 @@ public sealed partial class EditSessionStore
         this.fs=fs;this.nativeOpen=nativeOpen;this.nativeCopyOpen=nativeCopyOpen;
         this.storageLimits=storageLimits??new();this.storageLimits.Validate();
         if(nativeOpen is null&&this.nativeRoot!=Root)
-            throw new ArgumentException("A separate native edit root requires native storage support.",nameof(nativeRoot));
+            throw Fault.Attach(new ArgumentException(EditMsg.SeparateNativeEditRootRequiresNative,nameof(nativeRoot)), EditMsg.SeparateNativeEditRootRequiresNativeText);
     }
     public const long MaxMemberBytes = 1L * 1024 * 1024 * 1024;
-    private const string RecordFile = "session.json";
+    [Technical] private const string RecordFile = "session.json";
     internal const int MaxRecordBytes = 1024 * 1024;
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
 
@@ -293,7 +298,7 @@ public sealed partial class EditSessionStore
                     catch(IOException error)when(OperatingSystem.IsWindows()&&(error.HResult&0xFFFF)==32&&attempt<10)
                     {Thread.Sleep(20);}
                     catch (Exception ex) when (IsStorageFailure(ex) || ex is ArgumentException)
-                    { sessions.Add(UnsupportedSession(dir, "This edit record cannot be read completely. Its working folder is kept.")); break; }
+                    { sessions.Add(UnsupportedSession(dir, EditMsg.ThisEditRecordCannotReadCompletelyText)); break; }
                 }
             }
         }
@@ -322,15 +327,15 @@ public sealed partial class EditSessionStore
         {
             long recordLength=stream.Length;
             if (recordLength > MaxRecordBytes)
-                return UnsupportedSession(dir, "This edit record is larger than the supported metadata budget. Its working folder is kept.");
+                return UnsupportedSession(dir, EditMsg.ThisEditRecordLargerThanSupportedText);
             byte[] bytes = new byte[checked((int)recordLength)];
             stream.ReadExactly(bytes);
             var loaded=stream.ReadByte() != -1
-                ? UnsupportedSession(dir, "This edit record changed while it was read. Its working folder is kept.")
+                ? UnsupportedSession(dir, EditMsg.ThisEditRecordChangedWhileItText)
                 : ReadStoredRecord(bytes, dir);
             if(nativeRoot!=Root&&loaded.IsSupported&&
                (isNative != (loaded.StorageRootIdentity.Length!=0)))
-                loaded=UnsupportedSession(dir,"This edit record belongs to a different storage root. Its files are kept.");
+                loaded=UnsupportedSession(dir,EditMsg.ThisEditRecordBelongsToDifferentText);
             return loaded;
         }
     }
@@ -356,32 +361,48 @@ public sealed partial class EditSessionStore
             // copy, kept for review, never a silent folder.
             catch(Exception missing)when(IsMissing(missing)){}
             var marker=markerBytes is null?null:ParseRecord(markerBytes,dir);
-            if(marker is not null&&marker.UnsupportedReason!=UnsupportedVersionReason)return marker;
+            if(marker is not null&&marker.UnsupportedKind!=EditUnsupportedKind.UnsupportedVersion)return marker;
             // A folder that holds anything but what a creation makes needs no gate: it lost its record otherwise. (A record
             // published while this folder was read is judged under the gate, which reads it again.)
             var listed=session.Names(default,8192);
             if(!listed.Contains(RecordFile,StringComparer.Ordinal)&&!CreationShaped(listed))
-                return marker is null?UnsupportedSession(dir,IncompleteEditReason):marker with{UnsupportedReason=IncompleteEditReason};
-            (string? reason,published)=CreationState(nativeRoot,session,pass);
-            judged=reason is null?null:marker is null?UnsupportedSession(dir,reason):marker with{UnsupportedReason=reason};
+                return Judged(EditUnsupportedKind.IncompleteEdit);
+            (var kind,published)=CreationState(nativeRoot,session,pass);
+            judged=kind==EditUnsupportedKind.None?null:Judged(kind);
+            EditSessionRecord Judged(EditUnsupportedKind kind)=>marker is null?UnsupportedSession(dir,kind):
+                marker with{UnsupportedReason=Reason(kind),UnsupportedKind=kind};
         }
         catch(Exception markerError)when(IsMissing(markerError)){return null;} // The folder itself went away.
         // On Windows a creation holds its marker open for writing until it ends, which refuses another reader; so does a
         // folder another program holds.
         catch(IOException markerError)when(OperatingSystem.IsWindows()&&(markerError.HResult&0xFFFF)==32)
-        {return UnsupportedSession(dir,CopyingElsewhereReason);}
+        {return UnsupportedSession(dir,EditUnsupportedKind.CopyingElsewhere);}
         // On Linux another FileCat process removing the marker holds its lease, which refuses this read (EWOULDBLOCK).
         catch(IOException markerError)when(OperatingSystem.IsLinux()&&markerError.HResult==11)
-        {return UnsupportedSession(dir,CopyingElsewhereReason);}
+        {return UnsupportedSession(dir,EditUnsupportedKind.CopyingElsewhere);}
         catch(Exception markerError)when(IsStorageFailure(markerError))
-        {return UnsupportedSession(dir,"This interrupted edit's recovery record cannot be read. Its working folder is kept.");}
+        {return UnsupportedSession(dir,EditMsg.ThisInterruptedEditsRecoveryRecordCannotText);}
         // A record published meanwhile is read again, once, after this review: what that read finds is the record's own.
-        if(published)return again?UnsupportedSession(dir,CopyingElsewhereReason):LoadOne(dir,isNative,pass,again:true);
+        if(published)return again?UnsupportedSession(dir,EditUnsupportedKind.CopyingElsewhere):LoadOne(dir,isNative,pass,again:true);
         return judged;
     }
 
-    private static EditSessionRecord UnsupportedSession(string directory, string reason, int version = int.MaxValue, string? working = null) =>
-        new() { Version = version, Id = Path.GetFileName(directory), WorkingPath = SafeRecoveryPath(directory, working), UnsupportedReason = reason };
+    private static EditSessionRecord UnsupportedSession(string directory, LocalizedText reason, EditUnsupportedKind kind = EditUnsupportedKind.RecordUnusable,
+        int version = int.MaxValue, string? working = null) =>
+        new() { Version = version, Id = Path.GetFileName(directory), WorkingPath = SafeRecoveryPath(directory, working),
+            UnsupportedReason = reason, UnsupportedKind = kind };
+
+    private static EditSessionRecord UnsupportedSession(string directory, EditUnsupportedKind kind) =>
+        UnsupportedSession(directory, Reason(kind), kind);
+
+    private static LocalizedText Reason(EditUnsupportedKind kind) => kind switch
+    {
+        EditUnsupportedKind.InterruptedCreation => InterruptedCreationReason,
+        EditUnsupportedKind.CopyingElsewhere => CopyingElsewhereReason,
+        EditUnsupportedKind.Unchecked => UncheckedReason,
+        EditUnsupportedKind.IncompleteEdit => IncompleteEditReason,
+        _ => UnsupportedVersionReason,
+    };
 
     // A usable record's working copy is a file strictly inside its own session folder, never the folder itself: that is
     // only the recovery fallback location.
@@ -399,15 +420,15 @@ public sealed partial class EditSessionStore
         return directory;
     }
 
-    private const string UnsupportedVersionReason = "This edit-session version or archive profile is not supported. Its working files are kept.";
-    internal const string InterruptedCreationReason =
-        "This edit is incomplete: it was interrupted while FileCat was making or removing it. What is left of it is kept for review.";
-    internal const string CopyingElsewhereReason =
-        "This edit's folder is in use right now (another FileCat window may still be copying it, or another program may have it open). Look again in a moment.";
-    internal const string UncheckedReason =
-        "This edit could not be checked just now (the edit storage or its folder was busy or could not be read). Its files are kept; look again in a moment.";
-    internal const string IncompleteEditReason =
-        "This edit's folder holds files of an edit but not the record that speaks for it, so FileCat cannot tell what they are. They are kept: open the working folder to review them.";
+    private static LocalizedText UnsupportedVersionReason => EditMsg.UnsupportedVersionReasonText;
+    internal static LocalizedText InterruptedCreationReason =>
+        EditMsg.InterruptedCreationReasonText;
+    internal static LocalizedText CopyingElsewhereReason =>
+        EditMsg.CopyingElsewhereReasonText;
+    internal static LocalizedText UncheckedReason =>
+        EditMsg.UncheckedReasonText;
+    internal static LocalizedText IncompleteEditReason =>
+        EditMsg.IncompleteEditReasonText;
 
     // Whether a FileCat process still makes the edit in this folder: on Unix the creation's exclusive lock on the folder,
     // which a process that ends releases (this test takes a shared one and gives it back at once); on Windows the creation's
@@ -425,47 +446,47 @@ public sealed partial class EditSessionStore
     }
 
     // What a folder without an edit record holds: a creation another FileCat process still runs (in use), or one that
-    // ended (interrupted); Reason null once the folder is gone, Published when its record was published meanwhile (read it
+    // ended (interrupted); Kind None once the folder is gone, Published when its record was published meanwhile (read it
     // again). A creation makes its folder, takes its hold and writes its marker under the storage gate, publishes its record
     // under it, and is removed under it, so a folder nobody holds is judged under the gate: a creation still before its
     // hold has taken it by then. A busy gate leaves the folder in use for now.
-    private static (string? Reason,bool Published) CreationState(EditDirectoryLease root,EditDirectoryLease session,NativePass pass)
+    private static (EditUnsupportedKind Kind,bool Published) CreationState(EditDirectoryLease root,EditDirectoryLease session,NativePass pass)
     {
-        if(CreationHeldElsewhere(session))return (CopyingElsewhereReason,false);
+        if(CreationHeldElsewhere(session))return (EditUnsupportedKind.CopyingElsewhere,false);
         // A busy gate (once per list) or one that cannot be reviewed leaves the folder undecided for now, not in use.
-        if(pass.Busy)return (UncheckedReason,false);
+        if(pass.Busy)return (EditUnsupportedKind.Unchecked,false);
         EditStorageAdmission gate;
         try{gate=EditStorageAdmission.Acquire(root,default,TimeSpan.FromMilliseconds(250));}
-        catch(EditStorageBusyException){pass.Busy=true;return (UncheckedReason,false);}
-        catch(Exception error)when(IsStorageFailure(error)){return (UncheckedReason,false);}
+        catch(EditStorageBusyException){pass.Busy=true;return (EditUnsupportedKind.Unchecked,false);}
+        catch(Exception error)when(IsStorageFailure(error)){return (EditUnsupportedKind.Unchecked,false);}
         using(gate)
         {
             string[] names;
             try{session.Review(default);names=session.Names(default,8192).ToArray();}
-            catch(Exception error)when(IsMissing(error)){return (null,false);}
-            catch(Exception error)when(IsStorageFailure(error)){return (UncheckedReason,false);}
-            if(names.Contains(RecordFile,StringComparer.Ordinal))return (null,true);
-            if(CreationHeldElsewhere(session))return (CopyingElsewhereReason,false);
-            if(!CreationShaped(names))return (IncompleteEditReason,false);
-            if(!names.Contains(CreationMarker,StringComparer.Ordinal))return (InterruptedCreationReason,false);
+            catch(Exception error)when(IsMissing(error)){return (EditUnsupportedKind.None,false);}
+            catch(Exception error)when(IsStorageFailure(error)){return (EditUnsupportedKind.Unchecked,false);}
+            if(names.Contains(RecordFile,StringComparer.Ordinal))return (EditUnsupportedKind.None,true);
+            if(CreationHeldElsewhere(session))return (EditUnsupportedKind.CopyingElsewhere,false);
+            if(!CreationShaped(names))return (EditUnsupportedKind.IncompleteEdit,false);
+            if(!names.Contains(CreationMarker,StringComparer.Ordinal))return (EditUnsupportedKind.InterruptedCreation,false);
             // A copy a creation did not finish is shorter than its marker says it was admitted to be; one that is already
             // that long either was being published (a record stage is there) or is a whole copy whose record went some other
             // way, which FileCat keeps whole: it cannot tell such a copy from an edit of the user's.
             try
             {
                 var (admitted,leaf,recorded,read)=Admitted(session);
-                if(!read)return (UncheckedReason,false); // Its marker could not be read just now.
+                if(!read)return (EditUnsupportedKind.Unchecked,false); // Its marker could not be read just now.
                 // Read, but naming no working file: FileCat never writes such a marker, so the folder is kept whole.
-                if(leaf is null)return (IncompleteEditReason,false);
+                if(leaf is null)return (EditUnsupportedKind.IncompleteEdit,false);
                 var (written,measured)=Written(session,leaf,default);
-                if(!measured)return (UncheckedReason,false); // Its copy could not be measured just now.
-                if(written is null)return (InterruptedCreationReason,false); // No copy: nothing of the user's.
-                if(!recorded)return (IncompleteEditReason,false); // An earlier build's marker does not say how long.
+                if(!measured)return (EditUnsupportedKind.Unchecked,false); // Its copy could not be measured just now.
+                if(written is null)return (EditUnsupportedKind.InterruptedCreation,false); // No copy: nothing of the user's.
+                if(!recorded)return (EditUnsupportedKind.IncompleteEdit,false); // An earlier build's marker does not say how long.
                 // Only a creation's own record stage says a copy was being published; any other record's (a revision's) does
                 // not. An empty copy holds nothing of anyone's, whatever its marker records.
-                return (written==0||written<admitted||names.Any(IsCreationStage)?InterruptedCreationReason:IncompleteEditReason,false);
+                return (written==0||written<admitted||names.Any(IsCreationStage)?EditUnsupportedKind.InterruptedCreation:EditUnsupportedKind.IncompleteEdit,false);
             }
-            catch(Exception error)when(IsStorageFailure(error)){return (UncheckedReason,false);}
+            catch(Exception error)when(IsStorageFailure(error)){return (EditUnsupportedKind.Unchecked,false);}
         }
     }
 
@@ -488,8 +509,7 @@ public sealed partial class EditSessionStore
     // Only bounded bytes and the store-owned directory name enter the parser. Unknown shapes never choose .NET types.
     internal static EditSessionRecord ParseRecord(byte[] bytes, string directory,bool allowPendingAdoption=false)
     {
-        const string unsupported = UnsupportedVersionReason;
-        if (bytes.Length > MaxRecordBytes) return UnsupportedSession(directory, "This edit record exceeds the metadata budget. Its working folder is kept.");
+        if (bytes.Length > MaxRecordBytes) return UnsupportedSession(directory, EditMsg.ThisEditRecordExceedsMetadataBudgetText);
         try
         {
             _=ArchiveWritePolicy.Utf8.GetCharCount(bytes);
@@ -497,12 +517,12 @@ public sealed partial class EditSessionStore
             var value = document.RootElement;
             if (value.ValueKind != JsonValueKind.Object || !value.TryGetProperty(nameof(EditSessionRecord.Id), out var id) ||
                 id.ValueKind != JsonValueKind.String || id.GetString() != Path.GetFileName(directory))
-                return UnsupportedSession(directory, "This edit record does not identify its working folder. The folder is kept for recovery.");
+                return UnsupportedSession(directory, EditMsg.ThisEditRecordDoesNotIdentifyText);
             int version = value.TryGetProperty(nameof(EditSessionRecord.Version), out var versionValue)
                 ? versionValue.ValueKind == JsonValueKind.Number && versionValue.TryGetInt32(out int parsed) ? parsed : int.MaxValue : 1;
             string? working = value.TryGetProperty(nameof(EditSessionRecord.WorkingPath), out var pathValue) && pathValue.ValueKind == JsonValueKind.String
                 ? pathValue.GetString() : null;
-            if (version is not (1 or EditSessionRecord.CurrentVersion or EditSessionRecord.NativeStorageVersion)) return UnsupportedSession(directory, unsupported, version, working);
+            if (version is not (1 or EditSessionRecord.CurrentVersion or EditSessionRecord.NativeStorageVersion)) return Unsupported(version, working);
             try
             {
                 var record = JsonSerializer.Deserialize<EditSessionRecord>(bytes, Json);
@@ -514,10 +534,13 @@ public sealed partial class EditSessionStore
                 }
             }
             catch (Exception error) when (error is JsonException or ArgumentException or NotSupportedException or ArchiveWriteException) { }
-            return UnsupportedSession(directory, unsupported, version, working);
+            return Unsupported(version, working);
         }
         catch (Exception error) when(error is JsonException or System.Text.DecoderFallbackException or InvalidOperationException)
-        { return UnsupportedSession(directory, "This edit record is malformed or too deeply nested. Its working folder is kept for recovery."); }
+        { return UnsupportedSession(directory, EditMsg.ThisEditRecordMalformedTooDeeplyText); }
+
+        EditSessionRecord Unsupported(int version, string? working) =>
+            UnsupportedSession(directory, UnsupportedVersionReason, EditUnsupportedKind.UnsupportedVersion, version, working);
     }
 
     public EditSessionRecord? Find(string archivePath, string memberPath) =>
@@ -550,7 +573,7 @@ public sealed partial class EditSessionStore
     {
         ct.ThrowIfCancellationRequested();
         ValidateLength(revision.Length);
-        if (source.GetRevision() != revision) throw new IOException("The file's revision is unavailable or changed before its edit could be copied.");
+        if (source.GetRevision() != revision) throw Fault.New<IOException>(EditMsg.FilesRevisionUnavailableChangedBeforeItsText);
         string name = remotePath[(remotePath.LastIndexOf('/') + 1)..];
         return CreateSession(name, (working,open) => WriteWorkingCopy(source, working, ct, revision,outputFactory:open), (working, copy) =>
         {
@@ -576,12 +599,12 @@ public sealed partial class EditSessionStore
         string name = remotePath[(remotePath.LastIndexOf('/') + 1)..];
         return CreateSession(name, (working,open) =>
         {
-            var source = provider.OpenContent(item) ?? throw new IOException("This item has no content to edit.");
+            var source = provider.OpenContent(item) ?? throw Fault.New<IOException>(EditMsg.ThisItemHasNoContentToText);
             return ReadOwned(source, () =>
             {
-                revision = source.GetRevision() ?? throw new IOException("The file's revision is unavailable; copy it with F5 instead.");
+                revision = source.GetRevision() ?? throw Fault.New<IOException>(EditMsg.FilesRevisionUnavailableCopyItWithText());
                 ValidateLength(revision.Length);
-                if (source.GetRevision() != revision) throw new IOException("The file's revision is unavailable or changed before its edit could be copied.");
+                if (source.GetRevision() != revision) throw Fault.New<IOException>(EditMsg.FilesRevisionUnavailableChangedBeforeItsText);
                 return WriteWorkingCopy(source, working, ct, revision,outputFactory:open);
             });
         }, (working, copy) =>
@@ -619,10 +642,10 @@ public sealed partial class EditSessionStore
     /// <summary>A session folder with the working copy under the edited file's own name (or a safe stand-in).</summary>
     private sealed record WorkingCopy(string Sha256, uint Crc, long Length);
 
-    private void PreserveOriginMark(string path, string mark)
+    private void PreserveOriginMark(string path, [Technical] string mark)
     {
         if (!fs.WriteOriginMark(path, mark))
-            throw new IOException("The download mark could not be kept on the private edit copy.");
+            throw Fault.New<IOException>(EditMsg.DownloadMarkCouldNotKeptPrivateText);
     }
 
     private EditSessionRecord CreateSession(string fileName, Func<string,Func<long,FileStream>?,WorkingCopy> write,
@@ -644,9 +667,7 @@ public sealed partial class EditSessionStore
         CreatePrivateDirectory(dir);
         // Keep metadata outside the editor's file namespace, including a member named session.json.
         string files = Path.Combine(dir, "files");
-        string fallback = "file" + Path.GetExtension(fileName);
-        string safeName = SafeNames.Validate(fileName) is null ? fileName : SafeNames.Validate(fallback) is null ? fallback : "file";
-        string working = Path.Combine(files, safeName);
+        string working = Path.Combine(files, WorkingName(fileName));
         try
         {
             Directory.CreateDirectory(files);
@@ -665,8 +686,8 @@ public sealed partial class EditSessionStore
 
     private static void ValidateLength(long length)
     {
-        if (length < 0) throw new IOException("The file's complete length is unavailable; copy it with F5 instead of starting an edit session.");
-        if (length > MaxMemberBytes) throw new IOException("Files over 1 GiB are not edited through sessions; copy the file with F5 instead.");
+        if (length < 0) throw Fault.New<IOException>(EditMsg.FilesCompleteLengthUnavailableCopyItText());
+        if (length > MaxMemberBytes) throw Fault.New<IOException>(EditMsg.FilesOverSizeNotEditedThroughSessionsText(1L << 30));
     }
 
     private static void CreatePrivateDirectory(string path)
@@ -678,7 +699,7 @@ public sealed partial class EditSessionStore
     private static void CheckComplete(IContentSource source)
     {
         if (source is IPartialContent partial && (partial.MissingRanges.Count > 0 || partial.Caveat is not null))
-            throw new IOException("This source contains lost or uncertain bytes and cannot be used as an edit-session baseline.");
+            throw Fault.New<IOException>(EditMsg.ThisSourceContainsLostUncertainBytesText);
     }
 
     /// <summary>The caller owns the source. Nothing is published unless exact bytes, EOF and available revisions agree.</summary>
@@ -691,7 +712,7 @@ public sealed partial class EditSessionStore
         var before = source.GetRevision();
         Check();
         if (before is { } revision && revision.Length != length || expected is { } pinned && before != pinned)
-            throw new IOException("The file changed before its edit could be copied.");
+            throw Fault.New<IOException>(EditMsg.FileChangedBeforeItsEditCouldText);
         var options = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.ReadWrite, Share = FileShare.None };
         if (!OperatingSystem.IsWindows()) options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
         using var output = outputFactory?.Invoke(length) ?? new FileStream(working, options);
@@ -712,19 +733,19 @@ public sealed partial class EditSessionStore
             int want = (int)Math.Min(buffer.Length, length - offset + 1);
             int n = source.Read(offset, buffer.AsSpan(0, want));
             Check(); CheckOutput(); CheckComplete(source);
-            if (n < 0 || n > want) throw new InvalidDataException("The edit source returned an invalid byte count.");
+            if (n < 0 || n > want) throw Fault.New<InvalidDataException>(EditMsg.EditSourceReturnedInvalidByteCountText);
             if (n == 0)
             {
-                if (offset != length) throw new IOException("The file ended before its complete edit could be copied.");
+                if (offset != length) throw Fault.New<IOException>(EditMsg.FileEndedBeforeItsCompleteEditText);
                 break;
             }
-            if (n > length - offset) throw new IOException("The file grew beyond its declared edit-session length.");
+            if (n > length - offset) throw Fault.New<IOException>(EditMsg.FileGrewBeyondItsDeclaredEditText);
             output.Write(buffer, 0, n);
             hash.AppendData(buffer, 0, n); crc = Crc32.Append(crc, buffer.AsSpan(0, n));
             offset += n;
         }
         Check();
-        if (source.Length != length || source.GetRevision() != before) throw new IOException("The file's length or revision changed while its edit was copied.");
+        if (source.Length != length || source.GetRevision() != before) throw Fault.New<IOException>(EditMsg.FilesLengthRevisionChangedWhileItsText);
         Check(); CheckComplete(source);
         CheckOutput();
         if (finalize is not null) { output.Flush(flushToDisk: true); finalize(output); }
@@ -740,45 +761,46 @@ public sealed partial class EditSessionStore
     {
         ct.ThrowIfCancellationRequested();
         if (member.Parent.Scheme != Schemes.Zip)
-            throw new NotSupportedException("Edit sessions work on members of archives in folders.");
+            throw Fault.New<NotSupportedException>(EditMsg.EditSessionsWorkMembersArchivesFoldersText);
         if (member.Parent.Container is not { IsFileSystem: true } archiveFile)
-            throw new NotSupportedException(ZipProvider.NestedEditUnavailable);
+            throw Fault.New<NotSupportedException>(ZipProvider.NestedEditUnavailable);
         string archive = Path.GetFullPath(archiveFile.Path);
         string memberPath = member.Parent.Path.Length == 0 ? member.Name : member.Parent.Path + "/" + member.Name;
         using var archiveBytes = new ArchiveMutationReadStream(archive, ArchiveOuterEfs.EditUnavailable);
         using var protection = HoldClearEditInput(archiveBytes.Handle, ArchiveOuterEfs.EditUnavailable);
         string? heldIdentity = fs is IEditCopyPublisher ? fs.GetOpenedFileIdentity(archiveBytes.Handle)
-            ?? throw new IOException("The archive's held identity could not be read.") : null;
+            ?? throw Fault.New<IOException>(EditMsg.ArchivesHeldIdentityCouldNotReadText) : null;
         var baseline = ArchiveBaseline.OfHeld(archiveBytes, ct.ThrowIfCancellationRequested);
         uint expectedCrc; long expectedLength;
-        using (var catalog = new System.IO.Compression.ZipArchive(archiveBytes, System.IO.Compression.ZipArchiveMode.Read, leaveOpen: true))
+        // Members are named as the listing names them (ArchiveLegacyNames), so the member chosen there is the one found here.
+        using (var catalog = ArchiveLegacyNames.OpenZip(archiveBytes, leaveOpen: true))
         {
-            if (catalog.Entries.Count > ZipProvider.MaxEntries) throw new InvalidDataException("Too many archive members to prepare an edit.");
+            if (catalog.Entries.Count > ZipProvider.MaxEntries) throw Fault.New<InvalidDataException>(EditMsg.TooManyArchiveMembersToPrepareText);
             System.IO.Compression.ZipArchiveEntry? found = null;
             foreach (var entry in catalog.Entries)
             {
                 ct.ThrowIfCancellationRequested();
                 if (ArchivePaths.Normalize(entry.FullName) != memberPath) continue;
-                if (found is not null) throw new IOException("This name appears more than once in the archive; extract the copy you want with F5.");
+                if (found is not null) throw Fault.New<IOException>(EditMsg.ThisNameAppearsMoreThanOnceText());
                 found = entry;
             }
-            if (found is null || found.FullName.EndsWith('/')) throw new FileNotFoundException("The archive member no longer exists.");
+            if (found is null || found.FullName.EndsWith('/')) throw Fault.New<FileNotFoundException>(EditMsg.ArchiveMemberNoLongerExistsText);
             expectedCrc = found.Crc32; expectedLength = found.Length; ValidateLength(expectedLength);
         }
         if (!baseline.MatchesForMutation(archive, ct.ThrowIfCancellationRequested, ArchiveOuterEfs.EditUnavailable))
-            throw new IOException("The archive changed while its edit was being prepared.");
+            throw Fault.New<IOException>(EditMsg.ArchiveChangedWhileItsEditBeingText);
         return CreateSession(member.Name, (working,open) =>
         {
             ct.ThrowIfCancellationRequested();
             var content = zip is ZipProvider provider ? provider.OpenEditContent(member, heldIdentity is null ? null : VerifyOpenedArchive)
                 : zip.OpenContent(member);
-            var source = Content.ProgressiveContent.Sequential(content) ?? throw new NotSupportedException("This member is encrypted and cannot be edited here.");
+            var source = Content.ProgressiveContent.Sequential(content) ?? throw Fault.New<NotSupportedException>(EditMsg.ThisMemberEncryptedCannotEditedHereText);
             return ReadOwned(source, () =>
             {
                 var copy = WriteWorkingCopy(source, working, ct,outputFactory:open);
                 if (copy.Length != expectedLength || copy.Crc != expectedCrc ||
                     !baseline.MatchesForMutation(archive, ct.ThrowIfCancellationRequested, ArchiveOuterEfs.EditUnavailable))
-                    throw new IOException("The archive member changed or is damaged; no edit session was created.");
+                    throw Fault.New<IOException>(EditMsg.ArchiveMemberChangedDamagedNoEditText);
                 return copy;
             });
         }, (working, copy) =>
@@ -799,7 +821,7 @@ public sealed partial class EditSessionStore
         void VerifyOpenedArchive(Microsoft.Win32.SafeHandles.SafeFileHandle opened)
         {
             if (fs.GetOpenedFileIdentity(opened) != heldIdentity)
-                throw new IOException("The edit reader opened a different archive from the held source.");
+                throw Fault.New<IOException>(EditMsg.EditReaderOpenedDifferentArchiveFromText);
         }
     }
 
@@ -821,7 +843,7 @@ public sealed partial class EditSessionStore
     public EditSessionRecord Save(EditSessionRecord record)
     {
         RefuseElevatedSession();
-        if (!record.IsSupported) throw new NotSupportedException("Unsupported edit-session records are kept without rewriting them.");
+        if (!record.IsSupported) throw Fault.New<NotSupportedException>(EditMsg.UnsupportedEditSessionRecordsKeptWithoutText);
         if(record.StorageRootIdentity.Length!=0)return SaveNativeRevision(record);
         string dir = SessionDirectory(record);
         string destination = Path.Combine(dir, RecordFile);
@@ -854,10 +876,10 @@ public sealed partial class EditSessionStore
                 // A refused replacement must not leave session metadata in
                 // disposable sibling files. A cleanup denial is itself a
                 // failure, rather than permission to create more copies.
-                if (created && EditPrivateCleanup.DeleteOwnedFile(fs, temp, tempIdentity) is { } kept) throw new IOException(kept);
+                if (created && EditPrivateCleanup.DeleteOwnedFile(fs, temp, tempIdentity) is { } kept) throw Fault.New<IOException>(kept);
             }
         }
-        throw new IOException("The edit record could not be published.");
+        throw Fault.New<IOException>(EditMsg.EditRecordCouldNotPublishedText);
     }
 
     public EditState StateOf(EditSessionRecord record) => StateOf(record, new LocalFileSystemProvider());
@@ -917,8 +939,8 @@ public sealed partial class EditSessionStore
             var baseline = ArchiveBaseline.OfForMutation(record.ArchivePath, ct.ThrowIfCancellationRequested);
             if (baseline == record.Baseline) return new(CommitCheck.Ready, baseline);
             using var source = new ArchiveMutationReadStream(record.ArchivePath);
-            using var archive = new System.IO.Compression.ZipArchive(source, System.IO.Compression.ZipArchiveMode.Read, leaveOpen: true);
-            if (archive.Entries.Count > ZipProvider.MaxEntries) throw new InvalidDataException("Too many archive members to review an edit commit.");
+            using var archive = ArchiveLegacyNames.OpenZip(source, leaveOpen: true);
+            if (archive.Entries.Count > ZipProvider.MaxEntries) throw Fault.New<InvalidDataException>(EditMsg.TooManyArchiveMembersToReviewText);
             System.IO.Compression.ZipArchiveEntry? found = null; bool duplicate = false;
             foreach (var entry in archive.Entries)
             {
@@ -927,7 +949,7 @@ public sealed partial class EditSessionStore
                 duplicate |= found is not null; found = entry;
             }
             if (!baseline.MatchesForMutation(record.ArchivePath, ct.ThrowIfCancellationRequested))
-                throw new IOException("The archive changed while its edit commit was reviewed.");
+                throw Fault.New<IOException>(EditMsg.ArchiveChangedWhileItsEditCommitText);
             var check = !duplicate && found is not null && !found.FullName.EndsWith('/') && found.Crc32 == record.MemberCrc32 && found.Length == record.MemberLength
                 ? CommitCheck.ArchiveChanged : CommitCheck.MemberChanged;
             return new(check, baseline);
@@ -967,7 +989,7 @@ public sealed partial class EditSessionStore
             try
             {
                 createdIdentity = fs.GetOpenedFileIdentity(output.SafeFileHandle)
-                    ?? throw new IOException("The temporary edit copy's identity could not be recorded.");
+                    ?? throw Fault.New<IOException>(EditMsg.TemporaryEditCopysIdentityCouldNotText);
                 return output;
             }
             catch { output.Dispose(); throw; }
@@ -1032,17 +1054,17 @@ public sealed partial class EditSessionStore
                         bytes = WriteWorkingCopy(source, path, default, check: check);
                     }
                     check();
-                    mark = OriginMark((held ?? throw new IOException("The working copy was not read.")).ReadOrigin());
+                    mark = OriginMark((held ?? throw Fault.New<IOException>(EditMsg.WorkingCopyNotReadText)).ReadOrigin());
                 }
                 finally { held?.Dispose(); }
             }
             else
             {
                 using var source = Content.ProgressiveContent.Sequential(provider.OpenContent(ItemRef.ForFileSystemPath(record.WorkingPath, EntryKind.File)))
-                    ?? throw new IOException("The working copy cannot be read completely.");
+                    ?? throw Fault.New<IOException>(EditMsg.WorkingCopyCannotReadCompletelyText);
                 if (legacyPin is not null && source is FileContentSource file && fs is IEditCopyPublisher &&
                     (fs.GetOpenedFileIdentity(legacyPin.HeldFile) is not { } heldIdentity || fs.GetOpenedFileIdentity(file.HeldFile) != heldIdentity))
-                    throw new IOException("The working copy's opened identity changed before it could be captured.");
+                    throw Fault.New<IOException>(EditMsg.WorkingCopysOpenedIdentityChangedBeforeText);
                 void CheckSource()
                 {
                     check();
@@ -1069,13 +1091,16 @@ public sealed partial class EditSessionStore
 
     /// <summary>Copy owned bytes into a unique sibling first. Publish only after the native copy returns and demand remains active.</summary>
     /// <returns>Null, or what the saved copy could not keep: its download mark, where the destination cannot store it.</returns>
-    public static string? PublishSaveCopy(EditCommitCopy copy, string destination, IFileSystemOperations files, Action check)
+    public static LocalizedText? PublishSaveCopy(EditCommitCopy copy, string destination, IFileSystemOperations files, Action check,
+        bool replaceExisting = true)
     {
         RefuseElevatedSession();
         check();
-        if(copy.Native is not null)throw new NotSupportedException("The private edit snapshot is kept until native save-copy destination publication is qualified.");
+        if(copy.Native is not null)throw Fault.New<NotSupportedException>(EditMsg.PrivateEditSnapshotKeptUntilNativeText);
         if (files is IEditCopyPublisher native)
-            return native.PublishEditCopy(copy.HeldFile, copy.Sha256, copy.Length, destination, check);
+            return native.PublishEditCopy(copy.HeldFile, copy.Sha256, copy.Length, destination, check, replaceExisting);
+        if (!replaceExisting && files is not IStrictNoReplaceFileOperations)
+            throw EditSaveRefusal.OtherLocationNeeded();
         string staged = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(destination))!, ".filecat-edit-copy-" + Guid.NewGuid().ToString("N") + ".tmp");
         string? stagedIdentity = null;
         try
@@ -1089,13 +1114,13 @@ public sealed partial class EditSessionStore
             // The download mark goes with the copy, as an F5 copy carries it (a Linux copy carries no user attributes of
             // its own); where the destination cannot store it (FAT or exFAT have no streams or extended attributes, some
             // network shares refuse them), the copy is saved and the user is told, as F5 tells.
-            string? lost = null;
-            if (files.ReadOriginMark(copy.Path) is { } mark && !KeepMark(files, staged, mark))
-                lost = "Its download mark was not kept: the destination cannot store it, so the system may not warn when the copy is opened.";
+            LocalizedText? lost = null;
+            if (files.ReadOriginMark(copy.Path) is { } mark && !KeepMark(files, staged, mark)) lost = DownloadMarkNotKept;
             check();
             VerifySaveCopy(copy, staged, check);
             check();
-            files.Move(staged, destination, replaceExisting: true, writeThrough: true);
+            if (replaceExisting) files.Move(staged, destination, replaceExisting: true, writeThrough: true);
+            else ((IStrictNoReplaceFileOperations)files).MoveStrictNoReplace(staged, destination);
             check();
             return lost;
         }
@@ -1109,8 +1134,12 @@ public sealed partial class EditSessionStore
         }
     }
 
+    /// <summary>What is said of a copy that was saved where its download mark cannot be stored.</summary>
+    internal static LocalizedText DownloadMarkNotKept =>
+        EditMsg.DownloadMarkNotKeptText;
+
     // Whether the stage carries the mark: copied with it, or written now. A destination that cannot hold one is not an error.
-    private static bool KeepMark(IFileSystemOperations files, string staged, string mark)
+    private static bool KeepMark(IFileSystemOperations files, string staged, [Technical] string mark)
     {
         try { return files.ReadOriginMark(staged) is not null || files.WriteOriginMark(staged, mark); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or NotSupportedException or InvalidDataException)
@@ -1126,7 +1155,7 @@ public sealed partial class EditSessionStore
     private static void VerifySaveCopy(EditCommitCopy copy, string path, Action check)
     {
         using var source = new CommitContent(path);
-        if (source.Length != copy.Length) throw new IOException("The saved copy's length does not match the complete edit.");
+        if (source.Length != copy.Length) throw Fault.New<IOException>(EditMsg.SavedCopysLengthDoesNotMatchText);
         var revision = source.GetRevision();
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
         var buffer = new byte[1024 * 1024]; long offset = 0;
@@ -1136,16 +1165,16 @@ public sealed partial class EditSessionStore
             int want = (int)Math.Min(buffer.Length, copy.Length - offset + 1);
             int count = source.Read(offset, buffer.AsSpan(0, want));
             check();
-            if (count < 0 || count > want || count > copy.Length - offset) throw new IOException("The saved copy changed while it was verified.");
+            if (count < 0 || count > want || count > copy.Length - offset) throw Fault.New<IOException>(EditMsg.SavedCopyChangedWhileItVerifiedText);
             if (count == 0)
             {
-                if (offset != copy.Length) throw new IOException("The saved copy ended before the complete edit.");
+                if (offset != copy.Length) throw Fault.New<IOException>(EditMsg.SavedCopyEndedBeforeCompleteEditText);
                 break;
             }
             hash.AppendData(buffer, 0, count); offset += count;
         }
         if (source.Length != copy.Length || source.GetRevision() != revision || Convert.ToHexString(hash.GetHashAndReset()) != copy.Sha256)
-            throw new IOException("The saved copy does not match the complete edit.");
+            throw Fault.New<IOException>(EditMsg.SavedCopyDoesNotMatchCompleteText);
         check();
     }
 
@@ -1176,14 +1205,48 @@ public sealed partial class EditSessionStore
 
     internal IRetainedEditUpload? RemoteCommitInput(EditSessionRecord record,EditCommitCopy copy)
     {
-        if(!record.IsRemote)throw new IOException("This edit does not belong to a server file.");
+        if(!record.IsRemote)throw Fault.New<IOException>(EditMsg.ThisEditDoesNotBelongToText);
         copy.Native?.RequireSession(record);return copy.Native;
+    }
+
+    /// <summary>The desktop and terminal submit the same reviewed server edit through the upload job.</summary>
+    public JobRequest RemoteCommitRequest(EditSessionRecord record, EditCommitCopy copy, Location folder,
+        ContentRevision? expected, string? expectedSha256, string serverDisplay, bool recreateMissing = false)
+    {
+        ArgumentNullException.ThrowIfNull(record);
+        ArgumentNullException.ThrowIfNull(copy);
+        if (!record.IsSupported || !record.IsRemote || string.IsNullOrEmpty(record.RemotePath) ||
+            !record.RemotePath.StartsWith("/", StringComparison.Ordinal) || record.DisplayName.Length == 0)
+            throw Fault.New<IOException>(EditMsg.ThisRetainedEditNotOrdinarySupportedText);
+        int separator = record.RemotePath.LastIndexOf('/');
+        string parent = separator <= 0 ? "/" : record.RemotePath[..separator];
+        if (folder.Scheme != Schemes.Sftp || folder.Session != record.ProfileId ||
+            !string.Equals(parent, folder.Path, StringComparison.Ordinal) ||
+            recreateMissing != (expected is null) ||
+            (expected is null ? expectedSha256 is not null : expectedSha256 is not { Length: 64 } digest ||
+                !digest.All(char.IsAsciiHexDigit)))
+            throw Fault.New<IOException>(EditMsg.EditTargetReviewedDecisionChangedReviewText);
+        return new JobRequest
+        {
+            Kind = JobKind.Copy,
+            Sources = [ItemRef.ForFileSystemPath(copy.Path, EntryKind.File)],
+            Destination = folder,
+            NewName = record.DisplayName,
+            ExpectedTarget = expected,
+            ExpectedTargetSha256 = expectedSha256,
+            EditUpload = RemoteCommitInput(record, copy),
+            EditRecreateApproved = recreateMissing,
+            RequireRemoteDestinationDirectory = true,
+            Options = new TransferOptions { Conflicts = ConflictPolicy.Skip },
+            Description = EditMsg.CommitItemToServerText(record.DisplayName, serverDisplay),
+            IsEditSessionCommit = true,
+        };
     }
 
     public ArchivePlan CommitPlan(EditSessionRecord record, EditCommitReview review, EditCommitCopy copy)
     {
         copy.Native?.RequireSession(record);
-        var plan=new ArchivePlan(record.ArchivePath,review.Baseline??throw new IOException("The reviewed archive is unavailable."),
+        var plan=new ArchivePlan(record.ArchivePath,review.Baseline??throw Fault.New<IOException>(EditMsg.ReviewedArchiveUnavailableText),
             [new ArchiveChange(ArchiveChangeKind.Replace,record.MemberPath,copy.Path)]){EditInput=copy.Native,LegacyEditCommit=true};
         copy.Native?.RequireRequest(plan);return plan;
     }
@@ -1200,13 +1263,13 @@ public sealed partial class EditSessionStore
     {
         var baseline = ArchiveBaseline.OfForMutation(record.ArchivePath);
         using var source = new ArchiveMutationReadStream(record.ArchivePath);
-        using var archive = new System.IO.Compression.ZipArchive(source, System.IO.Compression.ZipArchiveMode.Read, leaveOpen: true);
-        if (archive.Entries.Count > ZipProvider.MaxEntries) throw new InvalidDataException("Too many archive members to confirm an edit commit.");
+        using var archive = ArchiveLegacyNames.OpenZip(source, leaveOpen: true);
+        if (archive.Entries.Count > ZipProvider.MaxEntries) throw Fault.New<InvalidDataException>(EditMsg.TooManyArchiveMembersToConfirmText);
         var matches = archive.Entries.Where(e => ArchivePaths.Normalize(e.FullName) == record.MemberPath).Take(2).ToArray();
-        if (matches.Length != 1 || matches[0].FullName.EndsWith('/')) throw new IOException("The committed archive member is missing or ambiguous; the previous edit baseline is kept.");
+        if (matches.Length != 1 || matches[0].FullName.EndsWith('/')) throw Fault.New<IOException>(EditMsg.CommittedArchiveMemberMissingAmbiguousPreviousText);
         var member = matches[0];
         if (copy is not null && (member.Crc32 != copy.Crc32 || member.Length != copy.Length) || !baseline.MatchesForMutation(record.ArchivePath))
-            throw new IOException("The archive changed after the commit; the previous edit baseline is kept.");
+            throw Fault.New<IOException>(EditMsg.ArchiveChangedAfterCommitPreviousEditText);
         var updated = record with
         {
             Baseline = baseline,
@@ -1221,23 +1284,23 @@ public sealed partial class EditSessionStore
     public void Discard(EditSessionRecord record)
     {
         RefuseElevatedSession();
-        if (!record.IsSupported) throw new NotSupportedException("Unsupported edit-session directories are kept for manual recovery.");
+        if (!record.IsSupported) throw Fault.New<NotSupportedException>(EditMsg.UnsupportedEditSessionDirectoriesKeptManualText);
         if(record.StorageRootIdentity.Length!=0)
-            throw new NotSupportedException("This edit needs native cleanup ownership before it can be discarded. Its working files are kept.");
+            throw Fault.New<NotSupportedException>(EditMsg.ThisEditNeedsNativeCleanupOwnershipText);
         // The target is this store's legacy root and a validated id, so a native root's existence changes nothing about
         // it: an edit made before the native store was listed stays discardable, exactly as it was before the listing.
         // The removal is the legacy store's own (R21: EditPrivateCleanup): on Windows through verified directory
         // handles bound to what FileCat made; on Unix, which has no conditional unlink of a held inode, by pathname
         // inside a folder only this user can change (UNIX_PRIVATE_CLEANUP_DECISION.md). A native record is refused
         // above, because its removal is exact and belongs to the native store.
-        if (EditPrivateCleanup.DeleteOwnedFolder(fs, SessionDirectory(record)) is { } kept) throw new IOException(kept);
+        if (EditPrivateCleanup.DeleteOwnedFolder(fs, SessionDirectory(record)) is { } kept) throw Fault.New<IOException>(kept);
     }
 
     public string SessionDirectory(EditSessionRecord record)
     {
         if (string.IsNullOrEmpty(record.Id) || record.Id is "." or ".." || Path.GetFileName(record.Id) != record.Id ||
             record.Id.IndexOfAny(['/', '\\']) >= 0)
-            throw new IOException("The edit session does not name an owned session directory.");
+            throw Fault.New<IOException>(EditMsg.EditSessionDoesNotNameOwnedText);
         if(!record.IsSupported&&nativeRoot!=Root)
         {
             string nativeSession=Path.Combine(nativeRoot,record.Id);
@@ -1251,8 +1314,7 @@ public sealed partial class EditSessionStore
     private static void RefuseElevatedSession()
     {
         if (ProcessAuthority.IsElevatedOrRoot)
-            throw new IOException($"FileCat does not read or write user-profile edit sessions while running {ProcessAuthority.RunningAs}. " +
-                $"{ProcessAuthority.UsualProcessAdvice}.");
+            throw Fault.New<IOException>(EditMsg.EditsNotUsedWhileElevatedText(ProcessAuthority.Account));
     }
 
     public static string Hash(string path)

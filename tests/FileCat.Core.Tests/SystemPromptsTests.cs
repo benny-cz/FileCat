@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Threading;
 
@@ -252,6 +253,6 @@ public sealed class SystemPromptsTests : IDisposable
             foreach (var entry in entries) Names.Add(entry.Name);
         }
 
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 }

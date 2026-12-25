@@ -2,6 +2,7 @@ using Avalonia.Headless.XUnit;
 using FileCat.Core.Commands;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Metadata;
 using FileCat.Core.Resources;
 
@@ -19,8 +20,8 @@ public sealed partial class OwnerColumnTests
         var entry = f.FocusedEntry;
         string path = Path.Combine(f.Tab.Location!.Path, entry.Name);
         var store = f.Tab.Listing.Store;
-        f.Services.Metadata.Register(new("group", "Group fixture", MetadataCost.Cheap, _ => true, (_, _) => "old group", _ => ""));
-        f.Services.Metadata.Register(new("unrelated", "Unrelated", MetadataCost.Cheap, _ => true, (_, _) => "keep", _ => ""));
+        f.Services.Metadata.Register(new("group", LocalizedText.Rendered("Group fixture"), MetadataCost.Cheap, _ => true, (_, _) => "old group", _ => ""));
+        f.Services.Metadata.Register(new("unrelated", LocalizedText.Rendered("Unrelated"), MetadataCost.Cheap, _ => true, (_, _) => "keep", _ => ""));
         f.Services.Metadata.Compute("group", path, entry, TestContext.Current.CancellationToken);
         f.Services.Metadata.Compute("unrelated", path, entry, TestContext.Current.CancellationToken);
         f.Source.ReadOverride = _ => new(OwnerReadStatus.Ok, new Principal(PrincipalKind.UnixUser, "84"));

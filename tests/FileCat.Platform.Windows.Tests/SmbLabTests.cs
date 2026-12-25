@@ -180,7 +180,7 @@ public sealed class SmbLabTests : IDisposable
         // To the Recycle Bin: a share has none, so nothing is deleted, and the job says why.
         var kept = await FinishAsync(jobs.Submit(new JobRequest { Kind = JobKind.Recycle, Sources = [ItemRef.ForFileSystemPath(file, EntryKind.File)] }));
         Assert.True(File.Exists(file), Story(kept, asked));
-        Assert.Contains(kept.Issues, i => i.Message.Contains("no Recycle Bin", StringComparison.Ordinal));
+        Assert.Contains(kept.Issues, i => i.Message.ToString().Contains("no Recycle Bin", StringComparison.Ordinal));
 
         // With the user's agreement to delete permanently what the bin cannot take: gone.
         var gone = await FinishAsync(jobs.Submit(new JobRequest

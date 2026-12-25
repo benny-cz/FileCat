@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Collections.Immutable;
 using System.Text;
 using FileCat.Core.HiddenData;
+using FileCat.Core.Localization;
 
 namespace FileCat.Platform.Windows.Tests;
 
@@ -64,7 +65,7 @@ public sealed class HiddenInventoryParserTests
         Assert.Contains("combined 1,024-entry", boundedEa.Problem, StringComparison.Ordinal);
 
         var failed = WindowsHiddenData.MergeInventoryParts(streams, eas with
-        { State = HiddenInventoryState.Failed, Problem = "Native query failed." }).Ea;
+        { State = HiddenInventoryState.Failed, Problem = LocalizedText.Rendered("Native query failed.") }).Ea;
         Assert.Equal(HiddenInventoryState.Failed, failed.State);
         Assert.Contains("Native query failed.", failed.Problem, StringComparison.Ordinal);
     }

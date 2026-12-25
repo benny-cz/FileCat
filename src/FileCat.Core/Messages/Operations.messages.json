@@ -1,0 +1,730 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "Operations",
+  "messages": {
+    "ItemWithThisNameExistsNot": {
+      "text": "An item with this name exists and is not renamed.",
+      "role": "status",
+      "deferred": true
+    },
+    "RegularExpressionTookTooLongThis": {
+      "text": "The regular expression took too long for this name.",
+      "role": "status",
+      "deferred": true
+    },
+    "CounterExceedsSupported64BitRange": {
+      "text": "The counter exceeds the supported 64-bit range for this item.",
+      "role": "status",
+      "deferred": true
+    },
+    "AnotherItemGetsSameName": {
+      "text": "Another item gets the same name.",
+      "role": "status",
+      "deferred": true
+    },
+    "ItemNoLongerExists": {
+      "text": "The item no longer exists.",
+      "role": "error"
+    },
+    "ItemWithNewNameExistsNow": {
+      "text": "An item with the new name exists now; it was not replaced.",
+      "role": "error",
+      "safety": true
+    },
+    "NewNamesRequired": {
+      "text": "New names are required.",
+      "role": "error"
+    },
+    "EveryItemNeedsExactlyOneNew": {
+      "text": "Every item needs exactly one new name.",
+      "role": "error"
+    },
+    "BulkRenameWorksFilesFoldersDisk": {
+      "text": "Bulk rename works on files and folders on disk.",
+      "role": "error"
+    },
+    "ItChangedAfterReviewSoIt": {
+      "text": "It changed after the review, so it keeps its name.",
+      "role": "error",
+      "note": "Why an item was not renamed. It: the file or folder. Review: the moment when the person looked at the new names and agreed.",
+      "safety": true
+    },
+    "ItsReviewedIdentityUnavailableSoIt": {
+      "text": "Its reviewed identity is unavailable, so it keeps its name.",
+      "role": "error",
+      "note": "Why an item was not renamed. Identity: the number by which the file system knows a file. Review: the moment when the person looked at the new names and agreed.",
+      "safety": true
+    },
+    "AnotherObjectTookItsPlaceAfter": {
+      "text": "Another object took its place after the review; it was put back and keeps its name.",
+      "role": "error",
+      "note": "Why an item was not renamed. It: the other file or folder. Review: the moment when the person looked at the new names and agreed.",
+      "safety": true
+    },
+    "ChecksumLineTooLong": {
+      "text": "The checksum line is too long.",
+      "role": "error"
+    },
+    "FileNameHasUnknownEscapeSequence": {
+      "text": "The file name has an unknown escape sequence.",
+      "role": "error"
+    },
+    "ThisLineNotChecksumLine": {
+      "text": "This line is not a checksum line.",
+      "role": "error"
+    },
+    "LineHasNoFileName": {
+      "text": "The line has no file name.",
+      "role": "error"
+    },
+    "NotVerifiedAbsolutePathsRefusedManifest": {
+      "text": "Not verified: absolute paths are refused; a manifest lists files in and below its own folder.",
+      "role": "error"
+    },
+    "NotVerifiedPathLeadsOutManifests": {
+      "text": "Not verified: the path leads out of the manifest's folder (\"..\").",
+      "role": "error"
+    },
+    "NotVerifiedPathLeadsOutManifestsFolder": {
+      "text": "Not verified: the path leads out of the manifest's folder.",
+      "role": "error"
+    },
+    "ChecksumManifestsVerifiedOnlyDisk": {
+      "text": "Checksum manifests are verified only on disk.",
+      "role": "error"
+    },
+    "NameCouldNotReadDetail": {
+      "text": "{name} could not be read: {detail}",
+      "args": { "name": "name", "detail": "msg" },
+      "role": "error",
+      "note": "{name}: the checksum file. {detail}: what went wrong, in a sentence."
+    },
+    "NoChecksumLinesFoundThisFile": {
+      "text": "No checksum lines were found in this file.",
+      "role": "error"
+    },
+    "ListsNoChecksums": {
+      "text": "lists no checksums",
+      "role": "label",
+      "note": "The result in the row of a checksum file that holds no checksum.",
+      "deferred": true
+    },
+    "NameHasNoChecksumLinesThere": {
+      "text": "{name} has no checksum lines: there is nothing in it to check files against.",
+      "args": { "name": "name" },
+      "role": "status",
+      "deferred": true
+    },
+    "ListedNameLineLineAsFile": {
+      "text": "Listed in {name} (line {line}) as a file, but it is a folder.",
+      "args": { "name": "name", "line": "ordinal" },
+      "role": "status",
+      "note": "{name}: the checksum file.",
+      "deferred": true
+    },
+    "FolderNotFile": {
+      "text": "a folder, not a file",
+      "role": "label",
+      "note": "The result in the row of something that a checksum file lists as a file.",
+      "deferred": true
+    },
+    "MissingItMovedDeletedWhileCheck": {
+      "text": "Missing: it was moved or deleted while the check ran ({name} lists it, line {line}).",
+      "args": { "name": "name", "line": "ordinal" },
+      "role": "status",
+      "note": "{name}: the checksum file.",
+      "deferred": true
+    },
+    "ItsChecksumMatchesNameLineLine": {
+      "text": "Its checksum matches {name} (line {line}), but the signature over {name} is bad: the list may have been changed.",
+      "args": { "name": "name", "line": "ordinal" },
+      "role": "error",
+      "note": "{name}: the checksum file.",
+      "safety": true
+    },
+    "FilesItListsCheckedBesideThem": {
+      "text": "the files it lists were checked beside them",
+      "role": "label",
+      "note": "The summary of the check of a checksum file: the check that ran before it covered its files already.",
+      "deferred": true
+    },
+    "NoneFilesItListsHere": {
+      "text": "none of the files it lists is here",
+      "role": "label",
+      "note": "The summary of the check of a checksum file.",
+      "deferred": true
+    },
+    "CountNotHereNotLooked": {
+      "text": { "one": "{count} not here, not looked for", "other": "{count} not here, not looked for" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A part of a check's summary: files that the checksum file lists and that are not in the folder.",
+      "deferred": true
+    },
+    "WhetherSignatureVouchesNameCouldNot": {
+      "text": "Whether a signature vouches for {name} could not be found out: its folder could not be listed.",
+      "args": { "name": "name" },
+      "role": "status",
+      "note": "{name}: a checksum file.",
+      "deferred": true
+    },
+    "SignaturesOverNameNotCheckedChecking": {
+      "text": "The signatures over {name} were not checked: checking signatures is not set up here.",
+      "args": { "name": "name" },
+      "role": "status",
+      "note": "{name}: a checksum file.",
+      "deferred": true
+    },
+    "NameSignaturesNotChecked": {
+      "text": "{name}: signatures not checked",
+      "args": { "name": "name" },
+      "role": "status",
+      "note": "A part of a check's summary. {name}: a checksum file.",
+      "deferred": true
+    },
+    "NameSignedBySigner": {
+      "text": "{name} signed by {signer}",
+      "args": { "name": "name", "signer": "name" },
+      "role": "status",
+      "note": "A part of a check's summary. {name}: a checksum file. {signer}: who signed it.",
+      "deferred": true
+    },
+    "DragExportFromElevatedFileCatSession": {
+      "text": "Drag export from an elevated FileCat session is refused because its staging folder is accessible at ordinary integrity. Run FileCat ordinarily or copy with {f5} to a reviewed destination.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "status"
+    },
+    "DragExportRefusedWhileFileCatRuns": {
+      "text": "Drag export is refused while FileCat runs as root: the programs that take a drop run as your usual account and would get copies of what FileCat read as root. Start FileCat as your usual user, or copy with {f5} to a reviewed destination.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "status"
+    },
+    "OnlyFilesDiskArchivesDiskImages": {
+      "text": "Only files on disk, in archives, and in disk images can be dragged to other programs. Copy these with {f5} first.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "status"
+    },
+    "FoldersFromArchivesDiskImagesCannot": {
+      "text": "Folders from archives and disk images cannot be dragged to other programs. Copy them with {f5} first.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "status"
+    },
+    "NameHasNoReadableContentExample": {
+      "text": "“{name}” has no readable content (for example an encrypted archive entry).",
+      "args": { "name": "name" },
+      "role": "error"
+    },
+    "NameLargerThanItsListingSaid": {
+      "text": "“{name}” is larger than its listing said; copy it with {f5}.",
+      "args": { "name": "name", "f5": { "type": "key", "chord": "F5" } },
+      "role": "error"
+    },
+    "PartsNameLostSoItRecovered": {
+      "text": "Parts of “{name}” are lost, so it is recovered with {f5}, which says which bytes are zeros.",
+      "args": { "name": "name", "f5": { "type": "key", "chord": "F5" } },
+      "role": "error",
+      "safety": true
+    },
+    "WhereNameStartsGuessSoIt": {
+      "text": "Where “{name}” starts is a guess, so it is recovered with {f5}, whose report says so.",
+      "args": { "name": "name", "f5": { "type": "key", "chord": "F5" } },
+      "role": "error",
+      "safety": true
+    },
+    "DownloadMarkCouldNotKeptStaged": {
+      "text": "The download mark could not be kept on the staged copy.",
+      "role": "error",
+      "safety": true
+    },
+    "IncludeFilesFoldersBoth": {
+      "text": "Include files, folders, or both.",
+      "role": "error",
+      "deferred": true
+    },
+    "EnterLineFormat": {
+      "text": "Enter a line format.",
+      "role": "error",
+      "deferred": true
+    },
+    "LineFormatTooLongLimitCharacters": {
+      "text": "The line format is too long ({limit} characters maximum).",
+      "args": { "limit": "count" },
+      "role": "error",
+      "deferred": true
+    },
+    "CreateFileListWorksFoldersArchives": {
+      "text": "Create file list works in folders, archives, and connected file panels.",
+      "role": "error"
+    },
+    "SelectFocusFileFolderFirst": {
+      "text": "Select or focus a file or folder first.",
+      "role": "error"
+    },
+    "ThisFolderCannotListedCompletely": {
+      "text": "This folder cannot be listed completely.",
+      "role": "error"
+    },
+    "ListExceeds8MillionCharactersNarrow": {
+      "text": "The list exceeds 8 million characters. Narrow the selection or line format.",
+      "role": "error"
+    },
+    "ListExceeds64FolderLevelsNarrow": {
+      "text": "The list exceeds 64 folder levels. Narrow the selection.",
+      "role": "error"
+    },
+    "SelectionChangedWhileListBeingCreated": {
+      "text": "The selection changed while the list was being created. Try again.",
+      "role": "error"
+    },
+    "ListExceedsSizeUtf8Text": {
+      "text": "The list exceeds {size} of UTF-8 text. Narrow the selection or line format.",
+      "args": { "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "error"
+    },
+    "UnknownFieldToken": {
+      "text": "Unknown field {{{token}}}.",
+      "args": { "token": "code" },
+      "role": "error",
+      "note": "The format of a file list names a field that does not exist. {token}: the field's name as it was typed; the braces around it belong to the format."
+    },
+    "CloseEachFieldWith": {
+      "text": "Close each field with }}.",
+      "role": "error"
+    },
+    "UseLiteral": {
+      "text": "Use }}}} for a literal }}.",
+      "role": "error"
+    },
+    "FolderExceedsFileListEntryLimit": {
+      "text": "A folder exceeds the file-list entry limit.",
+      "role": "error"
+    },
+    "HardLinksPointToFilesUse": {
+      "text": "Hard links point to files; use a junction or a symbolic link for a folder.",
+      "role": "status",
+      "deferred": true
+    },
+    "HardLinkMustSameDriveAs": {
+      "text": "A hard link must be on the same drive as its file.",
+      "role": "status",
+      "deferred": true
+    },
+    "JunctionsExistOnlyWindowsUseSymbolic": {
+      "text": "Junctions exist only on Windows; use a symbolic link.",
+      "role": "status",
+      "deferred": true
+    },
+    "JunctionsPointToFoldersUseSymbolic": {
+      "text": "Junctions point to folders; use a symbolic link or a hard link for a file.",
+      "role": "status",
+      "deferred": true
+    },
+    "JunctionsWorkOnlyBetweenLocalDrives": {
+      "text": "Junctions work only between local drives; use a symbolic link for network locations.",
+      "role": "status",
+      "deferred": true
+    },
+    "LinkWouldTakePlaceItemItself": {
+      "text": "The link would take the place of the item itself; choose another folder or name.",
+      "role": "status",
+      "deferred": true
+    },
+    "LinkWouldInsideFolderItPoints": {
+      "text": "The link would be inside the folder it points to, which makes a loop.",
+      "role": "status",
+      "deferred": true
+    },
+    "AnotherLinkGetsSameName": {
+      "text": "Another link gets the same name.",
+      "role": "status",
+      "deferred": true
+    },
+    "ItemWithThisNameExists": {
+      "text": "An item with this name exists.",
+      "role": "status",
+      "deferred": true
+    },
+    "LinkOptionsRequired": {
+      "text": "Link options are required.",
+      "role": "error"
+    },
+    "LinksCreatedOnlyFoldersDisk": {
+      "text": "Links are created only in folders on disk.",
+      "role": "error"
+    },
+    "EveryLinkNeedsExactlyOneName": {
+      "text": "Every link needs exactly one name.",
+      "role": "error"
+    },
+    "LinksPointOnlyToFilesFoldersDisk": {
+      "text": "Links point only to files and folders on disk.",
+      "role": "error"
+    },
+    "ItemWithThisNameExistsNow": {
+      "text": "An item with this name exists now.",
+      "role": "error"
+    },
+    "InvalidRegularExpressionDetail": {
+      "text": "Invalid regular expression: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "The pattern of a bulk rename is refused. {detail}: what is wrong with it, in the words of .NET."
+    },
+    "CanceledBeforeRenameCompleted": {
+      "text": "Canceled before the rename completed.",
+      "role": "error"
+    },
+    "RenameStoppedUnexpectedlyDetail": {
+      "text": "The rename stopped unexpectedly: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "{detail}: what went wrong, in a sentence."
+    },
+    "ItemsCouldNotPreparedDraggingDetail": {
+      "text": "The items could not be prepared for dragging: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "{detail}: what went wrong, in a sentence."
+    },
+    "ListNotExportedBecauseFolderCould": {
+      "text": "The list was not exported because a folder could not be read: {issue}",
+      "args": { "issue": "msg" },
+      "role": "error",
+      "note": "{issue}: what went wrong with the folder."
+    },
+    "SelectedSubfolderCouldNotOpenedName": {
+      "text": "A selected subfolder could not be opened: {name}",
+      "args": { "name": "name" },
+      "role": "error"
+    },
+    "NotRenamedToNameError": {
+      "text": "Not renamed to “{name}”: {error}",
+      "args": { "name": "name", "error": "msg" },
+      "role": "error",
+      "note": "{name}: the new name that the item did not get. {error}: why, in one or more sentences.",
+      "deferred": true
+    },
+    "NameCannotDraggedDetail": {
+      "text": "“{name}” cannot be dragged: {detail}",
+      "args": { "name": "name", "detail": "msg" },
+      "role": "error",
+      "note": "{name}: a file inside an archive. {detail}: why its name is refused, in a sentence."
+    },
+    "DraggingCopiesItemsOutTheirArchive": {
+      "text": {
+        "one": "Dragging copies items out of their archive first, so at most {count} can be dragged at once. Copy these with {f5}.",
+        "other": "Dragging copies items out of their archive first, so at most {count} can be dragged at once. Copy these with {f5}."
+      },
+      "args": { "count": "count", "f5": { "type": "key", "chord": "F5" } },
+      "plural": "count",
+      "role": "status"
+    },
+    "ListExceedsCountEntriesNarrowSelection": {
+      "text": { "one": "The list exceeds {count} entry. Narrow the selection.", "other": "The list exceeds {count} entries. Narrow the selection." },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "error",
+      "note": "A file list for the clipboard or a file. {count}: the most entries that it may hold."
+    },
+    "DraggingCopiesItemsOutTheirArchiveFirst": {
+      "text": "Dragging copies items out of their archive first, so at most {limit} can be dragged at once. Copy these with {f5}.",
+      "args": { "limit": { "type": "size", "style": "binaryWhole" }, "f5": { "type": "key", "chord": "F5" } },
+      "role": "status"
+    },
+    "ItLargerThanSizeMoreThan": {
+      "text": "It is larger than {size}, more than a checksum file holds.",
+      "args": { "size": { "type": "size", "style": "binaryWhole" } },
+      "role": "error"
+    },
+    "ManifestListsMoreThanLimitFiles": {
+      "text": "The manifest lists more than {limit} files.",
+      "args": { "limit": "count" },
+      "role": "error"
+    },
+    "TagNotAlgorithmFileCatVerifies": {
+      "text": "“{tag}” is not an algorithm FileCat verifies.",
+      "args": { "tag": "text" },
+      "role": "error",
+      "note": "{tag}: the name of a checksum as a line of a checksum file writes it."
+    },
+    "ChecksumWithDigitsMatchesNoAlgorithm": {
+      "text": {
+        "one": "A checksum with {digits} digit matches no algorithm FileCat verifies.",
+        "other": "A checksum with {digits} digits matches no algorithm FileCat verifies."
+      },
+      "args": { "digits": "count" },
+      "plural": "digits",
+      "role": "error"
+    },
+    "ChecksumHasDigitsAlgorithmHasExpected": {
+      "text": {
+        "one": "The checksum has {digits} digit; {algorithm} has {expected}.",
+        "other": "The checksum has {digits} digits; {algorithm} has {expected}."
+      },
+      "args": { "digits": "count", "algorithm": { "type": "code", "example": "SHA-256" }, "expected": "count" },
+      "plural": "digits",
+      "role": "error",
+      "note": "{algorithm}: the name of a checksum, such as SHA-256. {expected}: how many digits such a checksum has."
+    },
+    "NotVerifiedReason": {
+      "text": "Not verified: {reason}",
+      "args": { "reason": "msg" },
+      "role": "error",
+      "note": "{reason}: what is wrong with the file's name, a sentence of its own."
+    },
+    "NameCarriesItsOwnOpenPGPSignature": {
+      "text": "{name} carries its own OpenPGP signature (it is clearsigned), which FileCat does not check: what it lists is at most intact, not proven authentic. gpg --verify {name} checks that signature.",
+      "args": { "name": { "type": "name", "max": 255 } },
+      "role": "status",
+      "note": "{name}: a checksum file. “gpg --verify” with the file's name is a command that a person types.",
+      "safety": true,
+      "deferred": true
+    },
+    "LineLineProblem": {
+      "text": "Line {line}: {problem}",
+      "args": { "line": "ordinal", "problem": "msg" },
+      "role": "error",
+      "note": "{line}: the number of a line in a checksum file. {problem}: what is wrong with it, a sentence of its own."
+    },
+    "NameLineLine": {
+      "text": "{name}, line {line}",
+      "args": { "name": { "type": "name", "max": 255 }, "line": "ordinal" },
+      "role": "label",
+      "note": "Names a line of a checksum file in a list of results. {name}: the checksum file."
+    },
+    "NotChecked": {
+      "text": "not checked",
+      "role": "label",
+      "note": "The result in the row of a file or line that was not checked.",
+      "deferred": true
+    },
+    "ItNamesName": {
+      "text": "It names: {name}",
+      "args": { "name": { "type": "name", "max": 260 } },
+      "role": "status",
+      "note": "What a line of a checksum file names, when FileCat may not check it. {name}: a path as the line writes it.",
+      "deferred": true
+    },
+    "ItReadsText": {
+      "text": "It reads: {text}",
+      "args": { "text": "text" },
+      "role": "status",
+      "note": "What a line of a checksum file says, when it is no checksum. {text}: the line.",
+      "deferred": true
+    },
+    "Missing": {
+      "text": "missing",
+      "role": "label",
+      "note": "The result in the row of a file that a checksum file lists and that is not there.",
+      "deferred": true
+    },
+    "MissingNameListsItLine": {
+      "text": "Missing: {name} lists it (line {line}), but it is not there.",
+      "args": { "name": "name", "line": "ordinal" },
+      "role": "status",
+      "note": "{name}: the checksum file.",
+      "deferred": true
+    },
+    "NameAlsoListsCountFilesThat": {
+      "text": {
+        "one": "{name} also lists {count} file that is not here: it was not looked for (the folder was checked, not this checksum file).",
+        "other": "{name} also lists {count} files that are not here: they were not looked for (the folder was checked, not this checksum file)."
+      },
+      "args": { "name": "name", "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "{name}: the checksum file.",
+      "deferred": true
+    },
+    "DoesNotMatchItsAlgorithmActual": {
+      "text": "Does not match: its {algorithm} is {actual}; {name} (line {line}) says {expected}.",
+      "args": {
+        "algorithm": { "type": "code", "example": "SHA-256" },
+        "actual": { "type": "code", "example": "e3b0c44298fc1c14" },
+        "name": "name",
+        "line": "ordinal",
+        "expected": { "type": "code", "example": "9f86d081884c7d65" }
+      },
+      "role": "error",
+      "note": "{algorithm}: the name of the checksum, such as SHA-256. {name}: the checksum file. {actual}, {expected}: the two values."
+    },
+    "AlgorithmsCompatibilityCheckMatchShows": {
+      "text": {
+        "one": "{algorithms} is a compatibility check: a match shows the files are intact, not that they are authentic.",
+        "many": "{algorithms} are compatibility checks: a match shows the files are intact, not that they are authentic."
+      },
+      "args": { "number": { "type": "enum", "of": "FileCat.Core.Localization.OneOrMany", "members": ["one", "many"] }, "algorithms": "msg" },
+      "select": "number",
+      "role": "status",
+      "note": "{algorithms}: one or more names, such as “MD5 and SHA-1”. A compatibility check is an old kind of checksum that can be forged.",
+      "safety": true,
+      "deferred": true
+    },
+    "CanceledBeforeAnyFileRead": {
+      "text": "canceled before any file was read",
+      "role": "label",
+      "note": "A check's summary.",
+      "deferred": true
+    },
+    "StoppedByErrorBeforeAnyFile": {
+      "text": "stopped by an error before any file was read",
+      "role": "label",
+      "note": "A check's summary.",
+      "deferred": true
+    },
+    "CountMatch": {
+      "text": { "one": "{count} matches", "other": "{count} match" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A part of a check's summary: files that agree with their checksum.",
+      "deferred": true
+    },
+    "CountVerifiedAllMatch": {
+      "text": { "one": "{count} verified, all match", "other": "{count} verified, all match" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A check's summary: every file agrees with its checksum.",
+      "deferred": true
+    },
+    "CountDoNotMatch": {
+      "text": { "one": "{count} does not match", "other": "{count} do not match" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A part of a check's summary: files that do not agree with their checksum.",
+      "deferred": true
+    },
+    "CountUnreadable": {
+      "text": { "one": "{count} unreadable", "other": "{count} unreadable" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A part of a check's summary: files that could not be read.",
+      "deferred": true
+    },
+    "CountLinesNotVerified": {
+      "text": { "one": "{count} line not verified", "other": "{count} lines not verified" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A part of a check's summary: lines of a checksum file that FileCat could not use.",
+      "deferred": true
+    },
+    "NothingVerifiedNoneLinesChecksumLine": {
+      "text": {
+        "one": "nothing verified: its {count} line is not a checksum line",
+        "other": "nothing verified: none of its {count} lines is a checksum line"
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "The summary of the check of a checksum file.",
+      "deferred": true
+    },
+    "NothingVerifiedManifestListsNoFiles": {
+      "text": "nothing verified: the manifest lists no files",
+      "role": "label",
+      "note": "The summary of the check of a checksum file.",
+      "deferred": true
+    },
+    "CountCheckedBesideThem": {
+      "text": { "one": "{count} checked beside them", "other": "{count} checked beside them" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "status",
+      "note": "A part of a check's summary: lines of the checksum file whose files the check that ran before it covered already.",
+      "deferred": true
+    },
+    "CountSignaturesOverChecksumFilesResults": {
+      "text": { "one": "{count} signature over checksum files: {results}", "other": "{count} signatures over checksum files: {results}" },
+      "args": { "count": "count", "results": "msg" },
+      "plural": "count",
+      "role": "status",
+      "note": "A part of a check's summary. {results}: a list such as “3 good, 1 bad, 2 could not vouch”.",
+      "deferred": true
+    },
+    "CountGood": {
+      "text": { "one": "{count} good", "other": "{count} good" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "An item of the list “12 signatures over checksum files: 3 good, 1 bad”.",
+      "deferred": true
+    },
+    "CountBad": {
+      "text": { "one": "{count} bad", "other": "{count} bad" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "An item of the list “12 signatures over checksum files: 3 good, 1 bad”.",
+      "deferred": true
+    },
+    "CountCouldNotVouch": {
+      "text": { "one": "{count} could not vouch", "other": "{count} could not vouch" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "label",
+      "note": "An item of the list “12 signatures over checksum files: 3 good, 2 could not vouch”: signatures that say nothing about whether the file is authentic.",
+      "safety": true,
+      "deferred": true
+    },
+    "LinkDriveDoesNotSupportSymbolicLinks": {
+      "text": {
+        "symbolic": "The link's drive does not support symbolic links.",
+        "hard": "The link's drive does not support hard links.",
+        "junction": "The link's drive does not support junctions."
+      },
+      "args": { "kind": { "type": "enum", "of": "FileCat.Core.FileSystem.LinkKind", "members": ["symbolic", "hard", "junction"] } },
+      "select": "kind",
+      "role": "status",
+      "note": "Why a link cannot be created: what the drive that the link would be on cannot hold.",
+      "deferred": true
+    },
+    "LinkDriveFormatDoesNotSupportSymbolicLinks": {
+      "text": {
+        "symbolic": "The link's drive ({format}) does not support symbolic links.",
+        "hard": "The link's drive ({format}) does not support hard links.",
+        "junction": "The link's drive ({format}) does not support junctions."
+      },
+      "args": {
+        "kind": { "type": "enum", "of": "FileCat.Core.FileSystem.LinkKind", "members": ["symbolic", "hard", "junction"] },
+        "format": { "type": "code", "example": "FAT32" }
+      },
+      "select": "kind",
+      "role": "status",
+      "note": "Why a link cannot be created. {format}: the file system of the drive that the link would be on.",
+      "deferred": true
+    },
+    "LinkNotCreatedProblem": {
+      "text": "Link not created: {problem}",
+      "args": { "problem": "msg" },
+      "role": "error",
+      "note": "{problem}: a whole sentence that says why.",
+      "deferred": true
+    },
+    "OriginalNameNotRestored": {
+      "text": "It could not get its original name back: {detail}",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "Follows the sentence that says why an item was not renamed. {detail}: a whole sentence with its own full stop.",
+      "safety": true
+    },
+    "ItemRemainsAt": {
+      "text": "The item remains at “{temp}”. Review interrupted operations.",
+      "args": { "temp": { "type": "path", "max": 32000 } },
+      "role": "error",
+      "note": "Follows one or two sentences that say what went wrong. {temp}: the temporary path of the item. Interrupted operations: a list in FileCat.",
+      "safety": true
+    },
+    "NameRefused": {
+      "text": "“{name}”: {problem}",
+      "args": { "name": "name", "problem": "msg" },
+      "role": "error",
+      "note": "{name}: the name that was asked for. {problem}: why it is refused, as a whole sentence."
+    }
+  }
+}

@@ -13,7 +13,13 @@ namespace FileCat.Rendering.Tests;
 public sealed partial class AnalysisRenderingTests
 {
     private static T IndexedPersistenceControl<T>(Window window, string name) where T : Control =>
-        window.GetVisualDescendants().OfType<T>().Single(control => control.IsEffectivelyVisible && AutomationLabel(control) == name);
+        window.GetVisualDescendants().OfType<T>().Single(control => (control.IsEffectivelyVisible || IndexedOrderState(name)) && AutomationLabel(control) == name);
+
+    /// <summary>
+    /// L-07: the private-index table is ordered from its column headers; the order's state stays in two controls that are not
+    /// shown, which these tests set directly (MemoryAndIndexedTabsNameTheirCommandsAlike… clicks the headers).
+    /// </summary>
+    private static bool IndexedOrderState(string name) => name is "Indexed table order" or "Indexed descending table order";
 
     [AvaloniaTheory]
     [InlineData(false)]
@@ -41,11 +47,11 @@ public sealed partial class AnalysisRenderingTests
             // A newer editor draft must not replace the query behind the published table.
             IndexedPersistenceControl<TextBox>(window, "Filter indexed observations").Text = "name:future-only.bin";
             File.WriteAllBytes(Path.Combine(Path.GetDirectoryName(source.PayloadPath)!, "future-only.bin"), [5]);
-            Click(window, "Save named analysis"); await Until(() => window.GetVisualDescendants().OfType<TextBox>().Any(t => AutomationLabel(t) == "Inventory filename")); Frame(window);
+            Click(window, "Save…"); await Until(() => window.GetVisualDescendants().OfType<TextBox>().Any(t => AutomationLabel(t) == "Inventory filename")); Frame(window);
             Assert.True(window.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && Equals(b.Content, "Cancel")).IsDefault);
-            Click(window, "Cancel"); await Until(() => window.GetVisualDescendants().OfType<Button>().Any(b => b.IsEffectivelyVisible && Equals(b.Content, "Save named analysis") && b.IsEnabled));
+            Click(window, "Cancel"); await Until(() => window.GetVisualDescendants().OfType<Button>().Any(b => b.IsEffectivelyVisible && Equals(b.Content, "Save…") && b.IsEnabled));
             Assert.False(Directory.Exists(profile.Services.Paths.AnalysisSnapshotsDirectory) && Directory.GetFiles(profile.Services.Paths.AnalysisSnapshotsDirectory, "*.fcdsa").Length != 0);
-            Click(window, "Save named analysis"); await Until(() => window.GetVisualDescendants().OfType<TextBox>().Any(t => AutomationLabel(t) == "Inventory filename"));
+            Click(window, "Save…"); await Until(() => window.GetVisualDescendants().OfType<TextBox>().Any(t => AutomationLabel(t) == "Inventory filename"));
             IndexedPersistenceControl<TextBox>(window, "Inventory filename").Text = "streamed.fcdsa"; Click(window, "Save new inventory");
             await Until(() => window.GetVisualDescendants().OfType<TextBlock>().Any(t => AutomationLabel(t) == "Indexed analysis status" && t.Text?.StartsWith("Saved streamed.fcdsa", StringComparison.Ordinal) == true));
             AnalysisSavedEntry entry;
@@ -59,7 +65,7 @@ public sealed partial class AnalysisRenderingTests
             using (var loaded = AnalysisInventoryFormat.Read(bytes, token))
             { Assert.Equal(305, loaded.Snapshot.Nodes.Length); Assert.Contains(loaded.Snapshot.Nodes, node => node.Name == "match-target.bin"); Assert.DoesNotContain(loaded.Snapshot.Nodes, node => node.Name == "future-only.bin"); }
             byte[] before = File.ReadAllBytes(Path.Combine(profile.Services.Paths.AnalysisSnapshotsDirectory, entry.Name));
-            Click(window, "Save named analysis"); await Until(() => window.GetVisualDescendants().OfType<TextBox>().Any(t => AutomationLabel(t) == "Inventory filename"));
+            Click(window, "Save…"); await Until(() => window.GetVisualDescendants().OfType<TextBox>().Any(t => AutomationLabel(t) == "Inventory filename"));
             IndexedPersistenceControl<TextBox>(window, "Inventory filename").Text = "STREAMED.fcdsa"; Click(window, "Save new inventory");
             await Until(() => window.GetVisualDescendants().OfType<Button>().Any(b => b.IsEffectivelyVisible && b.Content as string == "Keep existing"));
             var keep = window.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && b.Content as string == "Keep existing");
@@ -68,8 +74,8 @@ public sealed partial class AnalysisRenderingTests
                 () => string.Join(" | ", window.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).Select(t => t.Text)));
             Assert.Equal(before, File.ReadAllBytes(Path.Combine(profile.Services.Paths.AnalysisSnapshotsDirectory, entry.Name)));
             Assert.Single(Directory.GetFiles(profile.Services.Paths.AnalysisSnapshotsDirectory, "*.fcdsa"));
-            await Until(() => FindAnalysisButton(window, "Open saved analysis")?.IsEnabled == true);
-            Click(window, "Open saved analysis"); await Until(() => window.GetVisualDescendants().OfType<TextBox>().Any(t => AutomationLabel(t) == "Saved inventory filename"));
+            await Until(() => FindAnalysisButton(window, "Open saved…")?.IsEnabled == true);
+            Click(window, "Open saved…"); await Until(() => window.GetVisualDescendants().OfType<TextBox>().Any(t => AutomationLabel(t) == "Saved inventory filename"));
             Click(window, "Browse saved analyses");
             await Until(() => window.GetVisualDescendants().OfType<ComboBox>().Any(control => control.IsEffectivelyVisible && AutomationLabel(control) == "Saved analyses" && control.ItemCount == 1),
                 () => string.Join(" | ", window.GetVisualDescendants().OfType<TextBlock>().Where(text => text.IsEffectivelyVisible).Select(text => text.Text)));
@@ -90,10 +96,10 @@ public sealed partial class AnalysisRenderingTests
         await window.AddIndexedSessionAsync(source.Lease!, cancellation: TestContext.Current.CancellationToken); window.Show(); Frame(window);
         try
         {
-            foreach (string label in new[] { "Save named analysis", "Open saved analysis", "Compare…" })
+            foreach (string label in new[] { "Save…", "Open saved…", "Compare…" })
             {
-                var button = window.GetVisualDescendants().OfType<Button>().Single(b => Equals(b.Content, label)); Assert.False(button.IsEnabled);
-                Assert.Contains("no available private inventory store", AutomationProperties.GetHelpText(button));
+                var button = FindAnalysisButton(window, label)!; Assert.False(button.IsEnabled);
+                Assert.Contains("no FileCat profile to keep analyses in", AutomationProperties.GetHelpText(button)); // M-16 wording
             }
         }
         finally { window.ForceClose(); await window.WaitForIndexedCloseAsync(); }

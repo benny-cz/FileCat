@@ -14,6 +14,7 @@ using FileCat.App.ViewModels;
 using FileCat.App.Views;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using Location = FileCat.Core.Resources.Location;
 using ResourceProvider = FileCat.Core.Resources.ResourceProvider;
@@ -61,7 +62,7 @@ public sealed class InterruptedSourceContentTests(ITestOutputHelper output)
     [InlineData("queued-job", "move", "tree-unchanged")]
     public async Task Continuation_uses_only_the_reviewed_source_bytes_and_descendants(string boundary, string kind, string change)
     {
-        using var f = await Fixture.Create(change.StartsWith("tree-", StringComparison.Ordinal), change);
+        using var f = await Fixture.Create(change.StartsWith("tree-", StringComparison.Ordinal), change, kind);
         if (boundary == "queued-job") f.Services.Jobs.MaxConcurrent = 0;
         var run = f.Start(kind); await Wait(() => f.HasDialog || run.IsCompleted); Assert.True(f.HasDialog);
         if (boundary == "alert")
@@ -145,13 +146,17 @@ public sealed class InterruptedSourceContentTests(ITestOutputHelper output)
     {
         public required AppServices Services; public required MainViewModel Vm; public required MainWindow Window; public required string Root, Source, Staged, Destination; public required InterruptedJob Interrupted; public required Files Files; public required IFileSystemOperations Original;
         private const BindingFlags Fields = BindingFlags.NonPublic | BindingFlags.Instance;
-        public static async Task<Fixture> Create(bool directory = false, string outcome = "ordinary")
+        public static async Task<Fixture> Create(bool directory = false, string outcome = "ordinary", string kind = "copy")
         {
             var (services, vm, window, root) = AccessibilityTests.OpenMainWindow(); await (Task)typeof(MainWindow).GetField("_interruptedStartup", Fields)!.GetValue(window)!;
             var source = Path.Join(Directory.CreateDirectory(Path.Join(root, "source")).FullName, "item"); var destination = Directory.CreateDirectory(Path.Join(root, "destination")).FullName;
             if (directory) { Directory.CreateDirectory(source); File.WriteAllText(Path.Join(source, "child.txt"), "source bytes"); } else File.WriteAllText(source, "source bytes");
-            var prior = services.Jobs.Submit(new JobRequest { Kind = JobKind.Copy, Sources = [ItemRef.ForFileSystemPath(source, directory ? EntryKind.Directory : EntryKind.File)], Destination = Location.FileSystem(destination) }); await Wait(() => prior.State.IsFinished()); Assert.Equal(JobState.Completed, prior.State);
-            var arrived = Path.Join(destination, "item"); if (directory) Directory.Delete(arrived, true); else File.Delete(arrived);
+            var prior = services.Jobs.Submit(new JobRequest { Kind = kind == "move" ? JobKind.Move : JobKind.Copy,
+                Sources = [ItemRef.ForFileSystemPath(source, directory ? EntryKind.Directory : EntryKind.File)], Destination = Location.FileSystem(destination) });
+            await Wait(() => prior.State.IsFinished()); Assert.Equal(JobState.Completed, prior.State);
+            var arrived = Path.Join(destination, "item");
+            if (kind == "move") { if (directory) Directory.Move(arrived, source); else File.Move(arrived, source); }
+            else if (directory) Directory.Delete(arrived, true); else File.Delete(arrived);
             var journal = Assert.Single(Directory.GetFiles(services.Paths.JournalDirectory, "job-*.fcj")); File.WriteAllLines(journal, File.ReadAllLines(journal).Where(l => !l.Contains("\"t\":\"end\"", StringComparison.Ordinal)));
             var interrupted = Assert.Single(JournalRecovery.Scan(services.Paths.JournalDirectory));
             var staged = Path.Join(destination, JournalRecovery.StagedPrefix + Path.GetFileNameWithoutExtension(journal)[^8..] + "-owned.tmp"); File.WriteAllText(staged, "stage"); interrupted = interrupted with { StagingDirectories = [destination], OpenIntents = [new PendingIntent(1, "copy", source, arrived, staged)] };
@@ -159,7 +164,11 @@ public sealed class InterruptedSourceContentTests(ITestOutputHelper output)
             services.Providers.Register(new Provider(services.Providers.Get(Schemes.FileSystem), source, files));
             return new Fixture { Services = services, Vm = vm, Window = window, Root = root, Source = source, Destination = destination, Staged = staged, Interrupted = interrupted, Files = files, Original = original };
         }
-        public Task<bool> Start(string kind = "copy") => Vm.RunInterruptedAgainAsync(Interrupted with { Kind = kind == "move" ? nameof(JobKind.Move) : nameof(JobKind.Copy), TransferIntent = Interrupted.TransferIntent! with { Kind = kind == "move" ? JobKind.Move : JobKind.Copy } });
+        public Task<bool> Start(string kind = "copy")
+        {
+            Assert.Equal(kind == "move" ? nameof(JobKind.Move) : nameof(JobKind.Copy), Interrupted.Kind);
+            return Vm.RunInterruptedAgainAsync(Interrupted);
+        }
         public bool Ended => !JournalRecovery.Scan(Services.Paths.JournalDirectory).Any(j => j.JournalPath == Interrupted.JournalPath);
         public Button? Button(string text) => Window.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => b.Content as string == text && b.GetVisualAncestors().OfType<Border>().Any(a => a.Classes.Contains("backdrop")));
         public bool HasDialog => Window.GetVisualDescendants().OfType<Border>().Any(b => b.Classes.Contains("backdrop"));
@@ -221,7 +230,7 @@ public sealed class InterruptedSourceContentTests(ITestOutputHelper output)
             var info = inner.TryGetInfo(path); if (outcome == "link-target" && info is not null) return info with { IsLink = true, LinkTarget = Changed ? "changed-target" : "reviewed-target" };
             return info;
         }
-        public override string? GetFileIdentity(string path) { Invoke(path, "identity"); if (Changed && path == source && outcome == "identity-io") throw new IOException("Owned identity unavailable."); return path == source ? outcome == "identity" && Changed ? "owned-replacement-id" : "owned-reviewed-id" : inner.GetFileIdentity(path); }
+        public override string? GetFileIdentity(string path) { Invoke(path, "identity"); if (Changed && path == source && outcome == "identity-io") throw new IOException("Owned identity unavailable."); return path == source && outcome == "identity" && Changed ? "owned-replacement-id" : inner.GetFileIdentity(path); }
         public override string? GetFinalPath(string path) { Invoke(path, "final-path"); if (Changed && path == source && outcome == "final-path-access") throw new UnauthorizedAccessException("Owned resolution denied."); return path == source ? outcome == "final-path" && Changed ? source + "-other" : source : inner.GetFinalPath(path); }
     }
     private sealed class Provider(ResourceProvider inner, string source, Files files) : ResourceProvider
@@ -239,7 +248,7 @@ public sealed class InterruptedSourceContentTests(ITestOutputHelper output)
     {
         public string DisplayName => inner.DisplayName; public long Length => inner.Length; public bool CanSeek => inner.CanSeek; public string? LocalPath => inner.LocalPath;
         public IReadOnlyList<(long Offset, long Length)> MissingRanges => files.PartialContent ? [(0L, 1L)] : [];
-        public string? Caveat => files.PartialContent ? "Owned unavailable source byte" : null;
+        public LocalizedText? Caveat => files.PartialContent ? LocalizedText.Rendered("Owned unavailable source byte") : null;
         public ContentRevision? GetRevision() => inner.GetRevision();
         public int Read(long offset, Span<byte> buffer) { files.ReadContent(source); return inner.Read(offset, buffer); }
         public void Dispose() { if (files.Active > 0) Interlocked.Increment(ref files.DisposalsDuringRead); inner.Dispose(); }

@@ -152,7 +152,7 @@ public sealed class NtfsLogTests
         Assert.Equal(401, NtfsLog.MftRecordOf(time, [new NtfsRun(0, 5000, 1000)], 4096, 1024));
         Assert.Null(NtfsLog.MftRecordOf(time, [new NtfsRun(0, 9000, 1000)], 4096, 1024)); // not in $MFT
         var moved = Assert.Single(NtfsLog.StandardInformationTimes(time));
-        Assert.Equal(("Created", Ft(2026, 9, 30), Ft(2019, 5, 1)), moved);
+        Assert.Equal((NtfsLog.Keys.Created, "Created", Ft(2026, 9, 30), Ft(2019, 5, 1)), moved);
     }
 
     [Fact]

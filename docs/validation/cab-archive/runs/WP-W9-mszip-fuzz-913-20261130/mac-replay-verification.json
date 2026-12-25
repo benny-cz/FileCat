@@ -1,0 +1,18 @@
+{
+  "replay": "docs\\validation\\cab-archive\\runs\\WP-W9-mszip-fuzz-913-20261130\\mac-replay.tar.gz",
+  "image": "cab-fuzz-913",
+  "targets": 1,
+  "skipped": [],
+  "files": 592,
+  "failures": 0,
+  "rows": [
+    {
+      "target": "cab-mszip-roundtrip",
+      "files": 592,
+      "accepted": 591,
+      "refused": 1,
+      "rid": "osx-arm64",
+      "cpu_seconds": 1.9
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "schema": "filecat-cab-route/1",
+  "id": "AWQ-osx-arm64-apfs/cab",
+  "rid": "osx-arm64",
+  "fileSystem": "apfs",
+  "candidateCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+  "receipts": [
+    {
+      "caseId": "xunit-full",
+      "testedCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+      "file": "xunit-full.json",
+      "sha256": "38fc97fb2c9601cd41dd052afe88a4e91b0d6a19c912c55902b2413253ab5e55",
+      "result": "passed"
+    },
+    {
+      "caseId": "xunit-scale",
+      "testedCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+      "file": "xunit-scale.json",
+      "sha256": "c50984879636e181880167e1c2283eab8442fa5c476aa30c980e8461e9af055b",
+      "result": "passed"
+    },
+    {
+      "caseId": "xunit-budgets",
+      "testedCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+      "file": "xunit-budgets.json",
+      "sha256": "4729600c82fa2a0b29aaa9182d3fb094a47f31778facd2318e59f8c0d30e8cb9",
+      "result": "passed"
+    },
+    {
+      "caseId": "native-jobs",
+      "testedCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+      "file": "native-jobs.json",
+      "sha256": "3f792f6d2b6251835f0e5636b7cecd3085db2b3b3b4f3238671799c25e523356",
+      "result": "passed"
+    },
+    {
+      "caseId": "interop-write",
+      "testedCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+      "file": "macos-write.json",
+      "sha256": "4e3b9c9854e32b1b5a53dc7f02f22d3d07fb6bb5811a96b9d143f6fba0b3b4bf",
+      "result": "passed"
+    },
+    {
+      "caseId": "interop-cross",
+      "testedCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+      "file": "cabw-interop.json",
+      "sha256": "c41a5670f96c529aeb1c1e57956d8aaa7cfdf0ac594fba2eeae7b8528676c7e9",
+      "result": "passed"
+    },
+    {
+      "caseId": "production-composition",
+      "testedCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+      "file": "production-composition.json",
+      "sha256": "70f4f524e20824847b3365ca9fda0b14f687121c08ef2130838e3ec04df78884",
+      "result": "passed"
+    },
+    {
+      "caseId": "package-app",
+      "testedCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+      "file": "package-app.json",
+      "sha256": "318700f31242fea280a949f5dbb80e6a1efc6b64e2818e854c8585921dad3b27",
+      "result": "passed"
+    },
+    {
+      "caseId": "package-launcher",
+      "testedCommit": "3480f11bacc2f75a3e159f0689f5f110cfc23c8c",
+      "file": "package-launcher.json",
+      "sha256": "7602da7a79b8483de6fc8186862218f803a96c2640e9986f3e522da3a7bf6017",
+      "result": "passed"
+    }
+  ]
+}

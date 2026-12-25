@@ -1,5 +1,7 @@
 using System.Runtime.InteropServices;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.Archives.Unix;
@@ -57,8 +59,9 @@ internal static unsafe partial class UnixArchiveNative
     }
     internal static void PublishEditFile(SafeFileHandle directory,string source,string target)
     {
-        if(RenameExclusive(directory,source,target)!=0)
-            throw new IOException("The new edit record name could not be claimed without replacement.",Marshal.GetLastPInvokeError());
+        if(RenameExclusive(directory,source,target)==0)return;
+        int error=Marshal.GetLastPInvokeError();
+        throw Fault.Attach(new IOException(ArchivesMsg.NewEditRecordNameCouldNot,error), ArchivesMsg.NewEditRecordNameCouldNotText);
     }
     /// <summary>
     /// Renames within one held directory without ever replacing the target (renameat2 RENAME_NOREPLACE, renameatx_np

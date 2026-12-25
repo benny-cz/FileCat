@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Analysis;
 
 /// <summary>A trusted read-only input owner. Its bytes are untrusted; it grants no live-source or write authority.</summary>
@@ -15,7 +18,8 @@ public abstract class AnalysisInventoryInput : IAnalysisScratchOwned
         if (!Path.IsPathFullyQualified(path) || path.Contains('\0') || path.Contains('\ufffd') ||
             !AnalysisPrivateInventoryStore.WellFormedText(path) || System.Text.Encoding.UTF8.GetByteCount(path) > AnalysisLimits.LocatorBytes ||
             path.Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar).Any(component => component is "." or ".."))
-            throw new ArgumentException("Choose an absolute local inventory path whose spelling can be preserved exactly.");
+            throw Fault.New<ArgumentException>(AnalysisMsg.ChooseAbsoluteLocalInventoryPathWhoseText);
+        // l10n: technical (suffixes of inventory files)
         string name = Path.GetFileName(path), extension = comparison ? ".fcdsc" : ".fcdsa";
         // Canonicalize the known suffix only for portable-name validation. The
         // returned path and the native opener's basename keep the exact spelling

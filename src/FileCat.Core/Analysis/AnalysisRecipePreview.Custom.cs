@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -15,9 +17,9 @@ internal sealed partial class AnalysisRecipePreviews
         _rootIds = recipe.RootIds;
         Metric = recipe.PresentationMetric == AnalysisMetric.Files ? AnalysisMetric.FileSize : recipe.PresentationMetric;
         string query = AnalysisNames.Display(recipe.Query, 640);
-        _definition = new(AnalysisMetadataRecipe.CustomFilter, "custom-filter", 1, AnalysisNames.Display(recipe.Name, 120),
-            "Saved filter — " + query + (recipe.CaseSensitive ? " · Case sensitive." : " · Case insensitive."),
-            "Only definite matches in the saved captured locations appear as candidates.");
+        _definition = new(AnalysisMetadataRecipe.CustomFilter, "custom-filter", 1, AnalysisNames.Value(AnalysisNames.Display(recipe.Name, 120)),
+            recipe.CaseSensitive ? AnalysisMsg.SavedFilterCaseSensitiveText(query) : AnalysisMsg.SavedFilterCaseInsensitiveText(query),
+            AnalysisMsg.OnlyDefiniteMatchesAppearText);
     }
 
     private AnalysisRecipeFinding EvaluateSaved(AnalysisNode node, AnalysisObject? obj, AnalysisMeasurement measured,
@@ -32,7 +34,7 @@ internal sealed partial class AnalysisRecipePreviews
             ActiveState: state, RelativePathTextAvailable: path is not null);
         return _saved!.Evaluate(item) switch
         {
-            AnalysisTruth.True when node.MetadataState == MeasurementState.Known => new(AnalysisRecipeMatch.Candidate, "Recorded metadata matches the saved filter."),
+            AnalysisTruth.True when node.MetadataState == MeasurementState.Known => new(AnalysisRecipeMatch.Candidate, AnalysisMsg.RecordedMetadataMatchesSavedFilterText),
             AnalysisTruth.False => new(AnalysisRecipeMatch.NoMatch),
             _ => new(AnalysisRecipeMatch.Unknown)
         };
@@ -44,7 +46,7 @@ internal sealed partial class AnalysisRecipePreviews
         int characters = 0;
         while (node.ParentId != 0)
         {
-            if (parts.Count >= AnalysisLimits.Depth) throw new InvalidDataException("The recipe path exceeds the captured depth limit.");
+            if (parts.Count >= AnalysisLimits.Depth) throw Fault.New<InvalidDataException>(AnalysisMsg.RecipePathExceedsCapturedDepthLimitText);
             characters += node.Name.Length + 1;
             if (characters > AnalysisLimits.LocatorBytes / 2 || !AnalysisRawNames.HasLosslessText(node)) return null;
             parts.Push(node.Name);

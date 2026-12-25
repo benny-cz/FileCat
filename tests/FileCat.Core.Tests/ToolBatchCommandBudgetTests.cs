@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
 using FileCat.Core.Tools;
 
@@ -95,7 +96,7 @@ public sealed class ToolBatchCommandBudgetTests(ITestOutputHelper output)
             };
             var tool = new ToolDefinition { Name = "Owned batch budget plan", Executable = exe, Arguments = tokens, ShellMode = shellMode };
             IReadOnlyList<(string Executable, IReadOnlyList<string> Arguments)> plan = [];
-            string? warning = null; Exception? error = null;
+            LocalizedText? warning = null; Exception? error = null;
             try { plan = ToolLauncher.Plan(tool, new ToolContext(files, root), root, out warning); }
             catch (Exception failure) { error = failure; }
             int[] lengths = plan.Select(p => ToolLauncher.CommandLineLength(p.Executable, p.Arguments)).ToArray();
@@ -113,7 +114,7 @@ public sealed class ToolBatchCommandBudgetTests(ITestOutputHelper output)
                 Case = mode, Extension = extension, ShellMode = shellMode, ActualOperatingSystemWindows = OperatingSystem.IsWindows(),
                 ActualCommandProcessor = CommandProcessor(), ActualExpectedCommandLimit = limit, ActualExpectedWrapperOverhead = OperatingSystem.IsWindows() && extension is not null ? CommandProcessor().Length + 5 : 0,
                 ActualPlanCount = plan.Count, ActualCommandLineLengths = lengths, ActualAllInvocationsBounded = bounded,
-                ActualErrorType = error?.GetType().FullName, ActualErrorMessage = error?.Message, Warning = warning,
+                ActualErrorType = error?.GetType().FullName, ActualErrorMessage = error?.Message, Warning = warning?.ToString(),
                 ActualSelectedFiles = files.Length, ActualInputBytes = bytes.Length, ActualInputSHA256 = hash, ActualOwnedInputsUnchanged = unchanged,
                 ActualOrderedFiles = ordered, ActualRepeatedRegions = repeated, ActualFocusedArgument = focus,
                 ActualSingleResolvedListAndExactBytes = listBytes, ActualFreshListPaths = lists,

@@ -1,6 +1,8 @@
 using System.Collections.Immutable;
 using System.Numerics;
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Services;
 
@@ -40,7 +42,7 @@ internal sealed class AnalysisDuplicateReadPlan(SessionIdentity identity, Immuta
     internal AnalysisDuplicateReadScope Select(ImmutableHashSet<ulong> selected)
     {
         var choices = Items.Where(item => selected.Contains(item.Target.PathId)).ToArray();
-        if (choices.Length != selected.Count) throw new InvalidOperationException("The selected entries differ from the captured read review.");
+        if (choices.Length != selected.Count) throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.SelectedEntriesDifferFromCapturedReadText);
         var peers = choices.GroupBy(item => item.Target.Bytes).Where(group => group.Count() > 1).SelectMany(group => group)
             .OrderBy(item => item.Target.PathId).ToImmutableArray();
         return new(peers, peers.Aggregate(BigInteger.Zero, (bytes, item) => bytes + item.Target.Bytes), choices.Length - peers.Length);
@@ -50,9 +52,9 @@ internal sealed class AnalysisDuplicateReadPlan(SessionIdentity identity, Immuta
     {
         cancellation.ThrowIfCancellationRequested();
         var scope = Select(confirmed);
-        if (!scope.CanRead) throw new InvalidOperationException("Choose at least two same-size files within the read limit.");
+        if (!scope.CanRead) throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.ChooseAtLeastTwoSameSizeText);
         if (Interlocked.Exchange(ref _used, 1) != 0)
-            throw new InvalidOperationException("Open a new content review to confirm another read.");
+            throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.OpenNewContentReviewToConfirmText);
         return run(scope, cancellation);
     }
 }

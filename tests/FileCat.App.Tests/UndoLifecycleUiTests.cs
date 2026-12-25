@@ -16,6 +16,7 @@ using FileCat.App.Views;
 using FileCat.Core.Commands;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using Location = FileCat.Core.Resources.Location;
 
@@ -278,11 +279,11 @@ public sealed class UndoLifecycleUiTests
         var steps = Enumerable.Range(0, 70).Select(i => new UndoStep(UndoKind.MoveBack,
             Path.Combine(f.Root, "current", i.ToString("D2"), "same.txt"),
             Path.Combine(f.Root, "original", i.ToString("D2"), "same.txt"), 0, 0)).ToArray();
-        var plan = new UndoPlan(Guid.NewGuid(), "Seventy inverse actions", steps, [], 0);
+        var plan = new UndoPlan(Guid.NewGuid(), LocalizedText.Rendered("Seventy inverse actions"), steps, [], 0);
         var outcomes = steps.Select((step, index) => new UndoOutcome(step.Kind, step.From, step.To,
             index == 45 ? UndoOutcomeKind.Failed : UndoOutcomeKind.Restored,
-            index == 45 ? "The destination was denied; no inverse was applied." : "Restored.")).ToArray();
-        var inverse = new Job(new JobRequest { Kind = JobKind.Undo, UndoPlan = plan }, "Undo batch", "local", [], []);
+            LocalizedText.Rendered(index == 45 ? "The destination was denied; no inverse was applied." : "Restored."))).ToArray();
+        var inverse = new Job(new JobRequest { Kind = JobKind.Undo, UndoPlan = plan }, LocalizedText.Rendered("Undo batch"), "local", [], []);
         inverse.SetUndoReport(new UndoReport(plan, outcomes));
 
         var report = Assert.IsType<ReportWindow>(f.Vm.ShowUndoResults(inverse));
@@ -293,7 +294,7 @@ public sealed class UndoLifecycleUiTests
             string failedPath = steps[45].From;
             Assert.Contains("1 failed", shown);
             Assert.Contains("69 restored", shown);
-            Assert.Contains("Failed: \"" + failedPath + "\"", shown);
+            Assert.Contains("Failed: “" + failedPath + "”", shown);
             Assert.Contains("The destination was denied", shown);
             Assert.True(shown.IndexOf(failedPath, StringComparison.Ordinal) <
                 shown.IndexOf(steps[69].From, StringComparison.Ordinal));
@@ -346,7 +347,7 @@ public sealed class UndoLifecycleUiTests
         await Fixture.Wait(() => original.State.IsFinished()); Assert.True(original.CanUndo);
         var review = f.Vm.UndoJobAsync(original); await f.WaitButton("Run these inverse actions");
         Assert.Contains("overwritten destination contents cannot be restored", f.Text);
-        Assert.Contains("Move back: \"" + target + "\" → \"" + source + "\"", Assert.Single(f.Actions));
+        Assert.Contains("Move back: “" + target + "” → “" + source + "”", Assert.Single(f.Actions));
         var actions = f.Window.GetVisualDescendants().OfType<ListBox>()
             .Single(l => AutomationProperties.GetName(l) == "Recorded Undo actions, with full affected paths");
         f.Window.UpdateLayout();
@@ -403,7 +404,8 @@ public sealed class UndoLifecycleUiTests
         }
         public IEnumerable<Button> DialogButtons => Window.GetVisualDescendants().OfType<Button>().Where(b => b.GetVisualAncestors().OfType<Border>().Any(p => p.Classes.Contains("backdrop")));
         public IReadOnlyList<string> Actions => Window.GetVisualDescendants().OfType<ListBox>()
-            .Single(l => AutomationProperties.GetName(l) == "Recorded Undo actions, with full affected paths").ItemsSource!.Cast<string>().ToArray();
+            .Single(l => AutomationProperties.GetName(l) == "Recorded Undo actions, with full affected paths").ItemsSource!
+            .Cast<LocalizedText>().Select(action => action.ToString()).ToArray();
         public string Text => string.Join("\n", Window.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
         public Task WaitButton(string text) => Wait(() => DialogButtons.Any(b => b.Content as string == text));
         public void Click(string text) => Assert.Single(DialogButtons, b => b.Content as string == text).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

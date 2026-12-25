@@ -194,9 +194,23 @@ public sealed partial class AnalysisPrivateStorageTests
 
     private sealed class NativeFixture : IDisposable
     {
-        public string Path { get; } = System.IO.Path.Combine(Environment.CurrentDirectory, ".tmp", "analysis-private-" + Guid.NewGuid().ToString("N"));
+        // The store opens every component of its parent without following links, so the fixture's parent must have none:
+        // macOS's temporary folder lies below the /var link (/var/folders/... is /private/var/folders/...).
+        public string Path { get; } = System.IO.Path.Combine(WithoutLinks(System.IO.Path.GetTempPath()), "analysis-private-" + Guid.NewGuid().ToString("N"));
         public NativeFixture() => Directory.CreateDirectory(Path);
         public void Dispose() => Directory.Delete(Path, recursive: true);
+
+        private static string WithoutLinks(string path)
+        {
+            if (OperatingSystem.IsWindows()) return path;
+            string current = "/";
+            foreach (string part in path.Split('/', StringSplitOptions.RemoveEmptyEntries))
+            {
+                current = System.IO.Path.Combine(current, part);
+                if (Directory.ResolveLinkTarget(current, returnFinalTarget: true) is { } target) current = target.FullName;
+            }
+            return current;
+        }
     }
     [LibraryImport("libc", EntryPoint = "link", StringMarshalling = StringMarshalling.Utf8)] private static partial int Link(string existing, string alias);
 

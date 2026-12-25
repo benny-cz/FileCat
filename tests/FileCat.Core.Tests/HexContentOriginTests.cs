@@ -14,13 +14,13 @@ public sealed class HexContentOriginTests
         var contributor = new HexContentContributor("actual input", "input identity", state);
         overlay.IncludeContributor(contributor); overlay.Write(1, [9]);
         var first = overlay.FreezeForPersistence();
-        Assert.Contains(contributor, first.Contributors); Assert.Throws<IOException>(() => first.RequireUnprotectedOutput("test"));
+        Assert.Contains(contributor, first.Contributors); Assert.Throws<IOException>(() => first.RequireUnprotectedOutput(HexInPlaceKind.Saving));
         Assert.Throws<InvalidOperationException>(() => overlay.IncludeContributor(new("late input", "late", HexEfsOriginState.NotEfs)));
         overlay.FinishSave(false);
         Assert.True(overlay.Undo()); Assert.True(overlay.Redo());
         var second = overlay.FreezeForPersistence();
         Assert.Equal(first.Contributors.AsEnumerable(), second.Contributors.AsEnumerable()); Assert.Equal(first.Ranges[0].Replacement, second.Ranges[0].Replacement);
-        Assert.Throws<IOException>(() => second.RequireUnprotectedOutput("test")); overlay.FinishSave(false);
+        Assert.Throws<IOException>(() => second.RequireUnprotectedOutput(HexInPlaceKind.Saving)); overlay.FinishSave(false);
     }
 
     [Theory]
@@ -33,8 +33,8 @@ public sealed class HexContentOriginTests
         overlay.AcceptSave(); Assert.False(overlay.CanUndo); Assert.False(overlay.CanRedo); Assert.Equal(0, overlay.DirtyBytes);
         var snapshot = overlay.FreezeForPersistence();
         Assert.Equal(state, Assert.Single(snapshot.Contributors).Protection);
-        if (state == HexEfsOriginState.NotEfs) snapshot.RequireUnprotectedOutput("test");
-        else Assert.Throws<IOException>(() => snapshot.RequireUnprotectedOutput("test"));
+        if (state == HexEfsOriginState.NotEfs) snapshot.RequireUnprotectedOutput(HexInPlaceKind.Saving);
+        else Assert.Throws<IOException>(() => snapshot.RequireUnprotectedOutput(HexInPlaceKind.Saving));
         overlay.FinishSave(true);
         // Successful retirement also works while the freeze still owns the saving state.
         var next = overlay.FreezeForPersistence(); Assert.Single(next.Contributors); overlay.FinishSave(false);
@@ -47,7 +47,7 @@ public sealed class HexContentOriginTests
         for (int i = 1; i < HexPatchOverlay.MaxContributors; i++) overlay.IncludeContributor(new("input " + i, "identity " + i, HexEfsOriginState.NotEfs));
         Assert.Throws<IOException>(() => overlay.IncludeContributor(new("overflow", "overflow", HexEfsOriginState.NotEfs)));
         var snapshot = overlay.FreezeForPersistence(); Assert.Equal(HexPatchOverlay.MaxContributors, snapshot.Contributors.Length);
-        snapshot.RequireUnprotectedOutput("test"); overlay.FinishSave(false);
+        snapshot.RequireUnprotectedOutput(HexInPlaceKind.Saving); overlay.FinishSave(false);
     }
 
     [Fact]
@@ -55,7 +55,7 @@ public sealed class HexContentOriginTests
     {
         using var overlay = new HexPatchOverlay(new WithoutOrigin()); overlay.Write(1, [9]);
         var snapshot = overlay.FreezeForPersistence(); Assert.Equal(HexEfsOriginState.Unknown, Assert.Single(snapshot.Contributors).Protection);
-        Assert.Throws<IOException>(() => snapshot.RequireUnprotectedOutput("test")); overlay.FinishSave(false);
+        Assert.Throws<IOException>(() => snapshot.RequireUnprotectedOutput(HexInPlaceKind.Saving)); overlay.FinishSave(false);
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public sealed class HexContentOriginTests
         }
         Assert.InRange(accepted, 1, HexPatchOverlay.MaxContributors - 3);
         var snapshot = overlay.FreezeForPersistence(); Assert.Contains(snapshot.Contributors, item => item.Protection == HexEfsOriginState.Efs);
-        Assert.Throws<IOException>(() => snapshot.RequireUnprotectedOutput("test")); overlay.FinishSave(false);
+        Assert.Throws<IOException>(() => snapshot.RequireUnprotectedOutput(HexInPlaceKind.Saving)); overlay.FinishSave(false);
     }
 
     private sealed class WithoutOrigin : IContentSource

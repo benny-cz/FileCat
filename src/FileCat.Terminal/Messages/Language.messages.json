@@ -1,0 +1,180 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Terminal",
+  "area": "Language",
+  "messages": {
+    "Language": {
+      "text": "Language…",
+      "role": "menuItem",
+      "note": "In the list of actions: opens the page that chooses the language of FileCat's screens.",
+      "deferred": true
+    },
+    "LanguageTitle": {
+      "text": "LANGUAGE",
+      "role": "title",
+      "note": "The title of the page that lists the languages. English writes page titles in capital letters; write them as your language does.",
+      "deferred": true
+    },
+    "NowLanguage": {
+      "text": "Now: {language}",
+      "args": { "language": { "type": "msg", "example": "Deutsch" } },
+      "role": "label",
+      "note": "Under the title of the page that lists the languages: the language that FileCat uses now. {language}: its own name.",
+      "deferred": true
+    },
+    "SetByUiLanguageThisRun": {
+      "text": "Set by --ui-language for this run.",
+      "role": "label",
+      "note": "Behind “Now: …”: FileCat was started with the option --ui-language, which decides the language until it ends.",
+      "deferred": true
+    },
+    "SetByFilecatuilanguageThisRun": {
+      "text": "Set by FILECAT_UI_LANGUAGE for this run.",
+      "role": "label",
+      "note": "The same for an environment variable of this name.",
+      "deferred": true
+    },
+    "ElevatedSessionUsesEnglishUnlessIt": {
+      "text": "An elevated session uses English unless it was started with --ui-language.",
+      "role": "label",
+      "note": "Above the list of languages, which cannot be changed here. Elevated: FileCat runs as administrator or as root.",
+      "deferred": true
+    },
+    "ThisSettingSavedByNewerFileCat": {
+      "text": "This setting was saved by a newer FileCat. Change it there.",
+      "role": "label",
+      "note": "Above the list of languages, which cannot be changed here.",
+      "deferred": true
+    },
+    "SystemDefaultLanguage": {
+      "text": "System default ({language})",
+      "args": { "language": { "type": "msg", "example": "Deutsch" } },
+      "role": "choice",
+      "note": "First item in the list of languages: FileCat follows the operating system. {language}: the own name of the language that this gives now.",
+      "deferred": true
+    },
+    "LanguagePreview": {
+      "text": "{language} (Preview)",
+      "args": { "language": { "type": "msg", "example": "Deutsch" } },
+      "role": "choice",
+      "note": "Item in the list of languages. {language}: the language's own name. A Preview is a translation that no native speaker has reviewed yet.",
+      "deferred": true
+    },
+    "LanguageNotIncludedThisVersion": {
+      "text": "{language} (not included in this version)",
+      "args": { "language": { "type": "name", "example": "German" } },
+      "role": "choice",
+      "note": "Last item in the list of languages: the stored one, which this version of FileCat does not have. {language}: its English name, or its short code.",
+      "deferred": true
+    },
+    "ChosenMark": {
+      "text": "(chosen)",
+      "role": "label",
+      "note": "Stands after the item in the list of languages that is stored as the person's choice.",
+      "deferred": true
+    },
+    "LanguageKeys": {
+      "fit": ["{up}/{down} Choose   {enter} Use   {esc} Back", "{enter} Use  {esc} Back"],
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "enter": { "type": "key", "chord": "Enter" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "The keys of the page that lists the languages. Choose: moves to another language. Use: stores it as the person's choice."
+    },
+    "FileCatUsesLanguageAfterYouStart": {
+      "text": "FileCat uses {language} after you start it again. {quit} quits.",
+      "args": { "language": { "type": "msg", "example": "Deutsch" }, "quit": { "type": "key", "chord": "F10" } },
+      "role": "status",
+      "note": "After a language was chosen. {language}: its own name. {quit}: the key that ends FileCat.",
+      "deferred": true
+    },
+    "FileCatUsesLanguageWhenItStarted": {
+      "text": "FileCat uses {language} when it is started without that setting.",
+      "args": { "language": { "type": "msg", "example": "Deutsch" } },
+      "role": "status",
+      "note": "After a language was chosen while the option --ui-language or the variable FILECAT_UI_LANGUAGE decides the language: “that setting” is this option or variable. {language}: the chosen language's own name.",
+      "deferred": true
+    },
+    "FileCatCouldNotSaveLanguageSetting": {
+      "text": "FileCat could not save the language setting. The setting stays as it was.",
+      "role": "error",
+      "note": "On the page that lists the languages, for example when the disk is full or the file cannot be written."
+    },
+    "Offer": {
+      "fit": ["FileCat is available in {language} (Preview). {place}", "{language} (Preview): {place}"],
+      "args": {
+        "language": { "type": "msg", "example": "Deutsch" },
+        "place": { "type": "msg", "example": "Actions → Language…" }
+      },
+      "role": "status",
+      "note": "Shown once, in your language, to a person whose system prefers it, while the rest of FileCat is still in English. {language}: your language's own name. A Preview is a translation that no native speaker has reviewed yet. {place}: where the language is chosen, in English as the screen shows it."
+    },
+    "OfferEnglish": {
+      "text": "FileCat is available in {language} (Preview). {place}",
+      "args": {
+        "language": { "type": "name", "example": "German" },
+        "place": { "type": "msg", "example": "Actions → Language…" }
+      },
+      "role": "status",
+      "note": "The same sentence in English, on the line below it. {language}: the language's English name.",
+      "english": true,
+      "deferred": true
+    },
+    "OfferPlace": {
+      "text": "Actions → Language…",
+      "role": "label",
+      "note": "Where the language is chosen: the list of actions, then its item “Language…”. English, because FileCat's screens are in English while it is shown.",
+      "english": true,
+      "deferred": true
+    },
+    "NotIncluded": {
+      "fit": ["FileCat uses English: {language} is not included in this version.", "FileCat uses English: no {language} in this version."],
+      "args": { "language": { "type": "name", "example": "German" } },
+      "role": "status",
+      "note": "Shown once at the start when the stored language is one that this version of FileCat does not have. {language}: its English name.",
+      "english": true
+    },
+    "UsesEnglishHere": {
+      "fit": {
+        "notUtf8": [
+          "FileCat uses English here because this terminal does not draw text in UTF-8, which {language} needs.",
+          "FileCat uses English here: {language} needs a UTF-8 terminal."
+        ],
+        "rightToLeftNotChecked": [
+          "FileCat uses English here because it has not been checked in this terminal for text written from right to left, which {language} needs; FILECAT_RTL=reorder overrides this.",
+          "FileCat uses English: {language} is unchecked here; FILECAT_RTL=reorder overrides."
+        ]
+      },
+      "args": {
+        "reason": { "type": "enum", "of": "FileCat.Terminal.CannotShowReason", "members": ["notUtf8", "rightToLeftNotChecked"] },
+        "language": { "type": "name", "example": "Hebrew" }
+      },
+      "select": "reason",
+      "role": "status",
+      "note": "Shown at a start whose language the terminal cannot show, and beside that language on the page that lists the languages. {language}: its English name. FILECAT_RTL=reorder: a variable of the environment and its value.",
+      "english": true
+    },
+    "RightToLeftUncheckedElevated": {
+      "fit": [
+        "FileCat uses English here because it has not been checked in this terminal for text written from right to left, which {language} needs.",
+        "FileCat uses English here: {language} is unchecked in this terminal."
+      ],
+      "args": { "language": { "type": "name", "example": "Hebrew" } },
+      "role": "status",
+      "note": "The same for a FileCat that runs as administrator or as root, which does not read the variable. {language}: its English name.",
+      "english": true
+    },
+    "WideCyrillic": {
+      "fit": [
+        "This terminal draws Cyrillic letters at double width, so less text fits. {action} offers English.",
+        "Cyrillic letters are two cells wide here. {action} offers English."
+      ],
+      "args": { "action": { "type": "msg", "example": "Language…" } },
+      "role": "status",
+      "note": "Shown once when FileCat runs in a language with Cyrillic letters. {action}: the item “Language…” of the list of actions, which opens the page that chooses the language."
+    }
+  }
+}

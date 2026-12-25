@@ -9,6 +9,7 @@ using Avalonia.Threading;
 using FileCat.App.Views;
 using FileCat.Core.Commands;
 using FileCat.Core.Compare;
+using FileCat.Core.Localization;
 using FileCat.Core.Platform;
 using FileCat.Core.Resources;
 using Location = FileCat.Core.Resources.Location;
@@ -25,7 +26,7 @@ public sealed class DirectoryDiffTests(ITestOutputHelper output)
                 new EntryData("only-left.txt", EntryKind.File), null),
         ], true, 2);
         var window = new SyncWindow(result, new SyncContext("owned-left", "owned-right",
-            true, true, true, true, false, static (_, _, _) => false));
+            true, true, true, true, static (_, _, _) => false));
         window.Show();
         try
         {
@@ -48,7 +49,7 @@ public sealed class DirectoryDiffTests(ITestOutputHelper output)
         var result = new TreeCompareResult([
             new TreeDiffEntry("sub/changed.txt", TreeDiffKind.Different,
                 new EntryData("changed.txt", EntryKind.File), new EntryData("changed.txt", EntryKind.File),
-                "Same size, different content"),
+                LocalizedText.Rendered("Same size, different content")),
             new TreeDiffEntry("only-left.txt", TreeDiffKind.LeftOnly,
                 new EntryData("only-left.txt", EntryKind.File), null),
         ], true, 2);
@@ -66,6 +67,34 @@ public sealed class DirectoryDiffTests(ITestOutputHelper output)
             Assert.Equal(["sub/changed.txt, different, Same size, different content", "only-left.txt, only left"], names);
         }
         finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void The_progress_line_names_the_name_checks_after_a_separator_in_one_culture()
+    {
+        // The line ended with a folder and ran straight into "Checking names…", with the name checks counted in the invariant
+        // culture beside a folder count in the user's (review round 2, finding 7). Review round 4, L-E: in a culture that
+        // groups digits otherwise (Czech: a no-break space), so counts in the invariant culture fail on any host.
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("cs-CZ");
+        Assert.NotEqual(System.Globalization.CultureInfo.InvariantCulture.NumberFormat.NumberGroupSeparator,
+            System.Globalization.CultureInfo.CurrentCulture.NumberFormat.NumberGroupSeparator);
+        var finish = new TaskCompletionSource<TreeCompareResult>();
+        var window = DirectoryDiffWindow.StartAsync("owned-left", "owned-right", "owned comparison", (_, _) => finish.Task, (_, _) => { });
+        try
+        {
+            window.ShowNameChecks(new Core.Compare.NameCheckProgress(1234, 5678));
+            Dispatcher.UIThread.RunJobs();
+            string line = Assert.Single(window.GetVisualDescendants().OfType<TextBlock>(),
+                block => block.Text?.StartsWith("Comparing", StringComparison.Ordinal) == true).Text!;
+            Assert.EndsWith($" · Checking names in the target: {1234:N0} of {5678:N0}.", line, StringComparison.Ordinal);
+        }
+        finally
+        {
+            finish.SetResult(new TreeCompareResult([], true, 0));
+            window.Close();
+            System.Globalization.CultureInfo.CurrentCulture = culture;
+        }
     }
 
     [AvaloniaFact]
@@ -236,7 +265,7 @@ public sealed class DirectoryDiffTests(ITestOutputHelper output)
             // Files are replaced only on a local Windows drive (the owner's policy of 2b62355f); elsewhere the plan keeps
             // them, before anything runs.
             bool replaces = services.Platform.FileOperations.CanReplaceReviewed(r);
-            string planned = replaces ? "Will copy 1, replace 1" : "Will copy 1";
+            string planned = replaces ? "Planned: copy 1, replace 1" : "Planned: copy 1";
             Assert.StartsWith(planned + ".", sync.Summary);
             if (!replaces)
                 Assert.Contains("not replaced", Assert.Single(sync.Items, i => i.Entry.RelativePath == "changed.txt").Reason, StringComparison.Ordinal);

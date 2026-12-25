@@ -16,7 +16,7 @@ public sealed class NoDisplayStartupTests
         var failure = new Exception("XOpenDisplay failed");
         Assert.StartsWith("FileCat could not open a window: no X display is set", Program.NoDisplayMessage(failure, null));
         Assert.StartsWith("FileCat could not open a window: no X display is set", Program.NoDisplayMessage(failure, ""));
-        Assert.StartsWith("FileCat could not open a window on the X display \":5\":", Program.NoDisplayMessage(failure, ":5"));
+        Assert.StartsWith("FileCat could not open a window on the X display “:5”:", Program.NoDisplayMessage(failure, ":5"));
         Assert.Null(Program.NoDisplayMessage(new InvalidOperationException("XOpenDisplay failed"), ":0"));
         Assert.Null(Program.NoDisplayMessage(new Exception("XOpenDisplay failed for another reason"), ":0"));
         Assert.Null(Program.NoDisplayMessage(new DllNotFoundException("libX11.so.6"), null));
@@ -61,7 +61,16 @@ public sealed class NoDisplayStartupTests
             string stderr = await errors;
             Assert.True(process.ExitCode == 1, $"exit code {process.ExitCode}; stderr: {stderr}; stdout: {await output}");
             Assert.DoesNotContain("Unhandled exception", stderr);
-            Assert.Contains(display is null ? "FileCat could not open a window: no X display is set" : $"X display \"{display}\"", stderr);
+            // An installed Linux build checks its provisioned machine guard before it tries X11.
+            // A development machine without that endpoint must refuse before profile writes.
+            if (stderr.Contains("The pre-provisioned machine guard endpoint is missing or inaccessible.", StringComparison.Ordinal) ||
+                stderr.Contains("A machine launch guard endpoint is missing.", StringComparison.Ordinal))
+            {
+                Assert.Empty(Directory.GetFileSystemEntries(data));
+                Assert.Skip("The installed machine guard is not provisioned on this Linux test host.");
+                return;
+            }
+            Assert.Contains(display is null ? "FileCat could not open a window: no X display is set" : $"X display “{display}”", stderr);
         }
         finally
         {

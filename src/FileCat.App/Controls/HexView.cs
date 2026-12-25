@@ -6,8 +6,10 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.Core.Content;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Controls;
 
@@ -15,8 +17,11 @@ namespace FileCat.App.Controls;
 /// Hex view over a <see cref="PagedReader"/> (plan §13.1): opens without scanning, addresses 64-bit offsets,
 /// draws only visible rows, and never blocks the UI thread on I/O (missing bytes show as "··" until loaded).
 /// </summary>
-public sealed class HexView : Control
+public sealed class HexView : Control, ILayoutReportText
 {
+    /// <summary>All it draws is offsets and the file's bytes; its messages are text blocks around it.</summary>
+    IEnumerable<LayoutReportedText> ILayoutReportText.ReportTexts() => [];
+
     private const int MinimumBytesPerRow = 4;
     private const int MaximumBytesPerRow = 128;
     private int _bytesPerRow = 16;
@@ -32,13 +37,15 @@ public sealed class HexView : Control
     private long _cursor;
     private long _anchor = -1;
     private IPointer? _selectionPointer;
-    private Typeface _typeface = new(new FontFamily("Cascadia Mono,Consolas,Menlo,DejaVu Sans Mono,monospace"));
+    private Typeface _typeface = new(new FontFamily(Services.ContentFontPolicy.UsualFamilies));
+    private string? _contentFontName;
     private double _fontSize = 13;
     private double _charWidth = 8;
     private double _rowHeight = 18;
     private Action? _pageLoaded;
     private long _readerGeneration;
-    private string _committedValue = "No content", _editingState = "Read-only inspection";
+    private string _committedValue = ControlsMsg.NoContent;
+    private LocalizedText _editingState = ControlsMsg.ReadOnlyInspectionText;
     private IBrush _text = Brushes.Black, _muted = Brushes.Gray, _selection = Brushes.LightBlue, _selectionText = Brushes.Black, _hitText = Brushes.Black, _modifiedText = Brushes.Black, _cursorBrush = Brushes.Blue, _bg = Brushes.White, _hit = Brushes.Yellow, _modified = Brushes.Orange;
     private (long Start, long Length)? _highlight;
 
@@ -49,8 +56,8 @@ public sealed class HexView : Control
         CursorMoved += RefreshSemanticState;
         _vbar = new ScrollBar { Orientation = Avalonia.Layout.Orientation.Vertical, AllowAutoHide = false };
         _hbar = new ScrollBar { Orientation = Avalonia.Layout.Orientation.Horizontal, AllowAutoHide = false };
-        Avalonia.Automation.AutomationProperties.SetName(_vbar, "Hex vertical position");
-        Avalonia.Automation.AutomationProperties.SetName(_hbar, "Hex horizontal position");
+        Avalonia.Automation.AutomationProperties.SetName(_vbar, ControlsMsg.HexVerticalPosition);
+        Avalonia.Automation.AutomationProperties.SetName(_hbar, ControlsMsg.HexHorizontalPosition);
         _vbar.PropertyChanged += (_, e) =>
         {
             if (e.Property == RangeBase.ValueProperty && !_updatingScroll && _reader is not null)
@@ -114,20 +121,22 @@ public sealed class HexView : Control
     public bool TracksActiveColumn { get; set; }
 
     /// <summary>Describes the host's actual byte-editing eligibility without turning this descriptive Value into SetValue.</summary>
-    public void SetEditingState(bool canEdit, int unsavedBytes, string? blockedReason = null)
+    /// <param name="blockedReason">Why nothing can be changed now, as a few words without a period at the end.</param>
+    public void SetEditingState(bool canEdit, int unsavedBytes, LocalizedText? blockedReason = null)
     {
-        string state = canEdit ? "Byte editing available" : "Byte editing blocked: " + (blockedReason ?? "Editing is unavailable");
-        state += unsavedBytes > 0 ? $"; {unsavedBytes:N0} modified bytes, unsaved" : "; no unsaved changes";
+        var state = Fmt.Clauses(
+            canEdit ? ControlsMsg.ByteEditingAvailableText : ControlsMsg.ByteEditingBlockedText(blockedReason ?? ControlsMsg.EditingUnavailableText),
+            unsavedBytes > 0 ? ControlsMsg.ModifiedBytesUnsavedText(unsavedBytes) : ControlsMsg.NoUnsavedChangesText);
         if (_editingState == state) return;
         _editingState = state;
         RefreshSemanticState();
     }
 
-    private string SearchPhrase => string.IsNullOrEmpty(_searchFeedback) ? "" : $"Find: {_searchFeedback}; ";
-    internal string SemanticStatus => SearchPhrase + DescribeState();
-    private string? _searchFeedback;
+    private LocalizedText? SearchPhrase => _searchFeedback is { IsEmpty: false } feedback ? ControlsMsg.FindFeedbackText(feedback) : null;
+    internal LocalizedText SemanticStatus => Fmt.Clauses(SearchPhrase, DescribeState());
+    private LocalizedText? _searchFeedback;
 
-    internal void SetSearchFeedback(string? feedback, bool announce = true)
+    internal void SetSearchFeedback(LocalizedText? feedback, bool announce = true)
     {
         if (_searchFeedback == feedback) return;
         _searchFeedback = feedback;
@@ -154,30 +163,35 @@ public sealed class HexView : Control
     protected override Avalonia.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => _automationPeer = new HexViewAutomationPeer(this);
 
     /// <summary>The cursor byte and its row, for assistive technology (never blocks on I/O).</summary>
+    [DisplayText]
     internal string DescribeCursor()
         => _committedValue;
 
-    private string DescribeState()
+    private LocalizedText DescribeState()
     {
         var (start, length) = Selection;
-        return (length > 0 ? $"Selected bytes {start:N0} through {start + length - 1:N0}, {length:N0} bytes; " : "No byte selection; ")
-            + (TracksActiveColumn ? $"active typing column: {(_textColumnActive ? "text (ASCII)" : "hex")}; " : "read-only byte inspection; ")
-            + (_pendingNibble >= 0 ? $"pending first nibble {_pendingNibble:X}, type the second digit; " : "")
-            + _editingState + $"; viewport begins at byte {_topRow * BytesPerRow:N0}, horizontal position {_horizontalOffset:0}.";
+        return Fmt.Clauses(
+            length > 0 ? ControlsMsg.SelectedBytesRangeText(start, start + length - 1, length) : ControlsMsg.NoByteSelectionText,
+            !TracksActiveColumn ? ControlsMsg.ReadOnlyByteInspectionText : _textColumnActive ? ControlsMsg.TypingInTextColumnText : ControlsMsg.TypingInHexColumnText,
+            _pendingNibble >= 0 ? ControlsMsg.PendingFirstNibbleText(_pendingNibble.ToString("X", CultureInfo.InvariantCulture)) : null,
+            _editingState,
+            ControlsMsg.ViewportPositionText(_topRow * BytesPerRow, (long)Math.Round(_horizontalOffset, MidpointRounding.AwayFromZero)));
     }
 
     /// <summary>Commit a bounded cached-row snapshot, then publish it. Getters and event payloads never start I/O.</summary>
     private void RefreshSemanticState()
     {
-        if (_reader is null) { _committedValue = "No content"; _automationPeer?.AnnounceCursor(); return; }
+        if (_reader is null) { _committedValue = ControlsMsg.NoContent; _automationPeer?.AnnounceCursor(); return; }
         long row = _cursor / BytesPerRow * BytesPerRow;
         Span<byte> bytes = stackalloc byte[BytesPerRow];
         _reader.TryRead(row, bytes, out int n);
         int at = (int)(_cursor - row);
-        var hex = string.Join(" ", bytes[..n].ToArray().Select(b => b.ToString("X2", System.Globalization.CultureInfo.InvariantCulture)));
-        var value = at < n ? $"byte {bytes[at]:X2} hex" : "byte not loaded yet";
-        _committedValue = SearchPhrase + $"Offset {_cursor:N0} of {_reader.Length:N0}, {value}; row {row:X8}: {hex}. " + DescribeState();
-        if (_reader.ReadError is { } error) _committedValue += " Incomplete reading: " + error;
+        var hex = string.Join(" ", bytes[..n].ToArray().Select(b => b.ToString("X2", CultureInfo.InvariantCulture)));
+        string rowOffset = row.ToString("X8", CultureInfo.InvariantCulture);
+        var cursor = at < n ? ControlsMsg.HexCursorText(_cursor, _reader.Length, bytes[at].ToString("X2", CultureInfo.InvariantCulture), rowOffset, hex)
+            : ControlsMsg.HexCursorNotLoadedText(_cursor, _reader.Length, rowOffset, hex);
+        _committedValue = Fmt.Sentences(Fmt.Clauses(SearchPhrase, cursor), DescribeState(),
+            _reader.ReadError is { } error ? ControlsMsg.IncompleteReadingText(error) : null);
         _automationPeer?.AnnounceCursor();
     }
 
@@ -255,7 +269,19 @@ public sealed class HexView : Control
 
     public void ResolveBrushes()
     {
-        IBrush B(string k, IBrush f) => this.TryFindResource(k, ActualThemeVariant, out var v) && v is IBrush b ? b : f;
+        var family = ThemeManager.ContentFontFamily;
+        if (_contentFontName != family.Name)
+        {
+            _contentFontName = family.Name;
+            _typeface = new Typeface(family);
+            _wheelRows.Reset();
+            Measure();
+            ReflowRows();
+            EnsureHorizontalVisible();
+            UpdateScroll();
+            RefreshSemanticState();
+        }
+        IBrush B(string key, IBrush fallback) => this.TryFindResource(key, ActualThemeVariant, out var v) && v is IBrush b ? b : fallback;
         _text = B("FcText", Brushes.Black);
         _muted = B("FcTextMuted", Brushes.Gray);
         _selection = B("FcFocusBackground", Brushes.LightBlue);

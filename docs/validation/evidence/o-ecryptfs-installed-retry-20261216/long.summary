@@ -1,0 +1,15 @@
+stage=long
+start_utc=2026-12-15T23:55:30Z
+end_utc=2026-12-15T23:57:54Z
+duration_limit_seconds=140
+exit_code=124
+home=/tmp/filecat-ecryptfs-retry-20261216/home
+data=/tmp/filecat-ecryptfs-retry-20261216/home/.local/share
+config=/tmp/filecat-ecryptfs-retry-20261216/home/.config
+home_fs=ecryptfs
+data_fs=ecryptfs
+config_fs=ecryptfs
+diagnostic_log_bytes=2248
+settings_error_count=2
+workspace_pause_count=2
+settings=absent

@@ -15,6 +15,7 @@ using FileCat.App.ViewModels;
 using FileCat.App.Views;
 using FileCat.Core.Edit;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using ResourceProvider = FileCat.Core.Resources.ResourceProvider;
 using Location = FileCat.Core.Resources.Location;
@@ -289,7 +290,7 @@ public abstract class EditSessionDemandCases(ITestOutputHelper output, EditStore
         private int _reads;
         public string DisplayName => inner.DisplayName; public long Length => outcome == "unknown" ? -1 : outcome == "oversize" ? EditSessionStore.MaxMemberBytes + 1 : inner.Length; public bool CanSeek => inner.CanSeek; public string? LocalPath => inner.LocalPath;
         public ContentRevision? GetRevision() { var revision = inner.GetRevision(); return outcome == "revision" && _reads > 0 && revision is { } r ? r with { ModifiedTicks = r.ModifiedTicks + 1 } : revision; }
-        public IReadOnlyList<(long Offset, long Length)> MissingRanges => outcome == "partial" ? [(0, 1)] : []; public string? Caveat => outcome == "caveat" ? "Owned uncertainty" : null;
+        public IReadOnlyList<(long Offset, long Length)> MissingRanges => outcome == "partial" ? [(0, 1)] : []; public LocalizedText? Caveat => outcome == "caveat" ? LocalizedText.Rendered("Owned uncertainty") : null;
         public int Read(long offset, Span<byte> buffer) { _reading = true; try { gate.Invoke("read"); _reads++; return outcome == "invalid" ? buffer.Length + 1 : outcome == "negative" ? -1 : outcome == "short" ? 0 : outcome == "grew" && offset == inner.Length ? 1 : inner.Read(offset, buffer); } finally { _reading = false; } }
         public void Dispose() { DisposedWhileReading |= _reading; Disposals++; inner.Dispose(); }
     }

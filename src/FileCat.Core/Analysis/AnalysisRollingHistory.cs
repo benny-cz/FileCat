@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -13,7 +15,7 @@ public sealed record AnalysisRollingHistoryPolicy(bool Enabled = false, int Maxi
     public void Validate()
     {
         if (MaximumEntries is < 1 or > EntryHardLimit || MaximumAgeDays is < 1 or > AgeHardLimitDays || MaximumBytes is < 1 or > ByteHardLimit)
-            throw new ArgumentOutOfRangeException(nameof(AnalysisRollingHistoryPolicy), "Rolling history requires finite limits within the private store's entry, age and byte bounds.");
+            throw Fault.Attach(new ArgumentOutOfRangeException(nameof(AnalysisRollingHistoryPolicy), AnalysisMsg.RollingHistoryRequiresFiniteLimitsWithin), AnalysisMsg.RollingHistoryRequiresFiniteLimitsWithinText);
     }
 }
 
@@ -44,7 +46,7 @@ public static class AnalysisRollingHistoryPlanner
         ArgumentNullException.ThrowIfNull(policy); ArgumentNullException.ThrowIfNull(existing);
         policy.Validate(); cancellation.ThrowIfCancellationRequested();
         if (existing.Count > AnalysisSavedCatalog.EntryLimit || protectedInventories?.Count > AnalysisSavedCatalog.EntryLimit)
-            throw new ArgumentException("The rolling history proposal exceeds the bounded catalog limit.");
+            throw Fault.New<ArgumentException>(AnalysisMsg.RollingHistoryProposalExceedsBoundedCatalogText);
         // A custom collection can misreport Count. Bound the enumeration as well as its declaration.
         var rows = new List<AnalysisRollingHistoryEntry>(Math.Min(existing.Count, AnalysisSavedCatalog.EntryLimit));
         // Catalog IDs are untrusted data. Ordered sets avoid attacker-controlled GUID
@@ -53,15 +55,15 @@ public static class AnalysisRollingHistoryPlanner
         foreach (var row in existing)
         {
             cancellation.ThrowIfCancellationRequested();
-            if (rows.Count >= AnalysisSavedCatalog.EntryLimit) throw new ArgumentException("The rolling history proposal exceeds the bounded catalog limit.");
+            if (rows.Count >= AnalysisSavedCatalog.EntryLimit) throw Fault.New<ArgumentException>(AnalysisMsg.RollingHistoryProposalExceedsBoundedCatalogText);
             Validate(row);
-            if (!ids.Add(row.InventoryId)) throw new ArgumentException("Rolling history has duplicate inventory identities.");
+            if (!ids.Add(row.InventoryId)) throw Fault.New<ArgumentException>(AnalysisMsg.RollingHistoryHasDuplicateInventoryIdentitiesText);
             rows.Add(row); originalBytes += (UInt128)row.Bytes;
         }
         if (incoming is not null)
         {
             Validate(incoming);
-            if (ids.Contains(incoming.InventoryId)) throw new ArgumentException("The incoming rolling inventory identity is already present.");
+            if (ids.Contains(incoming.InventoryId)) throw Fault.New<ArgumentException>(AnalysisMsg.IncomingRollingInventoryIdentityAlreadyPresentText);
         }
         var protectedIds = new SortedSet<Guid>(); int examinedProtected = 0;
         if (protectedInventories is not null)
@@ -69,7 +71,7 @@ public static class AnalysisRollingHistoryPlanner
             {
                 cancellation.ThrowIfCancellationRequested();
                 if (++examinedProtected > AnalysisSavedCatalog.EntryLimit || id == Guid.Empty || !protectedIds.Add(id))
-                    throw new ArgumentException("The protected history identities are invalid or exceed the bounded catalog limit.");
+                    throw Fault.New<ArgumentException>(AnalysisMsg.ProtectedHistoryIdentitiesInvalidExceedBoundedText);
             }
         if (!policy.Enabled) return Refuse(AnalysisHistoryPlanState.Disabled, satisfied: null);
         if (incoming?.Bytes > policy.MaximumBytes) return Refuse(AnalysisHistoryPlanState.IncomingTooLarge);
@@ -122,7 +124,7 @@ public static class AnalysisRollingHistoryPlanner
         static void Validate(AnalysisRollingHistoryEntry row)
         {
             if (row is null || row.InventoryId == Guid.Empty || row.Bytes <= 0)
-                throw new ArgumentException("A rolling inventory requires a generated identity and a positive complete byte length.");
+                throw Fault.New<ArgumentException>(AnalysisMsg.RollingInventoryRequiresGeneratedIdentityText);
         }
     }
 }

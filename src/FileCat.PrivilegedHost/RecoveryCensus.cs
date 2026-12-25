@@ -3,6 +3,8 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.PrivilegedHost.Messages;
 
 namespace FileCat.PrivilegedHost;
 
@@ -14,18 +16,18 @@ namespace FileCat.PrivilegedHost;
 /// </summary>
 internal static class RecoveryCensus
 {
+    [Technical]
     internal const string Argument = "--filecat-recovery-process-census";
+    [Technical]
     private const string ReplyPrefix = "FileCatRecoveryProcessCensusV1";
     private const int ReplyLimit = 4096;
     private static readonly TimeSpan Limit = TimeSpan.FromSeconds(60);
 
-    internal const string Running = "Other FileCat processes may still write to this disk, so it is not read yet. " +
-        "Close other FileCat windows, wait for their helpers to finish, then ask for the scan again.";
-    internal const string Unknown = "FileCat could not tell which FileCat processes are running, so this disk is not read yet. " +
-        "Close other FileCat windows, then ask for the scan again.";
+    internal static LocalizedText Running => ConsentMsg.OtherProcessesRunningText;
+    internal static LocalizedText Unknown => ConsentMsg.OtherProcessesUnknownText;
 
     /// <summary>Null when no other FileCat runs; otherwise why the read must wait.</summary>
-    internal static string? Refusal(int requesterProcessId, string brokerDirectory)
+    internal static LocalizedText? Refusal(int requesterProcessId, string brokerDirectory)
     {
         string executable = Path.Combine(brokerDirectory, "FileCat.exe");
         if (!File.Exists(executable)) return Unknown;
@@ -61,7 +63,7 @@ internal static class RecoveryCensus
     }
 
     /// <summary>The census reply, as FileCat's RecoveryProcessCensus writes it; anything unexpected is unknown.</summary>
-    internal static string? Verdict(string reply, string nonce, int exitCode)
+    internal static LocalizedText? Verdict(string reply, string nonce, int exitCode)
     {
         if (exitCode != 0) return Unknown;
         string line = reply.TrimEnd('\r', '\n');
@@ -76,7 +78,7 @@ internal static class RecoveryCensus
         int count;
         while ((count = await reader.ReadAsync(buffer.AsMemory(), cancellation)) != 0)
         {
-            if (result.Length + count > ReplyLimit) throw new InvalidDataException("The recovery census reply exceeded its bound.");
+            if (result.Length + count > ReplyLimit) throw Fault.New<InvalidDataException>(ConsentMsg.CensusReplyTooLongText);
             result.Append(buffer, 0, count);
         }
         return result.ToString();

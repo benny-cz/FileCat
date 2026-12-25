@@ -1,5 +1,7 @@
 using System.Buffers.Binary;
 using System.Collections.Immutable;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -28,7 +30,7 @@ internal sealed partial class AnalysisInventoryStage : IAsyncDisposable
     internal AnalysisInventoryStage(Contents data, DeviceIoScheduler io, AnalysisIoDevices devices)
     {
         InventoryId = data.Header!.Historical.Id; SourceBytes = data.SourceBytes; Taint = data.Header.Taint;
-        SourceSha256 = data.SourceSha256 ?? throw new InvalidDataException("The completed source digest is absent.");
+        SourceSha256 = data.SourceSha256 ?? throw Fault.New<InvalidDataException>(AnalysisMsg.CompletedSourceDigestAbsentText);
         _counts = Enumerable.Range(0, 4).Select(data.Metadata!.Count).ToArray();
         _io = io; _devices = devices; _owned = new(data, io, devices);
     }
@@ -75,7 +77,7 @@ internal sealed partial class AnalysisInventoryStage : IAsyncDisposable
     internal static readonly long BlockStride = AnalysisScratchArena.RecordEnd(new(0, BlockBytes));
     internal static int Table(AnalysisInventoryFormat.RecordKind kind) => kind is >= AnalysisInventoryFormat.RecordKind.Object and <= AnalysisInventoryFormat.RecordKind.Issue
         ? (int)kind - 1 : throw new ArgumentOutOfRangeException(nameof(kind));
-    internal static InvalidDataException Invalid() => new("Invalid private inventory staging record.");
+    internal static InvalidDataException Invalid() => Fault.New<InvalidDataException>(AnalysisMsg.InvalidPrivateInventoryStagingRecordText);
     internal readonly record struct RecordLocator(long Offset, int Length, ulong Id, ulong ParentId)
     {
         internal byte[] Encode(AnalysisInventoryFormat.RecordKind kind)

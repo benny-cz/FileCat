@@ -1,0 +1,33 @@
+{
+  "schema": "filecat-cab-windows-sandbox-diagnostic/1",
+  "testedCommit": "105280f58fc93d79ec5e4a48d7849a4ce9be22e5",
+  "testedTree": "5312b554aa85212b194d0d9103064c0713800165",
+  "sourcePacketSha256": "b93953445d487118d996207ad3fe311b8b4e5445e8f6ffd3e862112c11e9b8ed",
+  "sandbox": "Windows Sandbox, disposable standard-user route after administrator setup",
+  "setup": {
+    "packageSha256": "42ae410cf36af0b41fe5aa54b9299dc0c0e79e084619066970f1e0ab0bb62ebe",
+    "exitCode": 0,
+    "installedWorkerPath": "C:\\Program Files\\FileCat\\FileCat.exe",
+    "installedWorkerSha256": "0d9faf3203688ab62036e496ad15fbe5ae725906becabd25b5d21b9d9c679189",
+    "originalResultSha256": "305ca016d1cd46ce4cf2a4bb759a4a44a6f30793febe3bdf1460e2b384f3c369"
+  },
+  "w04Tar": {
+    "cabinetSha256": "e9c85f8a10ec358fbed1266cdebd72efbc0b54fe3fed9e86413662cca695c217",
+    "tool": "Windows tar.exe, bsdtar 3.8.9 / libarchive 3.8.9",
+    "exitCode": 1,
+    "extractedFiles": 6,
+    "totalExtractedBytes": 3479200,
+    "versionOutputSha256": "1a1bb1579ba854f9385409a60152c46d0a54e32a5afaafa1995bb89c7cbb4fff",
+    "errorOutputSha256": "b7004535ae334e2af1e771ba6de91bce3385578d7f0f46ae4da04f71a0d3b129",
+    "firstError": "ladder.bin: LZX decompression failed (-25)"
+  },
+  "installedRoute": {
+    "selected": 11,
+    "passed": 0,
+    "failed": 11,
+    "failure": "TxF error 6832: This object is not allowed to be opened in a transaction",
+    "trx": "route-standard.trx",
+    "trxSha256": "9def5777164ccd594a05fd932bdc2b84300fe4f1baf94f825e1bfbfafb9050bd"
+  },
+  "qualification": "blocked: Sandbox lacks the transaction behavior required by the native route; W-04 tar fails"
+}

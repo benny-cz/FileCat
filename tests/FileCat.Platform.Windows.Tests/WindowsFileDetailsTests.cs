@@ -1,5 +1,6 @@
 using System.Security.AccessControl;
 using System.Security.Principal;
+using FileCat.Core.FileSystem;
 using FileCat.Core.Records;
 
 namespace FileCat.Platform.Windows.Tests;
@@ -89,6 +90,28 @@ public sealed class WindowsFileDetailsTests
             Assert.DoesNotContain(full.Technical.Sections, section => section.Title == "Main-stream extent records");
     }
 
+    /// <summary>That an item is a reparse point is a value of its own: the query for its type can fail alone.</summary>
+    [Fact]
+    public void A_junction_reads_as_a_reparse_point_beside_its_type()
+    {
+        if (!OperatingSystem.IsWindows()) { Assert.Skip("Windows native metadata fixture."); return; }
+        string root = Path.Combine(Path.GetTempPath(), "filecat-details-" + Guid.NewGuid().ToString("N"));
+        string junction = Path.Combine(root, "junction");
+        Directory.CreateDirectory(Path.Combine(root, "target"));
+        try
+        {
+            Junction.Create(junction, Path.Combine(root, "target"));
+            var summary = new WindowsFileRecords().ReadSummary(junction, TestContext.Current.CancellationToken);
+            Assert.True(summary.ReparsePoint);
+            Assert.Equal((FactState.Known, ReparseLinks.MountPointTag), (summary.ReparseTag.State, summary.ReparseTag.Value));
+        }
+        finally
+        {
+            if (Directory.Exists(junction)) Directory.Delete(junction);
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
     [Fact]
     public void Summary_and_metadata_full_inspect_one_object_without_legacy_payload_sections()
     {
@@ -107,6 +130,20 @@ public sealed class WindowsFileDetailsTests
             Assert.Equal(FactScope.MainData, summary.Allocated.Scope);
             Assert.Equal(1u, summary.LinkCount.Value);
             Assert.Equal(FactState.NotApplicable, summary.ReparseTag.State);
+            Assert.False(summary.ReparsePoint);
+            var terminalMetadata = reader.ReadMetadata(file, TestContext.Current.CancellationToken);
+            Assert.Equal(ReportContentKind.MetadataOnly, terminalMetadata.ContentKind);
+            Assert.Equal(summary.Identity.Value, terminalMetadata.Summary.Identity.Value);
+            Assert.Equal(new FileInfo(file).Length, terminalMetadata.Summary.LogicalSize.Value);
+            var native = Assert.Single(terminalMetadata.Technical.Sections);
+            Assert.Equal("Native metadata", native.Title);
+            foreach (string field in new[] { "Created", "Accessed", "Modified", "Changed" })
+                Assert.Contains(native.Fields, value => value.Name == field);
+            // The terminal finds the four times by their keys, not by the labels that people read.
+            Assert.Equal([FileDetailsReport.Keys.Created, FileDetailsReport.Keys.Accessed, FileDetailsReport.Keys.Modified, FileDetailsReport.Keys.Changed],
+                native.Fields.Select(value => value.Key).OfType<string>());
+            Assert.All(native.Fields, value => Assert.True(value.Key is null || value.Name == value.Key, value.Name));
+            Assert.DoesNotContain("payload-must-not-appear", terminalMetadata.ToText());
             var full = reader.ReadFull(file, FileDetailsPolicy.MetadataOnly, TestContext.Current.CancellationToken);
             Assert.Equal(ReportContentKind.MetadataOnly, full.ContentKind);
             Assert.NotEqual(summary.Revision, full.Summary.Revision);

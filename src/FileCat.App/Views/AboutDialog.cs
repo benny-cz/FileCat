@@ -11,9 +11,10 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using FileCat.App.Controls;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
-
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
@@ -25,9 +26,10 @@ namespace FileCat.App.Views;
 /// </summary>
 internal static class AboutDialog
 {
+    [Technical]
     public const string Author = "Marek Střihavka";
+    [Technical]
     public const string AuthorMail = "marek.strihavka@gmail.com";
-    private const string Tagline = "Multiplatform File Manager on steroids";
 
     /// <summary>
     /// How much of the theme's art the glass under the header's words hides. Psychedelic's drifting light is bright: over its
@@ -51,9 +53,9 @@ internal static class AboutDialog
             var header = new Decorator { Child = Header(ThemeManager.Current, version, logoImage) };
             body.Children.Add(header);
             var made = new WrapPanel { ItemSpacing = 6, LineSpacing = 2 };
-            made.Children.Add(new TextBlock { Text = "Made by " + Author, VerticalAlignment = VerticalAlignment.Center });
+            made.Children.Add(new TextBlock { Text = MainWindowMsg.AboutMadeBy(Author), VerticalAlignment = VerticalAlignment.Center });
             var mail = new HyperlinkButton { Content = AuthorMail, NavigateUri = new Uri("mailto:" + AuthorMail), Padding = new Thickness(2, 0) };
-            Avalonia.Automation.AutomationProperties.SetName(mail, "Write to " + Author);
+            Avalonia.Automation.AutomationProperties.SetName(mail, MainWindowMsg.AboutWriteTo(Author));
             made.Children.Add(mail);
             body.Children.Add(made);
             var factsGrid = FactsGrid(facts);
@@ -62,10 +64,10 @@ internal static class AboutDialog
             {
                 if (logoImage.Parent is Panel previous) previous.Children.Remove(logoImage);
                 header.Child = Header(ThemeManager.Current, version, logoImage);
-                int theme = facts.FindIndex(fact => fact.Label == "Theme");
+                int theme = facts.FindIndex(fact => fact.Key == AboutFactKey.Theme);
                 if (theme < 0) return;
-                facts[theme] = ("Theme", ThemeManager.Current.DisplayName);
-                foreach (var value in factsGrid.Children.OfType<FactValue>().Where(value => value.Label == "Theme"))
+                facts[theme] = facts[theme] with { Value = ThemeManager.Current.DisplayName };
+                foreach (var value in factsGrid.Children.OfType<FactValue>().Where(value => value.Key == AboutFactKey.Theme))
                     value.Text = ThemeManager.Current.DisplayName;
             }
             header.AttachedToVisualTree += (_, _) => ThemeManager.ThemeChanged += Redress;
@@ -74,39 +76,39 @@ internal static class AboutDialog
             var status = new TextBlock { IsVisible = false, Classes = { "muted" } };
             AutomationProperties.SetAutomationId(status, "About support action status");
             AutomationProperties.SetLiveSetting(status, AutomationLiveSetting.Polite);
-            void Report(string message) { status.Text = message; status.IsVisible = true; }
+            void Report([DisplayText] string message) { status.Text = message; status.IsVisible = true; }
 
-            var copy = new Button { Content = "Copy details" };
+            var copy = new Button { Content = MainWindowMsg.AboutCopyDetails };
             copy.Click += async (_, _) =>
             {
                 try
                 {
-                    if (vm.View.Clipboard is not { } clipboard) { Report("Clipboard unavailable."); return; }
-                    await clipboard.SetTextAsync(DetailsText(version, facts));
-                    Report("Copied details.");
+                    if (vm.View.Clipboard is not { } clipboard) { Report(MainWindowMsg.AboutNoClipboard); return; }
+                    await TextClipboard.SetTextAsync(clipboard, DetailsText(version, facts));
+                    Report(MainWindowMsg.AboutCopied);
                 }
                 catch (Exception)
                 {
-                    Report("Could not copy details to the clipboard.");
+                    Report(MainWindowMsg.AboutNotCopied);
                 }
             };
             actions.Children.Add(copy);
             foreach (var (label, path) in SupportFolders(vm.Services.Paths.SettingsDirectory, vm.Services.Paths.LocalDirectory))
             {
                 var open = new Button { Content = label };
-                AutomationProperties.SetHelpText(open, $"Open {path} in a new tab without replacing the current tab.");
+                AutomationProperties.SetHelpText(open, MainWindowMsg.AboutOpenHelp(PathValue.Local(path)));
                 open.Click += (_, _) =>
                 {
-                    if (vm.Workspace.ActivePanel is not { } panel) { Report("No panel is available to open the folder."); return; }
+                    if (vm.Workspace.ActivePanel is not { } panel) { Report(MainWindowMsg.AboutNoPanel); return; }
                     panel.OpenTab(FileCat.Core.Resources.Location.FileSystem(path));
-                    Report($"Opened {path} in a new tab.");
+                    Report(MainWindowMsg.AboutOpened(PathValue.Local(path)));
                 };
                 actions.Children.Add(open);
             }
             body.Children.Add(actions);
             body.Children.Add(status);
-            await vm.Dialogs.ShowCustomAsync("About FileCat", body,
-                [new DialogButton("Close", "close", IsDefault: true, IsCancel: true)]);
+            await vm.Dialogs.ShowCustomAsync(MainWindowMsg.AboutTitle, body,
+                [new DialogButton(DialogContractsMsg.Close, "close", IsDefault: true, IsCancel: true)]);
         }
         finally
         {
@@ -127,40 +129,68 @@ internal static class AboutDialog
     }
 
     /// <summary>What a bug report wants to know, in the order it matters.</summary>
-    internal static List<(string Label, string Value)> Facts(MainViewModel vm)
+    internal static List<AboutFact> Facts(MainViewModel vm)
     {
         var services = vm.Services;
         var paths = services.Paths;
         // The platform names the system as people know it ("Windows 11 (build 26220, x64)").
-        string system = services.Platform.Name;
-        if (RuntimeInformation.ProcessArchitecture != RuntimeInformation.OSArchitecture) system += $" · FileCat runs as {RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant()}";
-        var facts = new List<(string, string)>
+        var system = LocalizedText.Foreign(services.Platform.Name);
+        if (RuntimeInformation.ProcessArchitecture != RuntimeInformation.OSArchitecture)
+            system = Fmt.Parts(system, MainWindowMsg.AboutRunsAsText(RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant()));
+        // l10n: technical (names and version numbers of the software that FileCat runs on)
+        var runtime = Fmt.Parts(LocalizedText.Of(MessageArg.Code(RuntimeInformation.FrameworkDescription)),
+            LocalizedText.Of(MessageArg.Code($"Avalonia {typeof(Avalonia.Application).Assembly.GetName().Version?.ToString(3)}")));
+        var facts = new List<AboutFact>
         {
-            ("System", system),
+            new(AboutFactKey.System, MainWindowMsg.AboutSystemText, system),
             // Who FileCat runs as, and with which rights ("marek (administrator, not elevated)"), as its title says.
-            ("Account", services.Shell.Account.Describe()),
-            ("Runtime", $"{RuntimeInformation.FrameworkDescription} · Avalonia {typeof(Application).Assembly.GetName().Version?.ToString(3)}"),
-            ("Theme", ThemeManager.Current.DisplayName),
-            ("Profile", paths.ProfileName + (paths.IsPortable ? " (portable)" : "")),
-            ("Settings", paths.SettingsDirectory),
-            ("Local data", paths.LocalDirectory),
+            new(AboutFactKey.Account, MainWindowMsg.AboutAccountText, services.Shell.Account.Describe()),
+            new(AboutFactKey.Runtime, MainWindowMsg.AboutRuntimeText, runtime),
+            new(AboutFactKey.Theme, MainWindowMsg.AboutThemeText, ThemeManager.Current.DisplayName),
+            new(AboutFactKey.Profile, MainWindowMsg.AboutProfileText,
+                paths.IsPortable ? MainWindowMsg.AboutPortableProfileText(paths.ProfileName) : DialogText.WholeName(paths.ProfileName)),
+            new(AboutFactKey.Settings, MainWindowMsg.AboutSettingsText, DialogText.WholePath(paths.SettingsDirectory)),
+            new(AboutFactKey.LocalData, MainWindowMsg.AboutLocalDataText, DialogText.WholePath(paths.LocalDirectory)),
         };
+        if (LanguageRegistry.HasChoice)
+            facts.Insert(facts.FindIndex(fact => fact.Key == AboutFactKey.Theme) + 1, new(AboutFactKey.Language, SettingsMsg.LanguageRowLabelText, LanguageFact(Loc.Language)));
         return facts;
     }
 
-    internal static string DetailsText(string version, IEnumerable<(string Label, string Value)> facts) =>
-        $"FileCat {version}\n{Tagline}\nMade by {Author} ({AuthorMail})\n" + string.Join("\n", facts.Select(f => $"{f.Label}: {f.Value}"));
+    /// <summary>The language of the windows, and who has checked its translation.</summary>
+    internal static LocalizedText LanguageFact(UiLanguage language) => language switch
+    {
+        { State: LanguageState.Preview } => Fmt.Parts(Name(language), MainWindowMsg.PreviewDraftedWithAiAssistanceNotText),
+        { Reviewers.Count: > 0 } => Fmt.Parts(Name(language), MainWindowMsg.ReviewedByNamesText(Fmt.ListOfNames(language.Reviewers, ListKind.And))),
+        _ => Name(language),
+    };
 
+    private static LocalizedText Name(UiLanguage language) => Fmt.ListOfNames([language.Endonym], ListKind.And);
+
+    /// <summary>Everything the window says, for a report about a fault; in another language its second line names it.</summary>
+    [DisplayText]
+    internal static string DetailsText(string version, IEnumerable<AboutFact> facts)
+    {
+        // l10n: technical (the program's name and version)
+        var lines = new List<string> { $"FileCat {version}" };
+        if (Fmt.LanguageLine() is { } language) lines.Add(language);
+        lines.Add(MainWindowMsg.AboutTagline);
+        lines.Add(MainWindowMsg.AboutMadeByMail(Author, AuthorMail));
+        foreach (var fact in facts) lines.Add(Fmt.LabelValue(fact.Label, fact.Value));
+        return string.Join('\n', lines);
+    }
+
+    [DisplayText]
     internal static IReadOnlyList<(string Label, string Path)> SupportFolders(string settings, string local)
     {
         var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
         bool same = string.Equals(Path.TrimEndingDirectorySeparator(Path.GetFullPath(settings)),
             Path.TrimEndingDirectorySeparator(Path.GetFullPath(local)), comparison);
-        return same ? [("Open data folder", settings)] :
-            [("Open settings folder", settings), ("Open local data folder", local)];
+        return same ? [(MainWindowMsg.AboutOpenData, settings)] :
+            [(MainWindowMsg.AboutOpenSettings, settings), (MainWindowMsg.AboutOpenLocalData, local)];
     }
 
-    private static Grid FactsGrid(List<(string Label, string Value)> facts)
+    private static Grid FactsGrid(List<AboutFact> facts)
     {
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*"), RowSpacing = 3, ColumnSpacing = 14 };
         for (int i = 0; i < facts.Count; i++)
@@ -170,7 +200,7 @@ internal static class AboutDialog
             // The value says what it is to a screen reader, so the label alone would be read twice.
             AutomationProperties.SetAccessibilityView(label, AccessibilityView.Raw);
             // Selectable, so a path can be copied as it is.
-            var value = new FactValue(facts[i].Label) { Text = facts[i].Value, TextWrapping = TextWrapping.Wrap };
+            var value = new FactValue(facts[i].Key, facts[i].Label) { Text = facts[i].Value, TextWrapping = TextWrapping.Wrap };
             Grid.SetRow(label, i);
             Grid.SetRow(value, i);
             Grid.SetColumn(value, 1);
@@ -184,19 +214,22 @@ internal static class AboutDialog
     /// A fact's value, which a screen reader names with its label ("Theme: Classic", not "Classic"): a text block's own
     /// automation name is its text, whatever name it is given.
     /// </summary>
-    private sealed class FactValue(string label) : SelectableTextBlock
+    private sealed class FactValue(AboutFactKey key, LocalizedText label) : SelectableTextBlock
     {
-        internal string Label => label;
+        internal AboutFactKey Key => key;
+
+        [DisplayText]
+        internal string Shown => Text ?? string.Empty;
 
         protected override Type StyleKeyOverride => typeof(SelectableTextBlock);
 
         protected override AutomationPeer OnCreateAutomationPeer() => new FactValuePeer(this, label);
 
-        private sealed class FactValuePeer(FactValue owner, string label) : ControlAutomationPeer(owner)
+        private sealed class FactValuePeer(FactValue owner, LocalizedText label) : ControlAutomationPeer(owner)
         {
             protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Text;
             protected override string GetClassNameCore() => nameof(SelectableTextBlock);
-            protected override string GetNameCore() => $"{label}: {owner.Text}";
+            protected override string GetNameCore() => Fmt.LabelValue(label, LocalizedText.Rendered(owner.Shown));
         }
     }
 
@@ -244,6 +277,7 @@ internal static class AboutDialog
             Margin = new Thickness(20, 0), VerticalAlignment = VerticalAlignment.Center };
         row.Children.Add(logoImage);
         var words = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+        // l10n: technical (the name of the program)
         var name = new TextBlock { Text = "FileCat", FontSize = 30, FontWeight = FontWeight.Bold };
         switch (palette.Effect)
         {
@@ -269,20 +303,22 @@ internal static class AboutDialog
                 break;
         }
         words.Children.Add(name);
+        // l10n: technical (the command that prints the version, as a person types it)
+        string command = "$ filecat --version  " + version;
         var versionLine = new TextBlock
         {
             Text = palette.Effect switch
             {
-                ThemeEffect.Cyberpunk => "$ filecat --version  " + version,
-                ThemeEffect.Steampunk => "Version " + version + " · Est. MMXXVI",
-                _ => "Version " + version,
+                ThemeEffect.Cyberpunk => command,
+                ThemeEffect.Steampunk => Fmt.Parts(MainWindowMsg.AboutVersionText(version), MainWindowMsg.AboutEstablishedText),
+                _ => MainWindowMsg.AboutVersion(version),
             },
             TextWrapping = TextWrapping.Wrap,
         };
         // Muted gray on the accent glow reads at about 3.6:1 in Classic Dark: there the version keeps the text color.
         if (solidBand || palette.Effect != ThemeEffect.None) versionLine.Classes.Add("muted");
         words.Children.Add(versionLine);
-        words.Children.Add(new TextBlock { Text = Tagline, TextWrapping = TextWrapping.Wrap, MaxWidth = 440 });
+        words.Children.Add(new TextBlock { Text = MainWindowMsg.AboutTagline, TextWrapping = TextWrapping.Wrap, MaxWidth = 440 });
         // Over drifting light or riveted iron the words sit on a glass of the window's own color, so they stay readable.
         var wordHost = palette.Effect is ThemeEffect.Psychedelic or ThemeEffect.Steampunk
             ? new Border { Background = new SolidColorBrush(WithAlpha(palette.Window, GlassAlpha(palette.Effect))), CornerRadius = new CornerRadius(8), Padding = new Thickness(12, 6), Child = words }
@@ -297,8 +333,12 @@ internal static class AboutDialog
     private static Control TextModeBox(ThemePalette palette, string version)
     {
         string[] cat = [" /\\_/\\ ", "( o.o )", " > ^ < "];
-        string[] words = ["FileCat " + version, "File manager and", "system-resource navigator"];
+        // l10n: technical (the program's name and version)
+        string first = "FileCat " + version;
+        string[] words = [first, .. Fmt.Wrapped(MainWindowMsg.AboutNavigatorText, 26, string.Empty).Select(line => line.ToString())];
+        int rows = Math.Max(cat.Length, words.Length);
         int inner = Math.Max(40, words.Max(w => w.Length) + cat[0].Length + 6);
+        // l10n: technical (the names of fonts)
         var text = new TextBlock
         {
             FontFamily = new FontFamily(palette.FontFamily ?? "Cascadia Mono, Consolas, monospace"),
@@ -309,14 +349,15 @@ internal static class AboutDialog
         };
         var frame = Brush(palette.Text);
         text.Inlines.Add(new Run("╔" + new string('═', inner) + "╗\n") { Foreground = frame });
-        for (int i = 0; i < 3; i++)
+        for (int i = 0; i < rows; i++)
         {
+            string picture = i < cat.Length ? cat[i] : new string(' ', cat[0].Length);
             text.Inlines.Add(new Run("║  ") { Foreground = frame });
-            text.Inlines.Add(new Run(cat[i]) { Foreground = Brush(palette.TextMarked) });
+            text.Inlines.Add(new Run(picture) { Foreground = Brush(palette.TextMarked) });
             text.Inlines.Add(new Run("   ") { Foreground = frame });
-            string line = words[i].PadRight(inner - cat[i].Length - 5);
+            string line = (i < words.Length ? words[i] : string.Empty).PadRight(inner - picture.Length - 5);
             text.Inlines.Add(new Run(line) { Foreground = i == 0 ? Brush(palette.TextMarked) : Brush(palette.Text), FontWeight = i == 0 ? FontWeight.Bold : FontWeight.Normal });
-            text.Inlines.Add(new Run("║" + (i < 2 ? "\n" : "")) { Foreground = frame });
+            text.Inlines.Add(new Run("║" + (i < rows - 1 ? "\n" : "")) { Foreground = frame });
         }
         text.Inlines.Add(new Run("\n╚" + new string('═', inner) + "╝") { Foreground = frame });
         return text;

@@ -127,7 +127,37 @@ public sealed partial class MacArchiveProcessTests(ITestOutputHelper diagnostics
         await using (worker) { output = await Text(worker, TimeSpan.FromSeconds(20)); }
         diagnostics.WriteLine($"Stopped after {watch.Elapsed.TotalSeconds:F1} s, exit {worker.ExitCode}, CPU {worker.TotalProcessorTime.TotalSeconds:F1} s");
         Assert.Contains("CPU-PROBE-STARTED", output); Assert.DoesNotContain("DID NOT STOP", output);
-        Assert.NotEqual(0u, worker.ExitCode); Assert.True(watch.Elapsed < TimeSpan.FromSeconds(15));
+        Assert.True(watch.Elapsed < TimeSpan.FromSeconds(15));
+        // The kernel's SIGXCPU, not another stop; and the reported time is at least the limit the kernel enforced, whatever the
+        // monitor last sampled (the review of the final candidate, finding 3).
+        Assert.Equal(MacArchiveProcess.CpuLimitExit, worker.ExitCode);
+        Assert.True(worker.TotalProcessorTime >= TimeSpan.FromSeconds(2), $"CPU {worker.TotalProcessorTime.TotalSeconds:F3} s");
+    }
+
+    [Fact]
+    public async Task A_session_whose_worker_the_kernel_stops_at_its_CPU_limit_refuses_for_the_allowance()
+    {
+        // An allowance of whole seconds, as at the cap or for an input of a multiple of 512 KiB: the kernel stops the worker at
+        // exactly the allowance, between two of the monitor's samples. The conversation reads as the protocol does, so the end
+        // of the output, when the kernel's stop closes the worker's pipes, throws in the middle of the conversation, which XNU
+        // can let it do before the exit is known (the review of the F2 fixes, finding 3); three times.
+        string probe = Probe();
+        for (int run = 0; run < 3; run++)
+        {
+            MacArchiveProcess? actual = null;
+            var error = await Assert.ThrowsAsync<ArchiveWriteException>(() => ArchiveWorkerSession.RunAsync<string>(
+                (nonce, cpu) => actual = MacArchiveProcess.Start(probe, nonce, cpu, ["archive-cpu"]), new(),
+                TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(30), TimeSpan.FromMinutes(1), (_, worker, progress) =>
+                {
+                    progress();
+                    worker.Output.ReadExactly(new byte[64 * 1024]);
+                    return "The worker wrote more than it does before the kernel stops it.";
+                }, TestContext.Current.CancellationToken));
+            diagnostics.WriteLine($"run {run}: {error.Reason}: {error.Message}; exit {actual?.ExitCode}");
+            Assert.Equal(ArchiveWriteReason.BudgetExceeded, error.Reason);
+            Assert.Contains("CPU", error.Message, StringComparison.Ordinal);
+            Assert.NotNull(actual); Assert.True(actual.HasExited);
+        }
     }
 
     [Fact]

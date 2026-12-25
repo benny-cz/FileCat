@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Security.Cryptography;
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
 
 namespace FileCat.Archives.Writing;
 
@@ -30,7 +31,7 @@ internal static class Rar5Encoder
     {
         if (!Enum.IsDefined(compression) || length < 0 || length > ArchiveWritePolicy.MaxPayloadBytes ||
             !source.CanRead || !output.CanWrite || ReferenceEquals(source, output))
-            throw Invalid("The RAR payload stream, length or compression preset is invalid.");
+            throw Invalid(WritingMsg.RarPayloadStreamLengthCompressionPresetText);
         ct.ThrowIfCancellationRequested();
         int method = length == 0 ? 0 : (int)compression;
         if (length == 0)
@@ -100,7 +101,7 @@ internal static class Rar5Encoder
                 for (int trial = 0; candidate >= 0 && trial < depth; trial++, candidate = previous[candidate])
                 {
                     int distance = position - candidate;
-                    if (distance <= 0 || distance > BlockBytes) throw Invalid("The RAR match chain is invalid.");
+                    if (distance <= 0 || distance > BlockBytes) throw Invalid(WritingMsg.RarMatchChainInvalidText);
                     int length = 0;
                     while (length < maximum)
                     {
@@ -167,7 +168,7 @@ internal static class Rar5Encoder
             int count = slot / 4 - 1, start = ((4 | (slot & 3)) << count) + 2;
             if (length >= start && length < start + (1 << count)) return (slot, length - start, count);
         }
-        throw Invalid("The RAR match length is out of range.");
+        throw Invalid(WritingMsg.RarMatchLengthOutRangeText);
     }
 
     private static (int Slot, int Extra, int Bits) DistanceSlot(int distance)
@@ -189,7 +190,7 @@ internal static class Rar5Encoder
 
         internal void Write(uint value, int count)
         {
-            if (count < 0 || count > 32 || (ulong)value >= 1UL << count) throw Invalid("The RAR bit field is invalid.");
+            if (count < 0 || count > 32 || (ulong)value >= 1UL << count) throw Invalid(WritingMsg.RarBitFieldInvalidText);
             TotalBits = checked(TotalBits + count);
             _cache = (_cache << count) | value; _pending += count;
             while (_pending >= 8)
@@ -213,7 +214,7 @@ internal static class Rar5Encoder
         }
     }
 
-    private static ArchiveWriteException Invalid(string message) => new(ArchiveWriteReason.InvalidRequest, message);
-    private static ArchiveWriteException Changed() => new(ArchiveWriteReason.SourceChanged, "The captured RAR input changed or ended unexpectedly.");
-    private static ArchiveWriteException Limit() => new(ArchiveWriteReason.BudgetExceeded, "The bounded RAR encoding budget was exceeded.");
+    private static ArchiveWriteException Invalid(LocalizedText message) => new(ArchiveWriteReason.InvalidRequest, message);
+    private static ArchiveWriteException Changed() => new ArchiveWriteException(ArchiveWriteReason.SourceChanged, WritingMsg.CapturedRarInputChangedEndedUnexpectedlyText);
+    private static ArchiveWriteException Limit() => new ArchiveWriteException(ArchiveWriteReason.BudgetExceeded, WritingMsg.BoundedRarEncodingBudgetExceededText);
 }

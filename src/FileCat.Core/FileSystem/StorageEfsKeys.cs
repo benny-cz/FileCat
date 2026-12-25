@@ -1,6 +1,15 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.FileSystem;
 
 public enum StorageEfsKeyState { MatchedAvailable, InteractionRequired, Unavailable, Unknown, Unsupported }
+
+public static class StorageEfsKeyStateText
+{
+    public static LocalizedText DisplayName(this StorageEfsKeyState state) => NamesMsg.StorageEfsKeyStateNameText(state);
+}
+
 public enum StorageEfsKeyProvider { Unknown, Capi, Cng }
 
 /// <summary>One account/certificate observation. It proves neither file decryptability nor backup recovery.</summary>

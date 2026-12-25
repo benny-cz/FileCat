@@ -1,0 +1,18 @@
+{
+  "image": "cab-fuzz-candidate-e5e4",
+  "run": "cab-reader-long-e5e4-1",
+  "target": "cab-reader",
+  "family": "cab-read",
+  "cpu_seconds": 9691.493016,
+  "executions": 1039278,
+  "accepted": 844966,
+  "refused": 194312,
+  "oracle_skipped": 0,
+  "methods": 297,
+  "seeds": 17,
+  "slow_units": 0,
+  "reach": {
+    "folder-cache": 770
+  },
+  "transport_sha256": "847eebcd7232dbefd022eaffd039296be756482d39399e527b2d44305ccd3cff"
+}

@@ -1,0 +1,113 @@
+# FORMATTING.md §8.3. joined: and, or or plain, language, items, text. capped: language, items, the number of items to show, the number of those left out, text.
+joined	and	en	a	a
+joined	and	en	a|b	a and b
+joined	and	en	a|b|c	a, b, and c
+joined	and	en	a|b|c|d	a, b, c, and d
+joined	or	en	a|b	a or b
+joined	or	en	a|b|c	a, b, or c
+joined	plain	en	a|b	a, b
+joined	plain	en	a|b|c	a, b, c
+joined	and	cs	a	a
+joined	and	cs	a|b	a a{00A0}b
+joined	and	cs	a|b|c	a, b a{00A0}c
+joined	and	cs	a|b|c|d	a, b, c a{00A0}d
+joined	or	cs	a|b	a nebo b
+joined	or	cs	a|b|c	a, b nebo c
+joined	plain	cs	a|b	a, b
+joined	plain	cs	a|b|c	a, b, c
+joined	and	de	a	a
+joined	and	de	a|b	a und b
+joined	and	de	a|b|c	a, b und c
+joined	and	de	a|b|c|d	a, b, c und d
+joined	or	de	a|b	a oder b
+joined	or	de	a|b|c	a, b oder c
+joined	plain	de	a|b	a, b
+joined	plain	de	a|b|c	a, b, c
+joined	and	es	a	a
+joined	and	es	a|b	a y b
+joined	and	es	a|b|c	a, b y c
+joined	and	es	a|b|c|d	a, b, c y d
+joined	or	es	a|b	a o b
+joined	or	es	a|b|c	a, b o c
+joined	plain	es	a|b	a, b
+joined	plain	es	a|b|c	a, b, c
+joined	and	fr	a	a
+joined	and	fr	a|b	a et b
+joined	and	fr	a|b|c	a, b et c
+joined	and	fr	a|b|c|d	a, b, c et d
+joined	or	fr	a|b	a ou b
+joined	or	fr	a|b|c	a, b ou c
+joined	plain	fr	a|b	a, b
+joined	plain	fr	a|b|c	a, b, c
+joined	and	pl	a	a
+joined	and	pl	a|b	a i b
+joined	and	pl	a|b|c	a, b i c
+joined	and	pl	a|b|c|d	a, b, c i d
+joined	or	pl	a|b	a lub b
+joined	or	pl	a|b|c	a, b lub c
+joined	plain	pl	a|b	a, b
+joined	plain	pl	a|b|c	a, b, c
+joined	and	pt-BR	a	a
+joined	and	pt-BR	a|b	a e b
+joined	and	pt-BR	a|b|c	a, b e c
+joined	and	pt-BR	a|b|c|d	a, b, c e d
+joined	or	pt-BR	a|b	a ou b
+joined	or	pt-BR	a|b|c	a, b ou c
+joined	plain	pt-BR	a|b	a, b
+joined	plain	pt-BR	a|b|c	a, b, c
+joined	and	sk	a	a
+joined	and	sk	a|b	a a{00A0}b
+joined	and	sk	a|b|c	a, b a{00A0}c
+joined	and	sk	a|b|c|d	a, b, c a{00A0}d
+joined	or	sk	a|b	a alebo b
+joined	or	sk	a|b|c	a, b alebo c
+joined	plain	sk	a|b	a, b
+joined	plain	sk	a|b|c	a, b, c
+joined	and	ru	a	a
+joined	and	ru	a|b	a и b
+joined	and	ru	a|b|c	a, b и c
+joined	and	ru	a|b|c|d	a, b, c и d
+joined	or	ru	a|b	a или b
+joined	or	ru	a|b|c	a, b или c
+joined	plain	ru	a|b	a, b
+joined	plain	ru	a|b|c	a, b, c
+joined	and	uk	a	a
+joined	and	uk	a|b	a та b
+joined	and	uk	a|b|c	a, b та c
+joined	and	uk	a|b|c|d	a, b, c та d
+joined	or	uk	a|b	a або b
+joined	or	uk	a|b|c	a, b або c
+joined	plain	uk	a|b	a, b
+joined	plain	uk	a|b|c	a, b, c
+joined	and	he	a	a
+joined	and	he	a|b	a ו-b
+joined	and	he	a|b|c	a, b ו-c
+joined	and	he	a|b|c|d	a, b, c ו-d
+joined	or	he	a|b	a או b
+joined	or	he	a|b|c	a, b או c
+joined	plain	he	a|b	a, b
+joined	plain	he	a|b|c	a, b, c
+joined	and	zh-Hans	a	a
+joined	and	zh-Hans	a|b	a 和 b
+joined	and	zh-Hans	a|b|c	a、b 和 c
+joined	and	zh-Hans	a|b|c|d	a、b、c 和 d
+joined	or	zh-Hans	a|b	a 或 b
+joined	or	zh-Hans	a|b|c	a、b 或 c
+joined	plain	zh-Hans	a|b	a、b
+joined	plain	zh-Hans	a|b|c	a、b、c
+joined	and	he	a.txt|b.txt	a.txt ו-b.txt
+joined	and	he	תמונה|קובץ	תמונה וקובץ
+joined	and	he	a|קובץ	a וקובץ
+joined	and	he	קובץ|2026	קובץ ו-2026
+joined	and	he	א|ב|ג	א, ב וג
+joined	and	he	א|ב|c	א, ב ו-c
+joined	and	he	א| “ב”	א ו “ב”
+joined	and	he	א|(ב)	א ו-(ב)
+capped	en	a|b|c|d	2	5	a, b, and 5 more
+capped	en	a|b|c	1	1	a and 1 more
+capped	en	a|b	2	0	a and b
+capped	en	a|b|c	2	0	a and b
+capped	en	a	0	1234	1,234 more
+capped	ru	a|b|c|d	2	5	a, b и ещё 5
+capped	ru	a|b	1	1	a и ещё 1
+capped	he	א|ב|ג	2	5	א, ב ו-5 more

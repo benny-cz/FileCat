@@ -7,6 +7,7 @@ using FileCat.Core.Diagnostics;
 using FileCat.Core.Edit;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Operations;
 using FileCat.Core.Platform;
 using FileCat.Core.Resources;
@@ -99,7 +100,7 @@ public sealed class RootProfileStateTests : IDisposable
         {
             Kind = JobKind.Copy, Sources = [ItemRef.ForFileSystemPath(source, EntryKind.File)],
             Destination = Location.FileSystem(_dir.Dir("destination")),
-        }, "Copy", "local", [], []);
+        }, LocalizedText.Rendered("Copy"), "local", [], []);
         string path;
         // A journal without its end record: an operation that was interrupted.
         using (Ordinary())
@@ -132,7 +133,7 @@ public sealed class RootProfileStateTests : IDisposable
             var result = JournalRecovery.FinishReviewedRename(review, files, provider);
             Assert.False(result.Resolved);
             Assert.Equal(0, result.Finished);
-            Assert.Equal([$"FileCat does not apply user-profile rename recovery while running {RunningAs}."], result.Report);
+            Assert.Equal([$"FileCat does not apply user-profile rename recovery while running {RunningAs}."], result.Report.Select(line => line.ToString()));
         }
         Assert.Equal("reviewed", File.ReadAllText(via));
         Assert.False(File.Exists(original));
@@ -174,7 +175,7 @@ public sealed class RootProfileStateTests : IDisposable
         string moved = _dir.Dir("moved");
         File.WriteAllText(Path.Combine(moved, "child.txt"), "child");
         string original = Path.Combine(_dir.Path, "original");
-        var job = new Job(new JobRequest { Kind = JobKind.Move }, "Original operation", "local", [], []);
+        var job = new Job(new JobRequest { Kind = JobKind.Move }, LocalizedText.Rendered("Original operation"), "local", [], []);
         job.AddUndo(new UndoStep(UndoKind.MoveBack, moved, original, 0, 0));
         job.SetState(JobState.Completed);
         using var claim = Assert.IsType<UndoReservation>(job.TryReserveUndo());
@@ -183,7 +184,7 @@ public sealed class RootProfileStateTests : IDisposable
         {
             var runner = new UndoRunner(claim.Plan, new PortableFileOperations(), () => { });
             runner.Run();
-            report = runner.Report("not finished");
+            report = runner.Report(LocalizedText.Rendered("not finished"));
         }
         var outcome = Assert.Single(report.Outcomes);
         Assert.Equal(UndoOutcomeKind.Kept, outcome.Outcome);
@@ -228,7 +229,7 @@ public sealed class RootProfileStateTests : IDisposable
     public void Verification_records_are_neither_read_nor_kept(bool assumed)
     {
         string file = Path.Combine(_dir.Path, "cache", "verification.jsonl");
-        var result = new VerificationResult(VerificationState.Matches, "matches", []);
+        var result = new VerificationResult(VerificationState.Matches, LocalizedText.Rendered("matches"), []);
         using (Ordinary())
         {
             new VerificationCache(file).Put("kept", result);
@@ -495,7 +496,7 @@ public sealed class RootProfileStateTests : IDisposable
         {
             foreach (var entry in entries) Entries.Add(entry);
         }
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 
     /// <summary>Owned retained storage evidence with nothing in it: what the refusal comes before.</summary>

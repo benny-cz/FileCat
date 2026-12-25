@@ -23,7 +23,7 @@ public sealed class UnixFatRecordTests
             string file = Path.Combine(folder, "Report Final.txt");
             File.WriteAllText(file, new string('x', 5000));
             var report = new UnixFileRecords().Read(file, TestContext.Current.CancellationToken);
-            var section = report.Sections.Single(s => s.Title.StartsWith("Directory entry", StringComparison.Ordinal));
+            var section = report.Sections.Single(s => s.Title.ToString().StartsWith("Directory entry", StringComparison.Ordinal));
             if (mount.Contains("exfat", StringComparison.Ordinal))
             {
                 Assert.Equal("Directory entry (exFAT)", section.Title);

@@ -1,7 +1,9 @@
+using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using Avalonia.Headless.XUnit;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.App.Tests;
@@ -9,7 +11,7 @@ namespace FileCat.App.Tests;
 /// <summary>Release issues I26 and I30: what the Operations view shows while a job works.</summary>
 public sealed class JobProgressViewTests
 {
-    private static Job DisplayJob(JobKind kind = JobKind.Copy) => new(new JobRequest { Kind = kind }, kind.ToString(), "local", [], []);
+    private static Job DisplayJob(JobKind kind = JobKind.Copy) => new(new JobRequest { Kind = kind }, LocalizedText.Rendered(kind.ToString()), "local", [], []);
 
     [Theory]
     [InlineData(JobState.Queued)]
@@ -204,6 +206,76 @@ public sealed class JobProgressViewTests
     }
 
     [Fact]
+    public void A_speed_limited_copy_names_its_limit_and_speed_with_units()
+    {
+        var saved = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("en-US");
+            var job = DisplayJob();
+            job.RateLimit = 104_857; // 0.1 MiB/s, as typed in the Copy dialog
+            job.SetState(JobState.Running);
+            job.AddTotals(1, 3_000_000);
+            job.AddBytes(1_048_576);
+            var view = new JobViewModel(job);
+            view.Refresh();
+            Assert.Contains("limited to 102.4 KB/s", view.DetailText);
+            Assert.DoesNotMatch(@"\d/s", view.DetailText); // every rate has its unit
+        }
+        finally { System.Globalization.CultureInfo.CurrentCulture = saved; }
+    }
+
+    /// <summary>
+    /// RC rehearsal 2026-12-18 (Ubuntu 24.04): a small copy that completed with issues said "14 bytes planned bytes
+    /// accounted for". Below 1 KB the count goes without a unit of its own; larger sizes keep theirs.
+    /// </summary>
+    [Fact]
+    public void Small_planned_byte_counts_do_not_repeat_their_unit()
+    {
+        var job = DisplayJob();
+        job.SetState(JobState.Running);
+        job.AddTotals(3, 21);
+        job.AddBytes(14);
+        job.ItemDone();
+        job.ItemSkipped();
+        job.ItemFailed();
+        job.TotalsFinal = true;
+        var running = new JobViewModel(job);
+        running.Refresh();
+        Assert.StartsWith("14 of 21 planned bytes accounted for", running.DataText);
+        job.SetState(JobState.CompletedWithIssues);
+        var finished = new JobViewModel(job);
+        finished.Refresh();
+        Assert.Contains("14 planned bytes accounted for", finished.DetailText);
+        foreach (string text in new[] { running.DataText, finished.DetailText, finished.DataText })
+            Assert.DoesNotContain("bytes planned bytes", text);
+
+        Assert.Equal("1 planned byte accounted for", JobViewModel.PlannedBytesText(1));
+        var culture = System.Globalization.CultureInfo.CurrentCulture;
+        Assert.Equal($"{1000.ToString("N0", culture)} of {1023.ToString("N0", culture)} planned bytes accounted for",
+            JobViewModel.PlannedBytesText(1000, 1023));
+        Assert.Equal($"{Fmt.Size(2048)} planned bytes accounted for", JobViewModel.PlannedBytesText(2048));
+        Assert.Equal($"{Fmt.Size(500)} of {Fmt.Size(4096)}+ planned bytes accounted for",
+            JobViewModel.PlannedBytesText(500, 4096, totalsFinal: false));
+    }
+
+    /// <summary>
+    /// RC rehearsal 2026-12-18 (Ubuntu 24.04, a mount with no usable Trash): F8 asked "this location has no usable
+    /// Trash (…). These items cannot be recycled." for one file. The reason now starts its sentence and one item is one.
+    /// </summary>
+    [Fact]
+    public void The_no_trash_question_starts_a_sentence_and_counts_its_items()
+    {
+        string one = MainViewModel.NoRecycleBinQuestion(RecycleClassification.NoRecycleBin, 1, LocalizedText.Foreign("1 file (15 bytes)"));
+        Assert.True(char.IsUpper(one[0]), one);
+        Assert.Contains(" This item cannot go to the ", one);
+        Assert.EndsWith("\n\nDelete permanently: 1 file (15 bytes)?", one);
+        string many = MainViewModel.NoRecycleBinQuestion(RecycleClassification.NoRecycleBin, 2, LocalizedText.Foreign("2 files (30 bytes)"));
+        Assert.Contains(" These items cannot go to the ", many);
+        Assert.StartsWith(RecycleText.Refusal(RecycleClassification.NoRecycleBin) + " This item", one);
+    }
+
+    [Fact]
     public async Task A_worker_changing_files_during_refresh_keeps_the_displayed_name_and_phase_together()
     {
         var job = DisplayJob();
@@ -215,7 +287,7 @@ public sealed class JobProgressViewTests
         {
             while (!stop.IsCancellationRequested)
             {
-                job.SetCurrent("long-file.bin (verifying)");
+                job.SetCurrent("long-file.bin", JobItemPhase.Verifying);
                 job.SetCurrent("b.bin");
             }
         }, TestContext.Current.CancellationToken);
@@ -321,7 +393,7 @@ public sealed class JobProgressViewTests
             Assert.Contains(seen, s => s.Timing.Contains("running for", StringComparison.Ordinal));
             Assert.Equal("100%", view.PercentText);
             Assert.StartsWith("Took ", view.TimingText, StringComparison.Ordinal);
-            Assert.Equal("1 of 1 items", view.ItemsText);
+            Assert.Equal("1 of 1 item", view.ItemsText);
             Assert.Contains("verified 384 MB of 384 MB", view.DataText, StringComparison.Ordinal);
         }
         finally

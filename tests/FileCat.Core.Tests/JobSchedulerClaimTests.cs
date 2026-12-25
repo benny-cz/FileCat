@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -162,7 +163,7 @@ public sealed class JobSchedulerClaimTests
             Assert.True(result.ExecutionRefused); Assert.False(result.ReviewPending); Assert.False(result.Canceled);
             Assert.Equal(new StorageOutcomeCounts(NotProcessed: 2), result.Counts); Assert.Equal(JobState.Failed, result.FinalState());
             Assert.All(result.Roots, root => Assert.Equal(StorageCompleteness.Incomplete, root.Completeness));
-            Assert.Contains(job.Issues, issue => issue.Severity == IssueSeverity.Error && issue.Message.Contains("could not start", StringComparison.Ordinal));
+            Assert.Contains(job.Issues, issue => issue.Severity == IssueSeverity.Error && issue.Message.ToString().Contains("could not start", StringComparison.Ordinal));
             for (int i = 0; i < 4; i++) manager.Schedule();
             Assert.Equal(1, finished); Assert.True(adapter.AllRetiredOnce);
             // The failed claim was released: later work is scheduled and starts normally.
@@ -182,8 +183,8 @@ public sealed class JobSchedulerClaimTests
         JobExecutors.ExtraExecutors[kind] = (_, _, _, _) => new Probe(() => Interlocked.Increment(ref runs));
         try
         {
-            var failing = manager.Submit(new() { Kind = kind, Sources = [], Description = "failing handoff" });
-            var started = manager.Submit(new() { Kind = kind, Sources = [], Description = "started probe" });
+            var failing = manager.Submit(new() { Kind = kind, Sources = [], Description = LocalizedText.Rendered("failing handoff") });
+            var started = manager.Submit(new() { Kind = kind, Sources = [], Description = LocalizedText.Rendered("started probe") });
             var storage = SubmitStorage(manager, 1);
             manager.JobFinished += job => { finished.AddOrUpdate(job, 1, (_, count) => count + 1); if (ReferenceEquals(job, storage)) storageFinished.Set(); };
             manager.StartWorker = thread =>
@@ -193,7 +194,7 @@ public sealed class JobSchedulerClaimTests
             };
             manager.MaxConcurrent = 3; manager.Schedule(); // one pass reserves both probes; the first handoff fails
             Assert.Equal(JobState.Failed, failing.State);
-            Assert.Contains(failing.Issues, issue => issue.Message.Contains("could not start", StringComparison.Ordinal));
+            Assert.Contains(failing.Issues, issue => issue.Message.ToString().Contains("could not start", StringComparison.Ordinal));
             Assert.True(storageFinished.Wait(Wait, Ct));
             Assert.True(SpinWait.SpinUntil(() => finished.Count == 3, Wait)); // each reserved entry reached exactly one terminal publication
             Assert.Equal(JobState.Completed, started.State); Assert.Equal(1, Volatile.Read(ref runs)); Assert.Equal(JobState.Completed, storage.State);
@@ -266,12 +267,12 @@ public sealed class JobSchedulerClaimTests
         int runningAfterThrow = 0, managerAfterThrow = 0;
         try
         {
-            var first = manager.SubmitWithRegistration(new() { Kind = kind, Sources = [], Description = "first probe" }, job =>
+            var first = manager.SubmitWithRegistration(new() { Kind = kind, Sources = [], Description = LocalizedText.Rendered("first probe") }, job =>
             {
                 job.Changed += changed => { if (changed.State == JobState.Running) throw new IOException("Running observer fixture."); };
                 job.Changed += changed => { if (changed.State == JobState.Running) Interlocked.Increment(ref runningAfterThrow); };
             });
-            var second = manager.Submit(new() { Kind = kind, Sources = [], Description = "second probe" });
+            var second = manager.Submit(new() { Kind = kind, Sources = [], Description = LocalizedText.Rendered("second probe") });
             var storage = SubmitStorage(manager, 1);
             manager.JobChanged += job => { if (ReferenceEquals(job, first) && job.State == JobState.Running) throw new IOException("Manager observer fixture."); };
             manager.JobChanged += job => { if (ReferenceEquals(job, first) && job.State == JobState.Running) Interlocked.Increment(ref managerAfterThrow); };
@@ -308,7 +309,7 @@ public sealed class JobSchedulerClaimTests
         try
         {
             var storage = SubmitStorage(manager, 1, job => job.Pause());
-            var later = manager.Submit(new() { Kind = kind, Sources = [], Description = "later probe" });
+            var later = manager.Submit(new() { Kind = kind, Sources = [], Description = LocalizedText.Rendered("later probe") });
             manager.JobFinished += job => { if (ReferenceEquals(job, storage)) storageFinished.Set(); };
             manager.MaxConcurrent = 1; manager.Schedule();
             Assert.Null(storage.WaitingFor); Assert.Equal("Paused before start", storage.WaitReason);
@@ -345,7 +346,7 @@ public sealed class JobSchedulerClaimTests
             manager.JobFinished += job => { if (ReferenceEquals(job, storage)) storageFinished.Set(); };
             manager.MaxConcurrent = 2; manager.Schedule();
             Assert.True(callEntered.Wait(Wait, ct)); // the active owner is inside its first admitted call
-            var startNow = manager.Submit(new() { Kind = kind, Sources = [], Mode = QueueMode.Start, Description = "start-now probe" });
+            var startNow = manager.Submit(new() { Kind = kind, Sources = [], Mode = QueueMode.Start, Description = LocalizedText.Rendered("start-now probe") });
             Assert.Equal(JobState.Queued, startNow.State); Assert.Same(storage, startNow.WaitingFor);
             Assert.Contains("storage changes run exclusively", startNow.WaitReason);
             Assert.False(manager.CanMoveEarlier(startNow)); Assert.False(manager.MoveInQueue(startNow, -1));
@@ -378,14 +379,14 @@ public sealed class JobSchedulerClaimTests
         try
         {
             manager.MaxConcurrent = 4;
-            var earlier = manager.Submit(new() { Kind = kind, Sources = [new(remote, "earlier.bin", EntryKind.File)], Description = "earlier remote" });
+            var earlier = manager.Submit(new() { Kind = kind, Sources = [new(remote, "earlier.bin", EntryKind.File)], Description = LocalizedText.Rendered("earlier remote") });
             Assert.True(remoteEntered.Wait(Wait, ct));
             var storage = SubmitStorage(manager, 1); // storage also waits for an unrelated remote operation that is already active
             manager.JobFinished += job => { if (ReferenceEquals(job, storage)) storageFinished.Set(); };
             Assert.Equal(JobState.Queued, storage.State); Assert.Same(earlier, storage.WaitingFor);
             Assert.Contains("earlier remote", storage.WaitReason); Assert.Contains("storage changes run exclusively", storage.WaitReason);
-            var local = manager.Submit(new() { Kind = kind, Sources = [new(Location.FileSystem(temp.Path), "local.bin", EntryKind.File)], Description = "local probe" });
-            var later = manager.Submit(new() { Kind = kind, Sources = [new(remote, "later.bin", EntryKind.File)], Description = "remote probe" });
+            var local = manager.Submit(new() { Kind = kind, Sources = [new(Location.FileSystem(temp.Path), "local.bin", EntryKind.File)], Description = LocalizedText.Rendered("local probe") });
+            var later = manager.Submit(new() { Kind = kind, Sources = [new(remote, "later.bin", EntryKind.File)], Description = LocalizedText.Rendered("remote probe") });
             foreach (var waiting in new[] { local, later })
             {
                 Assert.Equal(JobState.Queued, waiting.State); Assert.Same(storage, waiting.WaitingFor);

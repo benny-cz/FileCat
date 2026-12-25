@@ -9,6 +9,8 @@ $Cases = @(
     @{Reference='refs/pull/123/merge';EventName='pull_request';Mode='development'},
     @{Reference='refs/pull/123/head';EventName='pull_request';Mode='development'},
     @{Reference='refs/tags/v1.0.0-rc.1';EventName='push';Mode='prerelease'},
+    @{Reference='refs/tags/v1.1.0-rc.1';EventName='push';Mode='prerelease'},
+    @{Reference='refs/tags/v1.1.0';EventName='push';Refused=$true},
     @{Reference='refs/tags/v0.1.0-preview';EventName='workflow_dispatch';Mode='prerelease'},
     @{Reference='refs/tags/v1.0.0';EventName='push';Refused=$true},
     @{Reference='refs/tags/v1.0.0';EventName='workflow_dispatch';Refused=$true},

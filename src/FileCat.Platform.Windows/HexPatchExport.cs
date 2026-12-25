@@ -1,6 +1,11 @@
 using System.Collections.Immutable;
 using System.Text.Json;
+using FileCat.Core.Archives.Unix;
 using FileCat.Core.Content;
+using FileCat.Core.FileSystem;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 
 namespace FileCat.Platform.Windows;
 
@@ -16,6 +21,7 @@ public sealed record HexPatchFile(string SourcePath, string SourceIdentity, long
 /// </summary>
 public static class HexPatchExport
 {
+    [Technical]
     public const string Format = "FileCat fixed-length hex patch v1";
     private const long MaxPatchFileBytes = 64L * 1024 * 1024;
 
@@ -47,6 +53,18 @@ public static class HexPatchExport
             return review.Ranges.Count;
         }
         if (review.NeedsEfsConsent) return review.PublishBound(Write, ct);
+        if (OperatingSystem.IsLinux())
+        {
+            LinuxReviewedTextOutput.SaveNewStage(review.Destination, output =>
+            {
+                using var stream = new FileStream(UnixArchiveNative.Duplicate(output), FileAccess.Write,
+                    bufferSize: 64 * 1024, isAsync: false);
+                Write(stream);
+                stream.Flush(flushToDisk: true);
+            }, () => ct.ThrowIfCancellationRequested(), () => { }, ct, review.ReviewedDestination,
+                () => { ct.ThrowIfCancellationRequested(); review.RequireSourceProtection(); });
+            return review.Ranges.Count;
+        }
         bool created = false;
         try
         {
@@ -69,18 +87,18 @@ public static class HexPatchExport
     public static HexPatchFile Read(string path)
     {
         var info = new FileInfo(path);
-        if (!info.Exists) throw new FileNotFoundException("The patch file no longer exists.", path);
+        if (!info.Exists) throw Fault.Attach(new FileNotFoundException(WindowsMsg.PatchFileNoLongerExists, path), WindowsMsg.PatchFileNoLongerExistsText);
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
         var before = ProtectedHexFile.CaptureHexOrigin(stream.SafeFileHandle, stream.Name);
-        if (stream.Length > MaxPatchFileBytes) throw new InvalidDataException("The patch file is larger than 64 MiB.");
+        if (stream.Length > MaxPatchFileBytes) throw Fault.New<InvalidDataException>(WindowsMsg.PatchFileLargerThanSizeText(64L << 20));
         byte[] bytes = new byte[checked((int)stream.Length)];
         stream.ReadExactly(bytes);
-        if (stream.ReadByte() != -1) throw new InvalidDataException("The patch file is larger than 64 MiB.");
+        if (stream.ReadByte() != -1) throw Fault.New<InvalidDataException>(WindowsMsg.PatchFileLargerThanSizeText(64L << 20));
         var after = ProtectedHexFile.CaptureHexOrigin(stream.SafeFileHandle, stream.Name);
         using var document = JsonDocument.Parse(bytes, new JsonDocumentOptions { MaxDepth = 8 });
         var root = document.RootElement;
         if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("format", out var format) || format.GetString() != Format)
-            throw new InvalidDataException("This is not a FileCat hex patch file.");
+            throw Fault.New<InvalidDataException>(WindowsMsg.ThisNotFileCatHexPatchFileText);
         long length = root.GetProperty("sourceLength").GetInt64();
         var ranges = new List<HexPatchRange>();
         long lastEnd = -1, total = 0;
@@ -92,11 +110,11 @@ public static class HexPatchExport
             total += original.Length;
             if (original.Length == 0 || original.Length != replacement.Length || offset < lastEnd || offset < 0 ||
                 offset > length - original.Length || total > HexPatchOverlay.MaxTouchedBytes)
-                throw new InvalidDataException($"The patch has an invalid range at offset {offset}.");
+                throw Fault.New<InvalidDataException>(WindowsMsg.PatchRangeInvalidText(offset));
             ranges.Add(new HexPatchRange(offset, original, replacement));
             lastEnd = offset + original.Length;
         }
-        if (ranges.Count == 0) throw new InvalidDataException("The patch contains no ranges.");
+        if (ranges.Count == 0) throw Fault.New<InvalidDataException>(WindowsMsg.PatchNoRangesText);
         return new HexPatchFile(root.GetProperty("sourcePath").GetString() ?? "", root.GetProperty("sourceIdentity").GetString() ?? "",
             length, ranges) { Contributors = before == after ? [before] : [before, after] };
     }
@@ -110,21 +128,20 @@ public static class HexPatchExport
     public static (int Staged, int AlreadyApplied) Apply(HexPatchFile patch, HexPatchOverlay overlay)
     {
         if (patch.SourceLength != overlay.Length)
-            throw new InvalidDataException($"The patch was made for a file of {patch.SourceLength:N0} bytes; this file has {overlay.Length:N0} bytes.");
+            throw Fault.New<InvalidDataException>(WindowsMsg.PatchForAnotherSizeText(patch.SourceLength, overlay.Length));
         var pending = new List<HexPatchRange>();
         int already = 0;
         foreach (var range in patch.Ranges)
         {
             var current = new byte[range.Original.Length];
-            if (overlay.Read(range.Offset, current) != current.Length) throw new IOException($"The file could not be read at 0x{range.Offset:X}.");
+            if (overlay.Read(range.Offset, current) != current.Length) throw Fault.New<IOException>(WindowsMsg.FileNotReadableAtText(range.Offset));
             if (current.AsSpan().SequenceEqual(range.Replacement)) { already++; continue; }
             if (!current.AsSpan().SequenceEqual(range.Original))
-                throw new InvalidDataException($"The bytes at 0x{range.Offset:X} differ from what the patch expects, so nothing was applied.");
+                throw Fault.New<InvalidDataException>(WindowsMsg.BytesDifferFromPatchText(range.Offset));
             pending.Add(range);
         }
         if (overlay.TouchedBytes + overlay.NewlyTouched(pending) > HexPatchOverlay.MaxTouchedBytes)
-            throw new IOException($"Beside the edits already made here, the patch would go over the {HexPatchOverlay.MaxTouchedBytes / (1024 * 1024)} MiB " +
-                                  "limit of changed bytes, so nothing was applied. Save or export the edits first, then apply it.");
+            throw Fault.New<IOException>(WindowsMsg.PatchOverChangeLimitText(HexPatchOverlay.MaxTouchedBytes));
         const int MaxAction = 1024 * 1024;
         int staged = 0;
         bool partOfNext = false;
@@ -155,5 +172,11 @@ public static class HexPatchExport
 }
 
 /// <summary>A patch stopped part way: what was staged before the error stays as unsaved edits, which Undo removes.</summary>
-public sealed class HexPatchPartlyAppliedException(int staged, bool partOfNext, int total, Exception inner)
-    : IOException($"Only {staged} of {total} ranges of the patch{(partOfNext ? ", and part of the next," : "")} were applied, as unsaved edits, before this error: {inner.Message}", inner);
+public sealed class HexPatchPartlyAppliedException : IOException
+{
+    public HexPatchPartlyAppliedException(int staged, bool partOfNext, int total, Exception inner)
+        : this(partOfNext ? WindowsMsg.PatchPartlyAppliedAndPartOfNextText(staged, total, ErrorText.ForPeople(inner))
+            : WindowsMsg.PatchPartlyAppliedText(staged, total, ErrorText.ForPeople(inner)), inner) { }
+
+    private HexPatchPartlyAppliedException(LocalizedText text, Exception inner) : base(text.ToString(), inner) => Fault.Attach(this, text);
+}

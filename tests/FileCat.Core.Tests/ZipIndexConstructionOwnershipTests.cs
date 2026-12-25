@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -115,6 +116,6 @@ public sealed class ZipIndexConstructionOwnershipTests(ITestOutputHelper output)
     private sealed class Sink : IEnumerationSink
     {
         public void AddBatch(ReadOnlySpan<EntryData> entries) { }
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 }

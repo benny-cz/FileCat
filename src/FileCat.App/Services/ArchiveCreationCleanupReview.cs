@@ -1,7 +1,7 @@
-using System.Text;
-using System.Text.Json;
+using FileCat.App.Messages;
 using FileCat.Core.Archives;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Services;
 
@@ -13,11 +13,9 @@ internal sealed class ArchiveCreationCleanupReview : IArchiveRetainedCleanupRevi
     public IReadOnlyList<string> FilesToRemove { get; }
     public IReadOnlyList<string> ObservedAbsent { get; }
     public bool RemovesBackup => false;
-    public string TargetDescription => "The current archive matches the verified creation. Only its recorded private sidecars will be removed.";
-    internal static bool CanOffer(InterruptedJob job) => ArchiveCleanupReview.CommonScope(job) &&
-        job.ArchiveTransactions.ContentUpdates.Count == 0 && job.ArchiveTransactions.ContentCleanups.Count == 0 &&
-        job.ArchiveTransactions.Transactions[0].Original is null && job.ArchiveTransactions.CreationCleanups.Count == 1 &&
-        job.ArchiveTransactions.Transactions[0].Nonce == job.ArchiveTransactions.CreationCleanups[0].Nonce;
+    public LocalizedText TargetDescription => ServicesMsg.VerifiedCreationCheckedAgainText;
+    internal static bool CanOffer(InterruptedJob job) =>
+        ArchiveRetainedRecoveryPolicy.Classify(job) == ArchiveRetainedRecoveryKind.CreationCleanup;
     internal ArchiveCreationCleanupReview(IArchiveCreationCleanupLease lease, string archivePath)
     {
         this.lease = lease; ArchivePath = archivePath;
@@ -32,19 +30,20 @@ internal sealed class ArchiveCreationCleanupReview : IArchiveRetainedCleanupRevi
         catch { lease.Dispose(); throw; }
     }
     public void Execute(CancellationToken ct) => cleanup.Execute(ct);
-    public void Finish() => cleanup.Finish("User approved keeping the verified created archive and reconciling its exact retained-sidecar catalog.");
-    public string Report(string outcome)
+    public void Finish() => cleanup.Finish(ServicesMsg.UserApprovedReconcilingSidecarsText);
+    public string Report(LocalizedText outcome)
     {
-        var facts = cleanup.Facts; var text = new StringBuilder("Archive creation retained-file cleanup review\n\n");
-        text.AppendLine(outcome).AppendLine().AppendLine("Archive: " + JsonSerializer.Serialize(ArchivePath));
-        text.AppendLine("Reviewed archive SHA-256: " + facts.Target.Sha256);
+        var facts = cleanup.Facts; var text = ArchiveReviewReport.Open(ServicesMsg.ArchiveCreationRetainedFileCleanupReview, outcome);
+        text.AppendLine(ServicesMsg.ReviewedArchive(PathValue.Local(ArchivePath)));
+        text.AppendLine(ServicesMsg.ReviewedArchiveSha256(facts.Target.Sha256));
         for (int i = 0; i < facts.Artifacts.Count; i++)
         {
             uint bit = 1u << i;
-            string state = (facts.DeletedMask & bit) != 0 ? "Recorded deletion" : (facts.AbsentMask & bit) != 0 ? "Recorded absence" : "Unresolved; fresh review required";
-            text.AppendLine(state + ": " + JsonSerializer.Serialize(facts.Artifacts[i].Path));
+            LocalizedText state = (facts.DeletedMask & bit) != 0 ? ServicesMsg.RecordedDeletionText
+                : (facts.AbsentMask & bit) != 0 ? ServicesMsg.RecordedAbsenceText : ServicesMsg.UnresolvedFreshReviewRequiredText;
+            text.AppendLine(Fmt.LabelValue(state, ReportQuotes.Path(facts.Artifacts[i].Path)));
         }
-        text.AppendLine(facts.IsResolved ? "All retained-file outcomes are recorded." : "Recovery tracking remains open."); return text.ToString();
+        text.AppendLine(facts.IsResolved ? ServicesMsg.AllRetainedFileOutcomesRecorded : ServicesMsg.RecoveryTrackingRemainsOpen); return text.ToString();
     }
     public void Dispose() => cleanup.Dispose();
 }

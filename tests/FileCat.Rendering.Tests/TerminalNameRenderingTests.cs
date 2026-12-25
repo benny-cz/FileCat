@@ -36,7 +36,7 @@ public sealed class TerminalNameRenderingTests
         // Native volumes can normalize the decomposed name. Compare against the identities they actually return.
         string[] nativeNames = Directory.EnumerateFiles(folder).Select(path => Path.GetFileName(path)).Order(StringComparer.Ordinal).ToArray();
         string previous = ThemeManager.RequestedName;
-        var app = Application.Current!;
+        var app = Avalonia.Application.Current!;
         var fluent = new FluentTheme();
         var styles = new StyleInclude(new Uri("avares://FileCat/")) { Source = new Uri("avares://FileCat/Themes/Styles.axaml") };
         app.Styles.Add(fluent);
@@ -114,10 +114,28 @@ public sealed class TerminalNameRenderingTests
                 Assert.Contains("Focused item: " + longName, list.FocusedInspectionText());
                 var rowBounds = list.VisibleRowBounds(longRow);
                 Assert.True(rowBounds.Height > 0);
-                double nameX = (list.ColumnLeftEdge(nameColumn) + list.ColumnRightEdge(nameColumn)) / 2;
+                double visibleLeft = Math.Max(0, list.ColumnLeftEdge(nameColumn));
+                double visibleRight = Math.Min(list.Bounds.Width, list.ColumnRightEdge(nameColumn));
+                Assert.True(visibleRight > visibleLeft + 8);
+                double nameX = visibleLeft + Math.Min(40, (visibleRight - visibleLeft) / 2);
                 var pointer = list.TranslatePoint(new Point(nameX, rowBounds.Center.Y), window)!.Value;
-                window.MouseMove(pointer);
-                Assert.Equal("Full name: " + longName, ToolTip.GetTip(list));
+                string expectedTip = "Full name: " + longName;
+                object? actualTip = null;
+                for (int attempt = 0; attempt < 20; attempt++)
+                {
+                    // A row refresh can clear the rendered-cell cache after the previous frame. Draw the current
+                    // viewport and cross the row boundary so headless input delivers a fresh hover event.
+                    Dispatcher.UIThread.RunJobs();
+                    window.CaptureRenderedFrame()?.Dispose();
+                    window.MouseMove(new Point(0, 0));
+                    window.MouseMove(pointer);
+                    actualTip = ToolTip.GetTip(list);
+                    if (Equals(actualTip, expectedTip)) break;
+                    await Task.Delay(20, ct);
+                }
+                if (!Equals(actualTip, expectedTip))
+                    TestContext.Current.TestOutputHelper?.WriteLine($"Tooltip pointer {pointer}; visible name column {visibleLeft}..{visibleRight}; row {rowBounds}; actual {actualTip ?? "(none)"}");
+                Assert.Equal(expectedTip, actualTip);
                 await vm.ExecuteAsync(CommandIds.CopyNames);
                 string copied = Assert.IsType<string>(await window.Clipboard!.TryGetTextAsync());
                 Assert.Equal(nativeNames, copied.Split(Environment.NewLine).Order(StringComparer.Ordinal));

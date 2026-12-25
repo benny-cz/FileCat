@@ -1,8 +1,10 @@
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Platform.Storage;
+using FileCat.App.Messages;
 using FileCat.Core.Diagnostics;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.App.Services;
@@ -56,7 +58,12 @@ internal sealed class FileClipboard
         uint? WindowsSequence,
         ClipboardVirtualStaging.Prepared? Staging = null);
 
-    internal sealed class ChangedException() : InvalidOperationException("The clipboard changed while Paste was reading it. Paste again to use its current contents.");
+    internal sealed class ChangedException : InvalidOperationException
+    {
+        internal ChangedException() : this(ServicesMsg.ClipboardChangedWhileReadingText) { }
+
+        private ChangedException(LocalizedText text) : base(text.ToString()) => Fault.Attach(this, text);
+    }
 
     /// <summary>A newer Copy/Cut invocation supersedes older preparation, before storage conversion awaits.</summary>
     public long BeginWrite()
@@ -99,9 +106,9 @@ internal sealed class FileClipboard
         }
     }
 
-    public async Task<Snapshot> ReadAsync(IClipboard clipboard, string? tempRoot = null)
+    public async Task<Snapshot> ReadAsync(IClipboard clipboard, string? tempRoot = null, JobManager? jobs = null)
     {
-        if (_writePending) throw new InvalidOperationException("Copy or Cut is still preparing the clipboard. Paste again when it finishes.");
+        if (_writePending) throw Fault.New<InvalidOperationException>(ServicesMsg.ClipboardStillPreparingText);
         long revision = _writeRevision;
         uint windowsSequence = _clipboardSequence();
         var publication = _publication;
@@ -120,7 +127,7 @@ internal sealed class FileClipboard
             var guard = new Snapshot([], null, owner, publication, revision,
                 windowsSequence == 0 ? null : windowsSequence);
             if (!await IsCurrentAsync(clipboard, guard)) throw new ChangedException();
-            throw new InvalidOperationException(MoveUnavailableReason(publication)!);
+            throw Fault.New<InvalidOperationException>(MoveUnavailableReason(publication)!);
         }
 
         var items = new List<ItemRef>();
@@ -151,8 +158,8 @@ internal sealed class FileClipboard
                         {
                             if (publication is not null || files.Any(file => file.TryGetLocalPath() is { } path && Path.IsPathFullyQualified(path))
                                 || advertisedFiles != files.Length || tempRoot is null || virtualDescriptors is null)
-                                throw new InvalidOperationException("The clipboard includes an item without a local file-system path. No items were pasted; copy the complete selection to a folder first.");
-                            staging = await ClipboardVirtualStaging.StageAsync(files, virtualDescriptors, tempRoot);
+                                throw Fault.New<InvalidOperationException>(ServicesMsg.ClipboardItemWithoutPathText);
+                            staging = await ClipboardVirtualStaging.StageAsync(files, virtualDescriptors, tempRoot, jobs);
                             foreach (var path in staging.Paths)
                                 items.Add(ItemRef.ForFileSystemPath(path,
                                     Directory.Exists(path) ? EntryKind.Directory : EntryKind.File));
@@ -185,8 +192,8 @@ internal sealed class FileClipboard
                 && virtualDescriptors.All(descriptor => descriptor.IsDirectory))
             {
                 if (tempRoot is null)
-                    throw new InvalidOperationException("The clipboard's virtual-folder selection could not be prepared. Nothing was pasted.");
-                staging = await ClipboardVirtualStaging.StageAsync([], virtualDescriptors, tempRoot);
+                    throw Fault.New<InvalidOperationException>(ServicesMsg.VirtualFoldersNotPreparedText);
+                staging = await ClipboardVirtualStaging.StageAsync([], virtualDescriptors, tempRoot, jobs);
                 foreach (var path in staging.Paths)
                     items.Add(ItemRef.ForFileSystemPath(path, EntryKind.Directory));
                 text = null;
@@ -206,7 +213,7 @@ internal sealed class FileClipboard
                 if (!completeNativeManifest)
                 {
                     AppLog.Warn($"Clipboard file conversion incomplete: advertised={advertisedFiles}, resolved={resolvedFiles}, native={windowsPaths?.Count ?? -1}, owned={publication is not null}, nativeSequenceAvailable={windowsSequence != 0}.");
-                    throw new InvalidOperationException("Some clipboard files could not be read. Nothing was pasted; copy the complete selection again.");
+                    throw Fault.New<InvalidOperationException>(ServicesMsg.ClipboardFilesUnreadableText);
                 }
                 if (_clipboardSequence() != windowsSequence) throw new ChangedException();
             }
@@ -215,7 +222,7 @@ internal sealed class FileClipboard
                 foreach (var path in windowsPaths)
                 {
                     if (!Path.IsPathFullyQualified(path))
-                        throw new InvalidOperationException("The clipboard includes an item without a local file-system path. No items were pasted; copy the complete selection to a folder first.");
+                        throw Fault.New<InvalidOperationException>(ServicesMsg.ClipboardItemWithoutPathText);
                     items.Add(ItemRef.ForFileSystemPath(path,
                         Directory.Exists(path) ? EntryKind.Directory : EntryKind.File));
                 }
@@ -252,7 +259,7 @@ internal sealed class FileClipboard
     }
 
     /// <summary>Called synchronously at mutation admission; a double Paste cannot move the same publication twice.</summary>
-    public bool TryBeginMove(Publication publication, out string? reason)
+    public bool TryBeginMove(Publication publication, out LocalizedText? reason)
     {
         reason = MoveUnavailableReason(publication);
         if (reason is not null) return false;
@@ -260,11 +267,11 @@ internal sealed class FileClipboard
         return true;
     }
 
-    private static string? MoveUnavailableReason(Publication publication) => publication.State switch
+    private static LocalizedText? MoveUnavailableReason(Publication publication) => publication.State switch
     {
-        MoveState.Running => "These cut items are already being moved. Open Operations (Ctrl+J) to follow that move.",
-        MoveState.Completed => "These cut items have already been moved. Select and Cut or Copy the items again for another transfer.",
-        MoveState.ReviewRequired => $"The previous move fully completed {publication.CompletedRoots} of {publication.Paths.Count} items. Open Operations (Ctrl+J) to review or retry it, or select the remaining originals and Cut again.",
+        MoveState.Running => ServicesMsg.CutItemsAlreadyBeingMovedText(),
+        MoveState.Completed => ServicesMsg.CutItemsAlreadyMovedText,
+        MoveState.ReviewRequired => ServicesMsg.PreviousMoveCompletedInPartText(publication.CompletedRoots, publication.Paths.Count),
         _ => null,
     };
 

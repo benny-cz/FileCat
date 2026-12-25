@@ -1,6 +1,9 @@
+using FileCat.App.Messages;
 using FileCat.App.ViewModels;
 using FileCat.App.Views;
 using FileCat.Core.Analysis;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 using System.Runtime.CompilerServices;
 
 namespace FileCat.App.Services;
@@ -28,16 +31,16 @@ internal sealed partial class AnalysisRollingHistoryController(AppServices servi
         CancellationToken cancellation = default)
     {
         ArgumentNullException.ThrowIfNull(proposed); proposed.Validate();
-        if (services.SettingsReadOnly) throw new InvalidOperationException("These settings are read-only.");
+        if (services.SettingsReadOnly) throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.TheseSettingsReadOnlyText);
         var current = Policy;
         if (!await AnalysisRollingHistoryPolicyDialog.ConfirmAsync(dialogs, current, proposed, services.Paths.AnalysisHistoryDirectory)) return false;
         if (Interlocked.Increment(ref _pending) > AnalysisLimits.Sessions)
-        { Interlocked.Decrement(ref _pending); throw new InvalidOperationException("History is busy. Wait for current work and review the policy again."); }
+        { Interlocked.Decrement(ref _pending); throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.HistoryBusyWaitCurrentWorkReviewText); }
         bool entered = false;
         try
         {
             await _writer.WaitAsync(cancellation); entered = true;
-            if (services.SettingsReadOnly || Policy != current) throw new InvalidOperationException("History policy changed during review. Review the current policy again.");
+            if (services.SettingsReadOnly || Policy != current) throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.HistoryPolicyChangedDuringReviewReviewText);
             if (proposed.Enabled && UnconfirmedClose is { } close) throw new AnalysisCloseUnconfirmedException(close);
             // This is the Settings draft commit. The Settings caller saves its whole reviewed
             // draft through the normal settings writer; cancellation never assigns this value.
@@ -57,13 +60,13 @@ internal sealed partial class AnalysisRollingHistoryController(AppServices servi
     private async Task<AnalysisRollingCaptureOutcome?> CaptureOnceAsync(AnalysisSession session)
     {
         try { await session.Completion.ConfigureAwait(false); }
-        catch { return Refused("History was not captured because acquisition failed."); }
+        catch { return Refused(DiskUsageServicesMsg.HistoryNotCapturedBecauseAcquisitionFailedText); }
         var cancellation = CancellationToken.None;
         if (!Policy.Enabled || services.SettingsReadOnly) return null;
         if (!session.Completion.IsCompletedSuccessfully || session.Snapshot().Phase != AnalysisPhase.Finished || session.SourceCloseFailures != 0)
-            return Refused("History was not captured because the live scan did not finish successfully with confirmed source cleanup.");
+            return Refused(DiskUsageServicesMsg.HistoryNotCapturedBecauseLiveScanText);
         if (Interlocked.Increment(ref _pending) > AnalysisLimits.Sessions)
-        { Interlocked.Decrement(ref _pending); return Refused("History capture was deferred because all history work places are in use."); }
+        { Interlocked.Decrement(ref _pending); return Refused(DiskUsageServicesMsg.HistoryCaptureDeferredBecauseAllHistoryText); }
         bool entered = false; OwnedAnalysisStore? owner = null;
         AnalysisDatasetLease? dataset = null; AnalysisSnapshotLease? memory = null;
         AnalysisRollingCaptureOutcome? outcome = null; Exception? failure = null;
@@ -85,7 +88,7 @@ internal sealed partial class AnalysisRollingHistoryController(AppServices servi
                 memory = session.AcquireSnapshot();
                 eligible = memory.Snapshot.Origin == AnalysisOrigin.LiveSession && memory.Snapshot.Phase == AnalysisPhase.Finished;
             }
-            if (!eligible) outcome = Refused("Only a completed live acquisition can enter automatic history.");
+            if (!eligible) outcome = Refused(DiskUsageServicesMsg.OnlyCompletedLiveAcquisitionCanEnterText);
             else
             {
             owner = await AnalysisRollingHistoryAccess.OpenAsync(services, cancellation).ConfigureAwait(false);
@@ -110,12 +113,12 @@ internal sealed partial class AnalysisRollingHistoryController(AppServices servi
         if (AnalysisCloseUnconfirmedException.IsPresent(failure))
         {
             Interlocked.CompareExchange(ref _unconfirmedClose, failure, null);
-            return (outcome ?? Refused("History capture was not confirmed.")) with
-            { State = AnalysisRollingCaptureState.Uncertain, Detail = "History cleanup could not be confirmed. Keep remaining files and inspect history before retrying." };
+            return (outcome ?? Refused(DiskUsageServicesMsg.HistoryCaptureNotConfirmedText)) with
+            { State = AnalysisRollingCaptureState.Uncertain, Detail = Fmt.Sentences(DiskUsageServicesMsg.HistoryCleanupNotConfirmedText, DiskUsageServicesMsg.KeepRemainingFilesText) };
         }
         return outcome ?? Refused(failure is OperationCanceledException
-            ? "History capture stopped. No successful capture is claimed; existing files were kept."
-            : "History capture was not confirmed. Existing files were kept. " + AnalysisNames.Display(failure.Message, 400));
+            ? DiskUsageServicesMsg.HistoryCaptureStoppedNoSuccessfulCaptureText
+            : DiskUsageServicesMsg.HistoryCaptureFailedText(ErrorText.ForPeople(failure)));
     }
-    private static AnalysisRollingCaptureOutcome Refused(string message) => new(AnalysisRollingCaptureState.Deferred, null, null, false, [], message);
+    private static AnalysisRollingCaptureOutcome Refused(LocalizedText message) => new(AnalysisRollingCaptureState.Deferred, null, null, false, [], message);
 }

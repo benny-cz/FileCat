@@ -1,0 +1,22 @@
+{
+  "schema": "filecat-cab-fuzz-partial/1",
+  "candidate": "17e6440816a9e3a4148b3992008003341c7c3392",
+  "image": "cab-fuzz-17e",
+  "target": "cab-strict-catalog",
+  "run": "cab-strict-catalog-long-17e-1",
+  "packetSha256": "3d9e6f77a32f9b6e1d2368c8ff3850419a8a821f930def19447be7ccbf1131c1",
+  "minimumCpuSeconds": 7200,
+  "cpuSeconds": 11099.153694,
+  "executions": 6933722,
+  "accepted": 25914,
+  "refused": 6907808,
+  "seedCount": 42,
+  "reachMinimum": 2537,
+  "oracleSkipped": 0,
+  "slowUnits": 0,
+  "disqualifyingArtifacts": 0,
+  "transportSha256": "4436ec5caaf6fb072ae05ba0810b4d95418e54aeac2e4fa690a3bad1142dda12",
+  "retainedTransport": "{repo}/.tmp/worktrees/cab-archive/.tmp/storage-evidence/ubuntu/cab-fuzz-17e-cab-strict-catalog-long-17e-1-evidence.tar.gz",
+  "guestSeal": "passed",
+  "independentHostVerification": "passed"
+}

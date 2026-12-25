@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using FileCat.Core.Archives;
 using FileCat.Core.Edit;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Tests;
 
@@ -13,7 +14,7 @@ public sealed class UnixLegacyEditSourceTests
     private sealed class Sink(List<EntryData> rows):IEnumerationSink
     {
         public void AddBatch(ReadOnlySpan<EntryData> entries){foreach(var entry in entries)rows.Add(entry);}
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 
     [Fact]

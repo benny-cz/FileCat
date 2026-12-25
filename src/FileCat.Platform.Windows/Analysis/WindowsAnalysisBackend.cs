@@ -1,7 +1,10 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows.Analysis;
@@ -33,39 +36,39 @@ public sealed unsafe partial class WindowsAnalysisBackend : IAnalysisBackend, IA
     {
         _nativeClose = nativeClose; _beforeChildren = beforeChildren; _observe = observe;
         if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
-        if (AnalysisAdmission.Refusal() is { } reason) throw new InvalidOperationException(reason);
+        if (AnalysisAdmission.Refusal() is { } reason) throw Fault.New<InvalidOperationException>(reason);
         string full = discoveryVolume is null ? Path.GetFullPath(selectedRoot) :
-            NtfsMetadataVolume.NormalizeSelection(selectedRoot) ?? throw new NotSupportedException("Choose a whole local NTFS volume.");
+            NtfsMetadataVolume.NormalizeSelection(selectedRoot) ?? throw Fault.New<NotSupportedException>(AnalysisMsg.ChooseWholeLocalNtfsVolumeText);
         bool volumeGuid = discoveryVolume is not null && full == discoveryVolume.GuidPath;
         if (!volumeGuid && (full.StartsWith("\\\\", StringComparison.Ordinal) || full.StartsWith("\\?", StringComparison.Ordinal)))
-            throw new NotSupportedException("Select a local file or folder. This adapter does not qualify network or device paths.");
-        if (!volumeGuid && GetDriveType(Path.GetPathRoot(full)!) == 4) throw new NotSupportedException("Mounted network sources require a separately qualified analysis adapter.");
+            throw Fault.New<NotSupportedException>(AnalysisMsg.SelectLocalFileFolderThisAdapterText);
+        if (!volumeGuid && GetDriveType(Path.GetPathRoot(full)!) == 4) throw Fault.New<NotSupportedException>(AnalysisMsg.MountedNetworkSourcesRequireSeparatelyQualifiedText);
         var rootLease = AnalysisNativeHandles.Acquire();
         // Bind with metadata rights first. FILE_LIST_DIRECTORY would request FILE_READ_DATA on a file root.
         try { _root = new(CreateFile(volumeGuid ? full : "\\\\?\\" + full, 0x100080, 3, 0, 3, 0x02000000 | 0x00200000 | 0x00100000, 0), rootLease, RecordCloseFailure, _nativeClose); }
         catch { rootLease.Dispose(); throw; }
-        if (_root.Value.IsInvalid) { _root.Dispose(); throw new IOException("The selected directory could not be opened."); }
+        if (_root.Value.IsInvalid) { _root.Dispose(); throw Fault.New<IOException>(AnalysisMsg.SelectedDirectoryCouldNotOpenedText); }
         try
         {
             var buffer = new char[32768];
             uint length;
             fixed (char* p = buffer) length = GetFinalPathNameByHandle(_root.Value, p, (uint)buffer.Length, 0);
             string canonical = length != 0 && length < buffer.Length ? new(buffer, 0, (int)length) :
-                discoveryVolume?.GuidPath ?? throw new IOException("The captured source path is unavailable.");
-            if (canonical.StartsWith("\\\\?\\UNC\\", StringComparison.OrdinalIgnoreCase)) throw new NotSupportedException("The captured source is a network location.");
+                discoveryVolume?.GuidPath ?? throw Fault.New<IOException>(AnalysisMsg.CapturedSourcePathUnavailableText);
+            if (canonical.StartsWith("\\\\?\\UNC\\", StringComparison.OrdinalIgnoreCase)) throw Fault.New<NotSupportedException>(AnalysisMsg.CapturedSourceNetworkLocationText);
             if (discoveryVolume is not null && NtfsMetadataVolume.Native.Capture(discoveryVolume.GuidPath, _root.Value) != discoveryVolume)
                 throw new AnalysisSourceChangedException();
             fixed (char* p = buffer) length = GetFinalPathNameByHandle(_root.Value, p, (uint)buffer.Length, 2);
-            if (length == 0 || length >= buffer.Length) throw new IOException("The source volume namespace is unavailable.");
+            if (length == 0 || length >= buffer.Length) throw Fault.New<IOException>(AnalysisMsg.SourceVolumeNamespaceUnavailableText);
             string ntPath = new(buffer, 0, (int)length);
             var parts = ntPath.Split('\\', StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length < 2 || parts[0] != "Device" || !parts[1].StartsWith("HarddiskVolume", StringComparison.Ordinal)) throw new NotSupportedException("This source namespace is unqualified.");
+            if (parts.Length < 2 || parts[0] != "Device" || !parts[1].StartsWith("HarddiskVolume", StringComparison.Ordinal)) throw Fault.New<NotSupportedException>(AnalysisMsg.ThisSourceNamespaceUnqualifiedText);
             _namespace = parts[1];
             _nativeTimePrecisionTicks = QualifiedTimePrecision(_root.Value);
             var entry = Observe(_root.Value, [], Raw(discoveryVolume is not null ? full :
                 Path.GetFileName(full.TrimEnd('\\')) is { Length: > 0 } label ? label : full), _namespace, _nativeTimePrecisionTicks);
-            if (entry.Kind is not (AnalysisKind.Directory or AnalysisKind.File)) throw new IOException("Select a file or folder, or explicitly select the resolved target of a link.");
-            if (entry.Identity is null) throw new IOException("The source does not expose a qualified root identity.");
+            if (entry.Kind is not (AnalysisKind.Directory or AnalysisKind.File)) throw Fault.New<IOException>(AnalysisMsg.SelectFileFolderExplicitlySelectResolvedText);
+            if (entry.Identity is null) throw Fault.New<IOException>(AnalysisMsg.SourceDoesNotExposeQualifiedRootText);
             if (discoveryVolume is null && entry.Kind == AnalysisKind.Directory && entry.Cloud != true)
             {
                 // An empty NT relative name reopens the held object. A dot is a literal invalid NT child name,
@@ -73,7 +76,7 @@ public sealed unsafe partial class WindowsAnalysisBackend : IAnalysisBackend, IA
                 var directory = OpenChild(_root.Value, string.Empty, directory: true);
                 try
                 {
-                    if (directory.Value.IsInvalid) throw new IOException("The captured directory could not be reopened for enumeration (error " + Marshal.GetLastPInvokeError() + ").");
+                    if (directory.Value.IsInvalid) throw Fault.New<IOException>(AnalysisMsg.FolderNotReopenedText(Marshal.GetLastPInvokeError()));
                     var current = Observe(directory.Value, [], [], _namespace);
                     if (current.Identity != entry.Identity || current.Version != entry.Version) throw new AnalysisSourceChangedException();
                 }
@@ -104,7 +107,12 @@ public sealed unsafe partial class WindowsAnalysisBackend : IAnalysisBackend, IA
             cancellation.ThrowIfCancellationRequested();
             var (status, count) = Query(lease.Handle, buffer, restart); restart = false;
             if (status == unchecked((int)0x80000006)) break; // STATUS_NO_MORE_FILES
-            if (status < 0 || count <= 0 || count > buffer.Length) throw new IOException($"Directory enumeration did not finish (status {status:X8}).");
+            if (status < 0 || count <= 0 || count > buffer.Length)
+            {
+                var unfinished = Fault.New<IOException>(AnalysisMsg.EnumerationUnfinishedText(status.ToString("X8", CultureInfo.InvariantCulture)));
+                unfinished.HResult = NtStatusHResult(status);
+                throw unfinished;
+            }
             int offset = 0;
             while (offset < count)
             {
@@ -113,7 +121,7 @@ public sealed unsafe partial class WindowsAnalysisBackend : IAnalysisBackend, IA
                 if (name is not ("." or ".."))
                 {
                     var raw = Raw(name);
-                    if (!AnalysisNames.IsObservedChild(name, windows: true, raw.Length)) throw new InvalidDataException("Invalid native directory name.");
+                    if (!AnalysisNames.IsObservedChild(name, windows: true, raw.Length)) throw Fault.New<InvalidDataException>(AnalysisMsg.InvalidNativeDirectoryNameText);
                     var relative = Raw(directory.RelativeName.Length == 0 ? name : Utf16(directory.RelativeName.AsSpan()) + "\\" + name);
                     AnalysisEntry result;
                     try
@@ -146,7 +154,7 @@ public sealed unsafe partial class WindowsAnalysisBackend : IAnalysisBackend, IA
     public AnalysisRootContainment ContainsRoot(IAnalysisBackend other)
     {
         Guard();
-        if (AnalysisAdmission.Refusal() is { } reason) throw new InvalidOperationException(reason);
+        if (AnalysisAdmission.Refusal() is { } reason) throw Fault.New<InvalidOperationException>(reason);
         if (other is not WindowsAnalysisBackend source) return AnalysisRootContainment.Unavailable;
         if (_namespace != source._namespace || _volume != source._volume) return AnalysisRootContainment.Disjoint;
         bool Current(WindowsAnalysisBackend backend)
@@ -221,10 +229,10 @@ public sealed unsafe partial class WindowsAnalysisBackend : IAnalysisBackend, IA
         var held = new List<OwnedHandle>();
         try
         {
-            if (directory.Identity is null) throw new IOException("The queued directory has no qualified identity binding.");
+            if (directory.Identity is null) throw Fault.New<IOException>(AnalysisMsg.QueuedDirectoryHasNoQualifiedIdentityText);
             var parts = Utf16(directory.RelativeName.AsSpan()).Split('\\', StringSplitOptions.RemoveEmptyEntries);
             // Retain the chain without delete sharing through enumeration. Reserve headroom for simultaneous scans.
-            if (parts.Length > 48) throw new IOException("The native handle budget limits traversal depth here.");
+            if (parts.Length > 48) throw Fault.New<IOException>(AnalysisMsg.NativeHandleBudgetLimitsTraversalDepthText);
             SafeHandle current = _root.Value;
             foreach (string part in parts)
             {
@@ -252,7 +260,7 @@ public sealed unsafe partial class WindowsAnalysisBackend : IAnalysisBackend, IA
                 handle?.Dispose();
                 bool changed = (uint)status is 0xC0000034 or 0xC000003A or 0xC0000056 or 0xC0000123;
                 throw new AnalysisEntryUnavailableException(changed ? MeasurementState.Changed : MeasurementState.Failed,
-                    changed ? "entry-changed-before-observation" : "entry-metadata-unavailable");
+                    changed ? "entry-changed-before-observation" : "entry-metadata-unavailable") { HResult = NtStatusHResult(status) };
             }
             return new(handle, reservation, RecordCloseFailure, _nativeClose);
         }
@@ -263,24 +271,24 @@ public sealed unsafe partial class WindowsAnalysisBackend : IAnalysisBackend, IA
     {
         var buffer = new char[32768]; uint length;
         fixed (char* p = buffer) length = GetFinalPathNameByHandle(handle, p, (uint)buffer.Length, 2);
-        if (length == 0 || length >= buffer.Length) throw new IOException("The private directory namespace is unavailable.");
+        if (length == 0 || length >= buffer.Length) throw Fault.New<IOException>(AnalysisMsg.PrivateDirectoryNamespaceUnavailableText);
         var parts = new string(buffer, 0, (int)length).Split('\\', StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length < 2 || parts[0] != "Device" || !parts[1].StartsWith("HarddiskVolume", StringComparison.Ordinal))
-            throw new IOException("The private directory namespace is unqualified.");
+            throw Fault.New<IOException>(AnalysisMsg.PrivateDirectoryNamespaceUnqualifiedText);
         var entry = Observe(handle, [], [], parts[1]);
         return entry.Kind == AnalysisKind.Directory ? entry.Identity : null;
     }
     private static AnalysisEntry Observe(SafeHandle h, ImmutableArray<byte> relative, byte[] raw, string sourceNamespace, ulong? timePrecisionTicks = null)
     {
         byte* standard = stackalloc byte[24]; byte* basic = stackalloc byte[40]; byte* id = stackalloc byte[24];
-        if (!GetInfo(h, 1, standard, 24) || !GetInfo(h, 0, basic, 40) || !GetInfo(h, 18, id, 24)) throw new IOException("Required file metadata is unavailable.");
+        if (!GetInfo(h, 1, standard, 24) || !GetInfo(h, 0, basic, 40) || !GetInfo(h, 18, id, 24)) throw Fault.New<IOException>(AnalysisMsg.RequiredFileMetadataUnavailableText);
         long allocation = *(long*)standard, length = *(long*)(standard + 8); uint attributes = *(uint*)(basic + 32);
-        if (allocation < 0 || length < 0) throw new InvalidDataException("Invalid native size.");
+        if (allocation < 0 || length < 0) throw Fault.New<InvalidDataException>(AnalysisMsg.InvalidNativeSizeText);
         uint tag = 0;
         if ((attributes & 0x400) != 0)
         {
             byte* reparse = stackalloc byte[8];
-            if (!GetInfo(h, 9, reparse, 8)) throw new IOException("The entry's reparse classification is unavailable.");
+            if (!GetInfo(h, 9, reparse, 8)) throw Fault.New<IOException>(AnalysisMsg.EntrysReparseClassificationUnavailableText);
             tag = *(uint*)(reparse + 4);
         }
         var (kind, cloud) = Classify(attributes, tag);
@@ -293,13 +301,16 @@ public sealed unsafe partial class WindowsAnalysisBackend : IAnalysisBackend, IA
         }
         if (cloud) allocated = AnalysisMeasurement.Missing(MeasurementState.Unsupported);
         var idBytes = new ReadOnlySpan<byte>(id + 8, 16);
+        // l10n: technical (an item's identity, which other observations are compared with)
         string? identity = idBytes.IndexOfAnyExcept((byte)0) < 0 ? null : $"win:{sourceNamespace}:{*(ulong*)id:X}:" + Convert.ToHexString(idBytes);
         DateTimeOffset? modified;
         try { modified = DateTimeOffset.FromFileTime(*(long*)(basic + 16)); } catch (ArgumentOutOfRangeException) { modified = null; }
         DateTimeOffset? created = timePrecisionTicks is null ? null : NativeFileTime(*(long*)basic);
         DateTimeOffset? changed = timePrecisionTicks is null ? null : NativeFileTime(*(long*)(basic + 24));
+        // l10n: technical (an item's version, which other observations are compared with)
         string version = $"{identity}:{length}:{*(long*)(basic + 24)}";
         if (timePrecisionTicks == 1 && kind == AnalysisKind.File && !cloud && TryReadPrimaryUsn(h) is { } usn)
+            // l10n: technical (an item's version, which other observations are compared with)
             version += ":usn-" + usn.ToString("X16", System.Globalization.CultureInfo.InvariantCulture);
         return new(relative, Utf16(raw), raw.ToImmutableArray(), kind, identity,
             kind == AnalysisKind.File ? AnalysisMeasurement.Known((ulong)length) : AnalysisMeasurement.Missing(MeasurementState.Unsupported),
@@ -338,7 +349,7 @@ public sealed unsafe partial class WindowsAnalysisBackend : IAnalysisBackend, IA
     private static ulong Volume(SafeHandle h)
     {
         byte* buffer = stackalloc byte[24];
-        if (!GetInfo(h, 18, buffer, 24)) throw new IOException("Source identity is unavailable.");
+        if (!GetInfo(h, 18, buffer, 24)) throw Fault.New<IOException>(AnalysisMsg.SourceIdentityUnavailableText);
         return *(ulong*)buffer;
     }
     private static (int Status, int Count) Query(SafeHandle h, byte[] buffer, bool restart)
@@ -351,9 +362,9 @@ public sealed unsafe partial class WindowsAnalysisBackend : IAnalysisBackend, IA
     }
     private static (string Name, int Next, uint Attributes) DirectoryName(byte[] buffer, int offset, int count)
     {
-        if (count - offset < 64) throw new InvalidDataException("Invalid native directory record.");
+        if (count - offset < 64) throw Fault.New<InvalidDataException>(AnalysisMsg.InvalidNativeDirectoryRecordText);
         uint next = BitConverter.ToUInt32(buffer, offset), length = BitConverter.ToUInt32(buffer, offset + 60);
-        if ((length & 1) != 0 || length > count - offset - 64 || next != 0 && (next < 64 + length || next > count - offset)) throw new InvalidDataException("Invalid native directory name.");
+        if ((length & 1) != 0 || length > count - offset - 64 || next != 0 && (next < 64 + length || next > count - offset)) throw Fault.New<InvalidDataException>(AnalysisMsg.InvalidNativeDirectoryNameText);
         return (Utf16(buffer.AsSpan(offset + 64, checked((int)length))), checked((int)next), BitConverter.ToUInt32(buffer, offset + 56));
     }
     private static string Utf16(ReadOnlySpan<byte> bytes) => new(MemoryMarshal.Cast<byte, char>(bytes));
@@ -380,4 +391,7 @@ public sealed unsafe partial class WindowsAnalysisBackend : IAnalysisBackend, IA
     private static partial bool GetVolumeInformationByHandle(SafeHandle handle, char* volume, uint volumeLength, uint* serial, uint* componentLength, uint* flags, char* fileSystem, uint fileSystemLength);
     [LibraryImport("ntdll.dll")] private static partial int NtCreateFile(out SafeFileHandle h, uint access, ObjectAttributes* attributes, out IoStatus io, nint allocation, uint flags, uint share, uint disposition, uint options, nint ea, uint eaLength);
     [LibraryImport("ntdll.dll")] private static partial int NtQueryDirectoryFile(SafeHandle h, nint evt, nint apc, nint ctx, out IoStatus io, byte* buffer, uint length, int kind, [MarshalAs(UnmanagedType.U1)] bool single, nint pattern, [MarshalAs(UnmanagedType.U1)] bool restart);
+    /// <summary>I-01: an NTSTATUS as the HRESULT of its Win32 error, so a failed read keeps the class of its cause.</summary>
+    private static int NtStatusHResult(int status) => RtlNtStatusToDosError(status) is var error and not 0 and not 317 ? unchecked((int)0x80070000) | (int)(error & 0xFFFF) : unchecked((int)0x80131620);
+    [LibraryImport("ntdll.dll")] private static partial uint RtlNtStatusToDosError(int status);
 }

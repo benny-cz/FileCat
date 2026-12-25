@@ -32,9 +32,9 @@ public sealed partial class AnalysisRenderingTests
     private static async Task ShowRangeWindow(Window window, DiskSpaceViewModel model)
     {
         var prepared = model.Tree; window.Show();
-        // Attaching starts a new projection. Observe its publication and render its hit tree
-        // before retaining a container: the preceding headless frame can target an old row.
-        await Until(() => !ReferenceEquals(model.Tree, prepared)); Frame(window);
+        // L-21: showing the tab keeps its projection. Render its hit tree before retaining a container: the preceding
+        // headless frame can target an old row.
+        await Until(() => { Frame(window); return model.Rows.Length > 0; }); Assert.Same(prepared, model.Tree); Frame(window);
     }
     private static Point RangeRowPoint(Window window, ListBoxItem row, double x = 65)
     {
@@ -167,7 +167,7 @@ public sealed partial class AnalysisRenderingTests
             var list = window.GetVisualDescendants().OfType<ListBox>().Single(l => AutomationLabel(l) == "Ranked analysis entries");
             void Click(int index, RawInputModifiers modifiers, double x = 65)
             {
-                var row = Assert.IsType<ListBoxItem>(list.ContainerFromIndex(index)); var point = RangeRowPoint(window, row, x);
+                var row = Assert.IsAssignableFrom<ListBoxItem>(list.ContainerFromIndex(index)); var point = RangeRowPoint(window, row, x);
                 window.MouseMove(point); window.MouseDown(point, MouseButton.Left, modifiers); window.MouseUp(point, MouseButton.Left, modifiers);
                 Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
             }
@@ -193,7 +193,7 @@ public sealed partial class AnalysisRenderingTests
             Assert.IsType<CheckBox>(window.FocusManager!.GetFocusedElement());
             window.KeyPress(Key.Space, RawInputModifiers.None, PhysicalKey.Space, null); window.KeyRelease(Key.Space, RawInputModifiers.None, PhysicalKey.Space, null);
             Assert.Equal(new ulong[] { 7 }, model.Selection.Marks);
-            var heldRow = Assert.IsType<ListBoxItem>(list.ContainerFromIndex(2)); var heldPoint = RangeRowPoint(window, heldRow);
+            var heldRow = Assert.IsAssignableFrom<ListBoxItem>(list.ContainerFromIndex(2)); var heldPoint = RangeRowPoint(window, heldRow);
             window.MouseMove(heldPoint); window.MouseDown(heldPoint, MouseButton.Left, RawInputModifiers.Shift);
             model.Query = "name:b.txt"; await model.RebuildAsync(true); Assert.Equal(5, model.Rows.Length);
             window.MouseUp(RangeRowPoint(window, heldRow), MouseButton.Left, RawInputModifiers.Shift); await Until(() => model.Rows.Length == 1, diagnostic);
@@ -210,7 +210,7 @@ public sealed partial class AnalysisRenderingTests
         try
         {
             var list = window.GetVisualDescendants().OfType<ListBox>().Single(control => AutomationLabel(control) == "Ranked analysis entries");
-            var row = Assert.IsType<ListBoxItem>(list.ContainerFromIndex(0));
+            var row = Assert.IsAssignableFrom<ListBoxItem>(list.ContainerFromIndex(0));
             var point = RangeRowPoint(window, row);
             window.MouseMove(point); window.MouseDown(point, MouseButton.Left, RawInputModifiers.Shift);
             model.Query = "name:b.txt"; await model.RebuildAsync(true); Assert.Equal(5, model.Rows.Length);
@@ -231,7 +231,7 @@ public sealed partial class AnalysisRenderingTests
         {
             Dispatcher.UIThread.RunJobs(); window.UpdateLayout(); Dispatcher.UIThread.RunJobs(); window.UpdateLayout();
             var list = window.GetVisualDescendants().OfType<ListBox>().Single(control => AutomationLabel(control) == "Ranked analysis entries");
-            var row = Assert.IsType<ListBoxItem>(list.ContainerFromIndex(0));
+            var row = Assert.IsAssignableFrom<ListBoxItem>(list.ContainerFromIndex(0));
             bool handled = false;
             row.AddHandler(InputElement.PointerReleasedEvent, (_, args) => { handled = true; args.Handled = true; }, RoutingStrategies.Bubble, handledEventsToo: true);
             var point = RangeRowPoint(window, row);

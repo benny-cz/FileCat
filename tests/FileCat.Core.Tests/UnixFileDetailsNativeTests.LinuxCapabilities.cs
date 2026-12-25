@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using FileCat.Core.Inspect;
 using FileCat.Core.Records;
+using FileCat.Tests;
 
 namespace FileCat.Core.Tests;
 
@@ -56,10 +57,10 @@ public sealed partial class UnixFileDetailsNativeTests
             Assert.DoesNotContain("File capabilities", summary.ToReport().ToText());
             Assert.DoesNotContain("file capabilities fixture payload", full.ToText());
             var capabilities = Assert.Single(full.Technical.Sections, section => section.Title == "File capabilities");
-            Assert.Contains(("Recorded execution attributes", expected), capabilities.Fields);
-            Assert.Contains(("Observation", "security.capability from fgetxattr on the held ext4 file"), capabilities.Fields);
+            Assert.Contains(("Recorded execution attributes", expected), capabilities.Fields.Shown());
+            Assert.Contains(("Observation", "security.capability from fgetxattr on the held ext4 file"), capabilities.Fields.Shown());
             Assert.Equal(name != "ordinary.bin", capabilities.Lines.Any(line =>
-                line.Contains("nosuid", StringComparison.Ordinal) && line.Contains("no_new_privs", StringComparison.Ordinal)));
+                line.ToString().Contains("nosuid", StringComparison.Ordinal) && line.ToString().Contains("no_new_privs", StringComparison.Ordinal)));
         }
     }
 }

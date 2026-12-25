@@ -1,0 +1,82 @@
+{
+  "replay": "replay-347b-osx-arm64-cab-read.tar.gz",
+  "image": "cab-fuzz-candidate-e5e4",
+  "targets": 9,
+  "skipped": [],
+  "files": 16413,
+  "failures": 0,
+  "rows": [
+    {
+      "target": "authenticode-signature",
+      "files": 921,
+      "accepted": 72,
+      "refused": 849,
+      "rid": "osx-arm64",
+      "cpu_seconds": 0.1
+    },
+    {
+      "target": "cab-header",
+      "files": 1107,
+      "accepted": 1063,
+      "refused": 44,
+      "rid": "osx-arm64",
+      "cpu_seconds": 0.2
+    },
+    {
+      "target": "cab-inspector",
+      "files": 1142,
+      "accepted": 1134,
+      "refused": 8,
+      "rid": "osx-arm64",
+      "cpu_seconds": 0.2
+    },
+    {
+      "target": "cab-lzx-decoder",
+      "files": 1020,
+      "accepted": 1019,
+      "refused": 1,
+      "rid": "osx-arm64",
+      "cpu_seconds": 1.9
+    },
+    {
+      "target": "cab-lzx-tokens",
+      "files": 1240,
+      "accepted": 1239,
+      "refused": 1,
+      "rid": "osx-arm64",
+      "cpu_seconds": 0.5
+    },
+    {
+      "target": "cab-mszip-decoder",
+      "files": 1465,
+      "accepted": 14,
+      "refused": 1451,
+      "rid": "osx-arm64",
+      "cpu_seconds": 1.1
+    },
+    {
+      "target": "cab-reader",
+      "files": 2127,
+      "accepted": 2060,
+      "refused": 67,
+      "rid": "osx-arm64",
+      "cpu_seconds": 8.7
+    },
+    {
+      "target": "cab-set",
+      "files": 6470,
+      "accepted": 1894,
+      "refused": 4576,
+      "rid": "osx-arm64",
+      "cpu_seconds": 3.1
+    },
+    {
+      "target": "cab-test",
+      "files": 921,
+      "accepted": 880,
+      "refused": 41,
+      "rid": "osx-arm64",
+      "cpu_seconds": 5.0
+    }
+  ]
+}

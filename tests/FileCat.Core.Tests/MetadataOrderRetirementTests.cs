@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text.Json;
+using FileCat.Core.Localization;
 using FileCat.Core.Metadata;
 using FileCat.Core.Resources;
 using FileCat.Core.Threading;
@@ -26,9 +27,9 @@ public sealed class MetadataOrderRetirementTests(ITestOutputHelper output)
         byte[] original = File.ReadAllBytes(path);
         var entry = new EntryData("owned.bin", EntryKind.File, original.Length, File.GetLastWriteTimeUtc(path).Ticks);
         int retiredCalls = 0, otherCalls = 0;
-        metadata.Register(new MetadataField("retired-owned", "Owned", MetadataCost.Cheap, _ => true, (p, ct) =>
+        metadata.Register(new MetadataField("retired-owned", LocalizedText.Rendered("Owned"), MetadataCost.Cheap, _ => true, (p, ct) =>
         { ct.ThrowIfCancellationRequested(); retiredCalls++; return File.ReadAllText(p); }, v => (string)v!));
-        metadata.Register(new MetadataField("other-owned", "Other", MetadataCost.Cheap, _ => true, (p, ct) =>
+        metadata.Register(new MetadataField("other-owned", LocalizedText.Rendered("Other"), MetadataCost.Cheap, _ => true, (p, ct) =>
         { ct.ThrowIfCancellationRequested(); otherCalls++; return File.ReadAllText(p); }, v => (string)v!));
         int Count(string field)
         {

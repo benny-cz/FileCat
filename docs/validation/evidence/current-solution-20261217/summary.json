@@ -1,0 +1,383 @@
+{
+  "source_commit": "21c71f869aa82acfda2fd709bae3c5b11316b700",
+  "host": "Ubuntu 24.04 WSL2 x64, kernel 6.18.58.1-microsoft-standard-WSL2, ordinary UID 1000",
+  "solution_exit": 0,
+  "projects": [
+    {
+      "project": "filecat.app.tests.dll",
+      "passed": 4073,
+      "failed": 0,
+      "skipped": 490,
+      "total": 4563,
+      "trx": "_BENNY-WORKSTATION_2026-12-17_05_39_43.trx",
+      "trx_sha256": "3cc7dc8dda759befabb17eddaf4078daa7fa1840cd334f8f8c50f05aeb6e17d1",
+      "test_dll_sha256": "8768cd0941a11132bdc018759a216c7e0765d9002b164e3fa632df7eb594184e",
+      "top_skip_reasons": [
+        {
+          "count": 28,
+          "reason": "Windows native reparse presentation."
+        },
+        {
+          "count": 21,
+          "reason": "Requires the ordinary macOS disposable permissions volume."
+        },
+        {
+          "count": 19,
+          "reason": "Windows junction boundary; Unix mounted paths need separate qualification."
+        },
+        {
+          "count": 16,
+          "reason": "Requires the ordinary Linux ext4 permissions fixture."
+        },
+        {
+          "count": 16,
+          "reason": "Requires the disposable normal-user Windows NTFS fixture."
+        },
+        {
+          "count": 15,
+          "reason": "The real owned HKCU Registry search requires Windows."
+        },
+        {
+          "count": 12,
+          "reason": "Explicit disposable Windows 11 client, medium integrity, NTFS command qualification."
+        },
+        {
+          "count": 11,
+          "reason": "Run the explicit sandboxed macOS application-worker UI lane."
+        },
+        {
+          "count": 11,
+          "reason": "Run the explicit standard-user native edit UI lane."
+        },
+        {
+          "count": 11,
+          "reason": "Run the explicit standard-user native creation UI lane."
+        },
+        {
+          "count": 11,
+          "reason": "Run the explicit confined Linux application-worker UI lane."
+        },
+        {
+          "count": 10,
+          "reason": "Run in the owned medium/high Windows fixture."
+        }
+      ]
+    },
+    {
+      "project": "filecat.application.tests.dll",
+      "passed": 45,
+      "failed": 0,
+      "skipped": 2,
+      "total": 47,
+      "trx": "_BENNY-WORKSTATION_2026-12-17_06_05_03.trx",
+      "trx_sha256": "89268b43626c47f6503b109ba37e29ce64937d4e3916977aa1a3d62c202b8c0f",
+      "test_dll_sha256": "49876ded911fc578958378564f1818d15fee94b2d5d29114871a20d0fdadb668",
+      "top_skip_reasons": [
+        {
+          "count": 1,
+          "reason": "Windows adapter capability check."
+        },
+        {
+          "count": 1,
+          "reason": "Windows native folder admission."
+        }
+      ]
+    },
+    {
+      "project": "filecat.core.tests.dll",
+      "passed": 13534,
+      "failed": 0,
+      "skipped": 656,
+      "total": 14190,
+      "trx": "_BENNY-WORKSTATION_2026-12-17_06_05_13.trx",
+      "trx_sha256": "740df477e6af1580c059d3f5171d3bcb4cacadf6910810b126a31dfe4975168b",
+      "test_dll_sha256": "596384f54c44780d85fe1a01c56feccbe0a456c476d1efe196c6d8990aed6cc0",
+      "top_skip_reasons": [
+        {
+          "count": 100,
+          "reason": "Requires an ordinary macOS worker with its temporary directory on the disposable test volume."
+        },
+        {
+          "count": 42,
+          "reason": "Requires an explicitly enabled Linux x64 ext4 fixture."
+        },
+        {
+          "count": 42,
+          "reason": "Explicit owned native lane required."
+        },
+        {
+          "count": 30,
+          "reason": "Windows path spellings."
+        },
+        {
+          "count": 18,
+          "reason": "This control requires native Windows FileShare.None to observe source retirement."
+        },
+        {
+          "count": 16,
+          "reason": "Needs a test host that runs elevated (Windows) or as root (Linux, macOS); the assumed case runs everywhere."
+        },
+        {
+          "count": 15,
+          "reason": "Native macOS archive sandbox lane."
+        },
+        {
+          "count": 14,
+          "reason": "Set FILECAT_ARCHIVE_SCALE=1 for the AT18 writer scale measurement."
+        },
+        {
+          "count": 14,
+          "reason": "Requires the task-owned Linux filesystem images in a private mount namespace."
+        },
+        {
+          "count": 12,
+          "reason": "Windows sparse-file control codes are required."
+        },
+        {
+          "count": 11,
+          "reason": "Set FILECAT_CAB_CORPUS_DIR to the frozen six-item CAB corpus for WP-W10-M1."
+        },
+        {
+          "count": 10,
+          "reason": "Requires disposable native mounts and an ordinary Linux process."
+        }
+      ]
+    },
+    {
+      "project": "filecat.platform.windows.tests.dll",
+      "passed": 438,
+      "failed": 0,
+      "skipped": 2479,
+      "total": 2917,
+      "trx": "_BENNY-WORKSTATION_2026-12-17_06_31_46.trx",
+      "trx_sha256": "2b16015a6faac57330dc3f5e4081228c547423a9ad6c829b8c76ea1129f67152",
+      "test_dll_sha256": "03819936a9c358bcf1b01033af40ad03a8c7d11bd2b2b01e0271c73263bd4830",
+      "top_skip_reasons": [
+        {
+          "count": 447,
+          "reason": "Run the explicit Windows archive containment qualification lane."
+        },
+        {
+          "count": 236,
+          "reason": "Windows native archive storage required."
+        },
+        {
+          "count": 101,
+          "reason": "Requires an explicitly prepared disposable Windows EFS output fixture."
+        },
+        {
+          "count": 58,
+          "reason": "Windows trust API."
+        },
+        {
+          "count": 54,
+          "reason": "Windows native storage required."
+        },
+        {
+          "count": 53,
+          "reason": "Native Windows discard required."
+        },
+        {
+          "count": 48,
+          "reason": "Windows native capture recovery required."
+        },
+        {
+          "count": 48,
+          "reason": "Windows native storage admission lane required."
+        },
+        {
+          "count": 41,
+          "reason": "Requires the ordinary Windows permissions scope fixture."
+        },
+        {
+          "count": 39,
+          "reason": "Requires an explicitly prepared disposable NTFS volume on Windows 11."
+        },
+        {
+          "count": 36,
+          "reason": "Native Windows file identities and staging publication require Windows."
+        },
+        {
+          "count": 35,
+          "reason": "Windows native snapshot lane required."
+        }
+      ]
+    },
+    {
+      "project": "filecat.remote.tests.dll",
+      "passed": 2496,
+      "failed": 0,
+      "skipped": 342,
+      "total": 2838,
+      "trx": "_BENNY-WORKSTATION_2026-12-17_06_31_54.trx",
+      "trx_sha256": "0fda3a71d6e133dd46a79ed4460fd7afb8f730b6f8fe010534674b6c9615769e",
+      "test_dll_sha256": "c75818d7dc8d034161d4acfc2920d53731447b06794f67cba9dcd42248550aa8",
+      "top_skip_reasons": [
+        {
+          "count": 129,
+          "reason": "This owned OpenSSH case requires a user-mode sshd; it is unavailable here."
+        },
+        {
+          "count": 45,
+          "reason": "No FTP/FTPS test server here (pip install pyftpdlib pyopenssl, or set FILECAT_PYTHON)."
+        },
+        {
+          "count": 34,
+          "reason": "No owned FTP/TLS fixture here (pyftpdlib and pyOpenSSL are required)."
+        },
+        {
+          "count": 31,
+          "reason": "Requires the private ordinary-user OpenSSH admission fixture under /run/user."
+        },
+        {
+          "count": 29,
+          "reason": "Set FILECAT_REMOTE_LAB, FILECAT_REMOTE_LAB_USER and FILECAT_REMOTE_LAB_PASSWORD to a disposable test server."
+        },
+        {
+          "count": 18,
+          "reason": "No FTP test server here (pip install pyftpdlib, or set FILECAT_PYTHON)."
+        },
+        {
+          "count": 12,
+          "reason": "No OpenSSH sshd here (install openssh-server or set FILECAT_SSHD)."
+        },
+        {
+          "count": 6,
+          "reason": "Requires the owned pyftpdlib FTP test server."
+        },
+        {
+          "count": 4,
+          "reason": "No FTPS test server here (pip install pyftpdlib pyopenssl, or set FILECAT_PYTHON)."
+        },
+        {
+          "count": 4,
+          "reason": "No user-mode OpenSSH sshd is available on this platform."
+        },
+        {
+          "count": 3,
+          "reason": "Set FILECAT_TV12_SFTP_HOST for an owned external SFTP fixture."
+        },
+        {
+          "count": 3,
+          "reason": "Set FILECAT_TV12_FTP_HOST for an owned external FTP fixture."
+        }
+      ]
+    },
+    {
+      "project": "filecat.rendering.tests.dll",
+      "passed": 1145,
+      "failed": 0,
+      "skipped": 12,
+      "total": 1157,
+      "trx": "_BENNY-WORKSTATION_2026-12-17_06_32_29.trx",
+      "trx_sha256": "cb1b60fccdf31381e8e0aff9204a4c62e9cfd7b00173d4c8d938991479e57b68",
+      "test_dll_sha256": "ff9209f68b878caebf1bdb50240a3dd17a25ca345fdee0339e11b490acace09c",
+      "top_skip_reasons": [
+        {
+          "count": 3,
+          "reason": "Opt-in native filesystem resource suite; run only on an idle test guest."
+        },
+        {
+          "count": 1,
+          "reason": "Drive letters are Windows paths."
+        },
+        {
+          "count": 1,
+          "reason": "Long-path prefixes are Windows paths."
+        },
+        {
+          "count": 1,
+          "reason": "Requires a small, separately mounted native test volume."
+        },
+        {
+          "count": 1,
+          "reason": "Requires two separately mounted native APFS test volumes in one owned container."
+        },
+        {
+          "count": 1,
+          "reason": "Set FILECAT_COLUMN_BASELINE_OUT to capture the bounded performance run."
+        },
+        {
+          "count": 1,
+          "reason": "Set FILECAT_OWNER_ANALYSIS_OUT for the bounded O5 analysis measurement."
+        },
+        {
+          "count": 1,
+          "reason": "Set FILECAT_OWNER_PERFORMANCE_OUT for the bounded PF2 run."
+        },
+        {
+          "count": 1,
+          "reason": "The Windows Owner default width has its own native font check."
+        },
+        {
+          "count": 1,
+          "reason": "Windows offline file attributes are required."
+        }
+      ]
+    },
+    {
+      "project": "filecat.terminal.tests.dll",
+      "passed": 1065,
+      "failed": 0,
+      "skipped": 35,
+      "total": 1100,
+      "trx": "_BENNY-WORKSTATION_2026-12-17_06_40_45.trx",
+      "trx_sha256": "1d4a50953ee43c2b79092947e1b774582b7a6fd253b09cfee27fec5a838aa4fe",
+      "test_dll_sha256": "1dbab15289574a96eb3adef7d5824ec87d542e3ca3e33238c8ff853c312918f0",
+      "top_skip_reasons": [
+        {
+          "count": 11,
+          "reason": "Registry mutation requires Windows."
+        },
+        {
+          "count": 6,
+          "reason": "An ordinary Windows process is required."
+        },
+        {
+          "count": 3,
+          "reason": "Windows paths need Windows."
+        },
+        {
+          "count": 2,
+          "reason": "Registry browsing requires Windows."
+        },
+        {
+          "count": 1,
+          "reason": "Windows console handoff requires Windows."
+        },
+        {
+          "count": 1,
+          "reason": "The Windows session paths need Windows."
+        },
+        {
+          "count": 1,
+          "reason": "The Win32 clipboard route."
+        },
+        {
+          "count": 1,
+          "reason": "The Registry needs Windows."
+        },
+        {
+          "count": 1,
+          "reason": "The macOS worker entry requires macOS."
+        },
+        {
+          "count": 1,
+          "reason": "The macOS route: pbcopy."
+        },
+        {
+          "count": 1,
+          "reason": "Set FILECAT_TEST_LIVE_CLIPBOARD=1 only where this desktop's clipboard may be overwritten."
+        },
+        {
+          "count": 1,
+          "reason": "Set FILECAT_TEST_FIND_SCALE=1 to time following a million results."
+        }
+      ]
+    }
+  ],
+  "total_passed": 22796.0,
+  "total_failed": 0.0,
+  "total_skipped": 4016.0,
+  "total_cases": 26812.0
+}

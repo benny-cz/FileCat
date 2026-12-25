@@ -1,0 +1,137 @@
+{
+  "schema": "filecat-cab-test-run/1",
+  "lane": "WP-R5",
+  "rid": "linux-x64",
+  "testedCommit": "3243f1699736a01eb8517d2d642e78834f2ebddd",
+  "testedTree": "9d42a0e99fe123a6425ec4fae42e0ee350e05bd5",
+  "sourcePacketSha256": "c34c348d70883db0eeee5c1b9b1a7dad5ea23f577b915f2d4e9794a5a5ceb9a0",
+  "inventorySha256": "943fecb24591aaebdbca1373d36f59be6a4713b11df8f285f63834a2786b29b4",
+  "suites": [
+    {
+      "project": "FileCat.App.Tests",
+      "selection": "wp-r5-app",
+      "assemblySha256": "1ad810deb0dfd3996f5a7596093dfb6cd7ef5c78194cf85eb10a7911c9249696",
+      "trxSha256": "5412b4abfb7abdc4e7a665902e92d00833e5a9db90266c850707db63fa2a9aad",
+      "exitCode": 0,
+      "total": 50,
+      "passed": 50,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-CABCOMMANDTEXT-TEST-ARCHIVE-INTEGRITY-IS-DESCRIBED-AND-FOUND-BY-ITS-KEYWORDS",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABCOMMANDTEXT-UNPACK-IS-FOUND-BY-CAB",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTUI-A-MIXED-SELECTION-SUBMITS-ONE-JOB-PER-FORMAT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTUI-A-NESTED-CABINET-RECEIVES-THE-COPY-FIRST-NOTICE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTUI-AN-OPEN-CABINET-WITH-A-DIFFERENT-SUFFIX-KEEPS-ITS-TESTER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTUI-WITH-NOTHING-TESTABLE-SELECTED-THE-NOTICE-IS-CAB-T-10",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-LISTINGNOTESUI-COMPLETED-LISTINGS-EXPOSE-BOUNDED-NOTES-ON-THE-LIST-AUTOMATION-PEER",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-LISTINGNOTESUI-THE-BANNER-SHOWS-THE-LAST-ISSUE-WHEN-THERE-IS-ONE-AND-THE-NOTES-OTHERWISE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-LISTINGNOTESUI-THE-DETAILS-COLUMN-CAN-BE-CHOSEN-FOR-ANY-PANEL-AND-IS-IN-NO-DEFAULT-SET",
+          "outcome": "Passed"
+        }
+      ]
+    },
+    {
+      "project": "FileCat.Core.Tests",
+      "selection": "wp-r5-core",
+      "assemblySha256": "65897af4436f1fce8d5ce40f111f51e49b4cded127584b560e721dbe0f77a093",
+      "trxSha256": "0b804ca32750822cb9f469620d9e54a3df721415e075fe736171c25ee9ad7a1e",
+      "exitCode": 0,
+      "total": 37,
+      "passed": 37,
+      "skipped": 0,
+      "failed": 0,
+      "cases": [
+        {
+          "caseId": "CAB-CABTESTCOMMAND-A-CUT-TABLE-TESTS-THE-EARLIER-MEMBERS-AND-A-TRUE-EMPTY-HAS-ITS-OWN-NOTE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTCOMMAND-A-FAILED-BLOCK-PRESERVES-PRIOR-SUCCESSES-AND-REPORTS-UNOWNED-DAMAGE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTCOMMAND-A-SIGNED-CABINET-REPORTS-ITS-SIGNATURE-AND-TEST-STILL-CHECKS-ONLY-CABINET-DATA",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTCOMMAND-AN-INCOMPLETE-SET-COUNTS-A-LOST-CONTINUATION-AS-NOT-CHECKED-AND-REPORTS-IT-ONCE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTCOMMAND-AN-OVERSIZED-FRAGMENTED-BLOCK-IS-COUNTED-ONCE-AFTER-REASSEMBLY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTCOMMAND-CANCELLATION-AFTER-A-BLOCK-ENDS-THE-TEST-WITHOUT-A-REPORT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTCOMMAND-CANTEST-FOLLOWS-THE-NAME-ONLY-AND-READS-NO-FILE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTCOMMAND-EVERY-FILE-IS-TESTED-AND-PROGRESS-COUNTS-DECODED-BYTES",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTCOMMAND-STORED-FILES-USE-INTERSECTING-BLOCKS-AND-MSZIP-FILES-USE-ALL-REQUIRED-HISTORY",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTCOMMAND-THE-FIRST-TWO-HUNDRED-MEMBER-DETAILS-ARE-RETAINED-AND-EVERY-MEMBER-IS-COUNTED",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTCOMMAND-UNOWNED-FOLDER-DAMAGE-IS-BOUNDED-AND-DOES-NOT-REPORT-AN-EMPTY-CABINET",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-CABTESTCOMMAND-WITHOUT-A-WRITE-PROFILE-FOR-CAB-NO-NOTE-FOR-CHANGES-IS-GIVEN",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-PROVIDERARCHIVETESTEXECUTOR-A-LATER-CABINET-IS-COVERED-ONLY-BY-A-COMPLETED-DIRECT-TEST-OF-ITS-SET-FALSE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-PROVIDERARCHIVETESTEXECUTOR-A-LATER-CABINET-IS-COVERED-ONLY-BY-A-COMPLETED-DIRECT-TEST-OF-ITS-SET-TRUE",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-PROVIDERARCHIVETESTEXECUTOR-A-NAMED-PROVIDER-PRESERVES-DISPATCH-AND-A-LATE-SOURCE-ERROR-CONTROLS-THE-RESULT",
+          "outcome": "Passed"
+        },
+        {
+          "caseId": "CAB-PROVIDERARCHIVETESTEXECUTOR-MATCHING-PATHS-WITH-CHANGED-VOLUME-EVIDENCE-DO-NOT-ESTABLISH-COVERAGE",
+          "outcome": "Passed"
+        }
+      ]
+    }
+  ]
+}

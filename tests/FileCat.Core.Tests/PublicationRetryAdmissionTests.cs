@@ -66,7 +66,7 @@ public sealed class PublicationRetryAdmissionTests(ITestOutputHelper output)
                 Assert.Equal(JobState.Failed, job.State); Assert.Equal(0, job.BytesDone); Assert.Equal(0, files.Published);
                 Assert.Equal(1, files.Attempts); Assert.Equal(previous, File.ReadAllBytes(target));
                 Assert.Equal(route == "skip-error" ? 1 : 2, decisions.Count);
-                Assert.Contains(job.Issues, i => i.Message.Contains(route == "skip-error" ? "owned publication failed" : "source image or container file", StringComparison.Ordinal));
+                Assert.Contains(job.Issues, i => i.Message.ToString().Contains(route == "skip-error" ? "owned publication failed" : "source image or container file", StringComparison.Ordinal));
             }
         }
         finally { foreach (var job in jobs.Jobs) job.Cancel(); Assert.True(SpinWait.SpinUntil(() => !jobs.HasActiveWork, TimeSpan.FromSeconds(5))); }

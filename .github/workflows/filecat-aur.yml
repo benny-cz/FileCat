@@ -13,6 +13,9 @@ on:
 permissions:
   contents: read
 
+env:
+  FILECAT_UI_LANGUAGE: en # Scripts match FileCat's English texts.
+
 jobs:
   prepare:
     if: github.repository == 'benny-cz/FileCat' && (github.event_name != 'release' || !github.event.release.prerelease)

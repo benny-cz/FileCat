@@ -184,24 +184,25 @@ public static class PartitionSearch
                 FileSystems.Fat => Fat(disk, p, boot, backup: false),
                 _ => null,
             };
-            if (Accept(own) is { } hit) return hit with { Found = $"its boot sector at {Place(p)} is intact" };
+            if (Accept(own) is { } hit) return hit with { Found = new(VolumeProofKind.BootSector, p) };
         }
         // A damaged first sector: FAT32 keeps a copy six sectors on, exFAT its whole boot region twelve sectors on.
         if (At(p + 6 * Sector) is { } fat32 && FileSystems.Detect(fat32) == FileSystems.Fat && IsFat32(fat32) &&
             BinaryPrimitives.ReadUInt16LittleEndian(fat32.AsSpan(50)) == 6 && Accept(Fat(disk, p, fat32, backup: true)) is { } fromCopy)
-            return fromCopy with { Boot = fat32, Found = $"its first sector is damaged, and FAT32's copy of it six sectors on is intact" };
+            return fromCopy with { Boot = fat32, Found = new(VolumeProofKind.Fat32Copy, p + 6 * Sector) };
         if (At(p + 12 * Sector) is { } exfat && FileSystems.Detect(exfat) == FileSystems.ExFat && exfat[108] == 9 &&
             Accept(ExFat(disk, p, p + 12 * Sector, exfat)) is { } fromBackup)
-            return fromBackup with { Boot = exfat, Found = "its first sector is damaged, and exFAT's backup boot region twelve sectors on is intact" };
+            return fromBackup with { Boot = exfat, Found = new(VolumeProofKind.ExFatBackup, p + 12 * Sector) };
         // A volume that ends here: NTFS keeps a copy of its boot sector in its last sector.
         foreach (int sector in new[] { Sector, 4096 })
             if (At(p - sector) is { } last && FileSystems.Detect(last) == FileSystems.Ntfs && Accept(Ntfs(disk, p - sector, last, backup: true)) is { } fromEnd)
-                return fromEnd with { Boot = last, Found = $"its first sector is damaged, and NTFS's copy of it in its last sector ({Place(p - sector)}) is intact" };
+                return fromEnd with { Boot = last, Found = new(VolumeProofKind.NtfsCopy, p - sector) };
         return null;
     }
 
     /// <summary>"1 MiB" at a megabyte, else "sector 63": how partition tools say where partitions start.</summary>
-    internal static string Place(long offset) => offset % MiB == 0 ? $"{offset / MiB:N0} MiB" : $"sector {offset / Sector:N0}";
+    internal static (DiskPlaceUnit Unit, long Offset, long Sector) Place(long offset) =>
+        (offset % MiB == 0 ? DiskPlaceUnit.Megabytes : DiskPlaceUnit.Sectors, offset, offset / Sector);
 
     private static bool IsFat32(byte[] boot) => BinaryPrimitives.ReadUInt16LittleEndian(boot.AsSpan(22)) == 0;
 

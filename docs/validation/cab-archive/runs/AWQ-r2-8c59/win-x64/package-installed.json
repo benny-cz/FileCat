@@ -1,0 +1,53 @@
+{
+  "schema": "filecat-cab-evidence/1",
+  "caseId": "package-installed",
+  "rid": "win-x64",
+  "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+  "result": "passed",
+  "routeOutcome": "passed",
+  "packageKind": "installed",
+  "packageSha256": "d5c4615d9fc16d647b73c08f4a567b2893e95aa36cc63ce26bbe890477eb3ea3",
+  "workerSha256": "0a510e954b0acd4f7199afb0ac06a0a551080e73ae371255fcf987a4bd38de70",
+  "extractionInventory": {
+    "packageSha256": "d5c4615d9fc16d647b73c08f4a567b2893e95aa36cc63ce26bbe890477eb3ea3",
+    "workerFile": "FileCat.exe",
+    "workerSha256": "0a510e954b0acd4f7199afb0ac06a0a551080e73ae371255fcf987a4bd38de70",
+    "verification": "passed",
+    "workerPath": "C:/Program Files/FileCat/FileCat.exe",
+    "method": "installed by the installed route lane and hashed at the install path"
+  },
+  "sources": [
+    {
+      "file": "FileCat-1.0.0-win-x64-setup.exe",
+      "sha256": "d5c4615d9fc16d647b73c08f4a567b2893e95aa36cc63ce26bbe890477eb3ea3"
+    },
+    {
+      "file": "FileCat.exe",
+      "sha256": "0a510e954b0acd4f7199afb0ac06a0a551080e73ae371255fcf987a4bd38de70"
+    },
+    {
+      "file": "windows-installer-package-route-8c59.json",
+      "sha256": "ac0c71c54a904dc8bc4342181cbab689ba60be79f81cc20c8c84c97721b8bc5b"
+    },
+    {
+      "file": "windows-installer-package-route-8c59.trx",
+      "sha256": "af5f8b5f5d934e61969b7892d98badc9cce233442d9ceff75f4dcf7232383ac0"
+    },
+    {
+      "file": "windows-installer-environment-8c59.json",
+      "sha256": "72feb288bcfc815684f2c6e61a558651e064cfb4e62fc4efb846329b663d2d90"
+    },
+    {
+      "file": "compiler-8c59.json",
+      "sha256": "fb60288c631b05eb548d3a8c65662c863868120157246c1e9a82411b51f82cc1"
+    },
+    {
+      "file": "installer-win-x64-8c59.json",
+      "sha256": "ed7065a53df5ecb48065600cb0750d74443d2dc36c1086c636ecc209f33c1bae"
+    },
+    {
+      "file": "sbom-1.0.0-dev-win-x64-setup-payload.spdx.json",
+      "sha256": "f5ae5cd54f0b586bcd37bd4026ebdbd9b7bc60e568c10dadfdfed731fc09de79"
+    }
+  ]
+}

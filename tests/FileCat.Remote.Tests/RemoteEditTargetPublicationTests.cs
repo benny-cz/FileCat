@@ -74,7 +74,7 @@ public sealed class RemoteEditTargetPublicationTests(ITestOutputHelper output)
             Assert.Equal(during, rig.Snapshot());
             Assert.Equal(sourceHash, Hash(File.ReadAllBytes(rig.SourcePath)));
             Assert.Equal(0, job.BytesDone);
-            Assert.Contains(job.Issues, i => i.Message.Contains(
+            Assert.Contains(job.Issues, i => i.Message.ToString().Contains(
                 change == "same-size-time" ? "destination content changed on the server" : "destination changed on the server",
                 StringComparison.Ordinal));
         }
@@ -124,7 +124,7 @@ public sealed class RemoteEditTargetPublicationTests(ITestOutputHelper output)
         Assert.Equal(sourceHash, Hash(File.ReadAllBytes(rig.SourcePath)));
         Assert.Equal(0, job.BytesDone);
         Assert.DoesNotContain(rig.Calls, c => c.Operation is "CreateNew" or "Rename" or "TryReplace" or "Delete");
-        Assert.Contains(job.Issues, i => i.Message.Contains("content changed", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, i => i.Message.ToString().Contains("content changed", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -208,7 +208,7 @@ public sealed class RemoteEditTargetPublicationTests(ITestOutputHelper output)
             else
             {
                 Assert.Empty(targetCalls);
-                Assert.Contains(job.Issues, i => i.Message.Contains("Not written:", StringComparison.Ordinal));
+                Assert.Contains(job.Issues, i => i.Message.ToString().Contains("Not written:", StringComparison.Ordinal));
             }
         }
     }
@@ -265,7 +265,7 @@ public sealed class RemoteEditTargetPublicationTests(ITestOutputHelper output)
             name => name.StartsWith(JournalRecovery.StagedPrefix, StringComparison.Ordinal));
         Assert.Contains(rig.Calls, call => call.Operation == "TryReplace" && call.Path == Target);
         Assert.DoesNotContain(rig.Calls, call => call.Operation == "Delete" && call.Path == Target);
-        Assert.Contains(job.Issues, issue => issue.Message.Contains("Not written:", StringComparison.Ordinal));
+        Assert.Contains(job.Issues, issue => issue.Message.ToString().Contains("Not written:", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -317,7 +317,7 @@ public sealed class RemoteEditTargetPublicationTests(ITestOutputHelper output)
         Assert.Equal(sourceHash, Hash(File.ReadAllBytes(rig.SourcePath)));
         Assert.DoesNotContain(rig.Calls, call => call.Operation == "Rename" && call.Path == Target);
         Assert.DoesNotContain(rig.Calls, call => call.Operation == "Delete" && call.Path == intent.Target);
-        Assert.Contains(job.Issues, issue => issue.Message.Contains(intent.Target!, StringComparison.Ordinal));
+        Assert.Contains(job.Issues, issue => issue.Message.ToString().Contains(intent.Target!, StringComparison.Ordinal));
     }
 
     [Theory]
@@ -360,7 +360,7 @@ public sealed class RemoteEditTargetPublicationTests(ITestOutputHelper output)
         Assert.Equal(sourceHash, Hash(File.ReadAllBytes(rig.SourcePath)));
         Assert.DoesNotContain(rig.Calls, call => call.Operation == "Rename" && call.Path == Target);
         Assert.DoesNotContain(rig.Calls, call => call.Operation == "Delete" && call.Path == intent.Target);
-        Assert.Contains(job.Issues, issue => issue.Message.Contains(intent.Target!, StringComparison.Ordinal));
+        Assert.Contains(job.Issues, issue => issue.Message.ToString().Contains(intent.Target!, StringComparison.Ordinal));
     }
 
     [Theory]
@@ -463,7 +463,7 @@ public sealed class RemoteEditTargetPublicationTests(ITestOutputHelper output)
             Assert.Contains(server.Dir("/owned").Children.Keys, name => name == RemotePath.Name(backup.Target!));
         if (failure is "backup-move" or "backup-move-uncertain" or "publish")
             Assert.Contains(server.Dir("/owned").Children.Keys, name => name == RemotePath.Name(backup.Staged!));
-        Assert.Contains(job.Issues, issue => issue.Message.Contains(backup.Target!, StringComparison.Ordinal));
+        Assert.Contains(job.Issues, issue => issue.Message.ToString().Contains(backup.Target!, StringComparison.Ordinal));
     }
 
     private static void RenameOnServer(FakeSftpServer server, string source, string target)
@@ -616,6 +616,8 @@ public sealed class RemoteEditTargetPublicationTests(ITestOutputHelper output)
             return inner.List(path, ct).Select(e => (IRemoteEntry)new Entry(e, calls, beforeMove, afterMove, beforeDelete)).ToArray();
         }
         public RemoteStat? Stat(string path) { calls.Enqueue(new("Stat", path)); return inner.Stat(path); }
+        public bool LooksUpLinksThemselves => inner.LooksUpLinksThemselves;
+        public RemoteStat? LookupExact(string path, CancellationToken ct) { calls.Enqueue(new("LookupExact", path)); return inner.LookupExact(path, ct); }
         public Stream OpenRead(string path) { calls.Enqueue(new("OpenRead", path)); return inner.OpenRead(path); }
         public Stream CreateNew(string path) { calls.Enqueue(new("CreateNew", path)); return inner.CreateNew(path); }
         public Stream OpenWriteAt(string path, long offset) { calls.Enqueue(new("OpenWriteAt", path)); return inner.OpenWriteAt(path, offset); }

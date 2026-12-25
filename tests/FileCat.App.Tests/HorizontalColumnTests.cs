@@ -11,6 +11,7 @@ using FileCat.App.Controls;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
 using Location = FileCat.Core.Resources.Location;
 
@@ -112,7 +113,7 @@ public sealed class HorizontalColumnTests
         f.Frame();
         Assert.Equal(0, f.List.HorizontalOffset);
         f.Services.Columns.Replace([("Compact", [
-            new ColumnSpec(ColumnField.Name, "Name", 1, Star: true),
+            new ColumnSpec(ColumnField.Name, LocalizedText.Rendered("Name"), 1, Star: true),
         ])]);
         f.Tab.ColumnProfile = 0;
         f.Frame();
@@ -125,9 +126,9 @@ public sealed class HorizontalColumnTests
     {
         using var f = new Fixture(320, 13);
         f.Services.Columns.Replace([("Two fill", [
-            new ColumnSpec(ColumnField.Name, "Name", 1, Star: true),
-            new ColumnSpec(ColumnField.Extension, "Ext", 1, Star: true),
-            new ColumnSpec(ColumnField.Size, "Size", 130, RightAlign: true),
+            new ColumnSpec(ColumnField.Name, LocalizedText.Rendered("Name"), 1, Star: true),
+            new ColumnSpec(ColumnField.Extension, LocalizedText.Rendered("Ext"), 1, Star: true),
+            new ColumnSpec(ColumnField.Size, LocalizedText.Rendered("Size"), 130, RightAlign: true),
         ])]);
         for (int i = 0; i < 100; i++) File.WriteAllText(Path.Combine(f.Folder, $"item-{i:D3}.txt"), "x");
         f.Tab.Refresh();

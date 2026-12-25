@@ -1,9 +1,12 @@
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Archives.Unix;
 
 internal sealed partial class UnixArchiveFile
 {
     private sealed class CreationReview(UnixArchiveFile issuer, ArchiveFileObservation stage, string targetLeaf, ArchiveUnixOuterMetadata metadata, byte[] witness)
-        : ArchiveCreatePublicationReview(issuer, stage, targetLeaf, UnixArchiveNative.Mac ? ArchiveCreationBackend.MacApfs : ArchiveCreationBackend.LinuxExt4, witness)
+        : ArchiveCreatePublicationReview(issuer, stage, targetLeaf, UnixArchiveNative.Mac ? ArchiveCreationBackend.MacApfs :
+            issuer.parent.Volume.FileSystem == "btrfs" ? ArchiveCreationBackend.LinuxBtrfs : ArchiveCreationBackend.LinuxExt4, witness)
     { internal ArchiveUnixOuterMetadata Metadata { get; } = metadata; }
 
     ArchiveFileObservation IArchiveCreatePublicationStage.ApplyCreationOrigin(ArchiveFileObservation sealedStage, ArchiveOriginSnapshot required, CancellationToken ct)
@@ -13,9 +16,9 @@ internal sealed partial class UnixArchiveFile
             Live(); ct.ThrowIfCancellationRequested();
             ArchiveCreationOrigin.RequireSupported(required);
             if (required.Format != (UnixArchiveNative.Mac ? ArchiveOriginFormat.MacQuarantine : ArchiveOriginFormat.LinuxOriginUrl))
-                throw new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable, "The required Unix origin format differs from this platform.");
+                throw new ArchiveWriteException(ArchiveWriteReason.PublicationUnavailable, ArchivesMsg.RequiredUnixOriginFormatDiffersFromText);
             if (!artifact || !createdWritable || createdKind != UnixArchiveArtifactKind.Stage || !rebuildClaimed || evidenceClaimed || writable || namespaceChanged)
-                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "Creation origin requires the sealed rebuilt stage.");
+                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.CreationOriginRequiresSealedRebuiltStageText);
             ((IArchiveRetainedFile)this).Review(sealedStage, ct);
             CopyOriginNoReplace(required, ct);
             var observed = ObserveRetained(ct);
@@ -35,7 +38,7 @@ internal sealed partial class UnixArchiveFile
         {
             Live(); UnixArchiveNative.Leaf(targetLeaf); ct.ThrowIfCancellationRequested();
             if (!artifact || !createdWritable || createdKind != UnixArchiveArtifactKind.Stage || !rebuildClaimed || evidenceClaimed || writable || namespaceChanged)
-                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, "Only this transaction's sealed rebuilt private stage can create a new archive.");
+                throw new ArchiveWriteException(ArchiveWriteReason.InvalidRequest, ArchivesMsg.OnlyThisTransactionsSealedRebuiltPrivateText);
             parent.VerifyNamespace(); parent.CheckCreationNamespace(); parent.RequireName(KnownName, Identity); parent.CheckPrivate(held);
             if (destination is not null) { parent.RequirePrivateStageOf(destination); destination.CheckCreationNamespace(); }
             var observed = ObserveRetained(ct); var metadata = CaptureOuterMetadata(ct);

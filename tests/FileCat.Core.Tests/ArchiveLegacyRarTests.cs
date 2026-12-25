@@ -59,7 +59,7 @@ public sealed class ArchiveLegacyRarTests : IDisposable
         {
             Assert.Equal("RAR (7 volumes)", reader.Format);
             var warnings = new List<string>();
-            var files = reader.List(warnings.Add, TestContext.Current.CancellationToken).Where(m => m.Kind == MemberKind.File).ToList();
+            var files = reader.List(warning => warnings.Add(warning), TestContext.Current.CancellationToken).Where(m => m.Kind == MemberKind.File).ToList();
             Assert.Empty(warnings);
             Assert.Equal(Expected.Keys.Order(), files.Select(m => m.Path.Replace('\\', '/')).Order());
             foreach (var member in files.AsEnumerable().Reverse().Concat(files)) CheckContent(reader, member);
@@ -79,7 +79,7 @@ public sealed class ArchiveLegacyRarTests : IDisposable
         var error = Record.Exception(() =>
         {
             using var reader = ArchiveFormats.Open(path, ArchiveKind.Rar, Path.GetFileName(path));
-            reader.List(warnings.Add, TestContext.Current.CancellationToken).ToList();
+            reader.List(warning => warnings.Add(warning), TestContext.Current.CancellationToken).ToList();
         });
         Assert.True(error is InvalidDataException || warnings.Any(w => w.Contains("Some volumes", StringComparison.Ordinal)));
         CheckUnchanged(before);

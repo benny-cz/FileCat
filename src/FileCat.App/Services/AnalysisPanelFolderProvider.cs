@@ -1,5 +1,7 @@
 using System.Runtime.CompilerServices;
+using FileCat.App.Messages;
 using FileCat.Core.Analysis;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.App.Services;
@@ -7,10 +9,10 @@ namespace FileCat.App.Services;
 /// <summary>A temporary list of analysis observations with original item references for verified live entries.</summary>
 internal sealed class AnalysisPanelFolderProvider : ResourceProvider
 {
-    internal const string WorkingSetRefusal = "Open the current folder to add its files to a working set.";
-    internal const string BookmarkRefusal = "Open a current folder to bookmark it. This read-only analysis listing is temporary.";
-    internal const string OfflineRefusal = "This analysis entry has no verified live file or folder.";
-    internal const string WriteRefusal = "Open the current folder to change items from Disk Usage results.";
+    internal static LocalizedText WorkingSetRefusal => DiskUsageServicesMsg.OpenFolderToUseWorkingSetText;
+    internal static LocalizedText BookmarkRefusal => DiskUsageServicesMsg.OpenFolderToBookmarkText;
+    internal static LocalizedText OfflineRefusal => DiskUsageServicesMsg.EntryHasNoVerifiedFileText;
+    internal static LocalizedText WriteRefusal => DiskUsageServicesMsg.OpenFolderToChangeItemsText;
 
     private readonly object _gate = new();
     private readonly Dictionary<Location, PublishedFolder> _folders = [];
@@ -22,13 +24,13 @@ internal sealed class AnalysisPanelFolderProvider : ResourceProvider
     internal PreparedLocation Publish(AnalysisPanelFolder folder)
     {
         if (folder.Entries.Length > AnalysisPanelFolder.MaximumEntries)
-            throw new NotSupportedException(AnalysisPanelResults.LimitMessage);
+            throw Fault.New<NotSupportedException>(AnalysisPanelResults.LimitMessage);
 
         Location location = new(Scheme, Guid.NewGuid().ToString("N"));
         lock (_gate)
         {
             if (_folders.Count >= AnalysisLimits.Sessions)
-                throw new InvalidOperationException("Close a Disk Usage results tab before opening another.");
+                throw Fault.New<InvalidOperationException>(DiskUsageServicesMsg.CloseDiskUsageResultsTabBeforeText);
             _folders.Add(location, new(folder));
         }
         return new(location, new ReadLease(this, location));
@@ -40,25 +42,24 @@ internal sealed class AnalysisPanelFolderProvider : ResourceProvider
         return Task.FromResult(new PreparedLocation(location, Retain(location, out _)));
     }
 
-    public override string GetDisplayPath(Location location) => Find(location)?.Folder.DisplayPath ?? "Analysis listing closed";
+    public override string GetDisplayPath(Location location) => Find(location)?.Folder.DisplayPath ?? DiskUsageServicesMsg.ListingClosed;
 
-    public override string GetDisplayName(Location location) => "Disk Usage results";
+    public override string GetDisplayName(Location location) => DiskUsageServicesMsg.DiskUsageResults;
 
-    internal string GetBanner(Location location)
+    internal LocalizedText GetBanner(Location location)
     {
-        if (Find(location) is not { } published) return "The Disk Usage results are closed.";
+        if (Find(location) is not { } published) return DiskUsageServicesMsg.ResultsClosedText;
         var result = published.Folder;
-        string import = result.Taint.HasFlag(AnalysisTaint.ImportedUnverified) ? " Imported observations are unverified." : "";
-        string sensitive = result.Taint.HasFlag(AnalysisTaint.PrivilegedDerived) ? " Contains privileged-derived metadata." : "";
         int verified = Volatile.Read(ref published.Verified);
-        if (verified < 0 && published.CanVerify) return "Checking the recorded files and folders…";
+        if (verified < 0 && published.CanVerify) return DiskUsageServicesMsg.CheckingRecordedFilesText;
         int offline = result.Entries.Length - Math.Max(0, verified);
-        string status = offline == result.Entries.Length
-            ? published.CanVerify ? "No live entries could be verified. Refresh to check again." : "The recorded locations stay offline."
-            : "File commands are available for verified entries.";
-        if (offline > 0 && offline < result.Entries.Length)
-            status += offline == 1 ? " One recorded location is offline." : $" {offline:N0} recorded locations are offline.";
-        return status + import + sensitive;
+        return Fmt.Sentences(offline == result.Entries.Length
+                ? published.CanVerify ? DiskUsageServicesMsg.NoLiveEntriesVerifiedText : DiskUsageServicesMsg.RecordedLocationsStayOfflineText
+                : DiskUsageServicesMsg.FileCommandsAvailableText,
+            offline < 1 || offline == result.Entries.Length ? null : offline == 1 ? DiskUsageServicesMsg.OneRecordedLocationOfflineText
+                : DiskUsageServicesMsg.RecordedLocationsOfflineText(offline),
+            result.Taint.HasFlag(AnalysisTaint.ImportedUnverified) ? DiskUsageServicesMsg.ImportedUnverifiedText : null,
+            result.Taint.HasFlag(AnalysisTaint.PrivilegedDerived) ? DiskUsageServicesMsg.ContainsPrivilegedMetadataText : null);
     }
 
     private PublishedFolder? Find(Location location)
@@ -69,7 +70,7 @@ internal sealed class AnalysisPanelFolderProvider : ResourceProvider
     public override ItemRef GetItemRef(Location listing, in EntryData entry) =>
         entry.Tag as ItemRef ?? base.GetItemRef(listing, entry);
     public override LocationCapabilities GetCapabilities(Location location) => LocationCapabilities.Enumerate;
-    public override string ExplainUnavailable(Location location, LocationCapabilities capability) => WriteRefusal;
+    public override LocalizedText ExplainUnavailable(Location location, LocationCapabilities capability) => WriteRefusal;
 
     internal async Task<bool> IsCurrentAsync(Location listing, ItemRef item, CancellationToken cancellation) =>
         _verified.TryGetValue(item, out var row) && row.Listing == listing &&
@@ -113,7 +114,7 @@ internal sealed class AnalysisPanelFolderProvider : ResourceProvider
         lock (_gate)
         {
             if (!_folders.TryGetValue(location, out var published))
-                throw new DirectoryNotFoundException("The read-only analysis folder is no longer open.");
+                throw Fault.New<DirectoryNotFoundException>(DiskUsageServicesMsg.ReadOnlyAnalysisFolderNoLongerText);
             published.Owners++;
             folder = published;
             return new(this, location);

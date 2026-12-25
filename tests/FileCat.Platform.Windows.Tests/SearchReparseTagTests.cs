@@ -1,4 +1,5 @@
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Core.Search;
 
@@ -74,7 +75,7 @@ public sealed class SearchReparseTagTests : IDisposable
         {
             foreach (var entry in entries) Assert.True(Rows.TryAdd(entry.Name, entry), entry.Name);
         }
-        public void ReportIssue(string message) => Assert.Fail(message);
+        public void ReportIssue(LocalizedText message) => Assert.Fail(message);
     }
 
     [Fact]

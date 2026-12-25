@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Avalonia.Threading;
 using FileCat.Core.Diagnostics;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Services;
 
@@ -40,6 +41,7 @@ public static class UiStallMonitor
         if (late >= 1000) AppLog.Warn($"The UI thread was unresponsive for {late:0} ms.");
     }
 
+    [return: Technical]
     public static string Describe() =>
         StallCount == 0 ? "UI stalls (>200 ms): none" : $"UI stalls (>200 ms): {StallCount}, worst {WorstStallMs:0} ms";
 }

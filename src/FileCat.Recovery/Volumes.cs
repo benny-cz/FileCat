@@ -1,6 +1,8 @@
 using System.Buffers.Binary;
 using System.Text;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Recovery.Messages;
 
 namespace FileCat.Recovery;
 
@@ -17,13 +19,35 @@ public enum VolumeOrigin
     Search,
 }
 
+/// <summary>What proves the file system of a volume that a search found, or whose first sector is damaged.</summary>
+public enum VolumeProofKind
+{
+    /// <summary>Its boot sector is intact.</summary>
+    BootSector,
+
+    /// <summary>Its first sector is damaged, and FAT32's copy of it, six sectors on, is intact.</summary>
+    Fat32Copy,
+
+    /// <summary>Its first sector is damaged, and exFAT's backup boot region, twelve sectors on, is intact.</summary>
+    ExFatBackup,
+
+    /// <summary>Its first sector is damaged, and NTFS's copy of it, in the volume's last sector, is intact.</summary>
+    NtfsCopy,
+}
+
+/// <summary>What proves a volume's file system, and where on the source that sector lies.</summary>
+public readonly record struct VolumeProof(VolumeProofKind Kind, long Offset);
+
+/// <summary>What a text counts the place of a sector in: megabytes where it lies at one, else sectors.</summary>
+internal enum DiskPlaceUnit { Megabytes, Sectors }
+
 /// <summary>A place on a source where a file system may start: a partition, or the whole source.</summary>
 public sealed record VolumeSlot(int Number, long Offset, long Length, string? PartitionName)
 {
     public VolumeOrigin Origin { get; init; }
 
-    /// <summary>How the volume was found or read, when that is not simply the partition table ("its boot sector … is intact").</summary>
-    public string? Found { get; init; }
+    /// <summary>What proves the file system when its volume was found by searching or read from a backup; null otherwise.</summary>
+    public VolumeProof? Found { get; init; }
 
     /// <summary>The boot sector to read the file system by, when the volume's first sector is damaged (a backup copy).</summary>
     public byte[]? Boot { get; init; }
@@ -41,7 +65,7 @@ public static class PartitionTable
     private const int MaxLogicalPartitions = 128;
     private const int MaxGptEntries = 1024;
 
-    public static IReadOnlyList<VolumeSlot> Find(IBlockSource source, List<string> warnings)
+    public static IReadOnlyList<VolumeSlot> Find(IBlockSource source, List<LocalizedText> warnings)
     {
         if (source.Length < 512) return [];
         var first = source.ReadExactly(0, 512);
@@ -57,10 +81,10 @@ public static class PartitionTable
             if (Gpt(source, primary: false, strict: true, warnings) is { } backup) return backup;
             if (Gpt(source, primary: true, strict: false, warnings) is { } unchecked_)
             {
-                warnings.Add("The GPT partition table's checksums do not match its contents, and its copy at the end of the disk is damaged too; FileCat read it as it is.");
+                warnings.Add(RecoveryMsg.GptChecksumsDoNotMatchText);
                 return unchecked_;
             }
-            if (protective) warnings.Add("The GPT partition table is damaged, and so is its copy at the end of the disk; FileCat looked for the partitions without them.");
+            if (protective) warnings.Add(RecoveryMsg.GptAndCopyDamagedText);
             return [];
         }
         return Mbr(source, first, warnings);
@@ -70,7 +94,7 @@ public static class PartitionTable
     /// A GPT: the header in the second sector, or (<paramref name="primary"/> false) its copy in the last one. When
     /// <paramref name="strict"/>, the header's and the entries' checksums must match.
     /// </summary>
-    private static List<VolumeSlot>? Gpt(IBlockSource source, bool primary, bool strict, List<string> warnings)
+    private static List<VolumeSlot>? Gpt(IBlockSource source, bool primary, bool strict, List<LocalizedText> warnings)
     {
         foreach (int sector in new[] { 512, 4096 })
         {
@@ -96,7 +120,7 @@ public static class PartitionTable
             if (count > MaxGptEntries || size is < 128 or > 4096 || entriesLba <= 0 ||
                 tableBytes < 0 || tableBytes > source.Length || entriesLba > (source.Length - tableBytes) / sector)
             {
-                if (!strict) warnings.Add("The GPT partition table is damaged; FileCat looked for file systems without it.");
+                if (!strict) warnings.Add(RecoveryMsg.GptDamagedText);
                 if (strict) continue;
                 return null;
             }
@@ -113,11 +137,11 @@ public static class PartitionTable
                 long lastSourceLba = (source.Length - 1) / sector;
                 if (firstLba <= 0 || lastLba < firstLba || firstLba > lastSourceLba)
                 {
-                    warnings.Add($"GPT partition {i + 1} lies outside the source and was left out.");
+                    warnings.Add(RecoveryMsg.GptPartitionOutsideSourceText(i + 1));
                     continue;
                 }
                 if (lastLba > lastSourceLba)
-                    warnings.Add($"GPT partition {i + 1} extends past the end of the source and was clipped.");
+                    warnings.Add(RecoveryMsg.GptPartitionClippedText(i + 1));
                 long offset = firstLba * sector;
                 long boundedLastLba = Math.Min(lastLba, lastSourceLba);
                 long length = Math.Min((boundedLastLba - firstLba + 1) * sector, source.Length - offset);
@@ -125,7 +149,6 @@ public static class PartitionTable
                 slots.Add(new VolumeSlot(slots.Count + 1, offset, length, name.Length > 0 ? name : null)
                 {
                     Origin = primary ? VolumeOrigin.Table : VolumeOrigin.BackupTable,
-                    Found = primary ? null : "only the copy of the GPT partition table at the end of the disk lists it: the table at its start is damaged or was erased",
                 });
             }
             return slots;
@@ -135,7 +158,7 @@ public static class PartitionTable
 
     private static readonly Guid MicrosoftReserved = new("E3C9E316-0B5C-4DB8-817D-F92DF00215AE");
 
-    private static List<VolumeSlot> Mbr(IBlockSource source, byte[] mbr, List<string> warnings)
+    private static List<VolumeSlot> Mbr(IBlockSource source, byte[] mbr, List<LocalizedText> warnings)
     {
         const int Sector = 512;
         var slots = new List<VolumeSlot>();
@@ -156,7 +179,7 @@ public static class PartitionTable
         return slots;
     }
 
-    private static void Logical(IBlockSource source, long extendedStart, List<VolumeSlot> slots, List<string> warnings)
+    private static void Logical(IBlockSource source, long extendedStart, List<VolumeSlot> slots, List<LocalizedText> warnings)
     {
         const int Sector = 512;
         long ebr = extendedStart;
@@ -165,7 +188,7 @@ public static class PartitionTable
             var sector = source.ReadExactly(ebr, Sector);
             if (sector[510] != 0x55 || sector[511] != 0xAA)
             {
-                warnings.Add("An extended partition's table is damaged; later logical partitions may be missing.");
+                warnings.Add(RecoveryMsg.ExtendedTableDamagedText);
                 return;
             }
             long start = BinaryPrimitives.ReadUInt32LittleEndian(sector.AsSpan(446 + 8));
@@ -179,11 +202,11 @@ public static class PartitionTable
         }
     }
 
-    private static void Add(IBlockSource source, List<VolumeSlot> slots, long offset, long length, List<string> warnings)
+    private static void Add(IBlockSource source, List<VolumeSlot> slots, long offset, long length, List<LocalizedText> warnings)
     {
         if (offset <= 0 || offset >= source.Length)
         {
-            warnings.Add("A partition lies outside the source and was left out.");
+            warnings.Add(RecoveryMsg.PartitionOutsideSourceText);
             return;
         }
         slots.Add(new VolumeSlot(slots.Count + 1, offset, Math.Min(length, source.Length - offset), null));
@@ -193,10 +216,10 @@ public static class PartitionTable
 /// <summary>Recognizes the file systems FileCat reads from their first sector.</summary>
 public static class FileSystems
 {
-    public const string Ntfs = "NTFS", ExFat = "exFAT", Fat = "FAT";
+    [Technical] public const string Ntfs = "NTFS", ExFat = "exFAT", Fat = "FAT";
 
     /// <summary>Why a volume FileCat does not read shows nothing: what it is, when its first sectors tell.</summary>
-    public static string Unrecognized(IBlockSource volume)
+    public static LocalizedText Unrecognized(IBlockSource volume)
     {
         byte[] head;
         try
@@ -205,15 +228,15 @@ public static class FileSystems
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException)
         {
-            return "No NTFS, FAT, or exFAT file system was found here.";
+            return RecoveryMsg.NoFileSystemFoundHereText;
         }
         bool Has(int at, ReadOnlySpan<byte> text) => head.Length >= at + text.Length && head.AsSpan(at, text.Length).SequenceEqual(text);
-        if (Has(3, "-FVE-FS-"u8)) return "This volume is encrypted with BitLocker: FileCat cannot look for deleted files inside it.";
-        if (Has(3, "ReFS"u8)) return "This volume has a ReFS file system, which FileCat does not read (it reads NTFS, FAT, and exFAT).";
-        if (Has(1080, [0x53, 0xEF])) return "This volume has an ext2, ext3, or ext4 file system (Linux), which FileCat does not read (it reads NTFS, FAT, and exFAT).";
-        if (Has(32, "NXSB"u8)) return "This volume is an APFS container (macOS), which FileCat does not read (it reads NTFS, FAT, and exFAT).";
-        if (Has(1024, "H+"u8) || Has(1024, "HX"u8)) return "This volume has an HFS+ file system (macOS), which FileCat does not read (it reads NTFS, FAT, and exFAT).";
-        return "No NTFS, FAT, or exFAT file system was found here.";
+        if (Has(3, "-FVE-FS-"u8)) return RecoveryMsg.EncryptedWithBitLockerText;
+        if (Has(3, "ReFS"u8)) return RecoveryMsg.VolumeIsReFsText;
+        if (Has(1080, [0x53, 0xEF])) return RecoveryMsg.VolumeIsExtText;
+        if (Has(32, "NXSB"u8)) return RecoveryMsg.VolumeIsApfsText;
+        if (Has(1024, "H+"u8) || Has(1024, "HX"u8)) return RecoveryMsg.VolumeIsHfsPlusText;
+        return RecoveryMsg.NoFileSystemFoundHereText;
     }
 
     public static string? Detect(ReadOnlySpan<byte> boot)
@@ -243,7 +266,7 @@ public static class RecoveryScanner
 {
     public static IReadOnlyList<RecoveryVolume> Scan(IBlockSource source, CancellationToken ct, RecoveryScanOptions? options = null)
     {
-        var warnings = new List<string>();
+        var warnings = new List<LocalizedText>();
         var listed = PartitionTable.Find(source, warnings);
         // Partitions the table lists; a damaged first sector is read from its backup.
         var slots = listed.Select(s => s.Lost || FirstSectorKnown(source, s) ? s : PartitionSearch.Repair(source, s)).ToList();
@@ -258,7 +281,7 @@ public static class RecoveryScanner
         foreach (var slot in slots)
         {
             ct.ThrowIfCancellationRequested();
-            var window = new CachedSource(new WindowSource(source, slot.Offset, slot.Length, $"{source.Description}, volume {slot.Number}"));
+            var window = new CachedSource(new WindowSource(source, slot.Offset, slot.Length, RecoveryMsg.VolumeNumberOfSource(source.Description, slot.Number)));
             RecoveryVolume volume;
             try
             {
@@ -273,16 +296,16 @@ public static class RecoveryScanner
             }
             catch (InvalidDataException ex)
             {
-                volume = Unsupported(slot, "The file system is damaged beyond what FileCat reads: " + ex.Message);
+                volume = Unsupported(slot, RecoveryMsg.FileSystemDamagedText(ErrorText.ForPeople(ex)));
             }
             catch (IOException ex)
             {
-                volume = Unsupported(slot, "The volume could not be read: " + ex.Message);
+                volume = Unsupported(slot, RecoveryMsg.VolumeNotReadText(ErrorText.ForPeople(ex)));
             }
             catch (Exception ex) when (ex is ArgumentException or IndexOutOfRangeException or OverflowException or InvalidCastException or OutOfMemoryException)
             {
                 // A structure FileCat's readers did not expect: a damage report, never a crash (and a finding for tests).
-                volume = Unsupported(slot, $"The file system is damaged beyond what FileCat reads (internal: {ex.GetType().Name}).");
+                volume = Unsupported(slot, RecoveryMsg.FileSystemDamagedInternalText(ex.GetType().Name));
             }
             volume.Warnings.InsertRange(0, warnings);
             warnings.Clear();
@@ -299,14 +322,13 @@ public static class RecoveryScanner
             catch (Exception ex) when (ex is ArgumentException or IndexOutOfRangeException or OverflowException or InvalidCastException or NullReferenceException)
             {
                 // Preparing one volume's listing must not end the scan of the others (a finding for tests, like above).
-                volume.Warnings.Add($"Part of this volume's listing could not be prepared (internal: {ex.GetType().Name}).");
+                volume.Warnings.Add(RecoveryMsg.ListingNotPreparedText(ex.GetType().Name));
             }
             volumes.Add(volume);
         }
         if (volumes.Count == 0)
         {
-            var none = Unsupported(new VolumeSlot(1, 0, source.Length, null),
-                "No partition table and no NTFS, FAT, or exFAT file system were found where partitions usually start.");
+            var none = Unsupported(new VolumeSlot(1, 0, source.Length, null), RecoveryMsg.NoPartitionTableOrFileSystemText);
             none.Warnings.InsertRange(0, warnings);
             volumes.Add(none);
         }
@@ -318,7 +340,7 @@ public static class RecoveryScanner
     {
         foreach (var item in folder.Children)
         {
-            if (item.IsDeleted) item.Evidence.Insert(0, "It was deleted before the file system was lost.");
+            if (item.IsDeleted) item.Evidence.Insert(0, RecoveryNotes.DeletedBeforeFileSystemLost);
             if (item.IsDirectory) DeletedBefore(item);
         }
     }
@@ -344,7 +366,8 @@ public static class RecoveryScanner
     {
         var overlapping = inUse.Where(s => s.Offset < volume.Offset + volume.Length && volume.Offset < s.Offset + s.Length).ToList();
         if (overlapping.Count == 0) return;
-        volume.Warnings.Add($"Part of this lost partition lies where partition {string.Join(" and ", overlapping.Select(s => s.Number))} is now: files there may have been overwritten.");
+        volume.Warnings.Add(RecoveryMsg.LostPartitionOverlapsText(Core.Localization.Count.OneOrMany(overlapping.Count),
+            Fmt.List(overlapping.Select(s => LocalizedText.Of(MessageArg.Ordinal(s.Number))), ListKind.And)));
         void Visit(RecoveryItem folder)
         {
             foreach (var item in folder.Children)
@@ -359,15 +382,15 @@ public static class RecoveryScanner
                     volume.Offset + e.Offset < s.Offset + s.Length && s.Offset < volume.Offset + e.Offset + e.Length));
                 if (hit is null) continue;
                 item.State = RecoveryState.Uncertain;
-                item.Evidence.Insert(0, $"Part of it lies where partition {hit.Number} is now, which may have overwritten it: check the file after recovering it.");
+                item.Evidence.Insert(0, RecoveryMsg.ContentWhereAnotherPartitionIsText(hit.Number));
             }
         }
         Visit(volume.Root);
     }
 
-    private static RecoveryVolume Unsupported(VolumeSlot slot, string reason)
+    private static RecoveryVolume Unsupported(VolumeSlot slot, LocalizedText reason)
     {
-        var volume = new RecoveryVolume { FileSystem = "Unknown", Offset = slot.Offset, Length = slot.Length, Root = new RecoveryItem { Name = "", IsDirectory = true } };
+        var volume = new RecoveryVolume { FileSystem = null, Offset = slot.Offset, Length = slot.Length, Root = new RecoveryItem { Name = "", IsDirectory = true } };
         volume.Warnings.Add(reason);
         return volume;
     }

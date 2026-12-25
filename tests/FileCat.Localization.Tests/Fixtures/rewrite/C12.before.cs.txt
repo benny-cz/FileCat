@@ -1,0 +1,17 @@
+using System;
+using Avalonia.Controls;
+
+namespace FileCat.App.Rules;
+
+static class C12
+{
+    static void Show(TextBlock block, double ratio, DateTime changed, long bytes, TimeSpan elapsed)
+    {
+        block.Text = $"The test is {ratio:P0} done.";
+        block.Text = $"The file was changed on {changed:d} at {changed:t}.";
+        block.Text = "A file on this drive can have at most 4 GiB.";
+        block.Text = $"The file has {bytes:N0} bytes now.";
+        block.Text = $"The ratio is {ratio:0.0}.";
+        block.Text = $"The test took {elapsed}.";
+    }
+}

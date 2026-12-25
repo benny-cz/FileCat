@@ -3,8 +3,11 @@ using System.Text.Json;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Layout;
+using FileCat.App.Messages;
+using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using Location = FileCat.Core.Resources.Location;
 
@@ -13,13 +16,15 @@ namespace FileCat.App.Views;
 /// <summary>A complete captured refusal, before any native review or pin allocation.</summary>
 internal static class StorageRejectedSelectionDialog
 {
-    private sealed record Row(string Name, string DisplayLocation, string Locator, string[] Paths, string Provider, bool Hidden, string Reason);
+    /// <param name="Scheme">What holds the item when it is not a file system: "sftp", "archive".</param>
+    /// <param name="Reason">Why it cannot be used; null for an item that another one keeps from being looked at.</param>
+    private sealed record Row(string Name, string DisplayLocation, string Locator, string[] Paths, [property: Technical] string? Scheme, bool Hidden, LocalizedText? Reason);
 
     internal static async Task<bool> ShowIfRejectedAsync(IDialogService dialogs, IReadOnlyList<ItemRef> sources,
         IReadOnlyList<bool> hidden, bool efs = false)
     {
-        if (sources.Count is < 1 or > 64 || sources.Count != hidden.Count) throw new ArgumentException("The captured selection is invalid.");
-        string feature = efs ? "EFS protection" : "NTFS compression";
+        if (sources.Count is < 1 or > 64 || sources.Count != hidden.Count) throw Fault.New<ArgumentException>(OperationDialogsMsg.CapturedSelectionInvalidText);
+        var feature = efs ? StorageFeature.EfsProtection : StorageFeature.NtfsCompression;
         var problems = sources.Select(item => StoragePaths.SourceProblem(item, feature)).ToArray();
         if (problems.All(problem => problem is null)) return false;
         var rows = ImmutableArray.CreateBuilder<Row>(sources.Count);
@@ -37,41 +42,50 @@ internal static class StorageRejectedSelectionDialog
                 paths.Add(location.Path);
             }
             string display = item.Parent.IsFileSystem ? item.Parent.Path.TrimEnd('\\') + "\\" + item.Name : item.Parent + "/" + item.Name;
-            rows.Add(new(item.Name, display, item.Parent.Serialize(), paths.ToArray(), item.Parent.IsFileSystem ? "Local filesystem" : item.Parent.Scheme,
-                hidden[i], problems[i]?.Message ?? "Not inspected because another selected item is ineligible. Nothing in this selection can be submitted."));
+            rows.Add(new(item.Name, display, item.Parent.Serialize(), paths.ToArray(), item.Parent.IsFileSystem ? null : item.Parent.Scheme, hidden[i], problems[i]?.Text));
         }
         var captured = rows.MoveToImmutable();
         // Refuse an oversized complete disclosure; never silently omit or truncate a captured root.
-        using (var bound = new MetadataBound()) JsonSerializer.Serialize(bound, captured);
-        var search = new TextBox { PlaceholderText = "Find a selected name or original location" };
+        using (var bound = new MetadataBound()) JsonSerializer.Serialize(bound, captured.Select(row => new { row.Name, row.DisplayLocation, row.Locator, row.Paths, row.Scheme, row.Hidden, Reason = row.Reason?.ToString() }));
+        var search = new TextBox { PlaceholderText = OperationDialogsMsg.FindSelected };
         var items = new TextBox { IsReadOnly = true, AcceptsReturn = true, TextWrapping = Avalonia.Media.TextWrapping.Wrap, MaxHeight = 180 };
-        AutomationProperties.SetName(search, "Search selected items by name or original location");
-        AutomationProperties.SetName(items, "Selected items and original locations, select text to copy");
+        AutomationProperties.SetName(search, OperationDialogsMsg.SearchSelectedName);
+        AutomationProperties.SetName(items, OperationDialogsMsg.SelectedListName);
         void Render()
         {
             string filter = search.Text ?? string.Empty;
             var matches = captured.Where(row => row.Name.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
                 row.DisplayLocation.Contains(filter, StringComparison.OrdinalIgnoreCase) || row.Paths.Any(path => path.Contains(filter, StringComparison.OrdinalIgnoreCase)));
-            items.Text = string.Join("\n\n", matches.Select(row =>
-                $"Name: {JsonSerializer.Serialize(row.Name)}\nOriginal location: {JsonSerializer.Serialize(row.DisplayLocation)}\nCaptured locator: {row.Locator}\nProvider: {JsonSerializer.Serialize(row.Provider)}\nHidden mark: {(row.Hidden ? "Yes" : "No")}\n{(efs ? "EFS" : "Compression")}: Not inspected\nEligibility: {JsonSerializer.Serialize(row.Reason)}"));
-            if (items.Text.Length == 0) items.Text = "No selected items match this search.";
+            items.Text = DialogText.Paragraphs(matches.Select(row => Fmt.Lines(
+                Fmt.LabelValue(OperationDialogsMsg.FactNameText, Exact(row.Name)),
+                Fmt.LabelValue(OperationDialogsMsg.FactOriginalLocationText, ReportQuotes.Path(row.DisplayLocation)),
+                Fmt.LabelValue(OperationDialogsMsg.FactCapturedLocatorText, LocalizedText.Of(MessageArg.Text(row.Locator, ushort.MaxValue))),
+                Fmt.LabelValue(OperationDialogsMsg.FactProviderText, row.Scheme is { } scheme ? Exact(scheme) : ReportQuotes.Text(OperationDialogsMsg.LocalFilesystemText)),
+                Fmt.LabelValue(OperationDialogsMsg.FactHiddenMarkText, row.Hidden ? OperationDialogsMsg.YesText : OperationDialogsMsg.NoText),
+                Fmt.LabelValue(OperationDialogsMsg.FactFeatureText(feature), OperationDialogsMsg.NotInspectedText),
+                Fmt.LabelValue(OperationDialogsMsg.FactEligibilityText, ReportQuotes.Text(row.Reason ?? OperationDialogsMsg.NotInspectedOtherIneligibleText)))).ToArray());
+            if (items.Text.Length == 0) items.Text = OperationDialogsMsg.NoSelectedMatch;
         }
         search.TextChanged += (_, _) => Render(); Render();
-        var disclosure = new Expander { Header = $"Selected items ({captured.Length})", IsExpanded = true,
+        var disclosure = new Expander { Header = OperationDialogsMsg.SelectedItemsHeader(captured.Length), IsExpanded = true,
             HorizontalAlignment = HorizontalAlignment.Stretch, Content = new StackPanel { Spacing = 6, Children = { search, items } } };
-        AutomationProperties.SetName(disclosure, $"All {captured.Length} selected items, including hidden marks");
+        AutomationProperties.SetName(disclosure, OperationDialogsMsg.AllSelectedName(captured.Length));
         var body = new StackPanel { Spacing = 10, Children =
         {
-            new TextBlock { Text = $"{captured.Length} selected items. Includes {captured.Count(row => row.Hidden)} marked items hidden by the filter.", TextWrapping = Avalonia.Media.TextWrapping.Wrap },
-            new TextBlock { Text = $"Some selected items cannot use {feature}. Cancel and change the selection. The original locations below are captured; no selected item was inspected or changed.", TextWrapping = Avalonia.Media.TextWrapping.Wrap },
+            new TextBlock { Text = Fmt.Sentences(OperationDialogsMsg.SelectedItemsCountText(captured.Length),
+                OperationDialogsMsg.HiddenItemsIncludedText(captured.Count(row => row.Hidden))), TextWrapping = Avalonia.Media.TextWrapping.Wrap },
+            new TextBlock { Text = OperationDialogsMsg.SelectionCannotUse(feature), TextWrapping = Avalonia.Media.TextWrapping.Wrap },
             disclosure,
         } };
-        await dialogs.ShowCustomAsync(feature + "…", body, [new DialogButton("Cancel", "cancel", IsCancel: true, IsDefault: true)],
+        await dialogs.ShowCustomAsync(OperationDialogsMsg.StorageChangeTitle(feature), body, [new DialogButton(DialogContractsMsg.Cancel, "cancel", IsCancel: true, IsDefault: true)],
             search, resizable: true, behavior: new DialogBehavior { KeepOperationsUsable = true, SizeKey = "storage.rejected-selection" });
         return true;
     }
 
-    private static ArgumentException TooLarge() => new("The complete selection review exceeds its 2 MiB metadata bound. Select fewer items.");
+    /// <summary>A value as it is, between quotation marks and with the escapes of JSON.</summary>
+    internal static LocalizedText Exact([Technical] string value) => LocalizedText.Of(MessageArg.Code(ReportQuotes.Code(value)));
+
+    private static ArgumentException TooLarge() => Fault.New<ArgumentException>(OperationDialogsMsg.SelectionReviewTooLargeText(2 * 1024 * 1024));
     private sealed class MetadataBound : Stream
     {
         private long _bytes;

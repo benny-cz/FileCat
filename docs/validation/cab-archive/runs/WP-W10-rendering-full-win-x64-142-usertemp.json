@@ -1,0 +1,28 @@
+{
+  "schema": "filecat-cab-full-suite-run/1",
+  "rid": "win-x64",
+  "testedProductAndTestCommit": "142e2eecb2c3461eefbc6c793ac5b467deb03d00",
+  "testedTree": "1ba899af2942757721745b1ef69b4145c1b9f724",
+  "dotnetSdk": "10.0.101",
+  "project": "FileCat.Rendering.Tests",
+  "selection": "full",
+  "temporaryDirectory": "{windows-home}/AppData/Local/Temp",
+  "testAssemblySha256": "418fa20727fc8b610aaf79cd8ada5d6195d53dcfedc2284b1f792ae9eebe4e6d",
+  "total": 998,
+  "passed": 987,
+  "skipped": 11,
+  "failed": 0,
+  "trxSha256": "b71985dd912cf044c2ffb8aac0a65d3e2ae0e52f04548dcee7b834065422192c",
+  "logSha256": "ca2ee1f34d557e309a40bc2fd4b323fba4a20bb6831efd251202c60f000a8900",
+  "retainedTrx": "{repo}/.tmp/cab-15c-win-full/rendering-full-usertemp-142-win.trx",
+  "retainedLog": "{repo}/.tmp/cab-15c-win-full/rendering-full-usertemp-142-win.log",
+  "invalidEnvironmentControl": {
+    "temporaryDirectory": "C:/Windows/Temp",
+    "passed": 983,
+    "skipped": 11,
+    "failed": 4,
+    "reason": "Native preview and reviewed-copy fixtures were created under a protected system location; the same four cases passed under the normal user temp directory.",
+    "trxSha256": "e1749a7fd766f6dff4275a3c515a7aab45e4c453437f4f3b492a522fe9c1674a",
+    "logSha256": "81363ecdd3cb9517011bfa707fe139c8722fc06e2d4393d875b2f09a9c2f77dc"
+  }
+}

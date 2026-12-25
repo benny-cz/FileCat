@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Core.Tests;
@@ -42,7 +43,7 @@ public sealed class RefusedLinkListingTests : IDisposable
         Assert.Equal(link, refused.Link);
         Assert.Equal(Schemes.FileSystem, refused.Target.Scheme);
         Assert.Equal(target, refused.Target.Path, ignoreCase: true);
-        Assert.StartsWith($"Access to the path '{link}' is denied.", refused.Message);
+        Assert.StartsWith($"Access was denied. System message: “Access to the path '{link}' is denied.” (UnauthorizedAccessException).", refused.Message);
         Assert.Contains($"It is a link to {target}, which can be listed instead.", refused.Message);
         // The provider answers with what the panel will list: the target lists, and so does any path through the link.
         Assert.Equal(["Microsoft", "kept.txt"], (await ListAsync(refused.Target.Path)).Order(StringComparer.Ordinal));
@@ -159,6 +160,6 @@ public sealed class RefusedLinkListingTests : IDisposable
             foreach (var e in entries) names.Add(e.Name);
         }
 
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 }

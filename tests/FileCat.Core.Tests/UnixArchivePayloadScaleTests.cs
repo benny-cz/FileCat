@@ -47,7 +47,7 @@ public sealed partial class UnixArchiveStorageTests
         // Beyond 1000:1 after 64 MiB: the strict verifier refuses FileCat's own stream exactly as it would anyone else's.
         string refusedPath = Path.Combine(root, "zeros.bin.zst");
         var refused = await Run("zeros refused", manager.SubmitArchive(new(refusedPath, null, [new(ArchiveChangeKind.AddFile, ArchiveStandalone.MemberName, zeros)], Profile: zst), null), JobState.Failed);
-        Assert.Contains(refused.Issues, issue => issue.Message.Contains("expanded data", StringComparison.Ordinal));
+        Assert.Contains(refused.Issues, issue => issue.Message.ToString().Contains("expanded data", StringComparison.Ordinal));
         Assert.False(File.Exists(refusedPath));
         Assert.Equal(new[] { "journals", "noise.bin", "noise.bin.zst", "noise.tar.gz", "other.bin", "zeros.bin" },
             Directory.GetFileSystemEntries(root).Select(Path.GetFileName).Order(StringComparer.Ordinal));

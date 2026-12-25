@@ -8,6 +8,7 @@ using Avalonia.VisualTree;
 using FileCat.App.ViewModels;
 using FileCat.App.Views;
 using FileCat.Core.Diagnostics;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Services;
 
@@ -19,7 +20,7 @@ internal static class MenuInteractionTrace
         if (Environment.GetEnvironmentVariable("FILECAT_MENU_TRACE") != "1") return;
         var attached = new ConditionalWeakTable<MenuItem, object>();
         int remaining = 250;
-        void Write(string message)
+        void Write([Technical] string message)
         {
             if (remaining <= 0) return;
             remaining--;
@@ -85,7 +86,7 @@ internal static class MenuInteractionTrace
                 Write($"pointer-press x={point.X:F0} y={point.Y:F0} source={e.Source?.GetType().Name} active={vm.Workspace.ActivePanel?.Number} handled={e.Handled}");
             }, RoutingStrategies.Tunnel, handledEventsToo: true);
         }
-        void Key(string phase, KeyEventArgs e)
+        void Key([Technical] string phase, KeyEventArgs e)
         {
             if (e.Key is Avalonia.Input.Key.LeftAlt or Avalonia.Input.Key.RightAlt or Avalonia.Input.Key.Escape or Avalonia.Input.Key.F10)
                 Write($"key-{phase} key={e.Key} mods={e.KeyModifiers} handled={e.Handled}");

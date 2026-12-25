@@ -1,0 +1,8 @@
+check_utc=2026-12-16T00:21:30Z
+installed=filecat	1.1.1~dev.ecryptfs.1
+mount=65 /var/lib/filecat-ecryptfs-retry-20261216/lower ecryptfs /tmp/filecat-ecryptfs-retry-20261216/home
+lower_files=20
+upper_files=20
+lower_diagnostic_plaintext=absent
+filecat_process=absent
+root_free=/dev/sda1       4.8G  2.5G  2.4G  52% /

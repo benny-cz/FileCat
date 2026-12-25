@@ -1,14 +1,19 @@
 using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Diagnostics;
+using TextBlock = Avalonia.Controls.TextBlock;
 using Window = Avalonia.Controls.Window;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
+using FileCat.Core.State;
 
 namespace FileCat.App.Tests;
 
@@ -25,8 +30,167 @@ public sealed class QuickSearchTests(ITestOutputHelper output)
             await Task.Delay(10, TestContext.Current.CancellationToken);
         }
         Assert.Equal(count + 3, tab.Listing.VisibleCount);
-        tab.Listing.SetFocus(1000);
-        tab.Listing.SetMark(1001, true);
+        int focus = Math.Min(1000, count - 1);
+        tab.Listing.SetFocus(focus);
+        tab.Listing.SetMark(focus + 1, true);
+    }
+
+    private static async Task WaitProjection(TabViewModel tab, int count)
+    {
+        var clock = Stopwatch.StartNew();
+        while (tab.Listing.AppliedViewSpecVersion != tab.Listing.ViewSpecVersion || tab.Listing.VisibleCount != count)
+        {
+            Assert.True(clock.Elapsed < TimeSpan.FromSeconds(20),
+                $"Quick-search projection did not settle: applied {tab.Listing.AppliedViewSpecVersion}, requested {tab.Listing.ViewSpecVersion}, rows {tab.Listing.VisibleCount}, expected {count}.");
+            await Task.Delay(10, TestContext.Current.CancellationToken);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Optional_projection_hides_nonmatches_accepts_empty_results_and_restores_focus_and_marks()
+    {
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
+        try
+        {
+            Assert.False(services.Settings.QuickSearchHidesNonmatchingItems);
+            services.Settings.QuickSearchHidesNonmatchingItems = true;
+            var tab = vm.ActiveTab!;
+            await Load(services, tab, count: 100);
+            int priorFocus = tab.Listing.FocusedStoreIndex;
+            string markedName = Assert.Single(tab.Listing.GetSelection()).Name;
+            Assert.True(tab.QuickSearchType("br"));
+            await WaitProjection(tab, 1);
+            Assert.Equal("bravo.txt", tab.Listing.GetVisible(0).Name);
+            Assert.Equal(0, tab.Listing.FocusedIndex);
+            Assert.Equal(1, tab.Listing.MarkedCount);
+            Assert.Equal("bravo.txt", Assert.Single(tab.Listing.GetSelection()).Name);
+            Assert.Equal(markedName, Assert.Single(tab.Listing.GetSelection(includeQuickSearchHiddenMarks: true)).Name);
+            Assert.Contains("1 of 103 shown", tab.QuickSearchFilterSummary);
+            Assert.Contains("1 mark hidden", tab.QuickSearchFilterSummary);
+            // The list's accessible summary says that quick search hides rows (it said "No filter" here before).
+            var list = Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(window).OfType<FileCat.App.Controls.FileListControl>()
+                .Single(l => ReferenceEquals(l.AutomationListing, tab.Listing));
+            Assert.Contains("Quick search shows only the matching items", list.DescribeListHelp());
+            Assert.StartsWith("1 visible row, 103 items. 1 marked item, 1 hidden", list.DescribeListHelp());
+            Assert.DoesNotContain("No filter", list.DescribeListHelp());
+
+            Assert.True(tab.QuickSearchType("zz"));
+            await WaitProjection(tab, 0);
+            Assert.Equal("brzz", tab.QuickSearch);
+            Assert.True(tab.QuickSearchNoMatch);
+            Assert.Equal(-1, tab.Listing.FocusedIndex);
+            tab.QuickSearchBackspace();
+            await WaitProjection(tab, 0);
+            Assert.Equal("brz", tab.QuickSearch);
+            tab.EndQuickSearch();
+            await WaitProjection(tab, 103);
+            Assert.Contains("No filter.", list.DescribeListHelp());
+            Assert.DoesNotContain("Quick search shows", list.DescribeListHelp());
+            Assert.Equal(priorFocus, tab.Listing.FocusedStoreIndex);
+            Assert.Equal(1, tab.Listing.MarkedCount);
+        }
+        finally { AccessibilityTests.Close(services, window, root); }
+    }
+
+    [AvaloniaTheory]
+    [InlineData("en", "Quick search: ", "")]
+    [InlineData("qps-ploc", "[", "]")]
+    public void The_row_shows_the_words_of_its_message_around_what_is_typed(string language, string before, string after)
+    {
+        using var scope = Loc.UseForTest(language);
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
+        try
+        {
+            vm.ActiveTab!.QuickSearchType("b");
+            Dispatcher.UIThread.RunJobs();
+            var row = window.GetVisualDescendants().OfType<TextBlock>().Where(block => block.IsEffectivelyVisible).ToList();
+            int lead = row.FindIndex(block => block.Name == "QuickSearchLead");
+            Assert.StartsWith(before, row[lead].Text, StringComparison.Ordinal);
+            Assert.EndsWith(": ", row[lead].Text, StringComparison.Ordinal);
+            Assert.Equal("b", row[lead + 1].Text);
+            Assert.Equal(after, row.Single(block => block.Name == "QuickSearchTail").Text);
+        }
+        finally { AccessibilityTests.Close(services, window, root); }
+    }
+
+    [AvaloniaFact]
+    public async Task Changing_the_setting_rebuilds_an_active_query_without_persisting_it()
+    {
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
+        try
+        {
+            var tab = vm.ActiveTab!;
+            await Load(services, tab, count: 100);
+            Assert.True(tab.QuickSearchType("br"));
+            Assert.Equal(103, tab.Listing.VisibleCount);
+            services.Settings.QuickSearchHidesNonmatchingItems = true;
+            tab.RefreshQuickSearchFilter();
+            await WaitProjection(tab, 1);
+            Assert.Equal("br", tab.QuickSearch);
+            services.Settings.QuickSearchHidesNonmatchingItems = false;
+            tab.RefreshQuickSearchFilter();
+            await WaitProjection(tab, 103);
+            Assert.Equal("br", tab.QuickSearch);
+            tab.EndQuickSearch();
+            Assert.Null(tab.QuickSearch);
+            Assert.Null(tab.Listing.QuickNameFilter);
+        }
+        finally { AccessibilityTests.Close(services, window, root); }
+    }
+
+    [Fact]
+    public void Quick_search_filter_setting_defaults_off_and_round_trips()
+    {
+        Assert.False(new AppSettings().QuickSearchHidesNonmatchingItems);
+        Assert.False(System.Text.Json.JsonSerializer.Deserialize<AppSettings>("{}")!.QuickSearchHidesNonmatchingItems);
+        var saved = System.Text.Json.JsonSerializer.Serialize(new AppSettings { QuickSearchHidesNonmatchingItems = true });
+        Assert.True(System.Text.Json.JsonSerializer.Deserialize<AppSettings>(saved)!.QuickSearchHidesNonmatchingItems);
+    }
+
+    [AvaloniaTheory]
+    [InlineData(false, "b?", "b.txt", 2)]
+    [InlineData(false, "br*", "bravo.txt", 1)]
+    [InlineData(false, "ñ", "ñandú.txt", 1)]
+    [InlineData(true, "andú", "ñandú.txt", 1)]
+    public async Task Optional_projection_uses_the_same_wildcard_and_unicode_matcher_as_focus(
+        bool anywhere, string query, string expected, int matches)
+    {
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
+        try
+        {
+            services.Settings.QuickSearchHidesNonmatchingItems = true;
+            services.Settings.QuickSearchMatchAnywhere = anywhere;
+            var tab = vm.ActiveTab!;
+            await Load(services, tab, count: 100);
+            Assert.True(tab.QuickSearchType(query));
+            await WaitProjection(tab, matches);
+            Assert.Contains(Enumerable.Range(0, matches), row => tab.Listing.GetVisible(row).Name == expected);
+            Assert.Equal(expected, tab.Listing.GetVisible(tab.Listing.FocusedIndex).Name);
+        }
+        finally { AccessibilityTests.Close(services, window, root); }
+    }
+
+    [AvaloniaFact]
+    public async Task Large_projection_keeps_the_last_stable_rows_until_a_current_result_and_escape_restores_them()
+    {
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
+        try
+        {
+            services.Settings.QuickSearchHidesNonmatchingItems = true;
+            var tab = vm.ActiveTab!;
+            await Load(services, tab);
+            Assert.True(tab.QuickSearchType("ñ"));
+            await tab.QuickSearchWork.WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
+            await WaitProjection(tab, 1);
+            Assert.Equal("ñandú.txt", tab.Listing.GetVisible(0).Name);
+            Assert.True(tab.QuickSearchType("missing"));
+            tab.EndQuickSearch();
+            await WaitProjection(tab, 20_003);
+            Assert.Null(tab.QuickSearch);
+            Assert.Null(tab.Listing.QuickNameFilter);
+            Assert.Equal(1, tab.Listing.MarkedCount);
+        }
+        finally { AccessibilityTests.Close(services, window, root); }
     }
 
     [AvaloniaFact]

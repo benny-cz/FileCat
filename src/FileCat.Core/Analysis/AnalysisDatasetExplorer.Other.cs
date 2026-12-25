@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+
 namespace FileCat.Core.Analysis;
 
 public sealed partial class AnalysisDatasetExplorer
@@ -7,7 +10,7 @@ public sealed partial class AnalysisDatasetExplorer
     private AnalysisDatasetHierarchy.Subset CurrentSubset(ulong parent, bool allowDefault = false)
     {
         if (_subset is null || parent != _subset.ParentId && !(allowDefault && parent == 0))
-            throw new InvalidOperationException("This request belongs to another captured geometry scope.");
+            throw Fault.New<InvalidOperationException>(AnalysisMsg.ThisRequestBelongsToAnotherCapturedText);
         return _subset;
     }
     private Task<AnalysisHierarchyRow> ReadRowAsync(ulong path, CancellationToken cancellation) =>
@@ -25,7 +28,7 @@ public sealed partial class AnalysisDatasetExplorer
         lock (_gate)
         {
             ObjectDisposedException.ThrowIf(_disposed, this); cancellation.ThrowIfCancellationRequested();
-            if (_active >= AnalysisLimits.IoRequests) throw new InvalidOperationException("Eight explorer requests are still completing. Wait before opening another scope.");
+            if (_active >= AnalysisLimits.IoRequests) throw Fault.New<InvalidOperationException>(AnalysisMsg.EightExplorerRequestsStillCompletingWaitText);
             linked = CancellationTokenSource.CreateLinkedTokenSource(cancellation, _scopeLifetime.Token); _active++;
         }
         return CreateActualAsync();

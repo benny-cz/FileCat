@@ -3,6 +3,7 @@ Native Windows programs that FileCat builds with the Visual Studio C++ tools:
   PrivilegedHost                the administrator helper's entry point, which runs before any CLR-selected code (I155)
   AdministratorLauncher         FileCat.AdminLauncher.exe, beside FileCat.exe in every Windows build and package: it starts
                                 the administrator window without the account's .NET runtime settings (I644)
+  TerminalAdministratorLauncher filecat-tui-admin.exe, a console entry for read-only administrator inspection (D-60)
   AdministratorLauncherStandIn  the launcher tests' stand-in for FileCat.exe; it ships in no package
 #>
 param(
@@ -12,7 +13,14 @@ param(
     [string]$Runtime = 'win-x64',
     [string]$Version = '0.1.0-preview',
     [string]$SourceRevisionId = '',
-    [ValidateSet('PrivilegedHost', 'AdministratorLauncher', 'AdministratorLauncherStandIn')][string]$Component = 'PrivilegedHost'
+    [ValidateSet('PrivilegedHost', 'AdministratorLauncher', 'AdministratorLauncherStandIn', 'TerminalAdministratorLauncher')][string]$Component = 'PrivilegedHost',
+    # The localization tool, which writes the program's texts into a header for the compiler, and the .NET host that runs it.
+    # The languages are those of the managed build: the released ones, with -TestLanguages the test languages too, or with
+    # -EnglishOnly English alone, which comes first.
+    [string]$TextTool = '',
+    [string]$DotNetHost = 'dotnet',
+    [switch]$TestLanguages,
+    [switch]$EnglishOnly
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -26,26 +34,38 @@ function InputPin([string]$Path) {
     @{ Name=$File.Name; Path=$File.FullName; Bytes=$File.Length; SHA256=$Digest }
 }
 # Each program's source (<Stem>.cpp) and manifest in -ProjectDirectory, its output name, version resource, entry point and
-# libraries. The helper's values are the ones it was qualified with (I155).
+# libraries. The helper's values are the ones it was qualified with (I155). Texts names the program's messages, an area of
+# FileCat.Native.
 $Specification = @{
     PrivilegedHost = @{
         Stem = 'NativeBootstrap'; Manifest = 'app.manifest'; Output = 'FileCat.PrivilegedHost.exe'; InternalName = 'FileCat.PrivilegedHost'
         Description = 'FileCat administrator helper: runs one approved plan, then exits'
         Entry = 'wWinMainCRTStartup'; Libraries = 'shell32.lib ole32.lib user32.lib advapi32.lib'; Receipt = 'bootstrap-build.json'
+        Texts = 'HelperBootstrap'
     }
     AdministratorLauncher = @{
         Stem = 'AdministratorLauncher'; Manifest = 'AdministratorLauncher.manifest'; Output = 'FileCat.AdminLauncher.exe'; InternalName = 'FileCat.AdminLauncher'
         # Windows' elevation prompt names the program by this description.
         Description = 'FileCat administrator window'
         Entry = 'wWinMainCRTStartup'; Libraries = 'user32.lib'; Receipt = 'launcher-build.json'
+        Texts = 'AdminLauncher'
     }
     AdministratorLauncherStandIn = @{
         Stem = 'AdministratorLauncherStandIn'; Manifest = 'AdministratorLauncherStandIn.manifest'; Output = 'AdministratorLauncherStandIn.exe'
         InternalName = 'AdministratorLauncherStandIn'; Description = 'FileCat administrator launcher test stand-in'
         # A windowless program whose arguments the C runtime parses as FileCat.exe's .NET host parses its own.
         Entry = 'wmainCRTStartup'; Libraries = 'user32.lib'; Receipt = 'stand-in-build.json'
+        Texts = $null
+    }
+    TerminalAdministratorLauncher = @{
+        Stem = 'TerminalAdministratorLauncher'; Manifest = 'TerminalAdministratorLauncher.manifest'; Output = 'filecat-tui-admin.exe'
+        InternalName = 'FileCat.TerminalAdministratorLauncher'; Description = 'FileCat terminal administrator inspection'
+        Entry = 'wmainCRTStartup'; Libraries = 'kernel32.lib shell32.lib ole32.lib advapi32.lib'; Receipt = 'terminal-admin-launcher-build.json'
+        Texts = 'TerminalAdminWindows'
     }
 }[$Component]
+# The tests of the programs' texts compile the same sources with these options: they read this line.
+$CompilerOptions = '/std:c++17 /utf-8 /EHsc /MT /O1 /W4 /WX /DUNICODE /D_UNICODE'
 if ($Runtime -notin @('win-x64','win-arm64')) { throw 'FileCat''s native Windows programs support Windows x64 and ARM64.' }
 if ($Version -notmatch '^\d+\.\d+\.\d+(\.\d+)?(-[0-9A-Za-z.-]+)?$' -or $SourceRevisionId -notmatch '^([0-9a-fA-F]{40})?$') { throw 'Invalid build version or revision.' }
 $ProjectDirectory = [IO.Path]::GetFullPath($ProjectDirectory)
@@ -53,6 +73,7 @@ $OutputFile = [IO.Path]::GetFullPath($OutputFile)
 $IntermediateDirectory = [IO.Path]::GetFullPath($IntermediateDirectory)
 if ([IO.Path]::GetFileName($OutputFile) -cne $Specification.Output) { throw 'Unexpected bootstrap output name.' }
 $Stem = $Specification.Stem
+$Subsystem = if ($Component -eq 'TerminalAdministratorLauncher') { 'CONSOLE' } else { 'WINDOWS' }
 $Source = Join-Path $ProjectDirectory ($Stem + '.cpp')
 $Manifest = Join-Path $ProjectDirectory $Specification.Manifest
 $Icon = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '../src/FileCat.App/Assets/filecat.ico'))
@@ -90,6 +111,18 @@ $CompileSource = Join-Path $Temporary ($Stem + '.cpp')
 $CompileManifest = Join-Path $Temporary $Specification.Manifest
 $CompileIcon = Join-Path $Temporary 'filecat.ico'
 [IO.File]::Copy($Source,$CompileSource);[IO.File]::Copy($Manifest,$CompileManifest);[IO.File]::Copy($Icon,$CompileIcon)
+# The source includes this header, which the compiler finds beside it.
+$TextHeader = $null
+if ($Specification.Texts) {
+    $Repository = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+    if (-not $TextTool) { $TextTool = Join-Path $Repository 'eng/localization/tool/bin/Release/net10.0/filecat-l10n.dll' }
+    $TextArguments = @($TextTool,'native','--program',$Specification.Texts,'--out',$Temporary,'--root',$Repository)
+    if ($EnglishOnly) { $TextArguments += '--english-only' } elseif ($TestLanguages) { $TextArguments += '--test-languages' }
+    & $DotNetHost @TextArguments
+    if ($LASTEXITCODE -ne 0) { throw "The texts of $($Specification.Output) could not be written." }
+    $TextHeader = Join-Path $Temporary 'filecat_text.h'
+    [IO.File]::Copy($TextHeader,(Join-Path $IntermediateDirectory 'filecat_text.h'),$true)
+}
 $Resource = Join-Path $Temporary ($Stem + '.rc')
 $ResourceObject = Join-Path $Temporary ($Stem + '.res')
 $NativeOutput = Join-Path $Temporary $Specification.Output
@@ -144,7 +177,7 @@ if errorlevel 1 exit /b 1
 set VSLANG=1033
 rc.exe /nologo /fo"$ResourceObject" "$Resource"
 if errorlevel 1 exit /b 1
-cl.exe /nologo /Bv /sourceDependencies "$Dependencies" /std:c++17 /utf-8 /EHsc /MT /O1 /W4 /WX /DUNICODE /D_UNICODE /Fo"$CompilerObject" "$CompileSource" /link /VERBOSE:LIB /INCREMENTAL:NO /Brepro /MAP:"$LinkMap" /SUBSYSTEM:WINDOWS /ENTRY:$($Specification.Entry) /MANIFEST:EMBED /MANIFESTINPUT:"$CompileManifest" /MANIFESTUAC:NO /OUT:"$NativeOutput" "$ResourceObject" $($Specification.Libraries)
+cl.exe /nologo /Bv /sourceDependencies "$Dependencies" $CompilerOptions /Fo"$CompilerObject" "$CompileSource" /link /VERBOSE:LIB /INCREMENTAL:NO /Brepro /MAP:"$LinkMap" /SUBSYSTEM:$Subsystem /ENTRY:$($Specification.Entry) /MANIFEST:EMBED /MANIFESTINPUT:"$CompileManifest" /MANIFESTUAC:NO /OUT:"$NativeOutput" "$ResourceObject" $($Specification.Libraries)
 if errorlevel 1 exit /b 1
 "@
 [IO.File]::WriteAllText($Batch,($BatchText -replace "`r?`n","`r`n"),[Text.Encoding]::Default)
@@ -198,7 +231,7 @@ $Receipt = if ($Component -eq 'PrivilegedHost') {
 } else {
     [ordered]@{ Runtime=$Runtime; Version=$Version; SourceRevisionId=$SourceRevisionId; Component=$Component; Output=$Specification.Output; Files=@() }
 }
-foreach ($Path in @($Source,$Manifest,$Icon,$Resource,$ResourceObject,$Compiler,$ResourceCompiler,$NativeOutput)) {
+foreach ($Path in @(@($Source,$Manifest,$Icon) + @($TextHeader | Where-Object { $_ }) + @($Resource,$ResourceObject,$Compiler,$ResourceCompiler,$NativeOutput))) {
     $Pin=InputPin $Path
     $Receipt.Files+=@{ Name=$Pin.Name; Bytes=$Pin.Bytes; SHA256=$Pin.SHA256 }
 }
@@ -211,7 +244,7 @@ $Receipt['NativeInputInventory']=[ordered]@{
     ResourceCompilerFileInputs=@($Resource,$CompileIcon | ForEach-Object { InputPin $_ })
     ResourceCompilerHeaderIncludes=@()
     CompiledResource=(InputPin $ResourceObject)
-    RetainedEvidenceFiles=@('source-dependencies.json',"$Stem.map","$Stem.rc","$Stem.res",'compiler-stdout.log','compiler-stderr.log')
+    RetainedEvidenceFiles=@(@('source-dependencies.json',"$Stem.map","$Stem.rc","$Stem.res") + @(if ($TextHeader) { 'filecat_text.h' }) + @('compiler-stdout.log','compiler-stderr.log'))
     InputPinTiming='After successful compilation; these pins are not a trace of individual bytes read.'
     ResourceCompilerHeaderDependenciesVerified=$true
     LicenseAndSystemLibraryClassificationComplete=$false

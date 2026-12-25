@@ -579,8 +579,8 @@ end tell''')
             raise AssertionError(f"Expected one exact Replace menu choice, found {len(choices)}")
         click_node(choices[0])
         warning_text = ("Another app can change this remote file after FileCat's final check. "
-                        "If you choose Replace, that newer change could be lost. "
-                        "Choose Keep both: rename the copy to keep this destination.")
+                        'If you choose "Replace", that newer change could be lost. '
+                        'Choose "Keep both: rename the copy" to keep this destination.')
         warning = wait_for(lambda: next((node for node in nodes() if
                            node["name"] == warning_text and node["role"] in
                            ("AXStaticText", "AXTextField")), None), "complete remote Replace warning")

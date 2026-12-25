@@ -1,0 +1,826 @@
+{
+  "schema": "filecat-cab-lzx-gates/1",
+  "scope": "owner-confirmed-six",
+  "corpusRecordSha256": "91c91ca53f0062d6472dc0a41b3998caf52331e9cb218ab8bd383cc9c728fdd0",
+  "referenceMakecabSha256": "0580e09a7c12f3144fcef1eea64067b5ba36a2070d31db01b697cac1ca64d369",
+  "referenceCabinetSha256": "5a40a149fa96a2788ba281e2e964ac983de3c6ea931e9df44b6693f1fae10edf",
+  "windowsExtractorReceiptSha256": "fd77010445da71361f67effc6a309f30dd650fadfae2f5f7ad754ef6ecf461e1",
+  "bsdtarReceiptSha256": "3693b6c674ed5472a6fc3c9a824d91d9bb3bed5179683b6f9691735b592aa89a",
+  "bsdtarVersion": "bsdtar 3.7.2 - libarchive 3.7.2 zlib/1.3 liblzma/5.4.5 bz2lib/1.0.8 liblz4/1.9.4 libzstd/1.5.5 ",
+  "bsdtarPacketSha256": "76fd63b7f3d7b922bf30822080bf67a30c80e6488f8c61f6eaf1482d3316be94",
+  "memoryTestLogSha256": "da07c1bdd75e12e2c759ede833bd1b9e57e9282a053cc605ac51b9a2d972a04f",
+  "retainedArrayBytes": 49390092,
+  "maxPeakWorkingSetBytes": 111628288,
+  "maxIdleSeconds": 0.4373552,
+  "size": {
+    "w15-l2-solid": {
+      "referencePayload": 13536282,
+      "filecatPayload": 13539592,
+      "referenceCabinet": 13545834,
+      "filecatCabinet": 13549144,
+      "files": []
+    },
+    "w15-l2-per-file": {
+      "referencePayload": 13533466,
+      "filecatPayload": 13514688,
+      "referenceCabinet": 13543246,
+      "filecatCabinet": 13524468,
+      "files": [
+        {
+          "id": "C1",
+          "referencePayload": 1330682,
+          "filecatPayload": 1327720
+        },
+        {
+          "id": "C2",
+          "referencePayload": 885904,
+          "filecatPayload": 885082
+        },
+        {
+          "id": "C3",
+          "referencePayload": 6415860,
+          "filecatPayload": 6407140
+        },
+        {
+          "id": "C4",
+          "referencePayload": 4015112,
+          "filecatPayload": 4011102
+        },
+        {
+          "id": "C5",
+          "referencePayload": 862132,
+          "filecatPayload": 859942
+        },
+        {
+          "id": "C6",
+          "referencePayload": 23776,
+          "filecatPayload": 23702
+        }
+      ]
+    },
+    "w15-l3-solid": {
+      "referencePayload": 13536282,
+      "filecatPayload": 13498992,
+      "referenceCabinet": 13545834,
+      "filecatCabinet": 13508544,
+      "files": []
+    },
+    "w15-l3-per-file": {
+      "referencePayload": 13533466,
+      "filecatPayload": 13470070,
+      "referenceCabinet": 13543246,
+      "filecatCabinet": 13479850,
+      "files": [
+        {
+          "id": "C1",
+          "referencePayload": 1330682,
+          "filecatPayload": 1327738
+        },
+        {
+          "id": "C2",
+          "referencePayload": 885904,
+          "filecatPayload": 884890
+        },
+        {
+          "id": "C3",
+          "referencePayload": 6415860,
+          "filecatPayload": 6363400
+        },
+        {
+          "id": "C4",
+          "referencePayload": 4015112,
+          "filecatPayload": 4010870
+        },
+        {
+          "id": "C5",
+          "referencePayload": 862132,
+          "filecatPayload": 859460
+        },
+        {
+          "id": "C6",
+          "referencePayload": 23776,
+          "filecatPayload": 23712
+        }
+      ]
+    },
+    "w16-l2-solid": {
+      "referencePayload": 13120278,
+      "filecatPayload": 13126420,
+      "referenceCabinet": 13129830,
+      "filecatCabinet": 13135972,
+      "files": []
+    },
+    "w16-l2-per-file": {
+      "referencePayload": 13124362,
+      "filecatPayload": 13097884,
+      "referenceCabinet": 13134142,
+      "filecatCabinet": 13107664,
+      "files": [
+        {
+          "id": "C1",
+          "referencePayload": 1242032,
+          "filecatPayload": 1238218
+        },
+        {
+          "id": "C2",
+          "referencePayload": 842520,
+          "filecatPayload": 841044
+        },
+        {
+          "id": "C3",
+          "referencePayload": 6312674,
+          "filecatPayload": 6301406
+        },
+        {
+          "id": "C4",
+          "referencePayload": 4004868,
+          "filecatPayload": 4000530
+        },
+        {
+          "id": "C5",
+          "referencePayload": 698438,
+          "filecatPayload": 692900
+        },
+        {
+          "id": "C6",
+          "referencePayload": 23830,
+          "filecatPayload": 23786
+        }
+      ]
+    },
+    "w16-l3-solid": {
+      "referencePayload": 13120278,
+      "filecatPayload": 13086610,
+      "referenceCabinet": 13129830,
+      "filecatCabinet": 13096162,
+      "files": []
+    },
+    "w16-l3-per-file": {
+      "referencePayload": 13124362,
+      "filecatPayload": 13056526,
+      "referenceCabinet": 13134142,
+      "filecatCabinet": 13066306,
+      "files": [
+        {
+          "id": "C1",
+          "referencePayload": 1242032,
+          "filecatPayload": 1238268
+        },
+        {
+          "id": "C2",
+          "referencePayload": 842520,
+          "filecatPayload": 840324
+        },
+        {
+          "id": "C3",
+          "referencePayload": 6312674,
+          "filecatPayload": 6261236
+        },
+        {
+          "id": "C4",
+          "referencePayload": 4004868,
+          "filecatPayload": 4000448
+        },
+        {
+          "id": "C5",
+          "referencePayload": 698438,
+          "filecatPayload": 692454
+        },
+        {
+          "id": "C6",
+          "referencePayload": 23830,
+          "filecatPayload": 23796
+        }
+      ]
+    },
+    "w17-l2-solid": {
+      "referencePayload": 12241656,
+      "filecatPayload": 12241826,
+      "referenceCabinet": 12251208,
+      "filecatCabinet": 12251378,
+      "files": []
+    },
+    "w17-l2-per-file": {
+      "referencePayload": 12232528,
+      "filecatPayload": 12210306,
+      "referenceCabinet": 12242308,
+      "filecatCabinet": 12220086,
+      "files": [
+        {
+          "id": "C1",
+          "referencePayload": 1177686,
+          "filecatPayload": 1172674
+        },
+        {
+          "id": "C2",
+          "referencePayload": 806052,
+          "filecatPayload": 805158
+        },
+        {
+          "id": "C3",
+          "referencePayload": 6223840,
+          "filecatPayload": 6214234
+        },
+        {
+          "id": "C4",
+          "referencePayload": 3978182,
+          "filecatPayload": 3974584
+        },
+        {
+          "id": "C5",
+          "referencePayload": 22822,
+          "filecatPayload": 19710
+        },
+        {
+          "id": "C6",
+          "referencePayload": 23946,
+          "filecatPayload": 23946
+        }
+      ]
+    },
+    "w17-l3-solid": {
+      "referencePayload": 12241656,
+      "filecatPayload": 12190446,
+      "referenceCabinet": 12251208,
+      "filecatCabinet": 12199998,
+      "files": []
+    },
+    "w17-l3-per-file": {
+      "referencePayload": 12232528,
+      "filecatPayload": 12174472,
+      "referenceCabinet": 12242308,
+      "filecatCabinet": 12184252,
+      "files": [
+        {
+          "id": "C1",
+          "referencePayload": 1177686,
+          "filecatPayload": 1173198
+        },
+        {
+          "id": "C2",
+          "referencePayload": 806052,
+          "filecatPayload": 804610
+        },
+        {
+          "id": "C3",
+          "referencePayload": 6223840,
+          "filecatPayload": 6178596
+        },
+        {
+          "id": "C4",
+          "referencePayload": 3978182,
+          "filecatPayload": 3974446
+        },
+        {
+          "id": "C5",
+          "referencePayload": 22822,
+          "filecatPayload": 19670
+        },
+        {
+          "id": "C6",
+          "referencePayload": 23946,
+          "filecatPayload": 23952
+        }
+      ]
+    },
+    "w18-l2-solid": {
+      "referencePayload": 12071816,
+      "filecatPayload": 12082248,
+      "referenceCabinet": 12081368,
+      "filecatCabinet": 12091800,
+      "files": []
+    },
+    "w18-l2-per-file": {
+      "referencePayload": 12077812,
+      "filecatPayload": 12047222,
+      "referenceCabinet": 12087592,
+      "filecatCabinet": 12057002,
+      "files": [
+        {
+          "id": "C1",
+          "referencePayload": 1129266,
+          "filecatPayload": 1122824
+        },
+        {
+          "id": "C2",
+          "referencePayload": 779596,
+          "filecatPayload": 777312
+        },
+        {
+          "id": "C3",
+          "referencePayload": 6151278,
+          "filecatPayload": 6136228
+        },
+        {
+          "id": "C4",
+          "referencePayload": 3970604,
+          "filecatPayload": 3967030
+        },
+        {
+          "id": "C5",
+          "referencePayload": 22946,
+          "filecatPayload": 19630
+        },
+        {
+          "id": "C6",
+          "referencePayload": 24122,
+          "filecatPayload": 24198
+        }
+      ]
+    },
+    "w18-l3-solid": {
+      "referencePayload": 12071816,
+      "filecatPayload": 12032010,
+      "referenceCabinet": 12081368,
+      "filecatCabinet": 12041562,
+      "files": []
+    },
+    "w18-l3-per-file": {
+      "referencePayload": 12077812,
+      "filecatPayload": 12004948,
+      "referenceCabinet": 12087592,
+      "filecatCabinet": 12014728,
+      "files": [
+        {
+          "id": "C1",
+          "referencePayload": 1129266,
+          "filecatPayload": 1122862
+        },
+        {
+          "id": "C2",
+          "referencePayload": 779596,
+          "filecatPayload": 776476
+        },
+        {
+          "id": "C3",
+          "referencePayload": 6151278,
+          "filecatPayload": 6094988
+        },
+        {
+          "id": "C4",
+          "referencePayload": 3970604,
+          "filecatPayload": 3966824
+        },
+        {
+          "id": "C5",
+          "referencePayload": 22946,
+          "filecatPayload": 19592
+        },
+        {
+          "id": "C6",
+          "referencePayload": 24122,
+          "filecatPayload": 24206
+        }
+      ]
+    },
+    "w19-l2-solid": {
+      "referencePayload": 11924270,
+      "filecatPayload": 11919452,
+      "referenceCabinet": 11933822,
+      "filecatCabinet": 11929004,
+      "files": []
+    },
+    "w19-l2-per-file": {
+      "referencePayload": 11927578,
+      "filecatPayload": 11894038,
+      "referenceCabinet": 11937358,
+      "filecatCabinet": 11903818,
+      "files": [
+        {
+          "id": "C1",
+          "referencePayload": 1089826,
+          "filecatPayload": 1082216
+        },
+        {
+          "id": "C2",
+          "referencePayload": 763162,
+          "filecatPayload": 760490
+        },
+        {
+          "id": "C3",
+          "referencePayload": 6099322,
+          "filecatPayload": 6082974
+        },
+        {
+          "id": "C4",
+          "referencePayload": 3927938,
+          "filecatPayload": 3924226
+        },
+        {
+          "id": "C5",
+          "referencePayload": 22952,
+          "filecatPayload": 19630
+        },
+        {
+          "id": "C6",
+          "referencePayload": 24378,
+          "filecatPayload": 24502
+        }
+      ]
+    },
+    "w19-l3-solid": {
+      "referencePayload": 11924270,
+      "filecatPayload": 11884336,
+      "referenceCabinet": 11933822,
+      "filecatCabinet": 11893888,
+      "files": []
+    },
+    "w19-l3-per-file": {
+      "referencePayload": 11927578,
+      "filecatPayload": 11849666,
+      "referenceCabinet": 11937358,
+      "filecatCabinet": 11859446,
+      "files": [
+        {
+          "id": "C1",
+          "referencePayload": 1089826,
+          "filecatPayload": 1082576
+        },
+        {
+          "id": "C2",
+          "referencePayload": 763162,
+          "filecatPayload": 759792
+        },
+        {
+          "id": "C3",
+          "referencePayload": 6099322,
+          "filecatPayload": 6039538
+        },
+        {
+          "id": "C4",
+          "referencePayload": 3927938,
+          "filecatPayload": 3923658
+        },
+        {
+          "id": "C5",
+          "referencePayload": 22952,
+          "filecatPayload": 19592
+        },
+        {
+          "id": "C6",
+          "referencePayload": 24378,
+          "filecatPayload": 24510
+        }
+      ]
+    },
+    "w20-l2-solid": {
+      "referencePayload": 11826382,
+      "filecatPayload": 11823244,
+      "referenceCabinet": 11835934,
+      "filecatCabinet": 11832796,
+      "files": []
+    },
+    "w20-l2-per-file": {
+      "referencePayload": 11832512,
+      "filecatPayload": 11796418,
+      "referenceCabinet": 11842292,
+      "filecatCabinet": 11806198,
+      "files": [
+        {
+          "id": "C1",
+          "referencePayload": 1054712,
+          "filecatPayload": 1045144
+        },
+        {
+          "id": "C2",
+          "referencePayload": 752242,
+          "filecatPayload": 750158
+        },
+        {
+          "id": "C3",
+          "referencePayload": 6059072,
+          "filecatPayload": 6041560
+        },
+        {
+          "id": "C4",
+          "referencePayload": 3918868,
+          "filecatPayload": 3915020
+        },
+        {
+          "id": "C5",
+          "referencePayload": 22956,
+          "filecatPayload": 19640
+        },
+        {
+          "id": "C6",
+          "referencePayload": 24662,
+          "filecatPayload": 24896
+        }
+      ]
+    },
+    "w20-l3-solid": {
+      "referencePayload": 11826382,
+      "filecatPayload": 11781848,
+      "referenceCabinet": 11835934,
+      "filecatCabinet": 11791400,
+      "files": []
+    },
+    "w20-l3-per-file": {
+      "referencePayload": 11832512,
+      "filecatPayload": 11757252,
+      "referenceCabinet": 11842292,
+      "filecatCabinet": 11767032,
+      "files": [
+        {
+          "id": "C1",
+          "referencePayload": 1054712,
+          "filecatPayload": 1045746
+        },
+        {
+          "id": "C2",
+          "referencePayload": 752242,
+          "filecatPayload": 749292
+        },
+        {
+          "id": "C3",
+          "referencePayload": 6059072,
+          "filecatPayload": 6003344
+        },
+        {
+          "id": "C4",
+          "referencePayload": 3918868,
+          "filecatPayload": 3914352
+        },
+        {
+          "id": "C5",
+          "referencePayload": 22956,
+          "filecatPayload": 19602
+        },
+        {
+          "id": "C6",
+          "referencePayload": 24662,
+          "filecatPayload": 24916
+        }
+      ]
+    },
+    "w21-l2-solid": {
+      "referencePayload": 11771784,
+      "filecatPayload": 11768730,
+      "referenceCabinet": 11781336,
+      "filecatCabinet": 11778282,
+      "files": []
+    },
+    "w21-l2-per-file": {
+      "referencePayload": 11772888,
+      "filecatPayload": 11738076,
+      "referenceCabinet": 11782668,
+      "filecatCabinet": 11747856,
+      "files": [
+        {
+          "id": "C1",
+          "referencePayload": 1035020,
+          "filecatPayload": 1025344
+        },
+        {
+          "id": "C2",
+          "referencePayload": 746238,
+          "filecatPayload": 744398
+        },
+        {
+          "id": "C3",
+          "referencePayload": 6034030,
+          "filecatPayload": 6017624
+        },
+        {
+          "id": "C4",
+          "referencePayload": 3909746,
+          "filecatPayload": 3905808
+        },
+        {
+          "id": "C5",
+          "referencePayload": 22942,
+          "filecatPayload": 19646
+        },
+        {
+          "id": "C6",
+          "referencePayload": 24912,
+          "filecatPayload": 25256
+        }
+      ]
+    },
+    "w21-l3-solid": {
+      "referencePayload": 11771784,
+      "filecatPayload": 11717676,
+      "referenceCabinet": 11781336,
+      "filecatCabinet": 11727228,
+      "files": []
+    },
+    "w21-l3-per-file": {
+      "referencePayload": 11772888,
+      "filecatPayload": 11699762,
+      "referenceCabinet": 11782668,
+      "filecatCabinet": 11709542,
+      "files": [
+        {
+          "id": "C1",
+          "referencePayload": 1035020,
+          "filecatPayload": 1026140
+        },
+        {
+          "id": "C2",
+          "referencePayload": 746238,
+          "filecatPayload": 743770
+        },
+        {
+          "id": "C3",
+          "referencePayload": 6034030,
+          "filecatPayload": 5980082
+        },
+        {
+          "id": "C4",
+          "referencePayload": 3909746,
+          "filecatPayload": 3904878
+        },
+        {
+          "id": "C5",
+          "referencePayload": 22942,
+          "filecatPayload": 19608
+        },
+        {
+          "id": "C6",
+          "referencePayload": 24912,
+          "filecatPayload": 25284
+        }
+      ]
+    }
+  },
+  "speed": {
+    "w15-l2-per-file-C1": {
+      "processorSeconds": 3.078125,
+      "secondsPerMiB": 0.5130208333333334,
+      "maxIdleSeconds": 0.0735216
+    },
+    "w15-l2-per-file-C2": {
+      "processorSeconds": 1.53125,
+      "secondsPerMiB": 0.5916686780396759,
+      "maxIdleSeconds": 0.0719032
+    },
+    "w15-l2-per-file-C3": {
+      "processorSeconds": 5.9375,
+      "secondsPerMiB": 0.3820055290273938,
+      "maxIdleSeconds": 0.0611184
+    },
+    "w15-l2-per-file-C4": {
+      "processorSeconds": 1.4375,
+      "secondsPerMiB": 0.334347692515857,
+      "maxIdleSeconds": 0.0564767
+    },
+    "w15-l2-per-file-C5": {
+      "processorSeconds": 2.328125,
+      "secondsPerMiB": 0.58203125,
+      "maxIdleSeconds": 0.0794477
+    },
+    "w15-l2-per-file-C6": {
+      "processorSeconds": 1.3125,
+      "secondsPerMiB": 0.328125,
+      "maxIdleSeconds": 0.0434554
+    },
+    "w15-l2-zero": {
+      "processorSeconds": 1.1875,
+      "secondsPerMiB": 0.07421875,
+      "maxIdleSeconds": 0.0338054
+    },
+    "w15-l2-abc": {
+      "processorSeconds": 1.046875,
+      "secondsPerMiB": 0.0654296875,
+      "maxIdleSeconds": 0.0300328
+    },
+    "w15-l3-per-file-C1": {
+      "processorSeconds": 9.46875,
+      "secondsPerMiB": 1.578125,
+      "maxIdleSeconds": 0.1928514
+    },
+    "w15-l3-per-file-C2": {
+      "processorSeconds": 4.09375,
+      "secondsPerMiB": 1.581808098432603,
+      "maxIdleSeconds": 0.2431368
+    },
+    "w15-l3-per-file-C3": {
+      "processorSeconds": 20.1875,
+      "secondsPerMiB": 1.298818798693139,
+      "maxIdleSeconds": 0.3850275
+    },
+    "w15-l3-per-file-C4": {
+      "processorSeconds": 3.328125,
+      "secondsPerMiB": 0.7740875924551907,
+      "maxIdleSeconds": 0.1048409
+    },
+    "w15-l3-per-file-C5": {
+      "processorSeconds": 6.578125,
+      "secondsPerMiB": 1.64453125,
+      "maxIdleSeconds": 0.1852917
+    },
+    "w15-l3-per-file-C6": {
+      "processorSeconds": 4.125,
+      "secondsPerMiB": 1.03125,
+      "maxIdleSeconds": 0.1072351
+    },
+    "w15-l3-zero": {
+      "processorSeconds": 1.59375,
+      "secondsPerMiB": 0.099609375,
+      "maxIdleSeconds": 0.0342755
+    },
+    "w15-l3-abc": {
+      "processorSeconds": 1.71875,
+      "secondsPerMiB": 0.107421875,
+      "maxIdleSeconds": 0.034855
+    },
+    "w21-l2-per-file-C1": {
+      "processorSeconds": 4.265625,
+      "secondsPerMiB": 0.7109375,
+      "maxIdleSeconds": 0.0687857
+    },
+    "w21-l2-per-file-C2": {
+      "processorSeconds": 2.25,
+      "secondsPerMiB": 0.8693907105889116,
+      "maxIdleSeconds": 0.0691282
+    },
+    "w21-l2-per-file-C3": {
+      "processorSeconds": 9.03125,
+      "secondsPerMiB": 0.5810505152048253,
+      "maxIdleSeconds": 0.0583766
+    },
+    "w21-l2-per-file-C4": {
+      "processorSeconds": 2.8125,
+      "secondsPerMiB": 0.6541585288353724,
+      "maxIdleSeconds": 0.0758201
+    },
+    "w21-l2-per-file-C5": {
+      "processorSeconds": 1.1875,
+      "secondsPerMiB": 0.296875,
+      "maxIdleSeconds": 0.0845904
+    },
+    "w21-l2-per-file-C6": {
+      "processorSeconds": 1.21875,
+      "secondsPerMiB": 0.3046875,
+      "maxIdleSeconds": 0.04204
+    },
+    "w21-l2-zero": {
+      "processorSeconds": 1.375,
+      "secondsPerMiB": 0.0859375,
+      "maxIdleSeconds": 0.0358469
+    },
+    "w21-l2-abc": {
+      "processorSeconds": 1.109375,
+      "secondsPerMiB": 0.0693359375,
+      "maxIdleSeconds": 0.0376325
+    },
+    "w21-l3-per-file-C1": {
+      "processorSeconds": 15.1875,
+      "secondsPerMiB": 2.53125,
+      "maxIdleSeconds": 0.2513051
+    },
+    "w21-l3-per-file-C2": {
+      "processorSeconds": 6.5625,
+      "secondsPerMiB": 2.5357229058843256,
+      "maxIdleSeconds": 0.2421605
+    },
+    "w21-l3-per-file-C3": {
+      "processorSeconds": 28,
+      "secondsPerMiB": 1.801457652676552,
+      "maxIdleSeconds": 0.4373552
+    },
+    "w21-l3-per-file-C4": {
+      "processorSeconds": 6.4375,
+      "secondsPerMiB": 1.4972961882231857,
+      "maxIdleSeconds": 0.1338832
+    },
+    "w21-l3-per-file-C5": {
+      "processorSeconds": 2.171875,
+      "secondsPerMiB": 0.54296875,
+      "maxIdleSeconds": 0.2730363
+    },
+    "w21-l3-per-file-C6": {
+      "processorSeconds": 4.703125,
+      "secondsPerMiB": 1.17578125,
+      "maxIdleSeconds": 0.167821
+    },
+    "w21-l3-zero": {
+      "processorSeconds": 1.703125,
+      "secondsPerMiB": 0.1064453125,
+      "maxIdleSeconds": 0.0419747
+    },
+    "w21-l3-abc": {
+      "processorSeconds": 1.703125,
+      "secondsPerMiB": 0.1064453125,
+      "maxIdleSeconds": 0.0406372
+    },
+    "w21-l2-solid": {
+      "processorSeconds": 18.5,
+      "secondsPerMiB": 0.5078175817998972,
+      "maxIdleSeconds": 0.0729459
+    },
+    "w21-l3-solid": {
+      "processorSeconds": 52.6875,
+      "secondsPerMiB": 1.4462507481665992,
+      "maxIdleSeconds": 0.3831099
+    }
+  },
+  "gates": {
+    "G-LZX-1": true,
+    "G-LZX-2": true,
+    "G-LZX-3": true,
+    "G-LZX-4": true,
+    "G-LZX-5": false
+  }
+}

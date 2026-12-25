@@ -1,0 +1,871 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Core",
+  "area": "Names",
+  "messages": {
+    "CommandCategoryName": {
+      "text": {
+        "file": "File",
+        "mark": "Mark",
+        "navigate": "Navigate",
+        "panels": "Panels",
+        "tabs": "Tabs",
+        "view": "View",
+        "commands": "Commands",
+        "application": "Application",
+        "find": "Find",
+        "diskUsage": "Disk usage"
+      },
+      "args": {
+        "category": {
+          "type": "enum",
+          "of": "FileCat.Core.Commands.CommandCategory",
+          "members": ["file", "mark", "navigate", "panels", "tabs", "view", "commands", "application", "find", "diskUsage"]
+        }
+      },
+      "select": "category",
+      "role": "label",
+      "note": "A group of commands: the filter of the keyboard reference, and a word that finds commands in the command search. Mark: commands that mark files. Navigate: go to folders. View: how a panel shows its files.",
+      "deferred": true
+    },
+    "CommandContextName": {
+      "text": {
+        "global": "everywhere",
+        "panel": "file panels",
+        "quickSearch": "quick search",
+        "commandLine": "command line",
+        "viewer": "viewers",
+        "find": "Find criteria and results",
+        "findCriteria": "Find criteria",
+        "findResults": "Find results",
+        "diskSpace": "Disk usage",
+        "diskSpaceReview": "Disk usage review"
+      },
+      "args": {
+        "context": {
+          "type": "enum",
+          "of": "FileCat.Core.Commands.CommandContext",
+          "members": ["global", "panel", "quickSearch", "commandLine", "viewer", "find", "findCriteria", "findResults", "diskSpace", "diskSpaceReview"]
+        }
+      },
+      "select": "context",
+      "role": "label",
+      "note": "Where a shortcut works. It stands alone in a column of the keyboard reference, and after “in” in “Copy in file panels”. Find is FileCat's window that searches for files: its criteria are the fields above, its results the list below.",
+      "deferred": true
+    },
+    "FactScopeName": {
+      "text": {
+        "entry": "entry",
+        "mainData": "main data",
+        "namedStream": "named stream",
+        "allForks": "all forks",
+        "directoryPolicy": "directory policy",
+        "namespace": "namespace",
+        "dataset": "dataset",
+        "volume": "volume",
+        "extentSample": "extent sample"
+      },
+      "args": {
+        "scope": {
+          "type": "enum",
+          "of": "FileCat.Core.Records.FactScope",
+          "members": ["entry", "mainData", "namedStream", "allForks", "directoryPolicy", "namespace", "dataset", "volume", "extentSample"]
+        }
+      },
+      "select": "scope",
+      "role": "label",
+      "note": "What an observed value is about, after “Scope:”.",
+      "deferred": true
+    },
+    "TreeDiffKindName": {
+      "text": {
+        "same": "same",
+        "leftOnly": "only left",
+        "rightOnly": "only right",
+        "leftNewer": "newer left",
+        "rightNewer": "newer right",
+        "different": "different",
+        "typeMismatch": "file / folder",
+        "unknown": "undecided"
+      },
+      "args": {
+        "kind": {
+          "type": "enum",
+          "of": "FileCat.Core.Compare.TreeDiffKind",
+          "members": ["same", "leftOnly", "rightOnly", "leftNewer", "rightNewer", "different", "typeMismatch", "unknown"]
+        }
+      },
+      "select": "kind",
+      "role": "label",
+      "note": "The result for one row when two folders are compared: “only left” is only in the left folder, “newer left” is newer there; “file / folder” is a file on one side and a folder on the other.",
+      "safety": true,
+      "deferred": true
+    },
+    "FactStateName": {
+      "text": {
+        "known": "Known",
+        "notInspected": "Not inspected",
+        "notApplicable": "Not applicable",
+        "unsupported": "Unsupported",
+        "denied": "Denied",
+        "missing": "Missing",
+        "changed": "Changed",
+        "partial": "Partial",
+        "failed": "Failed"
+      },
+      "args": {
+        "state": {
+          "type": "enum",
+          "of": "FileCat.Core.Records.FactState",
+          "members": ["known", "notInspected", "notApplicable", "unsupported", "denied", "missing", "changed", "partial", "failed"]
+        }
+      },
+      "select": "state",
+      "role": "label",
+      "note": "How far FileCat got with one value of a file. It is shown instead of the value: alone, or before a colon and the reason (“Denied: The item could not be opened.”).",
+      "deferred": true
+    },
+    "FileObjectKindName": {
+      "text": {
+        "unknown": "Unknown",
+        "file": "File",
+        "directory": "Directory",
+        "symbolicLink": "Symbolic link",
+        "fifo": "Fifo",
+        "socket": "Socket",
+        "characterDevice": "Character device",
+        "blockDevice": "Block device"
+      },
+      "args": {
+        "kind": {
+          "type": "enum",
+          "of": "FileCat.Core.Records.FileObjectKind",
+          "members": ["unknown", "file", "directory", "symbolicLink", "fifo", "socket", "characterDevice", "blockDevice"]
+        }
+      },
+      "select": "kind",
+      "role": "label",
+      "note": "What an item on a disk is: the value of “Kind” in the report “File-system details”. Fifo (FIFO): a named pipe of Unix.",
+      "deferred": true
+    },
+    "MeasurementStateName": {
+      "text": {
+        "known": "Known",
+        "pending": "Not read yet",
+        "unsupported": "Not supported here",
+        "excluded": "Excluded",
+        "failed": "Could not be read",
+        "changed": "Changed while read"
+      },
+      "args": {
+        "state": {
+          "type": "enum",
+          "of": "FileCat.Core.Analysis.MeasurementState",
+          "members": ["known", "pending", "unsupported", "excluded", "failed", "changed"]
+        }
+      },
+      "select": "state",
+      "role": "label",
+      "note": "What a scan of disk usage knows about a file, a folder or one of their sizes: the state of an item in a list, and the end of \"Recorded as … · ….\". \"Excluded\": left out by the choices for the scan.",
+      "deferred": true
+    },
+    "AnalysisReadReasonName": {
+      "text": {
+        "unknown": "Couldn't be read",
+        "accessDenied": "Access denied",
+        "notFound": "Gone during the scan",
+        "inUse": "In use",
+        "deviceUnavailable": "Drive or share unavailable",
+        "linkLoop": "Link loop",
+        "nameTooLong": "Path too long",
+        "ioError": "Read error"
+      },
+      "args": {
+        "reason": {
+          "type": "enum",
+          "of": "FileCat.Core.Analysis.AnalysisReadReason",
+          "members": ["unknown", "accessDenied", "notFound", "inUse", "deviceUnavailable", "linkLoop", "nameTooLong", "ioError"]
+        }
+      },
+      "select": "reason",
+      "role": "label",
+      "note": "Why a disk usage scan could not read a file or folder, in a few words: a heading above items of the same reason, or the beginning of a line that goes on with a period and an advice. \"In use\": another program has it locked. \"Link loop\": links that lead back into themselves.",
+      "deferred": true
+    },
+    "NamespaceCoverageName": {
+      "text": { "completeUnderPolicy": "Complete under policy", "partial": "Partial", "unknown": "Unknown" },
+      "args": {
+        "coverage": { "type": "enum", "of": "FileCat.Core.Analysis.NamespaceCoverage", "members": ["completeUnderPolicy", "partial", "unknown"] }
+      },
+      "select": "coverage",
+      "role": "label",
+      "note": "How much of the chosen folders a disk usage scan has read, in a report after \"Previous coverage:\" or \"Current coverage:\". \"Complete under policy\": everything that the rules of the scan let it read.",
+      "deferred": true
+    },
+    "AnalysisFreshnessName": {
+      "text": {
+        "observed": "Observed",
+        "possiblyStale": "Possibly stale",
+        "sourceUnavailable": "Source unavailable",
+        "identityMismatch": "Identity mismatch"
+      },
+      "args": {
+        "freshness": {
+          "type": "enum",
+          "of": "FileCat.Core.Analysis.AnalysisFreshness",
+          "members": ["observed", "possiblyStale", "sourceUnavailable", "identityMismatch"]
+        }
+      },
+      "select": "freshness",
+      "role": "label",
+      "note": "Whether the facts of a disk usage scan still hold, in a report after \"freshness:\". \"Observed\": as seen during the scan. \"Identity mismatch\": another drive or folder now has the name of the scanned one.",
+      "deferred": true
+    },
+    "AnalysisChangeName": {
+      "text": {
+        "added": "Added",
+        "removed": "Removed",
+        "growing": "Growing",
+        "shrinking": "Shrinking",
+        "moved": "Moved",
+        "attribution": "Attribution movement",
+        "replaced": "Replaced",
+        "metadataChanged": "Metadata changed",
+        "noObservedMetadataChange": "No observed metadata change",
+        "previouslyUnknown": "Previously unknown",
+        "unknown": "Unknown"
+      },
+      "args": {
+        "change": {
+          "type": "enum",
+          "of": "FileCat.Core.Analysis.AnalysisChange",
+          "members": [
+            "added",
+            "removed",
+            "growing",
+            "shrinking",
+            "moved",
+            "attribution",
+            "replaced",
+            "metadataChanged",
+            "noObservedMetadataChange",
+            "previouslyUnknown",
+            "unknown"
+          ]
+        }
+      },
+      "select": "change",
+      "role": "label",
+      "note": "How a file or folder differs between two disk usage scans, in the column \"Change\" of a report. \"Attribution movement\": the same space is counted at another of the file's names. \"Previously unknown\": the first scan could not measure it.",
+      "deferred": true
+    },
+    "AnalysisComparisonEvidenceName": {
+      "text": { "pathBased": "Path based", "compatibleIdentityAndVersion": "Compatible identity and version", "structural": "Structural" },
+      "args": {
+        "evidence": {
+          "type": "enum",
+          "of": "FileCat.Core.Analysis.AnalysisComparisonEvidence",
+          "members": ["pathBased", "compatibleIdentityAndVersion", "structural"]
+        }
+      },
+      "select": "evidence",
+      "role": "label",
+      "note": "By what a report found an item of one disk usage scan in the other: by its place in the folders; by the file number that the system gives and the version of the file; or only by the structure of two different folders. In the column \"Evidence\".",
+      "deferred": true
+    },
+    "AnalysisComparisonCohortName": {
+      "text": {
+        "all": "All",
+        "growing": "Growing",
+        "shrinking": "Shrinking",
+        "added": "Added",
+        "removed": "Removed",
+        "moved": "Moved",
+        "attribution": "Attribution",
+        "replaced": "Replaced",
+        "metadataChanged": "Metadata changed",
+        "noObservedMetadataChange": "No observed metadata change",
+        "unknown": "Unknown"
+      },
+      "args": {
+        "cohort": {
+          "type": "enum",
+          "of": "FileCat.Core.Analysis.AnalysisComparisonCohort",
+          "members": [
+            "all",
+            "growing",
+            "shrinking",
+            "added",
+            "removed",
+            "moved",
+            "attribution",
+            "replaced",
+            "metadataChanged",
+            "noObservedMetadataChange",
+            "unknown"
+          ]
+        }
+      },
+      "select": "cohort",
+      "role": "label",
+      "note": "Which items a report about two disk usage scans holds, by how they changed. Stands after \"Cohort:\". \"Attribution\": items whose space is counted at another of the file's names.",
+      "deferred": true
+    },
+    "AnalysisComparisonOrderName": {
+      "text": { "absoluteDifference": "Absolute difference", "relativeChange": "Relative change", "currentAmount": "Current amount", "path": "Path" },
+      "args": {
+        "order": {
+          "type": "enum",
+          "of": "FileCat.Core.Analysis.AnalysisComparisonOrder",
+          "members": ["absoluteDifference", "relativeChange", "currentAmount", "path"]
+        }
+      },
+      "select": "order",
+      "role": "label",
+      "note": "By what a report about two disk usage scans sorts its rows. Stands after \"order:\". \"Absolute difference\": the difference in bytes; \"Relative change\": in percent.",
+      "deferred": true
+    },
+    "AnalysisComparisonSideName": {
+      "text": { "currentOrPrevious": "Current or previous", "current": "Current", "previous": "Previous", "either": "Either" },
+      "args": {
+        "side": {
+          "type": "enum",
+          "of": "FileCat.Core.Analysis.AnalysisComparisonSide",
+          "members": ["currentOrPrevious", "current", "previous", "either"]
+        }
+      },
+      "select": "side",
+      "role": "label",
+      "note": "In which of two disk usage scans a report looks for the text of its query: in the newer one (\"Current\"), in the older one, in the newer one and else in the older one, or in both. Stands after \"query side:\".",
+      "deferred": true
+    },
+    "JobKindName": {
+      "text": {
+        "copy": "Copy",
+        "move": "Move",
+        "recycle": "Recycle",
+        "delete": "Delete",
+        "createDirectory": "Create directory",
+        "createFile": "Create file",
+        "rename": "Rename",
+        "extract": "Extract",
+        "restore": "Restore",
+        "checksum": "Checksum",
+        "attributes": "Attributes",
+        "registry": "Registry",
+        "archiveUpdate": "Archive update",
+        "archiveTest": "Archive test",
+        "elevated": "Run as administrator",
+        "createLink": "Create link",
+        "verifyChecksums": "Verify checksums",
+        "applyCommand": "Apply command",
+        "verifyBeside": "Verify checksums and signatures",
+        "undo": "Undo",
+        "storageTransform": "Storage change",
+        "reviewedAnalysisCopy": "Copy of reviewed entries",
+        "permissions": "Permissions"
+      },
+      "args": {
+        "kind": {
+          "type": "enum",
+          "of": "FileCat.Core.Jobs.JobKind",
+          "members": [
+            "copy",
+            "move",
+            "recycle",
+            "delete",
+            "createDirectory",
+            "createFile",
+            "rename",
+            "extract",
+            "restore",
+            "checksum",
+            "attributes",
+            "registry",
+            "archiveUpdate",
+            "archiveTest",
+            "elevated",
+            "createLink",
+            "verifyChecksums",
+            "applyCommand",
+            "verifyBeside",
+            "undo",
+            "storageTransform",
+            "reviewedAnalysisCopy",
+            "permissions"
+          ]
+        }
+      },
+      "select": "kind",
+      "role": "label",
+      "note": "What an operation does, in a word: its title where it has no other, and the line “Requested action” of its report. “Recycle” moves to the Recycle Bin or the Trash; “Storage change” is NTFS compression or encryption.",
+      "safety": true,
+      "deferred": true
+    },
+    "JobStateName": {
+      "text": {
+        "planning": "Planning",
+        "queued": "Queued",
+        "running": "Running",
+        "awaitingDecision": "Waiting for your decision",
+        "pausing": "Pausing",
+        "paused": "Paused",
+        "stopping": "Stopping",
+        "canceled": "Canceled",
+        "interrupted": "Interrupted",
+        "reconciliation": "Reconciliation",
+        "completed": "Completed",
+        "completedWithIssues": "Completed with issues",
+        "failed": "Failed"
+      },
+      "args": {
+        "state": {
+          "type": "enum",
+          "of": "FileCat.Core.Jobs.JobState",
+          "members": [
+            "planning",
+            "queued",
+            "running",
+            "awaitingDecision",
+            "pausing",
+            "paused",
+            "stopping",
+            "canceled",
+            "interrupted",
+            "reconciliation",
+            "completed",
+            "completedWithIssues",
+            "failed"
+          ]
+        }
+      },
+      "select": "state",
+      "role": "label",
+      "note": "The state of an operation (a copy, a move, …), shown alone, after “State:” and in lists of operations. “Reconciliation”: FileCat checks what an interrupted operation left.",
+      "safety": true,
+      "deferred": true
+    },
+    "IssueSeverityName": {
+      "text": { "info": "Info", "warning": "Warning", "error": "Error" },
+      "args": { "severity": { "type": "enum", "of": "FileCat.Core.Jobs.IssueSeverity", "members": ["info", "warning", "error"] } },
+      "select": "severity",
+      "role": "label",
+      "note": "How serious a line of an operation’s report is. The message follows after a colon.",
+      "deferred": true
+    },
+    "PermissionVerdictName": {
+      "text": {
+        "verified": "Verified changed",
+        "alreadyMatching": "Already matched",
+        "partial": "Partially applied",
+        "failedBeforeChange": "Failed before change",
+        "uncertain": "Outcome uncertain",
+        "skipped": "Skipped",
+        "conflict": "Reviewed state changed",
+        "appliedWithFolderDrift": "Applied while the folder changed",
+        "unattempted": "Unattempted"
+      },
+      "args": {
+        "verdict": {
+          "type": "enum",
+          "of": "FileCat.Core.Permissions.PermissionVerdict",
+          "members": [
+            "verified",
+            "alreadyMatching",
+            "partial",
+            "failedBeforeChange",
+            "uncertain",
+            "skipped",
+            "conflict",
+            "appliedWithFolderDrift",
+            "unattempted"
+          ]
+        }
+      },
+      "select": "verdict",
+      "role": "label",
+      "note": "How a change of a file's permissions ended.",
+      "safety": true,
+      "deferred": true
+    },
+    "PermissionVerificationName": {
+      "text": {
+        "notAttempted": "no call dispatched",
+        "sameObject": "same object read back",
+        "serverPath": "server path read back",
+        "unavailable": "read-back unavailable"
+      },
+      "args": {
+        "verification": {
+          "type": "enum",
+          "of": "FileCat.Core.Permissions.PermissionVerification",
+          "members": ["notAttempted", "sameObject", "serverPath", "unavailable"]
+        }
+      },
+      "select": "verification",
+      "role": "label",
+      "note": "How FileCat checked a change of permissions: it read the permissions again (“read back”) or could not.",
+      "deferred": true
+    },
+    "PermissionSectionName": {
+      "text": {
+        "owner": "owner",
+        "group": "group",
+        "mode": "mode",
+        "access": "access rules",
+        "defaults": "default rules",
+        "inheritance": "inheritance",
+        "audit": "audit rules",
+        "flags": "flags",
+        "volumePolicy": "volume policy",
+        "times": "times",
+        "fileCapabilities": "file capabilities"
+      },
+      "args": {
+        "section": {
+          "type": "enum",
+          "of": "FileCat.Core.Permissions.PermissionSections",
+          "members": ["owner", "group", "mode", "access", "defaults", "inheritance", "audit", "flags", "volumePolicy", "times", "fileCapabilities"]
+        }
+      },
+      "select": "section",
+      "role": "label",
+      "note": "One part of a file's permissions, an item of a list such as “owner, group, mode”. “Default rules”: the rules that new items in a folder get.",
+      "safety": true,
+      "deferred": true
+    },
+    "DriveKindName": {
+      "text": {
+        "unknown": "Unknown",
+        "noRootDirectory": "No root directory",
+        "removable": "Removable",
+        "fixed": "Fixed",
+        "network": "Network",
+        "cDRom": "CD-ROM",
+        "ram": "RAM disk",
+        "notResponding": "Not responding",
+        "unavailable": "Unavailable"
+      },
+      "args": {
+        "kind": {
+          "type": "enum",
+          "of": "FileCat.Core.FileSystem.DriveKind",
+          "members": ["unknown", "noRootDirectory", "removable", "fixed", "network", "cDRom", "ram", "notResponding", "unavailable"]
+        }
+      },
+      "select": "kind",
+      "role": "label",
+      "note": "What kind of drive a drive is, or why FileCat shows nothing of it.",
+      "deferred": true
+    },
+    "ArchiveTransactionPhaseName": {
+      "text": {
+        "reserved": "Reserved",
+        "rebuilding": "Rebuilding",
+        "verifying": "Verifying",
+        "readyToPublish": "Ready to publish",
+        "publishing": "Publishing",
+        "reconciling": "Reconciling",
+        "cleaning": "Cleaning",
+        "committed": "Committed",
+        "committedWithRetainedArtifacts": "Committed with retained artifacts",
+        "notCommitted": "Not committed",
+        "rolledBack": "Rolled back",
+        "needsReview": "Needs review",
+        "finalizing": "Finalizing"
+      },
+      "args": {
+        "phase": {
+          "type": "enum",
+          "of": "FileCat.Core.Archives.ArchiveTransactionPhase",
+          "members": [
+            "reserved",
+            "rebuilding",
+            "verifying",
+            "readyToPublish",
+            "publishing",
+            "reconciling",
+            "cleaning",
+            "committed",
+            "committedWithRetainedArtifacts",
+            "notCommitted",
+            "rolledBack",
+            "needsReview",
+            "finalizing"
+          ]
+        }
+      },
+      "select": "phase",
+      "role": "label",
+      "note": "How far the rebuilding of an archive got before FileCat was interrupted: the value after “recorded phase” in a line of a report. “Committed”: the new archive took the place of the old one. “Artifacts” are files that FileCat made for the change.",
+      "deferred": true
+    },
+    "ArchiveContentUpdatePhaseName": {
+      "text": {
+        "snapshotReserved": "Snapshot reserved",
+        "snapshotCreated": "Snapshot created",
+        "transactionOpened": "Transaction opened",
+        "snapshotSealed": "Snapshot sealed",
+        "ready": "Ready",
+        "commitIntent": "Commit intent",
+        "committedWithRetainedArtifacts": "Committed with retained artifacts",
+        "rolledBackWithRetainedArtifacts": "Rolled back with retained artifacts",
+        "needsReview": "Needs review"
+      },
+      "args": {
+        "phase": {
+          "type": "enum",
+          "of": "FileCat.Core.Archives.ArchiveContentUpdatePhase",
+          "members": [
+            "snapshotReserved",
+            "snapshotCreated",
+            "transactionOpened",
+            "snapshotSealed",
+            "ready",
+            "commitIntent",
+            "committedWithRetainedArtifacts",
+            "rolledBackWithRetainedArtifacts",
+            "needsReview"
+          ]
+        }
+      },
+      "select": "phase",
+      "role": "label",
+      "note": "How far a change inside an existing archive file got before FileCat was interrupted: the value after “recorded phase” in a line of a report. The snapshot is a copy of the old content. “Commit intent”: FileCat was about to make the change final. “Artifacts” are files that FileCat made for the change.",
+      "deferred": true
+    },
+    "ArchiveContentCleanupPhaseName": {
+      "text": {
+        "cataloged": "Cataloged",
+        "deleteIntent": "Delete intent",
+        "deleted": "Deleted",
+        "completed": "Completed",
+        "needsReview": "Needs review"
+      },
+      "args": {
+        "phase": {
+          "type": "enum",
+          "of": "FileCat.Core.Archives.ArchiveContentCleanupPhase",
+          "members": ["cataloged", "deleteIntent", "deleted", "completed", "needsReview"]
+        }
+      },
+      "select": "phase",
+      "role": "label",
+      "note": "How far the removal of the private files of an archive change got: the value after “recorded phase” in a line of a report. “Cataloged”: the files are listed, none is deleted. “Delete intent”: FileCat was about to delete the next one.",
+      "deferred": true
+    },
+    "ArchiveContentRecoveryPhaseName": {
+      "text": {
+        "reviewed": "Reviewed",
+        "deleteIntent": "Delete intent",
+        "deleted": "Deleted",
+        "absent": "Absent",
+        "completed": "Completed",
+        "needsReview": "Needs review"
+      },
+      "args": {
+        "phase": {
+          "type": "enum",
+          "of": "FileCat.Core.Archives.ArchiveContentRecoveryPhase",
+          "members": ["reviewed", "deleteIntent", "deleted", "absent", "completed", "needsReview"]
+        }
+      },
+      "select": "phase",
+      "role": "label",
+      "note": "How far a later removal of the private files of an archive change got: the value after “recorded phase” in a line of a report. “Delete intent”: FileCat was about to delete the next file. “Absent”: the next file was already gone.",
+      "deferred": true
+    },
+    "ArchiveContentRestorationPhaseName": {
+      "text": { "commitIntent": "Commit intent", "committed": "Committed", "needsReview": "Needs review" },
+      "args": {
+        "phase": {
+          "type": "enum",
+          "of": "FileCat.Core.Archives.ArchiveContentRestorationPhase",
+          "members": ["commitIntent", "committed", "needsReview"]
+        }
+      },
+      "select": "phase",
+      "role": "label",
+      "note": "How far the restoration of an earlier version of an archive got: the value after “recorded phase” in a line of a report. “Commit intent”: FileCat was about to make it final.",
+      "deferred": true
+    },
+    "ArchiveContentRecoveryTargetName": {
+      "text": { "originalIntact": "Original intact", "publishedIntact": "Published intact", "restoredIntact": "Restored intact" },
+      "args": {
+        "target": {
+          "type": "enum",
+          "of": "FileCat.Core.Archives.ArchiveContentRecoveryTarget",
+          "members": ["originalIntact", "publishedIntact", "restoredIntact"]
+        }
+      },
+      "select": "target",
+      "role": "label",
+      "note": "Which version of an archive FileCat found unharmed: the one before the change, the changed one (“published”) or a restored one. The value after “verified target” in a line of a report.",
+      "deferred": true
+    },
+    "StepOutcomeName": {
+      "text": {
+        "committed": "Committed",
+        "skipped": "Skipped",
+        "failed": "Failed",
+        "canceledBeforeChange": "Canceled before change",
+        "partiallyApplied": "Partially applied",
+        "uncertain": "Uncertain"
+      },
+      "args": {
+        "outcome": {
+          "type": "enum",
+          "of": "FileCat.Core.Jobs.StepOutcome",
+          "members": ["committed", "skipped", "failed", "canceledBeforeChange", "partiallyApplied", "uncertain"]
+        }
+      },
+      "select": "outcome",
+      "role": "label",
+      "note": "How one step of an operation ended, for one item. It stands alone or beside the word for how serious the issue is. “Committed”: the change is made.",
+      "deferred": true
+    },
+    "StorageCompletenessName": {
+      "text": { "complete": "Complete", "incomplete": "Incomplete", "unknownRemainder": "Unknown remainder" },
+      "args": {
+        "completeness": { "type": "enum", "of": "FileCat.Core.Jobs.StorageCompleteness", "members": ["complete", "incomplete", "unknownRemainder"] }
+      },
+      "select": "completeness",
+      "role": "label",
+      "note": "Whether compressing or encrypting reached every file below a selected folder: a value after “Status:”. “Unknown remainder”: there may be files that FileCat did not find.",
+      "deferred": true
+    },
+    "StorageEffectName": {
+      "text": {
+        "changed": "Changed",
+        "alreadySatisfied": "Already satisfied",
+        "skipped": "Skipped",
+        "failed": "Failed",
+        "uncertain": "Uncertain",
+        "notProcessed": "Not processed"
+      },
+      "args": {
+        "effect": {
+          "type": "enum",
+          "of": "FileCat.Core.FileSystem.StorageEffect",
+          "members": ["changed", "alreadySatisfied", "skipped", "failed", "uncertain", "notProcessed"]
+        }
+      },
+      "select": "effect",
+      "role": "label",
+      "note": "What compressing or encrypting did to one file. “Already satisfied”: the file was in the wanted state before.",
+      "deferred": true
+    },
+    "StorageReasonKindName": {
+      "text": {
+        "windowsLimitation": "Windows limitation",
+        "fileCatBoundary": "FileCat boundary",
+        "permissionOrPolicy": "Permission or policy",
+        "transientFailure": "Transient failure",
+        "identityChanged": "Identity changed",
+        "unknown": "Unknown"
+      },
+      "args": {
+        "kind": {
+          "type": "enum",
+          "of": "FileCat.Core.FileSystem.StorageReasonKind",
+          "members": ["windowsLimitation", "fileCatBoundary", "permissionOrPolicy", "transientFailure", "identityChanged", "unknown"]
+        }
+      },
+      "select": "kind",
+      "role": "label",
+      "note": "The kind of a reason why a file was not compressed or encrypted. “FileCat boundary”: FileCat does not do it on purpose. “Identity changed”: another file stands at the path now.",
+      "deferred": true
+    },
+    "StorageObservationStateName": {
+      "text": { "enabled": "Enabled", "disabled": "Disabled", "unknown": "Unknown", "unsupported": "Unsupported" },
+      "args": {
+        "state": {
+          "type": "enum",
+          "of": "FileCat.Core.FileSystem.StorageObservationState",
+          "members": ["enabled", "disabled", "unknown", "unsupported"]
+        }
+      },
+      "select": "state",
+      "role": "label",
+      "note": "Whether NTFS compression or encryption is on for a file: a value after “Desired compression state:”.",
+      "deferred": true
+    },
+    "StorageEfsKeyStateName": {
+      "text": {
+        "matchedAvailable": "Matched available",
+        "interactionRequired": "Interaction required",
+        "unavailable": "Unavailable",
+        "unknown": "Unknown",
+        "unsupported": "Unsupported"
+      },
+      "args": {
+        "state": {
+          "type": "enum",
+          "of": "FileCat.Core.FileSystem.StorageEfsKeyState",
+          "members": ["matchedAvailable", "interactionRequired", "unavailable", "unknown", "unsupported"]
+        }
+      },
+      "select": "state",
+      "role": "label",
+      "note": "Whether the private key of an encryption certificate can be used now. “Matched available”: it is there and belongs to the certificate. “Interaction required”: Windows would ask for something first, such as a smart card.",
+      "deferred": true
+    },
+    "ArchiveExchangeUpdatePhaseName": {
+      "text": {
+        "reserved": "Reserved",
+        "metadataApplied": "Metadata applied",
+        "exchangeIntent": "Exchange intent",
+        "exchanged": "Exchanged",
+        "notPublished": "Not published",
+        "cleanupIntent": "Cleanup intent",
+        "cleaned": "Cleaned",
+        "completed": "Completed",
+        "needsReview": "Needs review"
+      },
+      "args": {
+        "phase": {
+          "type": "enum",
+          "of": "FileCat.Core.Archives.ArchiveExchangeUpdatePhase",
+          "members": [
+            "reserved",
+            "metadataApplied",
+            "exchangeIntent",
+            "exchanged",
+            "notPublished",
+            "cleanupIntent",
+            "cleaned",
+            "completed",
+            "needsReview"
+          ]
+        }
+      },
+      "select": "phase",
+      "role": "label",
+      "note": "How far the update of an archive on Linux or macOS got before FileCat was interrupted: the value after “Recorded state:” in a report. The new archive and the old one swap their names (“exchange”). “Exchange intent”, “Cleanup intent”: FileCat was about to do it.",
+      "deferred": true
+    },
+    "SortFieldName": {
+      "text": {
+        "name": "Name",
+        "extension": "Extension",
+        "modified": "Modified",
+        "size": "Size",
+        "created": "Created",
+        "attributes": "Attributes",
+        "none": "None",
+        "metadata": "Metadata"
+      },
+      "args": {
+        "field": {
+          "type": "enum",
+          "of": "FileCat.Core.Listing.SortField",
+          "members": ["name", "extension", "modified", "size", "created", "attributes", "none", "metadata"]
+        }
+      },
+      "select": "field",
+      "role": "label",
+      "note": "What a file list is sorted by, inside “Sort: Name, ascending.” None: the list is not sorted. Metadata: another property of a file, such as a picture's size.",
+      "deferred": true
+    }
+  }
+}

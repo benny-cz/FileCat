@@ -1,3 +1,4 @@
+// l10n-file: technical (answers to FileCat over D-Bus, which words the errors that people read)
 #define _GNU_SOURCE
 #include "broker.h"
 #include "broker-wire.h"

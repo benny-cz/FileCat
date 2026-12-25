@@ -1,6 +1,10 @@
 using System.Formats.Asn1;
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+using static FileCat.Core.Inspect.ReportValues;
 
 namespace FileCat.Core.Inspect;
 
@@ -10,7 +14,7 @@ namespace FileCat.Core.Inspect;
 /// </summary>
 internal static class SignedData
 {
-    public static (string? Signer, List<string[]> Certificates)? Read(ReadOnlyMemory<byte> blob)
+    public static (string? Signer, List<LocalizedText[]> Certificates)? Read(ReadOnlyMemory<byte> blob)
     {
         var loaded = new List<X509Certificate2>();
         try
@@ -52,9 +56,7 @@ internal static class SignedData
                     signer = loaded.FirstOrDefault(c => c.Extensions.OfType<X509SubjectKeyIdentifierExtension>().FirstOrDefault()?.SubjectKeyIdentifierBytes.Span.SequenceEqual(keyId) == true);
                 }
             }
-            var rows = loaded.Select(c => new[] { c.GetNameInfo(X509NameType.SimpleName, false), c.GetNameInfo(X509NameType.SimpleName, true),
-                $"{c.NotBefore.ToUniversalTime():yyyy-MM-dd}", $"{c.NotAfter.ToUniversalTime():yyyy-MM-dd}", c.Thumbprint }).ToList();
-            return (signer?.GetNameInfo(X509NameType.SimpleName, false), rows);
+            return (signer?.GetNameInfo(X509NameType.SimpleName, false), loaded.Select(Row).ToList());
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -66,6 +68,23 @@ internal static class SignedData
             foreach (var certificate in loaded) certificate.Dispose();
         }
     }
+
+    /// <summary>The table of the certificates that came with a signature.</summary>
+    public static InspectionSection Section(IReadOnlyList<LocalizedText[]> certificates) => new(InspectMsg.CertificatesText(certificates.Count), [])
+    {
+        Table = new([InspectMsg.SubjectText, InspectMsg.IssuerText, InspectMsg.ValidFromText, InspectMsg.ValidToText, InspectMsg.ThumbprintSha1Text], certificates),
+    };
+
+    /// <summary>A certificate's row in that table.</summary>
+    public static LocalizedText[] Row(X509Certificate2 certificate) =>
+    [
+        Outside(certificate.GetNameInfo(X509NameType.SimpleName, false)), Outside(certificate.GetNameInfo(X509NameType.SimpleName, true)),
+        Code(Day(certificate.NotBefore)), Code(Day(certificate.NotAfter)), Code(certificate.Thumbprint),
+    ];
+
+    /// <summary>The day in UTC, as ISO 8601 writes it.</summary>
+    [return: Technical]
+    public static string Day(DateTime time) => time.ToUniversalTime().ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
     private static ReadOnlySpan<byte> Trim(ReadOnlySpan<byte> serial)
     {

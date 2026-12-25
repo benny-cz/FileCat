@@ -3,7 +3,9 @@ using System.Collections.Immutable;
 using System.Runtime.InteropServices;
 using System.Text;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Platform.Windows.Elevation;
+using FileCat.Platform.Windows.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Platform.Windows;
@@ -34,10 +36,10 @@ internal sealed unsafe partial class WindowsStorageDirectoryCursor(SafeFileHandl
                 60 /* FileIdExtdDirectoryInformation */, 0, 0, _first ? (byte)1 : (byte)0);
             _first = false;
             if (status == unchecked((int)0x80000006) /* STATUS_NO_MORE_FILES */) { _complete = true; return []; }
-            if (status < 0) throw NtFile.Error(status, "Enumerate the held storage directory");
+            if (status < 0) throw NtFile.Error(status, Windows2Msg.EnumerateHeldStorageDirectoryText);
         }
         ct.ThrowIfCancellationRequested();
-        if ((nuint)io.Information is 0 or > BufferBytes) throw new IOException("The storage cursor returned an invalid byte count or made no progress.");
+        if ((nuint)io.Information is 0 or > BufferBytes) throw Fault.New<IOException>(Windows2Msg.StorageCursorReturnedInvalidByteCountText);
         return Parse(_buffer.AsSpan(0, (int)io.Information));
     }
 
@@ -45,29 +47,29 @@ internal sealed unsafe partial class WindowsStorageDirectoryCursor(SafeFileHandl
     {
         // FILE_ID_EXTD_DIR_INFORMATION: next 0, attrs 56, name bytes 60, tag 68, 128-bit ID 72, name 88.
         const int Header = 88;
-        if (bytes.Length is < Header or > BufferBytes) throw new IOException("The storage cursor batch length is invalid.");
+        if (bytes.Length is < Header or > BufferBytes) throw Fault.New<IOException>(Windows2Msg.StorageCursorBatchLengthInvalidText);
         var result = ImmutableArray.CreateBuilder<Entry>();
         var names = new HashSet<string>(StringComparer.Ordinal);
         int offset = 0;
         while (true)
         {
             var entry = bytes[offset..];
-            if (entry.Length < Header) throw new IOException("The storage cursor entry is truncated.");
+            if (entry.Length < Header) throw Fault.New<IOException>(Windows2Msg.StorageCursorEntryTruncatedText);
             uint next = BinaryPrimitives.ReadUInt32LittleEndian(entry), nameBytes = BinaryPrimitives.ReadUInt32LittleEndian(entry[60..]);
-            if (nameBytes == 0 || (nameBytes & 1) != 0 || nameBytes > entry.Length - Header) throw new IOException("The storage cursor name is invalid.");
+            if (nameBytes == 0 || (nameBytes & 1) != 0 || nameBytes > entry.Length - Header) throw Fault.New<IOException>(Windows2Msg.StorageCursorNameInvalidText);
             int used = Header + (int)nameBytes;
-            if (next != 0 && (next < used || (next & 7) != 0 || next > entry.Length - Header)) throw new IOException("The storage cursor offset is invalid.");
-            if (next == 0 && entry.Length - used > 7) throw new IOException("The storage cursor has an unbounded terminal tail.");
+            if (next != 0 && (next < used || (next & 7) != 0 || next > entry.Length - Header)) throw Fault.New<IOException>(Windows2Msg.StorageCursorOffsetInvalidText);
+            if (next == 0 && entry.Length - used > 7) throw Fault.New<IOException>(Windows2Msg.StorageCursorHasUnboundedTerminalTailText);
             string name;
             try { name = Utf16.GetString(entry.Slice(Header, (int)nameBytes)); }
-            catch (DecoderFallbackException error) { throw new IOException("The storage cursor name is malformed UTF-16.", error); }
+            catch (DecoderFallbackException error) { throw Fault.New<IOException>(Windows2Msg.StorageCursorNameMalformedUtf16Text, error); }
             if (name is not ("." or ".."))
             {
-                if (!StoragePaths.IsChildName(name) || !names.Add(name)) throw new IOException("The storage cursor name is not one unique exact component.");
+                if (!StoragePaths.IsChildName(name) || !names.Add(name)) throw Fault.New<IOException>(Windows2Msg.StorageCursorNameNotOneUniqueText);
                 uint attributes = BinaryPrimitives.ReadUInt32LittleEndian(entry[56..]);
                 var id = entry.Slice(72, 16);
                 long length = BinaryPrimitives.ReadInt64LittleEndian(entry[40..]);
-                if (length < 0) throw new IOException("The storage cursor returned a negative file length.");
+                if (length < 0) throw Fault.New<IOException>(Windows2Msg.StorageCursorReturnedNegativeFileLengthText);
                 result.Add(new(name, attributes, (attributes & (uint)FileAttributes.ReparsePoint) != 0 ? BinaryPrimitives.ReadUInt32LittleEndian(entry[68..]) : 0,
                     id.IndexOfAnyExcept((byte)0) < 0 ? null : Convert.ToHexString(id)) { ByteLength = length });
             }

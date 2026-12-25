@@ -1,7 +1,9 @@
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using FileCat.App.Messages;
 using FileCat.Core.Archives;
+using FileCat.Core.Localization;
 using FileCat.Core.Threading;
 using Location = FileCat.Core.Resources.Location;
 
@@ -12,9 +14,8 @@ public sealed partial class MainViewModel
     /// <param name="expectedSourceSha256">The revision the change must apply to: a SHA-256, or a listing's revision token, which
     /// is resolved here (the listing's archive is read then, through its own handle) for the listing <paramref name="listing"/>.</param>
     private async Task<ArchiveTargetReview?> ReviewArchiveTargetAsync(string path, ArchiveWriteProfile profile, ArchiveJobPassword? password,
-        string? expectedSourceSha256 = null, string title = "Check archive for update",
-        string message = "Reading the complete archive and checking whether its contents and metadata can be preserved.", Location? listing = null)
-        => await RunArchivePreparationAsync(path, title, message, ct =>
+        string? expectedSourceSha256 = null, LocalizedText? title = null, LocalizedText? message = null, Location? listing = null)
+        => await RunArchivePreparationAsync(path, title ?? ArchiveTargetReviewMsg.CheckTitleText, message ?? ArchiveTargetReviewMsg.ReadingArchiveText, ct =>
         {
             string? expected = ResolveListingRevision(listing, expectedSourceSha256, ct);
             return Services.Jobs.ReviewArchiveUpdateAsync(path, profile, password, ct, preserveEncryption: true, expectedSourceSha256: expected).GetAwaiter().GetResult();
@@ -28,7 +29,7 @@ public sealed partial class MainViewModel
         !ArchiveListingRevision.IsToken(revision) ? revision
         : listing?.Scheme == Core.Resources.Schemes.Zip ? Services.Zip.ResolveListingRevision(revision!, ct)
         : listing?.Scheme == Core.Resources.Schemes.Archive ? Services.Archives.ResolveListingRevision(revision!, ct)
-        : throw new IOException(ArchiveListingRevision.Closed);
+        : throw Fault.New<IOException>(ArchiveListingRevision.Closed);
 
     private async Task<T?> RunArchivePreparationAsync<T>(string path, string title, string message, Func<CancellationToken, T> work) where T : class
     {
@@ -41,7 +42,7 @@ public sealed partial class MainViewModel
         {
             if (!task.IsCompleted)
             {
-                string checking = "Checking " + System.IO.Path.GetFileName(path);
+                string checking = ArchiveTargetReviewMsg.Checking(System.IO.Path.GetFileName(path));
                 // Plan §11.8: the Enter that asked for this check repeats while held, and with Cancel as the default it
                 // cancelled the check at once. No button is the default; focus starts on the named progress, which is what
                 // a screen reader then reads, and Escape or Cancel (Tab) ends the check.
@@ -51,10 +52,10 @@ public sealed partial class MainViewModel
                     new TextBlock { Text = checking, TextWrapping = TextWrapping.Wrap, MaxWidth = 620, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left },
                     new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, MaxWidth = 620, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left },
                     progress,
-                    new TextBlock { Text = "Operations stay available meanwhile (Ctrl+J).", TextWrapping = TextWrapping.Wrap, MaxWidth = 620, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left, Classes = { "muted" } },
+                    new TextBlock { Text = ArchiveTargetReviewMsg.OperationsStayAvailable(), TextWrapping = TextWrapping.Wrap, MaxWidth = 620, HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left, Classes = { "muted" } },
                 } };
                 // Plan §11.5: the operation center stays usable while this format scan is pending.
-                dialog = Dialogs.ShowCustomAsync(title, body, [new DialogButton("Cancel", "cancel", IsCancel: true)], initialFocus: progress, closer: closer,
+                dialog = Dialogs.ShowCustomAsync(title, body, [new DialogButton(DialogContractsMsg.Cancel, "cancel", IsCancel: true)], initialFocus: progress, closer: closer,
                     behavior: new DialogBehavior { KeepOperationsUsable = true });
                 if (await Task.WhenAny(task, dialog) == dialog) stop.Cancel();
             }

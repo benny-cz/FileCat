@@ -1,5 +1,7 @@
 using FileCat.Core.FileSystem;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Archives;
 
@@ -25,11 +27,11 @@ internal interface IArchiveJobBackend
     void Execute(ArchiveJobExecution execution);
 }
 
-internal sealed record ArchiveJobAvailability(bool Available, string? Reason = null)
+internal sealed record ArchiveJobAvailability(bool Available, LocalizedText? Reason = null)
 {
     internal static ArchiveJobAvailability Ready { get; } = new(true);
     internal static ArchiveJobAvailability Unqualified { get; } = new(false,
-        "Writing this archive profile is not available until its worker and safe-save support are qualified. The archive was not changed.");
+        ArchivesMsg.UnqualifiedText);
 }
 
 /// <summary>A borrowed execution context, never part of a request, journal, session or finished-job history.</summary>
@@ -50,7 +52,7 @@ internal sealed class ArchiveJobBackends
         {
             ArgumentNullException.ThrowIfNull(backend);
             if (!Enum.IsDefined(backend.Format) || !captured.TryAdd(backend.Format, backend))
-                throw new ArgumentException("An archive format must have one explicit backend.", nameof(backends));
+                throw Fault.Attach(new ArgumentException(ArchivesMsg.ArchiveFormatMustHaveOneExplicit, nameof(backends)), ArchivesMsg.ArchiveFormatMustHaveOneExplicitText);
         }
         this.backends = captured;
     }

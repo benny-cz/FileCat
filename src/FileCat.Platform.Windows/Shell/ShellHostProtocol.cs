@@ -1,3 +1,6 @@
+using FileCat.Core.Localization;
+using FileCat.Platform.Windows.Messages;
+
 namespace FileCat.Platform.Windows.Shell;
 
 public enum ShellImageKind : byte
@@ -41,9 +44,12 @@ public sealed record ShellImage(int Width, int Height, byte[] Bgra);
 /// size in pixels, and a path; the answer is a status and, for success, the picture. Everything is length-checked on
 /// both sides, so a confused or hostile peer ends the conversation instead of allocating without bound.
 /// </summary>
+[Tokens]
 public static class ShellHostProtocol
 {
     public const string ServeArgument = "--serve";
+    public const string TrustArgument = "--verify-trust";
+    public const byte TrustRequest = 6;
     /// <summary>The helper's first answer, unasked, once it can take requests (a start is not counted against a request's time).</summary>
     public const string ReadyMessage = "ready";
     public const string TestFaultsArgument = "--test-faults";
@@ -121,14 +127,14 @@ public static class ShellHostProtocol
         if (status == Status.Image)
         {
             int width = r.ReadInt32(), height = r.ReadInt32();
-            if (width is < 1 or > MaxPixels || height is < 1 or > MaxPixels) throw new InvalidDataException("The Shell helper sent an image of an impossible size.");
+            if (width is < 1 or > MaxPixels || height is < 1 or > MaxPixels) throw Fault.New<InvalidDataException>(ShellMsg.ShellHelperSentImageImpossibleSizeText);
             var bgra = r.ReadBytes(width * height * 4);
             if (bgra.Length != width * height * 4) throw new EndOfStreamException();
             return (status, new ShellImage(width, height, bgra), null);
         }
-        if (status is not (Status.None or Status.Failed or Status.Text)) throw new InvalidDataException("The Shell helper sent an unknown answer.");
+        if (status is not (Status.None or Status.Failed or Status.Text)) throw Fault.New<InvalidDataException>(ShellMsg.ShellHelperSentUnknownAnswerText);
         int length = r.ReadInt32();
-        if (length is < 0 or > MaxMessageChars) throw new InvalidDataException("The Shell helper sent an overlong message.");
+        if (length is < 0 or > MaxMessageChars) throw Fault.New<InvalidDataException>(ShellMsg.ShellHelperSentOverlongMessageText);
         var chars = new char[length];
         for (int i = 0; i < length; i++) chars[i] = (char)r.ReadUInt16();
         return (status, null, new string(chars));

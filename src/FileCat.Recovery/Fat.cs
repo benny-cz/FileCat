@@ -1,5 +1,7 @@
 using System.Buffers.Binary;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Recovery.Messages;
 
 namespace FileCat.Recovery;
 
@@ -48,7 +50,7 @@ internal sealed class FatScanner
         long fatSectors = BinaryPrimitives.ReadUInt16LittleEndian(boot.AsSpan(22)) is var f16 and > 0 ? f16 : BinaryPrimitives.ReadUInt32LittleEndian(boot.AsSpan(36));
         long rootSectors = (rootEntries * 32L + bytesPerSector - 1) / bytesPerSector;
         long dataSectors = total - (reserved + fats * fatSectors + rootSectors);
-        if (dataSectors <= 0) throw new InvalidDataException("the FAT boot sector describes no data area.");
+        if (dataSectors <= 0) throw Fault.New<InvalidDataException>(RecoveryMsg.FatDescribesNoDataAreaText);
         _clusterSize = bytesPerSector * sectorsPerCluster;
         long declared = Math.Min(dataSectors / sectorsPerCluster, 0x0FFFFFF5);
         // The FAT type follows from the cluster count the boot sector declares (the specification's rule)...
@@ -61,17 +63,17 @@ internal sealed class FatScanner
         // million: a gigabyte of table, and as many steps in every pass over the clusters) is held to the volume's own
         // size (release issue I37).
         long present = (volume.Length - _dataOffset) / _clusterSize;
-        if (present <= 0) throw new InvalidDataException("the FAT data area lies beyond the end of the volume.");
+        if (present <= 0) throw Fault.New<InvalidDataException>(RecoveryMsg.FatDataAreaBeyondEndText);
         _clusterCount = (uint)Math.Min(declared, present);
         long fatEntryCapacity = fatSectors * bytesPerSector * 8 / _bits;
         if (_clusterCount + 2L > fatEntryCapacity)
-            throw new InvalidDataException("the FAT allocation table is too small for the declared data clusters.");
+            throw Fault.New<InvalidDataException>(RecoveryMsg.FatTableTooSmallText);
         RootCluster = _bits == 32 ? BinaryPrimitives.ReadUInt32LittleEndian(boot.AsSpan(44)) : 0;
         int labelAt = _bits == 32 ? 71 : 43;
         if (boot[_bits == 32 ? 66 : 38] == 0x29) _label = Ascii(boot.AsSpan(labelAt, 11)).Trim() is { Length: > 0 } l && l != "NO NAME" ? l : null;
 
         long fatBytes = Math.Min(fatSectors * bytesPerSector, (_clusterCount + 2L) * _bits / 8 + 2);
-        if (fatBytes > MaxFatBytes) throw new InvalidDataException("the allocation table is larger than FileCat reads.");
+        if (fatBytes > MaxFatBytes) throw Fault.New<InvalidDataException>(RecoveryMsg.AllocationTableTooLargeText);
         var table = volume.ReadExactly(fatOffset, (int)fatBytes);
         _fat = new uint[_clusterCount + 2];
         for (uint c = 0; c < _fat.Length; c++) _fat[c] = Entry(table, c);
@@ -153,7 +155,7 @@ internal sealed class FatScanner
     private bool TooDeep(int depth)
     {
         if (depth <= MaxDepth) return false;
-        const string warning = "Folders are nested deeper than FileCat follows; deeper deleted items are not listed.";
+        var warning = RecoveryMsg.FoldersNestedDeeperThanFileCatFollowsText;
         if (!_result.Warnings.Contains(warning)) _result.Warnings.Add(warning);
         return true;
     }
@@ -173,7 +175,7 @@ internal sealed class FatScanner
             {
                 int n = _volume.Read(ClusterOffset(c) + done, cluster.AsSpan(done));
                 if (n <= 0 || n > cluster.Length - done)
-                    throw new IOException("The FAT directory ended before its reported length.");
+                    throw Fault.New<IOException>(RecoveryMsg.FatDirectoryEndedEarlyText);
                 done += n;
             }
             if (!ParseEntries(folder, cluster, listing, insideDeleted: false, depth, ct) || IsEnd(_fat[c]) || _fat[c] == 0) break;
@@ -242,7 +244,7 @@ internal sealed class FatScanner
                 NameUncertain = uncertain,
                 SizeMayBeCleared = !isDirectory && size == 0 && start == 0,
             };
-            if (uncertain) item.Evidence.Add("The first letter of the name is lost (FAT overwrites it when a file is deleted); it is shown as _.");
+            if (uncertain) item.Evidence.Add(RecoveryNotes.FirstLetterOfNameLost);
             folder.Children.Add(item);
             // Windows erases the upper half of a deleted FAT32 entry's first cluster number (it keeps it apart from the lower).
             // An entry not marked itself, in a deleted folder's listing, was never deleted on its own: Windows writes a
@@ -287,7 +289,7 @@ internal sealed class FatScanner
     }
 
     /// <summary>A deleted file whose start is undecided until its neighbors are known: the places allowed, and the likeliest.</summary>
-    private sealed record Pending(RecoveryItem Item, uint Low, uint Size, List<uint> Starts, uint Guess, string Why);
+    private sealed record Pending(RecoveryItem Item, uint Low, uint Size, List<uint> Starts, uint Guess, LocalizedText Why);
 
     private Placement? _last;
     private readonly List<Placement> _pending = [];
@@ -315,8 +317,6 @@ internal sealed class FatScanner
     /// <summary>An item whose place is unknown: the next one is expected after it, had it been where expected.</summary>
     private void Skipped(long bytes) => Placed(Expected, bytes, known: false);
 
-    private const string ErasedLead = "FAT32 records where a file starts in two halves, and Windows erases one of them when it deletes the file.";
-
     /// <summary>
     /// A deleted FAT32 file whose first cluster number lost its upper half: each place the lower half allows is weighed.
     /// Certain are the place right where the item listed before it ends or right before the one listed after it starts
@@ -333,7 +333,7 @@ internal sealed class FatScanner
             foreach (uint c in starts)
             {
                 if (c != hint && c != hint + 1) continue; // + 1: a folder's next cluster may sit in between
-                Settle(item, low, c, size, "The half that is left matches where the item listed before it ends, so it starts there.");
+                Settle(item, low, c, size, RecoveryNotes.StartFollowsItemBefore);
                 Placed(c, size, known: true);
                 return;
             }
@@ -341,39 +341,42 @@ internal sealed class FatScanner
         var free = starts.Where(c => _fat[c] == 0).OrderBy(c => hint == 0 ? 0 : c > hint ? c - hint : hint - c).ThenBy(c => c).ToList();
         if (free.Count == 0)
         {
-            item.Evidence.Add(ErasedLead + $" All {starts.Count} places the other half allows are in use by other data now.");
+            item.Evidence.Add(Fmt.Sentences(RecoveryNotes.ErasedStart, RecoveryMsg.AllPlacesInUseText(starts.Count)));
             item.Classify(_clusterSize);
             item.State = RecoveryState.Overwritten;
             Skipped(size);
             return;
         }
-        string type = TypeText(item.Name);
+        string? extension = ExtensionOf(item.Name);
         var weighed = free.Take(MaxWeighed).Select(c => (Start: c, Fit: Sniff(item.Name, c, size))).ToList();
         var matches = weighed.Count(w => w.Fit == ContentFit.Match);
         var best = weighed.OrderByDescending(w => w.Fit).First(); // stable: the nearest among the best fits
         if (matches == 1 && weighed.Count == free.Count)
         {
-            string why = $"Of the {starts.Count} places the other half allows, only one holds data that begins like {type}, so it starts there.";
-            if (best.Start != low) item.Evidence.Add(ErasedLead + " " + why);
+            if (best.Start != low)
+                item.Evidence.Add(Fmt.Sentences(RecoveryNotes.ErasedStart, extension is null
+                    ? RecoveryMsg.OnePlaceBeginsLikeItsTypeText(starts.Count) : RecoveryMsg.OnePlaceBeginsLikeTypeText(starts.Count, extension)));
             SetExtents(item, best.Start, size, guessed: false);
             Placed(best.Start, size, known: true);
             return;
         }
-        string guess = ErasedLead + (matches > 1
-            ? $" {matches} of the {starts.Count} places the other half allows hold data that begins like {type}; FileCat took the one nearest the items listed around it."
-            : $" None of the {free.Count} free places the other half allows is clearly this file's; FileCat took the likeliest, nearest the items listed around it.");
-        Placed(best.Start, size, known: false, new Pending(item, low, size, starts, best.Start, guess));
+        var guess = matches <= 1 ? RecoveryMsg.NoPlaceClearlyThisFilesText(free.Count)
+            : extension is null ? RecoveryMsg.PlacesBeginLikeItsTypeText(matches, starts.Count)
+            : RecoveryMsg.PlacesBeginLikeTypeText(matches, starts.Count, extension);
+        Placed(best.Start, size, known: false, new Pending(item, low, size, starts, best.Start, Fmt.Sentences(RecoveryNotes.ErasedStart, guess)));
     }
 
-    private static string TypeText(string name) => Path.GetExtension(name) is { Length: > 1 } e ? "a " + e.ToLowerInvariant() + " file" : "its type";
+    /// <summary>The extension by which a text names the type of a file (".jpg"); null when the name has none.</summary>
+    private static string? ExtensionOf(string name) => Path.GetExtension(name) is { Length: > 1 } e ? e.ToLowerInvariant() : null;
 
     /// <summary>A file placed with certainty: why (when the erased half moved it), whether its data looks like it, and its extents.</summary>
-    private void Settle(RecoveryItem item, uint low, uint start, uint size, string why)
+    private void Settle(RecoveryItem item, uint low, uint start, uint size, LocalizedText why)
     {
         // Where the entry itself points needs no word; a place the erased half moved it to does.
-        if (start != low) item.Evidence.Add(ErasedLead + " " + why);
+        if (start != low) item.Evidence.Add(Fmt.Sentences(RecoveryNotes.ErasedStart, why));
         if (_fat[start] == 0 && Sniff(item.Name, start, size) == ContentFit.Mismatch)
-            item.Evidence.Add($"Its data does not begin like {TypeText(item.Name)}; other data may have been written there since it was deleted.");
+            item.Evidence.Add(ExtensionOf(item.Name) is { } extension
+                ? RecoveryMsg.DataDoesNotBeginLikeTypeText(extension) : RecoveryMsg.DataDoesNotBeginLikeItsTypeText);
         SetExtents(item, start, size, guessed: false);
     }
 
@@ -404,11 +407,11 @@ internal sealed class FatScanner
         if (placement.Pending is not { } pending) return false;
         foreach (uint c in pending.Starts)
         {
-            string? why =
+            var why =
                 placement.Previous is { Known: true, Start: > 0 } before && (c == before.Start + before.Clusters || c == before.Start + before.Clusters + 1)
-                    ? "The half that is left matches where the item listed before it ends, so it starts there."
+                    ? RecoveryNotes.StartFollowsItemBefore
                 : placement.Next is { Known: true, Start: > 0 } after && (c + placement.Clusters == after.Start || c + placement.Clusters + 1 == after.Start)
-                    ? "The half that is left matches where the item listed after it starts, so it ends right there."
+                    ? RecoveryNotes.EndMeetsItemAfter
                 : null;
             if (why is null) continue;
             Settle(pending.Item, pending.Low, c, pending.Size, why);
@@ -448,7 +451,7 @@ internal sealed class FatScanner
         if (remaining > 0)
         {
             Append(extents, 0, remaining, ExtentState.Unreadable);
-            item.Evidence.Add("Its chain in the allocation table ends before its size: the rest is missing.");
+            item.Evidence.Add(RecoveryNotes.ChainEndsBeforeSize);
         }
         item.Extents = extents;
         item.Classify(_clusterSize);
@@ -473,7 +476,7 @@ internal sealed class FatScanner
         }
         if (!Valid(start))
         {
-            item.Evidence.Add("No valid first cluster is recorded, so the content cannot be located.");
+            item.Evidence.Add(RecoveryNotes.NoValidFirstCluster);
             item.Classify(_clusterSize);
             return;
         }
@@ -489,11 +492,12 @@ internal sealed class FatScanner
             remaining -= length;
         }
         item.Extents = extents;
-        if (needed > 1) item.Evidence.Add("FAT keeps no list of a deleted file's pieces: FileCat reads it as one continuous run from its first cluster.");
+        item.RunGuessed = needed > 1;
+        if (needed > 1) item.Evidence.Add(RecoveryNotes.FatKeepsNoListOfPieces);
         if (!Valid((uint)Math.Min(uint.MaxValue, start + needed - 1)))
-            item.Evidence.Add("As one run it would go past the end of the volume, so it was stored in pieces, and FAT no longer says where the rest is.");
+            item.Evidence.Add(RecoveryNotes.OneRunWouldPassEnd);
         if (extents.Any(e => e.State == ExtentState.InUse) && needed > 1 && extents[0].State == ExtentState.Free)
-            item.Evidence.Add("Either the file was stored in pieces, or other data has taken part of its space since.");
+            item.Evidence.Add(RecoveryNotes.EitherInPiecesOrTaken);
         item.StartGuessed = guessed;
         item.Classify(_clusterSize);
     }
@@ -519,15 +523,15 @@ internal sealed class FatScanner
         }
         if (found == 0)
         {
-            item.Evidence.Add(anyFree ? "Its list of contents has been overwritten." : "Its list of contents is gone: the space it used is in use by other data now.");
+            item.Evidence.Add(anyFree ? RecoveryNotes.ListOfContentsOverwritten : RecoveryNotes.ListOfContentsGone);
             Skipped(_clusterSize);
             return;
         }
+        // Where its list of contents starts, as evidence a host can show (the list may go on in later clusters).
+        item.Extents = [new Extent(ClusterOffset(found), _clusterSize, _fat[found] == 0 ? ExtentState.Free : ExtentState.InUse)];
         if (!_directories.Add(found) || TooDeep(depth + 1)) return;
         ParseDeletedListing(item, found, cluster, depth + 1, ct);
     }
-
-    private const string ListingOpen = "Its list of contents survives, perhaps not all of it: FAT no longer records where more of it would be.";
 
     /// <summary>A deleted folder's listing, from its first cluster (read into <paramref name="cluster"/>) on.</summary>
     private void ParseDeletedListing(RecoveryItem item, uint found, byte[] cluster, int depth, CancellationToken ct)
@@ -552,9 +556,9 @@ internal sealed class FatScanner
             current = next;
         }
         if (!ended && item.Children.Count > 0) _open.Add(found);
-        item.Evidence.Add(item.Children.Count == 0 ? "Its list of contents survives but is empty."
-            : ended ? "Its list of contents survives."
-            : ListingOpen);
+        item.Evidence.Add(item.Children.Count == 0 ? RecoveryNotes.ListOfContentsSurvivesEmpty
+            : ended ? RecoveryNotes.ListOfContentsSurvives
+            : RecoveryNotes.ListOfContentsMayGoOn);
     }
 
     /// <summary>
@@ -608,10 +612,11 @@ internal sealed class FatScanner
             }
         }
         progress?.Invoke(total, total);
-        if (unreadable > 0) _result.Warnings.Add($"{RecoveryItem.Bytes(unreadable)} of free space could not be read and was skipped.");
+        if (unreadable > 0) _result.Warnings.Add(RecoveryMsg.FreeSpaceUnreadableText(unreadable));
 
+        // l10n: stored-form (a name in the paths of deleted items, which hold it)
         var orphans = new RecoveryItem { Name = "Orphans", IsDirectory = true };
-        RecoveryItem Lost(string evidence)
+        RecoveryItem Lost(LocalizedText evidence)
         {
             // Named once it holds something (see the end): a piece can turn out to hold nothing FileCat lists.
             var folder = new RecoveryItem { Name = "", IsDirectory = true, IsDeleted = true };
@@ -619,8 +624,8 @@ internal sealed class FatScanner
             orphans.Children.Add(folder);
             return folder;
         }
-        string Where(uint? parent) =>
-            parent is { } p && _folders.TryGetValue(p, out var known) && known.Folder.Name.Length > 0 ? $" It was in \"{known.Folder.Name}\"." : "";
+        LocalizedText? Where(uint? parent) =>
+            parent is { } p && _folders.TryGetValue(p, out var known) && known.Folder.Name.Length > 0 ? RecoveryMsg.ItWasInFolderText(known.Folder.Name) : null;
         var cluster = new byte[_clusterSize];
         var lostByOwner = new Dictionary<uint, (RecoveryItem Folder, int Depth)>();
         // More of a listing: consecutive clusters are one piece; its subfolders' ".." entries name the folder it belongs to.
@@ -631,12 +636,12 @@ internal sealed class FatScanner
             if (owner is { } o && _open.Contains(o) && _folders.TryGetValue(o, out var open))
             {
                 target = open;
-                if (open.Folder.Evidence.Remove(ListingOpen)) open.Folder.Evidence.Add("Its list of contents survives; FileCat found more of it in free space.");
+                if (open.Folder.Evidence.Remove(RecoveryNotes.ListOfContentsMayGoOn)) open.Folder.Evidence.Add(RecoveryNotes.ListOfContentsMoreFound);
             }
             else if (owner is { } p && lostByOwner.TryGetValue(p, out var earlier)) target = earlier;
             else
             {
-                target = (Lost("Part of a deleted folder's list of contents, found in free space; the folder's name is lost." + Where(owner)), 1);
+                target = (Lost(Fmt.Sentences(RecoveryMsg.PartOfListFoundInFreeSpaceText, Where(owner))), 1);
                 if (owner is { } r) lostByOwner[r] = target;
             }
             foreach (uint x in piece)
@@ -650,13 +655,14 @@ internal sealed class FatScanner
         foreach (uint start in starts)
         {
             if (_directories.Contains(start) || _volume.Read(ClusterOffset(start), cluster) < _clusterSize) continue;
-            var folder = Lost("A deleted folder found in free space by its own first entries; its name is lost." + Where(FirstCluster(cluster.AsSpan(32, 32))));
+            var folder = Lost(Fmt.Sentences(RecoveryMsg.FolderFoundInFreeSpaceText, Where(FirstCluster(cluster.AsSpan(32, 32)))));
             _directories.Add(start);
             ParseDeletedListing(folder, start, cluster, 1, ct);
         }
         orphans.Children.RemoveAll(f => f.Children.Count == 0);
         if (orphans.Children.Count > 0)
         {
+            // l10n: stored-form (names in the paths of deleted items, which hold them)
             var named = orphans.Children.Select((f, i) => new RecoveryItem { Name = $"Lost folder {i + 1}", IsDirectory = true, IsDeleted = true }).ToList();
             for (int i = 0; i < named.Count; i++)
             {
@@ -665,7 +671,7 @@ internal sealed class FatScanner
             }
             orphans.Children.Clear();
             orphans.Children.AddRange(named);
-            orphans.Evidence.Add("Deleted items found in free space whose folder is unknown.");
+            orphans.Evidence.Add(RecoveryMsg.ItemsFoundInFreeSpaceText);
             _result.Orphans = orphans;
             _result.Root.Children.Add(orphans);
         }

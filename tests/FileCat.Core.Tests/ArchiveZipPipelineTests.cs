@@ -147,6 +147,33 @@ public sealed class ArchiveZipPipelineTests
     }
 
     [Fact]
+    public async Task Stored_content_that_forms_a_second_end_record_is_refused_by_fresh_verification()
+    {
+        // The zip-archives fuzz finding of 4 December 2026: these 90 stored bytes hold an end record whose comment length, read
+        // across the writer's own data descriptor, reaches the end of the 236-byte archive. Readers could take either end
+        // record, so the strict catalog refuses the stage and nothing is published: FileCat's own output has no exemption.
+        byte[] payload = Convert.FromHexString(
+            "7465722f205a4950207061796c6f61642c2065205a4550207061796c6f61642c206100004950207061796c6f616403747c6f03000102030574687265652b00" +
+            "a4205a4950207061796c6f61642c20504b050600000000023f6e74");
+        var store = new ArchiveWriteProfile(ArchiveWriteFormat.Zip, compressionLevel: 3);
+        var plan = ArchiveZipTransformPlan.Create(store, null,
+            [new(1, payload.Length, Hash(payload), ArchiveTimestamp.FromUnixSeconds(1700000000), 0x1a4, localOffsetMinutes: 60, dosAttributes: 0x24)],
+            [], [new("payload", ArchiveMemberType.File, 1)], Ct);
+        var invocation = ArchiveTransformWire.Prepare(plan, Ct);
+        using var stage = new MemoryStream();
+        await new ArchiveTransformClient((n, _) => Child.Start(n, "archive-transform"))
+            .RebuildAsync(invocation, stage, () => throw new InvalidOperationException("No source."), _ => new MemoryStream(payload, false), Ct);
+        byte[] zip = stage.ToArray();
+        Assert.Equal(236, zip.Length);
+        var catalog = Assert.Throws<ArchiveWriteException>(() => StrictZipCatalog.Read(new MemoryStream(zip, false), Ct));
+        Assert.Equal(ArchiveWriteReason.UnsupportedFeature, catalog.Reason);
+        Assert.Contains("more than one possible end record", catalog.Message);
+        var verification = await Assert.ThrowsAsync<ArchiveWriteException>(() => new ArchiveVerificationClient((n, _) => Child.Start(n, "archive-verify"))
+            .VerifyAsync(new("owned-parent-stage", zip.Length, Hash(zip)), plan.Expected, () => new MemoryStream(zip, false), Ct));
+        Assert.Equal(ArchiveWriteReason.UnsupportedFeature, verification.Reason);
+    }
+
+    [Fact]
     public async Task A_refused_source_never_reaches_a_plan()
     {
         byte[] encrypted = Raw.Build([new("a.txt", Text, Flags: 1)]);

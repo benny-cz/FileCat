@@ -1,5 +1,8 @@
 using System.Buffers.Binary;
 using System.Text;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
+using FileCat.Core.Metadata;
 using FileCat.Core.Resources;
 using FileCat.Core.Search;
 
@@ -8,7 +11,7 @@ namespace FileCat.Core.FileSystem;
 /// <summary>Observed type only. This taxonomy grants no traversal or mutation permission.</summary>
 public enum ReparseKind { None, Unavailable, Unknown, SymbolicLink, MountPoint, WslLink, AppAlias, Cloud, Wof, Special }
 
-public sealed record ReparseDescription(uint Tag, ReparseKind Kind, string Label)
+public sealed record ReparseDescription(uint Tag, ReparseKind Kind, LocalizedText Label)
 {
     public bool IsNameSurrogate => (Tag & 0x20000000) != 0;
     public bool HasLinkPresentation => Kind is ReparseKind.SymbolicLink or ReparseKind.MountPoint or ReparseKind.WslLink;
@@ -23,43 +26,44 @@ public static class ReparsePresentation
 
     public static ReparseDescription Describe(uint tag) => tag switch
     {
-        0 => new(tag, ReparseKind.Unavailable, "Reparse point · type unavailable"),
-        ReparseLinks.SymbolicLinkTag => new(tag, ReparseKind.SymbolicLink, "Symbolic link"),
-        ReparseLinks.MountPointTag => new(tag, ReparseKind.MountPoint, "Junction or volume mount"),
-        ReparseLinks.WslSymbolicLinkTag => new(tag, ReparseKind.WslLink, "WSL symbolic link"),
-        ReparseLinks.AppExecutionAliasTag => new(tag, ReparseKind.AppAlias, "App execution alias"),
-        0x80000017 => new(tag, ReparseKind.Wof, "WOF-backed file"),
-        _ when IsCloudTag(tag) => new(tag, ReparseKind.Cloud, "Cloud-managed item"),
-        0x80000023 => new(tag, ReparseKind.Special, "Unix-domain socket"),
-        0x80000024 => new(tag, ReparseKind.Special, "WSL FIFO"),
-        0x80000025 => new(tag, ReparseKind.Special, "WSL character device"),
-        0x80000026 => new(tag, ReparseKind.Special, "WSL block device"),
-        0xC0000004 or 0x80000006 => new(tag, ReparseKind.Special, "Hierarchical storage reparse point"),
-        0x80000007 => new(tag, ReparseKind.Special, "Single-instance storage"),
-        0x80000008 => new(tag, ReparseKind.Special, "WIM image mount"),
-        0x80000009 => new(tag, ReparseKind.Special, "Cluster shared volume"),
-        0x8000000A or 0x80000012 => new(tag, ReparseKind.Special, "DFS reparse point"),
-        0x80000013 => new(tag, ReparseKind.Special, "Data Deduplication"),
-        0x80000014 => new(tag, ReparseKind.Special, "NFS reparse point"),
-        0x80000015 or 0x80000021 => new(tag, ReparseKind.Special, "Provider placeholder"),
-        0x80000018 or 0x90001018 or 0xA000001F or 0xA0000027 or 0xA0001027 => new(tag, ReparseKind.Special, "Windows Container Isolation"),
-        0xA0000019 => new(tag, ReparseKind.Special, "Global reparse point"),
-        0x9000001C or 0xA0000022 => new(tag, ReparseKind.Special, "Projected File System reparse point"),
-        0x8000001E or 0x90000027 => new(tag, ReparseKind.Special, "Azure File Sync"),
-        0x80000020 => new(tag, ReparseKind.Special, "Unhandled reparse point"),
-        0xA0000028 => new(tag, ReparseKind.Special, "Dataless CIM"),
-        0x80000005 => new(tag, ReparseKind.Special, "Drive Extender"),
-        0x8000000B => new(tag, ReparseKind.Special, "Filter Manager test tag"),
-        0xA0000010 => new(tag, ReparseKind.Special, "IIS cache"),
-        0xC0000014 => new(tag, ReparseKind.Special, "Unused AppX stream tag"),
-        0x80000016 => new(tag, ReparseKind.Special, "Dynamic File filter"),
-        _ => new(tag, ReparseKind.Unknown, "Reparse point · unknown type"),
+        0 => new(tag, ReparseKind.Unavailable, FileSystemMsg.ReparsePointTypeUnavailableText),
+        ReparseLinks.SymbolicLinkTag => new(tag, ReparseKind.SymbolicLink, FileSystemMsg.SymbolicLinkText),
+        ReparseLinks.MountPointTag => new(tag, ReparseKind.MountPoint, FileSystemMsg.JunctionVolumeMountText),
+        ReparseLinks.WslSymbolicLinkTag => new(tag, ReparseKind.WslLink, FileSystemMsg.WslSymbolicLinkText),
+        ReparseLinks.AppExecutionAliasTag => new(tag, ReparseKind.AppAlias, FileSystemMsg.AppExecutionAliasText),
+        0x80000017 => new(tag, ReparseKind.Wof, FileSystemMsg.WofBackedFileText),
+        _ when IsCloudTag(tag) => new(tag, ReparseKind.Cloud, FileSystemMsg.CloudManagedItemText),
+        0x80000023 => new(tag, ReparseKind.Special, FileSystemMsg.UnixDomainSocketText),
+        0x80000024 => new(tag, ReparseKind.Special, FileSystemMsg.WslFifoText),
+        0x80000025 => new(tag, ReparseKind.Special, FileSystemMsg.WslCharacterDeviceText),
+        0x80000026 => new(tag, ReparseKind.Special, FileSystemMsg.WslBlockDeviceText),
+        0xC0000004 or 0x80000006 => new(tag, ReparseKind.Special, FileSystemMsg.HierarchicalStorageReparsePointText),
+        0x80000007 => new(tag, ReparseKind.Special, FileSystemMsg.SingleInstanceStorageText),
+        0x80000008 => new(tag, ReparseKind.Special, FileSystemMsg.WimImageMountText),
+        0x80000009 => new(tag, ReparseKind.Special, FileSystemMsg.ClusterSharedVolumeText),
+        0x8000000A or 0x80000012 => new(tag, ReparseKind.Special, FileSystemMsg.DfsReparsePointText),
+        0x80000013 => new(tag, ReparseKind.Special, FileSystemMsg.DataDeduplicationText),
+        0x80000014 => new(tag, ReparseKind.Special, FileSystemMsg.NfsReparsePointText),
+        0x80000015 or 0x80000021 => new(tag, ReparseKind.Special, FileSystemMsg.ProviderPlaceholderText),
+        0x80000018 or 0x90001018 or 0xA000001F or 0xA0000027 or 0xA0001027 => new(tag, ReparseKind.Special, FileSystemMsg.WindowsContainerIsolationText),
+        0xA0000019 => new(tag, ReparseKind.Special, FileSystemMsg.GlobalReparsePointText),
+        0x9000001C or 0xA0000022 => new(tag, ReparseKind.Special, FileSystemMsg.ProjectedFileSystemReparsePointText),
+        0x8000001E or 0x90000027 => new(tag, ReparseKind.Special, FileSystemMsg.AzureFileSyncText),
+        0x80000020 => new(tag, ReparseKind.Special, FileSystemMsg.UnhandledReparsePointText),
+        0xA0000028 => new(tag, ReparseKind.Special, FileSystemMsg.DatalessCimText),
+        0x80000005 => new(tag, ReparseKind.Special, FileSystemMsg.DriveExtenderText),
+        0x8000000B => new(tag, ReparseKind.Special, FileSystemMsg.FilterManagerTestTagText),
+        0xA0000010 => new(tag, ReparseKind.Special, FileSystemMsg.IisCacheText),
+        0xC0000014 => new(tag, ReparseKind.Special, FileSystemMsg.UnusedAppXStreamTagText),
+        0x80000016 => new(tag, ReparseKind.Special, FileSystemMsg.DynamicFileFilterText),
+        _ => new(tag, ReparseKind.Unknown, FileSystemMsg.ReparsePointUnknownTypeText),
     };
 
     /// <summary>
     /// The name Microsoft gives a tag it publishes (the Windows SDK's winnt.h and ntifs.h, MS-FSCC 2.1.2.1); null for
     /// any other tag, third-party ones included.
     /// </summary>
+    [return: Technical]
     public static string? TagName(uint tag) => tag switch
     {
         0xA0000003 => "IO_REPARSE_TAG_MOUNT_POINT",
@@ -109,55 +113,56 @@ public static class ReparsePresentation
     /// then what the number's flag bits say. What the Reparse type column explains for a value; a tag FileCat does not
     /// know is still described by its bits.
     /// </summary>
-    public static string Explain(uint tag)
+    public static IReadOnlyList<TipLine> Explain(uint tag)
     {
-        string code = TagName(tag) is { } name ? $"Tag 0x{tag:X8} · {name}" : $"Tag 0x{tag:X8}";
-        if (tag == 0) return Meaning(tag) + "\n" + code;
-        var bits = new List<string>(3) { (tag & 0x80000000) != 0 ? "A Microsoft tag" : "A third-party tag" };
-        if ((tag & 0x20000000) != 0) bits.Add("name surrogate: it stands for another item");
-        if ((tag & 0x10000000) != 0) bits.Add("a folder with this tag can have contents");
-        return Meaning(tag) + "\n" + code + "\n" + string.Join(" · ", bits);
+        var code = new TipLine(Fmt.Parts(FileSystemMsg.ReparseTagText($"0x{tag:X8}"),
+            TagName(tag) is { } name ? LocalizedText.Of(MessageArg.Code(name)) : null), TipLineKind.Code);
+        if (tag == 0) return [Meaning(tag), code];
+        var bits = Fmt.Parts((tag & 0x80000000) != 0 ? FileSystemMsg.ReparseTagMicrosoftText : FileSystemMsg.ReparseTagThirdPartyText,
+            (tag & 0x20000000) != 0 ? FileSystemMsg.ReparseTagNameSurrogateText : null,
+            (tag & 0x10000000) != 0 ? FileSystemMsg.ReparseTagFolderContentsText : null);
+        return [Meaning(tag), code, bits];
     }
 
-    private static string Meaning(uint tag) => tag switch
+    private static LocalizedText Meaning(uint tag) => tag switch
     {
-        0 => "A reparse point whose tag could not be read.",
-        ReparseLinks.SymbolicLinkTag => "A symbolic link: Windows follows the path stored in it to another file or folder, which can be on another drive or computer.",
-        ReparseLinks.MountPointTag => "A junction or volume mount point: opening this folder opens another folder, or another drive's root, in its place. The tag alone does not distinguish a junction from a volume mount; Link target shows the stored path.",
-        ReparseLinks.WslSymbolicLinkTag => "A Linux symbolic link made in WSL: Linux programs follow it; Windows does not treat it as a Windows link.",
-        ReparseLinks.AppExecutionAliasTag => "An app execution alias: running it starts an app installed from a package (Microsoft Store or MSIX).",
-        0x80000017 => "A file whose data the Windows Overlay Filter (WOF) supplies: compressed with compact.exe /EXE or CompactOS, or backed by a WIM image (WIMBoot).",
-        _ when IsCloudTag(tag) => "A Cloud Files item that a sync app such as OneDrive manages: its data can stay online until it is opened.",
-        0x80000023 => "A Unix-domain socket (AF_UNIX): an address a program listens on, not stored file data.",
-        0x80000024 => "A Linux named pipe (FIFO) made in WSL.",
-        0x80000025 => "A Linux character device file made in WSL.",
-        0x80000026 => "A Linux block device file made in WSL.",
-        0xC0000004 or 0x80000006 => "Hierarchical storage management, an obsolete product: data moved to slower storage and brought back when read.",
-        0x80000005 => "Drive Extender, from Windows Home Server.",
-        0x80000007 => "Single-instance storage (SIS): identical files kept as one stored copy.",
-        0x80000008 => "An item of a WIM image mounted through the WIM Mount filter (for example with DISM).",
-        0x80000009 => "Cluster Shared Volumes version 1, from Windows Server 2008 R2 (obsolete).",
-        0x8000000A => "A DFS namespace link: clients that open it are referred to the shared folder it names.",
-        0x8000000B => "Used by the Filter Manager test harness.",
-        0xA0000010 => "Used by the Internet Information Services (IIS) cache.",
-        0x80000012 => "Used by DFS Replication.",
-        0x80000013 => "A file optimized by Data Deduplication: its data is kept in the volume's chunk store.",
-        0xC0000014 => "An AppX stream tag that Microsoft lists as unused.",
-        0x80000014 => "Used by the Windows NFS component, for example for a link or special file made over NFS.",
-        0x80000015 => "An obsolete placeholder file from Windows 8.1's OneDrive integration.",
-        0x80000016 => "Used by the Dynamic File filter.",
+        0 => FileSystemMsg.ReparsePointWhoseTagCouldNotText,
+        ReparseLinks.SymbolicLinkTag => FileSystemMsg.SymbolicLinkWindowsFollowsPathStoredText,
+        ReparseLinks.MountPointTag => FileSystemMsg.JunctionVolumeMountPointOpeningThisText,
+        ReparseLinks.WslSymbolicLinkTag => FileSystemMsg.LinuxSymbolicLinkMadeWslLinuxText,
+        ReparseLinks.AppExecutionAliasTag => FileSystemMsg.AppExecutionAliasRunningItStartsText,
+        0x80000017 => FileSystemMsg.FileWhoseDataWindowsOverlayFilterText,
+        _ when IsCloudTag(tag) => FileSystemMsg.CloudFilesItemThatSyncAppText,
+        0x80000023 => FileSystemMsg.UnixDomainSocketAfunixAddressProgramText,
+        0x80000024 => FileSystemMsg.LinuxNamedPipeFifoMadeWslText,
+        0x80000025 => FileSystemMsg.LinuxCharacterDeviceFileMadeWslText,
+        0x80000026 => FileSystemMsg.LinuxBlockDeviceFileMadeWslText,
+        0xC0000004 or 0x80000006 => FileSystemMsg.HierarchicalStorageManagementObsoleteProductDataText,
+        0x80000005 => FileSystemMsg.DriveExtenderFromWindowsHomeServerText,
+        0x80000007 => FileSystemMsg.SingleInstanceStorageSisIdenticalFilesText,
+        0x80000008 => FileSystemMsg.ItemWimImageMountedThroughWimText,
+        0x80000009 => FileSystemMsg.ClusterSharedVolumesVersion1FromText,
+        0x8000000A => FileSystemMsg.DfsNamespaceLinkClientsThatOpenText,
+        0x8000000B => FileSystemMsg.UsedByFilterManagerTestHarnessText,
+        0xA0000010 => FileSystemMsg.UsedByInternetInformationServicesIisText,
+        0x80000012 => FileSystemMsg.UsedByDfsReplicationText,
+        0x80000013 => FileSystemMsg.FileOptimizedByDataDeduplicationItsText,
+        0xC0000014 => FileSystemMsg.AppXStreamTagThatMicrosoftListsText,
+        0x80000014 => FileSystemMsg.UsedByWindowsNfsComponentExampleText,
+        0x80000015 => FileSystemMsg.ObsoletePlaceholderFileFromWindows81sText,
+        0x80000016 => FileSystemMsg.UsedByDynamicFileFilterText,
         0x80000018 or 0x90001018 or 0xA000001F or 0xA0000027 or 0xA0001027 or 0x80000020 =>
-            "Used by Windows Container Isolation: files, links and tombstones of a Windows container's layered file system.",
-        0xA0000019 => "A named-pipe link from a Windows container (server silo) into the host.",
-        0x9000001C => "A Projected File System placeholder: a provider app (such as VFS for Git) supplies its contents when it is first used.",
-        0xA0000022 => "A Projected File System tombstone: marks a projected item that was deleted here.",
-        0x8000001E => "Azure File Sync: a file whose data can be tiered to an Azure file share and recalled when read.",
-        0x90000027 => "Azure File Sync, on a folder.",
-        0x80000021 => "A OneDrive tag that Microsoft lists as unused.",
-        0xA0000028 => "Microsoft lists this tag in the Windows SDK without describing its use.",
+            FileSystemMsg.UsedByWindowsContainerIsolationFilesText,
+        0xA0000019 => FileSystemMsg.NamedPipeLinkFromWindowsContainerText,
+        0x9000001C => FileSystemMsg.ProjectedFileSystemPlaceholderProviderAppText,
+        0xA0000022 => FileSystemMsg.ProjectedFileSystemTombstoneMarksProjectedText,
+        0x8000001E => FileSystemMsg.AzureFileSyncFileWhoseDataText,
+        0x90000027 => FileSystemMsg.AzureFileSyncFolderText,
+        0x80000021 => FileSystemMsg.OneDriveTagThatMicrosoftListsAsText,
+        0xA0000028 => FileSystemMsg.MicrosoftListsThisTagWindowsSdkText,
         _ => (tag & 0x80000000) != 0
-            ? "A Microsoft tag that FileCat does not know."
-            : "A tag that FileCat does not know, set by a third-party driver or app.",
+            ? FileSystemMsg.MicrosoftTagThatFileCatDoesNotText
+            : FileSystemMsg.TagThatFileCatDoesNotKnowText,
     };
 
     /// <summary>Parses the data portion, excluding the 8-byte reparse header; malformed UTF-16 is refused.</summary>
@@ -202,9 +207,10 @@ public static class EntryPresentation
         return entry.Has(EntryFlags.Link);
     }
 
+    [DisplayText]
     public static string Kind(in EntryData entry, Location? location = null) => entry.Tag is IDisplayDetails details
         ? details.KindText
         : IsWindowsFileSystem(entry, location) && (entry.Attributes & (uint)FileAttributes.ReparsePoint) != 0
             ? ReparsePresentation.Describe(entry.NativeReparseTag).Label
-            : IsLink(entry, location) ? "Symbolic link" : string.Empty;
+            : IsLink(entry, location) ? FileSystemMsg.SymbolicLink : string.Empty;
 }

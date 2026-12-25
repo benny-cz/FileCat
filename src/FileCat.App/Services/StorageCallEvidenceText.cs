@@ -1,7 +1,10 @@
+using System.Globalization;
 using System.Text;
-using System.Text.Json;
+using FileCat.App.Messages;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Inspect;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Services;
 
@@ -11,80 +14,92 @@ internal static class StorageCallEvidenceText
     {
         var text = new StringBuilder();
         void Line(string value = "") => text.AppendLine(value);
-        static string Q(string? value) => JsonSerializer.Serialize(value);
-        void Observation(string label, StorageObservation observation)
+        void Observation(LocalizedText label, LocalizedText eligibility, StorageObservation observation)
         {
-            Line(label + $": compression {observation.Compression}; EFS {observation.Efs}; " +
-                $"kind {(observation.IsDirectory ? "directory" : "file")}; volume {observation.Identity.Volume:X16}; " +
-                $"binding {Q(observation.Identity.VolumeBinding)}; object {Q(observation.Identity.ObjectId)}");
-            if (observation.Ineligible is { } problem) Problem(label + " eligibility", problem);
+            Line(Fmt.LabelValue(label, Fmt.Clauses(ReportTextMsg.CompressionFactText(observation.Compression), ReportTextMsg.EfsFactText(observation.Efs),
+                observation.IsDirectory ? ReportTextMsg.KindDirectoryText : ReportTextMsg.KindFileText, Identity(observation.Identity))));
+            if (observation.Ineligible is { } problem) Problem(eligibility, problem);
         }
-        void Problem(string label, StorageProblem problem) =>
-            Line(label + $": {problem.Kind}; {(problem.IsError ? "error" : "warning")}; {Q(problem.Code)}; {Q(problem.Message)}");
-        Line("FileCat recorded storage calls");
-        Line("Historical evidence only; paths and IDs do not authorize a new operation.");
-        Line("Quoted strings use JSON escaping; decoding restores their exact value.");
-        Line("Action: " + StorageOperationText.Action(page.Action)); Line("Scope: " + StorageOperationText.Scope(page.Scope));
-        Line("Review revision: " + page.ReviewRevision.ToString("D"));
+        void Problem(LocalizedText label, StorageProblem problem) =>
+            Line(Fmt.LabelValue(label, Fmt.Clauses(problem.Kind.DisplayName(),
+                problem.IsError ? ReportTextMsg.ProblemIsErrorText : ReportTextMsg.ProblemIsWarningText,
+                ReportValues.Code(ReportQuotes.Code(problem.Code)), ReportValues.Code(ReportQuotes.Code(problem.Message)))));
+        bool efs = page.Action is StorageAction.EncryptEfs or StorageAction.DecryptEfs;
+        Line(ReportTextMsg.FileCatRecordedStorageCalls);
+        if (Fmt.LanguageLine() is { } language) Line(language);
+        Line(ReportTextMsg.HistoricalEvidenceOnly);
+        Line(ReportTextMsg.QuotedStringsUseJsonEscaping);
+        Line(Fmt.LabelValue(ReportTextMsg.ActionText, StorageOperationText.Action(page.Action)));
+        Line(Fmt.LabelValue(ReportTextMsg.ScopeText, StorageOperationText.Scope(page.Scope)));
+        Line(ReportTextMsg.ReviewRevision(page.ReviewRevision.ToString("D")));
         EfsConsent(page.EfsConsent, Line);
-        Line("Journal: " + page.Prefix.JobId.ToString("D"));
-        Line("Recorded through sequence: " + page.Prefix.Sequence);
-        Line("Durable byte endpoint: " + page.Prefix.ByteLength); Line("Durable snapshot SHA-256: " + page.Prefix.Sha256);
-        Line("Pages stay at this exact prefix. Reopen the operation report to capture newer evidence.");
-        Line("Call details");
+        Line(ReportTextMsg.JournalId(page.Prefix.JobId.ToString("D")));
+        Line(Fmt.LabelValue(ReportTextMsg.RecordedThroughSequenceText, ReportValues.Plain(page.Prefix.Sequence)));
+        Line(Fmt.LabelValue(ReportTextMsg.DurableByteEndpointText, ReportValues.Plain(page.Prefix.ByteLength)));
+        Line(ReportTextMsg.DurableSnapshotSha256(page.Prefix.Sha256));
+        Line(ReportTextMsg.PagesStayAtThisExactPrefix);
+        Line(ReportTextMsg.CallDetails);
         foreach (var call in page.Calls)
         {
-            Line(); Line($"Call {call.Call}; selected root {call.SourceIndex + 1}"); Line("Path: " + Q(call.Path));
-            Line($"Held identity: volume {call.Identity.Volume:X16}; binding {Q(call.Identity.VolumeBinding)}; object {Q(call.Identity.ObjectId)}");
-            Observation("Before", call.Before); Line((page.Action is StorageAction.EncryptEfs or StorageAction.DecryptEfs ? "Desired EFS state: " : "Desired compression state: ") + call.Desired);
-            if (call.EfsConsentId is { } consentId) Line("EFS scope consent: " + consentId.ToString("D"));
+            Line(); Line(ReportTextMsg.CallHeading(call.Call, call.SourceIndex + 1)); Line(ReportTextMsg.PathLine(PathValue.Local(call.Path)));
+            Line(Fmt.LabelValue(ReportTextMsg.HeldIdentityText, Identity(call.Identity)));
+            Observation(ReportTextMsg.BeforeText, ReportTextMsg.BeforeEligibilityText, call.Before);
+            Line(Fmt.LabelValue(efs ? ReportTextMsg.DesiredEfsStateText : ReportTextMsg.DesiredCompressionStateText, call.Desired.DisplayName()));
+            if (call.EfsConsentId is { } consentId) Line(ReportTextMsg.EfsScopeConsent(consentId.ToString("D")));
             if (call.EfsReviewedKey is { } key)
             {
-                Line("Reviewed EFS certificate " + Q(key.CertificateSha1));
-                Line("Invoking account SID " + Q(key.InvokerSid));
+                Line(ReportTextMsg.ReviewedEfsCertificate(ReportQuotes.Code(key.CertificateSha1)));
+                Line(ReportTextMsg.InvokingAccountSid(ReportQuotes.Code(key.InvokerSid)));
                 Line(key.Choice == StorageEfsRecoveryChoice.WindowsReportedExport
-                    ? "Windows reported private-key export completed."
-                    : "Recovery arrangement acknowledged by the user.");
+                    ? ReportTextMsg.WindowsReportedPrivateKeyExport
+                    : ReportTextMsg.RecoveryArrangementAcknowledged);
             }
-            if (call.Disposition is null)
-                Line(activeAtCapture ? "Pending at this active snapshot: an intent is durable; no result is recorded. This does not establish a completed uncertain effect."
-                    : "No result is recorded at this prefix. The effect is not established by this call record.");
+            if (call.Disposition is not { } disposition)
+                Line(activeAtCapture ? ReportTextMsg.PendingAtThisActiveSnapshot : ReportTextMsg.NoResultRecordedAtThisPrefix);
             else
             {
-                Line("Disposition: " + call.Disposition);
-                if (call.NoCallReason is { } reason) Line("No-call reason: " + reason);
+                Line(ReportTextMsg.CallDispositionLine(disposition));
+                if (call.NoCallReason is { } reason) Line(ReportTextMsg.NoCallReasonLine(reason));
                 if (call.Result is { } result)
                 {
-                    Line($"Native call attempted: {result.NativeCallAttempted}; observed effect: {result.Effect}");
-                    Observation("Result before", result.Before);
-                    if (result.After is { } after) Observation("Result after", after); else Line("Result after: unavailable");
+                    Line(Fmt.Clauses(Fmt.LabelValue(ReportTextMsg.NativeCallAttemptedText, Truth(result.NativeCallAttempted)),
+                        Fmt.LabelValue(ReportTextMsg.ObservedEffectText, result.Effect.DisplayName())));
+                    Observation(ReportTextMsg.ResultBeforeText, ReportTextMsg.ResultBeforeEligibilityText, result.Before);
+                    if (result.After is { } after) Observation(ReportTextMsg.ResultAfterText, ReportTextMsg.ResultAfterEligibilityText, after);
+                    else Line(Fmt.LabelValue(ReportTextMsg.ResultAfterText, ReportTextMsg.UnavailableText));
                     if (result.EfsKeys is { } keys)
                     {
-                        Line(keys.UserAssociationsEstablished ? "Windows reported the resulting EFS user associations." : "Some resulting EFS user associations could not be established.");
-                        foreach (var observed in keys.Keys) Line($"Observed EFS certificate {Q(observed.CertificateSha1)} [{observed.State}]");
+                        Line(keys.UserAssociationsEstablished ? ReportTextMsg.WindowsReportedEfsUserAssociations : ReportTextMsg.SomeEfsUserAssociationsNotEstablished);
+                        foreach (var observed in keys.Keys) Line(ReportTextMsg.ObservedEfsCertificate(ReportQuotes.Code(observed.CertificateSha1), observed.State.DisplayName()));
                     }
                     else if (call.EfsReviewedKey is not null && result.NativeCallAttempted)
-                        Line("Resulting EFS key associations are unavailable for this call.");
-                    if (result.Problem is { } problem) Problem("Result reason", problem);
+                        Line(ReportTextMsg.ResultingEfsKeyAssociationsUnavailable);
+                    if (result.Problem is { } problem) Problem(ReportTextMsg.ResultReasonText, problem);
                 }
-                else Line("No mutation result accompanies this no-call record.");
+                else Line(ReportTextMsg.NoMutationResultAccompaniesRecord);
             }
         }
         Line();
-        Line(page.Calls.Length == 0 ? "No further calls occur in this captured prefix."
-            : $"Displayed calls {page.Calls[0].Call}–{page.Calls[^1].Call}. " +
-              (page.More ? "More exact records remain; choose Next recorded call page." : "End of the captured call records."));
+        Line(page.Calls.Length == 0 ? ReportTextMsg.NoFurtherCallsInPrefix
+            : Fmt.Sentences(ReportTextMsg.DisplayedCallsText(page.Calls[0].Call, page.Calls[^1].Call),
+                page.More ? ReportTextMsg.MoreExactRecordsRemainText : ReportTextMsg.EndOfCapturedCallRecordsText));
         return text.ToString();
     }
 
     internal static void EfsConsent(StorageEfsConsent? consent, Action<string> line)
     {
         if (consent is null) return;
-        line("Recorded EFS scope consent: " + consent.ConsentId.ToString("D"));
-        line("Concurrent in-place link-change limitation accepted: " + consent.Acknowledgments.AcceptConcurrentLinkChange);
+        line(ReportTextMsg.RecordedEfsScopeConsent(consent.ConsentId.ToString("D")));
+        line(Fmt.LabelValue(ReportTextMsg.ConcurrentLinkChangeLimitationAcceptedText, Truth(consent.Acknowledgments.AcceptConcurrentLinkChange)));
         line(consent.Action == StorageAction.EncryptEfs
-            ? "Removal of compression from all main/named streams, including streams added before completion, accepted: " + consent.Acknowledgments.AcceptAllStreamDecompression
-            : "All-stream decompression consent: not applicable to EFS decryption.");
-        line("These acknowledgments do not establish key recovery, output approval or prevention of concurrent link redirection.");
+            ? Fmt.LabelValue(ReportTextMsg.RemovalOfCompressionAcceptedText, Truth(consent.Acknowledgments.AcceptAllStreamDecompression))
+            : ReportTextMsg.AllStreamDecompressionNotApplicable);
+        line(ReportTextMsg.TheseAcknowledgmentsDoNotEstablish);
     }
+
+    /// <summary>The numbers of a file as a call recorded them. A volume without a verified binding shows the null of JSON.</summary>
+    private static LocalizedText Identity(StorageObjectIdentity identity) =>
+        ReportTextMsg.StorageIdentityFactsText(identity.Volume.ToString("X16", CultureInfo.InvariantCulture), ReportQuotes.Code(identity.VolumeBinding), ReportQuotes.Code(identity.ObjectId));
+
+    private static LocalizedText Truth(bool value) => value ? ReportTextMsg.FactIsTrueText : ReportTextMsg.FactIsFalseText;
 }

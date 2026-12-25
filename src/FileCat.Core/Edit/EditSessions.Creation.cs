@@ -1,17 +1,14 @@
 using FileCat.Core.Archives;
 using FileCat.Core.Diagnostics;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.Edit;
 
 public sealed partial class EditSessionStore
 {
-    /// <summary>
-    /// The <see cref="Exception.Data"/> key under which a stopped or failed native creation names what it had to keep
-    /// (whatever could not be removed exactly); absent when everything it made was removed.
-    /// </summary>
-    public const string RetainedCreationKey = "FileCat.Edit.RetainedCreation";
-
     // Native creations this process is making, by session id. Until the creation returns it is not an edit: the session
     // list leaves it out, and this process's storage reviews charge it at the size it was admitted with (and the free space
     // its copy still needs), because its bytes are copied without holding the storage gate (a slow server copy does not
@@ -91,7 +88,7 @@ public sealed partial class EditSessionStore
             // keeps their judgement open. Their test takes a shared lock for a moment, so the lock is retried briefly.
             for(int attempt=0;!OperatingSystem.IsWindows()&&!FileCat.Core.Archives.Unix.UnixArchiveNative.TryLockEditCreation(Session.Handle,exclusive:true);attempt++)
             {
-                if(attempt>=400)throw new IOException("The new edit's folder could not be held."); // Two seconds, under the gate.
+                if(attempt>=400)throw Fault.New<IOException>(EditMsg.NewEditsFolderCouldNotHeldText); // Two seconds, under the gate.
                 ct.ThrowIfCancellationRequested();Thread.Sleep(5);
             }
             ct.ThrowIfCancellationRequested();Files=Session.CreateDirectory("files",CancellationToken.None,removable:true);
@@ -99,7 +96,7 @@ public sealed partial class EditSessionStore
 
         internal FileStream CreateWorking(long length,CancellationToken ct)
         {
-            var files=Files??throw new IOException("The native working directory is unavailable.");
+            var files=Files??throw Fault.New<IOException>(EditMsg.NativeWorkingDirectoryUnavailableText);
             ct.ThrowIfCancellationRequested();
             var stream=files.CreateFile(leaf,CancellationToken.None);
             try
@@ -111,7 +108,7 @@ public sealed partial class EditSessionStore
             catch{stream.Dispose();throw;}
         }
 
-        internal string WorkingIdentity=>workingIdentity??throw new IOException("The native working file was not created.");
+        internal string WorkingIdentity=>workingIdentity??throw Fault.New<IOException>(EditMsg.NativeWorkingFileNotCreatedText);
 
         /// <summary>
         /// Publishes one record under a new name; its object is tracked from creation, published or not. The creation
@@ -119,10 +116,10 @@ public sealed partial class EditSessionStore
         /// sees the copy as one still being made). The edit's own record completes the creation as soon as its name is
         /// published: nothing of it is removed after, and its handles are given up at once.
         /// </summary>
-        internal void PublishRecord(string name,byte[] bytes,CancellationToken ct,bool hold=false,bool completes=false)
+        internal void PublishRecord([Technical] string name,byte[] bytes,CancellationToken ct,bool hold=false,bool completes=false)
         {
-            if(bytes.Length>MaxRecordBytes)throw new IOException("The edit record exceeds its metadata budget.");
-            var session=Session??throw new IOException("The native session folder is unavailable.");
+            if(bytes.Length>MaxRecordBytes)throw Fault.New<IOException>(EditMsg.EditRecordExceedsItsMetadataBudgetText);
+            var session=Session??throw Fault.New<IOException>(EditMsg.NativeSessionFolderUnavailableText);
             // Named apart from the stage any other record publication makes: only a creation's own stage says that a copy
             // was being published when FileCat ended.
             var record=new CreatedRecord(CreationStagePrefix+Guid.NewGuid().ToString("N")+".tmp",name);
@@ -144,16 +141,17 @@ public sealed partial class EditSessionStore
         /// that gate before it is given up, so a record it published is gone before anyone else can take the gate; when it
         /// had made no working copy yet, everything goes under that gate (no one sees its folder without its hold). It does
         /// not throw for its cleanup's I/O, access or handle failures (what they keep is said), and always gives
-        /// <paramref name="held"/> up: what is kept is logged and named on <paramref name="primary"/> under
-        /// <see cref="RetainedCreationKey"/>.
+        /// <paramref name="held"/> up: what is kept is logged and named on <paramref name="primary"/>
+        /// (<see cref="RetainedEditCreation.Of"/>).
         /// </summary>
         internal void Abandon(Exception primary,EditStorageAdmission? held=null)
         {
             try
             {
                 if(complete)return;
-                // What is said comes in two parts around the folder: the user is told where, the log has it hashed (I643).
-                string folder=Path.Combine(root.Path,id),before,after;string? kept=null;
+                // The user is told where it is, the log has the folder hashed (I643). The way to the kept edit is said apart,
+                // so a front end can name its own (the terminal's E, M-74).
+                string folder=Path.Combine(root.Path,id);LocalizedText note;RetainedCreationKind kind;LocalizedText? kept=null;
                 if(Session is null)
                 {
                     // Its folder may have been made although no lease could hold it (its private review refused it): nothing
@@ -161,11 +159,9 @@ public sealed partial class EditSessionStore
                     if(!foldersAttempted)return;
                     bool? listed=Listed();
                     if(listed==false)return;
-                    (before,after)=listed is null
-                        ?("FileCat may have kept a folder for the unfinished copy of “"+leaf+"” at ",": it could not hold that folder, "+
-                            "nor check whether it was made. If it was, it is listed in File → Edit sessions for review.")
-                        :("FileCat kept a folder for the unfinished copy of “"+leaf+"” at ",": it could not hold that folder. "+
-                            "It is listed in File → Edit sessions for review.");
+                    var at=PathValue.Local(folder);
+                    (note,kind)=listed is null?(EditMsg.CopyFolderMaybeKeptText(leaf,at),RetainedCreationKind.MaybeListed)
+                        :(EditMsg.CopyFolderKeptText(leaf,at),RetainedCreationKind.Listed);
                 }
                 else
                 {
@@ -188,33 +184,22 @@ public sealed partial class EditSessionStore
                             kept=Remove(working);
                         }
                     }
-                    catch(Exception error)when(Cleanup(error)){kept=error.Message;}
+                    catch(Exception error)when(Cleanup(error)){kept=ErrorText.ForPeople(error);}
                     if(kept is null)return;
                     // What is left decides what the user is told: a whole edit (its record still there), the copy without
                     // the record that speaks for it, or an unfinished copy.
-                    (before,after)=RecordKept()
-                        ?("FileCat could not complete the edit of “"+leaf+"” and could not remove its record, so the edit is kept at ",
-                            ": "+Sentence(kept)+" Review it in File → Edit sessions.")
-                        :!WorkingKept()&&workingRemoved
-                        ?("FileCat removed the copy it had made of “"+leaf+"” but kept its folder at ",": "+Sentence(kept)+
-                            " Review it in File → Edit sessions.")
-                        :WorkingKept()&&copied
+                    var at=PathValue.Local(folder);
+                    (note,kind)=RecordKept()?(EditMsg.EditKeptWithRecordText(leaf,at,kept),RetainedCreationKind.Review)
+                        :!WorkingKept()&&workingRemoved?(EditMsg.CopyRemovedFolderKeptText(leaf,at,kept),RetainedCreationKind.Review)
                         // A whole copy with no record: FileCat cannot tell such a copy from an edit of the user's, so it
                         // keeps it whole and the list offers no removal for it. The way out is said here instead of
                         // sending the user to a row that cannot act.
-                        ?("FileCat could not complete the edit of “"+leaf+"” and could not remove the copy it had made, so that copy is kept at ",
-                            ": "+Sentence(kept)+" FileCat lists it in File → Edit sessions and keeps it; open its folder from there to see "+
-                            "the copy, which is yours to delete once you no longer need it.")
-                        :workingIdentity is null
-                        ?("FileCat kept the folder it had started for the copy of “"+leaf+"” at ",": "+Sentence(kept)+
-                            " It is listed in File → Edit sessions for review.")
-                        :("FileCat kept the unfinished copy of “"+leaf+"” at ",": "+Sentence(kept)+
-                            " It is listed in File → Edit sessions for review.");
+                        :WorkingKept()&&copied?(EditMsg.WholeCopyKeptText(leaf,at,kept),RetainedCreationKind.Copy)
+                        :workingIdentity is null?(EditMsg.StartedFolderKeptText(leaf,at,kept),RetainedCreationKind.Listed)
+                        :(EditMsg.UnfinishedCopyKeptText(leaf,at,kept),RetainedCreationKind.Listed);
                 }
-                AppLog.Warn(before+AppLog.P(folder)+after);
-                string text=before+folder+after;
-                try{primary.Data[RetainedCreationKey]=text;}
-                catch(Exception error)when(error is ArgumentException or NotSupportedException){}
+                AppLog.Warn($"A stopped or failed edit creation kept {AppLog.P(folder)} ({kind}): {kept?.ToEnglish() ?? "FileCat could not hold that folder."}");
+                RetainedEditCreation.Attach(primary,new(folder,note,kind));
             }
             finally{held?.Dispose();}
         }
@@ -247,12 +232,6 @@ public sealed partial class EditSessionStore
         /// <summary>Said when the copy has received every byte: an unfinished copy is shorter, and is said to be.</summary>
         internal void Copied()=>copied=true;
 
-        private static string Sentence(string text)
-        {
-            text=text.TrimEnd();
-            return text.EndsWith('.')||text.EndsWith('!')||text.EndsWith('?')?text:text+".";
-        }
-
         // The working copy this creation made, as it is now, while its name binds it; null when it cannot be read here (its
         // removal then reviews it itself).
         private ArchiveFileObservation? ObserveWorking()
@@ -269,7 +248,7 @@ public sealed partial class EditSessionStore
 
         // The records this creation made except its marker, a published edit record first: if anything after it is kept,
         // what remains is an interrupted copy, never an edit whose working copy is missing. Null when they are gone.
-        private string? RemoveRecords()
+        private LocalizedText? RemoveRecords()
         {
             var order=records.Where(record=>record.Name==RecordFile).Concat(records.Where(record=>record.Name!=RecordFile&&record.Name!=CreationMarker))
                 .ToList();
@@ -279,7 +258,7 @@ public sealed partial class EditSessionStore
 
         // Null when everything was removed, otherwise why something was kept: the records, then the working copy, its
         // folder, the creation marker (whose handle this creation keeps until its own removal) and the session folder.
-        private string? Remove(ArchiveFileObservation? working)
+        private LocalizedText? Remove(ArchiveFileObservation? working)
         {
             if(RemoveRecords() is { } recordKept)return recordKept;
             if(Files is { } files)
@@ -296,7 +275,7 @@ public sealed partial class EditSessionStore
             return null;
         }
 
-        private string? RemoveRecord(CreatedRecord record)
+        private LocalizedText? RemoveRecord(CreatedRecord record)
         {
             // This creation's own handle closes first: a Windows removal opens the object again for deletion.
             record.Stream?.Dispose();record.Stream=null;
@@ -306,18 +285,18 @@ public sealed partial class EditSessionStore
             {
                 var present=Session!.Names(CancellationToken.None,8192);
                 return present.Contains(record.Temporary,StringComparer.Ordinal)||present.Contains(record.Name,StringComparer.Ordinal)
-                    ?"the record “"+record.Name+"” could not be identified when FileCat made it, so it is kept":null;
+                    ?EditMsg.RecordNotIdentifiedText(record.Name):null;
             }
-            catch(Exception error)when(Cleanup(error)){return error.Message;}
+            catch(Exception error)when(Cleanup(error)){return ErrorText.ForPeople(error);}
         }
 
         // The object recorded at creation, under whichever of its names now binds it (reviewed already when observed is
         // given). Null when it was removed or no such name binds it (a folder left non-empty then keeps the rest); otherwise
         // why it was kept.
-        private static string? RemoveFile(EditDirectoryLease directory,string[] names,string identity,long maximum,
+        private static LocalizedText? RemoveFile(EditDirectoryLease directory,string[] names,string identity,long maximum,
             ArchiveFileObservation? observed=null)
         {
-            var present=directory.Names(CancellationToken.None,8192);string? problem=null;
+            var present=directory.Names(CancellationToken.None,8192);LocalizedText? problem=null;
             foreach(string name in names.Distinct(StringComparer.Ordinal))
             {
                 if(!present.Contains(name,StringComparer.Ordinal))continue;
@@ -327,7 +306,7 @@ public sealed partial class EditSessionStore
                     {
                         using var file=directory.OpenDiscardFile(name,identity,CancellationToken.None);
                         var reviewed=observed??directory.ObserveSnapshot(file,name,CancellationToken.None,maximum);
-                        if(reviewed.Version.Identity!=identity)throw new IOException("Another object has the name “"+name+"”.");
+                        if(reviewed.Version.Identity!=identity)throw Fault.New<IOException>(EditMsg.AnotherObjectHasNameText(name));
                         directory.DeleteSnapshot(file,name,reviewed,CancellationToken.None);
                         return null;
                     }
@@ -335,7 +314,7 @@ public sealed partial class EditSessionStore
                     // refusal keeps it.
                     catch(IOException error)when(attempt<HeldRetries&&HeldForNow(error)){Thread.Sleep(50);}
                     catch(Exception error)when(error is IOException or UnauthorizedAccessException)
-                    {problem??=error.Message;break;}
+                    {problem??=ErrorText.ForPeople(error);break;}
                 }
             }
             return problem;
@@ -358,7 +337,7 @@ public sealed partial class EditSessionStore
             finally{lock(Creating)Creating.Remove(id);} // A completed creation is already gone from the register.
         }
 
-        private sealed class CreatedRecord(string temporary,string name)
+        private sealed class CreatedRecord([Technical] string temporary,[Technical] string name)
         {
             internal string Temporary{get;}=temporary;
             internal string Name{get;}=name;

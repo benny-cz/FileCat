@@ -9,6 +9,7 @@ using FileCat.Archives;
 using FileCat.Core.Archives;
 using FileCat.Core.Content;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using FileCat.Recovery;
 using Microsoft.Win32.SafeHandles;
@@ -66,7 +67,7 @@ public sealed partial class OpenedSourceBindingTests(ITestOutputHelper output)
     {
         public List<EntryData> Rows { get; } = [];
         public void AddBatch(ReadOnlySpan<EntryData> rows) => Rows.AddRange(rows.ToArray());
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
     private static byte[] Read(IContentSource source)
     {

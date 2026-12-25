@@ -4,9 +4,12 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
+using FileCat.App.Messages;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.Core.Analysis;
+using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.App.Views;
 
@@ -15,19 +18,19 @@ public sealed partial class DiskSpaceWindow
     private static string? IndexedComparisonNameError(string? name)
     {
         try { AnalysisPrivateInventoryStore.ValidateComparisonName(name ?? ""); return null; }
-        catch (ArgumentException) { return "Use a portable filename ending in .fcdsc (up to 120 characters)."; }
+        catch (ArgumentException) { return DiskUsageWindowMsg.UsePortableFilename(".fcdsc"); }
     }
 
     private async Task<T> IndexedComparisonProgressAsync<T>(string title, Func<CancellationToken, Task<T>> run, CancellationToken lifetime,
-        string detail = "Working with captured observations. Cancel requests a stop and waits for outstanding work to finish.")
+        string? detail = null)
     {
         using var cancel = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
         var work = run(cancel.Token); if (work.IsCompleted) return await work;
         var closer = new DialogCloser();
         using var close = cancel.Token.Register(() => Dispatcher.UIThread.Post(() => closer.Close(false)));
         var dismissed = _dialogs.ShowCustomAsync(title,
-            new TextBlock { Text = detail, TextWrapping = TextWrapping.Wrap },
-            [new DialogButton("Cancel", false, IsDefault: true, IsCancel: true)], closer: closer);
+            new TextBlock { Text = detail ?? DiskUsageWindowMsg.WorkingWithObservations, TextWrapping = TextWrapping.Wrap },
+            [new DialogButton(DialogContractsMsg.Cancel, false, IsDefault: true, IsCancel: true)], closer: closer);
         try { if (await Task.WhenAny(work, dismissed) == dismissed && await dismissed is false) cancel.Cancel(); return await work; }
         finally { closer.Close(null); }
     }
@@ -40,15 +43,15 @@ public sealed partial class DiskSpaceWindow
         using var close = cancel.Token.Register(() => Dispatcher.UIThread.Post(() => closer.Close(false)));
         try
         {
-            var name = new TextBox { PlaceholderText = "Comparison.fcdsc", MaxLength = 120, MinWidth = 220 };
-            AutomationProperties.SetName(name, "Saved comparison filename");
+            var name = new TextBox { PlaceholderText = DiskUsageWindowMsg.ComparisonNameExample(".fcdsc"), MaxLength = 120, MinWidth = 220 };
+            AutomationProperties.SetName(name, DiskUsageWindowMsg.SavedComparisonFilename);
             var choices = new ComboBox { IsVisible = false, HorizontalAlignment = HorizontalAlignment.Stretch, MaxWidth = 600 };
-            AutomationProperties.SetName(choices, "Saved comparisons");
+            AutomationProperties.SetName(choices, DiskUsageWindowMsg.SavedComparisons);
             var error = new TextBlock { TextWrapping = TextWrapping.Wrap }; var status = new TextBlock { TextWrapping = TextWrapping.Wrap };
             AutomationProperties.SetLiveSetting(error, AutomationLiveSetting.Assertive); AutomationProperties.SetLiveSetting(status, AutomationLiveSetting.Polite);
             choices.SelectionChanged += (_, _) => { if (choices.SelectedItem is string selected) name.Text = selected; };
             name.TextChanged += (_, _) => error.Text = string.IsNullOrEmpty(name.Text) ? "" : IndexedComparisonNameError(name.Text);
-            var browse = new Button { Content = "Browse saved comparisons" };
+            var browse = new Button { Content = DiskUsageWindowMsg.BrowseSavedComparisons };
             browse.Click += async (_, _) =>
             {
                 if (closed || busy) return; using var actual = browsing.Enter(); busy = true; browse.IsEnabled = false;
@@ -57,26 +60,26 @@ public sealed partial class DiskSpaceWindow
                     await using var prepared = await AnalysisIndexedAcquisition.PrepareAsync(services, cancel.Token, indexedStorage: false);
                     var names = await prepared.ReadComparisonNamesAsync(cancel.Token);
                     if (closed) return;
-                    choices.ItemsSource = names; choices.IsVisible = true; status.Text = names.Length.ToString("N0") + " saved comparisons.";
+                    choices.ItemsSource = names; choices.IsVisible = true; status.Text = DiskUsageWindowMsg.SavedComparisonsFound(names.Length);
                 }
                 catch (OperationCanceledException) { }
                 catch (Exception exception) when (IndexedExpectedError(exception))
-                { browsing.RecordUnconfirmedClose(exception); if (!closed) status.Text = "Comparison names unavailable: " + AnalysisNames.Display(exception.Message, 400); }
+                { browsing.RecordUnconfirmedClose(exception); if (!closed) status.Text = DiskUsageWindowMsg.ComparisonNamesUnavailable(ErrorText.ForPeople(exception)); }
                 finally { busy = false; if (!closed) browse.IsEnabled = true; }
             };
             var body = new StackPanel { Spacing = 8, Children =
             {
-                new TextBlock { Text = "Open both complete captured inventories, root mapping and the applied comparison view from this profile. Recorded locations stay offline. Corrupt or unsupported bundles are kept and refused.", TextWrapping = TextWrapping.Wrap },
-                new TextBlock { Text = "One indexed comparison can be open at a time. Close the open comparison and wait for its work to finish before opening another. Browsing and deleting saved copies remain available.", TextWrapping = TextWrapping.Wrap },
-                new TextBlock { Text = "Saved comparisons folder: " + AnalysisNames.Display(services.Paths.AnalysisSnapshotsDirectory, 1000), TextWrapping = TextWrapping.Wrap },
+                new TextBlock { Text = DiskUsageWindowMsg.OpenBothInventoriesFromProfile, TextWrapping = TextWrapping.Wrap },
+                new TextBlock { Text = DiskUsageWindowMsg.OneIndexedComparisonAtOnce, TextWrapping = TextWrapping.Wrap },
+                new TextBlock { Text = DiskUsageWindowMsg.SavedComparisonsFolder(PathValue.Local(services.Paths.AnalysisSnapshotsDirectory)), TextWrapping = TextWrapping.Wrap },
                 browse, status, choices, name, error
             } };
-            var accepted = await _dialogs.ShowCustomAsync("Open saved comparison", body,
-                [new DialogButton("Cancel", false, IsDefault: true, IsCancel: true), new DialogButton("Open comparison observations", true)
-                    { HelpText = "Close the open indexed comparison before opening another; saved-copy maintenance remains available.",
+            var accepted = await _dialogs.ShowCustomAsync(DiskUsageWindowMsg.OpenSavedComparison, body,
+                [new DialogButton(DialogContractsMsg.Cancel, false, IsDefault: true, IsCancel: true), new DialogButton(DiskUsageWindowMsg.OpenComparisonObservations, true)
+                    { HelpText = DiskUsageWindowMsg.CloseOpenIndexedComparisonBeforeOpening,
                       IsAvailable = () => !busy && !browsing.HasUnconfirmedClose && CanAddSession && AnalysisIndexedComparison.IndexCapacityRefusal is null && IndexedComparisonNameError(name.Text) is null },
-                 new DialogButton("Delete selected comparison…", SavedAnalysisMaintenanceAction.Delete)
-                    { HelpText = "Review removal of the selected private comparison copy. Open observations and source files are kept.",
+                 new DialogButton(DiskUsageWindowMsg.DeleteSelectedComparison, SavedAnalysisMaintenanceAction.Delete)
+                    { HelpText = DiskUsageWindowMsg.ReviewRemovalSelectedPrivateComparisonCopy,
                       IsAvailable = () => !busy && !browsing.HasUnconfirmedClose && choices.SelectedItem is string selected && selected == name.Text }], name, closer: closer);
             closed = true; cancel.Token.ThrowIfCancellationRequested();
             if (accepted is SavedAnalysisMaintenanceAction.Delete && choices.SelectedItem is string selectedName && selectedName == name.Text)
@@ -85,7 +88,7 @@ public sealed partial class DiskSpaceWindow
                 await DeleteIndexedComparisonAsync(services, selectedName, owner, cancel.Token); return;
             }
             if (accepted is not true) return;
-            await IndexedComparisonProgressAsync("Opening comparison", async token =>
+            await IndexedComparisonProgressAsync(DiskUsageWindowMsg.OpeningComparison, async token =>
             { await AddSavedIndexedComparisonSessionAsync(services, name.Text!, token); return true; }, cancel.Token);
         }
         finally { closed = true; cancel.Cancel(); await browsing.CloseAsync(); }
@@ -95,23 +98,23 @@ public sealed partial class DiskSpaceWindow
     {
         try
         {
-            var captured = await IndexedComparisonProgressAsync("Checking saved comparison",
+            var captured = await IndexedComparisonProgressAsync(DiskUsageWindowMsg.CheckingSavedComparison,
                 token => AnalysisOwnedStoreAccess.PrepareComparisonAsync(services, name, owner, token), cancellation);
             OwnedAnalysisComparisonDeletionOutcome outcome;
             try
             {
                 if (!await SavedComparisonMaintenanceDialog.ConfirmAsync(_dialogs, captured.Review, services.Paths.AnalysisSnapshotsDirectory, cancellation)) return;
                 cancellation.ThrowIfCancellationRequested();
-                outcome = await IndexedComparisonProgressAsync("Deleting saved comparison", captured.DeleteAsync, cancellation);
+                outcome = await IndexedComparisonProgressAsync(DiskUsageWindowMsg.DeletingSavedComparison, captured.DeleteAsync, cancellation);
             }
             finally { await captured.DisposeAsync(); }
             cancellation.ThrowIfCancellationRequested();
-            await ShowComparisonMaintenanceOutcomeAsync("Saved comparison", outcome.Detail, cancellation);
+            await ShowComparisonMaintenanceOutcomeAsync(DiskUsageWindowMsg.SavedComparison, outcome.Detail, cancellation);
         }
         catch (OwnedAnalysisComparisonDeletionException error)
         {
             owner.RecordUnconfirmedClose(error);
-            if (!cancellation.IsCancellationRequested) await ShowComparisonMaintenanceOutcomeAsync("Saved comparison removal", error.Outcome.Detail, cancellation);
+            if (!cancellation.IsCancellationRequested) await ShowComparisonMaintenanceOutcomeAsync(DiskUsageWindowMsg.SavedComparisonRemoval, error.Outcome.Detail, cancellation);
             throw;
         }
     }
@@ -120,7 +123,7 @@ public sealed partial class DiskSpaceWindow
         var closer = new DialogCloser();
         using var close = cancellation.Register(() => Dispatcher.UIThread.Post(() => closer.Close(false)));
         await _dialogs.ShowCustomAsync(title, new TextBlock { Text = detail, TextWrapping = TextWrapping.Wrap },
-            [new DialogButton("OK", true, IsDefault: true, IsCancel: true)], closer: closer);
+            [new DialogButton(DialogContractsMsg.Ok, true, IsDefault: true, IsCancel: true)], closer: closer);
     }
 
     private sealed partial class IndexedComparisonView : IAnalysisSavedReferenceTarget
@@ -134,7 +137,7 @@ public sealed partial class DiskSpaceWindow
         {
             if (_disposed || !comparison || _savedComparisonId != id || !string.Equals(_savedComparisonName, name, StringComparison.OrdinalIgnoreCase)) return;
             _savedComparisonId = null; _savedComparisonName = null; _savedComparisonView = null;
-            _status.Text = "These comparison observations no longer have a confirmed saved copy. Save a new copy to keep them.";
+            _status.Text = DiskUsageWindowMsg.TheseComparisonObservationsNoLongerHave;
         }
         private bool ComparisonDraftChanged() => (_queryText.Text ?? "") != _applied.Query || _querySide.SelectedIndex != (int)_applied.QuerySide ||
             _cohort.SelectedIndex != (int)_applied.Cohort || _order.SelectedIndex != (int)_applied.Order ||
@@ -144,10 +147,10 @@ public sealed partial class DiskSpaceWindow
         private void AddBundleControls()
         {
             _services?.AnalysisSavedReferences.Track(this);
-            _saveBundle = Button("Save named comparison…", () => _ = SaveBundleAsync(), "Save both complete captured inventories, their root mapping and the applied comparison view. Names and metadata are sensitive. Existing saved files are kept.");
-            _exportBundle = Button("Export comparison bundle…", () => _ = ExportBundleAsync(), "Export both complete captured inventories and the applied comparison view to a new .fcdsc file. The current filter does not reduce the saved data.");
-            _openBundle = Button("Open comparison…", () => _ = RunAsync("Opening saved comparison…", async token =>
-            { if (_services is { } services) await _window.OpenIndexedComparisonAsync(services, token, _work); }), "Open or manage a saved comparison from this profile. Both inputs stay offline.");
+            _saveBundle = Button(DiskUsageWindowMsg.SaveNamedComparisonButton, () => _ = SaveBundleAsync(), DiskUsageWindowMsg.SaveBothCompleteCapturedInventoriesTheir);
+            _exportBundle = Button(DiskUsageWindowMsg.ExportComparisonBundle, () => _ = ExportBundleAsync(), DiskUsageWindowMsg.ExportBothInventoriesToNewFile);
+            _openBundle = Button(DiskUsageWindow2Msg.OpenComparison, () => _ = RunAsync(DiskUsageWindowMsg.OpeningSavedComparison, async token =>
+            { if (_services is { } services) await _window.OpenIndexedComparisonAsync(services, token, _work); }), DiskUsageWindowMsg.OpenManageSavedComparisonFromThis);
             Children.Add(new WrapPanel { ItemSpacing = 8, LineSpacing = 8, Children = { _saveBundle, _exportBundle, _openBundle } });
         }
         private AnalysisComparisonView CaptureAppliedComparisonView()
@@ -155,27 +158,27 @@ public sealed partial class DiskSpaceWindow
             return _applied with { Chart = (AnalysisComparisonChartMode)_chartMode, PreviousChart = _chartOwner?.Previous == true,
                 ChartScope = _chartProjection?.Scope ?? AnalysisTree.RootKey, FocusNode = _focusedPath, PreviousFocus = _focusedPath != 0 && _previousFocus };
         }
-        private Task SaveBundleAsync() => RunAsync("Saving captured comparison…", async token =>
+        private Task SaveBundleAsync() => RunAsync(DiskUsageWindowMsg.SavingCapturedComparison, async token =>
         {
             if (_result is null || _services is not { } services) return;
             var savedView = CaptureAppliedComparisonView();
             await using var captured = await _result.CaptureBundleAsync(savedView, _previousLabel, _previousRootIds, _currentRootIds, token);
-            var name = new TextBox { Text = "Comparison " + DateTime.Now.ToString("yyyy-MM-dd HHmmss", CultureInfo.InvariantCulture) + ".fcdsc", MaxLength = 120 };
-            AutomationProperties.SetName(name, "Comparison filename"); var error = Text("");
+            var name = new TextBox { Text = DiskUsageWindowMsg.ProposedComparisonName(DiskSpaceViewModel.FileStamp(DateTime.Now), ".fcdsc"), MaxLength = 120 };
+            AutomationProperties.SetName(name, DiskUsageWindowMsg.ComparisonFilename); var error = Text("");
             name.TextChanged += (_, _) => error.Text = IndexedComparisonNameError(name.Text) ?? "";
             var body = new StackPanel { Spacing = 8, Children =
             {
-                Text("Save both entire captured inventories, including exact names, locations, identities and metadata. The applied filter and current table page do not limit this save. File contents, marks, source connections and approvals are excluded."),
-                Text("Saved comparisons folder: " + AnalysisNames.Display(services.Paths.AnalysisSnapshotsDirectory, 1000)), name, error
+                Text(DiskUsageWindowMsg.SaveBothInventoriesExplanation),
+                Text(DiskUsageWindowMsg.SavedComparisonsFolder(PathValue.Local(services.Paths.AnalysisSnapshotsDirectory))), name, error
             } };
             _reviewCloser = new DialogCloser();
             try
             {
-                var accepted = await _window._dialogs.ShowCustomAsync("Save named comparison", body,
-                    [new DialogButton("Cancel", false, IsDefault: true, IsCancel: true), new DialogButton("Save new comparison", true)
+                var accepted = await _window._dialogs.ShowCustomAsync(DiskUsageWindowMsg.SaveNamedComparison, body,
+                    [new DialogButton(DialogContractsMsg.Cancel, false, IsDefault: true, IsCancel: true), new DialogButton(DiskUsageWindowMsg.SaveNewComparison, true)
                         { IsAvailable = () => IndexedComparisonNameError(name.Text) is null }], name, closer: _reviewCloser);
                 token.ThrowIfCancellationRequested(); if (accepted is not true) return;
-                var receipt = await _window.IndexedComparisonProgressAsync("Saving comparison", async stop =>
+                var receipt = await _window.IndexedComparisonProgressAsync(DiskUsageWindowMsg.SavingComparison, async stop =>
                 {
                     AnalysisComparisonReceipt? saved = null;
                     try
@@ -188,21 +191,20 @@ public sealed partial class DiskSpaceWindow
                 if (!_disposed)
                 {
                     RememberSavedComparison(receipt.ComparisonId, receipt.Name, savedView);
-                    _status.Text = "Saved " + AnalysisNames.Display(receipt.Name, 240) + ". Both complete captured inventories and the applied comparison view were saved.";
+                    _status.Text = DiskUsageWindowMsg.SavedComparisonReceipt(receipt.Name);
                 }
             }
-            catch (AnalysisExportTargetExistsException) { if (!_disposed) _status.Text = "That saved comparison already exists and was kept. Choose another name to save a new copy."; }
+            catch (AnalysisExportTargetExistsException) { if (!_disposed) _status.Text = DiskUsageWindowMsg.ThatSavedComparisonAlreadyExistsKept; }
             catch (AnalysisPublicationUncertainException exception)
-            { _work.RecordUnconfirmedClose(exception); if (!_disposed) _status.Text = "The comparison name was published, but durability is uncertain. Keep that file and inspect it before retrying."; }
+            { _work.RecordUnconfirmedClose(exception); if (!_disposed) _status.Text = DiskUsageWindowMsg.ComparisonNamePublishedKeepThatFile; }
             finally { _reviewCloser = null; }
         });
-        private Task ExportBundleAsync() => RunAsync("Exporting captured comparison…", async token =>
+        private Task ExportBundleAsync() => RunAsync(DiskUsageWindowMsg.ExportingCapturedComparison, async token =>
         {
             if (_result is null || _services is not { } services) return;
             await using var captured = await _result.CaptureBundleAsync(CaptureAppliedComparisonView(), _previousLabel, _previousRootIds, _currentRootIds, token);
             var status = await _window.ExportExternalInventoryAsync(services,
-                "Previous: " + ExportObservation(_previousSource.Descriptor.Identity, _previousSource.Descriptor.Coverage, _result.Taint) +
-                "\nCurrent: " + ExportObservation(_currentSource.Descriptor.Identity, _currentSource.Descriptor.Coverage, _result.Taint), token,
+                ObservationsOfBoth(_result), token,
                 (prepared, folder, name, stop) => prepared.ExportComparisonAsync(captured, folder, name, stop), _work.RecordUnconfirmedClose,
                 new ReportOptions(AnalysisReportFormat.Markdown, AnalysisReportScope.EntireResult, false) { ComparisonBundle = true });
             if (!_disposed && status is not null) _status.Text = status;
@@ -211,7 +213,7 @@ public sealed partial class DiskSpaceWindow
 
     private sealed partial class IndexedSessionView
     {
-        private readonly Button _openIndexedComparison = new() { Content = "Open comparison…" };
+        private readonly Button _openIndexedComparison = new() { Content = DiskUsageWindow2Msg.OpenComparison };
         private async Task OpenIndexedComparisonSavedAsync()
         {
             if (_disposed || _persistenceBusy || !HasInventoryStore) return;
@@ -219,7 +221,7 @@ public sealed partial class DiskSpaceWindow
             try { await _window.OpenIndexedComparisonAsync(_services!, _selectionLifetime.Token, _actualWork); }
             catch (OperationCanceledException) { }
             catch (Exception exception) when (Expected(exception))
-            { RememberViewCloseFailure(exception); if (!_disposed) _status.Text = "Comparison was not opened: " + AnalysisNames.Display(exception.Message, 400); }
+            { RememberViewCloseFailure(exception); if (!_disposed) _status.Text = DiskUsageWindowMsg.ComparisonNotOpened(ErrorText.ForPeople(exception)); }
             finally { _persistenceBusy = false; if (!_disposed) RefreshIndexedPersistence(); }
         }
     }

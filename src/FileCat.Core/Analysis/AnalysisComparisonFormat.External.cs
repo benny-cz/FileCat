@@ -1,5 +1,7 @@
 using System.Runtime.ExceptionServices;
 using System.Threading.Channels;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using FileCat.Core.Threading;
 
 namespace FileCat.Core.Analysis;
@@ -13,7 +15,7 @@ public static partial class AnalysisComparisonFormat
         Func<AnalysisInventoryInput> openInput, CancellationToken cancellation = default)
     {
         ArgumentNullException.ThrowIfNull(io); ArgumentNullException.ThrowIfNull(openInput);
-        if (AnalysisAdmission.Refusal() is { } refusal) throw new InvalidOperationException(refusal);
+        if (AnalysisAdmission.Refusal() is { } refusal) throw Fault.New<InvalidOperationException>(refusal);
         await ExternalLoads.WaitAsync(cancellation).ConfigureAwait(false);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         var pipe = Channel.CreateBounded<ReadOnlyMemory<byte>>(new BoundedChannelOptions(2)
@@ -29,7 +31,7 @@ public static partial class AnalysisComparisonFormat
             await AnalysisIo.Run(io, device, token =>
             {
                 token.ThrowIfCancellationRequested(); input = openInput(); input.Verify();
-                if (input.Stream.Length is < 1 or > AnalysisLimits.InventoryBytes) throw Invalid("The comparison exceeds the 8 GiB input limit.");
+                if (input.Stream.Length is < 1 or > AnalysisLimits.InventoryBytes) throw Invalid(AnalysisMsg.ComparisonExceedsSizeInputLimitText(AnalysisLimits.InventoryBytes));
                 return true;
             }, stop.Token).ConfigureAwait(false);
             decoder = Task.Run(() =>
@@ -43,7 +45,7 @@ public static partial class AnalysisComparisonFormat
                 {
                     token.ThrowIfCancellationRequested(); input!.Verify(); var buffer = new byte[64 * 1024];
                     int read = input.Stream.Read(buffer); input.Verify();
-                    if (read > AnalysisLimits.InventoryBytes - bytes) throw Invalid("The comparison exceeds the 8 GiB input limit.");
+                    if (read > AnalysisLimits.InventoryBytes - bytes) throw Invalid(AnalysisMsg.ComparisonExceedsSizeInputLimitText(AnalysisLimits.InventoryBytes));
                     bytes += read; return buffer.AsMemory(0, read);
                 }, stop.Token).ConfigureAwait(false);
                 if (chunk.IsEmpty) break;
@@ -74,7 +76,7 @@ public static partial class AnalysisComparisonFormat
         {
             result?.Dispose(); ExceptionDispatchInfo.Capture(failure).Throw();
         }
-        return result ?? throw Invalid("The comparison did not finish validation.");
+        return result ?? throw Invalid(AnalysisMsg.ComparisonDidNotFinishValidationText);
     }
 
     private sealed class ExternalPipeReader(ChannelReader<ReadOnlyMemory<byte>> reader, CancellationToken cancellation) : Stream

@@ -2,6 +2,7 @@ using Avalonia.Headless.XUnit;
 using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.State;
 using FileCat.Recovery;
 using FileCat.Recovery.Unix;
@@ -18,7 +19,7 @@ public sealed class RecoverySafetyTests
     [Fact]
     public void Mounted_mapped_file_system_is_a_recovery_volume_not_a_whole_disk()
     {
-        var mapped = new UnixBlockDevice("/dev/dm-0", 536870912, "stripe", "mapped volume", false, null,
+        var mapped = new UnixBlockDevice("/dev/dm-0", 536870912, "stripe", DiskBus.MappedVolume, false, null,
             ["/mnt/stripe"], "vfat") { IsLayeredVolume = true };
         Assert.True(MainViewModel.IsRecoverableVolume(mapped));
         Assert.False(MainViewModel.IsRecoverableVolume(mapped with { MountPoints = [] }));
@@ -98,7 +99,7 @@ public sealed class RecoverySafetyTests
             var original = panel.ActiveTab;
 
             await vm.FindDeletedOnDriveAsync(panel,
-                new Core.FileSystem.DriveTag(drive, "fixture", "Fixed", "NTFS", 0, 0, true), null, () => false);
+                new Core.FileSystem.DriveTag(drive, "fixture", Core.FileSystem.DriveKind.Fixed, "NTFS", 0, 0, true), null, () => false);
             Assert.NotSame(original, panel.ActiveTab);
             for (int i = 0; i < 250 && (Volatile.Read(ref opens) == 0 ||
                 panel.ActiveTab!.Listing.State is ListingState.Loading or ListingState.Empty); i++)
@@ -164,12 +165,17 @@ public sealed class RecoverySafetyTests
             Volatile.Write(ref state, lateProcess == false ? 0 : lateProcess == true ? 1 : 2);
         });
         vm.Dialogs = dialogs;
+        services.EnterDeviceScan = NoMachinePeers;
         services.Recovery.SharesDisk = (device, _) => { checkedSources.Enqueue(device); return false; };
-        // Recording admission oracle: no actual device is opened, even by the failing baseline.
-        services.Recovery.OpenDevice = (_, _, _) =>
+        // Recording admission oracle: no actual device is opened, even by the failing baseline. Linux opens the device,
+        // held exclusively and unread, before its recheck (terminal gate 1): the recording reader counts reads instead.
+        RecordingDisk? held = null;
+        bool unixHeld = OperatingSystem.IsLinux() && route.StartsWith("unix-", StringComparison.Ordinal);
+        services.Recovery.OpenDevice = (path, _, _) =>
         {
             Interlocked.Increment(ref opens);
-            throw new IOException("Recording fixture reader; no device access.");
+            if (!unixHeld) throw new IOException("Recording fixture reader; no device access.");
+            return held = new RecordingDisk(Core.FileSystem.UnixFiles.Stat(path, followLinks: true)?.Identity.ToString(), 1024);
         };
         vm.HasWindowsRecoveryBroker = _ => true;
         var panel = vm.Workspace.Panels[0];
@@ -179,15 +185,15 @@ public sealed class RecoverySafetyTests
             if (route == "windows-drive")
             {
                 string drive = Path.GetPathRoot(root)!;
-                await vm.FindDeletedOnDriveAsync(panel, new Core.FileSystem.DriveTag(drive, "fixture", "Fixed", "NTFS", 0, 0, true), null, Census);
+                await vm.FindDeletedOnDriveAsync(panel, new Core.FileSystem.DriveTag(drive, "fixture", Core.FileSystem.DriveKind.Fixed, "NTFS", 0, 0, true), null, Census);
             }
             else if (route == "windows-disk")
-                await vm.FindDeletedOnDiskAsync(panel, new Platform.Windows.Recovery.PhysicalDisk(99999, 1024, "fixture", "virtual", false, [], "recording-identity", @"\\?\recording-disk-interface"), Census);
+                await vm.FindDeletedOnDiskAsync(panel, new Platform.Windows.Recovery.PhysicalDisk(99999, 1024, "fixture", DiskBus.Virtual, false, [], "recording-identity", @"\\?\recording-disk-interface"), Census);
             else
             {
                 string image = Path.Combine(root, "device-reader-fixture.img");
                 File.WriteAllBytes(image, new byte[1024]);
-                var device = new FileCat.Recovery.Unix.UnixBlockDevice(image, 1024, "fixture", "virtual", false,
+                var device = new FileCat.Recovery.Unix.UnixBlockDevice(image, 1024, "fixture", DiskBus.Virtual, false,
                     route == "unix-partition" ? "fixture-disk" : null, [], null)
                 {
                     Identity = Core.FileSystem.UnixFiles.Stat(image, followLinks: true)?.Identity.ToString() ?? "recording-identity",
@@ -208,15 +214,48 @@ public sealed class RecoverySafetyTests
                 for (int i = 0; i < 250 && Volatile.Read(ref opens) == 0; i++) await Task.Delay(20, TestContext.Current.CancellationToken);
                 Assert.True(Volatile.Read(ref opens) > 0);
                 Assert.Empty(dialogs.Alerts);
+                if (unixHeld)
+                {
+                    // The scan reads the reader that was held through the recheck; no second open.
+                    for (int i = 0; i < 250 && held!.Reads == 0; i++) await Task.Delay(20, TestContext.Current.CancellationToken);
+                    Assert.Equal(1, Volatile.Read(ref opens));
+                    Assert.True(held!.Reads > 0);
+                }
             }
             else
             {
                 Assert.Same(original, panel.ActiveTab);
-                Assert.Equal(0, Volatile.Read(ref opens));
                 Assert.Contains(dialogs.Alerts, text => text.Contains("other FileCat", StringComparison.Ordinal));
+                if (unixHeld)
+                {
+                    // Held but never read: the census under the claim refused, and the reader was closed.
+                    Assert.Equal(1, Volatile.Read(ref opens));
+                    Assert.Equal(0, held!.Reads);
+                    Assert.Equal(1, held.Disposals);
+                }
+                else Assert.Equal(0, Volatile.Read(ref opens));
             }
         }
         finally { AccessibilityTests.Close(services, window, root); }
+    }
+
+    /// <summary>A device reader of zeros with the chosen device's identity: it counts reads and closes.</summary>
+    private sealed class RecordingDisk(string? identity, long length) : IBlockSource, IDeviceSelectionIdentity
+    {
+        private int _reads, _disposals;
+        public string Description => "recording disk";
+        public long Length => length;
+        public string? SelectionIdentity => identity;
+        public int Reads => Volatile.Read(ref _reads);
+        public int Disposals => Volatile.Read(ref _disposals);
+        public int Read(long offset, Span<byte> buffer)
+        {
+            Interlocked.Increment(ref _reads);
+            int count = (int)Math.Min(buffer.Length, Math.Max(0, Length - offset));
+            buffer[..count].Clear();
+            return count;
+        }
+        public void Dispose() => Interlocked.Increment(ref _disposals);
     }
 
     [AvaloniaFact]
@@ -230,7 +269,7 @@ public sealed class RecoverySafetyTests
             string path = Path.Combine(root, "protected-device.img");
             File.WriteAllBytes(path, new byte[1024]);
             File.SetUnixFileMode(path, UnixFileMode.None);
-            var device = new FileCat.Recovery.Unix.UnixBlockDevice(path, 1024, "fixture", "virtual", false, "fixture-disk", [], null)
+            var device = new FileCat.Recovery.Unix.UnixBlockDevice(path, 1024, "fixture", DiskBus.Virtual, false, "fixture-disk", [], null)
             {
                 Identity = Core.FileSystem.UnixFiles.Stat(path, followLinks: true)?.Identity.ToString(),
             };
@@ -238,6 +277,7 @@ public sealed class RecoverySafetyTests
             var original = panel.ActiveTab;
             var dialogs = new AdmissionDialogs(() => { }, "Authorize and scan", approve: false);
             vm.Dialogs = dialogs;
+            services.EnterDeviceScan = NoMachinePeers;
             services.Recovery.SharesDisk = (_, _) => false;
             services.Recovery.OpenDevice = (_, _, _) => throw new InvalidOperationException("Cancel must leave the device unopened.");
             await vm.FindDeletedOnUnixDeviceAsync(panel, device, null, () => false);
@@ -248,19 +288,428 @@ public sealed class RecoverySafetyTests
         finally { AccessibilityTests.Close(services, window, root); }
     }
 
+    [AvaloniaTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_device_scan_holds_the_exclusive_machine_scan_from_before_its_question(bool confirm)
+    {
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
+        int entered = 0, released = 0, opens = 0;
+        services.EnterDeviceScan = (out LocalizedText? refusal) =>
+        {
+            refusal = null;
+            Interlocked.Increment(ref entered);
+            return new Releaser(() => Interlocked.Increment(ref released));
+        };
+        var dialogs = new AdmissionDialogs(() =>
+        {
+            // Each question is asked under the exclusive scan.
+            Assert.Equal(1, Volatile.Read(ref entered) - Volatile.Read(ref released));
+        }, approve: confirm);
+        vm.Dialogs = dialogs;
+        services.Recovery.SharesDisk = (_, _) => false;
+        RecordingDisk? held = null;
+        services.Recovery.OpenDevice = (path, _, _) =>
+        {
+            Interlocked.Increment(ref opens);
+            // Linux opens the device, held and unread, before its recheck (terminal gate 1); as the kernel's exclusive
+            // claim does, a second reader of a device still held is refused.
+            if (OperatingSystem.IsLinux())
+            {
+                if (held is { Disposals: 0 }) throw new DeviceInUseException(path);
+                return held = new RecordingDisk(Core.FileSystem.UnixFiles.Stat(path, followLinks: true)?.Identity.ToString(), 1024);
+            }
+            throw new IOException("Recording fixture reader; no device access.");
+        };
+        var panel = vm.Workspace.Panels[0];
+        try
+        {
+            var device = RecordingDevice(root, "device-scan-hold.img");
+            await vm.FindDeletedOnUnixDeviceAsync(panel, device, null, () => false);
+            Assert.Equal(1, dialogs.ScanConfirmations);
+            // Declined, the scan ends at once; confirmed, it stays (with what is held off) until FileCat closes, and
+            // so does the check that keeps this FileCat's own file changes off the scanned disk.
+            Assert.Equal(confirm ? 0 : 1, Volatile.Read(ref released));
+            Assert.Equal(confirm, services.Jobs.WriteAdmission is not null);
+            if (confirm && OperatingSystem.IsLinux())
+                for (int i = 0; i < 250 && held!.Reads == 0; i++) await Task.Delay(20, TestContext.Current.CancellationToken);
+            // The same disk chosen again: the earlier scan's reader closes first, so the new exclusive open succeeds.
+            await vm.FindDeletedOnUnixDeviceAsync(panel, device, null, () => false);
+            Assert.DoesNotContain(dialogs.Alerts, text => text.Contains("in use", StringComparison.Ordinal));
+            Assert.Equal(2, dialogs.ScanConfirmations);
+            // A confirmed scan's hold is reused for the next device; a declined one is taken anew and ended again.
+            Assert.Equal(confirm ? 1 : 2, Volatile.Read(ref entered));
+            Assert.Equal(confirm ? 0 : 2, Volatile.Read(ref released));
+            if (confirm)
+                for (int i = 0; i < 250 && Volatile.Read(ref opens) == 0; i++) await Task.Delay(20, TestContext.Current.CancellationToken);
+            else Assert.Equal(0, Volatile.Read(ref opens));
+        }
+        finally { AccessibilityTests.Close(services, window, root); }
+    }
+
+    [AvaloniaFact]
+    public async Task A_refused_machine_scan_stops_a_device_scan_before_its_question()
+    {
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
+        int opens = 0;
+        services.EnterDeviceScan = (out LocalizedText? refusal) =>
+        {
+            refusal = LocalizedText.Foreign("Another FileCat window or terminal session is running.");
+            return null;
+        };
+        var dialogs = new AdmissionDialogs(() => throw new InvalidOperationException("No question without the machine scan."));
+        vm.Dialogs = dialogs;
+        services.Recovery.SharesDisk = (_, _) => false;
+        services.Recovery.OpenDevice = (_, _, _) =>
+        {
+            Interlocked.Increment(ref opens);
+            throw new IOException("Recording fixture reader; no device access.");
+        };
+        var panel = vm.Workspace.Panels[0];
+        var original = panel.ActiveTab;
+        try
+        {
+            await vm.FindDeletedOnUnixDeviceAsync(panel, RecordingDevice(root, "device-scan-refused.img"), null, () => false);
+            Assert.Equal(0, dialogs.ScanConfirmations);
+            Assert.Contains(dialogs.Alerts, text => text.Contains("does not scan", StringComparison.Ordinal) &&
+                text.Contains("Another FileCat window or terminal session is running", StringComparison.Ordinal));
+            Assert.Equal(0, Volatile.Read(ref opens));
+            Assert.Same(original, panel.ActiveTab);
+        }
+        finally { AccessibilityTests.Close(services, window, root); }
+    }
+
+    [AvaloniaFact]
+    public async Task A_linux_device_scan_needs_the_machine_guards_exclusive_scan()
+    {
+        // Terminal gate 1: on Linux a live device is read only under the machine guard's exclusive scan. A FileCat composed
+        // without one (no installed launch admission) refuses before the question and opens nothing.
+        if (!OperatingSystem.IsLinux()) { Assert.Skip("The Linux live-device rule."); return; }
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
+        int opens = 0;
+        var dialogs = new AdmissionDialogs(() => throw new InvalidOperationException("No question without the machine scan."));
+        vm.Dialogs = dialogs;
+        services.EnterDeviceScan = null;
+        services.Recovery.SharesDisk = (_, _) => false;
+        services.Recovery.OpenDevice = (_, _, _) => { Interlocked.Increment(ref opens); throw new IOException("No device access."); };
+        var panel = vm.Workspace.Panels[0];
+        var original = panel.ActiveTab;
+        try
+        {
+            await vm.FindDeletedOnUnixDeviceAsync(panel, RecordingDevice(root, "no-guard.img"), null, () => false);
+            Assert.Equal(0, dialogs.ScanConfirmations);
+            Assert.Contains(dialogs.Alerts, text => text.Contains("without the machine launch guard", StringComparison.Ordinal));
+            Assert.Equal(0, Volatile.Read(ref opens));
+            Assert.Same(original, panel.ActiveTab);
+            Assert.Null(services.Jobs.WriteAdmission);
+        }
+        finally { AccessibilityTests.Close(services, window, root); }
+    }
+
+    [AvaloniaFact]
+    public async Task A_mounted_linux_device_is_refused_before_its_question_with_the_way_to_free_it()
+    {
+        // Terminal gate 1: the reader holds the device exclusively, which the system refuses while a file system on it is
+        // mounted. FileCat says so before anything else: no machine scan, no census, no question, nothing opened.
+        if (!OperatingSystem.IsLinux()) { Assert.Skip("The Linux live-device rule."); return; }
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
+        int opens = 0, entered = 0, censuses = 0;
+        var dialogs = new AdmissionDialogs(() => throw new InvalidOperationException("No question for a mounted device."));
+        vm.Dialogs = dialogs;
+        services.EnterDeviceScan = (out LocalizedText? refusal) => { refusal = null; Interlocked.Increment(ref entered); return new Releaser(() => { }); };
+        services.Recovery.SharesDisk = (_, _) => false;
+        services.Recovery.OpenDevice = (_, _, _) => { Interlocked.Increment(ref opens); throw new IOException("No device access."); };
+        var panel = vm.Workspace.Panels[0];
+        var original = panel.ActiveTab;
+        try
+        {
+            string image = Path.Combine(root, "mounted.img");
+            File.WriteAllBytes(image, new byte[1024]);
+            var volume = new UnixBlockDevice(image, 1024, "fixture", DiskBus.Usb, true, "/dev/sdz", ["/media/user/STICK"], "vfat")
+            {
+                Identity = Core.FileSystem.UnixFiles.Stat(image, followLinks: true)?.Identity.ToString() ?? "recording-identity",
+            };
+            await vm.FindDeletedOnUnixDeviceAsync(panel, volume, null, () => { censuses++; return false; });
+            Assert.Equal(0, dialogs.ScanConfirmations);
+            string alert = Assert.Single(dialogs.Alerts);
+            Assert.Contains("while it is in use", alert, StringComparison.Ordinal);
+            Assert.Contains("is mounted at /media/user/STICK", alert, StringComparison.Ordinal);
+            Assert.Contains("no FileCat, of this version or an older one", alert, StringComparison.Ordinal);
+            Assert.Contains("then choose the disk sdz", alert, StringComparison.Ordinal);
+            Assert.Equal((0, 0, 0), (Volatile.Read(ref opens), Volatile.Read(ref entered), censuses));
+            Assert.Same(original, panel.ActiveTab);
+        }
+        finally { AccessibilityTests.Close(services, window, root); }
+    }
+
+    [AvaloniaFact]
+    public async Task A_linux_scan_question_says_the_device_is_held_exclusively()
+    {
+        if (!OperatingSystem.IsLinux()) { Assert.Skip("The Linux live-device rule."); return; }
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
+        string? question = null;
+        var dialogs = new AdmissionDialogs(() => { }, approve: false);
+        vm.Dialogs = new QuestionRecorder(dialogs, text => question = text);
+        services.EnterDeviceScan = NoMachinePeers;
+        services.Recovery.SharesDisk = (_, _) => false;
+        services.Recovery.OpenDevice = (_, _, _) => throw new IOException("No device access.");
+        var panel = vm.Workspace.Panels[0];
+        try
+        {
+            await vm.FindDeletedOnUnixDeviceAsync(panel, RecordingDevice(root, "held.img"), null, () => false);
+            Assert.Equal(1, dialogs.ScanConfirmations);
+            Assert.Contains("holds the device exclusively", question, StringComparison.Ordinal);
+            Assert.Contains("no FileCat, of this version or an older one", question, StringComparison.Ordinal);
+            Assert.DoesNotContain("It is mounted", question, StringComparison.Ordinal);
+            Assert.Contains(dialogs.KeyPoints, point => point.Contains("holds this one so that nothing can mount it", StringComparison.Ordinal));
+        }
+        finally { AccessibilityTests.Close(services, window, root); }
+    }
+
+    [AvaloniaFact]
+    public async Task A_linux_device_mounted_after_its_question_is_refused_when_it_opens_and_nothing_is_read()
+    {
+        // The exclusive open after consent is what decides: a file system mounted meanwhile makes it fail (EBUSY), and the
+        // scan says so instead of reading; the machine scan and what was held off for the question end with it.
+        if (!OperatingSystem.IsLinux()) { Assert.Skip("The Linux live-device rule."); return; }
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
+        int entered = 0, released = 0, censuses = 0;
+        var dialogs = new AdmissionDialogs(() => { });
+        vm.Dialogs = dialogs;
+        services.EnterDeviceScan = (out LocalizedText? refusal) =>
+        {
+            refusal = null;
+            Interlocked.Increment(ref entered);
+            return new Releaser(() => Interlocked.Increment(ref released));
+        };
+        services.Recovery.SharesDisk = (_, _) => false;
+        services.Recovery.OpenDevice = (path, _, _) => throw new DeviceInUseException(path);
+        var panel = vm.Workspace.Panels[0];
+        var original = panel.ActiveTab;
+        try
+        {
+            await vm.FindDeletedOnUnixDeviceAsync(panel, RecordingDevice(root, "mounted-late.img"), null, () => { censuses++; return false; });
+            Assert.Equal(1, dialogs.ScanConfirmations);
+            Assert.Contains(dialogs.Alerts, text => text.Contains("while it is in use", StringComparison.Ordinal) &&
+                text.Contains("no FileCat, of this version or an older one", StringComparison.Ordinal));
+            Assert.Same(original, panel.ActiveTab);
+            // Census before the question only: the one under the claim never ran, the device never opened.
+            Assert.Equal(1, censuses);
+            Assert.Equal((1, 1), (Volatile.Read(ref entered), Volatile.Read(ref released)));
+            Assert.Null(services.Jobs.WriteAdmission);
+        }
+        finally { AccessibilityTests.Close(services, window, root); }
+    }
+
+    /// <summary>The question's whole text, then the recording dialogs' own answer.</summary>
+    private sealed class QuestionRecorder(AdmissionDialogs inner, Action<string> asked) : IDialogService
+    {
+        public bool IsOpen => false;
+        public Task<bool> ConfirmReviewAsync(string title, LocalizedText message, IReadOnlyList<OverlayLine> keyPoints,
+            string? confirmText = null, bool danger = false, string? cancelText = null)
+        {
+            asked(message);
+            return inner.ConfirmReviewAsync(title, message, keyPoints, confirmText, danger, cancelText);
+        }
+        public Task<bool> ConfirmAsync(string title, string message, string? confirmText = null, bool danger = false, string? cancelText = null) =>
+            inner.ConfirmAsync(title, message, confirmText, danger, cancelText);
+        public Task AlertAsync(string title, string message) => inner.AlertAsync(title, message);
+        public Task<PromptResult?> PromptAsync(PromptOptions options) => inner.PromptAsync(options);
+        public Task<ChoiceResult> ChooseAsync(ChoiceOptions options) => inner.ChooseAsync(options);
+        public Task<KeyboardReferenceChoice?> KeyboardReferenceAsync(IReadOnlyList<KeyboardHelpEntry> commands, string? selectedId = null,
+            bool remapOnly = false) => inner.KeyboardReferenceAsync(commands, selectedId, remapOnly);
+        public Task<object?> ShowCustomAsync(string title, Avalonia.Controls.Control content, IReadOnlyList<DialogButton> buttons,
+            Avalonia.Controls.Control? initialFocus = null, Func<bool>? canConfirm = null, DialogCloser? closer = null,
+            bool resizable = false, Avalonia.Controls.Control? pinnedReview = null, DialogBehavior? behavior = null) =>
+            inner.ShowCustomAsync(title, content, buttons, initialFocus, canConfirm, closer, resizable, pinnedReview, behavior);
+    }
+
+    /// <summary>A machine scan that is always granted: these fixtures have no machine guard, which Linux requires (terminal gate 1).</summary>
+    private static IDisposable? NoMachinePeers(out LocalizedText? refusal)
+    {
+        refusal = null;
+        return new Releaser(() => { });
+    }
+
+    /// <summary>
+    /// A scan holds the recovery provider's lock until it ends, so while one tab scanned, choosing a Windows drive or disk
+    /// in another (ForDevice) or refreshing a recovery tab (Forget) made the UI wait: both ran on the UI thread (terminal
+    /// gate 1's report). Here another thread holds that lock for three seconds, as a scan would. The UI thread must go on
+    /// running posted work meanwhile, and the action completes once the lock is free.
+    /// </summary>
+    [AvaloniaTheory]
+    [InlineData("windows-drive")]
+    [InlineData("windows-disk")]
+    [InlineData("refresh")]
+    public async Task A_scan_in_another_tab_does_not_hold_up_the_UI_thread(string route)
+    {
+        if (route.StartsWith("windows-", StringComparison.Ordinal) && !OperatingSystem.IsWindows())
+        {
+            Assert.Skip("Windows device admission routes need Windows; their device reader is replaced.");
+            return;
+        }
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
+        using var stopBeats = new CancellationTokenSource();
+        try
+        {
+            var dialogs = new AdmissionDialogs(() => { });
+            vm.Dialogs = dialogs;
+            services.EnterDeviceScan = NoMachinePeers;
+            services.Recovery.SharesDisk = (_, _) => false;
+            services.Recovery.OpenDevice = (_, _, _) => throw new IOException("Recording fixture reader; no device access.");
+            vm.HasWindowsRecoveryBroker = _ => true;
+            var panel = vm.Workspace.Panels[0];
+            if (route == "refresh")
+            {
+                string image = Path.Combine(root, "refresh-fixture.img");
+                File.WriteAllBytes(image, new byte[64 * 1024]);
+                panel.OpenTab(RecoveryProvider.ForImage(image));
+            }
+            object scanLock = typeof(RecoveryProvider).GetField("_scanLock",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(services.Recovery)!;
+            long holdStart = 0, holdEnd = 0;
+            using var held = new ManualResetEventSlim();
+            var holder = new Thread(() =>
+            {
+                lock (scanLock)
+                {
+                    Volatile.Write(ref holdStart, System.Diagnostics.Stopwatch.GetTimestamp());
+                    held.Set();
+                    Thread.Sleep(3000);
+                    Volatile.Write(ref holdEnd, System.Diagnostics.Stopwatch.GetTimestamp());
+                }
+            }) { IsBackground = true, Name = "a scan in another tab" };
+            holder.Start();
+            Assert.True(held.Wait(TimeSpan.FromSeconds(30)));
+            // Heartbeats posted to the UI thread every 20 ms; each records when the UI thread ran it.
+            var beats = new List<long>();
+            var poster = new Thread(() =>
+            {
+                while (!stopBeats.IsCancellationRequested)
+                {
+                    Avalonia.Threading.Dispatcher.UIThread.Post(() => beats.Add(System.Diagnostics.Stopwatch.GetTimestamp()));
+                    Thread.Sleep(20);
+                }
+            }) { IsBackground = true, Name = "UI heartbeats" };
+            poster.Start();
+            Task action = route switch
+            {
+                "windows-drive" => vm.FindDeletedOnDriveAsync(panel,
+                    new Core.FileSystem.DriveTag(Path.GetPathRoot(root)!, "fixture", Core.FileSystem.DriveKind.Fixed, "NTFS", 0, 0, true), null, () => false),
+                "windows-disk" => vm.FindDeletedOnDiskAsync(panel, new Platform.Windows.Recovery.PhysicalDisk(99999, 1024, "fixture",
+                    DiskBus.Virtual, false, [], "recording-identity", @"\\?\recording-disk-interface"), () => false),
+                _ => vm.ExecuteAsync(Core.Commands.CommandIds.Refresh),
+            };
+            await action.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
+            Assert.True(holder.Join(TimeSpan.FromSeconds(30)));
+            await Task.Delay(100, TestContext.Current.CancellationToken);
+            stopBeats.Cancel();
+            long start = Volatile.Read(ref holdStart), end = Volatile.Read(ref holdEnd);
+            var during = beats.Where(t => t > start && t < end).Prepend(start).Append(end).ToList();
+            double longest = during.Zip(during.Skip(1), (a, b) => (b - a) * 1000.0 / System.Diagnostics.Stopwatch.Frequency).Max();
+            Assert.True(longest < 1500, $"The UI thread ran nothing for {longest:F0} ms while another tab's scan held the provider.");
+            if (route != "refresh")
+            {
+                Assert.Equal(1, dialogs.ScanConfirmations);
+                Assert.Equal(Core.Resources.Schemes.Recovery, panel.ActiveTab?.Location?.Scheme);
+            }
+        }
+        finally
+        {
+            stopBeats.Cancel();
+            AccessibilityTests.Close(services, window, root);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task While_a_device_is_scanned_FileCats_own_changes_stay_off_its_disk()
+    {
+        var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
+        string scanned = Path.Combine(root, "scanned-disk"), unknown = Path.Combine(root, "unknown-disk"),
+            other = Path.Combine(root, "other-disk");
+        foreach (string folder in new[] { scanned, unknown, other }) Directory.CreateDirectory(folder);
+        vm.Dialogs = new AdmissionDialogs(() => { });
+        services.EnterDeviceScan = NoMachinePeers;
+        services.Recovery.SharesDisk = (_, folder) => folder.StartsWith(scanned, StringComparison.Ordinal) ? true
+            : folder.StartsWith(unknown, StringComparison.Ordinal) ? null : false;
+        // Linux opens the device, held and unread, before its recheck (terminal gate 1): a recording reader stands in.
+        services.Recovery.OpenDevice = (path, _, _) => OperatingSystem.IsLinux()
+            ? new RecordingDisk(Core.FileSystem.UnixFiles.Stat(path, followLinks: true)?.Identity.ToString(), 1024)
+            : throw new IOException("Recording fixture reader; no device access.");
+        var panel = vm.Workspace.Panels[0];
+        static Core.Jobs.JobRequest Mkdir(string parent) => new()
+        {
+            Kind = Core.Jobs.JobKind.CreateDirectory, Destination = Core.Resources.Location.FileSystem(parent), NewName = "made",
+        };
+        try
+        {
+            Assert.Null(services.Jobs.WriteAdmission);
+            await vm.FindDeletedOnUnixDeviceAsync(panel, RecordingDevice(root, "write-admission.img"), null, () => false);
+            Assert.NotNull(services.Jobs.WriteAdmission);
+            Assert.Contains("is on the disk being scanned",
+                Assert.Throws<IOException>(() => services.Jobs.Submit(Mkdir(scanned))).Message, StringComparison.Ordinal);
+            Assert.Contains("cannot tell whether",
+                Assert.Throws<IOException>(() => services.Jobs.Submit(Mkdir(unknown))).Message, StringComparison.Ordinal);
+            Assert.Contains("does not say where it writes",
+                Assert.Throws<IOException>(() => services.Jobs.BeginDirectMutation()).Message, StringComparison.Ordinal);
+            Assert.Contains("cannot tell which disk", vm.AdmitWritesDuringScan(["<all locations>"]), StringComparison.Ordinal);
+            Assert.Null(vm.AdmitWritesDuringScan(["sftp:/home/user/made"]));
+            Assert.False(Directory.Exists(Path.Combine(scanned, "made")));
+            Assert.False(Directory.Exists(Path.Combine(unknown, "made")));
+            var job = services.Jobs.Submit(Mkdir(other));
+            for (int i = 0; i < 500 && !Core.Jobs.JobStateExtensions.IsFinished(job.State); i++) await Task.Delay(20, TestContext.Current.CancellationToken);
+            Assert.Equal(Core.Jobs.JobState.Completed, job.State);
+            Assert.True(Directory.Exists(Path.Combine(other, "made")));
+        }
+        finally { AccessibilityTests.Close(services, window, root); }
+    }
+
+    [Fact]
+    public void Write_scopes_are_placed_on_local_paths_archive_files_or_remote_hosts()
+    {
+        string local = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "x", "y.txt"));
+        Assert.Equal(local, MainViewModel.WriteDiskPath(local, out bool remote));
+        Assert.False(remote);
+        Assert.Null(MainViewModel.WriteDiskPath("sftp:/home/user/x", out remote));
+        Assert.True(remote);
+        Assert.Null(MainViewModel.WriteDiskPath("ftp:/x", out remote));
+        Assert.True(remote);
+        Assert.Null(MainViewModel.WriteDiskPath("<all locations>", out remote));
+        Assert.False(remote);
+        Assert.Null(MainViewModel.WriteDiskPath("recovery:/x", out remote));
+        Assert.False(remote);
+        Assert.Null(MainViewModel.WriteDiskPath("relative/y.txt", out remote));
+        Assert.False(remote);
+    }
+
+    private static UnixBlockDevice RecordingDevice(string root, string leaf)
+    {
+        string image = Path.Combine(root, leaf);
+        File.WriteAllBytes(image, new byte[1024]);
+        return new UnixBlockDevice(image, 1024, "fixture", DiskBus.Virtual, false, null, [], null)
+        {
+            Identity = Core.FileSystem.UnixFiles.Stat(image, followLinks: true)?.Identity.ToString() ?? "recording-identity",
+        };
+    }
+
+    private sealed class Releaser(Action release) : IDisposable
+    {
+        public void Dispose() => release();
+    }
+
     private sealed class AdmissionDialogs(Action confirmed, string expectedAction = "Scan", bool approve = true) : IDialogService
     {
         public int ScanConfirmations { get; private set; }
         public IReadOnlyList<string> KeyPoints { get; private set; } = [];
         public List<string> Alerts { get; } = [];
         public bool IsOpen => false;
-        public Task<bool> ConfirmReviewAsync(string title, string message, IReadOnlyList<string> keyPoints,
-            string confirmText = "OK", bool danger = false, string cancelText = "Cancel")
+        public Task<bool> ConfirmReviewAsync(string title, LocalizedText message, IReadOnlyList<OverlayLine> keyPoints,
+            string? confirmText = null, bool danger = false, string? cancelText = null)
         {
-            KeyPoints = keyPoints;
+            KeyPoints = [.. keyPoints.Select(point => point.Text.ToString())];
             return ConfirmAsync(title, message, confirmText, danger, cancelText);
         }
-        public Task<bool> ConfirmAsync(string title, string message, string confirmText = "OK", bool danger = false, string cancelText = "Cancel")
+        public Task<bool> ConfirmAsync(string title, string message, string? confirmText = null, bool danger = false, string? cancelText = null)
         {
             Assert.Equal(expectedAction, confirmText);
             ScanConfirmations++;
@@ -413,7 +862,7 @@ public sealed class RecoverySafetyTests
 
     // Storage cases control the process inventory separately; the census has its own live/unknown-inventory cases.
     private static MainViewModel.DiskSafety StorageSafety(MainViewModel vm, string device, string name, string? baseDirectory = null) =>
-        vm.CheckDiskSafety(device, name, baseDirectory, () => false);
+        vm.CheckDiskSafety(device, LocalizedText.Foreign(name), baseDirectory, () => false);
 
     [Fact]
     public void The_process_census_ignores_itself_detects_a_live_process_and_refuses_an_unavailable_inventory()
@@ -573,7 +1022,7 @@ public sealed class RecoverySafetyTests
         services.Recovery.SharesDisk = (_, _) => false;
         try
         {
-            var safety = vm.CheckDiskSafety("test-device", "test disk", otherProcesses: () => otherRunning);
+            var safety = vm.CheckDiskSafety("test-device", LocalizedText.Foreign("test disk"), otherProcesses: () => otherRunning);
             if (otherRunning == false) Assert.Null(safety.Refusal);
             else
             {
@@ -595,6 +1044,13 @@ public sealed class RecoverySafetyTests
         System.Text.Encoding.UTF8.GetBytes("/FileCat.dll\0").CopyTo(bytes, 8187);
         using (var input = new MemoryStream(bytes)) Assert.True(SingleInstance.IsFileCatAppHost(input));
         using (var input = new MemoryStream("OtherFileCat.dll\0"u8.ToArray())) Assert.False(SingleInstance.IsFileCatAppHost(input));
+        using (var input = new MemoryStream("\0filecat-tui.dll\0"u8.ToArray())) Assert.True(SingleInstance.IsFileCatAppHost(input));
+        using (var input = new MemoryStream("Otherfilecat-tui.dll\0"u8.ToArray())) Assert.False(SingleInstance.IsFileCatAppHost(input));
+        var terminalSplit = new byte[8300];
+        "/filecat-tui.dll\0"u8.CopyTo(terminalSplit.AsSpan(8187));
+        using (var input = new MemoryStream(terminalSplit)) Assert.True(SingleInstance.IsFileCatAppHost(input));
+        // An oversized image is read no further than its first bytes, which show that it is no ELF image (an ELF image of
+        // any size is judged by its writable segments: FileCatProcessImageTests).
         using (var input = new OversizeReadStream()) Assert.Null(SingleInstance.IsFileCatAppHost(input));
         using (var input = new MemoryStream(new byte[64 * 1024 * 1024 + 1])) Assert.False(SingleInstance.IsFileCatAppHost(input));
         using (var input = new MemoryStream(new byte[8 * 1024 * 1024])) Assert.False(SingleInstance.IsFileCatAppHost(input));
@@ -608,8 +1064,16 @@ public sealed class RecoverySafetyTests
         public override long Length => (long)SingleInstance.RecoveryProcessImageReadLimit + 1;
         public override long Position { get; set; }
         public override void Flush() { }
-        public override int Read(byte[] buffer, int offset, int count) => throw new InvalidOperationException("An oversized image must not be read.");
-        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        // Its first 64 bytes are zeros, no ELF header; nothing past them may be read.
+        public override int Read(byte[] buffer, int offset, int count)
+        {
+            if (Position + count > 64) throw new InvalidOperationException("An oversized image must not be read past its header.");
+            Array.Clear(buffer, offset, count);
+            Position += count;
+            return count;
+        }
+        public override long Seek(long offset, SeekOrigin origin) =>
+            origin == SeekOrigin.Begin ? Position = offset : throw new NotSupportedException();
         public override void SetLength(long value) => throw new NotSupportedException();
         public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
@@ -976,11 +1440,6 @@ public sealed class RecoverySafetyTests
     [AvaloniaFact]
     public void The_runtime_temporary_folder_is_guarded_before_scanning()
     {
-        if (OperatingSystem.IsWindows())
-        {
-            Assert.Skip("Unix runtime filesystem endpoints.");
-            return;
-        }
         string temporary = Path.GetTempPath().TrimEnd(Path.DirectorySeparatorChar);
         string root = Path.Combine(Path.GetTempPath(), "filecat-runtime-safety-" + Guid.NewGuid().ToString("N"));
         try

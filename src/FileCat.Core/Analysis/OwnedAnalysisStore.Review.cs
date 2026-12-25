@@ -1,4 +1,6 @@
 using System.Security.Cryptography;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Analysis;
 
@@ -27,17 +29,22 @@ public sealed class OwnedAnalysisDeleteReview
     public bool IsRecovery => ExistingOperation != Guid.Empty;
     internal void Consume(OwnedAnalysisStore owner)
     {
-        if (!ReferenceEquals(owner, Owner)) throw new ArgumentException("This review belongs to another private-store capability.");
-        if (Interlocked.Exchange(ref _used, 1) != 0) throw new InvalidOperationException("This review was already used. Inspect and review the current analysis again.");
+        if (!ReferenceEquals(owner, Owner)) throw Fault.New<ArgumentException>(Analysis2Msg.ThisReviewBelongsToAnotherPrivateText);
+        if (Interlocked.Exchange(ref _used, 1) != 0) throw Fault.New<InvalidOperationException>(Analysis2Msg.ThisReviewAlreadyUsedInspectReviewText);
     }
 }
 
 public enum OwnedAnalysisDeletionState { Deleted, Restored, Kept, RecoveryRequired, Uncertain }
 public sealed record OwnedAnalysisDeletionOutcome(OwnedAnalysisDeletionState State, Guid InventoryId, string Name,
-    bool PayloadAbsentConfirmed, Guid? PendingOperationId, string Detail);
-public sealed class OwnedAnalysisDeletionException(OwnedAnalysisDeletionOutcome outcome, Exception inner) : IOException(outcome.Detail, inner)
+    bool PayloadAbsentConfirmed, Guid? PendingOperationId, LocalizedText Detail);
+public sealed class OwnedAnalysisDeletionException : IOException
 {
-    public OwnedAnalysisDeletionOutcome Outcome { get; } = outcome;
+    public OwnedAnalysisDeletionException(OwnedAnalysisDeletionOutcome outcome, Exception inner) : base(outcome.Detail.ToString(), inner)
+    {
+        Outcome = outcome;
+        Fault.Attach(this, outcome.Detail);
+    }
+    public OwnedAnalysisDeletionOutcome Outcome { get; }
 }
 
 public sealed partial class OwnedAnalysisStore
@@ -53,11 +60,11 @@ public sealed partial class OwnedAnalysisStore
         RequireProfile(data, cancellation);
         using var current = new AnalysisSavedCatalog(data.Store!).Read(cancellation);
         if (current.PendingReplacements.Any(p => p.Previous.InventoryId == inventoryId || p.IncomingId == inventoryId))
-            throw new InvalidOperationException("Finish or restore the pending replacement before another named-analysis operation.");
+            throw Fault.New<InvalidOperationException>(Analysis2Msg.FinishRestorePendingReplacementBeforeAnotherText);
         var entry = current.Entries.SingleOrDefault(e => e.InventoryId == inventoryId);
         var pending = current.PendingDeletions.SingleOrDefault(p => p.Entry.InventoryId == inventoryId);
         entry ??= pending?.Entry;
-        if (entry is null || current.CatalogId is not { } catalog) throw new FileNotFoundException("The selected saved analysis is absent from this private catalog.");
+        if (entry is null || current.CatalogId is not { } catalog) throw Fault.New<FileNotFoundException>(Analysis2Msg.SelectedSavedAnalysisAbsentFromThisText);
         return new(catalog, entry, pending);
     }
     private static (string Identity, string Sha256) ReadMetadataIdentity(AnalysisPrivateDirectory directory, string name)
@@ -68,7 +75,7 @@ public sealed partial class OwnedAnalysisStore
     private static (string Identity, string Sha256) MetadataIdentity(AnalysisPrivateFile file)
     {
         file.Verify();
-        if (file.Stream.Length is < 1 or > AnalysisSavedCatalog.EntryBytes) throw new InvalidDataException("The selected catalog entry exceeds its metadata limit.");
+        if (file.Stream.Length is < 1 or > AnalysisSavedCatalog.EntryBytes) throw Fault.New<InvalidDataException>(Analysis2Msg.SelectedCatalogEntryExceedsItsMetadataText);
         byte[] bytes = new byte[(int)file.Stream.Length]; file.Stream.ReadExactly(bytes); file.Verify();
         return (file.Identity, Convert.ToHexStringLower(SHA256.HashData(bytes)));
     }
@@ -76,14 +83,14 @@ public sealed partial class OwnedAnalysisStore
     {
         RequireProfile(data, cancellation);
         if (new AnalysisSavedCatalog(data.Store!).ReadIdentity(cancellation) != catalog)
-            throw new InvalidDataException("The private catalog identity changed. Review the current analysis again.");
+            throw Fault.New<InvalidDataException>(Analysis2Msg.PrivateCatalogIdentityChangedReviewCurrentText);
     }
 
     public Task<OwnedAnalysisDeleteReview> PrepareDeleteAsync(Guid inventoryId, CancellationToken cancellation = default)
         => PrepareDeleteCoreAsync(inventoryId, cancellation, opaque: false);
     private Task<OwnedAnalysisDeleteReview> PrepareDeleteCoreAsync(Guid inventoryId, CancellationToken cancellation, bool opaque)
     {
-        if (inventoryId == Guid.Empty) throw new ArgumentException("A generated inventory identity is required.", nameof(inventoryId));
+        if (inventoryId == Guid.Empty) throw Fault.Attach(new ArgumentException(Analysis2Msg.GeneratedInventoryIdentityRequired, nameof(inventoryId)), Analysis2Msg.GeneratedInventoryIdentityRequiredText);
         return _owned.UseAsync<OwnedAnalysisDeleteReview>(async data =>
         {
             AnalysisPrivateInventoryStore.DatasetRead? input = null;
@@ -91,16 +98,16 @@ public sealed partial class OwnedAnalysisStore
             {
                 var basis = await AnalysisIo.Run(_io, _device, token =>
                 {
-                    if (opaque && !data.Rolling) throw new InvalidOperationException("Opaque removal is limited to an isolated history owner.");
+                    if (opaque && !data.Rolling) throw Fault.New<InvalidOperationException>(Analysis2Msg.OpaqueRemovalLimitedToIsolatedHistoryText);
                     var selected = Select(data, inventoryId, token);
-                    if (opaque && selected.Entry.Name != RollingName(inventoryId)) throw new InvalidDataException("Opaque removal is limited to generated history names.");
+                    if (opaque && selected.Entry.Name != RollingName(inventoryId)) throw Fault.New<InvalidDataException>(Analysis2Msg.OpaqueRemovalLimitedToGeneratedHistoryText);
                     using var directory = data.Store!.BorrowDirectory();
                     var metadata = ReadMetadataIdentity(directory, selected.MetadataName);
                     string? payloadIdentity = null;
                     if (selected.PayloadPresent)
                     {
                         input = AnalysisPrivateInventoryStore.BeginDatasetRead(data.Store.BorrowDirectory(), selected.Entry.Name, token);
-                        if (!opaque && input.Stream.Length != selected.Entry.Bytes) throw new InvalidDataException("The saved analysis size changed. Review it again.");
+                        if (!opaque && input.Stream.Length != selected.Entry.Bytes) throw Fault.New<InvalidDataException>(Analysis2Msg.SavedAnalysisSizeChangedReviewItText);
                         payloadIdentity = input.Identity;
                     }
                     return (Selected: selected, Metadata: metadata, PayloadIdentity: payloadIdentity);
@@ -120,16 +127,16 @@ public sealed partial class OwnedAnalysisStore
                 await AnalysisIo.Run(_io, _device, token =>
                 {
                     var current = Select(data, inventoryId, token);
-                    if (current != basis.Selected) throw new InvalidDataException("The selected catalog entry changed. Review it again.");
+                    if (current != basis.Selected) throw Fault.New<InvalidDataException>(Analysis2Msg.SelectedCatalogEntryChangedReviewItText);
                     using var directory = data.Store!.BorrowDirectory();
                     // Probe the actual exclusive capabilities before displaying a destructive review.
                     var metadata = directory.OpenMaintenance(current.MetadataName); using var closeMetadata = new AnalysisWorkerClose(metadata);
-                    if (MetadataIdentity(metadata) != basis.Metadata) throw new InvalidDataException("The selected metadata object changed. Review it again.");
+                    if (MetadataIdentity(metadata) != basis.Metadata) throw Fault.New<InvalidDataException>(Analysis2Msg.SelectedMetadataObjectChangedReviewItText);
                     if (current.PayloadPresent)
                     {
                         var payload = directory.OpenMaintenance(current.Entry.Name); using var closePayload = new AnalysisWorkerClose(payload);
                         if (payload.Identity != basis.PayloadIdentity || payload.Stream.Length != (raw?.Bytes ?? current.Entry.Bytes))
-                            throw new InvalidDataException("The selected saved file changed. Review it again.");
+                            throw Fault.New<InvalidDataException>(Analysis2Msg.SelectedSavedFileChangedReviewItText);
                     }
                     return true;
                 }, cancellation).ConfigureAwait(false);
@@ -142,6 +149,6 @@ public sealed partial class OwnedAnalysisStore
     private static void ValidateContainer(AnalysisSavedEntry entry, AnalysisInventoryFormat.ContainerInspection inspected)
     {
         if (inspected.Id != entry.InventoryId || inspected.Bytes != entry.Bytes || inspected.Coverage != entry.Coverage || inspected.Taint != entry.Taint)
-            throw new InvalidDataException("The saved analysis identity or provenance does not match its private catalog.");
+            throw Fault.New<InvalidDataException>(Analysis2Msg.SavedAnalysisIdentityProvenanceDoesNotText);
     }
 }

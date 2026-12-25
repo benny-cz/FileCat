@@ -3,13 +3,14 @@ using System.Text.Json.Nodes;
 using FileCat.Core.Archives;
 using FileCat.Core.Content;
 using FileCat.Core.Jobs;
+using FileCat.Core.Localization;
 
 namespace FileCat.Core.Tests;
 
 public sealed class ArchiveTransactionJournalTests
 {
     [Fact]
-    public void Completed_schema_two_history_keeps_its_complete_provenance_and_normal_retention_behavior()
+    public void Completed_schema_two_history_keeps_its_complete_provenance_during_discovery()
     {
         using var f = new Fixture();
         using (var journal = f.Writer())
@@ -55,7 +56,7 @@ public sealed class ArchiveTransactionJournalTests
             journal.Finish(JobState.Completed, "owned complete transaction");
         }
         Assert.Empty(JournalRecovery.Scan(f.Journals, keepFinished: 0));
-        Assert.False(File.Exists(f.JournalPath));
+        Assert.True(File.Exists(f.JournalPath)); // Discovery retains finished evidence until a claimed retention pass.
         Assert.Equal("owned stage", File.ReadAllText(f.StagePath)); // scanning never performs artifact cleanup.
     }
 
@@ -67,7 +68,7 @@ public sealed class ArchiveTransactionJournalTests
     [InlineData(5)]
     [InlineData(6)]
     [InlineData(7)]
-    public void Every_nonterminal_phase_survives_a_spurious_end_and_retention_pruning(int transitions)
+    public void Every_nonterminal_phase_survives_a_spurious_end_and_discovery(int transitions)
     {
         using var f = new Fixture();
         using (var journal = f.Writer())
@@ -83,7 +84,7 @@ public sealed class ArchiveTransactionJournalTests
         Assert.Equal(Fixture.SuccessPhases[transitions - 1], Assert.Single(job.ArchiveTransactions.Transactions).Phase);
         Assert.True(JournalRecovery.IsInterrupted(job));
         byte[] before = File.ReadAllBytes(f.JournalPath);
-        Assert.False(JournalRecovery.TryClose(job, "generic review is insufficient"));
+        Assert.False(JournalRecovery.TryClose(job, LocalizedText.Rendered("generic review is insufficient")));
         Assert.Equal(before, File.ReadAllBytes(f.JournalPath));
         Assert.True(File.Exists(JobJournal.ManifestPathOf(f.JournalPath)));
         Assert.Equal("owned manifest", File.ReadAllText(f.ManifestPath));
@@ -108,7 +109,7 @@ public sealed class ArchiveTransactionJournalTests
         var job = Assert.Single(JournalRecovery.Scan(f.Journals));
         Assert.Equal(f.RetainedPath, Assert.Single(Assert.Single(job.ArchiveTransactions.Transactions).UnresolvedArtifacts));
         Assert.True(job.ArchiveTransactions.RequiresReview);
-        Assert.False(JournalRecovery.TryClose(job, "must use archive-specific review"));
+        Assert.False(JournalRecovery.TryClose(job, LocalizedText.Rendered("must use archive-specific review")));
     }
 
     [Fact]
@@ -179,7 +180,7 @@ public sealed class ArchiveTransactionJournalTests
         var job = Assert.Single(JournalRecovery.Scan(f.Journals, keepFinished: 0));
         Assert.NotNull(job.ArchiveTransactions.Problem);
         Assert.True(JournalRecovery.IsInterrupted(job));
-        Assert.False(JournalRecovery.TryClose(job, "not reconciled"));
+        Assert.False(JournalRecovery.TryClose(job, LocalizedText.Rendered("not reconciled")));
         Assert.True(File.Exists(f.JournalPath));
     }
 
@@ -192,7 +193,7 @@ public sealed class ArchiveTransactionJournalTests
         var job = Assert.Single(JournalRecovery.Scan(f.Journals, keepFinished: 0));
         Assert.NotNull(job.ArchiveTransactions.Problem);
         Assert.True(job.ArchiveTransactions.RequiresReview);
-        Assert.False(JournalRecovery.TryClose(job, "missing header"));
+        Assert.False(JournalRecovery.TryClose(job, LocalizedText.Rendered("missing header")));
     }
 
     [Fact]
@@ -203,7 +204,7 @@ public sealed class ArchiveTransactionJournalTests
         var stale = Assert.Single(JournalRecovery.Scan(f.Journals));
         Assert.False(stale.ArchiveTransactions.HasRecords);
         Append(f.JournalPath, f.Facts(1, ArchiveTransactionPhase.Reserved).ToJson());
-        Assert.False(JournalRecovery.TryClose(stale, "stale generic review"));
+        Assert.False(JournalRecovery.TryClose(stale, LocalizedText.Rendered("stale generic review")));
         Assert.True(JournalRecovery.IsInterrupted(stale));
     }
 
@@ -212,7 +213,7 @@ public sealed class ArchiveTransactionJournalTests
     [InlineData("bad-type")]
     [InlineData("missing-type")]
     [InlineData("unknown-type")]
-    public void The_header_version_protects_an_unreadable_first_archive_fact_from_finished_journal_pruning(string mutation)
+    public void The_header_version_keeps_an_unreadable_first_archive_fact_visible_during_discovery(string mutation)
     {
         using var f = new Fixture();
         using (f.Writer()) { }
@@ -227,7 +228,7 @@ public sealed class ArchiveTransactionJournalTests
         var job = Assert.Single(JournalRecovery.Scan(f.Journals, keepFinished: 0));
         Assert.True(job.ArchiveTransactions.RequiresReview);
         Assert.NotNull(job.ArchiveTransactions.Problem);
-        Assert.False(JournalRecovery.TryClose(job, "first fact is damaged"));
+        Assert.False(JournalRecovery.TryClose(job, LocalizedText.Rendered("first fact is damaged")));
     }
 
     [Fact]
@@ -236,7 +237,7 @@ public sealed class ArchiveTransactionJournalTests
         using var f = new Fixture();
         using (var journal = f.Writer()) journal.Finish(JobState.Failed, "configuration refused before mutation");
         Assert.Empty(JournalRecovery.Scan(f.Journals, keepFinished: 0));
-        Assert.False(File.Exists(f.JournalPath));
+        Assert.True(File.Exists(f.JournalPath));
     }
 
     [Fact]
@@ -427,7 +428,7 @@ public sealed class ArchiveTransactionJournalTests
         Assert.Null(facts.OriginEvidencePath); Assert.Null(facts.OriginEvidenceSources); Assert.Null(facts.OriginEvidence);
         Assert.Contains("legacy", job.ArchiveTransactions.Problem);
         Assert.True(job.ArchiveTransactions.RequiresReview); Assert.True(JournalRecovery.IsInterrupted(job));
-        Assert.False(JournalRecovery.TryClose(job, "legacy evidence is incomplete"));
+        Assert.False(JournalRecovery.TryClose(job, LocalizedText.Rendered("legacy evidence is incomplete")));
         Assert.Equal(before, File.ReadAllBytes(f.JournalPath));
         Assert.Equal("owned source evidence", File.ReadAllText(JobJournal.ManifestPathOf(f.JournalPath)));
         Assert.Equal("owned stage", File.ReadAllText(f.StagePath));
@@ -471,7 +472,7 @@ public sealed class ArchiveTransactionJournalTests
         });
         var job = Assert.Single(JournalRecovery.Scan(f.Journals, keepFinished: 0));
         Assert.NotNull(job.ArchiveTransactions.Problem); Assert.True(job.ArchiveTransactions.RequiresReview);
-        Assert.False(JournalRecovery.TryClose(job, "damaged completed journal"));
+        Assert.False(JournalRecovery.TryClose(job, LocalizedText.Rendered("damaged completed journal")));
         Assert.True(File.Exists(f.JournalPath)); Assert.Equal("owned provenance", File.ReadAllText(f.OriginPath));
     }
 
@@ -488,7 +489,7 @@ public sealed class ArchiveTransactionJournalTests
         Append(f.JournalPath, new JsonObject { ["t"] = "end", ["state"] = "Completed" });
         var job = Assert.Single(JournalRecovery.Scan(f.Journals, keepFinished: 0, maxAge: TimeSpan.Zero));
         Assert.Equal(f.OriginPath, Assert.Single(Assert.Single(job.ArchiveTransactions.Transactions).UnresolvedArtifacts));
-        Assert.False(JournalRecovery.TryClose(job, "sidecar not inspected"));
+        Assert.False(JournalRecovery.TryClose(job, LocalizedText.Rendered("sidecar not inspected")));
         Assert.Equal("owned provenance", File.ReadAllText(f.OriginPath));
     }
 
@@ -526,7 +527,7 @@ public sealed class ArchiveTransactionJournalTests
         foreach (var record in records) Append(f.JournalPath, record);
         var job = Assert.Single(JournalRecovery.Scan(f.Journals, keepFinished: 0));
         Assert.NotNull(job.ArchiveTransactions.Problem); Assert.True(JournalRecovery.IsInterrupted(job));
-        Assert.False(JournalRecovery.TryClose(job, "out-of-order history needs review"));
+        Assert.False(JournalRecovery.TryClose(job, LocalizedText.Rendered("out-of-order history needs review")));
         Assert.Equal("owned provenance", File.ReadAllText(f.OriginPath));
     }
 
@@ -598,7 +599,7 @@ public sealed class ArchiveTransactionJournalTests
             File.WriteAllText(StagePath, "owned stage"); File.WriteAllText(ManifestPath, "owned manifest"); File.WriteAllText(OriginPath, "owned provenance");
             var job = new Job(new JobRequest { Kind = JobKind.ArchiveUpdate,
                 Archive = explicitProfile ? new ArchivePlan(Path.Combine(root.Path, "archive.tar"), null, [], Profile: new(ArchiveWriteFormat.Tar)) : null },
-                "owned archive transaction", "owned", [], []);
+                LocalizedText.Rendered("owned archive transaction"), "owned", [], []);
             var writer = JobJournal.Create(Journals, job); JournalPath = writer.Path; return writer;
         }
         public ArchiveTransactionFacts Facts(int sequence, ArchiveTransactionPhase phase, IReadOnlyList<string>? artifacts = null,

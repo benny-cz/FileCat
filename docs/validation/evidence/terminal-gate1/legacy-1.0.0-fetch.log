@@ -1,0 +1,7 @@
+release v1.0.0 commit fa6678c58aa639f62c4bcf793e6e84e6f1027200 links 24
+downloaded FileCat-1.0.0-linux-assets.json from generic/filecat-release-1.0.0/2026.1207.1626 1570 bytes sha256 9cfeb52cc425f68837e42b1ef79d13ffa45af7d320c11e0c0bc6aa4c996f6f93
+downloaded FileCat-1.0.0-linux-x64.tar.gz from generic/filecat-release-1.0.0/2026.1207.1626 84033357 bytes sha256 6a44158aac0897d8d4badcce5786ac72763146db7b24a2a438558cf8d978ef18
+downloaded filecat_1.0.0_amd64.deb from generic/filecat-release-1.0.0/2026.1207.1626 68829898 bytes sha256 1b38ebe3ab9a3c5bf144fe53e0423816ee1d50c4cd4094b20b2c74091f8669d3
+manifest 1.0.0 fa6678c58aa639f62c4bcf793e6e84e6f1027200 refs/tags/v1.0.0-rc.10
+ok       FileCat-1.0.0-linux-x64.tar.gz 84033357 6a44158aac0897d8d4badcce5786ac72763146db7b24a2a438558cf8d978ef18 manifest 6a44158aac0897d8d4badcce5786ac72763146db7b24a2a438558cf8d978ef18
+ok       filecat_1.0.0_amd64.deb 68829898 1b38ebe3ab9a3c5bf144fe53e0423816ee1d50c4cd4094b20b2c74091f8669d3 manifest 1b38ebe3ab9a3c5bf144fe53e0423816ee1d50c4cd4094b20b2c74091f8669d3

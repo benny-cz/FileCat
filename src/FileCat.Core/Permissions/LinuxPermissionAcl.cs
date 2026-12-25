@@ -2,6 +2,8 @@ using System.Buffers.Binary;
 using System.Collections.Immutable;
 using System.Globalization;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 
 namespace FileCat.Core.Permissions;
 
@@ -12,7 +14,7 @@ internal static class LinuxPermissionAcl
         if (snapshot.Access.Value?.Acl is PosixAcl acl) return acl.Entries;
         bool modeOnly = snapshot.Model == PermissionModel.UnixMode && snapshot.Binding?.PosixAclDisabled == true;
         if ((!modeOnly && snapshot.Access.Status != PermissionReadStatus.Absent) || snapshot.Mode.Value is not { } mode)
-            throw new NotSupportedException("Current access rules could not be established.");
+            throw Fault.New<NotSupportedException>(PermissionsMsg.CurrentAccessRulesCouldNotEstablishedText);
         return [new(PosixAclTag.Owner, (byte)((mode >> 6) & 7), null),
             new(PosixAclTag.OwningGroup, (byte)((mode >> 3) & 7), null),
             new(PosixAclTag.Other, (byte)(mode & 7), null)];
@@ -21,7 +23,7 @@ internal static class LinuxPermissionAcl
     internal static PosixAcl Encode(ImmutableArray<PosixAclEntry> entries, string authority)
     {
         if (entries.IsDefault || entries.Length > PermissionSnapshots.MaxAclEntries)
-            throw new InvalidDataException("The POSIX ACL exceeds the entry limit.");
+            throw Fault.New<InvalidDataException>(PermissionsMsg.PosixAclExceedsEntryLimitText);
         var bytes = new byte[4 + 8 * entries.Length];
         BinaryPrimitives.WriteUInt32LittleEndian(bytes, 2);
         for (int index = 0; index < entries.Length; index++)
@@ -34,16 +36,16 @@ internal static class LinuxPermissionAcl
                 var kind = row.Tag == PosixAclTag.NamedUser ? PrincipalKind.UnixUser : PrincipalKind.UnixGroup;
                 if (row.Principal is not { } principal || principal.Kind != kind || principal.Authority != authority ||
                     !uint.TryParse(principal.Id, NumberStyles.None, CultureInfo.InvariantCulture, out id) || id == uint.MaxValue)
-                    throw new InvalidDataException("The POSIX ACL principal is invalid for this authority.");
+                    throw Fault.New<InvalidDataException>(PermissionsMsg.PosixAclPrincipalInvalidThisAuthorityText);
             }
             else if (row.Principal is not null)
-                throw new InvalidDataException("This POSIX ACL row does not take a principal.");
+                throw Fault.New<InvalidDataException>(PermissionsMsg.ThisPosixAclRowDoesNotText);
 
             BinaryPrimitives.WriteUInt16LittleEndian(entry, (ushort)row.Tag);
             BinaryPrimitives.WriteUInt16LittleEndian(entry[2..], row.Rights);
             BinaryPrimitives.WriteUInt32LittleEndian(entry[4..], id);
         }
-        return Decode(bytes, authority) as PosixAcl ?? throw new InvalidDataException("The POSIX ACL contains an unsupported row.");
+        return Decode(bytes, authority) as PosixAcl ?? throw Fault.New<InvalidDataException>(PermissionsMsg.PosixAclContainsUnsupportedRowText);
     }
 
     // chmod changes the group-class limit when the ACL has a mask.
@@ -84,10 +86,10 @@ internal static class LinuxPermissionAcl
     internal static PermissionAcl Decode(ReadOnlySpan<byte> bytes, string authority)
     {
         if (bytes.Length < 4 || (bytes.Length - 4) % 8 != 0)
-            throw new InvalidDataException("The POSIX ACL attribute has an invalid length.");
+            throw Fault.New<InvalidDataException>(PermissionsMsg.PosixAclAttributeHasInvalidLengthText);
         int count = (bytes.Length - 4) / 8;
         if (count > PermissionSnapshots.MaxAclEntries)
-            throw new OverflowException("The POSIX ACL exceeds the entry limit.");
+            throw Fault.New<OverflowException>(PermissionsMsg.PosixAclExceedsEntryLimitText);
         if (BinaryPrimitives.ReadUInt32LittleEndian(bytes) != 2)
             return new OpaquePermissionAcl(ImmutableArray.Create(bytes));
 
@@ -107,7 +109,7 @@ internal static class LinuxPermissionAcl
             bool named = tag is PosixAclTag.NamedUser or PosixAclTag.NamedGroup;
             if (rights > 7 || named == (id == uint.MaxValue) || tag < previous ||
                 (tag == previous && (!named || id <= previousId)))
-                throw new InvalidDataException("The POSIX ACL has an invalid qualifier, rights mask, or entry order.");
+                throw Fault.New<InvalidDataException>(PermissionsMsg.PosixAclHasInvalidQualifierRightsText);
             Principal? principal = named
                 ? new Principal(tag == PosixAclTag.NamedUser ? PrincipalKind.UnixUser : PrincipalKind.UnixGroup,
                     id.ToString(CultureInfo.InvariantCulture), authority)
@@ -120,7 +122,7 @@ internal static class LinuxPermissionAcl
             hasMask |= tag == PosixAclTag.Mask;
         }
         if (count < 3 || entries[0].Tag != PosixAclTag.Owner || !hasGroup || previous != PosixAclTag.Other || (hasNamedEntries && !hasMask))
-            throw new InvalidDataException("The POSIX ACL is missing a required entry.");
+            throw Fault.New<InvalidDataException>(PermissionsMsg.PosixAclMissingRequiredEntryText);
         return new PosixAcl(entries.MoveToImmutable(), ImmutableArray.Create(bytes));
     }
 }

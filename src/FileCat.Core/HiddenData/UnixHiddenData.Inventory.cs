@@ -3,6 +3,8 @@ using System.Globalization;
 using System.Runtime.InteropServices;
 using System.Text;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
+using FileCat.Core.Messages;
 using Microsoft.Win32.SafeHandles;
 
 namespace FileCat.Core.HiddenData;
@@ -21,14 +23,10 @@ public sealed partial class UnixHiddenData
     /// it, and that open acts on its own (an untyped event-only open of a FIFO acted as its reader, 20 November 2026).
     /// The path calls that list names and sizes hold nothing, so a value they returned could belong to another object.
     /// </summary>
-    internal const string MacValueRefusal = MacValueRefusalReason +
-        " It acts on an item it holds open, and only for a folder can macOS refuse to open whatever is put in the item's place, " +
-        "such as a pipe or a device. Names and sizes are listed.";
+    internal static LocalizedText MacValueRefusal => HiddenDataMsg.MacValueRefusalText;
     /// <summary>The refusal's first sentence: what a refused read says where one line is shown, such as a file record's table.</summary>
-    internal const string MacValueRefusalReason = "FileCat reads, copies and deletes attribute values on macOS only for folders.";
-    internal const string MacValueRefusalSummary = "Not readable on macOS: FileCat reads attribute values of folders only";
-    private const string IncompleteValueRefusal = "Attribute values are read only from a complete list of the folder's attributes. " +
-        "Refresh the list and try again.";
+    internal static LocalizedText MacValueRefusalReason => HiddenDataMsg.MacValueRefusalReasonText;
+    internal static LocalizedText MacValueRefusalSummary => HiddenDataMsg.MacValueRefusalSummaryText;
 
     private static readonly Lazy<bool> LinuxHasXattrAt = new(() =>
     {
@@ -42,18 +40,18 @@ public sealed partial class UnixHiddenData
     {
         PathUtil.RefuseAmbiguousUnixName(path);
         ct.ThrowIfCancellationRequested();
-        if (!IsSupported) return HiddenInventory.Unavailable(path, HiddenInventoryState.Unsupported, "Extended attributes are unsupported on this platform.");
+        if (!IsSupported) return HiddenInventory.Unavailable(path, HiddenInventoryState.Unsupported, HiddenDataMsg.ExtendedAttributesUnsupportedText);
         if (OperatingSystem.IsMacOS()) return MacMaterializationPolicy.Run(ct, () => MacInventory(path, request, ct),
             (failure, reason) => MacInventoryUnavailable(path, failure, reason));
         using var pin = PinInventoryFile(path, ct, out var stat);
         using var directory = OpenInventoryDescriptorDirectory(path, ct);
         var (result, source) = CollectLinuxInventory(path, pin, directory, stat, ct);
         return new(path, DateTimeOffset.UtcNow, result.Items,
-            [new(HiddenKind.Attribute, result.State, result.Items.Length, "visible to this user; held inode", result.Reason)], source)
-        { Identity = stat.Identity, BoundToObject = true, Notice = "No attribute values were read. Namespaces inaccessible to this user may be omitted by the filesystem." };
+            [new(HiddenKind.Attribute, result.State, result.Items.Length, HiddenDataMsg.ScopeHeldInodeText, result.Reason)], source)
+        { Identity = stat.Identity, BoundToObject = true, Notice = HiddenDataMsg.NoAttributeValuesReadText };
     }
 
-    private static (InventoryNames Names, string Source) CollectLinuxInventory(string path, SafeFileHandle pin, SafeFileHandle directory,
+    private static (InventoryNames Names, LocalizedText Source) CollectLinuxInventory(string path, SafeFileHandle pin, SafeFileHandle directory,
         UnixStat original, CancellationToken ct)
     {
         string entry = pin.DangerousGetHandle().ToInt32().ToString(CultureInfo.InvariantCulture);
@@ -65,12 +63,12 @@ public sealed partial class UnixHiddenData
             var inventory = CollectInventory(path,
                 (buffer, size) => LinuxListXattrAt(LinuxListXattrAtNumber, fd, entry, 0, buffer, size),
                 name => LinuxGetXattrAtSize(directory, entry, name), ct);
-            return (inventory, "listxattrat / getxattrat length queries on the held inode");
+            return (inventory, HiddenDataMsg.SourceHeldInodeAtText);
         }
 
         using var file = ReopenInventoryFile(path, directory, entry, original, ct);
         return (CollectInventory(path, (buffer, size) => LinuxFdList(file, buffer, size), name => LinuxFdGet(file, name, null, 0), ct),
-            "flistxattr / fgetxattr length queries on the held inode");
+            HiddenDataMsg.SourceHeldInodeText);
     }
 
     private static SafeFileHandle OpenInventoryFile(string path, CancellationToken ct)
@@ -90,10 +88,10 @@ public sealed partial class UnixHiddenData
         try
         {
             ct.ThrowIfCancellationRequested();
-            original = UnixFiles.Stat(pin) ?? throw new IOException("Pinned inode metadata is unavailable.");
+            original = UnixFiles.Stat(pin) ?? throw Fault.New<IOException>(HiddenDataMsg.PinnedInodeMetadataUnavailableText);
             ct.ThrowIfCancellationRequested();
             if (!original.IsRegular && !original.IsDirectory)
-                throw new NotSupportedException("Supplementary data is unavailable for this object kind.");
+                throw Fault.New<NotSupportedException>(HiddenDataMsg.SupplementaryDataUnavailableThisObjectKindText);
             return pin;
         }
         catch { pin.Dispose(); throw; }
@@ -112,10 +110,10 @@ public sealed partial class UnixHiddenData
         try
         {
             ct.ThrowIfCancellationRequested();
-            var current = UnixFiles.Stat(opened) ?? throw new IOException("Reopened inode metadata is unavailable.");
+            var current = UnixFiles.Stat(opened) ?? throw Fault.New<IOException>(HiddenDataMsg.ReopenedInodeMetadataUnavailableText);
             ct.ThrowIfCancellationRequested();
             if (current.Device != original.Device || current.Inode != original.Inode || current.IsRegular != original.IsRegular || current.IsDirectory != original.IsDirectory)
-                throw new IOException("The pinned inode could not be reacquired safely.");
+                throw Fault.New<IOException>(HiddenDataMsg.PinnedInodeCouldNotReacquiredSafelyText);
             return opened;
         }
         catch { opened.Dispose(); throw; }
@@ -129,7 +127,7 @@ public sealed partial class UnixHiddenData
         return LinuxGetXattrAt(LinuxGetXattrAtNumber, directory, entry, 0, name, arguments, 16);
     }
 
-    internal sealed record InventoryNames(ImmutableArray<HiddenItem> Items, HiddenInventoryState State, string? Reason);
+    internal sealed record InventoryNames(ImmutableArray<HiddenItem> Items, HiddenInventoryState State, LocalizedText? Reason);
 
     internal static InventoryNames CollectInventory(string path, Func<byte[]?, nint, nint> list, Func<string, nint> sizeOf,
         CancellationToken ct)
@@ -141,7 +139,7 @@ public sealed partial class UnixHiddenData
             int error = required < 0 ? Marshal.GetLastPInvokeError() : 0;
             ct.ThrowIfCancellationRequested();
             if (required < 0) throw InventoryError(path, error);
-            if (required > HiddenInventory.MaxNameBytes) return new([], HiddenInventoryState.Partial, "Native names exceed the 1 MiB acquisition limit.");
+            if (required > HiddenInventory.MaxNameBytes) return new([], HiddenInventoryState.Partial, HiddenDataMsg.NamesExceedLimitText(HiddenInventory.MaxNameBytes));
             if (required == 0) return new([], HiddenInventoryState.Complete, null);
             byte[] names = new byte[(int)required];
             ct.ThrowIfCancellationRequested();
@@ -150,7 +148,7 @@ public sealed partial class UnixHiddenData
             ct.ThrowIfCancellationRequested();
             if (got < 0 && error == 34) continue; // inventory grew, bounded complete restart
             if (got < 0) throw InventoryError(path, error);
-            if (got > names.Length) return new([], HiddenInventoryState.Failed, "Native names length exceeds the supplied buffer.");
+            if (got > names.Length) return new([], HiddenInventoryState.Failed, HiddenDataMsg.NamesLongerThanBufferText);
             var parsed = ParseInventoryNames(names.AsSpan(0, (int)got));
             if (parsed.State != HiddenInventoryState.Complete) return parsed;
             // A shorter result proves the namespace changed after the size probe. In particular, a
@@ -158,7 +156,7 @@ public sealed partial class UnixHiddenData
             if (got < required) return parsed with
             {
                 State = HiddenInventoryState.Changed,
-                Reason = "Attribute names changed between the size probe and the bounded list query."
+                Reason = HiddenDataMsg.NamesChangedDuringQueryText,
             };
             var items = ImmutableArray.CreateBuilder<HiddenItem>(parsed.Items.Length);
             bool changed = false;
@@ -171,9 +169,9 @@ public sealed partial class UnixHiddenData
                 items.Add(item with { Size = length < 0 ? -1 : (long)length });
             }
             return new(items.MoveToImmutable(), changed ? HiddenInventoryState.Partial : HiddenInventoryState.Complete,
-                changed ? "Some attribute lengths were unavailable or changed after the name query." : null);
+                changed ? HiddenDataMsg.LengthsUnavailableOrChangedText : null);
         }
-        return new([], HiddenInventoryState.Partial, "The names inventory kept growing beyond two resize/retry cycles.");
+        return new([], HiddenInventoryState.Partial, HiddenDataMsg.NamesKeptGrowingText);
     }
 
     internal static InventoryNames ParseInventoryNames(ReadOnlySpan<byte> bytes)
@@ -184,14 +182,14 @@ public sealed partial class UnixHiddenData
         while (!bytes.IsEmpty)
         {
             int end = bytes.IndexOf((byte)0);
-            if (end <= 0) return new(items.ToImmutable(), HiddenInventoryState.Failed, "Malformed or unterminated native attribute name.");
-            if (end > 16 * 1024) return new(items.ToImmutable(), HiddenInventoryState.Partial, "A native attribute name exceeds the qualified per-name bound.");
+            if (end <= 0) return new(items.ToImmutable(), HiddenInventoryState.Failed, HiddenDataMsg.NameMalformedText);
+            if (end > 16 * 1024) return new(items.ToImmutable(), HiddenInventoryState.Partial, HiddenDataMsg.NameTooLongText);
             string name;
             try { name = new UTF8Encoding(false, true).GetString(bytes[..end]); }
-            catch (DecoderFallbackException) { return new(items.ToImmutable(), HiddenInventoryState.Failed, "A native name cannot round-trip as UTF-8; no replacement/normalization is used."); }
-            if (!seen.Add(name)) return new(items.ToImmutable(), HiddenInventoryState.Changed, "Attribute enumeration repeated a name.");
+            catch (DecoderFallbackException) { return new(items.ToImmutable(), HiddenInventoryState.Failed, HiddenDataMsg.NameNotUtf8Text); }
+            if (!seen.Add(name)) return new(items.ToImmutable(), HiddenInventoryState.Changed, HiddenDataMsg.NameRepeatedText);
             if (items.Count == HiddenInventory.MaxEntries || (retained += 64 + name.Length * 2) > HiddenInventory.MaxNameBytes)
-                return new(items.ToImmutable(), HiddenInventoryState.Partial, "The 1,024-entry/1 MiB retained names limit was reached.");
+                return new(items.ToImmutable(), HiddenInventoryState.Partial, HiddenDataMsg.NamesLimitReachedText(HiddenInventory.MaxEntries, HiddenInventory.MaxNameBytes));
             var item = new HiddenItem(name, OperatingSystem.IsMacOS() && name == ResourceForkName ? HiddenKind.ResourceFork : HiddenKind.Attribute, -1);
             items.Add(item with { Role = HiddenMetadataRoles.Classify(item) });
             bytes = bytes[(end + 1)..];
@@ -208,28 +206,26 @@ public sealed partial class UnixHiddenData
         {
             using var directory = new SafeFileHandle(descriptor, ownsHandle: true);
             ct.ThrowIfCancellationRequested();
-            var stat = UnixFiles.Stat(directory) ?? throw new IOException("Held directory metadata is unavailable.");
-            if (!stat.IsDirectory) throw new IOException("The held xattr object is not a directory.");
+            var stat = UnixFiles.Stat(directory) ?? throw Fault.New<IOException>(HiddenDataMsg.HeldDirectoryMetadataUnavailableText);
+            if (!stat.IsDirectory) throw Fault.New<IOException>(HiddenDataMsg.HeldXattrObjectNotDirectoryText);
             var (held, compressionView) = CollectMacHeldInventory(path, directory, request.ShowCompressionBacking, ct);
             int heldAttributes = held.Items.Count(item => item.Kind == HiddenKind.Attribute);
             int heldForks = held.Items.Length - heldAttributes;
-            string scope = compressionView ? "Darwin held directory compression-visible view" : "Darwin held directory ordinary view";
-            string heldBacking = compressionView ? "Compression backing was included in the requested API view."
-                : request.ShowCompressionBacking ? "Compression backing: not inventoried; this filesystem refused the requested API view."
-                : "Compression backing was not requested.";
+            var scope = compressionView ? HiddenDataMsg.ScopeCompressionViewText : HiddenDataMsg.ScopeOrdinaryViewText;
+            var heldBacking = compressionView ? CompressionBacking.Included
+                : request.ShowCompressionBacking ? CompressionBacking.Refused : CompressionBacking.NotRequested;
             return new(path, DateTimeOffset.UtcNow, held.Items,
                 [new(HiddenKind.Attribute, held.State, heldAttributes, scope, held.Reason),
                  new(HiddenKind.ResourceFork, held.State, heldForks, scope, held.Reason)],
-                "flistxattr / fgetxattr size queries on a held directory")
+                HiddenDataMsg.SourceHeldDirectoryText)
             {
                 Identity = stat.Identity,
                 BoundToObject = true,
                 ActionsAvailable = held.State == HiddenInventoryState.Complete,
                 DeletionAvailable = compressionView,
-                ValueRefusal = held.State == HiddenInventoryState.Complete ? null : IncompleteValueRefusal,
-                ValueRefusalSummary = held.State == HiddenInventoryState.Complete ? null : "Not readable until the list is complete",
-                Notice = $"{heldBacking} No values read for this inventory. Explicit directory value reads and exports use a fresh held descriptor." +
-                    (compressionView ? " Deletion requires a fresh held descriptor and complete compression-visible inventory." : " Deletion requires a complete compression-visible inventory."),
+                ValueRefusal = held.State == HiddenInventoryState.Complete ? null : HiddenDataMsg.IncompleteValueRefusalText,
+                ValueRefusalSummary = held.State == HiddenInventoryState.Complete ? null : HiddenDataMsg.IncompleteValueSummaryText,
+                Notice = HiddenDataMsg.MacInventoryNoticeText(heldBacking),
             };
         }
         if (Marshal.GetLastPInvokeError() == MacMaterializationPolicy.Required)
@@ -245,12 +241,13 @@ public sealed partial class UnixHiddenData
         var categories = ImmutableArray.CreateBuilder<HiddenCategoryInventory>();
         foreach (var kind in new[] { HiddenKind.Attribute, HiddenKind.ResourceFork })
             categories.Add(new(kind, result.State == HiddenInventoryState.Complete ? HiddenInventoryState.Partial : result.State,
-                kind == HiddenKind.Attribute ? attributes : forks, "Darwin ordinary no-follow path view",
-                result.Reason ?? "Same-object lifetime binding is not qualified for this API view; counts are observational lower bounds."));
-        string backing = request.ShowCompressionBacking ? "Compression backing: not inventoried." : "Compression backing: not requested.";
-        return new(path, DateTimeOffset.UtcNow, result.Items, categories.ToImmutable(), "listxattr / getxattr size queries")
+                kind == HiddenKind.Attribute ? attributes : forks, HiddenDataMsg.ScopePathViewText,
+                result.Reason ?? HiddenDataMsg.BindingNotQualifiedText));
+        var backing = request.ShowCompressionBacking ? HiddenDataMsg.BackingNotInventoriedText : HiddenDataMsg.BackingNotRequestedText;
+        var observed = Fmt.List([HiddenDataMsg.OrdinaryAttributesText(attributes), HiddenDataMsg.ResourceForksText(forks)], ListKind.And);
+        return new(path, DateTimeOffset.UtcNow, result.Items, categories.ToImmutable(), HiddenDataMsg.SourcePathQueriesText)
         {
-            Notice = $"Observed {attributes} ordinary attributes and {forks} resource forks. {backing} No values read. {MacValueRefusal}",
+            Notice = Fmt.Sentences(HiddenDataMsg.ObservedAttributesText(observed), backing, HiddenDataMsg.NoValuesReadText, MacValueRefusal),
             ValueRefusal = MacValueRefusal,
             ValueRefusalSummary = MacValueRefusalSummary,
         };
@@ -278,7 +275,7 @@ public sealed partial class UnixHiddenData
         {
             int error = Marshal.GetLastPInvokeError();
             if (error == 20) // ENOTDIR: a regular file or a path component cannot provide the held-directory adapter.
-                throw new NotSupportedException(MacValueRefusalReason);
+                throw Fault.New<NotSupportedException>(MacValueRefusalReason);
             throw InventoryError(path, error);
         }
         var directory = new SafeFileHandle(descriptor, ownsHandle: true);
@@ -286,7 +283,7 @@ public sealed partial class UnixHiddenData
         {
             ct.ThrowIfCancellationRequested();
             if (UnixFiles.Stat(directory)?.IsDirectory != true)
-                throw new IOException("The held supplementary-data object is not a directory.");
+                throw Fault.New<IOException>(HiddenDataMsg.HeldSupplementaryDataObjectNotDirectoryText);
             return directory;
         }
         catch { directory.Dispose(); throw; }
@@ -298,57 +295,57 @@ public sealed partial class UnixHiddenData
         if (item.Kind is not (HiddenKind.Attribute or HiddenKind.ResourceFork) ||
             item.Name.Length == 0 || item.Name.Contains('\0') ||
             !Encoding.UTF8.GetString(new UTF8Encoding(false, true).GetBytes(item.Name)).Equals(item.Name, StringComparison.Ordinal))
-            throw new NotSupportedException("The attribute category or native name is invalid; refresh required.");
+            throw Fault.New<NotSupportedException>(HiddenDataMsg.AttributeCategoryNativeNameInvalidRefreshText);
         return MacMaterializationPolicy.Run(default, () =>
         {
             using var directory = OpenMacActionDirectory(path, default);
-            var stat = UnixFiles.Stat(directory) ?? throw new IOException("Held directory metadata is unavailable.");
+            var stat = UnixFiles.Stat(directory) ?? throw Fault.New<IOException>(HiddenDataMsg.HeldDirectoryMetadataUnavailableText);
             if (reviewed is { } expected && stat.Identity != expected)
-                throw new IOException("The supplementary value belongs to a different directory. Refresh the inventory and try again.");
+                throw Fault.New<IOException>(HiddenDataMsg.SupplementaryValueBelongsToDifferentDirectoryText);
             var (names, compressionView) = CollectMacHeldInventory(path, directory, showCompression: true, ct: default);
             if (names.State != HiddenInventoryState.Complete)
-                throw new IOException("The attribute category could not be completely resolved; refresh required. " + names.Reason);
+                throw Fault.New<IOException>(Fmt.Sentences(HiddenDataMsg.AttributeCategoryNotResolvedText, names.Reason));
             if (!names.Items.Any(current => current.Kind == item.Kind && current.Name == item.Name))
-                throw new FileNotFoundException("The exact attribute is missing; refresh required.", path);
+                throw Fault.Attach(new FileNotFoundException(HiddenDataMsg.ExactAttributeMissingRefreshRequired, path), HiddenDataMsg.ExactAttributeMissingRefreshRequiredText);
             string? before = SourceChangeToken.FromHandle(directory);
-            if (before is null) throw new IOException("Held directory revision is unavailable; refresh required.");
+            if (before is null) throw Fault.New<IOException>(HiddenDataMsg.HeldDirectoryRevisionUnavailableRefreshRequiredText);
             observation?.ObserveOpenedMac(directory);
             byte[] value = ReadMacHeldAttribute(directory, path, item.Name, max, compressionView ? MacShowCompression : 0);
             string? after = SourceChangeToken.FromHandle(directory);
             if (after is null || after != before)
             {
                 System.Security.Cryptography.CryptographicOperations.ZeroMemory(value);
-                throw new IOException("The directory changed while its attribute was read; refresh required.");
+                throw Fault.New<IOException>(HiddenDataMsg.DirectoryChangedWhileItsAttributeReadText);
             }
             observation?.ObserveOpenedMac(directory);
             return value;
-        }, (failure, reason) => throw new IOException(reason));
+        }, (failure, reason) => throw Fault.New<IOException>(reason));
     }
 
     private static void DeleteMacDirectoryValue(string path, HiddenItem item, FileIdentity? reviewed, CancellationToken ct)
     {
         if (item.Kind is not (HiddenKind.Attribute or HiddenKind.ResourceFork) || item.Name.Length == 0 || item.Name.Contains('\0') ||
             !Encoding.UTF8.GetString(new UTF8Encoding(false, true).GetBytes(item.Name)).Equals(item.Name, StringComparison.Ordinal))
-            throw new NotSupportedException("The attribute category or native name is invalid; refresh required.");
+            throw Fault.New<NotSupportedException>(HiddenDataMsg.AttributeCategoryNativeNameInvalidRefreshText);
         bool removed = false;
         // Cancellation is checked before the native call, never after its effect may have occurred.
         _ = MacMaterializationPolicy.Run(default, () =>
         {
             using var directory = OpenMacActionDirectory(path, ct);
-            var stat = UnixFiles.Stat(directory) ?? throw new IOException("Held directory metadata is unavailable.");
+            var stat = UnixFiles.Stat(directory) ?? throw Fault.New<IOException>(HiddenDataMsg.HeldDirectoryMetadataUnavailableText);
             if (reviewed is { } expected && stat.Identity != expected)
-                throw new IOException("The supplementary value belongs to a different directory. Refresh the inventory and try again.");
+                throw Fault.New<IOException>(HiddenDataMsg.SupplementaryValueBelongsToDifferentDirectoryText);
             string? before = SourceChangeToken.FromHandle(directory);
-            if (before is null) throw new IOException("Held directory revision is unavailable; refresh required.");
+            if (before is null) throw Fault.New<IOException>(HiddenDataMsg.HeldDirectoryRevisionUnavailableRefreshRequiredText);
             var (names, compressionView) = CollectMacHeldInventory(path, directory, showCompression: true, ct);
-            if (!compressionView) throw new NotSupportedException("Deletion requires a complete compression-visible directory inventory.");
+            if (!compressionView) throw Fault.New<NotSupportedException>(HiddenDataMsg.DeletionRequiresCompleteCompressionVisibleText);
             if (names.State != HiddenInventoryState.Complete)
-                throw new IOException("The attribute category could not be completely resolved; refresh required. " + names.Reason);
+                throw Fault.New<IOException>(Fmt.Sentences(HiddenDataMsg.AttributeCategoryNotResolvedText, names.Reason));
             var current = names.Items.SingleOrDefault(i => i.Kind == item.Kind && i.Name == item.Name)
-                ?? throw new FileNotFoundException("The exact attribute is missing; refresh required.", path);
-            if (HiddenMetadataRoles.DeleteRefusal(current) is { } reason) throw new NotSupportedException(reason);
+                ?? throw Fault.Attach(new FileNotFoundException(HiddenDataMsg.ExactAttributeMissingRefreshRequired, path), HiddenDataMsg.ExactAttributeMissingRefreshRequiredText);
+            if (HiddenMetadataRoles.DeleteRefusal(current) is { } reason) throw Fault.New<NotSupportedException>(reason);
             if (SourceChangeToken.FromHandle(directory) != before)
-                throw new IOException("The directory changed before its attribute could be removed; refresh required.");
+                throw Fault.New<IOException>(HiddenDataMsg.DirectoryChangedBeforeItsAttributeCouldText);
             ct.ThrowIfCancellationRequested();
             if (MacFdRemove(directory, current.Name, 0) != 0) throw InventoryError(path, Marshal.GetLastPInvokeError());
             removed = true;
@@ -356,8 +353,8 @@ public sealed partial class UnixHiddenData
         }, (failure, reason) =>
         {
             if (failure == MacMaterializationPolicy.Failure.RestoreFailed && removed)
-                throw new HiddenDataMutationUncertainException("The attribute may have been removed, but FileCat could not restore the metadata policy. Refresh the inventory before another action.");
-            throw new IOException(reason);
+                throw Fault.New<HiddenDataMutationUncertainException>(HiddenDataMsg.AttributeMayHaveRemovedButFileCatText);
+            throw Fault.New<IOException>(reason);
         });
     }
 
@@ -367,7 +364,7 @@ public sealed partial class UnixHiddenData
         {
             nint length = MacFdGet(directory, name, null, 0, 0, options);
             if (length < 0) throw InventoryError(path, Marshal.GetLastPInvokeError());
-            if (length > MaxValue) throw new NotSupportedException("The attribute exceeds the 16 MiB explicit-value acquisition limit.");
+            if (length > MaxValue) throw Fault.New<NotSupportedException>(HiddenDataMsg.AttributeExceedsSizeExplicitValueAcquisitionText(16L << 20));
             if (max == 0) return [];
             byte[] buffer = new byte[(int)length];
             try
@@ -375,12 +372,12 @@ public sealed partial class UnixHiddenData
                 nint got = MacFdGet(directory, name, buffer, buffer.Length, 0, options);
                 if (got < 0 && Marshal.GetLastPInvokeError() == 34 && attempt < 2) continue;
                 if (got < 0) throw InventoryError(path, Marshal.GetLastPInvokeError());
-                if (got > buffer.Length) throw new IOException("The attribute query returned an invalid length.");
+                if (got > buffer.Length) throw Fault.New<IOException>(HiddenDataMsg.AttributeQueryReturnedInvalidLengthText);
                 return buffer.AsSpan(0, (int)Math.Min(got, max)).ToArray();
             }
             finally { System.Security.Cryptography.CryptographicOperations.ZeroMemory(buffer); }
         }
-        throw new IOException("The attribute kept growing beyond two retries; refresh required.");
+        throw Fault.New<IOException>(HiddenDataMsg.AttributeKeptGrowingBeyondTwoRetriesText);
     }
 
     internal static nint MacSizeWithoutMaterialization(string path, Func<nint> query)
@@ -391,7 +388,7 @@ public sealed partial class UnixHiddenData
         return size;
     }
 
-    private static HiddenInventory MacInventoryUnavailable(string path, MacMaterializationPolicy.Failure failure, string reason)
+    private static HiddenInventory MacInventoryUnavailable(string path, MacMaterializationPolicy.Failure failure, LocalizedText reason)
     {
         var state = failure switch
         {
@@ -400,13 +397,13 @@ public sealed partial class UnixHiddenData
             _ => HiddenInventoryState.Unsupported,
         };
         return new(path, DateTimeOffset.UtcNow, [],
-            [new(HiddenKind.Attribute, state, 0, "Darwin ordinary no-follow path view", reason),
-             new(HiddenKind.ResourceFork, state, 0, "Darwin ordinary no-follow path view", reason)],
-            "macOS metadata with materialization disabled") { Notice = reason };
+            [new(HiddenKind.Attribute, state, 0, HiddenDataMsg.ScopePathViewText, reason),
+             new(HiddenKind.ResourceFork, state, 0, HiddenDataMsg.ScopePathViewText, reason)],
+            HiddenDataMsg.SourceNoMaterializationText) { Notice = reason };
     }
 
     private static Exception InventoryError(string path, int error) => error is 1 or 13 ? new UnauthorizedAccessException($"{path}: {Marshal.GetPInvokeErrorMessage(error)}")
-        : error == 2 ? new FileNotFoundException("The inventory object is missing.", path)
+        : error == 2 ? Fault.Attach(new FileNotFoundException(HiddenDataMsg.InventoryObjectMissing, path), HiddenDataMsg.InventoryObjectMissingText)
         : new IOException($"{path}: {Marshal.GetPInvokeErrorMessage(error)}", error);
 
     [LibraryImport("libc", EntryPoint = "open", StringMarshalling = StringMarshalling.Utf8, SetLastError = true)]

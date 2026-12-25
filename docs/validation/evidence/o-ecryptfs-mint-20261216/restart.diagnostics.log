@@ -1,0 +1,12 @@
+2026-12-16T15:36:19.0369475Z Info    FileCat starting on Linux, profile default
+2026-12-16T15:36:19.3109324Z Warning User notification: Workspace autosave is paused because its private local slot could not be claimed: Workspace autosave needs a verified local state volume.
+2026-12-16T15:36:19.8941601Z Info    Update check completed.
+2026-12-16T15:36:19.8992698Z Error   Saving settings failed | IOException: Workspace autosave needs a verified local state volume.
+2026-12-16T15:36:19.9002256Z Warning User notification: FileCat could not save its settings: Workspace autosave needs a verified local state volume. It keeps trying; until it can, changes to them will not survive a restart.
+2026-12-16T15:36:22.2548775Z Error   Saving settings failed | IOException: Workspace autosave needs a verified local state volume.
+2026-12-16T15:37:16.1254252Z Info    FileCat starting on Linux, profile default
+2026-12-16T15:37:16.3708065Z Warning User notification: Workspace autosave is paused because its private local slot could not be claimed: Workspace autosave needs a verified local state volume.
+2026-12-16T15:37:16.8641484Z Info    Update check completed.
+2026-12-16T15:37:16.8690781Z Error   Saving settings failed | IOException: Workspace autosave needs a verified local state volume.
+2026-12-16T15:37:16.8701692Z Warning User notification: FileCat could not save its settings: Workspace autosave needs a verified local state volume. It keeps trying; until it can, changes to them will not survive a restart.
+2026-12-16T15:37:19.1863652Z Error   Saving settings failed | IOException: Workspace autosave needs a verified local state volume.

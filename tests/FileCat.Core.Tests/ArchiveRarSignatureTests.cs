@@ -37,7 +37,7 @@ public sealed class ArchiveRarSignatureTests : IDisposable
         using (var reader = ArchiveFormats.Open(path, kind.GetValueOrDefault(), Path.GetFileName(path)))
         {
             var warnings = new List<string>();
-            var members = reader.List(warnings.Add, TestContext.Current.CancellationToken).Where(m => m.Kind == MemberKind.File).ToList();
+            var members = reader.List(warning => warnings.Add(warning), TestContext.Current.CancellationToken).Where(m => m.Kind == MemberKind.File).ToList();
             Assert.Empty(warnings);
             Assert.Equal(3, members.Count);
             var jpg = members.Single(m => m.Path.Replace('\\', '/') == "jpg/test.jpg");

@@ -1,18 +1,20 @@
 using FileCat.Core.Archives;
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 
 namespace FileCat.Archives;
 
 public sealed partial class ArchiveProvider
 {
-    private sealed record DirectoryRevision(string? ArchiveRevision, string? ArchiveMutationProblem) : IArchiveMemberRevision;
+    private sealed record DirectoryRevision(string? ArchiveRevision, LocalizedText? ArchiveMutationProblem) : IArchiveMemberRevision;
     private static readonly IReadOnlyDictionary<ArchiveKind, ArchiveWriteProfile> WriteProfiles =
         new Dictionary<ArchiveKind, ArchiveWriteProfile>
         {
             [ArchiveKind.Tar] = new(ArchiveWriteFormat.Tar), [ArchiveKind.TarGzip] = new(ArchiveWriteFormat.TarGzip),
             [ArchiveKind.TarBzip2] = new(ArchiveWriteFormat.TarBzip2), [ArchiveKind.TarZstd] = new(ArchiveWriteFormat.TarZstd),
             [ArchiveKind.Rar] = ArchiveWriteProfile.ForRar5(), [ArchiveKind.SevenZip] = ArchiveWriteProfile.ForSevenZip(new(ArchiveSevenZipCodec.Lzma2), compressionLevel: 3),
+            [ArchiveKind.Cab] = ArchiveWriteProfile.ForCab(ArchiveCabMethod.Preserve, level: 3),
             // AW7: one payload per standalone stream. The profile is only a request; assessment admits the actual wrapper.
             [ArchiveKind.Gzip] = new(ArchiveWriteFormat.Gzip), [ArchiveKind.Bzip2] = new(ArchiveWriteFormat.Bzip2), [ArchiveKind.Zstd] = new(ArchiveWriteFormat.Zstd),
         };
@@ -28,6 +30,7 @@ public sealed partial class ArchiveProvider
     public static string StandaloneMemberDisplayName(string archivePath, ArchiveWriteFormat format)
     {
         string name = Path.GetFileName(archivePath), suffix = ArchiveStandalone.Suffix(format);
+        // l10n: technical (the end of a member's file name)
         return name.Length > suffix.Length && name.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) ? name[..^suffix.Length] : name + ".data";
     }
 
@@ -54,29 +57,28 @@ public sealed partial class ArchiveProvider
             !Path.IsPathFullyQualified(container.Path)) return false;
         if (OperatingSystem.IsWindows() && (PathUtil.IsUncPath(container.Path) ||
             container.Path.StartsWith("\\\\?\\UNC\\", StringComparison.OrdinalIgnoreCase))) return false;
-        ArchiveKind? kind;
-        if (location.Session is { Length: > 0 } forced)
-            kind = Enum.TryParse<ArchiveKind>(forced, out var value) && Enum.IsDefined(value) ? value : null;
-        else kind = ArchiveFormats.ByName(Path.GetFileName(container.Path));
+        var kind = ArchiveFormats.KindOf(location.Session, Path.GetFileName(container.Path));
         if (kind is null || !WriteProfiles.TryGetValue(kind.Value, out var selected)) return false;
         path = container.Path; profile = selected; return true;
     }
 
     /// <summary>Why this archive cannot be changed here, specifically (plan §11.6), without reading the archive.</summary>
-    internal string ReadOnlyReason(Location location)
+    internal LocalizedText ReadOnlyReason(Location location)
     {
         if (location.Scheme == Schemes.Archive && location.Container is { IsFileSystem: false })
-            return "Archives inside other archives are read-only.";
+            return FormatsMsg.ArchivesInsideOtherArchivesReadOnlyText;
+        if (location.Scheme == Schemes.Archive && location.Session == nameof(ArchiveKind.EmbeddedCabinets))
+            return Cab.EmbeddedCabinetHostReader.ReadOnlyText;
         if (location.Container is { IsFileSystem: true } container && OperatingSystem.IsWindows() &&
             (PathUtil.IsUncPath(container.Path) || container.Path.StartsWith("\\\\?\\UNC\\", StringComparison.OrdinalIgnoreCase)))
-            return "Archives on network shares are read-only: safe saving on shares is not qualified.";
-        if (!TryGetWriteTarget(location, out _, out _)) return "FileCat cannot write this archive format.";
+            return FormatsMsg.ArchivesNetworkSharesReadOnlySafeText;
+        if (!TryGetWriteTarget(location, out _, out _)) return FormatsMsg.FileCatCannotWriteThisArchiveFormatText;
         if (IsStandaloneTarget(location) && !MutationState(location).Available)
-            return "Replacing compressed contents is not available here yet: its worker and safe-save support are not qualified on this system.";
+            return FormatsMsg.ReplacingCompressedContentsNotAvailableHereText;
         var state = MutationState(location);
-        if (state.Available) return "This archive can't be changed right now.";
+        if (state.Available) return CachedWriteRefusal(location) ?? FormatsMsg.ThisArchiveCantChangedRightNowText;
         return ReferenceEquals(state, ArchiveJobAvailability.Unqualified) || state.Reason is null
-            ? "Writing this archive format is not available here yet: its worker and safe-save support are not qualified on this system."
+            ? FormatsMsg.WritingThisArchiveFormatNotAvailableText
             : state.Reason;
     }
 
@@ -85,16 +87,28 @@ public sealed partial class ArchiveProvider
             ? MutationAvailability?.Invoke(new(path, null, [], Profile: profile)) ?? ArchiveJobAvailability.Unqualified
             : ArchiveJobAvailability.Unqualified;
 
-    private string? MemberMutationProblem(Location location)
+    private LocalizedText? MemberMutationProblem(Location location)
     {
         foreach (var index in _cache.Values)
         {
             if (!string.Equals(index.ContainerPath, location.Container?.Path, StringComparison.Ordinal) || index.ContainerSession != location.Session) continue;
-            if (index.Revision is not { } revision) return "Refresh this archive before changing its members.";
+            if (index.Revision is not { } revision) return FormatsMsg.RefreshThisArchiveBeforeChangingItsText;
             return revision.Problem;
         }
         return null;
     }
+
+    private LocalizedText? CachedWriteRefusal(Location location)
+    {
+        foreach (var index in _cache.Values)
+            if (string.Equals(index.ContainerPath, location.Container?.Path, StringComparison.Ordinal) &&
+                index.ContainerSession == location.Session)
+                return index.WriteRefusal;
+        return null;
+    }
+
+    private static bool IsCabinet(Location location) => location.Scheme == Schemes.Archive &&
+        ArchiveFormats.KindOf(location.Session, Path.GetFileName(location.Container?.Path ?? string.Empty)) == ArchiveKind.Cab;
 
     // Provisional UI hint only: no parsing or filesystem calls. Strict command-time review resolves stale/hidden data.
     internal bool? CachedDirectoryHint(Location location)

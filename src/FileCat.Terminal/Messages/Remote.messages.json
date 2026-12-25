@@ -1,0 +1,1631 @@
+{
+  "$schema": "../../../eng/localization/messages.schema.json",
+  "component": "FileCat.Terminal",
+  "area": "Remote",
+  "messages": {
+    "MoveKeys": {
+      "fit": {
+        "review": ["{enter}/{f8} Move   {f9} Queue   {esc} Cancel", "{enter}/{f8} Move  {f9} Queue  {esc} Cancel"],
+        "details": ["{enter}/{f8} Move   {f9} Queue   {esc} List", "{enter}/{f8} Move  {f9} Queue  {esc} List"]
+      },
+      "args": {
+        "keys": { "type": "enum", "of": "FileCat.Terminal.ReviewKeys", "members": ["review", "details"] },
+        "enter": { "type": "key", "chord": "Enter" },
+        "f8": { "type": "key", "chord": "F8" },
+        "f9": { "type": "key", "chord": "F9" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "select": "keys",
+      "role": "hint",
+      "note": "The keys of the page that moves items on a server. Queue starts the move after the jobs before it. Details: the complete paths are on screen, and Escape goes back to the list.",
+      "safety": true,
+      "deferred": true
+    },
+    "MoveKeysWithHiddenMarks": {
+      "fit": {
+        "review": ["{enter}/{f8} Move   {f9} Queue   {f4} Hidden marks   {esc} Cancel", "{enter}/{f8} Move  {f9} Queue  {f4} Hidden  {esc} Cancel"],
+        "details": ["{enter}/{f8} Move   {f9} Queue   {f4} Hidden marks   {esc} List", "{enter}/{f8} Move  {f9} Queue  {f4} Hidden  {esc} List"]
+      },
+      "args": {
+        "keys": { "type": "enum", "of": "FileCat.Terminal.ReviewKeys", "members": ["review", "details"] },
+        "enter": { "type": "key", "chord": "Enter" },
+        "f8": { "type": "key", "chord": "F8" },
+        "f9": { "type": "key", "chord": "F9" },
+        "f4": { "type": "key", "chord": "F4" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "select": "keys",
+      "role": "hint",
+      "note": "The keys of the page that moves items on a server while the filter hides some marked items. Hidden marks adds or drops them. Details: the complete paths are on screen, and Escape goes back to the list.",
+      "safety": true,
+      "deferred": true
+    },
+    "TransferKeys": {
+      "fit": {
+        "review": [
+          "{enter}/{f8} Start   {f9} Queue   {f2} Conflict   {f6} Verify   {esc} Cancel",
+          "{enter}/{f8} Start  {f9} Queue  {f2} Rule  {f6} Verify  {esc} Cancel"
+        ],
+        "details": [
+          "{enter}/{f8} Start   {f9} Queue   {f2} Conflict   {f6} Verify   {esc} List",
+          "{enter}/{f8} Start  {f9} Queue  {f2} Rule  {f6} Verify  {esc} List"
+        ]
+      },
+      "args": {
+        "keys": { "type": "enum", "of": "FileCat.Terminal.ReviewKeys", "members": ["review", "details"] },
+        "enter": { "type": "key", "chord": "Enter" },
+        "f8": { "type": "key", "chord": "F8" },
+        "f9": { "type": "key", "chord": "F9" },
+        "f2": { "type": "key", "chord": "F2" },
+        "f6": { "type": "key", "chord": "F6" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "select": "keys",
+      "role": "hint",
+      "note": "The keys of the page that copies files from or to a server. Conflict (shorter: Rule) chooses what happens to names that are there already; Verify chooses how the copy is checked. Details: the complete paths are on screen, and Escape goes back to the list.",
+      "safety": true,
+      "deferred": true
+    },
+    "TransferKeysWithHiddenMarks": {
+      "fit": {
+        "review": [
+          "{enter}/{f8} Start   {f9} Queue   {f2} Conflict   {f4} Hidden   {f6} Verify   {esc} Cancel",
+          "{enter} Start  {f9} Queue  {f4} Hidden  {esc} Cancel"
+        ],
+        "details": [
+          "{enter}/{f8} Start   {f9} Queue   {f2} Conflict   {f4} Hidden   {f6} Verify   {esc} List",
+          "{enter} Start  {f9} Queue  {f4} Hidden  {esc} List"
+        ]
+      },
+      "args": {
+        "keys": { "type": "enum", "of": "FileCat.Terminal.ReviewKeys", "members": ["review", "details"] },
+        "enter": { "type": "key", "chord": "Enter" },
+        "f8": { "type": "key", "chord": "F8" },
+        "f9": { "type": "key", "chord": "F9" },
+        "f2": { "type": "key", "chord": "F2" },
+        "f4": { "type": "key", "chord": "F4" },
+        "f6": { "type": "key", "chord": "F6" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "select": "keys",
+      "role": "hint",
+      "note": "The keys of the page that copies files from or to a server while the filter hides some marked items. Conflict chooses what happens to names that are there already, Hidden adds or drops the hidden items, Verify chooses how the copy is checked. Details: the complete paths are on screen, and Escape goes back to the list.",
+      "safety": true,
+      "deferred": true
+    },
+    "TransferUnavailableKeys": {
+      "text": { "review": "Start unavailable   {esc} Cancel", "details": "Start unavailable   {esc} List" },
+      "args": {
+        "keys": { "type": "enum", "of": "FileCat.Terminal.ReviewKeys", "members": ["review", "details"] },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "select": "keys",
+      "role": "hint",
+      "note": "The keys of the page that copies files from or to a server while the copy cannot start. Details: the complete paths are on screen, and Escape goes back to the list.",
+      "deferred": true
+    },
+    "TransferUnavailableKeysWithHiddenMarks": {
+      "text": { "review": "Start unavailable   {f4} Hidden   {esc} Cancel", "details": "Start unavailable   {f4} Hidden   {esc} List" },
+      "args": {
+        "keys": { "type": "enum", "of": "FileCat.Terminal.ReviewKeys", "members": ["review", "details"] },
+        "f4": { "type": "key", "chord": "F4" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "select": "keys",
+      "role": "hint",
+      "note": "The same while the filter hides some marked items. Hidden adds or drops them.",
+      "deferred": true
+    },
+    "KeptEditWay": {
+      "text": {
+        "maybeListed": "If it was, {key} lists retained edits.",
+        "listed": "{key} lists retained edits.",
+        "review": "{key} lists retained edits; review it there.",
+        "copy": "{key} lists retained edits; the copy there is yours to delete once you no longer need it."
+      },
+      "args": {
+        "kind": { "type": "enum", "of": "FileCat.Core.Edit.RetainedCreationKind", "members": ["maybeListed", "listed", "review", "copy"] },
+        "key": { "type": "msg", "example": "E" }
+      },
+      "select": "kind",
+      "role": "status",
+      "note": "Follows a sentence that says which copy of an edited file FileCat kept, and where. \"If it was\": if its folder was made. {key}: the key, or the keys one after the other, that opens the list of edits.",
+      "safety": true,
+      "deferred": true
+    },
+    "RemoteTestInjectionRequiresFreshPrivate": {
+      "text": "Remote test injection requires a fresh private fixture.",
+      "role": "error",
+      "note": "For people who test FileCat: a test option was used outside of a test folder.",
+      "deferred": true
+    },
+    "ChooseAvailableOrdinaryRemoteFileRead": {
+      "text": "Choose an available ordinary remote file for the read-only viewer.",
+      "role": "status",
+      "deferred": true
+    },
+    "ServerDidNotOpenThisFile": {
+      "text": "The server did not open this file.",
+      "role": "error",
+      "deferred": true
+    },
+    "OpeningRemoteFileThroughItsVerified": {
+      "text": "Opening remote file through its verified connection…",
+      "role": "status",
+      "deferred": true
+    },
+    "ServerQuestionAlreadyOpen": {
+      "text": "A server question is already open.",
+      "role": "status",
+      "deferred": true
+    },
+    "AnotherServerQuestionOpenAnswerIt": {
+      "text": "Another server question is open. Answer it, or press {esc}, then choose this one.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "status",
+      "deferred": true
+    },
+    "ConnectionQuestionExpiredReopenThisLocation": {
+      "text": "The connection question expired. Reopen this location to connect.",
+      "role": "status",
+      "deferred": true
+    },
+    "EnterSecretEscToCancel": {
+      "text": "Enter a secret, or {esc} to cancel.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "status",
+      "note": "\"Enter\": type. Said when nothing was typed. A secret is a password or a passphrase.",
+      "deferred": true
+    },
+    "SecretInputMustOneLineAt": {
+      "text": "Secret input must be one line of at most {limit} characters.",
+      "args": { "limit": { "type": "number", "style": "integer" } },
+      "role": "error",
+      "deferred": true
+    },
+    "OnlyOneLineCanPastedInto": {
+      "text": "Only one line can be pasted into this question.",
+      "role": "error",
+      "deferred": true
+    },
+    "OtherKeyTypesKnownThisServer": {
+      "text": "Other key types are known for this server.",
+      "role": "dialogBody",
+      "note": "On the page that shows the key of a server. Type: the kind of key, such as RSA or Ed25519.",
+      "safety": true,
+      "deferred": true
+    },
+    "SshKeyPassphrase": {
+      "text": "SSH key passphrase",
+      "role": "dialogBody",
+      "note": "On the page that asks for the passphrase that protects the user's own SSH key.",
+      "deferred": true
+    },
+    "RemotePassword": {
+      "text": "Remote password",
+      "role": "dialogBody",
+      "note": "On the page that asks for the password of the user on the server.",
+      "deferred": true
+    },
+    "PreviousSecretRejectedTryAgainCancel": {
+      "text": "The previous secret was rejected. Try again or cancel.",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "HeldMemoryThisSessionNoGui": {
+      "text": "Held in memory for this session. No GUI keychain or saved password is used.",
+      "role": "dialogBody",
+      "note": "Under the field for a password: FileCat keeps it only until it ends. \"GUI keychain\": the place where the desktop program keeps passwords.",
+      "safety": true,
+      "deferred": true
+    },
+    "SshAgentSignEscOpenAddress": {
+      "text": "For SSH agent sign-in, {esc} and open the address as sftp+agent://user@host/path.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "dialogBody",
+      "note": "How to sign in with an SSH agent, a program that holds the user's keys: {esc} leaves this page; then this address is opened in a panel.",
+      "deferred": true
+    },
+    "DetailsRemoteOffsetLinesCountPgUpPgDn": {
+      "text": "Details {first}-{last}/{total}  {pgUp}/{pgDn}",
+      "args": {
+        "first": { "type": "number", "style": "integer" },
+        "last": { "type": "number", "style": "integer" },
+        "total": { "type": "number", "style": "integer" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" }
+      },
+      "role": "hint",
+      "note": "Which lines of the details are shown, and the keys that show the others.",
+      "cells": 60,
+      "deferred": true
+    },
+    "Answer": {
+      "text": "Answer",
+      "role": "inspectorLabel",
+      "note": "Label of the field for the answer to a question of the server; \" > \" follows it.",
+      "deferred": true
+    },
+    "OTrustUntilFileCatExitsR": {
+      "fit": [
+        "{o} Trust until FileCat exits   {r} Remember verified fingerprint   {esc} Reject",
+        "{o} Trust until exit   {r} Remember fingerprint   {esc} Reject"
+      ],
+      "args": { "o": { "type": "key", "chord": "O" }, "r": { "type": "key", "chord": "R" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Keys of the page that shows the key or certificate of a server. \"Fingerprint\": the checksum of the key.",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "EnterConnectUnencryptedEscReject": {
+      "text": "{enter} Connect unencrypted   {esc} Reject",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Keys of the page that asks before a connection without encryption.",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "EnterContinueBackspaceEraseCtrlUClear": {
+      "text": "{enter} Continue   {backspace} Erase   {ctrlU} Clear   {esc} Cancel",
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "backspace": { "type": "key", "chord": "Back" },
+        "ctrlU": { "type": "key", "chord": "Ctrl+U" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page that asks for a password. \"Erase\" deletes the last character, \"Clear\" empties the field.",
+      "cells": 59,
+      "deferred": true
+    },
+    "NoPrivateEditStateDirectoryExists": {
+      "text": "No private edit state directory exists.",
+      "role": "error",
+      "deferred": true
+    },
+    "FocusAvailableOrdinaryServerFileF4": {
+      "text": "Focus an available ordinary server file for {f4}.",
+      "args": { "f4": { "type": "key", "chord": "F4" } },
+      "role": "status",
+      "note": "\"Focus\": put the cursor on it. {f4} edits the file.",
+      "deferred": true
+    },
+    "WaitCompleteServerListingThenReview": {
+      "text": "Wait for a complete server listing, then review {f4} again.",
+      "args": { "f4": { "type": "key", "chord": "F4" } },
+      "role": "status",
+      "deferred": true
+    },
+    "ServerConnectionLost": {
+      "text": "The server connection was lost.",
+      "role": "error",
+      "deferred": true
+    },
+    "SelectedServerFileLost": {
+      "text": "The selected server file was lost.",
+      "role": "error",
+      "deferred": true
+    },
+    "ServerFileChangedSinceItsListing": {
+      "text": "The server file changed since its listing. Refresh the panel and review {f4} again.",
+      "args": { "f4": { "type": "key", "chord": "F4" } },
+      "role": "error",
+      "deferred": true
+    },
+    "PrivateCopyRetainedEnterOpensYour": {
+      "text": "Private copy retained. {enter} opens your editor; {f4} later reviews or resumes this edit.",
+      "args": { "f4": { "type": "key", "chord": "F4" }, "enter": { "type": "key", "chord": "Enter" } },
+      "role": "status",
+      "note": "A file of a server is edited as a private copy. {enter} opens it in the user's editor.",
+      "safety": true,
+      "deferred": true
+    },
+    "WorkingCopyDiffersFromItsServer": {
+      "text": "Working copy differs from its server baseline. {enter} reviews an explicit commit.",
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "status",
+      "note": "A file of a server is edited as a private copy; it has been changed. \"Commit\": writing it back to the server.",
+      "deferred": true
+    },
+    "WorkingCopyMissingThisRetainedSession": {
+      "text": "The working copy is missing. This retained session needs recovery or discard.",
+      "role": "error",
+      "safety": true,
+      "deferred": true
+    },
+    "WorkingCopyUnavailableNowCloseEditor": {
+      "text": "The working copy is unavailable now. Close the editor and review {f4} again.",
+      "args": { "f4": { "type": "key", "chord": "F4" } },
+      "role": "error",
+      "deferred": true
+    },
+    "NoUncommittedChangesEnterOpensEditor": {
+      "text": "No uncommitted changes. {enter} opens the editor again.",
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "status",
+      "deferred": true
+    },
+    "RetainedWorkingFileUnavailableReopenF4": {
+      "text": "The retained working file is unavailable. Reopen {f4} after checking the edit session.",
+      "args": { "f4": { "type": "key", "chord": "F4" } },
+      "role": "error",
+      "deferred": true
+    },
+    "FilecatTuiPrivateEditNameFrom": {
+      "text": "filecat-tui: private edit of {name} from {path}. Saving in the editor changes only the private copy; return to FileCat to review Commit.",
+      "args": { "name": "msg", "path": "msg" },
+      "role": "label",
+      "note": "Written to the terminal while the editor is open. {name}: the file. {path}: the server. \"Commit\" writes the edited copy back to the server. \"filecat-tui\" is the program's name.",
+      "deferred": true
+    },
+    "WaitThisPrivateFileOperationTo": {
+      "text": "Wait for this private-file operation to finish before leaving its review.",
+      "role": "status",
+      "deferred": true
+    },
+    "CommitJobContinuesOperationsF12Its": {
+      "text": "The commit job continues in Operations ({f12}); its private edit is retained.",
+      "args": { "f12": { "type": "key", "chord": "F12" } },
+      "role": "status",
+      "note": "The page was left while a job writes the edited private copy back to the server. Operations is the page of all jobs.",
+      "safety": true,
+      "deferred": true
+    },
+    "LeftCommitReviewWhileItSealed": {
+      "text": "Left the commit review while it was sealed; nothing more is submitted. {f12} shows a commit already accepted.",
+      "args": { "f12": { "type": "key", "chord": "F12" } },
+      "role": "status",
+      "note": "\"Sealed\": FileCat was taking a copy that nobody changes any more. \"Commit\": writing the edited private copy back to the server.",
+      "deferred": true
+    },
+    "PrivateServerEdit": {
+      "text": "PRIVATE SERVER EDIT",
+      "role": "title",
+      "note": "Title of the page where a file of a server is edited as a private copy.",
+      "deferred": true
+    },
+    "IdAcceptedF12OpensItsOperation": {
+      "text": "{id} accepted. {f12} opens its operation and journal.",
+      "args": { "id": "code", "f12": { "type": "key", "chord": "F12" } },
+      "role": "status",
+      "note": "{id}: the job's number, such as \"op-12\". The key opens the page of that job.",
+      "deferred": true
+    },
+    "CommitNotConfirmedYourPrivateEdit": {
+      "text": "The commit was not confirmed. Your private edit and its previous baseline are kept; inspect {f12}.",
+      "args": { "f12": { "type": "key", "chord": "F12" } },
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "CommittedServerFolderUnavailable": {
+      "text": "The committed server folder is unavailable.",
+      "role": "error",
+      "deferred": true
+    },
+    "CommittedServerBytesCouldNotVerified": {
+      "text": "The committed server bytes could not be verified; the previous edit baseline is kept.",
+      "role": "error",
+      "safety": true,
+      "deferred": true
+    },
+    "PrivateFileUnavailableSaveCopyAfter": {
+      "text": "The private file is unavailable; save a copy after it can be read completely.",
+      "role": "error",
+      "deferred": true
+    },
+    "OpenOrdinaryLocalFolderTargetPanel": {
+      "text": "Open an ordinary local folder in the TARGET panel for Save copy.",
+      "role": "error",
+      "deferred": true
+    },
+    "DetailTypeAnotherNameCopy": {
+      "text": "{detail} Type another name for the copy.",
+      "args": { "detail": "msg" },
+      "role": "error",
+      "note": "{detail}: why the name of the file cannot be used here, a whole sentence. The copy is a new file on this computer.",
+      "deferred": true
+    },
+    "NothingDonePageChangedWhileFolder": {
+      "text": "Nothing was done: the page changed while the folder was checked.",
+      "role": "error",
+      "deferred": true
+    },
+    "LocalDestinationPathInvalid": {
+      "text": "The local destination path is invalid.",
+      "role": "error",
+      "deferred": true
+    },
+    "ChooseNewFileUnderOrdinaryLocal": {
+      "text": "Choose a new file under an ordinary local folder. Existing names are never replaced by Save copy.",
+      "role": "error",
+      "safety": true,
+      "deferred": true
+    },
+    "DestinationFolderNewNameChangedNo": {
+      "text": "The destination folder or new name changed; no copy was published.",
+      "role": "error",
+      "safety": true,
+      "deferred": true
+    },
+    "DestinationFolderChangedDuringSaveCopy": {
+      "text": "The destination folder changed during Save copy.",
+      "role": "error",
+      "deferred": true
+    },
+    "WorkingCopyCannotReviewedCompletelyIt": {
+      "text": "The working copy cannot be reviewed completely. It is kept for recovery.",
+      "role": "error",
+      "safety": true,
+      "deferred": true
+    },
+    "DiscardedPrivateEditServerFileNot": {
+      "text": "Discarded the private edit. The server file was not changed.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "WorkingCopyChangedAfterReviewF4": {
+      "text": "The working copy changed after review. {f4} again before discarding; nothing was deleted.",
+      "args": { "f4": { "type": "key", "chord": "F4" } },
+      "role": "error",
+      "safety": true,
+      "deferred": true
+    },
+    "DiscardDidNotFinishRemainingFiles": {
+      "text": "Discard did not finish. The remaining files are kept for recovery.",
+      "role": "error",
+      "safety": true,
+      "deferred": true
+    },
+    "PrivateEditSessionsNeedUnixEdit": {
+      "text": "Private edit sessions need the Unix edit-storage route in this terminal build.",
+      "role": "status",
+      "note": "Editing a private copy of a server's file works in this program on Linux and macOS only.",
+      "deferred": true
+    },
+    "TerminalClosingRetainedEditsCannotOpened": {
+      "text": "The terminal is closing; retained edits cannot be opened.",
+      "role": "status",
+      "deferred": true
+    },
+    "ThisRetainedEditNeedsRecoveryReview": {
+      "text": "This retained edit needs a recovery review before it can be opened.",
+      "role": "error",
+      "safety": true,
+      "deferred": true
+    },
+    "ThisRetainedArchiveEditNeedsUnix": {
+      "text": "This retained archive edit needs Unix private edit storage.",
+      "role": "error",
+      "deferred": true
+    },
+    "ThisOlderZipEditUsesDesktop": {
+      "text": "This older ZIP edit uses a desktop-only route. Its private copy is retained for recovery.",
+      "role": "error",
+      "safety": true,
+      "deferred": true
+    },
+    "WorkingCopySurvivesNavigationRestartEnter": {
+      "fit": [
+        "A working copy survives navigation and restart. {enter} resumes an archive or connected server edit.",
+        "Working copies survive restart; {enter} resumes an edit."
+      ],
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "ReadingRetainedEditRecords": {
+      "text": "Reading retained edit records…",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "NoRetainedEditsThisFileCatState": {
+      "text": "No retained edits in this FileCat state profile.",
+      "role": "dialogBody",
+      "note": "\"State profile\": the folder in which FileCat keeps its own files.",
+      "deferred": true
+    },
+    "RecordSupportedWorkingFileCheckedBefore": {
+      "fit": ["Record supported; the working file is checked before each action.", "Record supported; the working file is rechecked per action."],
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "RecordNeedsRecoveryItsPrivateFiles": {
+      "text": "Record needs recovery; its private files are kept.",
+      "role": "dialogBody",
+      "note": "\"Record\": what FileCat has noted about the private copy of an edited file.",
+      "safety": true,
+      "deferred": true
+    },
+    "UpDownSelectPgUpPgDnPage": {
+      "text": "{up}/{down} Select   {pgUp}/{pgDn} Page   {enter} Resume   {esc} Back",
+      "args": {
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "enter": { "type": "key", "chord": "Enter" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page that lists the private copies of files of servers and archives. \"Resume\" goes on with the edit.",
+      "cells": 59,
+      "deferred": true
+    },
+    "YourEditorChangesRetainedPrivateCopy": {
+      "fit": [
+        "Your editor changes a retained private copy. FileCat writes to the server only after Commit.",
+        "You edit a private copy; only Commit writes to the server."
+      ],
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "ServerBytesStillMatchEditBaseline": {
+      "text": "Server bytes still match the edit baseline. {enter} commits the captured private copy.",
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "dialogBody",
+      "note": "\"Baseline\": the file of the server as it was when the edit began. \"Commits\": writes the private copy to the server.",
+      "safety": true,
+      "deferred": true
+    },
+    "SaveIndependentCopyToNewLocal": {
+      "fit": [
+        "Save an independent copy to a new local file; the server and edit session stay as they are.",
+        "Save a copy to a new local file; server and edit stay."
+      ],
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "DiscardDeletesPrivateWorkingCopyIt": {
+      "fit": [
+        "Discard deletes the private working copy. It does not change the server.",
+        "Discard deletes the private copy; the server is unchanged."
+      ],
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "CopyingServerBytesIntoPrivateEdit": {
+      "text": "Copying server bytes into private edit storage…",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "CheckingCompletePrivateWorkingFile": {
+      "text": "Checking the complete private working file…",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "ReadingCurrentServerBytesRevision": {
+      "text": "Reading current server bytes and revision…",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "SealingPrivateCommitSnapshot": {
+      "text": "Sealing a private commit snapshot…",
+      "role": "dialogBody",
+      "note": "\"Sealing\": taking a copy of the edited file that nobody changes any more, before it is written back.",
+      "deferred": true
+    },
+    "CommitJobAcceptedF12ShowsIts": {
+      "fit": ["Commit job accepted. {f12} shows its journal and server outcome.", "Commit job accepted; {f12} shows its journal and outcome."],
+      "args": { "f12": { "type": "key", "chord": "F12" } },
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "WritingSeparateLocalCopy": {
+      "text": "Writing a separate local copy…",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "RemovingReviewedPrivateEdit": {
+      "text": "Removing the reviewed private edit…",
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "ThisEditCouldNotOpenedIts": {
+      "fit": [
+        "This edit could not be opened; its retained files remain available for recovery.",
+        "This edit did not open; its files are kept for recovery."
+      ],
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "EnterOpensEditorReviewsModifiedCopy": {
+      "fit": ["{enter} opens the editor or reviews a modified copy for commit.", "{enter} opens the editor or reviews a changed copy."],
+      "args": { "enter": { "type": "key", "chord": "Enter" } },
+      "role": "dialogBody",
+      "cells": 59,
+      "deferred": true
+    },
+    "EnterEditReviewCommitF4Editor": {
+      "fit": [
+        "{enter} Edit or review the write   {f4} Editor   {f5} Save copy   {f8} Discard   {esc} Keep edit",
+        "{enter} Review  {f4} Edit  {f5} Copy  {f8} Discard  {esc} Keep"
+      ],
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "f4": { "type": "key", "chord": "F4" },
+        "f5": { "type": "key", "chord": "F5" },
+        "f8": { "type": "key", "chord": "F8" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page where a file of a server is edited as a private copy. \"The write\": writing the copy back to the server.",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "EnterCommitAfterReviewEscKeep": {
+      "text": "{enter} Commit after review   {esc} Keep edit",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Keys of the page that asks before the edited private copy is written back to the server.",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "EnterSaveNewCopyEscBack": {
+      "text": "{enter} Save new copy   {esc} Back",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Keys of the page that saves the edited private copy as a new file on this computer.",
+      "cells": 59,
+      "deferred": true
+    },
+    "EnterDiscardAfterTypingEscBack": {
+      "text": "{enter} Discard after typing   {esc} Back",
+      "args": { "enter": { "type": "key", "chord": "Enter" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Keys of the page that asks before a private copy is deleted; a word must be typed first.",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "F12OperationsEscLeaveReviewJob": {
+      "text": "{f12} Operations   {esc} Leave review (job continues)",
+      "args": { "f12": { "type": "key", "chord": "F12" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Keys while a job writes the edited private copy back to the server. Operations is the page of all jobs.",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "WaitOutcomeF12Operations": {
+      "text": "Wait for outcome   {f12} Operations",
+      "args": { "f12": { "type": "key", "chord": "F12" } },
+      "role": "hint",
+      "note": "Keys while the private copy of an edited file is saved elsewhere or deleted. \"Outcome\": the end of it.",
+      "cells": 59,
+      "deferred": true
+    },
+    "EscKeepPrivateEditF12Operations": {
+      "text": "{esc} Keep private edit   {f12} Operations",
+      "args": { "esc": { "type": "key", "chord": "Escape" }, "f12": { "type": "key", "chord": "F12" } },
+      "role": "hint",
+      "note": "Keys of the page where a file of a server is edited as a private copy.",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "WaitServerListingToFinishBefore": {
+      "text": "Wait for the server listing to finish before reviewing a change.",
+      "role": "status",
+      "deferred": true
+    },
+    "ServerFolderMustListedCompletelyBefore": {
+      "text": "The server folder must be listed completely before a change. Refresh it with {ctrlR}.",
+      "args": { "ctrlR": { "type": "key", "chord": "Ctrl+R" } },
+      "role": "status",
+      "deferred": true
+    },
+    "ReviewAtMostLimitMarkedServer": {
+      "text": "Review at most {limit} marked server items at once. Narrow the marks and retry.",
+      "args": { "limit": { "type": "number", "style": "integer" } },
+      "role": "status",
+      "deferred": true
+    },
+    "ClearMarksFocusOneServerItem": {
+      "text": "Clear marks and focus one server item before renaming it.",
+      "role": "status",
+      "deferred": true
+    },
+    "EnterDifferentNameEscToKeep": {
+      "text": "Enter a different name, or {esc} to keep the current one.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "status",
+      "note": "\"Enter\": type. Said when the new name is the present one.",
+      "deferred": true
+    },
+    "ItemWithThatNameAlreadyThis": {
+      "text": "An item with that name is already in this server folder.",
+      "role": "error",
+      "deferred": true
+    },
+    "DeleteFromServerPermanently": {
+      "text": "DELETE FROM SERVER PERMANENTLY",
+      "role": "title",
+      "note": "Title of the page that shows the whole names of the files and folders on a server that will be deleted.",
+      "safety": true,
+      "deferred": true
+    },
+    "ServerListingSelectionChangedEscRefresh": {
+      "text": "The server listing or selection changed. {esc}, refresh and review it again.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "status",
+      "deferred": true
+    },
+    "IdAcceptedF12ShowsItsJournal": {
+      "text": "{id} accepted - {f12} shows its journal and server outcome.",
+      "args": { "id": "code", "f12": { "type": "key", "chord": "F12" } },
+      "role": "status",
+      "note": "{id}: the job's number, such as \"op-12\". The key opens the page of that job.",
+      "deferred": true
+    },
+    "NoServerTrashUndoJobRecords": {
+      "fit": ["No server Trash or Undo: the job records each removal in Operations.", "No server Trash or Undo; Operations records each removal."],
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "NewNameOneLiteralServerPath": {
+      "fit": ["New name is one literal server path component; existing names are kept.", "One literal server name; existing names are kept."],
+      "role": "dialogBody",
+      "note": "How the new name is used: as it is typed, as one name and not as a path.",
+      "deferred": true
+    },
+    "EnterSubmitReviewedChangeCtrlUClear": {
+      "text": "{enter} Submit reviewed change   {ctrlU} Clear   {esc} Cancel",
+      "args": {
+        "enter": { "type": "key", "chord": "Enter" },
+        "ctrlU": { "type": "key", "chord": "Ctrl+U" },
+        "esc": { "type": "key", "chord": "Escape" }
+      },
+      "role": "hint",
+      "note": "Keys of the page that creates, renames or deletes on a server. \"Clear\" empties the field.",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "SubmitUnavailableCtrlUClearEscCancel": {
+      "text": "Submit unavailable   {ctrlU} Clear   {esc} Cancel",
+      "args": { "ctrlU": { "type": "key", "chord": "Ctrl+U" }, "esc": { "type": "key", "chord": "Escape" } },
+      "role": "hint",
+      "note": "Keys of the page that creates, renames or deletes on a server, while the change cannot start. \"Clear\" empties the field.",
+      "cells": 59,
+      "safety": true,
+      "deferred": true
+    },
+    "ChooseOrdinaryLocalConnectedServerFolder": {
+      "text": "Choose an ordinary local or connected server folder in each panel.",
+      "role": "status",
+      "deferred": true
+    },
+    "WaitBothFolderListingsToFinish": {
+      "text": "Wait for both folder listings to finish before reviewing {f5}.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "status",
+      "deferred": true
+    },
+    "F5NeedsTwoCompleteListingsWithout": {
+      "text": "{f5} needs two complete listings without read errors. Refresh the affected panel with {ctrlR}.",
+      "args": { "f5": { "type": "key", "chord": "F5" }, "ctrlR": { "type": "key", "chord": "Ctrl+R" } },
+      "role": "status",
+      "deferred": true
+    },
+    "WaitSourceFilterSortToSettle": {
+      "text": "Wait for the source filter or sort to settle before reviewing {f5}.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "status",
+      "deferred": true
+    },
+    "ReviewAtMostLimitMarkedRoots": {
+      "text": "Review at most {limit} marked roots at once. Narrow the marks and retry.",
+      "args": { "limit": { "type": "number", "style": "integer" } },
+      "role": "status",
+      "deferred": true
+    },
+    "FocusMarkFileFolderToCopy": {
+      "text": "Focus or mark a file or folder to copy.",
+      "role": "status",
+      "deferred": true
+    },
+    "ReviewAtMost64CollectedServer": {
+      "text": "Review at most 64 collected server references in one transfer.",
+      "role": "status",
+      "deferred": true
+    },
+    "F6CurrentlyMovesOnlyWithinOne": {
+      "text": "{f6} currently moves only within one connected server. Use {f5} to copy between local and server folders.",
+      "args": { "f6": { "type": "key", "chord": "F6" }, "f5": { "type": "key", "chord": "F5" } },
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ChooseDifferentServerFolderTargetPanel": {
+      "text": "Choose a different server folder in the TARGET panel before {f6}.",
+      "args": { "f6": { "type": "key", "chord": "F6" } },
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "NoVisibleSourceRemainsF4Includes": {
+      "text": "No visible source remains. {f4} includes hidden marks.",
+      "args": { "f4": { "type": "key", "chord": "F4" } },
+      "role": "error",
+      "deferred": true
+    },
+    "SelectOrdinaryFilesFoldersLinkUnsupported": {
+      "text": "Select ordinary files and folders; a link or unsupported item is selected.",
+      "role": "error",
+      "deferred": true
+    },
+    "TargetInsideSelectedSourceFolderChoose": {
+      "text": "The target is inside a selected source folder. Choose a different destination.",
+      "role": "error",
+      "safety": true,
+      "deferred": true
+    },
+    "TargetNoLongerOrdinaryLocalFolder": {
+      "text": "The target is no longer an ordinary local folder.",
+      "role": "error",
+      "deferred": true
+    },
+    "TargetFolderDisappearedDuringReview": {
+      "text": "The target folder disappeared during review.",
+      "role": "error",
+      "deferred": true
+    },
+    "ConnectedServerNoLongerAvailable": {
+      "text": "The connected server is no longer available.",
+      "role": "error",
+      "deferred": true
+    },
+    "ServerTargetHasLinkedMissingNon": {
+      "text": "The server target has a linked, missing or non-folder path component. Open its real folder in TARGET, then review again.",
+      "role": "error",
+      "deferred": true
+    },
+    "CollectedOriginalChangedDisappearedServerReview": {
+      "text": "A collected original changed or disappeared on the server. Review the set again.",
+      "role": "error",
+      "deferred": true
+    },
+    "SourceTargetPanelChangedDuringReview": {
+      "text": "A source or target panel changed during review. Press {esc}, refresh its listing and review again.",
+      "args": { "esc": { "type": "key", "chord": "Escape" } },
+      "role": "error",
+      "safety": true,
+      "deferred": true
+    },
+    "LocalSourceTargetEvidenceIncompleteReview": {
+      "text": "Local source or target evidence is incomplete. Review {f5} again.",
+      "args": { "f5": { "type": "key", "chord": "F5" } },
+      "role": "error",
+      "note": "\"Evidence\": what FileCat has read about the files to copy and the folder that receives them.",
+      "safety": true,
+      "deferred": true
+    },
+    "CollectedServerReferenceChangedReadOnly": {
+      "text": "The collected server reference changed or is read-only. Review the working set again.",
+      "role": "error",
+      "deferred": true
+    },
+    "IdAcceptedF12ShowsConflictsProgress": {
+      "text": "{id} accepted - {f12} shows conflicts, progress and journal outcomes.",
+      "args": { "id": "code", "f12": { "type": "key", "chord": "F12" } },
+      "role": "status",
+      "note": "{id}: the job's number, such as \"op-12\". The key opens the page of that job.",
+      "deferred": true
+    },
+    "ServerReplacementMayNotAtomicOperations": {
+      "fit": [
+        "Server replacement may not be atomic. Operations records backup and recovery steps.",
+        "Server replacement may not be atomic; Operations records backup and recovery.",
+        "Replacing may not be atomic; Operations has backup/recovery."
+      ],
+      "role": "dialogBody",
+      "note": "\"Atomic\": in one step, so that either the old or the new file is there. Operations is the page of all jobs.",
+      "safety": true,
+      "deferred": true
+    },
+    "ReplaceDeletesEachOldLocalFile": {
+      "fit": [
+        "Replace deletes each old local file once the download is in place; Undo cannot restore it.",
+        "Replace deletes each old local file; Undo cannot restore it."
+      ],
+      "role": "dialogBody",
+      "safety": true,
+      "deferred": true
+    },
+    "SelectedSourcesDestinationCheckedAgainWhen": {
+      "fit": [
+        "Selected sources and destination are checked again when the job starts.",
+        "Sources and destination are rechecked when the job starts."
+      ],
+      "role": "dialogBody",
+      "deferred": true
+    },
+    "DestinationProposedNameTarget": {
+      "text": "DESTINATION · proposed name in TARGET",
+      "role": "label",
+      "note": "Heading above the whole path that a copied file will have. TARGET is the other panel.",
+      "safety": true,
+      "deferred": true
+    },
+    "PanelItsSelectionChangedEscReview": {
+      "text": "A panel or its selection changed; {esc} and review {f5} again.",
+      "args": { "esc": { "type": "key", "chord": "Escape" }, "f5": { "type": "key", "chord": "F5" } },
+      "role": "status",
+      "deferred": true
+    },
+    "ReadyServerWillMoveEachSelected": {
+      "text": "Ready. The server will move each selected entry into the TARGET folder.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "ReadyExistingNamesUseChosenConflict": {
+      "text": "Ready. Existing names use the chosen conflict policy.",
+      "role": "status",
+      "safety": true,
+      "deferred": true
+    },
+    "CheckingEachOriginalServerFolderBefore": {
+      "text": "Checking each original server folder before this review is ready…",
+      "role": "status",
+      "deferred": true
+    },
+    "CheckingSourceTargetFoldersWithoutBlocking": {
+      "text": "Checking source and target folders without blocking the terminal…",
+      "role": "status",
+      "deferred": true
+    },
+    "QuestionsWaiting": {
+      "text": {
+        "one": "{count} server question waiting: {f12} opens Operations.",
+        "other": "{count} server questions waiting: {f12} opens Operations."
+      },
+      "args": { "count": "count", "f12": { "type": "key", "chord": "F12" } },
+      "plural": "count",
+      "role": "status",
+      "note": "A server has asked something, such as for a password, while another page was open. Operations is the page of all jobs; the questions are listed there.",
+      "deferred": true
+    },
+    "QuestionAbout": {
+      "text": {
+        "newHostKey": "new host key",
+        "changedHostKey": "changed host key",
+        "certificate": "certificate",
+        "unencryptedFtp": "unencrypted FTP",
+        "keyPassphrase": "key passphrase",
+        "password": "password",
+        "signIn": "sign-in questions"
+      },
+      "args": {
+        "question": {
+          "type": "enum",
+          "of": "FileCat.Terminal.ServerQuestion",
+          "members": ["newHostKey", "changedHostKey", "certificate", "unencryptedFtp", "keyPassphrase", "password", "signIn"]
+        }
+      },
+      "select": "question",
+      "role": "label",
+      "note": "What a server asks for, in the list of waiting questions after the server's name.",
+      "deferred": true
+    },
+    "VerifyTitle": {
+      "text": "REMOTE / VERIFY BEFORE CONNECTING",
+      "role": "title",
+      "note": "Title of the page that shows the key or certificate of a server, or asks for a password, before FileCat connects.",
+      "deferred": true
+    },
+    "HostKeyOfType": {
+      "text": {
+        "trusted": "SSH host key: {type} / Trusted",
+        "unknown": "SSH host key: {type} / Unknown",
+        "changed": "SSH host key: {type} / Changed",
+        "revoked": "SSH host key: {type} / Revoked",
+        "unavailable": "SSH host key: {type} / Unavailable"
+      },
+      "args": {
+        "type": { "type": "code", "example": "ssh-ed25519" },
+        "status": {
+          "type": "enum",
+          "of": "FileCat.Remote.Sftp.HostKeyStatus",
+          "members": ["trusted", "unknown", "changed", "revoked", "unavailable"]
+        }
+      },
+      "select": "status",
+      "role": "dialogBody",
+      "note": "The key by which a server proves who it is, its type and whether FileCat knows it. Changed: another key was known before, which can be an attack.",
+      "safety": true,
+      "deferred": true
+    },
+    "PresentedLabel": {
+      "text": "Presented",
+      "role": "inspectorLabel",
+      "note": "Label before the fingerprint of the key that the server shows now; \"Remembered\" stands below it.",
+      "safety": true,
+      "deferred": true
+    },
+    "RememberedLabel": {
+      "text": "Remembered",
+      "role": "inspectorLabel",
+      "note": "Label before the fingerprint of the key that FileCat knew for this server before; it stands below \"Presented\".",
+      "safety": true,
+      "deferred": true
+    },
+    "EarlierTrust": {
+      "text": "Earlier trust: {source}",
+      "args": { "source": { "type": "msg", "example": "known_hosts" } },
+      "role": "dialogBody",
+      "note": "From where the earlier key of the server is known, such as the file known_hosts.",
+      "safety": true,
+      "deferred": true
+    },
+    "CertificateIs": {
+      "text": {
+        "valid": "TLS certificate: Valid",
+        "pinned": "TLS certificate: Pinned",
+        "unknown": "TLS certificate: Unknown",
+        "changed": "TLS certificate: Changed"
+      },
+      "args": { "status": { "type": "enum", "of": "FileCat.Remote.Ftp.CertificateStatus", "members": ["valid", "pinned", "unknown", "changed"] } },
+      "select": "status",
+      "role": "dialogBody",
+      "note": "What FileCat knows about the certificate of a server. Pinned: the user has chosen to trust exactly this one. Changed: it is not the one that was pinned.",
+      "safety": true,
+      "deferred": true
+    },
+    "PresentedHash": {
+      "text": "Presented SHA256 {hash}",
+      "args": { "hash": { "type": "code", "example": "9F86D081884C7D65" } },
+      "role": "dialogBody",
+      "note": "The checksum of the certificate that the server shows now.",
+      "safety": true,
+      "deferred": true
+    },
+    "EarlierPin": {
+      "text": "Earlier pin {hash}",
+      "args": { "hash": { "type": "code", "example": "9F86D081884C7D65" } },
+      "role": "dialogBody",
+      "note": "The checksum of the certificate that the user chose to trust before.",
+      "safety": true,
+      "deferred": true
+    },
+    "CertificateSubject": {
+      "text": "Subject {name}",
+      "args": { "name": { "type": "msg", "example": "CN=ftp.example.com" } },
+      "role": "dialogBody",
+      "note": "For whom the certificate of the server was made.",
+      "deferred": true
+    },
+    "CertificateIssuer": {
+      "text": "Issuer {name}",
+      "args": { "name": { "type": "msg", "example": "CN=Example CA" } },
+      "role": "dialogBody",
+      "note": "Who made the certificate of the server.",
+      "deferred": true
+    },
+    "SystemValidation": {
+      "text": "OS validation: {problem}",
+      "args": { "problem": { "type": "msg", "example": "The certificate has expired." } },
+      "role": "dialogBody",
+      "note": "Why the operating system does not accept the certificate of the server. {problem}: a sentence from the system.",
+      "safety": true,
+      "deferred": true
+    },
+    "QuestionOfServer": {
+      "text": "Question {index}/{total}: {prompt}",
+      "args": {
+        "index": { "type": "number", "style": "integer" },
+        "total": { "type": "number", "style": "integer" },
+        "prompt": { "type": "msg", "example": "One-time code:" }
+      },
+      "role": "dialogBody",
+      "note": "A question that the server asks before it lets the user in. {prompt}: the server's own words.",
+      "deferred": true
+    },
+    "SecretField": {
+      "text": "Secret",
+      "role": "inspectorLabel",
+      "note": "Label of the field for a password or a passphrase; what is typed shows as dots. \" > \" follows it.",
+      "deferred": true
+    },
+    "FocusToRename": {
+      "text": "Focus one server file or folder to rename it.",
+      "role": "status",
+      "note": "\"Focus\": put the cursor on it.",
+      "deferred": true
+    },
+    "MarkToDelete": {
+      "text": "Mark or focus server files and folders to delete permanently.",
+      "role": "status",
+      "note": "\"Mark\": choose; \"focus\": put the cursor on it.",
+      "deferred": true
+    },
+    "CreateFolderTitle": {
+      "text": "REMOTE / CREATE SERVER FOLDER",
+      "role": "title",
+      "note": "Title of the page that creates a folder on a server.",
+      "deferred": true
+    },
+    "RenameTitle": {
+      "text": "REMOTE / RENAME SERVER ITEM",
+      "role": "title",
+      "note": "Title of the page that renames a file or folder on a server.",
+      "deferred": true
+    },
+    "DeleteTitle": {
+      "text": "REMOTE / DELETE FROM SERVER PERMANENTLY",
+      "role": "title",
+      "note": "Title of the page that asks before files and folders on a server are deleted.",
+      "safety": true,
+      "deferred": true
+    },
+    "DeleteScope": {
+      "text": {
+        "one": "{count} selected root; folders include all descendants.",
+        "other": "{count} selected roots; folders include all descendants."
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "What will be deleted from the server. Roots: the chosen files and folders. Descendants: everything inside of a folder.",
+      "safety": true,
+      "deferred": true
+    },
+    "DeleteScopeBeingCounted": {
+      "text": {
+        "one": "{count} selected root; folders include all descendants; counting them…",
+        "other": "{count} selected roots; folders include all descendants; counting them…"
+      },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "What will be deleted from the server, while FileCat still counts what is inside of the folders. Roots: the chosen files and folders.",
+      "safety": true,
+      "deferred": true
+    },
+    "DeleteScopeCounted": {
+      "text": {
+        "one": "{count} selected root; folders include all descendants: {items}.",
+        "other": "{count} selected roots; folders include all descendants: {items}."
+      },
+      "args": { "count": "count", "items": { "type": "msg", "example": "1,234 items inside them" } },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "What will be deleted from the server. Roots: the chosen files and folders. {items}: how much is inside of the folders.",
+      "safety": true,
+      "deferred": true
+    },
+    "ItemsInsideThem": {
+      "text": { "one": "{count} item inside them", "other": "{count} items inside them" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "How much is inside of the chosen folders together; stands at the end of a sentence.",
+      "safety": true,
+      "deferred": true
+    },
+    "AtLeastItemsInsideThem": {
+      "text": { "one": "at least {count} item inside them", "other": "at least {count} items inside them" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "dialogBody",
+      "note": "How much is inside of the chosen folders together, when FileCat could not count everything; stands at the end of a sentence.",
+      "safety": true,
+      "deferred": true
+    },
+    "ItemsInside": {
+      "text": {
+        "whole": { "one": "({count} item inside)", "other": "({count} items inside)" },
+        "atLeast": { "one": "(at least {count} item inside)", "other": "(at least {count} items inside)" },
+        "notCounted": { "one": "({count} item inside, not counted)", "other": "({count} items inside, not counted)" },
+        "notWhollyRead": { "one": "(at least {count} item inside, not wholly read)", "other": "(at least {count} items inside, not wholly read)" },
+        "counting": { "one": "(counting… {count})", "other": "(counting… {count})" }
+      },
+      "args": {
+        "state": { "type": "enum", "of": "FileCat.Terminal.FolderCount", "members": ["whole", "atLeast", "notCounted", "notWhollyRead", "counting"] },
+        "count": "count"
+      },
+      "plural": "count",
+      "select": "state",
+      "role": "label",
+      "note": "Behind the name of a folder on a server that will be deleted: how much is in it, or how far FileCat has counted.",
+      "safety": true,
+      "deferred": true
+    },
+    "MoreNotListed": {
+      "text": { "one": "… and {count} more; {f3} lists every name.", "other": "… and {count} more; {f3} lists every name." },
+      "args": { "count": "count", "f3": { "type": "key", "chord": "F3" } },
+      "plural": "count",
+      "role": "status",
+      "note": "Below a list of names that the page has no room to show whole.",
+      "deferred": true
+    },
+    "AlikeAndMoreNotListed": {
+      "fit": {
+        "one": [
+          "Names marked {mark} differ beyond the visible part; {count} more not listed; {f3} lists every name.",
+          "{mark} names differ; {count} more not listed; {f3} lists all."
+        ],
+        "other": [
+          "Names marked {mark} differ beyond the visible part; {count} more not listed; {f3} lists every name.",
+          "{mark} names differ; {count} more not listed; {f3} lists all."
+        ]
+      },
+      "args": { "mark": { "type": "code", "example": "≈" }, "count": "count", "f3": { "type": "key", "chord": "F3" } },
+      "plural": "count",
+      "role": "status",
+      "note": "Below a list of names: names with the sign {mark} read alike as far as the row shows them, but they are different; and the page has no room for all names.",
+      "deferred": true
+    },
+    "CurrentName": {
+      "text": "Current {name}",
+      "args": { "name": { "type": "msg", "example": "\"report.txt\"" } },
+      "role": "dialogBody",
+      "note": "The present name of the file or folder on a server that gets another name.",
+      "deferred": true
+    },
+    "TargetLabel": {
+      "text": "Target",
+      "role": "inspectorLabel",
+      "note": "Label before the path that the file or folder will have on the server.",
+      "safety": true,
+      "deferred": true
+    },
+    "NameField": {
+      "text": "Name",
+      "role": "inspectorLabel",
+      "note": "Label of the field for the name of a folder or file on a server; \" > \" follows it.",
+      "deferred": true
+    },
+    "CopyTitle": {
+      "text": "COPY / SERVER REVIEW",
+      "role": "title",
+      "note": "Title of the page that shows a copy from or to a server before it starts.",
+      "safety": true,
+      "deferred": true
+    },
+    "MoveTitle": {
+      "text": "MOVE / SERVER REVIEW",
+      "role": "title",
+      "note": "Title of the page that shows a move on a server before it starts.",
+      "safety": true,
+      "deferred": true
+    },
+    "FromLabel": {
+      "text": "FROM",
+      "role": "inspectorLabel",
+      "note": "Label before the folder from which files are copied or moved; \"INTO\" stands below it.",
+      "safety": true,
+      "deferred": true
+    },
+    "IntoLabel": {
+      "text": "INTO",
+      "role": "inspectorLabel",
+      "note": "Label before the folder into which files are copied or moved; \"FROM\" stands above it.",
+      "safety": true,
+      "deferred": true
+    },
+    "ServerFoldersBelow": {
+      "text": { "one": "{count} server folder (paths below)", "other": "{count} server folders (paths below)" },
+      "args": { "count": "count" },
+      "plural": "count",
+      "role": "inspectorValue",
+      "note": "After the label FROM: the chosen files are in several folders of the server; the list below shows their whole paths.",
+      "deferred": true
+    },
+    "HiddenByFilter": {
+      "text": {
+        "leftOut": { "one": "{count} hidden by filter excluded", "other": "{count} hidden by filter excluded" },
+        "included": { "one": "{count} hidden by filter included", "other": "{count} hidden by filter included" }
+      },
+      "args": { "marks": { "type": "enum", "of": "FileCat.Terminal.HiddenMarks", "members": ["leftOut", "included"] }, "count": "count" },
+      "plural": "count",
+      "select": "marks",
+      "role": "label",
+      "note": "Marked files that the panel's filter hides now, and whether they are copied too.",
+      "deferred": true
+    },
+    "MoveRule": {
+      "fit": [
+        "Server rename: existing destination names are refused; no bytes are copied.",
+        "Server rename: taken names are refused; no bytes copied."
+      ],
+      "role": "dialogBody",
+      "note": "How files are moved on a server: the server gives them another path, and a name that exists in the destination stops the move of that file.",
+      "safety": true,
+      "deferred": true
+    },
+    "CopyRules": {
+      "fit": ["Conflict {f2}: {rule}    Verify {f6}: {check}", "{f2} {rule}  {f6} {check}"],
+      "args": {
+        "f2": { "type": "key", "chord": "F2" },
+        "rule": { "type": "msg", "example": "Skip" },
+        "f6": { "type": "key", "chord": "F6" },
+        "check": { "type": "msg", "example": "Server size" }
+      },
+      "role": "hint",
+      "note": "What happens with files that exist already, and how the copies are checked; the keys change them.",
+      "deferred": true
+    },
+    "ConflictRule": {
+      "text": {
+        "ask": "Ask",
+        "skip": "Skip",
+        "replace": "Replace",
+        "replaceIfNewer": "Replace if newer",
+        "keepBothRenameIncoming": "Keep both, rename incoming",
+        "keepBothRenameExisting": "Keep both, rename existing"
+      },
+      "args": {
+        "policy": {
+          "type": "enum",
+          "of": "FileCat.Core.Jobs.ConflictPolicy",
+          "members": ["ask", "skip", "replace", "replaceIfNewer", "keepBothRenameIncoming", "keepBothRenameExisting"]
+        }
+      },
+      "select": "policy",
+      "role": "choice",
+      "note": "What a copy does with a file whose name exists already in the destination. Incoming: the file that is copied; existing: the one that is there.",
+      "safety": true,
+      "deferred": true
+    },
+    "CheckOfCopies": {
+      "text": { "native": "Server size", "readBack": "Read back bytes" },
+      "args": { "mode": { "type": "enum", "of": "FileCat.Core.Jobs.VerifyMode", "members": ["native", "readBack"] } },
+      "select": "mode",
+      "role": "choice",
+      "note": "How a copy is checked: by the size that the server gives, or by reading the copied bytes again.",
+      "deferred": true
+    },
+    "RootFolderPosition": {
+      "text": "Root {index}/{total} · folder",
+      "args": { "index": { "type": "number", "style": "integer" }, "total": { "type": "number", "style": "integer" } },
+      "role": "label",
+      "note": "Above the whole paths of one of the chosen folders: its place in the list.",
+      "deferred": true
+    },
+    "RootFilePosition": {
+      "text": "Root {index}/{total} · file",
+      "args": { "index": { "type": "number", "style": "integer" }, "total": { "type": "number", "style": "integer" } },
+      "role": "label",
+      "note": "Above the whole paths of one of the chosen files: its place in the list.",
+      "deferred": true
+    },
+    "SourceExactOriginal": {
+      "text": "SOURCE · exact selected original",
+      "role": "label",
+      "note": "Heading above the whole path of the file or folder that is copied or moved.",
+      "safety": true,
+      "deferred": true
+    },
+    "TransferPathsKeys": {
+      "fit": [
+        "Root {index}/{total}   Lines {first}-{last}/{lines}   {up}/{down} {pgUp}/{pgDn} Scroll   {left}/{right} Root   {f3} List",
+        "Root {index}/{total}   Lines {first}-{last}/{lines}  {up}/{down} Scroll  {left}/{right} Root  {f3} List",
+        "Root {index}/{total}   Lines {first}-{last}/{lines}  {up}/{down}  {left}/{right} Root  {f3} List",
+        "Root {index}/{total}   Lines {first}-{last}/{lines}  {up}/{down} {left}/{right}",
+        "Root {index}/{total}   Lines {first}-{last}/{lines}"
+      ],
+      "args": {
+        "index": { "type": "number", "style": "integer" },
+        "total": { "type": "number", "style": "integer" },
+        "first": { "type": "number", "style": "integer" },
+        "last": { "type": "number", "style": "integer" },
+        "lines": { "type": "number", "style": "integer" },
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "left": { "type": "key", "chord": "Left" },
+        "right": { "type": "key", "chord": "Right" },
+        "f3": { "type": "key", "chord": "F3" }
+      },
+      "role": "hint",
+      "note": "Which of the chosen files is shown with its whole paths, which lines of them, and the keys there. {left}/{right}: the previous and the next file.",
+      "deferred": true
+    },
+    "TransferListKeys": {
+      "fit": [
+        "Roots {first}-{last}/{total}   {up}/{down} Select   {pgUp}/{pgDn} Page   {f3} Full paths",
+        "Roots {first}-{last}/{total}  {up}/{down} Select  {pgUp}/{pgDn} Page  {f3} Full paths",
+        "Roots {first}-{last}/{total}  {up}/{down} {pgUp}/{pgDn}  {f3} Full paths",
+        "Roots {first}-{last}/{total}  {up}/{down} {pgUp}/{pgDn}  {f3} Paths"
+      ],
+      "args": {
+        "first": { "type": "number", "style": "integer" },
+        "last": { "type": "number", "style": "integer" },
+        "total": { "type": "number", "style": "integer" },
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "f3": { "type": "key", "chord": "F3" }
+      },
+      "role": "hint",
+      "note": "Which rows of the list of chosen files are shown, and the keys there.",
+      "deferred": true
+    },
+    "TransferListKeysWithHiddenMarks": {
+      "fit": [
+        "Roots {first}-{last}/{total}   {up}/{down} Select   {pgUp}/{pgDn} Page   {f3} Full paths   {f4} Hidden marks",
+        "Roots {first}-{last}/{total}  {up}/{down} Select  {pgUp}/{pgDn} Page  {f3} Full paths  {f4} Hidden marks",
+        "Roots {first}-{last}/{total}  {up}/{down} {pgUp}/{pgDn}  {f3} Full paths  {f4} Hidden marks",
+        "Roots {first}-{last}/{total}  {up}/{down} {pgUp}/{pgDn}  {f3} Paths  {f4} Hidden"
+      ],
+      "args": {
+        "first": { "type": "number", "style": "integer" },
+        "last": { "type": "number", "style": "integer" },
+        "total": { "type": "number", "style": "integer" },
+        "up": { "type": "key", "chord": "Up" },
+        "down": { "type": "key", "chord": "Down" },
+        "pgUp": { "type": "key", "chord": "PageUp" },
+        "pgDn": { "type": "key", "chord": "PageDown" },
+        "f3": { "type": "key", "chord": "F3" },
+        "f4": { "type": "key", "chord": "F4" }
+      },
+      "role": "hint",
+      "note": "Which rows of the list of chosen files are shown, and the keys there. \"Hidden marks\": marked files that the panel's filter hides; {f4} includes them or leaves them out.",
+      "deferred": true
+    },
+    "SourceNoLongerOrdinary": {
+      "text": "A selected local source is no longer an ordinary item: {path}",
+      "args": { "path": { "type": "path", "example": "/home/anna/report.txt" } },
+      "role": "error",
+      "note": "Before a copy to a server: the chosen file or folder is now something else, such as a link.",
+      "deferred": true
+    },
+    "SourceDisappeared": {
+      "text": "A selected local source disappeared: {path}",
+      "args": { "path": { "type": "path", "example": "/home/anna/report.txt" } },
+      "role": "error",
+      "note": "Before a copy to a server: the chosen file or folder does not exist any more.",
+      "deferred": true
+    },
+    "SourceChangedSinceListing": {
+      "text": "A selected local source changed since its listing: {path}",
+      "args": { "path": { "type": "path", "example": "/home/anna/report.txt" } },
+      "role": "error",
+      "note": "Before a copy to a server: the chosen file is not as the panel shows it.",
+      "deferred": true
+    },
+    "CannotReviewServerBytes": {
+      "text": "Cannot review the current server bytes: {reason} The private edit is kept.",
+      "args": { "reason": { "type": "msg", "example": "The connection was lost." } },
+      "role": "error",
+      "note": "A file of a server is edited as a private copy, and FileCat could not read the server's file again before the changes are written to it. {reason}: why, a whole sentence.",
+      "safety": true,
+      "deferred": true
+    },
+    "CannotSealEdit": {
+      "text": "Cannot seal this edit for commit: {reason} The private edit is kept.",
+      "args": { "reason": { "type": "msg", "example": "The file is in use." } },
+      "role": "error",
+      "note": "A file of a server is edited as a private copy. \"Seal\": take a copy that nobody changes any more; \"commit\": write it to the server. {reason}: why, a whole sentence.",
+      "safety": true,
+      "deferred": true
+    },
+    "JobCommitsEdit": {
+      "text": "{id} commits the private edit of {name}. {f12} opens its operation and journal.",
+      "args": {
+        "id": { "type": "code", "example": "op-12" },
+        "name": { "type": "msg", "example": "\"report.txt\"" },
+        "f12": { "type": "key", "chord": "F12" }
+      },
+      "role": "status",
+      "note": "{id}: the number of the job that writes the edited private copy back to the server.",
+      "deferred": true
+    },
+    "CommittedAndVerified": {
+      "text": "Committed and verified {name} on {server}. The private edit stays open.",
+      "args": { "name": { "type": "msg", "example": "\"report.txt\"" }, "server": { "type": "msg", "example": "\"files.example.com\"" } },
+      "role": "status",
+      "note": "The edited private copy was written to the server and read back.",
+      "safety": true,
+      "deferred": true
+    },
+    "CommitNotAcknowledged": {
+      "text": "Commit finished, but its saved result was not acknowledged: {reason} The private edit is kept.",
+      "args": { "reason": { "type": "msg", "example": "The connection was lost." } },
+      "role": "error",
+      "note": "The edited private copy was written to the server, but FileCat could not make sure of it or note it down. {reason}: why, a whole sentence.",
+      "safety": true,
+      "deferred": true
+    },
+    "DiscardNotFinished": {
+      "text": "Discard did not finish: {reason} The remaining files are kept.",
+      "args": { "reason": { "type": "msg", "example": "The file is in use." } },
+      "role": "error",
+      "note": "The private copy of an edited file was to be deleted. {reason}: why, a whole sentence.",
+      "safety": true,
+      "deferred": true
+    },
+    "RetainedEditsTitle": {
+      "text": "RETAINED EDITS / PRIVATE WORK",
+      "role": "title",
+      "note": "Title of the page that lists the private copies of files of servers and archives that are still being edited.",
+      "deferred": true
+    },
+    "ReconnectThenReopen": {
+      "text": "Reconnect to this exact server with {ctrlL} in a panel, then reopen {e} to resume its edit.",
+      "args": { "ctrlL": { "type": "key", "chord": "Ctrl+L" }, "e": { "type": "key", "chord": "E" } },
+      "role": "status",
+      "note": "A file of a server is edited as a private copy, and FileCat is not connected to that server. {e} opens the page with these edits.",
+      "deferred": true
+    },
+    "ReconnectThenPress": {
+      "text": "Reconnect to this exact server with {ctrlL} in a panel, then press {key} to resume its edit.",
+      "args": { "ctrlL": { "type": "key", "chord": "Ctrl+L" }, "key": { "type": "msg", "example": "F9, E, Enter" } },
+      "role": "status",
+      "note": "A file of a server is edited as a private copy, and FileCat is not connected to that server. {key}: the keys that open the page with these edits.",
+      "deferred": true
+    },
+    "RecoveryRow": {
+      "text": "recovery",
+      "role": "label",
+      "note": "The first word of a row in the list of private copies: this one cannot be opened as it is and needs repair.",
+      "deferred": true
+    },
+    "ServerRow": {
+      "text": "server",
+      "role": "label",
+      "note": "The first word of a row in the list of private copies: the edited file is on a server.",
+      "deferred": true
+    },
+    "ArchiveRow": {
+      "text": "archive",
+      "role": "label",
+      "note": "The first word of a row in the list of private copies: the edited file is in an archive.",
+      "deferred": true
+    },
+    "UnreadableRecord": {
+      "text": "unreadable record",
+      "role": "label",
+      "note": "Stands in place of the number of a private copy whose notes FileCat cannot read.",
+      "deferred": true
+    },
+    "EditOnServer": {
+      "text": "on {server}:{path}",
+      "args": { "server": { "type": "msg", "example": "files.example.com" }, "path": { "type": "msg", "example": "\"/srv/report.txt\"" } },
+      "role": "label",
+      "note": "Behind the name of a file that is edited as a private copy: where it is.",
+      "deferred": true
+    },
+    "EditInArchive": {
+      "text": "in {archive}",
+      "args": { "archive": { "type": "msg", "example": "\"C:\\backup.zip\"" } },
+      "role": "label",
+      "note": "Behind the name of a file that is edited as a private copy: the archive that holds it.",
+      "deferred": true
+    },
+    "UnknownPath": {
+      "text": "(unknown)",
+      "role": "inspectorValue",
+      "note": "Stands in place of the path of a private copy that FileCat does not know.",
+      "deferred": true
+    },
+    "ServerLabel": {
+      "text": "SERVER",
+      "role": "inspectorLabel",
+      "note": "Label before the path of the file on the server that is edited; \"COPY\" stands below it.",
+      "safety": true,
+      "deferred": true
+    },
+    "CopyLabel": {
+      "text": "COPY",
+      "role": "inspectorLabel",
+      "note": "Label before the path of the private copy that the editor changes.",
+      "deferred": true
+    }
+  }
+}

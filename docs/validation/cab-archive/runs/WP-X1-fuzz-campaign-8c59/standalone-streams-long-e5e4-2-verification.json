@@ -1,0 +1,16 @@
+{
+  "image": "cab-fuzz-candidate-e5e4",
+  "run": "standalone-streams-long-e5e4-2",
+  "target": "standalone-streams",
+  "family": "compressed-streams",
+  "cpu_seconds": 15024.432074,
+  "executions": 621192,
+  "accepted": 488471,
+  "refused": 132721,
+  "oracle_skipped": 0,
+  "methods": 438,
+  "seeds": 16,
+  "slow_units": 0,
+  "reach": {},
+  "transport_sha256": "46b007c3991f19f41377e83d4ca048b5b9124714b612184c841c2fe8ce397f95"
+}

@@ -6,6 +6,7 @@ using FileCat.App.Services;
 using FileCat.App.ViewModels;
 using FileCat.Core.Commands;
 using FileCat.Core.Listing;
+using FileCat.Core.Localization;
 using FileCat.Core.Platform;
 using FileCat.Core.Resources;
 using FileCat.Platform.Windows;
@@ -106,10 +107,10 @@ public sealed class RecycleBinPlaceTests
                 // A deleted folder's size is its record's, and known: shown as it is, not as a folder still being counted
                 // ("5…"), and counted in the marked total instead of "size not counted".
                 int old = Rows().FindIndex(e => e.Name == "Old");
-                Assert.Equal(Formatters.Size(5), Formatters.SizeCell(Rows()[old], tab.Location));
+                Assert.Equal(Fmt.Size(5, SizeStyle.Compact), Formatters.SizeCell(Rows()[old], tab.Location));
                 tab.Listing.ToggleMark(old);
                 tab.UpdateStatus();
-                Assert.Equal("Marked 1 of 1 folder · " + Formatters.SizeWithUnit(5), tab.StatusMarked);
+                Assert.Equal("Marked 1 of 1 folder · " + Fmt.Size(5), tab.StatusMarked);
                 tab.Listing.ToggleMark(old);
                 // FILECAT_RECYCLE_BIN_SHOT: the window as drawn, to look at the view (this bin holds no one's names).
                 if (Environment.GetEnvironmentVariable("FILECAT_RECYCLE_BIN_SHOT") is { Length: > 0 } shot) window.CaptureRenderedFrame()?.Save(shot, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);

@@ -1,0 +1,40 @@
+{
+  "schema": "filecat-cab-evidence/1",
+  "caseId": "package-linux",
+  "rid": "linux-x64",
+  "testedCommit": "8c59e7765e0b6683443ae964ae4805b62946b384",
+  "testedTree": "3fd5a910bf5cb2b8fb7e4b5f3525cff62ccf0881",
+  "sourcePacketSha256": "d4778082565a04187068a548ee8ef254d10d29e986fffffc2b551a1b998d61a8",
+  "evidencePacketSha256": "bb9f60c4af6ebab523f2a41733e5b3264ff33a8bd8262d2f37699b2f6c47aea4",
+  "result": "passed",
+  "packageKind": "deb-and-appimage",
+  "packageSha256": "d43553adba5570ccde0543fafdac4610ef1bac77b5402d295ee8372d7acba87a",
+  "appImageSha256": "aafeea912f896f4e5931ed235c8456b24c9c85d84f90adb9004f2a8dfcba8e57",
+  "debSbomSha256": "2d796314796f9b48b427fbd5c4f1ffb5a539f7c522d57ddb1f1bf195eb6327d6",
+  "appImageSbomSha256": "c5e53d2446314bcee026c6234d5f3306295cd17ef4fda479ee2efc0b85b25b83",
+  "installedWorkerSha256": "4c3eadbeb841ed05b783d5e99cef523658b9189a898965e1179629ac03207927",
+  "installedWorkerPath": "/opt/filecat/FileCat",
+  "testAssemblySha256": "a7dda2a5123e8a36104320be7661c93ae14edcce852addfcf050c67b1c4deae7",
+  "testTrxSha256": "3de539e7cc2ed63b4ef2ee59114ef24ad52ed0b997389cfe2289820018325953",
+  "testPassedCount": 13,
+  "selectionMatchesPrior": true,
+  "locationPassedCount": 1,
+  "mountedAppImageRefusalPassedCount": 1,
+  "sources": [
+    {
+      "file": "linux-package-route-8c59.trx",
+      "sha256": "3de539e7cc2ed63b4ef2ee59114ef24ad52ed0b997389cfe2289820018325953",
+      "originalSha256": "df2dbb027901a27f100cb3ba2039aad2e1d71f38f8858d49dc87b9cbab3399c5"
+    },
+    {
+      "file": "linux-deb-location-8c59.trx",
+      "sha256": "f9903ecd34947bfac0a914060b42b135542a0035895c1e08877c201e9df86172",
+      "originalSha256": "5226d56c95c7d412683315e7192ba923e5b9b5ac8f6d2180b7403e01d2cec120"
+    },
+    {
+      "file": "linux-appimage-refusal-8c59.trx",
+      "sha256": "d6f397a17871e65bb77e782dd664d91db4b1bc50e0a420c9f818be2568231deb",
+      "originalSha256": "2ade9d4d653f9242ff4cc027fc8cb4c22f3cdb13d0cd8c1821c06c29d3f91502"
+    }
+  ]
+}

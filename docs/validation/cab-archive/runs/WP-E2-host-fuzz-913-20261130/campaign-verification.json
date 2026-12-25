@@ -1,0 +1,79 @@
+{
+  "candidate": "9139963aafb1d02eb913b4e3a4c66b12f89d7228",
+  "transports": 2,
+  "cpu_hours_by_family": {
+    "cab-embedded": 10.22
+  },
+  "cpu_hours_by_target": {
+    "pe-cabinet-locator": 0.0,
+    "cfb-msi": 0.0,
+    "cab-host-reader": 10.22
+  },
+  "executions": 330511354,
+  "targets_below_floor": [
+    "cfb-msi",
+    "pe-cabinet-locator"
+  ],
+  "families_below_floor": [
+    "cab-embedded"
+  ],
+  "reach": {
+    "cab-embedded": {
+      "host-external": 6043183,
+      "host-resource": 7474464,
+      "host-budget": 0,
+      "host-overlay": 6786982,
+      "host-stream": 18849017
+    }
+  },
+  "reach_below_floor": {
+    "cab-embedded": [
+      "host-budget"
+    ]
+  },
+  "floors_met": false,
+  "runs": [
+    {
+      "image": "cab-fuzz-913",
+      "run": "cab-host-reader-long-913-3",
+      "target": "cab-host-reader",
+      "family": "cab-embedded",
+      "cpu_seconds": 17394.071188,
+      "executions": 125370121,
+      "accepted": 25190672,
+      "refused": 100179449,
+      "oracle_skipped": 0,
+      "methods": 246,
+      "seeds": 5,
+      "slow_units": 0,
+      "reach": {
+        "host-resource": 376383,
+        "host-overlay": 1230828,
+        "host-external": 1668817,
+        "host-stream": 9192221
+      },
+      "transport_sha256": "279aa23066ebbc8f888304f6d33ae8e3d0a80451a4802961dd727d55c177fee0"
+    },
+    {
+      "image": "cab-fuzz-913",
+      "run": "cab-host-reader-long-913-4",
+      "target": "cab-host-reader",
+      "family": "cab-embedded",
+      "cpu_seconds": 19397.311201,
+      "executions": 205141233,
+      "accepted": 22305919,
+      "refused": 182835314,
+      "oracle_skipped": 0,
+      "methods": 246,
+      "seeds": 5,
+      "slow_units": 0,
+      "reach": {
+        "host-resource": 7098081,
+        "host-overlay": 5556154,
+        "host-external": 4374366,
+        "host-stream": 9656796
+      },
+      "transport_sha256": "67d2a0c369181825da8328580daaacd7d49b9d944bfd58cd2f2a3d3b48e019af"
+    }
+  ]
+}

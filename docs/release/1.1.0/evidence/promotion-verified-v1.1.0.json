@@ -1,0 +1,187 @@
+{
+  "Candidate": "v1.1.0-rc.1",
+  "Tag": "v1.1.0",
+  "Version": "1.1.0",
+  "SourceCommit": "59f67dd1254a58707fb5eee3c04a1ddb0d5f2e19",
+  "ManifestSHA256": {
+    "windows": "d0b308cecb1567e6c89119123f2727a3fc4e1db42a77be77b7250d613a92e5ed",
+    "linux": "963a8e16653166a91600d7b0be5a56018bd8dfc5b1ba094a8664048bd5dffd8d",
+    "macos": "7cb5451286a424aefc6c74cc7e5a886864efbdc81f0658b8e07cc5a028341a61"
+  },
+  "Mode": "verify-existing",
+  "TagsPointAtSource": true,
+  "DraftsPackageId": 80120301,
+  "Files": [
+    {
+      "Name": "FileCat-1.1.0-linux-assets.json",
+      "Bytes": 2268,
+      "SHA256": "963a8e16653166a91600d7b0be5a56018bd8dfc5b1ba094a8664048bd5dffd8d"
+    },
+    {
+      "Name": "FileCat-1.1.0-linux-x64-appimage-runtime-source.tar.gz",
+      "Bytes": 4704832,
+      "SHA256": "be7816ce0e129b0417758f942378bed89350e04fb1700c7bd5caa1005d72e587"
+    },
+    {
+      "Name": "FileCat-1.1.0-linux-x64.tar.gz",
+      "Bytes": 86300538,
+      "SHA256": "be56474bad3d1079d1f9ab13944615a782503cacc96cbf62b264a06862c7eca5"
+    },
+    {
+      "Name": "FileCat-1.1.0-macos-assets.json",
+      "Bytes": 1056,
+      "SHA256": "7cb5451286a424aefc6c74cc7e5a886864efbdc81f0658b8e07cc5a028341a61"
+    },
+    {
+      "Name": "FileCat-1.1.0-osx-arm64.zip",
+      "Bytes": 83819958,
+      "SHA256": "d80273411c1a047e5024bf2dea1d698786f68414c183ab824e2484e964666133"
+    },
+    {
+      "Name": "FileCat-1.1.0-win-arm64-fdd.zip",
+      "Bytes": 79445341,
+      "SHA256": "b89d26f918a32e697c46cfc9cca160553a924f505b84879522e9e76847b6e4c7"
+    },
+    {
+      "Name": "FileCat-1.1.0-win-arm64-portable.zip",
+      "Bytes": 114679017,
+      "SHA256": "5a6dfd8a0b6320cdde9f6888b1017e346f5dd94ddd1a58233e8e3b261199729b"
+    },
+    {
+      "Name": "FileCat-1.1.0-win-arm64-setup.exe",
+      "Bytes": 79059880,
+      "SHA256": "6f7f557a2d85bf37899a5d3c80719b0d6bf6484d5ddbdd0ecc36b23bd447fb97"
+    },
+    {
+      "Name": "FileCat-1.1.0-win-x64-fdd.zip",
+      "Bytes": 82555188,
+      "SHA256": "2950fad29c3ad7d1217a32563e71de47e2198a6478d2c979bb707bc3230d5b42"
+    },
+    {
+      "Name": "FileCat-1.1.0-win-x64-portable.zip",
+      "Bytes": 119435952,
+      "SHA256": "41193f37692377665841fb2f0e8a222a2f807ceddb9ec880601b21d37ba6237a"
+    },
+    {
+      "Name": "FileCat-1.1.0-win-x64-setup.exe",
+      "Bytes": 85519600,
+      "SHA256": "86d51f7e071542f3cc04a2f93d134d5c242c563e14d3a7f38e45d6dc7b4a1d63"
+    },
+    {
+      "Name": "FileCat-1.1.0-windows-assets.json",
+      "Bytes": 3229,
+      "SHA256": "d0b308cecb1567e6c89119123f2727a3fc4e1db42a77be77b7250d613a92e5ed"
+    },
+    {
+      "Name": "FileCat-1.1.0-x86_64.AppImage",
+      "Bytes": 79858168,
+      "SHA256": "d4c00a338371330e4bf96061c767efad3739ec3aaf7e46dc5f635d9f38c641fa"
+    },
+    {
+      "Name": "filecat-tui-1.1.0-linux-x64.tar.gz",
+      "Bytes": 66822974,
+      "SHA256": "1bb4b9cb910924e3b884b693be57c1df18d4cc73057a692de695b932da52f93c"
+    },
+    {
+      "Name": "filecat-tui-1.1.0-osx-arm64.tar.gz",
+      "Bytes": 61738008,
+      "SHA256": "b6d2170ff207e75f385b6a48003882d67dc0a601722e8f72f7c17dd938fb30a8"
+    },
+    {
+      "Name": "filecat-tui-1.1.0-win-arm64.zip",
+      "Bytes": 66215078,
+      "SHA256": "1ab91cd138921c73887cbc6b21d076cf2a5c7dfb317e76a48c1aeb02df1725ed"
+    },
+    {
+      "Name": "filecat-tui-1.1.0-win-x64.zip",
+      "Bytes": 69255058,
+      "SHA256": "f8773f0a61d8f9f19d2e2bc57ffa077800fcf84a09e3b595942683dca312c455"
+    },
+    {
+      "Name": "filecat-tui_1.1.0_amd64.deb",
+      "Bytes": 54604208,
+      "SHA256": "9323486e55b018d5d3deea0191d7a0b746e8bccb4236acabdbbf97e3b3c58760"
+    },
+    {
+      "Name": "filecat_1.1.0_amd64.deb",
+      "Bytes": 70795134,
+      "SHA256": "633dacef9ac5960f20dcd658f8b35658dc940579bdef308178b985605d3b50d8"
+    },
+    {
+      "Name": "sbom-1.1.0-linux-x64-appimage.spdx.json",
+      "Bytes": 339508,
+      "SHA256": "2d5f120e182479361e9440b55aacad156b6453e4cef4438799e38bfb34e26378"
+    },
+    {
+      "Name": "sbom-1.1.0-linux-x64-deb.spdx.json",
+      "Bytes": 330619,
+      "SHA256": "f2cfdbf7ef3e063ee0f1c2d5e28ed4ac56b15021ef70e4513cba546389735ab0"
+    },
+    {
+      "Name": "sbom-1.1.0-linux-x64-tar.spdx.json",
+      "Bytes": 318129,
+      "SHA256": "96873aedefd88fb8e8ea899b19a5b08623bd7702994cdd17167135f68cdf138b"
+    },
+    {
+      "Name": "sbom-1.1.0-linux-x64-terminal-deb.spdx.json",
+      "Bytes": 270819,
+      "SHA256": "3ea63d749b945a22914f0464dba368464f10c2d012aeb4562d9bf254a65d7b57"
+    },
+    {
+      "Name": "sbom-1.1.0-linux-x64-terminal-tar.spdx.json",
+      "Bytes": 264598,
+      "SHA256": "a332392bd313681515339a2e9b869ab65bf5cf7ec6f7c146eff95e94ab625e62"
+    },
+    {
+      "Name": "sbom-1.1.0-osx-arm64-macos-app.spdx.json",
+      "Bytes": 325504,
+      "SHA256": "fd25667dd162876137e1ca83a2fdccda949c2a07f3e1ed6804fea969256ece88"
+    },
+    {
+      "Name": "sbom-1.1.0-osx-arm64-terminal-tar.spdx.json",
+      "Bytes": 264151,
+      "SHA256": "1b3fd827e5e23aea14b726a8bf14231d2798720116b1b3059e5eaee83c3d7ac5"
+    },
+    {
+      "Name": "sbom-1.1.0-win-arm64-fdd.spdx.json",
+      "Bytes": 211316,
+      "SHA256": "235de5a64e64f08ededd51948defb1fd1854ec5a95c731d2b19cc36e125b65d2"
+    },
+    {
+      "Name": "sbom-1.1.0-win-arm64-portable.spdx.json",
+      "Bytes": 335627,
+      "SHA256": "cba10a27eb42feded0cde4c96c1ebdf276335db676487418e9be96aea51b8fad"
+    },
+    {
+      "Name": "sbom-1.1.0-win-arm64-setup-payload.spdx.json",
+      "Bytes": 340301,
+      "SHA256": "2d1adffa9b93d8416fc0eafcd7e9e612d755ab3dfff9a9ebc9b7e98a902daa34"
+    },
+    {
+      "Name": "sbom-1.1.0-win-arm64-terminal-zip.spdx.json",
+      "Bytes": 268102,
+      "SHA256": "5a14407d1e0eb7a1e904b34a34cf57049ffc2078ae6765fb0c1100b7c37cd09a"
+    },
+    {
+      "Name": "sbom-1.1.0-win-x64-fdd.spdx.json",
+      "Bytes": 211278,
+      "SHA256": "574d5604a572efa7bd7aea10af1b9c8ff279f87e9162024722e2f0c3901631ae"
+    },
+    {
+      "Name": "sbom-1.1.0-win-x64-portable.spdx.json",
+      "Bytes": 335574,
+      "SHA256": "3faec4606f8955fef7e2bb8786e284f48ebda9778f2789f5dee8447ddd004a84"
+    },
+    {
+      "Name": "sbom-1.1.0-win-x64-setup-payload.spdx.json",
+      "Bytes": 340248,
+      "SHA256": "3333299e719505b688ae3ca55ae50a66a25709edcc423ea21a22bd60721d3eef"
+    },
+    {
+      "Name": "sbom-1.1.0-win-x64-terminal-zip.spdx.json",
+      "Bytes": 268058,
+      "SHA256": "70db18da413e1399154dcf994664117088a9feb1926457796ad06da46aa87b49"
+    }
+  ],
+  "ReleaseLinksVerified": 34
+}

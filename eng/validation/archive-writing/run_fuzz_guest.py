@@ -18,6 +18,29 @@ import subprocess
 import time
 
 
+CAB_TIMEOUT_SECONDS = {
+    "cab-header": 2, "cab-mszip-decoder": 2, "cab-lzx-decoder": 2,
+    "cab-quantum-decoder": 2, "cab-inspector": 2, "authenticode-signature": 2,
+    "cab-trust-answer": 2, "pe-cabinet-locator": 2, "cfb-msi": 2,
+    "cab-strict-catalog": 2, "cab-plan-assessment": 2,
+    "cab-reader": 10, "cab-set": 10, "cab-test": 10,
+    "cab-lzx-tokens": 10, "cab-quantum-tokens": 10,
+    "cab-host-reader": 10, "cab-mszip-roundtrip": 10,
+    "cab-lzx-roundtrip": 60, "cab-writer": 60,
+}
+
+
+def timeout_seconds(target):
+    if target in CAB_TIMEOUT_SECONDS:
+        return CAB_TIMEOUT_SECONDS[target]
+    if target in ("sevenzip-password", "rar5-password", "worker-frames", "verify-output", "create-inputs",
+                  "update-changes", "stream-faults", "member-keys", "standalone-streams", "zip-archives"):
+        return 10
+    if target in ("repeated-cancel", "publication-races", "sevenzip-writer", "rar5-writer"):
+        return 60
+    return 2
+
+
 def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -50,7 +73,11 @@ def main():
                                               "save-copy-receipt", "journal-record", "journal-state", "manifest-member",
                                               "worker-frames", "verify-output", "create-inputs", "update-changes", "stream-faults",
                                               "member-keys", "repeated-cancel", "standalone-streams", "zip-archives", "publication-races",
-                                              "sevenzip-writer", "rar5-writer"), default="digest")
+                                              "sevenzip-writer", "rar5-writer", "cab-header", "cab-reader", "cab-set",
+                                              "cab-mszip-decoder", "cab-lzx-decoder", "cab-lzx-tokens", "cab-test",
+                                              "cab-inspector", "authenticode-signature", "pe-cabinet-locator", "cfb-msi",
+                                              "cab-host-reader", "cab-trust-answer", "cab-strict-catalog", "cab-lzx-roundtrip",
+                                              "cab-mszip-roundtrip", "cab-writer", "cab-plan-assessment"), default="digest")
     parser.add_argument("--seconds", type=int, required=True)
     parser.add_argument("--seed", type=int, required=True)
     parser.add_argument("--run-id", required=True)
@@ -155,7 +182,11 @@ def main():
         # Structured request targets first: the 7z and RAR5 writer targets take request bytes, not archives.
         extension = "*.bin" if args.target in ("manifest-member", "worker-frames", "verify-output", "create-inputs", "update-changes",
                                                "stream-faults", "member-keys", "repeated-cancel", "standalone-streams", "zip-archives",
-                                               "publication-races", "sevenzip-writer", "rar5-writer") else \
+                                               "publication-races", "sevenzip-writer", "rar5-writer", "cab-header",
+                                               "cab-reader", "cab-set", "cab-mszip-decoder", "cab-lzx-decoder",
+                                               "cab-lzx-tokens", "cab-test", "cab-inspector", "authenticode-signature",
+                                               "pe-cabinet-locator", "cfb-msi", "cab-host-reader", "cab-trust-answer",
+                                               "cab-strict-catalog", "cab-lzx-roundtrip", "cab-mszip-roundtrip", "cab-writer", "cab-plan-assessment") else \
                     "*.tar" if args.target == "tar-strict" else "*.7z" if args.target.startswith("sevenzip-") else "*.rar" if args.target.startswith("rar5-") else \
                     "*.gz" if args.target == "gzip-strict" else "*.bz2" if args.target == "bzip2-strict" else "*.zst" if args.target == "zstd-strict" else "*.json"
         for index, source in enumerate(sorted(p for p in folder.glob(extension) if p.name != "manifest.json")):
@@ -171,11 +202,9 @@ def main():
 
     replay = args.replay_text is not None or args.replay_file is not None
     native = [str(driver), "-runs=1" if replay else f"-max_total_time={args.seconds}",
-              "-timeout=10" if args.target in ("sevenzip-password", "rar5-password", "worker-frames", "verify-output", "create-inputs",
-                                                "update-changes", "stream-faults", "member-keys", "standalone-streams", "zip-archives") else
-              # A protected container request pays a 2^19-round key derivation in each worker role and in the oracle.
-              "-timeout=60" if args.target in ("repeated-cancel", "publication-races", "sevenzip-writer", "rar5-writer") else "-timeout=2",
-              "-rss_limit_mb=900", "-max_len=2" if args.canary_two_byte else "-max_len=1048576", f"-seed={args.seed}",
+              f"-timeout={timeout_seconds(args.target)}",
+              "-rss_limit_mb=900", "-max_len=2" if args.canary_two_byte else
+              ("-max_len=65536" if args.target == "cab-set" else "-max_len=1048576"), f"-seed={args.seed}",
               "-print_final_stats=1", f"-artifact_prefix={run / 'crashes'}/",
               f"--target_path={managed}", f"--target_arg={harness}", str(run / ("replay-input" if replay else "corpus"))]
     command = ["sudo", "-S", "-p", "", "systemd-run", "--unit=" + unit,
@@ -254,6 +283,7 @@ def main():
     facts["artifacts"] = [{"name": p.name, "bytes": p.stat().st_size,
                            "sha256": sha(p)} for p in sorted((run / "crashes").iterdir())]
     facts["managed_report"] = json.loads((run / "reports" / "managed.json").read_text()) if (run / "reports" / "managed.json").exists() else None
+    facts["reach"] = facts["managed_report"].get("reach", {}) if facts["managed_report"] else {}
     facts["files"] = {str(path.relative_to(run)): size for path, size in live_file_sizes(run)}
     (run / "result.json").write_text(json.dumps(facts, indent=2))
     subprocess.run(["sudo", "-S", "-p", "", "systemctl", "stop", unit],

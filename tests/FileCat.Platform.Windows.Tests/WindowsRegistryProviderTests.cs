@@ -1,4 +1,5 @@
 using FileCat.Core.FileSystem;
+using FileCat.Core.Localization;
 using FileCat.Core.Resources;
 using Microsoft.Win32;
 using FileCat.Core.Jobs;
@@ -206,7 +207,7 @@ public sealed class WindowsRegistryProviderTests
     {
         public int Count;
         public void AddBatch(ReadOnlySpan<EntryData> entries) => Count += entries.Length;
-        public void ReportIssue(string message) { }
+        public void ReportIssue(LocalizedText message) { }
     }
 
     [Fact]
@@ -449,7 +450,7 @@ public sealed class WindowsRegistryProviderTests
             List<ItemRef> Find(RegistrySearchQuery query)
             {
                 var found = new List<ItemRef>();
-                var issues = new List<string>();
+                var issues = new List<LocalizedText>();
                 var report = RegistrySearch.Run(query, (item, _) => found.Add(item), issues.Add, TestContext.Current.CancellationToken);
                 Assert.False(report.StoppedAtLimit);
                 Assert.Empty(issues);
@@ -473,6 +474,6 @@ public sealed class WindowsRegistryProviderTests
         public List<EntryData> Items { get; } = [];
         public List<string> Issues { get; } = [];
         public void AddBatch(ReadOnlySpan<EntryData> entries) => Items.AddRange(entries.ToArray());
-        public void ReportIssue(string message) => Issues.Add(message);
+        public void ReportIssue(LocalizedText message) => Issues.Add(message);
     }
 }
