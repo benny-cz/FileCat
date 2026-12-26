@@ -1763,8 +1763,13 @@ public sealed partial class WindowsPermissionTerminalTests
             Assert.True(Wait(frame => frame.Contains("PERMISSIONS / WINDOWS NTFS", StringComparison.Ordinal) &&
                 frame.Contains("Owner", StringComparison.Ordinal) &&
                 frame.Contains("Access rules", StringComparison.Ordinal)), Frame());
-            // A long account name can put the SID on the continuation line of the owner field.
-            Assert.Matches($@"(?m)^Owner  [^\r\n]*(?:\r?\n[ \t]*)?\({Regex.Escape(ownerSid)}\)", Frame());
+            // Name lookup is asynchronous, and a long resolved name can wrap before its SID.
+            Assert.True(Wait(frame =>
+            {
+                string ownerField = Regex.Match(frame, @"(?ms)^Owner  (.*?)^Group  ").Groups[1].Value;
+                string ownerText = string.Concat(ownerField.Where(c => !char.IsWhiteSpace(c)));
+                return ownerText.Contains($"({ownerSid})", StringComparison.Ordinal);
+            }), Frame());
             Assert.Contains("mask 0x", Frame(), StringComparison.Ordinal);
             Assert.Contains("Esc Properties", Frame(), StringComparison.Ordinal);
             Assert.Contains("Esc Properties", session.Render(60, 18).AsMonospaceText(), StringComparison.Ordinal);
