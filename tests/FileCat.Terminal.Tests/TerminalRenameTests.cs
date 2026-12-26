@@ -74,7 +74,7 @@ public sealed class TerminalRenameTests
     public void F2_existing_name_waits_for_a_bound_skip_decision_and_preserves_both_files()
     {
         if (!OperatingSystem.IsLinux()) { Assert.Skip("The private terminal fixture requires Linux."); return; }
-        string root = Path.Join("/tmp", "filecat-terminal-rename-conflict-" + Guid.NewGuid().ToString("N"));
+        string root = Path.Join("/tmp", "filecat-rename-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         try
         {
@@ -100,9 +100,10 @@ public sealed class TerminalRenameTests
             Assert.Equal("a.bin", session.FocusedNameForTests);
             Key("F2");
             Assert.True(WaitFor(frame => frame.Contains("Rename one item", StringComparison.Ordinal) &&
-                frame.Contains("> " + from, StringComparison.Ordinal)), Frame());
+                session.FieldTextForTests == from), Frame());
             session.OnKey(new KeyChord("U", KeyMods.Ctrl), null);
             session.OnPaste(target);
+            Assert.Equal(target, session.FieldTextForTests);
             Assert.True(WaitFor(frame => frame.Contains("Rename one item", StringComparison.Ordinal) &&
                 frame.Contains("F8 Start", StringComparison.Ordinal) && frame.Contains("Target exists", StringComparison.Ordinal)), Frame());
             Key("F8");
