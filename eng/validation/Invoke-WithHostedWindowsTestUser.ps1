@@ -16,6 +16,8 @@ function Invoke-WithHostedWindowsTestUser {
     $password = ConvertTo-SecureString ([guid]::NewGuid().ToString('N') + 'Aa1!') -AsPlainText -Force
     $account = New-LocalUser -Name $name -Password $password -Description 'Disposable FileCat CI standard user'
     $sid = $account.SID.Value
+    $scriptPath = Join-Path $results "$name.ps1"
+    $configurationPath = Join-Path $results "$name.json"
 
     try {
         Add-LocalGroupMember -SID 'S-1-5-32-545' -Member $account
@@ -28,11 +30,15 @@ function Invoke-WithHostedWindowsTestUser {
             DotNet = $dotnet
             TestArguments = $TestArguments + @('--results-directory', $results)
             Sid = $sid
+            UiLanguage = $env:FILECAT_UI_LANGUAGE
+            RequireShippedRuntime = $env:FILECAT_REQUIRE_SHIPPED_RUNTIME
         } | ConvertTo-Json -Compress
-        $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($configuration))
+        Set-Content -LiteralPath $configurationPath -Value $configuration -Encoding utf8
+        # CreateProcessWithLogonW limits the command line to 1,024 characters. Keep test filters in the config file.
         $childScript = @'
+param([string]$ConfigurationPath)
 $ErrorActionPreference = 'Stop'
-$test = ConvertFrom-Json ([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('__CONFIGURATION__')))
+$test = Get-Content -LiteralPath $ConfigurationPath -Raw | ConvertFrom-Json
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
 $principal = [Security.Principal.WindowsPrincipal]::new($identity)
 if ($identity.User.Value -ne $test.Sid -or [Environment]::IsPrivilegedProcess -or
@@ -45,11 +51,14 @@ $env:DOTNET_ROOT = Split-Path -Parent $test.DotNet
 $env:PATH = "$env:DOTNET_ROOT;$env:PATH"
 $env:DOTNET_NOLOGO = 'true'
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = 'true'
+$env:AVALONIA_TELEMETRY_OPTOUT = '1'
+$env:FILECAT_UI_LANGUAGE = $test.UiLanguage
+$env:FILECAT_REQUIRE_SHIPPED_RUNTIME = $test.RequireShippedRuntime
 $arguments = @($test.TestArguments)
 & $test.DotNet @arguments
 exit $LASTEXITCODE
 '@
-        $childScript = $childScript.Replace('__CONFIGURATION__', $encoded)
+        Set-Content -LiteralPath $scriptPath -Value $childScript -Encoding utf8
 
         $start = [Diagnostics.ProcessStartInfo]::new([Environment]::ProcessPath)
         $start.UseShellExecute = $false
@@ -60,8 +69,8 @@ exit $LASTEXITCODE
         $start.WorkingDirectory = $workspace
         $start.RedirectStandardOutput = $true
         $start.RedirectStandardError = $true
-        foreach ($argument in '-NoLogo', '-NoProfile', '-NonInteractive', '-EncodedCommand',
-            [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($childScript))) {
+        foreach ($argument in '-NoLogo', '-NoProfile', '-NonInteractive', '-File', $scriptPath,
+            '-ConfigurationPath', $configurationPath) {
             $start.ArgumentList.Add($argument)
         }
 
@@ -77,6 +86,7 @@ exit $LASTEXITCODE
         finally { $process.Dispose() }
     }
     finally {
+        Remove-Item -LiteralPath $scriptPath, $configurationPath -Force -ErrorAction SilentlyContinue
         icacls.exe $results /remove:g "*$sid" /Q | Out-Host
         icacls.exe $workspace /remove:g "*$sid" /Q | Out-Host
         Remove-LocalUser -SID $account.SID
