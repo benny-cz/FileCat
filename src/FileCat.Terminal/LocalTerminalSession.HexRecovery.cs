@@ -261,10 +261,16 @@ internal sealed partial class LocalTerminalSession
             return;
         }
         if (run.Paths.Count == 0) return;
-        var lines = new List<(TerminalLine Text, FrameTone Tone)>
+        var lines = new List<(TerminalLine Text, FrameTone Tone)>();
+        if (run.Inspection is { } state)
         {
-            (RecoveryMsg.JournalRetainedEvidenceText, FrameTone.Target),
-        };
+            // Keep the inspection result in view even when long paths fill the scrollable details.
+            var description = state.Blocker ?? RecoveryMsg.JournalRangesNowText(state.OriginalRanges, state.ReplacedRanges, state.MixedRanges);
+            foreach (var line in TerminalText.WordWrap(description, Math.Max(1, _width - 1)))
+                lines.Add((line, state.Blocker is null ? FrameTone.Success : FrameTone.Warning));
+            lines.Add(("", FrameTone.Default));
+        }
+        lines.Add((RecoveryMsg.JournalRetainedEvidenceText, FrameTone.Target));
         lines.AddRange(TerminalText.Wrap(TerminalText.PathEvidence(run.Paths[run.Index]), Math.Max(1, _width - 1))
             .Select(line => ((TerminalLine)line, FrameTone.Default)));
         if (run.Record is { } record)
@@ -275,13 +281,6 @@ internal sealed partial class LocalTerminalSession
                 .Select(line => ((TerminalLine)line, FrameTone.Default)));
             lines.Add(("", FrameTone.Default));
             lines.Add((RecoveryMsg.JournalScopeText(record.Length, record.Ranges.Count, RecoveryMsg.FlushedRangesText(record.WrittenRanges)), FrameTone.Mark));
-        }
-        if (run.Inspection is { } state)
-        {
-            lines.Add(("", FrameTone.Default));
-            var description = state.Blocker ?? RecoveryMsg.JournalRangesNowText(state.OriginalRanges, state.ReplacedRanges, state.MixedRanges);
-            foreach (var line in TerminalText.WordWrap(description, Math.Max(1, _width - 1)))
-                lines.Add((line, state.Blocker is null ? FrameTone.Success : FrameTone.Warning));
         }
         int visibleLines = _detailRows = ScrollRows(Math.Max(1, _height - 6));
         run.Scroll = Math.Clamp(run.Scroll, 0, Math.Max(0, lines.Count - visibleLines));
