@@ -354,9 +354,9 @@ internal static partial class WindowsContextMenu
         return prefix.ToString();
     }
 
-    internal static ProcessStartInfo? HostStartInfo()
+    internal static ProcessStartInfo? HostStartInfo(string? assemblyLocation = null)
     {
-        string assembly = typeof(Program).Assembly.Location;
+        string assembly = assemblyLocation ?? typeof(Program).Assembly.Location;
         string? appHost = assembly.Length == 0 ? null : Path.Combine(Path.GetDirectoryName(assembly)!, "FileCat.exe");
         string? process = Environment.ProcessPath;
         // The UI can also be hosted by dotnet or an offscreen harness. Never re-launch that unrelated host.

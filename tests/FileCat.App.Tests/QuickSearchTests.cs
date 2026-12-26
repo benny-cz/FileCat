@@ -95,13 +95,15 @@ public sealed class QuickSearchTests(ITestOutputHelper output)
     [AvaloniaTheory]
     [InlineData("en", "Quick search: ", "")]
     [InlineData("qps-ploc", "[", "]")]
-    public void The_row_shows_the_words_of_its_message_around_what_is_typed(string language, string before, string after)
+    public async Task The_row_shows_the_words_of_its_message_around_what_is_typed(string language, string before, string after)
     {
         using var scope = Loc.UseForTest(language);
         var (services, vm, window, root) = AccessibilityTests.OpenMainWindow();
         try
         {
-            vm.ActiveTab!.QuickSearchType("b");
+            var tab = vm.ActiveTab!;
+            await Load(services, tab, count: 100);
+            Assert.True(tab.QuickSearchType("b"));
             Dispatcher.UIThread.RunJobs();
             var row = window.GetVisualDescendants().OfType<TextBlock>().Where(block => block.IsEffectivelyVisible).ToList();
             int lead = row.FindIndex(block => block.Name == "QuickSearchLead");

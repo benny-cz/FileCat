@@ -233,9 +233,9 @@ public static class PictureDecoder
     /// </summary>
     private sealed record WorkerLaunch(string Executable, string Arguments, string[] ArgumentList);
 
-    internal static (string Executable, string Arguments) WorkerCommand(int maxSide)
+    internal static (string Executable, string Arguments) WorkerCommand(int maxSide, string? assemblyLocation = null)
     {
-        var launch = WorkerLaunchFor(maxSide);
+        var launch = WorkerLaunchFor(maxSide, assemblyLocation: assemblyLocation);
         return (launch.Executable, launch.Arguments);
     }
 
@@ -252,7 +252,7 @@ public static class PictureDecoder
         return LinuxPictureSandbox.StartInfo(helper.Executable, helper.ArgumentList, executable, arguments);
     }
 
-    private static WorkerLaunch WorkerLaunchFor(int maxSide, int? pdfPage = null)
+    private static WorkerLaunch WorkerLaunchFor(int maxSide, int? pdfPage = null, string? assemblyLocation = null)
     {
         string arguments = $"{PictureWorker.Argument} {maxSide}" +
             (pdfPage is { } page ? $" {PictureWorker.PdfArgument} {page}" : string.Empty);
@@ -260,7 +260,7 @@ public static class PictureDecoder
             ? [PictureWorker.Argument, maxSide.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 PictureWorker.PdfArgument, requested.ToString(System.Globalization.CultureInfo.InvariantCulture)]
             : [PictureWorker.Argument, maxSide.ToString(System.Globalization.CultureInfo.InvariantCulture)];
-        string dll = typeof(PictureWorker).Assembly.Location;
+        string dll = assemblyLocation ?? typeof(PictureWorker).Assembly.Location;
         string? process = Environment.ProcessPath;
         if (dll.Length == 0 && process is not null) return new(process, arguments, argumentList);
         string host = Path.Combine(Path.GetDirectoryName(dll)!, OperatingSystem.IsWindows() ? "FileCat.exe" : "FileCat");

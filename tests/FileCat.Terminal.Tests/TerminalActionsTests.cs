@@ -237,7 +237,8 @@ public sealed class TerminalActionsTests
         harness.Key("U", KeyMods.Ctrl);
         harness.Session.OnPaste("reg:HKCU");
         harness.Key("Enter");
-        Assert.True(harness.Wait(frame => frame.Contains("Software", StringComparison.Ordinal)), harness.Frame());
+        Assert.True(harness.Wait(_ => harness.Session.PanelLocationForTests(0)?.Scheme == Schemes.Registry &&
+            harness.Session.ActiveListingReady), harness.Frame());
         var entries = Menu(harness);
         Assert.Contains(entries, entry => entry.Key == "O");
         Assert.Contains(entries, entry => entry.Key == "*");

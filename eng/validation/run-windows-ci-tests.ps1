@@ -40,11 +40,15 @@ try {
 finally {
     Pop-Location
 }
-# A runner that sets FILECAT_CI_SESSION_SHELL_TOKEN=1 runs the projects under the session shell's own medium token (see
-# there); others lower this process's token.
-. (Join-Path $PSScriptRoot 'Invoke-WithSessionShellToken.ps1')
-$sessionShell = Test-SessionShellTokenRoute
-if (-not $sessionShell) { . (Join-Path $PSScriptRoot 'Enter-MediumIntegrityTestProcess.ps1') }
+# Hosted VMs use a standard account for ordinary tests. Self-hosted runners keep their configured token route.
+. (Join-Path $PSScriptRoot 'Invoke-WithHostedWindowsTestUser.ps1')
+$hostedTestUser = Test-HostedWindowsTestUser
+$sessionShell = $false
+if (-not $hostedTestUser) {
+    . (Join-Path $PSScriptRoot 'Invoke-WithSessionShellToken.ps1')
+    $sessionShell = Test-SessionShellTokenRoute
+    if (-not $sessionShell) { . (Join-Path $PSScriptRoot 'Enter-MediumIntegrityTestProcess.ps1') }
+}
 $dotnet = (Get-Command dotnet -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
 
 Push-Location $repo
@@ -57,7 +61,8 @@ try {
         # Methods with the trait Gate=release run once per release candidate, not here.
         elseif ($project -match 'Terminal|Application|Localization') { $arguments += @('--filter', 'Gate!=release') }
         $arguments += @('--logger', 'trx;LogFileName=results.trx', '--blame-hang-timeout', '4m', '--blame-hang-dump-type', 'mini')
-        if ($sessionShell) { $code = Invoke-WithSessionShellToken -FilePath $dotnet -ArgumentList $arguments }
+        if ($hostedTestUser) { $code = Invoke-WithHostedWindowsTestUser -Project $project -TestArguments $arguments }
+        elseif ($sessionShell) { $code = Invoke-WithSessionShellToken -FilePath $dotnet -ArgumentList $arguments }
         else {
             & $dotnet @arguments
             $code = $LASTEXITCODE

@@ -6,6 +6,7 @@ using System.Runtime.Versioning;
 using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Security.Principal;
+using System.Text.RegularExpressions;
 using FileCat.Core.Analysis;
 using FileCat.Core.Archives;
 using FileCat.Core.Commands;
@@ -1738,6 +1739,8 @@ public sealed partial class WindowsPermissionTerminalTests
         if (new DriveInfo(paths.Left).DriveFormat != "NTFS") { Assert.Skip("A fixed NTFS volume is required."); return; }
         string path = Path.Join(paths.Left, "acl-target.txt");
         File.WriteAllText(path, "original bytes");
+        string ownerSid = Assert.IsType<SecurityIdentifier>(
+            new FileInfo(path).GetAccessControl(AccessControlSections.Owner).GetOwner(typeof(SecurityIdentifier))).Value;
         var pending = new ConcurrentQueue<Action>();
         var owner = new OwnerDispatcher(action => pending.Enqueue(action));
         using var session = new LocalTerminalSession(paths, owner);
@@ -1760,8 +1763,13 @@ public sealed partial class WindowsPermissionTerminalTests
             Assert.True(Wait(frame => frame.Contains("PERMISSIONS / WINDOWS NTFS", StringComparison.Ordinal) &&
                 frame.Contains("Owner", StringComparison.Ordinal) &&
                 frame.Contains("Access rules", StringComparison.Ordinal)), Frame());
-            Assert.True(Wait(frame => frame.Split('\n').Any(line =>
-                line.StartsWith("Owner  ", StringComparison.Ordinal) && line.Contains(" (S-", StringComparison.Ordinal))), Frame());
+            // Name lookup is asynchronous, and a long resolved name can wrap before its SID.
+            Assert.True(Wait(frame =>
+            {
+                string ownerField = Regex.Match(frame, @"(?ms)^Owner  (.*?)^Group  ").Groups[1].Value;
+                string ownerText = string.Concat(ownerField.Where(c => !char.IsWhiteSpace(c)));
+                return ownerText.Contains($"({ownerSid})", StringComparison.Ordinal);
+            }), Frame());
             Assert.Contains("mask 0x", Frame(), StringComparison.Ordinal);
             Assert.Contains("Esc Properties", Frame(), StringComparison.Ordinal);
             Assert.Contains("Esc Properties", session.Render(60, 18).AsMonospaceText(), StringComparison.Ordinal);

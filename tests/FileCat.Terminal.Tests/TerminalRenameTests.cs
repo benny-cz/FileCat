@@ -74,7 +74,7 @@ public sealed class TerminalRenameTests
     public void F2_existing_name_waits_for_a_bound_skip_decision_and_preserves_both_files()
     {
         if (!OperatingSystem.IsLinux()) { Assert.Skip("The private terminal fixture requires Linux."); return; }
-        string root = Path.Join("/tmp", "filecat-terminal-rename-conflict-" + Guid.NewGuid().ToString("N"));
+        string root = Path.Join("/tmp", "filecat-terminal-r-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
         try
         {
@@ -94,14 +94,18 @@ public sealed class TerminalRenameTests
                 SpinWait.SpinUntil(() => condition(Frame()), TimeSpan.FromSeconds(10));
             void Key(string name) => session.OnKey(new KeyChord(name, KeyMods.None), null);
 
-            Assert.True(WaitFor(frame => frame.Contains("a.bin", StringComparison.Ordinal)));
+            Assert.True(WaitFor(_ => session.ActiveListingReady), Frame());
             Key("Home");
             Key("Down");
+            Assert.Equal("a.bin", session.FocusedNameForTests);
             Key("F2");
+            Assert.True(WaitFor(frame => frame.Contains("Rename one item", StringComparison.Ordinal) &&
+                session.FieldTextForTests == from), Frame());
             session.OnKey(new KeyChord("U", KeyMods.Ctrl), null);
             session.OnPaste(target);
+            Assert.Equal(target, session.FieldTextForTests);
             Assert.True(WaitFor(frame => frame.Contains("Rename one item", StringComparison.Ordinal) &&
-                frame.Contains("F8 Start", StringComparison.Ordinal) && frame.Contains("Target exists", StringComparison.Ordinal)));
+                frame.Contains("F8 Start", StringComparison.Ordinal) && frame.Contains("Target exists", StringComparison.Ordinal)), Frame());
             Key("F8");
             Key("F12");
             Assert.True(WaitFor(frame => frame.Contains("Waiting for your decision", StringComparison.Ordinal)));

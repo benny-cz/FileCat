@@ -90,6 +90,7 @@ internal sealed class TerminalScenarioSession : IDisposable
                 Press(() => _session.OnPaste(pasted.Replace("{registry}", @"reg:HKCU\" + _paths.Places.Registry, StringComparison.Ordinal)));
             else if (After(key, "action:") is { } action) OpenAction(action);
             else if (key == "wait") Settle(untilWorkEnds: true);
+            else if (key == "wait:recovery") WaitForRecoveryPanel();
             else if (key is [>= 'A' and <= 'Z']) Type(key.ToLowerInvariant());
             else Press(() => _session.OnKey(KeyChord.Parse(key), null));
         }
@@ -162,6 +163,17 @@ internal sealed class TerminalScenarioSession : IDisposable
     {
         while (_pending.TryDequeue(out var action)) action();
         return _session.Render(width, height).AsMonospaceText();
+    }
+
+    private void WaitForRecoveryPanel()
+    {
+        string frame = "";
+        bool ready = SpinWait.SpinUntil(() =>
+        {
+            frame = Frame(80, 24);
+            return _session.PanelLocationForTests(0)?.Scheme == Schemes.Recovery && Listed;
+        }, TimeSpan.FromSeconds(15));
+        Assert.True(ready, frame);
     }
 
     /// <summary>

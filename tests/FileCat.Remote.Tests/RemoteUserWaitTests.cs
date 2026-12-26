@@ -69,8 +69,10 @@ public sealed class RemoteUserWaitTests : IDisposable
         var server = new FakeSftpServer();
         var profile = new RemoteProfile { Name = "one prompt", Host = "prompt.example", User = "user" };
         using var answer = new ManualResetEventSlim();
+        var cancellation = TestContext.Current.CancellationToken;
         var asking = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var ui = new ObservingInteraction(server.Password, beforeSecret: () => { asking.TrySetResult(); answer.Wait(Patience); });
+        var waitingCall = new TaskCompletionSource<ExecutionContext>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var ui = new ObservingInteraction(server.Password, beforeSecret: () => { asking.TrySetResult(); answer.Wait(cancellation); });
         using var connections = new SftpConnections(id => id == profile.Id ? profile : null, new FakeConnector(server),
             new HostKeyTrust(Path.Combine(_dir, "known_hosts"), []), new SessionSecretStore(), ui);
         const string device = "sftp://prompt.example:22";
@@ -78,14 +80,22 @@ public sealed class RemoteUserWaitTests : IDisposable
         var leases = new List<Task>();
         try
         {
-            Task Lease() => io.Run(device, IoPriority.Interactive, ct =>
+            Task Lease(TaskCompletionSource<ExecutionContext>? capture = null) => io.Run(device, IoPriority.Interactive, ct =>
             {
-                using var lease = Task.Run(() => connections.Lease(profile.Id, ct), ct).GetAwaiter().GetResult();
-            }, TestContext.Current.CancellationToken);
+                capture?.SetResult(ExecutionContext.Capture()!);
+                using var lease = connections.Lease(profile.Id, ct);
+            }, cancellation);
             leases.Add(Lease());
-            await asking.Task.WaitAsync(Patience, TestContext.Current.CancellationToken);
-            leases.Add(Lease()); // finds no idle connection and waits for the first attempt, which waits for the person
-            await Task.Delay(1000, TestContext.Current.CancellationToken);
+            await asking.Task.WaitAsync(Patience, cancellation);
+            leases.Add(Lease(waitingCall));
+            var context = await waitingCall.Task.WaitAsync(Patience, cancellation);
+            Assert.True(SpinWait.SpinUntil(() =>
+            {
+                bool awaiting = false;
+                ExecutionContext.Run(context, _ => awaiting = DeviceIoScheduler.IsAwaitingUser, null);
+                return awaiting;
+            }, Patience), "The second connection never began waiting for the first connection's answer.");
+            await Task.Delay(2 * io.HangThreshold, cancellation);
             Watch(io);
             Assert.Equal(DeviceHealth.Responsive, io.GetHealth(device));
             Assert.All(leases, lease => Assert.False(lease.IsCompleted));
@@ -93,7 +103,7 @@ public sealed class RemoteUserWaitTests : IDisposable
         finally
         {
             answer.Set();
-            await Task.WhenAll(leases).WaitAsync(Patience, TestContext.Current.CancellationToken);
+            await Task.WhenAll(leases).WaitAsync(Patience, cancellation);
         }
         Assert.Equal(2, server.Connects);
     }

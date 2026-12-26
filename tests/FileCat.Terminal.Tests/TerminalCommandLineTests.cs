@@ -163,7 +163,8 @@ public sealed class TerminalCommandLineTests
             case "registry":
                 if (!OperatingSystem.IsWindows()) return false;
                 Address("reg:HKCU");
-                Assert.True(harness.Wait(frame => frame.Contains("Software", StringComparison.Ordinal)), harness.Frame());
+                Assert.True(harness.Wait(_ => harness.Session.PanelLocationForTests(0)?.Scheme == Schemes.Registry &&
+                    harness.Session.ActiveListingReady), harness.Frame());
                 break;
             case "server":
                 // A test's own server needs the private paths that only the Unix fixture has.
