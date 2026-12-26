@@ -10,10 +10,10 @@ $testArguments = @('test', $Project, '-c', 'Release', '--no-build', '--logger', 
 if ($Filter) { $testArguments += @('--filter', $Filter) }
 if ($BlameHang) { $testArguments += @('--blame-hang-timeout', '4m', '--blame-hang-dump-type', 'mini') }
 
-# The hosted Windows ARM64 runner starts as Administrator. Lowering its integrity label leaves privileges that
+# The hosted Windows runner starts as Administrator. Lowering its integrity label leaves privileges that
 # FileCat correctly refuses for analysis and the private permission journal. Use a standard logon on this VM.
-if ($env:GITHUB_ACTIONS -eq 'true' -and $env:RUNNER_ENVIRONMENT -eq 'github-hosted' -and $env:RUNNER_ARCH -eq 'ARM64') {
-    . (Join-Path $PSScriptRoot 'Invoke-WithHostedWindowsTestUser.ps1')
+. (Join-Path $PSScriptRoot 'Invoke-WithHostedWindowsTestUser.ps1')
+if (Test-HostedWindowsTestUser) {
     exit (Invoke-WithHostedWindowsTestUser -Project $Project -TestArguments $testArguments)
 }
 

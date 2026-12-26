@@ -94,14 +94,17 @@ public sealed class TerminalRenameTests
                 SpinWait.SpinUntil(() => condition(Frame()), TimeSpan.FromSeconds(10));
             void Key(string name) => session.OnKey(new KeyChord(name, KeyMods.None), null);
 
-            Assert.True(WaitFor(frame => frame.Contains("a.bin", StringComparison.Ordinal)));
+            Assert.True(WaitFor(_ => session.ActiveListingReady), Frame());
             Key("Home");
             Key("Down");
+            Assert.Equal("a.bin", session.FocusedNameForTests);
             Key("F2");
+            Assert.True(WaitFor(frame => frame.Contains("Rename one item", StringComparison.Ordinal) &&
+                frame.Contains("> " + from, StringComparison.Ordinal)), Frame());
             session.OnKey(new KeyChord("U", KeyMods.Ctrl), null);
             session.OnPaste(target);
             Assert.True(WaitFor(frame => frame.Contains("Rename one item", StringComparison.Ordinal) &&
-                frame.Contains("F8 Start", StringComparison.Ordinal) && frame.Contains("Target exists", StringComparison.Ordinal)));
+                frame.Contains("F8 Start", StringComparison.Ordinal) && frame.Contains("Target exists", StringComparison.Ordinal)), Frame());
             Key("F8");
             Key("F12");
             Assert.True(WaitFor(frame => frame.Contains("Waiting for your decision", StringComparison.Ordinal)));

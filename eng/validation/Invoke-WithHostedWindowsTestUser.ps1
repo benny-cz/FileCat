@@ -1,10 +1,15 @@
-# Dot-source on a disposable GitHub-hosted Windows ARM64 runner. The caller still runs the high-integrity controls.
+# Dot-source on a disposable GitHub-hosted Windows runner. The caller runs the high-integrity controls separately.
+function Test-HostedWindowsTestUser {
+    return $IsWindows -and $env:GITHUB_ACTIONS -eq 'true' -and $env:RUNNER_ENVIRONMENT -eq 'github-hosted'
+}
+
 function Invoke-WithHostedWindowsTestUser {
     param([string]$Project, [string[]]$TestArguments)
 
     $workspace = (Get-Item -LiteralPath $env:GITHUB_WORKSPACE).FullName
-    $projectDirectory = (Get-Item -LiteralPath $Project).FullName
-    if (-not $IsWindows -or (Get-Location).ProviderPath -ne $workspace -or
+    $item = Get-Item -LiteralPath $Project
+    $projectDirectory = if ($item.PSIsContainer) { $item.FullName } else { $item.DirectoryName }
+    if (-not (Test-HostedWindowsTestUser) -or (Get-Location).ProviderPath -ne $workspace -or
         -not $projectDirectory.StartsWith($workspace + '\tests\', [StringComparison]::OrdinalIgnoreCase)) {
         throw 'The hosted Windows test account requires a test project in the runner checkout.'
     }
@@ -32,6 +37,9 @@ function Invoke-WithHostedWindowsTestUser {
             Sid = $sid
             UiLanguage = $env:FILECAT_UI_LANGUAGE
             RequireShippedRuntime = $env:FILECAT_REQUIRE_SHIPPED_RUNTIME
+            Python = if ($env:FILECAT_PYTHON) { $env:FILECAT_PYTHON } else {
+                (Get-Command python -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+            }
         } | ConvertTo-Json -Compress
         Set-Content -LiteralPath $configurationPath -Value $configuration -Encoding utf8
         # CreateProcessWithLogonW limits the command line to 1,024 characters. Keep test filters in the config file.
@@ -45,7 +53,7 @@ if ($identity.User.Value -ne $test.Sid -or [Environment]::IsPrivilegedProcess -o
     $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     throw 'The CI tests must run as the provisioned standard user.'
 }
-Write-Host 'CI test token: standard Windows logon on the hosted ARM64 VM.'
+Write-Host 'CI test token: standard Windows logon on the hosted VM.'
 $env:GITHUB_ACTIONS = 'true'
 $env:DOTNET_ROOT = Split-Path -Parent $test.DotNet
 $env:PATH = "$env:DOTNET_ROOT;$env:PATH"
@@ -54,6 +62,7 @@ $env:DOTNET_CLI_TELEMETRY_OPTOUT = 'true'
 $env:AVALONIA_TELEMETRY_OPTOUT = '1'
 $env:FILECAT_UI_LANGUAGE = $test.UiLanguage
 $env:FILECAT_REQUIRE_SHIPPED_RUNTIME = $test.RequireShippedRuntime
+$env:FILECAT_PYTHON = $test.Python
 $arguments = @($test.TestArguments)
 & $test.DotNet @arguments
 exit $LASTEXITCODE
