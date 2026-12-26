@@ -171,7 +171,7 @@ internal sealed class TerminalScenarioSession : IDisposable
         bool ready = SpinWait.SpinUntil(() =>
         {
             frame = Frame(80, 24);
-            return _session.PanelLocationForTests(0)?.Scheme == Schemes.Recovery && _session.ActiveListingReady;
+            return _session.PanelLocationForTests(0)?.Scheme == Schemes.Recovery && Listed;
         }, TimeSpan.FromSeconds(15));
         Assert.True(ready, frame);
     }
