@@ -934,6 +934,12 @@ jobs:
           name: build-provenance-${{ github.job }}-${{ runner.os }}-${{ runner.arch }}
           path: ${{ runner.temp }}/filecat-build-provenance/build.json
           if-no-files-found: error
+      - name: Install system opener for Core tests
+        if: matrix.os == 'ubuntu-24.04-arm'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xdg-utils
+          command -v xdg-open
       - run: dotnet build tests/FileCat.Core.Tests -c Release -p:RestoreLockedMode=true
       # R3-7: a file call on a FAT32 test image that never returned (macOS 26's user-space FSKit driver, under load) kept
       # this job silent until its one-hour limit. The four-minute hang bound of windows-core ends such a run in minutes,
