@@ -8,8 +8,8 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $version = $Tag.Substring(1)
 $assetName = "FileCat-$version-win-x64-setup.exe"
-$project = 'https://github.com/benny-cz/FileCat'
-$installerUrl = "$project/releases/download/$Tag/$assetName"
+$releaseAssetUrl = "https://github.com/benny-cz/FileCat/releases/download/$Tag/$assetName"
+$installerUrl = "https://www.filecat.eu/releases/$version/$assetName"
 $headers = @{ Accept = 'application/vnd.github+json'; 'X-GitHub-Api-Version' = '2022-11-28' }
 if ($env:GITHUB_TOKEN) { $headers.Authorization = "Bearer $env:GITHUB_TOKEN" }
 $choco = (Get-Command choco.exe -CommandType Application).Source
@@ -20,7 +20,7 @@ if ($release.tag_name -cne $Tag -or $release.draft -or $release.prerelease -or -
 $assets = @($release.assets | Where-Object name -CEQ $assetName)
 if ($assets.Count -ne 1) { throw "Expected one release asset named $assetName." }
 $asset = $assets[0]
-if ($asset.browser_download_url -cne $installerUrl -or $asset.digest -notmatch '^sha256:[0-9a-f]{64}\z') {
+if ($asset.browser_download_url -cne $releaseAssetUrl -or $asset.digest -notmatch '^sha256:[0-9a-f]{64}\z') {
     throw 'The release asset URL or SHA-256 metadata is invalid.'
 }
 

@@ -5,7 +5,7 @@
     <version>__VERSION__</version>
     <title>FileCat</title>
     <authors>Marek Střihavka</authors>
-    <projectUrl>https://github.com/benny-cz/FileCat</projectUrl>
+    <projectUrl>https://www.filecat.eu/</projectUrl>
     <projectSourceUrl>https://github.com/benny-cz/FileCat/tree/v__VERSION__</projectSourceUrl>
     <packageSourceUrl>https://github.com/benny-cz/FileCat/tree/main/eng/chocolatey</packageSourceUrl>
     <bugTrackerUrl>https://github.com/benny-cz/FileCat/issues</bugTrackerUrl>
@@ -17,7 +17,7 @@
     <description>FileCat brings local disks, archives and remote file access, including SFTP, into a multi-panel workspace with tabs. Built-in viewers open text, hex, pictures and PDF pages.
 
 This package installs FileCat for all users and requires administrator privileges. Windows 11 x64 is the supported desktop platform. The x64 installer also accepts Windows Server 2016 and server builds at or above 22000, with a graphical desktop needed to use FileCat. Uninstall keeps user settings, history and journals.</description>
-    <releaseNotes>https://github.com/benny-cz/FileCat/releases/tag/v__VERSION__</releaseNotes>
+    <releaseNotes>https://www.filecat.eu/releases/__VERSION__/</releaseNotes>
   </metadata>
   <files>
     <file src="tools\*.ps1" target="tools" />

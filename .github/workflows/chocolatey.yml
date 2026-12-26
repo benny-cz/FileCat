@@ -22,7 +22,7 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 20
     env:
-      RELEASE_TAG: ${{ inputs.tag || 'v1.0.0' }}
+      RELEASE_TAG: ${{ inputs.tag || 'v1.2.0' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
