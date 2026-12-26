@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.ComponentModel;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
@@ -55,7 +56,12 @@ public sealed partial class AnalysisRenderingTests
             "scratch" => profile.Services.Paths.AnalysisScratchDirectory, "history" => profile.Services.Paths.AnalysisHistoryDirectory, _ => AppContext.BaseDirectory };
         string path = Path.Combine(folder, "protected-export-must-not-exist.fcdsa"); Assert.False(File.Exists(path));
         int handles = AnalysisNativeHandles.Count;
-        await Assert.ThrowsAsync<IOException>(() => prepared.ExportInventoryAsync(Fixture(), folder, Path.GetFileName(path), token));
+        var refusal = await Record.ExceptionAsync(() => prepared.ExportInventoryAsync(Fixture(), folder, Path.GetFileName(path), token));
+        // The Windows install directory can be read-only for a standard account, so NTFS may deny access before FileCat's boundary check.
+        if (OperatingSystem.IsWindows() && boundary == "installation" && refusal is UnauthorizedAccessException denied)
+            Assert.Equal(5, Assert.IsType<Win32Exception>(denied.InnerException).NativeErrorCode);
+        else
+            Assert.IsType<IOException>(refusal);
         Assert.False(File.Exists(path)); Assert.Equal(handles, AnalysisNativeHandles.Count);
     }
 
